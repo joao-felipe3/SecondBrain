@@ -2,6 +2,27 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 
+interface ResponseWithParts {
+  text: () => string;
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+}
+
+/**
+ * Texto da resposta SEM o raciocínio do modelo. Modelos que "pensam" (ex.: Gemma 4) devolvem uma
+ * parte marcada `thought: true` antes da resposta, e o `response.text()` do SDK junta as duas: o
+ * raciocínio (em inglês, com rascunhos) vazava nas sugestões e poluía os JSONs.
+ */
+export function visibleResponseText(response: ResponseWithParts): string {
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  if (parts.some((part) => part.thought === true)) {
+    return parts
+      .filter((part) => part.thought !== true && typeof part.text === 'string')
+      .map((part) => part.text)
+      .join('');
+  }
+  return response.text();
+}
+
 @Injectable()
 export class GeminiExecutorService {
   private readonly genAI: GoogleGenerativeAI;
@@ -302,7 +323,7 @@ export class GeminiExecutorService {
           safetySettings,
         });
         this.trackModelUsage(currentModelName);
-        return result.response.text();
+        return visibleResponseText(result.response);
       } catch (err: unknown) {
         const errObj = err as { status?: number; code?: number; message?: string };
         const status = errObj.status || errObj.code;

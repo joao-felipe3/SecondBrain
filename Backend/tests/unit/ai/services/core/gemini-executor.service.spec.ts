@@ -1,4 +1,7 @@
-import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
+import {
+  GeminiExecutorService,
+  visibleResponseText,
+} from '@src/ai/services/core/gemini-executor.service';
 
 describe('GeminiExecutorService', () => {
   let service: GeminiExecutorService;
@@ -227,5 +230,40 @@ describe('GeminiExecutorService', () => {
     // Subsequent calls return [] immediately
     const next = await service.generateEmbedding('more text');
     expect(next).toEqual([]);
+  });
+});
+
+describe('visibleResponseText', () => {
+  it('descarta a parte de raciocínio (thought) que modelos como o Gemma 4 devolvem', () => {
+    const response = {
+      text: () => '*   Language: Portuguese...A capital do Brasil é Brasília.',
+      candidates: [
+        {
+          content: {
+            parts: [
+              { text: '*   Language: Portuguese ("Responda em português").', thought: true },
+              { text: 'A capital do Brasil é Brasília.' },
+            ],
+          },
+        },
+      ],
+    };
+    expect(visibleResponseText(response)).toBe('A capital do Brasil é Brasília.');
+  });
+
+  it('volta vazio quando só veio raciocínio (resposta cortada no meio do pensamento)', () => {
+    const response = {
+      text: () => 'pensando...',
+      candidates: [{ content: { parts: [{ text: 'pensando...', thought: true }] } }],
+    };
+    expect(visibleResponseText(response)).toBe('');
+  });
+
+  it('sem partes de raciocínio usa o texto do SDK', () => {
+    const response = {
+      text: () => 'resposta direta',
+      candidates: [{ content: { parts: [{ text: 'resposta direta' }] } }],
+    };
+    expect(visibleResponseText(response)).toBe('resposta direta');
   });
 });
