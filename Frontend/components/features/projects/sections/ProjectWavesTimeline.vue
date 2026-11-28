@@ -45,109 +45,135 @@
 
   <div v-if="waves.length > 0" class="timeline-shell">
     <div class="timeline">
-      <div
-        v-for="row in timelineRows"
-        :key="row.id"
-        class="timeline-row"
-        :class="{ 'timeline-row--compact': row.compact, 'timeline-row--active': !row.compact }"
-      >
-        <div
-          v-for="entry in row.waves"
-          :key="entry.wave._id"
-          class="wave-item"
-          :class="[
-            `wave-status-${entry.wave.status}`,
-            {
-              'wave-current': entry.index === progressiveWaveIndex,
-              'wave-future': isFutureWave(entry.index, entry.wave.status),
-              'wave-compact': isWaveCompact(entry.wave),
-              'wave-has-tasks': entry.wave.taskIds.length > 0,
-              'wave-no-tasks': entry.wave.taskIds.length === 0,
-            },
-          ]"
-          @click="selectWave(entry.wave)"
+      <template v-for="row in timelineItems" :key="row.id">
+        <!-- Faixa recolhida: ondas distantes resumidas por trimestre (clique para abrir) -->
+        <button
+          v-if="row.kind === 'band'"
+          type="button"
+          class="wave-band"
+          :class="{ 'wave-band--open': row.expanded }"
+          :aria-expanded="row.expanded"
+          @click="toggleBand(row.id)"
         >
-          <v-tooltip location="top" open-delay="120" max-width="320">
-            <template #activator="{ props: tooltipProps }">
-              <div class="wave-surface" v-bind="tooltipProps">
-                <div class="wave-marker-wrap">
-                  <div v-if="!isWaveCompact(entry.wave)" class="wave-connector"></div>
-                  <svg
-                    v-else
-                    class="wave-connector-wave"
-                    viewBox="0 0 100 28"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      class="wave-connector-halo"
-                      d="M 0 14 C 14 14 17 1 32 1 C 46 1 48 16 60 23 C 70 29 78 22 84 15 C 90 8 94 11 100 14"
-                    />
-                    <path
-                      class="wave-connector-flow"
-                      d="M 0 14 C 14 14 17 1 32 1 C 46 1 48 16 60 23 C 70 29 78 22 84 15 C 90 8 94 11 100 14"
-                    />
-                    <path
-                      class="wave-connector-ripple"
-                      d="M 0 14 C 15 14 19 5 32 5 C 44 5 49 18 61 24 C 70 28 77 21 84 16 C 90 11 95 13 100 14"
-                    />
-                    <path class="wave-connector-curl" d="M 30 3 C 36 0 44 1 47 7 C 43 4 38 4 34 8" />
-                    <path
-                      class="wave-connector-spray"
-                      d="M 19 8 C 16 6 15 4 15 2 M 26 5 C 24 3 24 1 25 0"
-                    />
-                  </svg>
-                  <div class="wave-marker">
-                    <v-icon size="18">
-                      {{ getWaveIcon(entry.wave.status) }}
-                    </v-icon>
+          <v-icon size="16" class="wave-band-chevron">mdi-chevron-right</v-icon>
+          <span class="wave-band-title">{{ row.title }}</span>
+          <span class="wave-band-subtitle">{{ row.subtitle }}</span>
+          <span class="wave-band-sea" aria-hidden="true" />
+        </button>
+        <div
+          v-else
+          class="timeline-row"
+          :class="{
+            'timeline-row--compact': row.compact,
+            'timeline-row--active': !row.compact,
+            'timeline-row--in-band': row.inBand,
+          }"
+        >
+          <div
+            v-for="entry in row.waves"
+            :key="entry.wave._id"
+            class="wave-item"
+            :class="[
+              `wave-status-${entry.wave.status}`,
+              {
+                'wave-current': entry.index === progressiveWaveIndex,
+                'wave-future': isFutureWave(entry.index, entry.wave.status),
+                'wave-compact': isWaveCompact(entry.wave),
+                'wave-has-tasks': entry.wave.taskIds.length > 0,
+                'wave-no-tasks': entry.wave.taskIds.length === 0,
+              },
+            ]"
+            @click="selectWave(entry.wave)"
+          >
+            <v-tooltip location="top" open-delay="120" max-width="320">
+              <template #activator="{ props: tooltipProps }">
+                <div class="wave-surface" v-bind="tooltipProps">
+                  <div class="wave-marker-wrap">
+                    <div v-if="!isWaveCompact(entry.wave)" class="wave-connector"></div>
+                    <svg
+                      v-else
+                      class="wave-connector-wave"
+                      viewBox="0 0 100 28"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <!-- Onda quebrando para a direita (sentido do tempo): costas que sobem, crista que
+                         se enrola em caracol, tubo com linhas de fluxo e a água assentando depois -->
+                      <path
+                        class="wave-water"
+                        d="M 0 20 C 12 20 22 18 31 13 C 39 8.5 45 3 55 2.5 C 64 2 71 6 72.5 11 C 73.6 14.8 71 17.5 68 18.5 C 76 20.5 88 19.5 100 20 L 100 25 L 0 25 Z"
+                      />
+                      <path
+                        class="wave-barrel"
+                        d="M 72.5 11 C 73.6 14.8 71 17.5 68 18.5 C 62 17.5 56.5 13 56 7.5 C 61 5.5 69 6 72.5 11 Z"
+                      />
+                      <path
+                        class="wave-outline"
+                        d="M 0 20 C 12 20 22 18 31 13 C 39 8.5 45 3 55 2.5 C 64 2 71 6 72.5 11 C 73.6 14.8 70.6 17 68 15.6 C 66 14.5 66.4 11.8 68.6 11.6"
+                      />
+                      <path
+                        class="wave-flow"
+                        d="M 88 20.2 C 80 20.4 73 21 66.5 19.6 C 59.5 18 55 12.5 55.8 7.6 M 64 21.6 C 58 20.6 52.5 16.2 51.8 10.8 M 20 21.4 C 28 19.6 35.5 14 42 8.6"
+                      />
+                      <path class="wave-surface-line" d="M 68 18.6 C 76 20.6 88 19.6 100 20" />
+                      <path class="wave-foam" d="M 46.5 4.6 C 52 2.9 59 2.6 64.5 4" />
+                      <path
+                        class="wave-spray"
+                        d="M 74.8 8.6 L 74.9 8.5 M 76.6 6.2 L 76.7 6.1 M 73.4 5.2 L 73.5 5.1 M 78 9.6 L 78.1 9.5"
+                      />
+                    </svg>
+                    <div class="wave-marker">
+                      <v-icon size="18">
+                        {{ getWaveIcon(entry.wave.status) }}
+                      </v-icon>
+                    </div>
+                  </div>
+
+                  <div class="wave-label">
+                    <p class="wave-title">Onda {{ entry.wave.waveNumber }}</p>
+                    <p v-if="!isWaveCompact(entry.wave)" class="wave-subtitle">
+                      {{ formatDate(entry.wave.startDate) }} - {{ formatDate(entry.wave.endDate) }}
+                    </p>
+                  </div>
+
+                  <div v-if="!isWaveCompact(entry.wave)" class="wave-footer">
+                    <v-chip
+                      size="x-small"
+                      label
+                      class="wave-status-chip"
+                      :class="`status-${entry.wave.status}`"
+                    >
+                      {{ getWaveStatusLabel(entry.wave.status) }}
+                    </v-chip>
+
+                    <div class="wave-tasks-count">
+                      {{ waveCountLabel(entry.wave) }}
+                    </div>
                   </div>
                 </div>
+              </template>
 
-                <div class="wave-label">
-                  <p class="wave-title">Onda {{ entry.wave.waveNumber }}</p>
-                  <p v-if="!isWaveCompact(entry.wave)" class="wave-subtitle">
-                    {{ formatDate(entry.wave.startDate) }} - {{ formatDate(entry.wave.endDate) }}
-                  </p>
+              <div class="wave-tooltip">
+                <div class="tooltip-title">Onda {{ entry.wave.waveNumber }}</div>
+                <div class="tooltip-line">Status: {{ getWaveStatusLabel(entry.wave.status) }}</div>
+                <div class="tooltip-line">
+                  Período: {{ formatDate(entry.wave.startDate) }} - {{ formatDate(entry.wave.endDate) }}
                 </div>
-
-                <div v-if="!isWaveCompact(entry.wave)" class="wave-footer">
-                  <v-chip
-                    size="x-small"
-                    label
-                    class="wave-status-chip"
-                    :class="`status-${entry.wave.status}`"
-                  >
-                    {{ getWaveStatusLabel(entry.wave.status) }}
-                  </v-chip>
-
-                  <div class="wave-tasks-count">
-                    {{ waveCountLabel(entry.wave) }}
-                  </div>
+                <div v-if="entry.wave.slices?.length" class="tooltip-line">
+                  Fatias: {{ entry.wave.slices.length }} ({{
+                    detailedSlicesCount(entry.wave)
+                  }}
+                  detalhadas) · {{ waveSliceHours(entry.wave) }}h
+                </div>
+                <div class="tooltip-line">Tarefas: {{ entry.wave.taskIds.length }}</div>
+                <div v-if="entry.wave.description" class="tooltip-description">
+                  {{ entry.wave.description }}
                 </div>
               </div>
-            </template>
-
-            <div class="wave-tooltip">
-              <div class="tooltip-title">Onda {{ entry.wave.waveNumber }}</div>
-              <div class="tooltip-line">Status: {{ getWaveStatusLabel(entry.wave.status) }}</div>
-              <div class="tooltip-line">
-                Período: {{ formatDate(entry.wave.startDate) }} - {{ formatDate(entry.wave.endDate) }}
-              </div>
-              <div v-if="entry.wave.slices?.length" class="tooltip-line">
-                Fatias: {{ entry.wave.slices.length }} ({{
-                  detailedSlicesCount(entry.wave)
-                }}
-                detalhadas) · {{ waveSliceHours(entry.wave) }}h
-              </div>
-              <div class="tooltip-line">Tarefas: {{ entry.wave.taskIds.length }}</div>
-              <div v-if="entry.wave.description" class="tooltip-description">
-                {{ entry.wave.description }}
-              </div>
-            </div>
-          </v-tooltip>
+            </v-tooltip>
+          </div>
         </div>
-      </div>
+      </template>
     </div>
   </div>
 
@@ -326,6 +352,7 @@ import {
   pendingSlicesCount,
   waveProgress,
 } from '~/composables/features/useWaveHorizon';
+import { ACTIVE_LINE_WAVE_COUNT, buildWaveTimeline } from '~/composables/features/useWaveTimelineLayout';
 
 interface WaveSlice {
   _id: string;
@@ -352,17 +379,6 @@ interface ProjectWave {
   createdAt: string;
   /** Fatias de pacotes WBS (vazio em ondas antigas, criadas a partir de tarefas). */
   slices?: WaveSlice[];
-}
-
-interface TimelineWaveEntry {
-  wave: ProjectWave;
-  index: number;
-}
-
-interface TimelineRow {
-  id: string;
-  compact: boolean;
-  waves: TimelineWaveEntry[];
 }
 
 interface ProjectTask {
@@ -405,8 +421,6 @@ const showWaveDialog = ref(false);
 const replanningDeadlines = ref(false);
 const showDetailDialog = ref(false);
 const detailWave: Ref<ProjectWave | null> = ref(null);
-const ACTIVE_LINE_WAVE_COUNT = 3;
-const COMPACT_LINE_WAVE_COUNT = 5;
 
 /** Horizonte de detalhamento: a onda atual (ativa ou primeira não concluída) e a seguinte. */
 const horizonWaveIds = computed(() => computeHorizonWaveIds(waves.value));
@@ -424,34 +438,17 @@ const activeLineWaveIds = computed(() => {
     ? []
     : waves.value.slice(lineStart, lineStart + ACTIVE_LINE_WAVE_COUNT).map((wave) => wave._id);
 });
-const timelineRows = computed<TimelineRow[]>(() => {
-  const entries = waves.value.map((wave, index) => ({ wave, index }));
-  const compactRows = (items: TimelineWaveEntry[], prefix: string): TimelineRow[] => {
-    const rows: TimelineRow[] = [];
-    for (let offset = 0; offset < items.length; offset += COMPACT_LINE_WAVE_COUNT) {
-      rows.push({
-        id: `${prefix}-${offset}`,
-        compact: true,
-        waves: items.slice(offset, offset + COMPACT_LINE_WAVE_COUNT),
-      });
-    }
-    return rows;
-  };
-
-  const lineStart = activeLineStartIndex.value;
-  if (lineStart < 0) return compactRows(entries, 'compact');
-
-  const lineEnd = Math.min(lineStart + ACTIVE_LINE_WAVE_COUNT, entries.length);
-  return [
-    ...compactRows(entries.slice(0, lineStart), 'before'),
-    {
-      id: 'active-line',
-      compact: false,
-      waves: entries.slice(lineStart, lineEnd),
-    },
-    ...compactRows(entries.slice(lineEnd), 'after'),
-  ];
-});
+// Faixas de trimestre abertas pelo usuário (as distantes começam recolhidas)
+const expandedBands = ref<Set<string>>(new Set());
+const toggleBand = (id: string) => {
+  const next = new Set(expandedBands.value);
+  if (next.has(id)) next.delete(id);
+  else next.add(id);
+  expandedBands.value = next;
+};
+const timelineItems = computed(() =>
+  buildWaveTimeline(waves.value, activeLineStartIndex.value, expandedBands.value),
+);
 const isWaveCompact = (wave: ProjectWave) =>
   wave.status === 'completed' || !activeLineWaveIds.value.includes(wave._id);
 
@@ -761,6 +758,85 @@ onMounted(async () => {
   grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 
+/* linhas de uma faixa aberta: recuadas sob a faixa, com um fio à esquerda */
+.timeline-row--in-band {
+  margin-left: 0.6rem;
+  padding-left: 0.4rem;
+  border-left: 2px solid rgba(59, 130, 246, 0.25);
+}
+
+/* ---------- Faixa de trimestre (ondas distantes recolhidas) ---------- */
+.wave-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0.15rem 0;
+  padding: 0.3rem 0.55rem;
+  overflow: hidden;
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  border-radius: 10px;
+  background: rgba(239, 246, 255, 0.7);
+  color: #1e3a8a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.wave-band:hover,
+.wave-band:focus-visible {
+  background: rgba(219, 234, 254, 0.9);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.wave-band:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+
+.wave-band-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.wave-band--open .wave-band-chevron {
+  transform: rotate(90deg);
+}
+
+.wave-band-title {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.wave-band-subtitle {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  color: #475569;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* mar de ondinhas ao fundo, à direita: lembra a série de ondas recolhida */
+.wave-band-sea {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 2rem;
+  opacity: 0.55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 9 C5 9 7 3 12 3 C16 3 17 7 15.5 8 C14.5 8.6 13.8 7.4 14.6 7 M15.5 8 C19 10 23 9 28 9' fill='none' stroke='%233b82f6' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    right center / 28px 12px repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+
 .wave-item {
   cursor: pointer;
   transition:
@@ -860,29 +936,49 @@ onMounted(async () => {
   stroke-linejoin: round;
 }
 
-.wave-connector-halo {
-  stroke: rgba(96, 165, 250, 0.28);
-  stroke-width: 8;
+/* água sob a onda: azul translúcido que some para baixo (sem gradiente com id, que quebra com SVGs repetidos) */
+.wave-connector-wave .wave-water {
+  fill: rgba(96, 165, 250, 0.2);
+  stroke: none;
 }
 
-.wave-connector-flow {
-  stroke: #3b82f6;
-  stroke-width: 3.4;
+/* interior do tubo, mais escuro: dá profundidade ao caracol */
+.wave-connector-wave .wave-barrel {
+  fill: rgba(37, 99, 235, 0.22);
+  stroke: none;
 }
 
-.wave-connector-ripple,
-.wave-connector-curl,
-.wave-connector-spray {
-  stroke: rgba(255, 255, 255, 0.82);
-  stroke-width: 0.9;
+.wave-connector-wave .wave-outline {
+  stroke: #2563eb;
+  stroke-width: 1.9;
 }
 
-.wave-connector-spray {
+/* linhas de fluxo dentro do tubo e nas costas da onda */
+.wave-connector-wave .wave-flow {
+  stroke: rgba(37, 99, 235, 0.55);
+  stroke-width: 0.8;
+}
+
+.wave-connector-wave .wave-surface-line {
+  stroke: rgba(37, 99, 235, 0.7);
+  stroke-width: 1.2;
+}
+
+/* espuma na crista e respingos na frente do lábio */
+.wave-connector-wave .wave-foam {
+  stroke: rgba(255, 255, 255, 0.95);
   stroke-width: 1.1;
 }
 
+.wave-connector-wave .wave-spray {
+  stroke: rgba(59, 130, 246, 0.8);
+  stroke-width: 1.4;
+}
+
+/* ondas alternadas menores, como uma série chegando à praia (nunca de cabeça para baixo) */
 .timeline-row--compact .wave-item:nth-child(even) .wave-connector-wave {
-  transform: translateY(-50%) scaleY(-1);
+  transform: translateY(-50%) scaleY(0.78);
+  transform-origin: 50% 75%;
 }
 
 .timeline-row .wave-item:last-child .wave-connector-wave {

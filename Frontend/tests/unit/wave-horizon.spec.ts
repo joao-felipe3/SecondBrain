@@ -119,10 +119,7 @@ describe('ProjectWavesTimeline', () => {
   });
 
   it('diferencia pela cor as ondas com tarefas planejadas das ondas sem tarefas', async () => {
-    const wrapper = await mountWith([
-      wave('w1', 'active', { taskIds: ['t1'] }),
-      wave('w2', 'planned'),
-    ]);
+    const wrapper = await mountWith([wave('w1', 'active', { taskIds: ['t1'] }), wave('w2', 'planned')]);
 
     expect(wrapper.findAll('.wave-has-tasks')).toHaveLength(1);
     expect(wrapper.findAll('.wave-no-tasks')).toHaveLength(1);
@@ -189,6 +186,27 @@ describe('ProjectWavesTimeline', () => {
     expect(($fetch as any).mock.calls.some((c: any[]) => String(c[0]).includes('generate-waves'))).toBe(
       false,
     );
+  });
+
+  it('resume ondas distantes em faixas por trimestre que abrem ao clicar', async () => {
+    const wrapper = await mountWith(
+      Array.from({ length: 30 }, (_, index) =>
+        wave(`w${index + 1}`, index === 0 ? 'active' : 'planned', {
+          startDate: new Date(2026, 11, 1 + index * 28, 12).toISOString(),
+        }),
+      ),
+    );
+
+    // 3 na linha ativa + 5 na próxima linha; as outras 22 ficam nas faixas
+    expect(wrapper.findAll('.wave-item')).toHaveLength(8);
+    const bands = wrapper.findAll('.wave-band');
+    expect(bands.length).toBeGreaterThan(3);
+    expect(bands[0].attributes('aria-expanded')).toBe('false');
+
+    await bands[0].trigger('click');
+    expect(wrapper.findAll('.wave-band')[0].attributes('aria-expanded')).toBe('true');
+    expect(wrapper.find('.timeline-row--in-band').exists()).toBe(true);
+    expect(wrapper.findAll('.wave-item').length).toBeGreaterThan(8);
   });
 
   it('salva a WBS (beforePlan) antes de planejar as ondas', async () => {
