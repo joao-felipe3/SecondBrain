@@ -4,7 +4,7 @@
 > **Padrão de UI:** Viewport 16:9 (Desktop) / 9:16 (Mobile < 960px) — Arquitetura Diegética em 3 Camadas (_Depth Stacking_).  
 > **Assets de Referência Visual:** 8 mockups em `public/images/guild/` (`*-web.webp`, `*-mobile.webp`).  
 > **Documento Consolidado:** Incorpora o escopo de `FRONTEND_GUILD_REFACTORING_PLAN.md`.  
-> **Última Atualização:** 19/11/2026
+> **Última Atualização:** 28/11/2026
 > **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Spritesheets em Stand-By Artístico
 
 ---
@@ -157,7 +157,7 @@
 - [ ] Renderizar frascos de poções e ampulhetas na prateleira como indicadores visuais de saúde do projeto (EVM).
 - [x] Implementar visualização vertical de estante 3x5 scrollável para mobile (`GrimoireGridMobile.vue`).
 - [x] Validar a abertura direta de projetos via query params na URL (`/projects?projectId=...`).
-- [x] Livro em tela cheia ao selecionar um projeto (`GrimoireBookViewer.vue`): cada página é uma etapa do planejamento (reaproveita as páginas do `BookModal`), fitas por etapa, setas e ←/→, Esc devolve o foco, estado vazio sem planejamento, e "Editar projeto" abre o `BookModal` na mesma etapa.
+- [x] Livro em tela cheia ao selecionar um projeto (`GrimoireBookViewer.vue`): cada página é uma etapa do planejamento (reaproveita as páginas do `BookModal`), fitas por etapa, setas e ←/→, Esc devolve o foco, estado vazio sem planejamento, e "Editar projeto" abre o `BookModal` na mesma etapa. _(28/11/2026: refinada a timeline Rolling Wave conforme o requisito 20 de [REQUISITOS.md](./REQUISITOS.md): linha de foco com três posições, ondas concluídas ou fora do foco compactadas em até cinco por linha, cores para distinguir ondas com/sem tarefas e conectores SVG ondulados; botões de replanejamento lado a lado. Removido o subtítulo descritivo da seção WBS.)_
 
 ---
 

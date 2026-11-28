@@ -1,6 +1,6 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 23/11/2026
+> **Última atualização:** 28/11/2026
 > **Status do Projeto:** Fase 0 (MVP) + Fase 1 + Fase 2 + Fase 3 100% Completas
 
 ---
@@ -118,9 +118,12 @@
 
 | #   | Requisito                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 20  | Planejar as próximas semanas em detalhe e deixar o horizonte distante em marcos       | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Planejar as próximas semanas em detalhe e deixar o horizonte distante em marcos, destacando a linha ativa | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 21  | Escanear a descrição da meta e sugerir riscos práticos de execução, adesão e abandono | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 22  | Transformar riscos em ações concretas de mitigação, com decisão explícita do usuário  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+
+> **Critério visual do requisito 20:** a linha de foco apresenta até três ondas; ondas concluídas ou fora dela são compactadas em grupos de até cinco, sem datas ou rótulos de status. A cor do marcador diferencia ondas com tarefas planejadas das vazias, e os conectores das linhas compactas formam ondas.
+> O detalhamento da implementação está no [plano de refatoração do frontend](./FRONTEND_REFACTORING_PLAN.md).
 
 ### Acompanhamento de Progresso e Valor
 
@@ -1143,6 +1146,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                             |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 28/11/2026 | Refinamento da timeline Rolling Wave (requisito 20): linha de foco, linhas compactas de até cinco ondas, distinção visual entre ondas com/sem tarefas e conectores ondulados. Botões de replanejamento lado a lado e remoção do subtítulo descritivo da WBS. |
 | 23/11/2026 | Mural de Contratos: zoom da folha com véu e palco centralizado, chamas animadas, folha ampliada, abas de edição com fonte 1.2x, botão de madeira; selo de cera e adaga removidos a pedido do usuário. Requisitos 96–100 adicionados e STAND-BY 48–49 removidos. Resumo da Fase 4 recalculado (45/98). |
 | 19/11/2026 | Atualização da Fase 4 com a implementação do Mural de Contratos em `feat/tasks-mural`: cena responsiva, três colunas, acentos diegéticos, abas mobile, drag-and-drop com SFX e livro-caixa; 29 testes unitários específicos foram validados.                                                          |
 | 06/09/2026 | Inversão da Fase 4 e Fase 5: Fase 4 agora é "Refatoração & Interface RPG (Frontend)" e Fase 5 agora é "Produtividade Avançada", atualizando tabela de resumo, ordem de seções e referências cruzadas.                                                                                                 |

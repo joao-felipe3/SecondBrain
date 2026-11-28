@@ -83,6 +83,7 @@ export function useHallPan(opts: {
   let lastT = 0;
   let v = 0;
   let firstDragDone = false;
+  let resolvePanTo: (() => void) | null = null;
 
   const apply = () => {
     const el = opts.camera.value;
@@ -91,6 +92,8 @@ export function useHallPan(opts: {
   const stop = () => {
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
+    resolvePanTo?.();
+    resolvePanTo = null;
   };
 
   function runInertia() {
@@ -118,6 +121,12 @@ export function useHallPan(opts: {
     const to = clampPan(target, b.min, b.max);
     if (Math.abs(to - from) < 1) return Promise.resolve();
     return new Promise((resolve) => {
+      const finish = () => {
+        if (resolvePanTo !== finish) return;
+        resolvePanTo = null;
+        resolve();
+      };
+      resolvePanTo = finish;
       const t0 = performance.now();
       const tick = (now: number) => {
         const t = Math.min(1, (now - t0) / ms);
@@ -126,7 +135,7 @@ export function useHallPan(opts: {
         if (t < 1) raf = requestAnimationFrame(tick);
         else {
           raf = 0;
-          resolve();
+          finish();
         }
       };
       raf = requestAnimationFrame(tick);

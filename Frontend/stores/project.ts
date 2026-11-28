@@ -2,6 +2,8 @@ import { defineStore } from "pinia";
 import { useProjectsApi } from "~/composables/api/useProjectsApi";
 import type { Project } from "~/models/Project";
 
+const projectLoadPromises = new WeakMap<object, Promise<void>>();
+
 export const useProjectStore = defineStore("project", {
   state: () => ({
     projects: [] as Project[],
@@ -19,23 +21,37 @@ export const useProjectStore = defineStore("project", {
   },
 
   actions: {
-    async loadProjects() {
+    loadProjects() {
+      const currentLoad = projectLoadPromises.get(this);
+      if (currentLoad) return currentLoad;
+
       this.isLoading = true;
-      const api = useProjectsApi();
+      let resolveLoad!: () => void;
+      const loadPromise = new Promise<void>((resolve) => {
+        resolveLoad = resolve;
+      });
+      projectLoadPromises.set(this, loadPromise);
 
-      try {
-        const { data, error } = await api.list();
-        if (error) {
+      void (async () => {
+        try {
+          const api = useProjectsApi();
+          const { data, error } = await api.list();
+          if (error) {
+            console.error("Failed to load projects", error);
+          } else {
+            this.projects = Array.isArray(data) ? data : [];
+            await this.loadTaskCounts();
+          }
+        } catch (error) {
           console.error("Failed to load projects", error);
-        } else {
-          this.projects = Array.isArray(data) ? data : [];
-          await this.loadTaskCounts();
+        } finally {
+          this.isLoading = false;
+          projectLoadPromises.delete(this);
+          resolveLoad();
         }
-      } catch (error) {
-        console.error("Failed to load projects", error);
-      }
+      })();
 
-      this.isLoading = false;
+      return loadPromise;
     },
 
     async loadTaskCounts() {
