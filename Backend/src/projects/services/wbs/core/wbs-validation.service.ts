@@ -3,6 +3,11 @@ import { WBSNodeDto, ValidateWBSResponseDto } from '../../../dto/wbs.dto';
 import { BudgetValidationSummary } from '../../../interfaces';
 import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
 
+/** Abaixo de 90% do orçamento, a WBS não cobre o esforço necessário */
+const UNDER_BUDGET_RATIO = 0.9;
+/** Desvio aceito entre a soma gerada pela IA e o orçamento antes de reescalar */
+const FIT_TOLERANCE = 0.1;
+
 // Handles WBS validation logic (8/80 rule) and decomposition suggestions
 @Injectable()
 export class WbsValidationService {
@@ -66,16 +71,31 @@ export class WbsValidationService {
       Number.isFinite(Number(budgetHours)) && Number(budgetHours) > 0 ? Number(budgetHours) : 0;
     const deltaHours = this.roundHours(totalLeafHours - safeBudget);
     const overBudget = safeBudget > 0 ? totalLeafHours > safeBudget : false;
+    const underBudget = safeBudget > 0 ? totalLeafHours < safeBudget * UNDER_BUDGET_RATIO : false;
 
     return {
       budgetHours: this.roundHours(safeBudget),
       totalLeafHours,
       overBudget,
+      underBudget,
       deltaHours,
       utilizationPct: safeBudget > 0 ? this.roundHours((totalLeafHours / safeBudget) * 100) : 0,
       ...(context?.weeklyHours ? { weeklyHours: context.weeklyHours } : {}),
       ...(context?.weeksAvailable ? { weeksAvailable: context.weeksAvailable } : {}),
     };
+  }
+
+  /**
+   * Aproxima a WBS gerada do orçamento quando a soma da IA desvia mais de 10%: escala os pacotes
+   * proporcionalmente (mantendo 8/80). Se faltarem pacotes para chegar lá, o resultado continua
+   * abaixo e validateBudget sinaliza `underBudget`.
+   */
+  fitTreeToBudget(nodes: WBSNodeDto[], budgetHours: number): WBSNodeDto[] {
+    const budget = Number(budgetHours);
+    if (!Number.isFinite(budget) || budget <= 0) return nodes;
+    const total = this.sumHours(this.collectLeafNodes(nodes));
+    if (total <= 0 || Math.abs(total - budget) / budget <= FIT_TOLERANCE) return nodes;
+    return this.normalizeTreeToBudget(nodes, budget);
   }
 
   normalizeTreeToBudget(nodes: WBSNodeDto[], budgetHours: number): WBSNodeDto[] {

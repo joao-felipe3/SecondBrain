@@ -9,6 +9,11 @@ export interface SmartObjective {
   weeklyHours?: number;
   summary: string;
   risks: string[];
+  effort?: { minHours: number; likelyHours: number; maxHours: number; basis: string };
+  capacityHours?: number;
+  requestedDeadline?: Date;
+  deadline?: Date;
+  deadlineAdjusted?: boolean;
 }
 
 export interface DashboardMetricPreferences {
@@ -67,6 +72,20 @@ export const ProjectSchema = new Schema<ProjectDocument>({
       weeklyHours: { type: Number },
       summary: { type: String },
       risks: [{ type: String }],
+      // Realidade do esforço: o que a meta exige × o que cabe no prazo pedido
+      effort: {
+        type: {
+          minHours: { type: Number },
+          likelyHours: { type: Number },
+          maxHours: { type: Number },
+          basis: { type: String },
+        },
+        required: false,
+      },
+      capacityHours: { type: Number },
+      requestedDeadline: { type: Date },
+      deadline: { type: Date },
+      deadlineAdjusted: { type: Boolean },
     },
     required: false,
   },

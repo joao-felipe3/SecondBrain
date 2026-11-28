@@ -75,9 +75,105 @@ Regras:
 Retorne APENAS o texto da resposta sugerida, sem aspas, sem explicações, sem formatação JSON ou Markdown.`;
 }
 
+/**
+ * Estimativa honesta do esforço que a meta exige, independente do tempo que o usuário tem.
+ * Também extrai o prazo pedido e as horas semanais das respostas, para a conta de viabilidade.
+ */
+export function buildEffortEstimatePrompt(params: {
+  projectContext: string;
+  answers: string[];
+  today: string;
+}): string {
+  return `Você é um especialista em estimativa de esforço para metas pessoais e profissionais (idiomas, certificações, esportes, estudos, projetos de software, saúde etc.).
+
+Hoje é ${params.today}.
+
+Contexto do projeto:
+${params.projectContext || '(sem contexto adicional)'}
+
+Respostas do usuário às perguntas estratégicas:
+${params.answers.map((answer, i) => `${i + 1}. ${answer}`).join('\n')}
+
+Tarefa:
+1. Identifique a meta final e o nível de partida do usuário.
+2. Estime HONESTAMENTE quantas horas de dedicação efetiva são necessárias para atingir a meta a partir desse nível.
+   - Use referências públicas reconhecidas quando existirem (ex.: horas de estudo do FSI e do Quadro Europeu (CEFR) para idiomas, cargas de preparação de certificações, planos de treino, ementas de cursos).
+   - NÃO ajuste a estimativa ao prazo ou às horas que o usuário tem: estime o que a meta realmente exige.
+   - Dê uma faixa (mínimo, provável, máximo) em horas.
+3. Extraia o prazo final pedido pelo usuário (data) e as horas por semana que ele pode dedicar.
+
+Retorne APENAS um objeto JSON, sem texto adicional:
+{
+  "goal": "meta final em uma frase",
+  "startingLevel": "nível de partida em uma frase",
+  "effort": {
+    "minHours": 900,
+    "likelyHours": 1200,
+    "maxHours": 1600,
+    "basis": "referência e raciocínio em 1-2 frases"
+  },
+  "requestedDeadline": "AAAA-MM-DD ou null se não houver prazo",
+  "weeklyHours": 7
+}`;
+}
+
+/** Realidade de esforço × capacidade calculada antes de escrever o SMART. */
+export interface SmartRealityContext {
+  likelyHours: number;
+  minHours: number;
+  maxHours: number;
+  basis: string;
+  weeklyHours: number;
+  feasible: boolean;
+  /** Datas já formatadas (dd/mm/aaaa) */
+  requestedDeadline?: string;
+  deadline: string;
+  capacityHours?: number;
+  requiredWeeklyHours?: number;
+  coveragePct?: number;
+}
+
+function buildRealityBlock(reality: SmartRealityContext): string {
+  const effortLine = `- Esforço estimado para a meta: ~${reality.likelyHours}h (faixa ${reality.minHours}h a ${reality.maxHours}h). Base: ${reality.basis || 'estimativa de especialista'}`;
+  const weeklyLine = `- Capacidade do usuário: ${reality.weeklyHours}h por semana`;
+
+  if (!reality.requestedDeadline) {
+    return `REALIDADE DO ESFORÇO (calculada, use estes números):
+${effortLine}
+${weeklyLine}
+- O usuário não definiu prazo. Prazo realista pelo esforço: ${reality.deadline}
+
+Regras: o campo "temporal" deve usar o prazo ${reality.deadline} e citar marcos intermediários; "achievable" deve citar o esforço estimado e o ritmo semanal.`;
+  }
+
+  if (reality.feasible) {
+    return `REALIDADE DO ESFORÇO (calculada, use estes números):
+${effortLine}
+${weeklyLine}
+- Prazo pedido: ${reality.requestedDeadline}. Capacidade até lá: ~${reality.capacityHours}h — a meta CABE no prazo.
+
+Regras: mantenha o prazo ${reality.requestedDeadline} em "temporal"; "achievable" deve citar o esforço estimado frente à capacidade.`;
+  }
+
+  return `REALIDADE DO ESFORÇO (calculada, use estes números):
+${effortLine}
+${weeklyLine}
+- Prazo pedido: ${reality.requestedDeadline}. Capacidade até lá: ~${reality.capacityHours}h, só ${reality.coveragePct}% do esforço necessário.
+- A meta NÃO cabe no prazo pedido. Para cumpri-lo seriam necessárias ~${reality.requiredWeeklyHours}h por semana.
+- Prazo realista mantendo ${reality.weeklyHours}h/semana: ${reality.deadline}
+
+Regras obrigatórias:
+- "temporal": use o prazo realista ${reality.deadline} como conclusão e transforme a data pedida (${reality.requestedDeadline}) em MARCO INTERMEDIÁRIO, dizendo o que é realista ter alcançado até lá com ~${reality.capacityHours}h.
+- "measurable": inclua o indicador do marco intermediário e o da meta final.
+- "achievable": explique com os números (esforço × capacidade) por que o prazo foi ajustado; não diga que a meta original era viável.
+- "risks": inclua o risco de subestimar o esforço e a alternativa de aumentar as horas semanais (~${reality.requiredWeeklyHours}h) para antecipar.
+- Mantenha "weeklyHours" = ${reality.weeklyHours}.`;
+}
+
 export function buildSmartObjectivePrompt(params: {
   projectContext: string;
   answers: string[];
+  reality?: SmartRealityContext;
 }): string {
   return `Você é um consultor de gestão de projetos especializado em metodologias PMBOK e PRINCE2.
 
@@ -87,7 +183,7 @@ ${params.projectContext}
 Respostas do usuário às perguntas estratégicas:
 ${params.answers.map((answer, i) => `${i + 1}. ${answer}`).join('\n')}
 
-Agora, crie um objetivo SMART (Specific, Measurable, Achievable, Relevant, Temporal) para este projeto.
+${params.reality ? `${buildRealityBlock(params.reality)}\n\n` : ''}Agora, crie um objetivo SMART (Specific, Measurable, Achievable, Relevant, Temporal) para este projeto, realista em esforço e prazo.
 IMPORTANTE: inclua explicitamente a capacidade semanal de execução em horas (weeklyHours), baseada nas respostas do usuário.
 
 Retorne APENAS um objeto JSON no seguinte formato, sem texto adicional:

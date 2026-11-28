@@ -1,5 +1,13 @@
 import { IsArray, IsInt, IsNotEmpty, IsOptional, IsString } from 'class-validator';
 
+/** Esforço que a meta exige, estimado pela IA (horas de dedicação efetiva). */
+export class SmartEffortDto {
+  minHours!: number;
+  likelyHours!: number;
+  maxHours!: number;
+  basis!: string;
+}
+
 export class SmartObjectiveDto {
   specific!: string;
   measurable!: string;
@@ -9,6 +17,16 @@ export class SmartObjectiveDto {
   weeklyHours?: number;
   summary!: string;
   risks!: string[];
+  /** Esforço estimado para a meta; vira o orçamento da WBS */
+  effort?: SmartEffortDto;
+  /** Horas que cabiam até o prazo pedido (semanas × horas semanais) */
+  capacityHours?: number;
+  /** Prazo que o usuário pediu (ISO) */
+  requestedDeadline?: string;
+  /** Prazo final adotado (ISO): o pedido se cabe, senão o realista pelo esforço */
+  deadline?: string;
+  /** true quando o prazo pedido não comportava o esforço e foi substituído pelo realista */
+  deadlineAdjusted?: boolean;
 }
 
 /*

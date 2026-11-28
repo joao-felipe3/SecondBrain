@@ -8,6 +8,8 @@ export interface BudgetValidationSummary {
   budgetHours: number;
   totalLeafHours: number;
   overBudget: boolean;
+  /** A WBS cobre menos de 90% do esforço necessário (faltam pacotes) */
+  underBudget?: boolean;
   deltaHours: number;
   utilizationPct: number;
   weeklyHours?: number;

@@ -146,6 +146,8 @@ export interface GenerateWbsInput {
   weeklyHours?: number;
   budgetHours?: number;
   weeksAvailable?: number;
+  /** Quantidade-alvo de pacotes de trabalho (nós folha), derivada do orçamento */
+  packageCount?: number;
   summary?: string;
 }
 

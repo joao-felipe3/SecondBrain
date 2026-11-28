@@ -32,9 +32,15 @@ export class WbsAiService {
     // (o GeminiExecutorService já faz os retries de quota e sobrecarga).
     const maxParseAttempts = 2;
     let lastParseError: unknown = null;
+    // WBS dimensionada pelo esforço pode ter dezenas de pacotes: o JSON não cabe nos 4096 padrão
+    const packageCount = Number(smartObjective.packageCount) || 0;
+    const call = () =>
+      packageCount > 12
+        ? this.geminiExecutor.generateContent(prompt, { maxOutputTokens: 8192 })
+        : this.geminiExecutor.generateContent(prompt);
 
     for (let attempt = 1; attempt <= maxParseAttempts; attempt++) {
-      const response = await this.geminiExecutor.generateContent(prompt).catch((error: unknown) => {
+      const response = await call().catch((error: unknown) => {
         console.error('[WbsAiService] Erro ao gerar WBS:', error);
         throw new Error('Não foi possível gerar a WBS com IA');
       });

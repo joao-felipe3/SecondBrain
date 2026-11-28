@@ -148,6 +148,29 @@
               <p class="smart-content">{{ smartObjective.summary }}</p>
             </div>
 
+            <v-alert
+              v-if="smartReality"
+              :type="smartReality.adjusted ? 'warning' : 'info'"
+              variant="tonal"
+              class="mb-3 smart-reality"
+            >
+              <div class="smart-label">📐 Esforço real × prazo</div>
+              <div>
+                <strong>Esforço estimado:</strong> {{ smartReality.effortText }}
+                <span v-if="smartReality.paceText"> · {{ smartReality.paceText }}</span>
+              </div>
+              <div v-if="smartReality.deadlineText">
+                <strong>Prazo {{ smartReality.adjusted ? 'ajustado' : 'final' }}:</strong>
+                {{ smartReality.deadlineText }}
+              </div>
+              <div v-if="smartReality.adjustmentText" class="mt-1">
+                {{ smartReality.adjustmentText }}
+              </div>
+              <div v-if="smartReality.basis" class="text-caption mt-1">
+                Base da estimativa: {{ smartReality.basis }}
+              </div>
+            </v-alert>
+
             <div class="smart-card mb-3">
               <div class="smart-label">🎯 Específico (Specific)</div>
               <p class="smart-content">{{ smartObjective.specific }}</p>
@@ -208,16 +231,20 @@
 
           <v-alert
             v-if="budgetValidation"
-            :type="budgetValidation.overBudget ? 'warning' : 'success'"
+            :type="budgetValidation.overBudget || budgetValidation.underBudget ? 'warning' : 'success'"
             variant="tonal"
             class="mb-4"
           >
             <div>
-              <strong>Budget global:</strong>
+              <strong>{{ smartReality ? 'Cobertura do esforço da meta:' : 'Budget global:' }}</strong>
               {{ budgetValidation.totalLeafHours.toFixed(1) }}h /
               {{ budgetValidation.budgetHours.toFixed(1) }}h ({{
                 budgetValidation.utilizationPct.toFixed(1)
               }}%).
+            </div>
+            <div v-if="budgetValidation.underBudget" class="text-caption mt-1">
+              Os pacotes cobrem menos de 90% do esforço necessário: faltam etapas da meta. Gere a WBS
+              novamente ou acrescente pacotes antes de planejar as ondas.
             </div>
             <div v-if="budgetValidation.overBudget" class="text-caption mt-1">
               Excesso de {{ budgetValidation.deltaHours.toFixed(1) }}h. Escolha como deseja resolver
@@ -380,8 +407,9 @@
 import { ref, computed, watch } from 'vue';
 import { useNuxtApp } from '#app';
 import { useAnswerSuggestion } from '~/composables/features/useAnswerSuggestion';
+import { summarizeSmartReality, type SmartRealityFields } from '~/composables/features/useSmartReality';
 
-interface SmartObjective {
+interface SmartObjective extends SmartRealityFields {
   specific: string;
   measurable: string;
   achievable: string;
@@ -435,6 +463,8 @@ const {
 
 // Fase 2: Objetivo SMART (antes era Fase 3)
 const smartObjective = ref<SmartObjective | null>(null);
+// Esforço que a meta exige × prazo (calculado no backend ao gerar o SMART)
+const smartReality = computed(() => summarizeSmartReality(smartObjective.value));
 
 // Fase 3: WBS
 interface WBSNodeUI {
@@ -452,6 +482,7 @@ interface WBSBudgetValidation {
   budgetHours: number;
   totalLeafHours: number;
   overBudget: boolean;
+  underBudget?: boolean;
   deltaHours: number;
   utilizationPct: number;
   weeklyHours?: number;
@@ -660,7 +691,7 @@ async function generateSmartObjective() {
   clearError();
 
   loading.value = true;
-  loadingMessage.value = 'Gerando objetivo SMART...';
+  loadingMessage.value = 'Estimando o esforço real da meta e gerando o objetivo SMART...';
 
   try {
     const { $api } = useNuxtApp() as any;

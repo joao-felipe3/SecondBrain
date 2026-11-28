@@ -313,6 +313,72 @@ describe('PlanningService', () => {
     expect(result.specific).toBe('Test');
   });
 
+  it('estima o esforço antes do SMART e ajusta o prazo quando a meta não cabe', async () => {
+    const effortResponse = JSON.stringify({
+      goal: 'Chinês B2',
+      effort: { minHours: 900, likelyHours: 1200, maxHours: 1600, basis: 'FSI e CEFR' },
+      requestedDeadline: '2027-12-31',
+      weeklyHours: 7,
+    });
+    const smartResponse = JSON.stringify({
+      specific: 'Chinês B2',
+      measurable: 'HSK 4',
+      achievable: 'ajustado',
+      relevant: 'carreira',
+      temporal: 'Conclusão em 2030, marco em 12/2027',
+      weeklyHours: 10,
+      summary: 'Resumo',
+      risks: [],
+    });
+    generateContentMock.mockResolvedValueOnce(effortResponse).mockResolvedValueOnce(smartResponse);
+
+    const result = await service.generateSmartObjective({
+      conversationId: 'conv_reality',
+      answers: ['Quero B2 em chinês até dezembro de 2027, 7h por semana'],
+    });
+
+    // 1ª chamada: estimativa de esforço; 2ª: SMART com a realidade calculada
+    expect(generateContentMock).toHaveBeenCalledTimes(2);
+    const smartPrompt = generateContentMock.mock.calls[1][0] as string;
+    expect(smartPrompt).toContain('NÃO cabe no prazo pedido');
+    expect(smartPrompt).toContain('~1200h');
+    expect(smartPrompt).toContain('MARCO INTERMEDIÁRIO');
+
+    expect(result.effort).toEqual({
+      minHours: 900,
+      likelyHours: 1200,
+      maxHours: 1600,
+      basis: 'FSI e CEFR',
+    });
+    // as horas semanais da conta prevalecem sobre as que a IA escreveu no SMART
+    expect(result.weeklyHours).toBe(7);
+    expect(result.deadlineAdjusted).toBe(true);
+    expect(new Date(result.requestedDeadline as string).getFullYear()).toBe(2027);
+    expect(new Date(result.deadline as string).getFullYear()).toBeGreaterThan(2027);
+    expect(result.capacityHours).toBeGreaterThan(0);
+    expect(result.capacityHours).toBeLessThan(1200);
+  });
+
+  it('segue sem a conta de viabilidade quando a estimativa de esforço falha', async () => {
+    const smart = {
+      specific: 'S',
+      measurable: 'M',
+      achievable: 'A',
+      relevant: 'R',
+      temporal: 'T',
+      summary: 'Resumo',
+      risks: [],
+    };
+    generateContentMock
+      .mockResolvedValueOnce('sem json aqui')
+      .mockResolvedValueOnce(JSON.stringify(smart));
+
+    const result = await service.generateSmartObjective({ conversationId: 'c', answers: ['a'] });
+
+    expect(result).toEqual(smart);
+    expect(generateContentMock.mock.calls[1][0]).not.toContain('REALIDADE DO ESFORÇO');
+  });
+
   it('should throw error on invalid response', async () => {
     generateContentMock.mockResolvedValue('Invalid JSON');
 

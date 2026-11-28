@@ -11,7 +11,14 @@ import {
   buildCatchballQuestionsPrompt,
   buildSuggestAnswerPrompt,
   buildSmartObjectivePrompt,
+  buildEffortEstimatePrompt,
+  type SmartRealityContext,
 } from '../../../ai/prompts';
+import {
+  assessFeasibility,
+  formatDateBr,
+  normalizeEffortEstimate,
+} from './utils/smart-feasibility.util';
 
 interface ConversationContext {
   projectContext: string;
@@ -103,7 +110,14 @@ export class PlanningService {
     const history = this.conversationHistory.get(dto.conversationId);
     const projectContext = history?.projectContext || '';
 
-    const prompt = buildSmartObjectivePrompt({ projectContext, answers: dto.answers });
+    // 1) Quanto a meta EXIGE × quanto cabe no prazo pedido (sem isso o SMART promete o impossível)
+    const reality = await this.assessReality(projectContext, dto.answers);
+
+    const prompt = buildSmartObjectivePrompt({
+      projectContext,
+      answers: dto.answers,
+      ...(reality ? { reality: reality.context } : {}),
+    });
 
     let response: string;
     try {
@@ -119,7 +133,83 @@ export class PlanningService {
     // Limpa histórico após uso
     this.conversationHistory.delete(dto.conversationId);
 
-    return smartObjective;
+    return reality ? { ...smartObjective, ...reality.fields } : smartObjective;
+  }
+
+  /**
+   * Estima o esforço da meta com a IA e faz a conta de viabilidade de forma determinística.
+   * Falhas aqui não impedem o SMART: ele só sai sem a realidade de esforço (como antes).
+   */
+  private async assessReality(
+    projectContext: string,
+    answers: string[],
+  ): Promise<{ context: SmartRealityContext; fields: Partial<SmartObjectiveDto> } | null> {
+    const now = new Date();
+    try {
+      const response = await this.geminiService.generateContent(
+        buildEffortEstimatePrompt({ projectContext, answers, today: formatDateBr(now) }),
+      );
+      const parsed = this.extractJson(response) as Record<string, unknown> | null;
+      if (!parsed || Array.isArray(parsed)) return null;
+
+      const effort = normalizeEffortEstimate(parsed.effort);
+      const weeklyHours = Number(parsed.weeklyHours);
+      if (!effort || !Number.isFinite(weeklyHours) || weeklyHours <= 0) return null;
+
+      const requestedDeadline = this.parseIsoDate(parsed.requestedDeadline, now);
+      const result = assessFeasibility({ effort, weeklyHours, requestedDeadline, now });
+
+      this.logger.log(
+        `[smart] esforço ~${effort.likelyHours}h, ${weeklyHours}h/sem, capacidade ${result.capacityHours}h, ` +
+          `${result.feasible ? 'cabe' : `não cabe → prazo ${formatDateBr(result.deadline)}`}`,
+      );
+
+      return {
+        context: {
+          ...effort,
+          weeklyHours,
+          feasible: result.feasible,
+          deadline: formatDateBr(result.deadline),
+          ...(requestedDeadline
+            ? {
+                requestedDeadline: formatDateBr(requestedDeadline),
+                capacityHours: Math.round(result.capacityHours),
+                requiredWeeklyHours: result.requiredWeeklyHours,
+                coveragePct: Math.round(result.coverageAtRequested * 100),
+              }
+            : {}),
+        },
+        fields: {
+          weeklyHours,
+          effort,
+          ...(requestedDeadline
+            ? {
+                capacityHours: result.capacityHours,
+                requestedDeadline: requestedDeadline.toISOString(),
+              }
+            : {}),
+          deadline: result.deadline.toISOString(),
+          deadlineAdjusted: Boolean(requestedDeadline) && !result.feasible,
+        },
+      };
+    } catch (error) {
+      this.logger.warn(
+        `Estimativa de esforço indisponível; SMART sem conta de viabilidade: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      );
+      return null;
+    }
+  }
+
+  /** "AAAA-MM-DD" no futuro → Date ao meio-dia (evita virar o dia por fuso); senão null. */
+  private parseIsoDate(value: unknown, now: Date): Date | null {
+    if (typeof value !== 'string') return null;
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
+    if (!match) return null;
+    const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0);
+    if (Number.isNaN(date.getTime()) || date.getTime() <= now.getTime()) return null;
+    return date;
   }
 
   private generateConversationId(): string {

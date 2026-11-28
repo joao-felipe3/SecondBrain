@@ -18,6 +18,7 @@ import {
   ResolveWBSBudgetDto,
 } from '../dto/wbs.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -80,21 +81,37 @@ export class ProjectsWbsController {
       );
     }
 
-    const targetDate = this.extractTargetDate(dto.temporal, project.deadline);
+    // Prazo: o do SMART (já realista pelo esforço) quando existir; senão o que estiver no texto
+    const smartDeadline = project.smartObjective?.deadline
+      ? new Date(project.smartObjective.deadline)
+      : null;
+    const targetDate =
+      smartDeadline && !Number.isNaN(smartDeadline.getTime())
+        ? smartDeadline
+        : this.extractTargetDate(dto.temporal, project.deadline);
     const context = this.buildBudgetContext(targetDate, weeklyHours);
+
+    // Orçamento = o esforço que a meta EXIGE (estimado no SMART). Só sem essa estimativa cai na
+    // capacidade (semanas × horas semanais), que mede o tempo disponível, não o trabalho necessário.
+    const effortHours = Number(project.smartObjective?.effort?.likelyHours);
     const budgetHours =
       Number.isFinite(Number(dto.budgetHours)) && Number(dto.budgetHours) > 0
         ? Number(dto.budgetHours)
-        : context.budgetHours;
+        : Number.isFinite(effortHours) && effortHours > 0
+          ? effortHours
+          : context.budgetHours;
 
     const generationInput = {
       ...dto,
       weeklyHours,
       budgetHours,
       weeksAvailable: context.weeksAvailable,
+      packageCount: targetPackageCount(budgetHours),
     };
 
-    const nodes = await this.wbsService.generateWBS(generationInput);
+    const generated = await this.wbsService.generateWBS(generationInput);
+    // A IA erra a soma: aproxima o total do orçamento (8/80 preservado) quando o desvio passa de 10%
+    const nodes = this.validation.fitTreeToBudget(generated, budgetHours);
     const validation = this.validation.validateTree(nodes);
     const budgetValidation = this.validation.validateBudget(nodes, budgetHours, {
       weeklyHours,

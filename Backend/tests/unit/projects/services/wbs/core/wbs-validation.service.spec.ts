@@ -85,6 +85,38 @@ describe('WbsValidationService', () => {
     });
   });
 
+  describe('cobertura do esforço', () => {
+    it('sinaliza underBudget quando a WBS cobre menos de 90% do esforço', () => {
+      const nodes = [
+        { name: 'A', estimatedHours: 40 },
+        { name: 'B', estimatedHours: 40 },
+      ];
+      expect(service.validateBudget(nodes as any, 100).underBudget).toBe(true);
+      expect(service.validateBudget(nodes as any, 85).underBudget).toBe(false);
+    });
+
+    it('fitTreeToBudget mantém a árvore quando a soma está a até 10% do orçamento', () => {
+      const nodes = [{ name: 'A', estimatedHours: 95 }];
+      expect(service.fitTreeToBudget(nodes as any, 100)).toBe(nodes);
+    });
+
+    it('fitTreeToBudget reescala os pacotes (8/80) quando a IA desvia do orçamento', () => {
+      const nodes = [
+        {
+          name: 'Entrega',
+          estimatedHours: 60,
+          children: [
+            { name: 'A', estimatedHours: 30, children: [] },
+            { name: 'B', estimatedHours: 30, children: [] },
+          ],
+        },
+      ];
+      const fitted = service.fitTreeToBudget(nodes as any, 120);
+      expect(fitted[0].estimatedHours).toBe(120);
+      expect(fitted[0].children!.map((n) => n.estimatedHours)).toEqual([60, 60]);
+    });
+  });
+
   describe('normalizeTreeToBudget', () => {
     it('deve escalar folhas para caber no orcamento', () => {
       const nodes = [

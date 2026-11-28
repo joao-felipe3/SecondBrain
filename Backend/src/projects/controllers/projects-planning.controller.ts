@@ -47,8 +47,12 @@ export class ProjectsPlanningController {
 
     const smart = await this.planningService.generateSmartObjective(dto);
 
+    // O prazo do projeto acompanha o prazo do SMART (o realista, quando o pedido não comportava o
+    // esforço): é por ele que as ondas são agendadas.
+    const deadline = smart.deadline ? new Date(smart.deadline) : null;
     await this.projectsService.update(id, {
       smartObjective: smart,
+      ...(deadline && !Number.isNaN(deadline.getTime()) ? { deadline } : {}),
     });
 
     return {

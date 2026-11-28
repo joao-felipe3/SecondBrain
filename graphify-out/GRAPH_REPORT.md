@@ -5,12 +5,12 @@
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5783 nodes · 12163 edges · 308 communities (278 shown, 30 thin omitted)
+- 5783 nodes · 12163 edges · 307 communities (277 shown, 30 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 71 edges (avg confidence: 0.6)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `822a75bd`
+- Built from commit: `a980e147`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -236,7 +236,7 @@
 - cytoscape-dagre.d.ts
 - cytoscape-popper.d.ts
 - pre-push
-- usePertRenderFinalizer.ts
+- @eslint/js
 - @vueuse/nuxt
 - ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)
 - 🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)
@@ -287,7 +287,7 @@
 - GuildNpcLayer.vue
 - jest
 - Fase 2 executada - 19/11/2026
-- mongodb-memory-server
+- @nestjs/cli
 - @nestjs/schematics
 - useApiFetch
 - Fase 3 executada - 22/11/2026
@@ -295,12 +295,11 @@
 - Fase 4 executada - 22/11/2026
 - Problemas priorizados
 - prettier
-- @swc/cli
+- cytoscape
 - ts-jest
 - Proximo bloco concluido - 22/11/2026
 - ts-loader
 - tsconfig-paths
-- formdata-polyfill
 
 ## God Nodes (most connected - your core abstractions)
 1. `TaskDocument` - 138 edges
@@ -329,7 +328,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (308 total, 30 thin omitted)
+## Communities (307 total, 30 thin omitted)
 
 ### Community 0 - "projects-x-matrix.service.ts"
 Cohesion: 0.10
@@ -365,7 +364,7 @@ Nodes (31): aiFilled, answerEdited, answers, budgetValidation, canProceed, conve
 
 ### Community 8 - "PertDiagramVisualization.vue"
 Cohesion: 0.04
-Nodes (60): activeImpactNodeId, applyGraph(), applyImpactSimulationForNode(), applyImpactSummaryToGraph(), {
+Nodes (63): activeImpactNodeId, applyGraph(), applyImpactSimulationForNode(), applyImpactSummaryToGraph(), {
   applyLayoutPass,
 }, {
   applyRenderFailureState,
@@ -373,7 +372,7 @@ Nodes (60): activeImpactNodeId, applyGraph(), applyImpactSimulationForNode(), ap
   bindPertGraphEvents,
 }, {
   buildElements,
-} (+52 more)
+} (+55 more)
 
 ### Community 9 - "Analise de desempenho da tela do Hall"
 Cohesion: 0.17
@@ -449,7 +448,7 @@ Nodes (38): adaptiveGroupMap, blockedIds, buildGroupMapByDepth(), criticalEdgesO
 
 ### Community 27 - "pert/index.ts"
 Cohesion: 0.07
-Nodes (35): PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, usePertDiagramData(), PertNodeInsights, PertTooltipState, usePertDiagramState() (+27 more)
+Nodes (36): PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, usePertDiagramData(), PertNodeInsights, PertTooltipState, usePertDiagramState() (+28 more)
 
 ### Community 28 - "x-matrix-helpers.util.ts"
 Cohesion: 0.12
@@ -489,7 +488,7 @@ Nodes (17): AiSuggestionsProgressDto, AiSuggestionsResponseDto, AiTaskSuggestion
 
 ### Community 37 - "WBSNodeDto"
 Cohesion: 0.07
-Nodes (37): PromptBuilderService, Injectable, ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller (+29 more)
+Nodes (36): PromptBuilderService, Injectable, ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller (+28 more)
 
 ### Community 38 - "features/index.ts"
 Cohesion: 0.09
@@ -536,8 +535,8 @@ Cohesion: 0.22
 Nodes (5): RequirementMaps, RTMValidation, RTMValidationService, Injectable, InjectModel
 
 ### Community 49 - "normalizers.util.ts"
-Cohesion: 0.10
-Nodes (20): buildAntiRepetitionBlock(), getMaxTitles(), buildMicroTasksGeneratorPrompt(), buildMicroTasksOutlinePrompt(), buildMicroTasksOutlineWithPlanPrompt(), buildMicroTasksPrompt(), AssignMilestonesParamsDto, MicroTaskOutline (+12 more)
+Cohesion: 0.09
+Nodes (21): buildAntiRepetitionBlock(), getMaxTitles(), buildMicroTasksGeneratorPrompt(), buildMicroTasksOutlinePrompt(), buildMicroTasksOutlineWithPlanPrompt(), buildMicroTasksPrompt(), AssignMilestonesParamsDto, MicroTaskOutline (+13 more)
 
 ### Community 50 - "EVMDashboard.vue"
 Cohesion: 0.07
@@ -625,7 +624,7 @@ Nodes (24): compilerOptions, allowSyntheticDefaultImports, baseUrl, declaration,
 
 ### Community 72 - "dependencies"
 Cohesion: 0.07
-Nodes (27): axios, cytoscape, cytoscape-popper, dagre, echarts, dependencies, axios, cytoscape (+19 more)
+Nodes (27): axios, cytoscape-popper, dagre, echarts, formdata-polyfill, dependencies, axios, cytoscape-popper (+19 more)
 
 ### Community 73 - "ProjectsService"
 Cohesion: 0.08
@@ -734,8 +733,8 @@ Cohesion: 0.13
 Nodes (12): eightyWidth, emit, ninetyHeight, openDeleteDialog(), panelRef, props, refreshSizes(), rotatedHeight (+4 more)
 
 ### Community 97 - "WBSTreeVisualization.vue"
-Cohesion: 0.17
-Nodes (14): buildChartOption(), buildTreeData(), chartContainer, emit, getMicroTaskTypeIcon(), handleChartClick(), initChart(), LeafNode (+6 more)
+Cohesion: 0.13
+Nodes (18): emit, { formatDate }, buildChartOption(), buildTreeData(), chartContainer, emit, getMicroTaskTypeIcon(), getPriorityColor() (+10 more)
 
 ### Community 98 - "GuildNpcSpeechBubble.vue"
 Cohesion: 0.11
@@ -830,8 +829,8 @@ Cohesion: 0.25
 Nodes (12): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+4 more)
 
 ### Community 121 - "ResolutionDialog.vue"
-Cohesion: 0.11
-Nodes (23): emit, { getPriorityColor, getTaskTypeIcon }, emit, { getPriorityColor, getTaskTypeIcon, getBudgetDiffPercentage, getBudgetDiffClass }, expanded, emit, { formatDate }, applyAuditSuggestion() (+15 more)
+Cohesion: 0.13
+Nodes (19): emit, { getPriorityColor, getTaskTypeIcon }, emit, { getPriorityColor, getTaskTypeIcon, getBudgetDiffPercentage, getBudgetDiffClass }, expanded, applyAuditSuggestion(), applyResolution(), auditResult (+11 more)
 
 ### Community 122 - "Tasks Components - Architecture & Structure"
 Cohesion: 0.09
@@ -943,7 +942,7 @@ Nodes (9): ProjectWaveDocument, InjectModel, InjectModel, RollingWaveService, In
 
 ### Community 149 - "devDependencies"
 Cohesion: 0.05
-Nodes (37): autocannon, devDependencies, autocannon, dependency-cruiser, eslint, eslint-config-prettier, @eslint/eslintrc, @eslint/js (+29 more)
+Nodes (37): autocannon, devDependencies, autocannon, dependency-cruiser, eslint, eslint-config-prettier, @eslint/eslintrc, globals (+29 more)
 
 ### Community 150 - "GuildParticlesCanvas.vue"
 Cohesion: 0.12
@@ -1168,10 +1167,6 @@ Nodes (24): Armadilhas conhecidas, Braços (`poses[].chain`), Cabeças que leem 
 ### Community 219 - "generate.py"
 Cohesion: 0.19
 Nodes (16): cmd_frames(), cmd_pick(), cmd_plate_and_a(), cmd_tweens(), main(), model_for(), Image, Path (+8 more)
-
-### Community 239 - "usePertRenderFinalizer.ts"
-Cohesion: 0.40
-Nodes (4): ApplyFinalViewportParams, PertResolvedLayoutMode, ResolveLayoutStateResult, usePertRenderFinalizer()
 
 ### Community 241 - "ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)"
 Cohesion: 0.20

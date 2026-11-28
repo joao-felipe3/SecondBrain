@@ -37,6 +37,7 @@ describe('ProjectsWbsController', () => {
       validateTree: jest.fn().mockReturnValue({ isValid: true, errors: [] }),
       validateBudget: jest.fn().mockReturnValue({ isWithinBudget: true }),
       normalizeTreeToBudget: jest.fn().mockReturnValue([{ name: 'Node 1' }]),
+      fitTreeToBudget: jest.fn((nodes: unknown) => nodes),
       suggestDecomposition: jest.fn().mockResolvedValue(['Subnode 1']),
     };
 
@@ -62,6 +63,30 @@ describe('ProjectsWbsController', () => {
       mockProjectsService.findOne.mockResolvedValueOnce({ _id: validProjId, smartObjective: {} });
       await expect(controller.generateWBS(validProjId, { weeklyHours: 0 } as any)).rejects.toThrow(
         BadRequestException,
+      );
+    });
+
+    it('uses the SMART effort as budget and sizes the package count from it', async () => {
+      mockProjectsService.findOne.mockResolvedValueOnce({
+        _id: validProjId,
+        deadline: new Date('2027-12-31'),
+        smartObjective: {
+          weeklyHours: 7,
+          effort: { minHours: 900, likelyHours: 1200, maxHours: 1600, basis: 'FSI' },
+          deadline: new Date('2030-03-31'),
+        },
+      });
+
+      await controller.generateWBS(validProjId, { temporal: 'até 31/12/2027' } as any);
+
+      const input = mockWbsService.generateWBS.mock.calls[0][0];
+      expect(input.budgetHours).toBe(1200);
+      expect(input.packageCount).toBe(30);
+      expect(mockValidation.fitTreeToBudget).toHaveBeenCalledWith(expect.any(Array), 1200);
+      expect(mockValidation.validateBudget).toHaveBeenCalledWith(
+        expect.any(Array),
+        1200,
+        expect.objectContaining({ weeklyHours: 7 }),
       );
     });
 
