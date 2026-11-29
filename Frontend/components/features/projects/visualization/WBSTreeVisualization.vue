@@ -1,126 +1,114 @@
 <template>
   <div class="wbs-tree-container">
-    <v-card class="tree-card" :elevation="6">
-      <v-card-title class="d-flex align-center justify-space-between pa-4">
+    <div class="forge-map">
+      <div class="map-header">
         <div>
-          <div class="text-h6">🌳 Árvore de Geração</div>
-          <div class="text-caption text-medium-emphasis">{{ leafNodes.length }} pacotes • {{ totalTasks }} tasks</div>
+          <div class="map-title">🗺️ Mapa da Forja</div>
+          <div class="map-subtitle">
+            {{ leafNodes.length }} {{ leafNodes.length === 1 ? 'pacote' : 'pacotes' }} • {{ totalTasks }}
+            {{ totalTasks === 1 ? 'missão' : 'missões' }}
+          </div>
         </div>
-        
-        <div class="d-flex gap-2 align-center">
-          <v-btn 
-            icon="mdi-zoom-in" 
-            size="small" 
+
+        <div class="map-zoom">
+          <v-btn
+            icon="mdi-magnify-plus-outline"
+            size="small"
             variant="text"
-            @click="zoomIn"
+            aria-label="Aproximar"
             :disabled="zoom >= 2"
+            @click="zoomIn"
           />
-          <span class="text-caption" style="min-width: 30px; text-align: center;">{{ (zoom * 100).toFixed(0) }}%</span>
-          <v-btn 
-            icon="mdi-zoom-out" 
-            size="small" 
+          <span class="map-zoom-value">{{ (zoom * 100).toFixed(0) }}%</span>
+          <v-btn
+            icon="mdi-magnify-minus-outline"
+            size="small"
             variant="text"
-            @click="zoomOut"
+            aria-label="Afastar"
             :disabled="zoom <= 0.5"
+            @click="zoomOut"
           />
-          <v-btn 
-            icon="mdi-magnify" 
-            size="small" 
+          <v-btn
+            icon="mdi-image-filter-center-focus"
+            size="small"
             variant="text"
+            aria-label="Centralizar"
             @click="resetZoom"
           />
         </div>
-      </v-card-title>
+      </div>
 
-      <v-divider />
+      <div class="map-canvas">
+        <div ref="chartContainer" style="width: 100%; height: 100%" />
+      </div>
 
-      <v-card-text class="pa-0" style="height: 300px; position: relative; overflow: hidden;">
-        <div ref="chartContainer" style="width: 100%; height: 100%;" />
-      </v-card-text>
-
-      <v-divider />
-
-      <v-card-text class="pa-3">
-        <div class="d-flex gap-2 flex-wrap">
-          <div class="d-flex align-center gap-1">
-            <div style="width: 12px; height: 12px; margin:0 0.3rem; background: #E53935; border-radius: 50%;"></div>
-            <span class="text-caption">P1 (Crítica)</span>
-          </div>
-          <div class="d-flex align-center gap-1">
-            <div style="width: 12px; height: 12px; margin:0 0.3rem; background: #FB8C00; border-radius: 50%;"></div>
-            <span class="text-caption">P2 (Alta)</span>
-          </div>
-          <div class="d-flex align-center gap-1">
-            <div style="width: 12px; height: 12px; margin:0 0.3rem; background: #1E88E5; border-radius: 50%;"></div>
-            <span class="text-caption">P3 (Média)</span>
-          </div>
-          <div class="d-flex align-center gap-1">
-            <div style="width: 12px; height: 12px; margin:0 0.3rem; background: #43A047; border-radius: 50%;"></div>
-            <span class="text-caption">P4 (Baixa)</span>
-          </div>
-          <v-divider vertical class="mx-2" />
-          <div class="d-flex align-center gap-1">
-            <v-icon size="small">mdi-check-circle</v-icon>
-            <span class="text-caption">Concluído</span>
-          </div>
-          <div class="d-flex align-center gap-1">
-            <v-icon size="small" style="color: #1E88E5;">mdi-circle</v-icon>
-            <span class="text-caption">Atual</span>
-          </div>
-        </div>
-      </v-card-text>
-    </v-card>
+      <!-- Legenda: prioridade pela cor da cera -->
+      <div class="map-legend">
+        <span class="legend-item"><span class="wax wax--red" />P1 Crítica</span>
+        <span class="legend-item"><span class="wax wax--orange" />P2 Alta</span>
+        <span class="legend-item"><span class="wax wax--blue" />P3 Média</span>
+        <span class="legend-item"><span class="wax wax--green" />P4 Baixa</span>
+        <span class="legend-sep" aria-hidden="true" />
+        <span class="legend-item"><span class="wax wax--gold" />Pacote atual</span>
+        <span class="legend-item"><span class="wax wax--bronze" />Tema</span>
+      </div>
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
-import type { PropType } from 'vue'
-import * as echarts from 'echarts'
+import { ref, computed, watch, onMounted } from 'vue';
+import type { PropType } from 'vue';
+import * as echarts from 'echarts';
 
 interface WBSNode {
-  _id?: string
-  name: string
-  description?: string
-  level: number
-  estimatedHours: number
-  children?: WBSNode[]
+  _id?: string;
+  name: string;
+  description?: string;
+  level: number;
+  estimatedHours: number;
+  children?: WBSNode[];
 }
 
 interface LeafNode {
-  node: WBSNode
-  path: string
-  level: number
-  generatedTasks?: any[]
-  generatedHours?: number
+  node: WBSNode;
+  path: string;
+  level: number;
+  generatedTasks?: any[];
+  generatedHours?: number;
 }
 
 const props = defineProps({
   leafNodes: { type: Array as PropType<LeafNode[]>, default: () => [] },
   currentIndex: { type: Number, default: 0 },
-})
+});
 
 const emit = defineEmits<{
-  (e: 'leaf-clicked', leafNode: LeafNode): void
-  (e: 'task-clicked', task: any): void
-}>()
+  (e: 'leaf-clicked', leafNode: LeafNode): void;
+  (e: 'task-clicked', task: any): void;
+}>();
 
-const chartContainer = ref<HTMLElement>()
-let chart: echarts.ECharts | null = null
-const zoom = ref(1)
+const chartContainer = ref<HTMLElement>();
+let chart: echarts.ECharts | null = null;
+const zoom = ref(1);
 
-const totalTasks = computed(() => 
-  props.leafNodes.reduce((sum, leaf) => sum + (leaf.generatedTasks?.length || 0), 0)
-)
+const totalTasks = computed(() =>
+  props.leafNodes.reduce((sum, leaf) => sum + (leaf.generatedTasks?.length || 0), 0),
+);
+
+// Paleta do mapa: tinta de pena, ouro do pacote, bronze dos temas
+const INK = '#3d2814';
+const GOLD = '#c9952b';
+const BRONZE = '#8a5a2b';
 
 function getPriorityColor(priority: number): string {
   const colors: Record<number, string> = {
-    1: '#E53935', // Crítica - Vermelho
-    2: '#FB8C00', // Alta - Laranja
-    3: '#1E88E5', // Média - Azul
-    4: '#43A047', // Baixa - Verde
-  }
-  return colors[priority] || '#757575'
+    1: '#a61b2b', // Crítica - cera vermelha
+    2: '#d9651a', // Alta - cera de tocha
+    3: '#20579a', // Média - cera azul
+    4: '#1f8a4c', // Baixa - cera verde
+  };
+  return colors[priority] || '#7a6a58';
 }
 
 function getMicroTaskTypeIcon(type: string): string {
@@ -131,16 +119,16 @@ function getMicroTaskTypeIcon(type: string): string {
     test: '✅',
     consolidate: '🎯',
     review: '👀',
-  }
-  return icons[type] || '•'
+  };
+  return icons[type] || '•';
 }
 
 function handleChartClick(params: any) {
   // Check if clicked on a node
   if (params.data) {
-    const currentLeaf = props.leafNodes[props.currentIndex]
+    const currentLeaf = props.leafNodes[props.currentIndex];
     if (currentLeaf) {
-      emit('leaf-clicked', currentLeaf)
+      emit('leaf-clicked', currentLeaf);
     }
   }
 }
@@ -148,31 +136,31 @@ function handleChartClick(params: any) {
 function buildTreeData() {
   if (props.leafNodes.length === 0) {
     return {
-      name: '🌳 Sem dados',
+      name: 'Sem pacotes',
       children: [],
-      itemStyle: { color: '#90A4AE' },
-    }
+      itemStyle: { color: '#9c8a70' },
+    };
   }
 
-  const leafNodes = props.leafNodes
-  const currentLeaf = leafNodes[props.currentIndex]
+  const leafNodes = props.leafNodes;
+  const currentLeaf = leafNodes[props.currentIndex];
 
   if (!currentLeaf || !currentLeaf.generatedTasks?.length) {
     return {
       name: `📦 ${currentLeaf?.node.name || 'Carregando...'}`,
       children: [],
-      itemStyle: { color: '#1E88E5' },
-    }
+      itemStyle: { color: GOLD, borderColor: INK, borderWidth: 1.5 },
+    };
   }
 
   // Group tasks by theme or type
-  const tasksByTheme = new Map<string, any[]>()
+  const tasksByTheme = new Map<string, any[]>();
   for (const task of currentLeaf.generatedTasks) {
-    const theme = String(task.themeTag || 'Outros').trim() || 'Outros'
+    const theme = String(task.themeTag || 'Outros').trim() || 'Outros';
     if (!tasksByTheme.has(theme)) {
-      tasksByTheme.set(theme, [])
+      tasksByTheme.set(theme, []);
     }
-    tasksByTheme.get(theme)!.push(task)
+    tasksByTheme.get(theme)!.push(task);
   }
 
   // Build tree structure
@@ -182,43 +170,51 @@ function buildTreeData() {
       name: `${getMicroTaskTypeIcon(task.microTaskType)} ${task.name}`,
       itemStyle: {
         color: getPriorityColor(task.priority || 3),
-        opacity: 0.8,
+        borderColor: 'rgba(40, 20, 6, 0.6)',
+        borderWidth: 1,
       },
       symbolSize: Math.max(20, Math.min(35, (task.pomodorosPlanned || 1) * 5)),
       value: `${task.pomodorosPlanned}🍅 ${task.cognitiveMode}`,
     })),
     itemStyle: {
-      color: '#558B2F',
-      opacity: 0.6,
+      color: BRONZE,
+      borderColor: INK,
+      borderWidth: 1,
     },
-  }))
+  }));
 
   return {
-    name: `🌳 ${currentLeaf.node.name}`,
+    name: `📦 ${currentLeaf.node.name}`,
     children,
     itemStyle: {
-      color: '#2E7D32',
+      color: GOLD,
+      borderColor: INK,
+      borderWidth: 1.5,
     },
-  }
+  };
 }
 
 function buildChartOption() {
-  const treeData = buildTreeData()
+  const treeData = buildTreeData();
 
   return {
+    textStyle: { fontFamily: "'Poppins', sans-serif" },
     tooltip: {
       trigger: 'item',
       triggerOn: 'mousemove',
+      backgroundColor: 'rgba(250, 240, 215, 0.97)',
+      borderColor: 'rgba(110, 70, 30, 0.5)',
+      textStyle: { color: INK },
       formatter: (params: any) => {
         if (params.data.value) {
           return `
             <div style="padding: 8px;">
               <strong>${params.name}</strong><br>
-              <span style="font-size: 12px; color: #999;">${params.data.value}</span>
+              <span style="font-size: 12px; color: #7a5a3a;">${params.data.value}</span>
             </div>
-          `
+          `;
         }
-        return params.name
+        return params.name;
       },
     },
     series: [
@@ -226,35 +222,41 @@ function buildChartOption() {
         type: 'tree',
         data: [treeData],
         top: '10%',
-        left: '10%',
+        left: '8%',
         bottom: '10%',
-        right: '10%',
+        // espaço para os nomes das missões (rótulos à direita das folhas)
+        right: '32%',
         symbol: 'circle',
         symbolSize: [25, 25],
         initialTreeDepth: 2,
         roam: true, // Enable panning and zooming
+        // galhos em tinta de pena
+        lineStyle: { color: 'rgba(91, 62, 35, 0.55)', width: 1.4, curveness: 0.5 },
         label: {
           position: 'top',
           verticalAlign: 'middle',
           align: 'center',
-          fontSize: 11,
-          fontWeight: 'bold',
+          fontSize: 12,
+          color: INK,
+          fontFamily: "'Irish Grover', 'Cinzel', serif",
         },
         leaves: {
           label: {
             position: 'right',
             align: 'left',
             fontSize: 10,
+            color: INK,
+            fontFamily: "'Poppins', sans-serif",
           },
         },
         emphasis: {
           focus: 'descendant',
           itemStyle: {
             borderWidth: 3,
-            borderColor: '#FFD700',
+            borderColor: '#e8b923',
             opacity: 1,
             shadowBlur: 10,
-            shadowColor: '#FFD700',
+            shadowColor: 'rgba(232, 185, 35, 0.8)',
           },
           label: {
             fontSize: 12,
@@ -265,74 +267,81 @@ function buildChartOption() {
         animationEasing: 'cubicOut',
       },
     ],
-  }
+  };
 }
 
 function initChart() {
-  if (!chartContainer.value) return
+  if (!chartContainer.value) return;
 
-  chart = echarts.init(chartContainer.value, null, { locale: 'pt_BR' })
-  chart.setOption(buildChartOption())
+  chart = echarts.init(chartContainer.value, null, { locale: 'pt_BR' });
+  chart.setOption(buildChartOption());
 
   // Add click event listener to chart
-  chart.on('click', handleChartClick)
+  chart.on('click', handleChartClick);
 
   // Handle window resize
   const handleResize = () => {
-    chart?.resize()
-  }
-  window.addEventListener('resize', handleResize)
+    chart?.resize();
+  };
+  window.addEventListener('resize', handleResize);
 
   return () => {
-    window.removeEventListener('resize', handleResize)
-    chart?.dispose()
-  }
+    window.removeEventListener('resize', handleResize);
+    chart?.dispose();
+  };
 }
 
 function updateChart() {
   if (chart) {
-    chart.setOption(buildChartOption(), true)
+    chart.setOption(buildChartOption(), true);
   }
 }
 
 function zoomIn() {
-  zoom.value = Math.min(2, zoom.value + 0.2)
+  zoom.value = Math.min(2, zoom.value + 0.2);
   if (chart) {
-    const instance = chart.getOption() as any
+    const instance = chart.getOption() as any;
     if (instance.series?.[0]) {
-      instance.series[0].symbolSize = (instance.series[0].symbolSize || 25) * 1.2
-      chart.setOption(instance as any)
+      instance.series[0].symbolSize = (instance.series[0].symbolSize || 25) * 1.2;
+      chart.setOption(instance as any);
     }
   }
 }
 
 function zoomOut() {
-  zoom.value = Math.max(0.5, zoom.value - 0.2)
+  zoom.value = Math.max(0.5, zoom.value - 0.2);
   if (chart) {
-    const instance = chart.getOption() as any
+    const instance = chart.getOption() as any;
     if (instance.series?.[0]) {
-      instance.series[0].symbolSize = Math.max(15, (instance.series[0].symbolSize || 25) * 0.8)
-      chart.setOption(instance as any)
+      instance.series[0].symbolSize = Math.max(15, (instance.series[0].symbolSize || 25) * 0.8);
+      chart.setOption(instance as any);
     }
   }
 }
 
 function resetZoom() {
-  zoom.value = 1
-  updateChart()
+  zoom.value = 1;
+  updateChart();
 }
 
 onMounted(() => {
-  initChart()
-})
+  initChart();
+});
 
-watch(() => props.currentIndex, () => {
-  updateChart()
-})
+watch(
+  () => props.currentIndex,
+  () => {
+    updateChart();
+  },
+);
 
-watch(() => props.leafNodes, () => {
-  updateChart()
-}, { deep: true })
+watch(
+  () => props.leafNodes,
+  () => {
+    updateChart();
+  },
+  { deep: true },
+);
 </script>
 
 <style scoped>
@@ -340,11 +349,111 @@ watch(() => props.leafNodes, () => {
   width: 100%;
 }
 
-.tree-card {
-  background: linear-gradient(135deg, rgba(46, 125, 50, 0.05) 0%, rgba(27, 94, 32, 0.02) 100%);
+/* mapa em pergaminho, com borda de tinta */
+.forge-map {
+  overflow: hidden;
+  border: 1px solid rgba(110, 70, 30, 0.45);
+  border-radius: 8px;
+  background: radial-gradient(
+    ellipse at 50% 45%,
+    rgba(255, 250, 232, 0.95) 0%,
+    rgba(236, 214, 170, 0.92) 100%
+  );
+  box-shadow:
+    inset 0 0 26px rgba(120, 80, 40, 0.28),
+    0 4px 12px rgba(60, 35, 10, 0.2);
+  color: var(--guild-parchment-ink);
 }
 
-:deep(.echarts-legend) {
-  display: none;
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.7rem 1rem 0.5rem;
+  border-bottom: 1px dashed rgba(110, 70, 30, 0.35);
+}
+
+.map-title {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.1rem;
+}
+
+.map-subtitle {
+  font-size: 0.75rem;
+  color: hsl(25, 25%, 40%);
+}
+
+.map-zoom {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  color: hsl(25, 35%, 30%);
+}
+
+.map-zoom-value {
+  min-width: 38px;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.map-canvas {
+  position: relative;
+  height: 300px;
+  overflow: hidden;
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.9rem;
+  padding: 0.55rem 1rem;
+  border-top: 1px dashed rgba(110, 70, 30, 0.35);
+  font-size: 0.75rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.legend-sep {
+  width: 1px;
+  height: 14px;
+  background: rgba(110, 70, 30, 0.35);
+}
+
+/* gota de cera da legenda */
+.wax {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.5), transparent 55%), var(--wax);
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.wax--red {
+  --wax: #a61b2b;
+}
+
+.wax--orange {
+  --wax: #d9651a;
+}
+
+.wax--blue {
+  --wax: #20579a;
+}
+
+.wax--green {
+  --wax: #1f8a4c;
+}
+
+.wax--gold {
+  --wax: #c9952b;
+}
+
+.wax--bronze {
+  --wax: #8a5a2b;
 }
 </style>

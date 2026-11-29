@@ -200,127 +200,124 @@
     </div>
   </div>
 
-  <!-- Dialog com Detalhes da Onda Selecionada -->
+  <!-- Dialog com Detalhes da Onda Selecionada: carta da onda em pergaminho -->
   <v-dialog v-model="showWaveDialog" max-width="600" scrollable no-click-animation persistent>
     <v-card v-if="selectedWave" class="wave-dialog-card">
-      <v-card-title>
-        Onda {{ selectedWave.waveNumber }}
-        <v-chip :class="`status-${selectedWave.status}`" size="small" label class="ml-2">
+      <div class="wave-card-header">
+        <span class="wave-card-seal" aria-hidden="true">🌊</span>
+        <h2 class="wave-card-title">Onda {{ selectedWave.waveNumber }}</h2>
+        <span class="wave-card-status" :class="`is-${selectedWave.status}`">
           {{ getWaveStatusLabel(selectedWave.status) }}
-        </v-chip>
-      </v-card-title>
+        </span>
+        <v-spacer />
+        <v-btn
+          icon="mdi-close"
+          size="small"
+          variant="text"
+          class="wave-card-close"
+          aria-label="Fechar"
+          @click="showWaveDialog = false"
+        />
+      </div>
 
-      <v-card-text>
-        <v-row dense class="mb-4">
-          <v-col cols="6">
-            <p class="text-caption text-grey">Período</p>
-            <p class="font-weight-bold">
-              {{ formatDate(selectedWave.startDate) }} - {{ formatDate(selectedWave.endDate) }}
-            </p>
-          </v-col>
-          <v-col cols="6">
-            <p class="text-caption text-grey">Tarefas</p>
-            <p class="font-weight-bold">{{ selectedWave.taskIds.length }} planejadas</p>
-          </v-col>
-        </v-row>
-
-        <v-card v-if="selectedWave.description" variant="outlined" class="mb-3 wave-focus-card">
-          <v-card-text class="py-2 px-3">
-            <p class="text-caption text-grey mb-1">Foco da Onda</p>
-            <p class="mb-0">{{ selectedWave.description }}</p>
-          </v-card-text>
-        </v-card>
-
-        <div v-if="selectedWave.slices?.length" class="wave-slices mb-3">
-          <p class="text-caption text-grey mb-2">Pacotes desta onda</p>
-          <v-list density="compact" class="task-list" lines="two">
-            <v-list-item
-              v-for="slice in selectedWave.slices"
-              :key="slice._id"
-              :title="
-                slice.sliceCount > 1
-                  ? `${slice.packageName} (${slice.sliceIndex}/${slice.sliceCount})`
-                  : slice.packageName
-              "
-              :subtitle="slice.goal"
-            >
-              <template #append>
-                <div class="d-flex align-center ga-1">
-                  <v-chip size="x-small" variant="outlined">{{ slice.hours }}h</v-chip>
-                  <v-chip
-                    size="x-small"
-                    :color="slice.status === 'detailed' ? 'success' : undefined"
-                    variant="tonal"
-                  >
-                    {{ slice.status === 'detailed' ? `${slice.taskIds.length} tarefas` : 'A detalhar' }}
-                  </v-chip>
-                </div>
-              </template>
-            </v-list-item>
-          </v-list>
-          <p
-            v-if="!canDetailWave(selectedWave) && pendingSlicesCount(selectedWave) > 0"
-            class="text-caption text-grey mt-2 mb-0"
-          >
-            Esta onda será detalhada em micro-tarefas quando estiver no horizonte (onda atual ou a
-            próxima).
-          </p>
+      <v-card-text class="wave-card-body">
+        <div class="wave-card-facts">
+          <div>
+            <span class="fact-label">Período</span>
+            <span class="fact-value">
+              {{ formatDate(selectedWave.startDate) }} – {{ formatDate(selectedWave.endDate) }}
+            </span>
+          </div>
+          <div>
+            <span class="fact-label">Missões</span>
+            <span class="fact-value">{{ selectedWave.taskIds.length }} forjadas</span>
+          </div>
         </div>
 
-        <div v-if="!isSelectedWaveFuture" class="current-wave-tasks">
-          <p class="text-caption text-grey mb-2">Tarefas Detalhadas</p>
-          <v-list v-if="selectedWaveTasks.length > 0" density="compact" class="task-list" lines="two">
-            <v-list-item
-              v-for="task in selectedWaveTasks"
-              :key="task._id"
-              :title="task.name"
-              :subtitle="task.deadline ? `Prazo: ${formatDate(task.deadline)}` : 'Sem prazo definido'"
-            >
-              <template #append>
-                <v-chip size="x-small" variant="outlined">
-                  {{ estimateTaskHours(task).toFixed(1) }}h
-                </v-chip>
-              </template>
-            </v-list-item>
-          </v-list>
-          <p v-else class="text-caption text-grey mb-0">
-            Não há tarefas detalhadas vinculadas a esta onda.
-          </p>
+        <div v-if="selectedWave.description" class="wave-card-focus">
+          <span class="fact-label">Foco da onda</span>
+          <p>{{ selectedWave.description }}</p>
         </div>
+
+        <div v-if="selectedWave.slices?.length" class="wave-card-section">
+          <h3 class="wave-card-section-title">📜 Pacotes desta onda</h3>
+          <ul class="wave-card-slices">
+            <li v-for="slice in selectedWave.slices" :key="slice._id" class="slice-item">
+              <div class="slice-text">
+                <span class="slice-name">{{
+                  slice.sliceCount > 1
+                    ? `${slice.packageName} (${slice.sliceIndex}/${slice.sliceCount})`
+                    : slice.packageName
+                }}</span>
+                <span class="slice-goal">{{ slice.goal }}</span>
+              </div>
+              <span class="slice-hours">{{ slice.hours }}h</span>
+              <span class="slice-status" :class="{ 'is-detailed': slice.status === 'detailed' }">
+                {{
+                  slice.status === 'detailed'
+                    ? `${slice.taskIds.length} ${slice.taskIds.length === 1 ? 'missão' : 'missões'}`
+                    : 'A forjar'
+                }}
+              </span>
+            </li>
+          </ul>
+        </div>
+
+        <div v-if="!isSelectedWaveFuture" class="wave-card-section">
+          <h3 class="wave-card-section-title">⚔️ Missões forjadas</h3>
+          <ul v-if="selectedWaveTasks.length > 0" class="wave-card-slices">
+            <li v-for="task in selectedWaveTasks" :key="task._id" class="wave-task-row">
+              <div class="slice-text">
+                <span class="slice-name">{{ task.name }}</span>
+                <span class="slice-goal">{{
+                  task.deadline ? `Prazo: ${formatDate(task.deadline)}` : 'Sem prazo definido'
+                }}</span>
+              </div>
+              <span class="slice-hours">{{ estimateTaskHours(task).toFixed(1) }}h</span>
+            </li>
+          </ul>
+          <p v-else class="wave-card-empty">Nenhuma missão forjada para esta onda ainda.</p>
+        </div>
+
+        <!-- Por que ainda não dá para detalhar (em vez de esconder o botão) -->
+        <p v-if="selectedWaveLockReason" class="wave-card-lock">
+          <v-icon size="16">mdi-lock-outline</v-icon>
+          {{ selectedWaveLockReason }}
+        </p>
       </v-card-text>
 
-      <v-card-actions>
-        <v-spacer />
-        <v-btn variant="text" @click="showWaveDialog = false"> Fechar </v-btn>
+      <div class="wave-card-actions">
         <v-btn
-          v-if="canDetailWave(selectedWave)"
-          size="small"
-          color="primary"
+          v-if="selectedWave.status === 'planned'"
           variant="flat"
-          prepend-icon="mdi-format-list-checks"
+          class="guild-btn guild-btn--wood"
+          prepend-icon="mdi-flag-variant"
+          @click="activateWave(selectedWave._id)"
+        >
+          Ativar onda
+        </v-btn>
+        <v-btn
+          v-else-if="selectedWave.status === 'active'"
+          variant="flat"
+          class="guild-btn guild-btn--wood"
+          prepend-icon="mdi-check-decagram"
+          @click="completeWave(selectedWave._id)"
+        >
+          Marcar como concluída
+        </v-btn>
+        <v-spacer />
+        <v-btn
+          v-if="pendingSlicesCount(selectedWave) > 0"
+          variant="flat"
+          class="guild-btn guild-btn--gold"
+          :prepend-icon="canDetailWave(selectedWave) ? 'mdi-anvil' : 'mdi-lock-outline'"
+          :disabled="!canDetailWave(selectedWave)"
+          :title="selectedWaveLockReason || undefined"
           @click="openDetailDialog(selectedWave)"
         >
           Detalhar Onda ({{ pendingSlicesCount(selectedWave) }})
         </v-btn>
-        <v-btn
-          v-if="selectedWave.status === 'planned'"
-          size="small"
-          color="primary"
-          variant="tonal"
-          @click="activateWave(selectedWave._id)"
-        >
-          Ativar Onda
-        </v-btn>
-        <v-btn
-          v-else-if="selectedWave.status === 'active'"
-          size="small"
-          color="success"
-          variant="tonal"
-          @click="completeWave(selectedWave._id)"
-        >
-          Marcar como Concluída
-        </v-btn>
-      </v-card-actions>
+      </div>
     </v-card>
   </v-dialog>
 
@@ -349,6 +346,7 @@ import {
   canDetailWave as canDetailWaveIn,
   horizonWaveIds as computeHorizonWaveIds,
   nextWaveToDetail as computeNextWaveToDetail,
+  detailLockReason,
   pendingSlicesCount,
   waveProgress,
 } from '~/composables/features/useWaveHorizon';
@@ -457,6 +455,8 @@ const detailedSlicesCount = (wave: ProjectWave) =>
 const waveSliceHours = (wave: ProjectWave) =>
   Math.round((wave.slices || []).reduce((sum, slice) => sum + slice.hours, 0) * 10) / 10;
 const canDetailWave = (wave: ProjectWave | null) => canDetailWaveIn(wave, waves.value);
+/** Motivo de a onda selecionada ainda não poder ser detalhada (o botão fica travado, não some). */
+const selectedWaveLockReason = computed(() => detailLockReason(selectedWave.value, waves.value));
 const waveCountLabel = (wave: ProjectWave) =>
   wave.slices?.length ? `${waveSliceHours(wave)}h` : String(wave.taskIds.length);
 
@@ -1159,15 +1159,6 @@ onMounted(async () => {
   border: 1px solid #64748b;
 }
 
-.wave-focus-card {
-  border-style: dashed;
-}
-
-.task-list {
-  max-height: 260px;
-  overflow-y: auto;
-}
-
 .granularity-info {
   display: flex;
   align-items: center;
@@ -1194,8 +1185,218 @@ onMounted(async () => {
   color: #1565c0 !important;
 }
 
-.wave-dialog-card {
-  background-color: #ffffff;
+.v-card.wave-dialog-card {
+  border: 3px solid var(--guild-wood-mid);
+  border-radius: 10px !important;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    hsl(40, 70%, 92%) 0%,
+    hsl(36, 50%, 82%) 100%
+  ) !important;
+  color: var(--guild-parchment-ink);
+  box-shadow:
+    inset 0 0 0 1px hsl(40, 60%, 55%),
+    0 18px 48px rgba(20, 10, 4, 0.6) !important;
+}
+
+.wave-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  background: linear-gradient(180deg, hsl(24, 38%, 26%) 0%, hsl(20, 42%, 15%) 100%);
+  border-bottom: 3px solid hsl(38, 60%, 42%);
+}
+
+.wave-card-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1rem;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 55%), var(--guild-wax-blue);
+  box-shadow:
+    inset 0 -2px 4px rgba(0, 0, 0, 0.4),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.wave-card-title {
+  margin: 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: hsl(40, 75%, 88%);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* status como fita de cera */
+.wave-card-status {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.75rem;
+  color: hsl(40, 80%, 94%);
+  background: var(--guild-wax-blue);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.wave-card-status.is-active {
+  background: var(--guild-wax-green);
+}
+
+.wave-card-status.is-completed {
+  background: var(--guild-wax-gold);
+  color: hsl(30, 60%, 12%);
+}
+
+.wave-card-close {
+  color: hsl(38, 45%, 80%) !important;
+}
+
+.wave-card-body {
+  padding: 1rem 1.1rem 0.5rem !important;
+}
+
+.wave-card-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.wave-card-facts > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.fact-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: hsl(25, 25%, 42%);
+}
+
+.fact-value {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.05rem;
+}
+
+.wave-card-focus {
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed rgba(110, 70, 30, 0.45);
+  border-left: 4px solid var(--guild-wax-gold);
+  border-radius: 4px;
+  background: rgba(255, 252, 240, 0.65);
+}
+
+.wave-card-focus p {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+}
+
+.wave-card-section {
+  margin-bottom: 0.8rem;
+}
+
+.wave-card-section-title {
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(110, 70, 30, 0.3);
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.wave-card-slices {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.slice-item,
+.wave-task-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.2rem;
+}
+
+.slice-item + .slice-item,
+.wave-task-row + .wave-task-row {
+  border-top: 1px dashed rgba(110, 70, 30, 0.25);
+}
+
+.slice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slice-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.slice-goal {
+  font-size: 0.78rem;
+  color: hsl(25, 25%, 38%);
+}
+
+.slice-hours {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid rgba(110, 70, 30, 0.4);
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+.slice-status {
+  flex: none;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: rgba(110, 70, 30, 0.12);
+}
+
+.slice-status.is-detailed {
+  color: hsl(140, 70%, 95%);
+  background: var(--guild-wax-green);
+}
+
+.wave-card-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: hsl(25, 25%, 42%);
+}
+
+/* motivo do bloqueio: bilhete com cadeado */
+.wave-card-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 4px solid var(--guild-iron-light);
+  border-radius: 4px;
+  background: rgba(60, 50, 40, 0.08);
+  font-size: 0.8rem;
+}
+
+.wave-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  background: linear-gradient(180deg, hsl(36, 45%, 78%) 0%, hsl(32, 40%, 70%) 100%);
+  border-top: 2px solid hsl(28, 35%, 40%);
 }
 
 @media (max-width: 700px) {

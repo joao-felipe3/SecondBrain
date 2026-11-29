@@ -1,42 +1,42 @@
 <template>
-  <v-card-actions class="justify-space-between pa-4">
+  <div class="forge-actions">
     <v-btn
-      variant="text"
-      color="error"
+      variant="flat"
+      class="guild-btn guild-btn--ink"
       prepend-icon="mdi-close"
       :disabled="processing"
       @click="emit('cancel')"
     >
-      Cancelar Tudo
+      Cancelar tudo
     </v-btn>
 
-    <div class="d-flex gap-2">
+    <div class="forge-actions-main">
       <v-btn
         v-if="currentGeneratedResult"
-        variant="outlined"
-        color="warning"
+        variant="flat"
+        class="guild-btn guild-btn--wood"
         prepend-icon="mdi-refresh"
         :disabled="processing"
         @click="emit('regenerate')"
       >
-        Regenerar
+        Forjar de novo
       </v-btn>
 
       <v-btn
         v-if="currentGeneratedResult"
-        variant="outlined"
-        color="secondary"
+        variant="flat"
+        class="guild-btn guild-btn--wood"
         prepend-icon="mdi-lightning-bolt"
         :disabled="processing"
         @click="emit('open-model-selection')"
       >
-        Modelo Forte
+        Modelo forte
       </v-btn>
 
       <v-btn
         v-if="currentGeneratedResult && Math.abs(differencePercentage) > 20"
         variant="flat"
-        color="info"
+        class="guild-btn guild-btn--wood"
         prepend-icon="mdi-scale-balance"
         :disabled="processing"
         @click="emit('open-resolution')"
@@ -46,27 +46,27 @@
 
       <v-btn
         v-if="currentGeneratedResult && !isLastLeaf"
-        variant="tonal"
-        color="primary"
+        variant="flat"
+        class="guild-btn guild-btn--gold"
         prepend-icon="mdi-check"
         :loading="processing"
         @click="emit('approve-and-continue')"
       >
-        Aprovar e Continuar
+        Aprovar e continuar
       </v-btn>
 
       <v-btn
         v-if="isLastLeaf && currentGeneratedResult"
         variant="flat"
-        color="success"
+        class="guild-btn guild-btn--gold"
         prepend-icon="mdi-content-save"
         :loading="processing"
         @click="emit('save-all')"
       >
-        Salvar Todas ({{ approvedTasksCount }} tasks)
+        Salvar todas ({{ approvedTasksCount }} {{ approvedTasksCount === 1 ? 'missão' : 'missões' }})
       </v-btn>
     </div>
-  </v-card-actions>
+  </div>
 </template>
 
 <script setup lang="ts">
@@ -87,3 +87,24 @@ const emit = defineEmits<{
   'save-all': [];
 }>();
 </script>
+
+<style scoped>
+/* base de madeira da forja, onde ficam as ações */
+.forge-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(180deg, hsl(36, 45%, 78%) 0%, hsl(32, 40%, 70%) 100%);
+  border-top: 2px solid hsl(28, 35%, 40%);
+  box-shadow: inset 0 1px 0 rgba(255, 245, 220, 0.5);
+}
+
+.forge-actions-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+</style>

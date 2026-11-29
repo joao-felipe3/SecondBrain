@@ -44,7 +44,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     const [url, body] = api.post.mock.calls[0];
     expect(url).toBe('/projects/p1/waves/w1/slices/s1/generate-tasks');
     expect(body.prefetchSliceIds).toEqual(['s2']);
-    expect(wrapper.text()).toContain('Detalhar Onda 1');
+    expect(wrapper.text()).toContain('Forja de Missões · Onda 1');
   });
 
   it('onda sem fatias pendentes avisa e não gera nada', async () => {
@@ -81,7 +81,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await wrapper.setProps({ modelValue: true });
     await flushPromises();
 
-    expect(wrapper.text()).toContain('Salvar Todas (1 tasks)');
+    expect(wrapper.text()).toContain('Salvar todas (1 missão)');
     await (wrapper.vm as any).$.setupState.handleSaveAll();
     await flushPromises();
 

@@ -320,8 +320,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/wbs-conversion.interface.ts": {
-    "mtime": 1795901701.809455,
-    "ast_hash": "53abac5ccb860d9a905f9ccd6359c705",
+    "mtime": 1795904748.325467,
+    "ast_hash": "f523c1ab7e1a54d67923bb507b5e8064",
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/wbs-metrics.interface.ts": {
@@ -1945,8 +1945,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/SmartObjectivesPage.vue": {
-    "mtime": 1795901941.180816,
-    "ast_hash": "8b50063b579efe2d6843024f2a9157b7",
+    "mtime": 1795904749.3588605,
+    "ast_hash": "69562477e9cc78ba332b7294ff78fe3c",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/WBSPage.vue": {

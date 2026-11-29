@@ -48,6 +48,28 @@ export function canDetailWave(wave: HorizonWave | null | undefined, waves: Horiz
   return !!wave && horizonWaveIds(waves).includes(wave._id) && pendingSlicesCount(wave) > 0;
 }
 
+/**
+ * Por que a onda ainda não pode ser detalhada e o que a libera (null se já pode, ou se não há o que
+ * detalhar). Ativar a onda anterior coloca esta no horizonte (onda atual + a seguinte).
+ */
+export function detailLockReason<W extends HorizonWave & { waveNumber: number }>(
+  wave: W | null | undefined,
+  waves: W[],
+): string | null {
+  if (!wave || pendingSlicesCount(wave) === 0 || canDetailWave(wave, waves)) return null;
+  const index = waves.findIndex((w) => w._id === wave._id);
+  const currentIndex = waves.findIndex((w) => w._id === horizonWaveIds(waves)[0]);
+  if (currentIndex >= 0 && index < currentIndex) {
+    return `Esta onda ficou antes da onda atual (Onda ${waves[currentIndex]!.waveNumber}) e não entra mais no horizonte.`;
+  }
+  const previous = index > 0 ? waves[index - 1] : undefined;
+  if (!previous) return 'Esta onda ainda não está no horizonte de detalhamento.';
+  return (
+    `Só a onda atual e a seguinte podem ser detalhadas. ` +
+    `Libera quando a Onda ${previous.waveNumber} estiver ativa.`
+  );
+}
+
 /** Fração concluída da onda (horas das tarefas concluídas / horas das tarefas da onda). */
 export function waveProgress(wave: HorizonWave | undefined, tasks: HorizonTask[]): number {
   if (!wave) return 0;

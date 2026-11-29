@@ -1,12 +1,22 @@
 ﻿<template>
   <v-dialog v-model="isOpen" max-width="900" persistent scrollable style="height: 95vh">
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        <span>🔄 Detalhar Onda {{ wave?.waveNumber ?? '' }} em Micro-Tarefas</span>
-        <v-btn icon="mdi-close" size="small" variant="text" @click="handleCancel" />
-      </v-card-title>
-
-      <v-divider />
+    <v-card class="forge-card">
+      <!-- Cabeçalho de madeira da forja -->
+      <div class="forge-header">
+        <span class="forge-emblem" aria-hidden="true">⚒️</span>
+        <div class="forge-titles">
+          <h2 class="forge-title">Forja de Missões · Onda {{ wave?.waveNumber ?? '' }}</h2>
+          <p class="forge-subtitle">Cada pacote da onda é forjado em missões de 1 a 4 pomodoros</p>
+        </div>
+        <v-btn
+          icon="mdi-close"
+          size="small"
+          variant="text"
+          class="forge-close"
+          aria-label="Fechar a forja"
+          @click="handleCancel"
+        />
+      </div>
 
       <ConversionProgressHeader
         :current-index="currentIndex"
@@ -17,8 +27,6 @@
         :status-color="statusColor"
         :status-text="statusText"
       />
-
-      <v-divider />
 
       <div class="main-content-wrapper">
         <v-expand-transition>
@@ -32,11 +40,10 @@
           </div>
         </v-expand-transition>
 
-        <v-divider class="my-4" />
-
-        <div class="content-grid px-4 pb-4">
+        <div class="content-grid px-4 pb-4 pt-4">
           <LeafNodesList :leaf-nodes="leafNodes" :current-index="currentIndex" />
           <LeafDetailsPanel
+            :forging="processing"
             :current-leaf="currentLeaf"
             :current-generated-result="currentGeneratedResult"
             :difference-percentage="differencePercentage"
@@ -47,11 +54,19 @@
         </div>
       </div>
 
-      <v-divider />
-
-      <div v-if="currentGeneratedResult && (autoAuditing || autoAudit)" class="px-4 pb-2">
-        <v-alert v-if="autoAuditing" type="info" variant="tonal" density="compact" icon="mdi-magnify">
-          Auditando este pacote (repetição e discrepância)...
+      <div
+        v-if="currentGeneratedResult && (autoAuditing || autoAudit)"
+        class="px-4 pt-2 pb-2 forge-audit"
+      >
+        <v-alert
+          v-if="autoAuditing"
+          type="info"
+          variant="tonal"
+          density="compact"
+          icon="mdi-magnify"
+          class="forge-note"
+        >
+          O mestre da guilda está revisando este pacote (repetição e discrepância)...
         </v-alert>
         <v-alert
           v-else-if="autoAudit"
@@ -59,17 +74,18 @@
           variant="tonal"
           density="compact"
           closable
+          class="forge-note"
           @click:close="autoAudit = null"
         >
           <div class="text-caption">
-            <strong>Auditoria automática — {{ autoAudit.diagnosis }}:</strong>
+            <strong>Revisão do mestre — {{ autoAudit.diagnosis }}:</strong>
             {{ autoAudit.rationale }}
           </div>
           <template v-if="autoAudit.suggestedAction !== 'none'" #append>
             <v-btn
               size="small"
               variant="flat"
-              color="warning"
+              class="guild-btn guild-btn--gold"
               :disabled="processing"
               @click="applyAutoAudit"
             >
@@ -195,10 +211,10 @@ const statusColor = computed(() => {
   return 'info';
 });
 const statusText = computed(() => {
-  if (processing.value) return 'Gerando...';
-  if (currentIndex.value === totalLeafs.value) return 'Concluido';
-  if (currentIndex.value === 0) return 'Pronto para comecar';
-  return 'Em progresso';
+  if (processing.value) return 'Forjando...';
+  if (currentIndex.value === totalLeafs.value) return 'Forja concluída';
+  if (currentIndex.value === 0) return 'Pronta para forjar';
+  return 'Em andamento';
 });
 const differencePercentage = computed(() => {
   if (!currentGeneratedResult.value || !currentLeaf.value) return 0;
@@ -687,6 +703,76 @@ watch(isOpen, (val) => {
 </script>
 
 <style scoped>
+/* ---------- Forja: pergaminho emoldurado em carvalho ---------- */
+.v-card.forge-card {
+  border: 3px solid var(--guild-wood-mid);
+  border-radius: 10px !important;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    hsl(40, 70%, 92%) 0%,
+    hsl(36, 50%, 82%) 100%
+  ) !important;
+  color: var(--guild-parchment-ink);
+  box-shadow:
+    inset 0 0 0 1px hsl(40, 60%, 55%),
+    0 18px 48px rgba(20, 10, 4, 0.6) !important;
+}
+
+.forge-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.75rem 0.7rem 1rem;
+  background: linear-gradient(180deg, hsl(24, 38%, 26%) 0%, hsl(20, 42%, 15%) 100%);
+  border-bottom: 3px solid hsl(38, 60%, 42%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.forge-emblem {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 55%), var(--guild-wax-red);
+  box-shadow:
+    inset 0 -2px 4px rgba(0, 0, 0, 0.4),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.forge-titles {
+  flex: 1;
+  min-width: 0;
+}
+
+.forge-title {
+  margin: 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.2rem;
+  font-weight: 400;
+  color: hsl(40, 75%, 88%);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+
+.forge-subtitle {
+  margin: 0;
+  font-size: 0.74rem;
+  color: hsl(36, 35%, 70%);
+}
+
+.forge-close {
+  color: hsl(38, 45%, 80%) !important;
+}
+
+/* notas do mestre (auditoria) como bilhetes no pergaminho */
+.forge-note {
+  border-left: 4px solid currentColor;
+  background: rgba(255, 252, 240, 0.75) !important;
+}
+
 .main-content-wrapper {
   max-height: calc(100vh - 340px);
   overflow-y: auto;

@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import {
   buildSliceHoursPayload,
   canDetailWave,
+  detailLockReason,
   horizonWaveIds,
   nextWaveToDetail,
   waveProgress,
@@ -72,6 +73,24 @@ describe('useWaveHorizon', () => {
     expect(nextWaveToDetail(waves, tasks)).toBeNull();
   });
 
+  it('detailLockReason: diz o que libera a onda e some quando já pode detalhar', () => {
+    const waves = [
+      wave('w1', 'planned', { waveNumber: 1 }),
+      wave('w2', 'planned', { waveNumber: 2 }),
+      wave('w3', 'planned', { waveNumber: 3 }),
+    ];
+    expect(detailLockReason(waves[0], waves)).toBeNull();
+    expect(detailLockReason(waves[1], waves)).toBeNull();
+    expect(detailLockReason(waves[2], waves)).toContain('Libera quando a Onda 2 estiver ativa');
+    // ativar a Onda 2 coloca a Onda 3 no horizonte
+    waves[1].status = 'active';
+    expect(detailLockReason(waves[2], waves)).toBeNull();
+    // a Onda 1 ficou para trás da onda ativa
+    expect(detailLockReason(waves[0], waves)).toContain('ficou antes da onda atual (Onda 2)');
+    // sem fatias pendentes não há o que liberar
+    expect(detailLockReason(wave('w9', 'planned', { slices: [] }), waves)).toBeNull();
+  });
+
   it('payload do commit: só re-baselines de fatias, o último vale', () => {
     expect(
       buildSliceHoursPayload([
@@ -114,7 +133,8 @@ describe('ProjectWavesTimeline', () => {
     await wrapper.findAll('.wave-item')[0].trigger('click');
     const items = wrapper.findAll('.slice-item');
     expect(items).toHaveLength(2);
-    expect(items[1].text()).toContain('Anki básico (2/2)|Decks 4 a 6');
+    expect(items[1].text()).toContain('Anki básico (2/2)');
+    expect(items[1].text()).toContain('Decks 4 a 6');
     expect(wrapper.text()).toContain('Detalhar Onda (2)');
   });
 
@@ -166,15 +186,15 @@ describe('ProjectWavesTimeline', () => {
     expect(compactRows.map((row) => row.findAll('.wave-item').length)).toEqual([5, 2]);
   });
 
-  it('onda fora do horizonte não tem botão de detalhar e explica quando será detalhada', async () => {
+  it('onda fora do horizonte mostra o botão de detalhar travado e o que o libera', async () => {
     const wrapper = await mountWith([
       wave('w1', 'active'),
       wave('w2', 'planned'),
       wave('w3', 'planned'),
     ]);
     await wrapper.findAll('.wave-item')[2].trigger('click');
-    expect(wrapper.text()).not.toContain('Detalhar Onda');
-    expect(wrapper.text()).toContain('quando estiver no horizonte');
+    expect(wrapper.text()).toContain('Detalhar Onda (1)');
+    expect(wrapper.text()).toContain('Libera quando a Onda 2 estiver ativa');
   });
 
   it('planejamento bloqueado mostra o motivo e não chama a API', async () => {

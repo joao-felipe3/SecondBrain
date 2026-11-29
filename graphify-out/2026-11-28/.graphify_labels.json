@@ -238,7 +238,7 @@
   "236": "temp_delete.vue",
   "237": "sprint6-qa.spec.ts",
   "238": "vitest.config.ts",
-  "239": "usePertRenderFinalizer.ts",
+  "239": "@eslint/js",
   "240": "@vueuse/nuxt",
   "241": "ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)",
   "242": "🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)",
@@ -293,7 +293,7 @@
   "291": "GuildNpcLayer.vue",
   "292": "jest",
   "293": "Fase 2 executada - 19/11/2026",
-  "294": "mongodb-memory-server",
+  "294": "@nestjs/cli",
   "295": "@nestjs/schematics",
   "296": "useApiFetch",
   "297": "Fase 3 executada - 22/11/2026",
@@ -301,10 +301,9 @@
   "299": "Fase 4 executada - 22/11/2026",
   "300": "Problemas priorizados",
   "301": "prettier",
-  "302": "@swc/cli",
+  "302": "cytoscape",
   "303": "ts-jest",
   "304": "Proximo bloco concluido - 22/11/2026",
   "305": "ts-loader",
-  "306": "tsconfig-paths",
-  "307": "formdata-polyfill"
+  "306": "tsconfig-paths"
 }
