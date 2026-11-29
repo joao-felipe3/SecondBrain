@@ -325,7 +325,7 @@ no ano certo); teste da página com dados simulados; nenhuma linha com frase cor
 >   - horas feitas pelos registros de progresso daquele ano;
 >   - ondas e pacotes do ano, por horas;
 >   - marcos: o prazo final do objetivo e a data pedida, quando o SMART ajustou o prazo.
->   A meta de cada ano fica no projeto, no campo novo `yearlyGoals: [{year, goal}]`. Endpoints: `GET /projects/:id/yearly-plan` e `PATCH /projects/:id/yearly-goals/:year` (`{goal}`; vazio apaga).
+>     A meta de cada ano fica no projeto, no campo novo `yearlyGoals: [{year, goal}]`. Endpoints: `GET /projects/:id/yearly-plan` e `PATCH /projects/:id/yearly-goals/:year` (`{goal}`; vazio apaga).
 > - **Frontend:** a página nova `YearlyGoalsPage.vue` ("🎯 Metas por Ano") mostra:
 >   - um cartão por ano, com a meta editável no lugar (Enter salva, Esc cancela);
 >   - horas feitas/planejadas com barra no ano atual e nos passados;
@@ -335,13 +335,13 @@ no ano certo); teste da página com dados simulados; nenhuma linha com frase cor
 >   - serviço `ProjectsXMatrixService`, helpers `x-matrix-*.util.ts` (incluindo o corte de frases do SMART), DTO, interface, schema `XMatrixSnapshot`, endpoints `create-x-matrix`/`x-matrix` e seus testes;
 >   - no frontend, `XMatrix.vue`, `XMatrixPage.vue` e `useVisualizationApi.ts`, que ficou vazio;
 >   - o tipo sem uso `TaskXMatrixContext`.
->   A coleção antiga de snapshots no Mongo fica parada, sem uso.
+>     A coleção antiga de snapshots no Mongo fica parada, sem uso.
 > - **Livro:** a etapa virou "Metas por Ano", com o id `x-matrix` mantido.
 > - **Botão "Sugerir metas" com IA: não feito.** O checklist o tratava como opcional, a regra 2 proíbe chamar a IA à noite e a meta escrita à mão já cobre o objetivo. Fica como pendência no relatório.
 
 ---
 
-### [ ] 6. Atualizar a documentação
+### [x] 6. Atualizar a documentação
 
 - `Project/REQUISITOS.md`: notas de revisão datadas nos requisitos afetados:
   - Fase 1: 18–19 (rastreabilidade), 21–22 (riscos), 23–25 (progresso/EVM), 26 (Gantt) e 28 (X-Matrix);
@@ -353,6 +353,12 @@ no ano certo); teste da página com dados simulados; nenhuma linha com frase cor
   (`[NEW]`, `[MODIFY]`, `[DELETE]`).
 - Atualizar os títulos e ícones das etapas em `useGrimoireBook.ts`, se as páginas mudarem de nome.
   Mantenha os `id`s, que podem estar salvos ou ser usados em testes.
+
+> **Nota:** feito.
+>
+> - **`REQUISITOS.md`:** notas "Revisão 29/11/2026" nos requisitos 18–19, 21–22, 23–25 e 26/28 da Fase 1. Na Fase 4, itens 108–112 na seção 5, com QA ⬜. A Fase 4 foi recontada: 98/110 nas colunas de protótipo, frontend e backend; QA 80/110 (72,7%).
+> - **`FRONTEND_REFACTORING_PLAN.md`:** notas datadas na seção 5 (Riscos, Curva S, Cronograma de Ondas, Equilíbrio da Jornada, Metas por Ano), a lista de etapas do livro com os nomes novos e linhas `[NEW]`/`[DELETE]` na matriz de arquivos.
+> - **`useGrimoireBook.ts`:** os títulos foram trocados junto com cada item (Equilíbrio da Jornada ⚖️, Cronograma de Ondas 📅, Metas por Ano 🎯), mantendo os ids `rtm`, `gantt` e `x-matrix`.
 
 ### [ ] 7. Relatório da manhã
 

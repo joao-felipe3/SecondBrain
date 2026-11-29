@@ -13,7 +13,7 @@
 | Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%   |
 | Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%   |
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 105   | 93/105      | 93/105   | 93/105   | 80/105   | 🟡 76.2%  |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 110   | 98/110      | 98/110   | 98/110   | 80/110   | 🟡 72.7%  |
 | Fase 5 - Produtividade Avançada                     | 22    | 0/22        | 0/22     | 0/22     | 0/22     | ⬜ 0%     |
 | Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%     |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
@@ -122,6 +122,8 @@
 
 > **Revisão 28/11/2026 (requisitos 18–19):** a matriz de rastreabilidade passou a ser medida contra o escopo da WBS e as ondas, já que as tarefas só existem para o horizonte. Cada item da jornada é coberto quando algum pacote da WBS o executa (próprio ou herdado dos itens filhos) e recebe um estado: fora do escopo, sem planejamento, planejado (onda futura), no horizonte sem tarefas, em andamento ou concluído. A IA vincula itens a pacotes e cria os pacotes que faltam; gerar a jornada de novo substitui os itens em vez de duplicar.
 
+> **Revisão 29/11/2026 (requisitos 18–19), Equilíbrio da Jornada:** a página de rastreabilidade passou a responder se a jornada está equilibrada no tempo. Para cada item (objetivo, hábito, etapa, ação), ela mostra as horas planejadas em cada onda, a partir das fatias dos pacotes próprios e herdados, e as horas feitas. Os alertas apontam hábito que só começa muitas ondas depois da atual, buraco longo num item já iniciado, pacote da WBS que não serve a nenhum item e item sem pacote. A tabela de vínculos ficou recolhida em "Editar vínculos" (`journey-balance.util.ts`, `JourneyBalancePanel.vue`).
+
 ### Planejamento em Ondas e Gestão de Riscos
 
 | #   | Requisito                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
@@ -133,6 +135,8 @@
 > **Critério visual do requisito 20:** a linha de foco apresenta até três ondas; ondas concluídas ou fora dela são compactadas em grupos de até cinco, sem datas ou rótulos de status. A cor do marcador diferencia ondas com tarefas planejadas das vazias, e os conectores das linhas compactas formam ondas.
 > O detalhamento da implementação está no [plano de refatoração do frontend](./FRONTEND_REFACTORING_PLAN.md).
 
+> **Revisão 29/11/2026 (requisitos 21–22):** corrigido o bug em que a página mandava para a IA o texto fixo "Analisar riscos do projeto utilizando LLM" no lugar do projeto, gerando riscos de software ("vazamento de dados da empresa"). O backend agora monta o contexto real (SMART, prazo, horas/semana, esforço, ondas, pacotes e ritmo), e o prompt é de projeto pessoal: adesão, capacidade, platô e desequilíbrio. Cada risco traz sinal de alerta e uma ação pequena; reavaliar substitui só os riscos sugeridos ainda não tratados. O requisito 22 ganhou o botão "Virar tarefa": a ação vira micro-tarefa da onda atual, por decisão explícita do usuário (`POST /projects/:id/risks/:riskId/task`).
+
 ### Acompanhamento de Progresso e Valor
 
 | #   | Requisito                                                                              | Tipo      | Protótipo | Frontend | Backend | QA  |
@@ -140,6 +144,8 @@
 | 23  | Calcular índices de aderência e velocidade quando o usuário registrar progresso        | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 24  | Prever atraso ou sobrecarga se o ritmo atual continuar, em linguagem simples           | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 25  | Mostrar um dashboard de progresso com planejado vs. realizado e tendência de conclusão | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+
+> **Revisão 29/11/2026 (requisitos 23–25):** o painel EVM da página de Riscos mostrava horas restantes só das tarefas detalhadas (≈67 h), em contradição com Ritmo & Prazo (≈1.100 h). A Curva S planejado × realizado passou a ser calculada na mesma base da previsão do ritmo (todos os pacotes da WBS e os registros de progresso). Ela fica num bloco recolhível de Ritmo & Prazo, com frase em linguagem simples. O painel EVM e as métricas sem significado para uma pessoa só saíram da interface.
 
 ### Visualizações Avançadas
 
@@ -150,6 +156,8 @@
 | 28  | X-Matrix (Hoshin Kanri) - conectar objetivos de longo prazo com metas anuais e tarefas táticas | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 > **Revisão 29/11/2026 (requisito 27):** o diagrama PERT/CPM com Cytoscape foi substituído pelo **Mapa de Dependências** da onda (`GET /projects/:id/dependency-map`). As tarefas ficam em colunas da esquerda para a direita (o que dá para fazer já na primeira), com estado liberada/esperando/concluída, gargalos (tarefas que mais liberam horas depois delas) e a sequência mais longa em destaque; ao clicar numa tarefa, o mapa mostra de quem ela depende e o que ela libera. A dependência `cytoscape` e os 22 composables do PERT foram removidos.
+
+> **Revisão 29/11/2026 (requisitos 26 e 28):** o Gantt aparecia vazio por um bug: a página procurava o id do projeto na rota, que não existe em `/projects`. Além disso, era um Gantt de equipe, por tarefa, e as micro-tarefas não têm datas e só existem para 2 ondas. Ele virou o **Cronograma de Ondas**: as ondas no tempo, os marcos (hoje, prazo, data pedida, término previsto nos ritmos planejado e real), a janela "perto de agora" e a onda atual em fatias (`GET /projects/:id/schedule`). A X-Matrix (linhas feitas de pedaços de frases do SMART e correlações quase todas "nenhuma") virou **Metas por Ano**, o desdobramento útil do Hoshin Kanri para uma pessoa só: a meta mensurável escrita para cada ano, as horas planejadas × feitas, as frentes e os marcos do ano (`GET /projects/:id/yearly-plan`).
 
 ### Antes da próxima fase
 
@@ -297,7 +305,7 @@
 
 ## 🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)
 
-> **Status:** 🟡 76.2% Em Progresso (80/105 concluídos)
+> **Status:** 🟡 72.7% Em Progresso (80/110 concluídos)
 > **Objetivo:** Refatorar a interface do SecondBrain para uma experiência diegética imersiva de RPG Medieval Fantástico ("Guilda de Aventureiros"), com suporte a 3 camadas de UI (_Depth Stacking_), responsividade fluida (<960px), componentes físicos atomic e efeitos visuais/sonoros em 60 FPS.  
 > **📄 Documentação Detalhada:** Ver `FRONTEND_REFACTORING_PLAN.md`
 
@@ -398,6 +406,11 @@
 | 105 | Página da RTM em página dupla, fonte maior, botões expandidos e matriz por pacotes da WBS e ondas                             | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
 | 106 | Página "Ritmo & Prazo" no lugar do Caminho Crítico (previsão pelo ritmo e próximos passos)                                    | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
 | 107 | Página "Mapa de Dependências" no lugar do Diagrama PERT (colunas, gargalos e sequência mais longa)                            | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 108 | Registro de riscos em cartões (sinal de alerta, ação, P×I em palavras, "Virar tarefa") ocupando a folha dupla                 | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 109 | Curva S planejado × realizado em Ritmo & Prazo (painel EVM removido da página de Riscos)                                      | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 110 | Página "Cronograma de Ondas" no lugar do Gantt (eixo do projeto, marcos, perto de agora, onda atual em fatias)                | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 111 | Página "Equilíbrio da Jornada" no lugar da RTM (alertas, faixa por item ao longo das ondas, horas; vínculos recolhidos)       | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 112 | Página "Metas por Ano" no lugar da X-Matrix (meta editável por ano, horas, frentes e marcos)                                  | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)
 

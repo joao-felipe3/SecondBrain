@@ -151,8 +151,8 @@
 - [x] Animação de Livro Abrindo ao selecionar projeto: o tomo sai da capa clicada na estante, vira de frente, a capa de couro (cor do projeto, emblema e título dourados) abre pela lombada, três folhas viram em sequência com som de página e um brilho dourado passa antes de o livro real aparecer. _(29/11/2026: feita em CSS 3D + Web Animations no `GrimoireBookViewer.vue`, sem depender de spritesheet; com "reduzir movimento" o tomo não voa da estante, só abre e folheia no lugar.)_
 - [x] **VFX de Aura Rúnica & Poeira:** Brilho rúnico pulsante no hover da lombada e poeira flutuante nos feixes de luz das estantes.
 - [x] Refatorar modal `BookModal.vue` estilizado como **Tomo Medieval Aberto em Página Dupla**:
-  - Etapas de planejamento: Visão geral, Objetivo SMART, EAP (WBS) & Ondas e Rastreabilidade (RTM).
-  - Etapas de execução: Ritmo & Prazo, Mapa de Dependências, Cronograma (Gantt), Riscos, X-Matrix e Backlog & Progresso. _(29/11/2026: "Caminho Crítico" virou "Ritmo & Prazo" e "Diagrama PERT" virou "Mapa de Dependências".)_
+  - Etapas de planejamento: Visão geral, Objetivo SMART, EAP (WBS) & Ondas e Equilíbrio da Jornada.
+  - Etapas de execução: Ritmo & Prazo, Mapa de Dependências, Cronograma de Ondas, Riscos, Metas por Ano e Backlog & Progresso. _(29/11/2026: "Caminho Crítico" virou "Ritmo & Prazo", "Diagrama PERT" virou "Mapa de Dependências", "Rastreabilidade (RTM)" virou "Equilíbrio da Jornada", "Cronograma (Gantt)" virou "Cronograma de Ondas" e "X-Matrix" virou "Metas por Ano".)_
 - [x] Implementar visualização vertical de estante 3x5 scrollável para mobile (`GrimoireGridMobile.vue`).
 - [x] Validar a abertura direta de projetos via query params na URL (`/projects?projectId=...`).
 - [x] Livro em tela cheia ao selecionar um projeto (`GrimoireBookViewer.vue`): cada página é uma etapa do planejamento (reaproveita as páginas do `BookModal`), fitas por etapa, setas e ←/→, Esc devolve o foco, estado vazio sem planejamento, e "Editar projeto" abre o `BookModal` na mesma etapa. _(28/11/2026: refinada a timeline Rolling Wave conforme o requisito 20 de [REQUISITOS.md](./REQUISITOS.md): linha de foco com três posições, ondas concluídas ou fora do foco compactadas em até cinco por linha, cores para distinguir ondas com/sem tarefas e conectores SVG ondulados; botões de replanejamento lado a lado. Removido o subtítulo descritivo da seção WBS.)_
@@ -163,6 +163,11 @@
 - **Rastreabilidade (28/11/2026):** a RTM ocupa as duas folhas, com fonte maior e botões expandidos. A matriz mostra item, nível, pacotes da WBS e andamento por onda, com resumo do escopo, vínculo de pacotes por item e geração da jornada que substitui em vez de duplicar (`RTMMatrix.vue`, `RTMPage.vue`, `useJourneyScope.ts`).
 - **Ritmo & Prazo (28/11/2026):** substitui o Caminho Crítico: "🧭 Próximos passos" (liberadas × esperando) e "⏳ Prazo & folga" (término previsto no ritmo planejado e real, folga ou atraso, horas/semana necessárias, atraso da onda atual) (`CriticalPathPage.vue`, `usePace.ts`). Removidos `CriticalPathAnalysisPanel.vue` e `ProjectBufferDashboard.vue`.
 - **Mapa de Dependências (29/11/2026):** substitui o Diagrama PERT/CPM. Tarefas da onda em colunas da esquerda para a direita, sem motor de layout; resumo com liberadas, gargalo principal e sequência mais longa; clique destaca o caminho da tarefa e abre um painel com o que ela espera e o que libera (`DependencyMapPage.vue`, `useDependencyMap.ts`). Removidos a visualização com Cytoscape, os 22 composables de `composables/features/pert/` e as dependências `cytoscape*`.
+- **Riscos (29/11/2026):** registro em cartões ocupando a folha dupla, com severidade, probabilidade e impacto em palavras, sinal de alerta, ação, situação e "Virar tarefa" (a ação vira micro-tarefa da onda atual). A avaliação usa o contexto real do projeto, montado no backend; antes recebia um texto fixo (`RiskPage.vue`, `RiskLedger.vue`, `useRisks.ts`). Removidos `RiskRegisterList.vue`, `RiskRegister.vue` e `EVMDashboard.vue`.
+- **Curva S (29/11/2026):** planejado × realizado na mesma base da previsão do ritmo, num bloco recolhível de Ritmo & Prazo, com gráfico SVG e frase simples (`CriticalPathPage.vue`, `usePace.ts`).
+- **Cronograma de Ondas (29/11/2026):** substitui o Gantt, que ficava vazio porque procurava o id do projeto na rota. Mostra o eixo do projeto inteiro (ondas como barras, viradas de ano, marcos em faixas sem sobreposição), a janela "perto de agora" (atual + 3) e a onda atual em fatias (`WaveSchedulePage.vue`, `useWaveSchedule.ts`). Removidos `GanttPage.vue`, `GanttChartVisualization.vue` e `useGanttData.ts`.
+- **Equilíbrio da Jornada (29/11/2026):** a RTM virou um painel de alertas (hábito tarde, buraco longo, pacote órfão, item sem pacote) com uma faixa por item ao longo das ondas e as horas feitas/planejadas. A tabela de vínculos fica recolhida em "Editar vínculos" (`RTMPage.vue`, `JourneyBalancePanel.vue`, `useJourneyBalance.ts`).
+- **Metas por Ano (29/11/2026):** substitui a X-Matrix. Há um cartão por ano, com a meta editável no lugar, horas feitas × planejadas, frentes e marcos, além de um aviso dos anos sem meta (`YearlyGoalsPage.vue`, `useYearlyPlan.ts`). Removidos `XMatrix.vue`, `XMatrixPage.vue` e `useVisualizationApi.ts`.
 
 ---
 
@@ -208,41 +213,48 @@
 
 ## 🛠️ 9. Matriz de Mapeamento de Arquivos e Modificações
 
-| Ação       | Caminho do Arquivo                                         | Descrição da Alteração                                                       |
-| :--------- | :--------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `[NEW]`    | `public/images/guild/*.webp`                               | 8 imagens otimizadas da guilda (`entrada-web`, `tasks-mobile`, etc.)         |
-| `[NEW]`    | `assets/css/tokens.css`                                    | Variáveis HSL diegéticas (cores de madeiras, pergaminhos, selos, fontes)     |
-| `[NEW]`    | `assets/css/diegetic-containers.css`                       | Estilos reutilizáveis para pergaminhos, molduras e livros sem SVGs estáticos |
-| `[NEW]`    | `stores/uiGuild.ts`                                        | Store Pinia para controlar sala ativa, abas mobile e estado de animações     |
-| `[NEW]`    | `composables/ui/useResponsive.ts`                          | Composable para controle centralizado de breakpoints (960px)                 |
-| `[NEW]`    | `components/ui/diegetic/UiParchmentCard.vue`               | Componente de pergaminho flexível com cantos orgânicos HSL                   |
-| `[NEW]`    | `components/ui/diegetic/UiWaxSeal.vue`                     | Componente de selo de cera 3D por prioridade e status                        |
-| `[NEW]`    | `components/ui/diegetic/UiIronDagger.vue`                  | Componente de adaga fixadora de tarefas atrasadas                            |
-| `[NEW]`    | `components/ui/diegetic/UiIronNail.vue`                    | Pregos e percevejos rústicos decorativos                                     |
-| `[NEW]`    | `components/ui/diegetic/UiWoodenFrame.vue`                 | Moldura container maciça flexível para o Kanban                              |
-| `[NEW]`    | `components/ui/diegetic/UiRunicTile.vue`                   | Placa rúnica para títulos de colunas e dias da semana                        |
-| `[NEW]`    | `components/ui/diegetic/UiHourglass.vue`                   | Ampulheta com areia animada para Pomodoro                                    |
-| `[NEW]`    | `components/ui/diegetic/UiRibbonMedal.vue`                 | Medalha de fita para tarefas concluídas                                      |
-| `[NEW]`    | `components/ui/diegetic/UiGrimoireBook.vue`                | Livro de couro personalizável por projeto                                    |
-| `[NEW]`    | `components/features/tasks/kanban/FieldJournalMobile.vue`  | Diário de campo mobile com abas rústicas (Contratos, Combate, Vitórias)      |
-| `[NEW]`    | `components/features/projects/GrimoireGridMobile.vue`      | Grade vertical 3x5 de grimórios de projetos para dispositivos móveis         |
-| `[NEW]`    | `components/features/calendar/CalendarDrawerMobile.vue`    | Bottom-sheet deslizável diegética de tarefas do dia no calendário            |
-| `[NEW]`    | `components/features/projects/GrimoireShelf.vue`           | Estante de madeira maciça responsiva para projetos com entalhes rúnicos      |
-| `[NEW]`    | `pages/tasks/index.vue`                                    | Rota canônica `/tasks` para navegação universal sem case-sensitivity         |
-| `[NEW]`    | `components/layout/GuildEnvironment.vue`                   | Layout panorâmico raiz com iluminação e parallax                             |
-| `[NEW]`    | `pages/calendar/index.vue`                                 | Nova rota para a tela de observatório e calendário                           |
-| `[MODIFY]` | `nuxt.config.ts`                                           | Importação das fontes do Google (Cinzel, MedievalSharp) e CSS globals        |
-| `[MODIFY]` | `layouts/default.vue`                                      | Envelope das páginas no `<GuildEnvironment>` panorâmico                      |
-| `[MODIFY]` | `pages/index.vue`                                          | Dashboard do Saguão Central em 3 camadas                                     |
-| `[MODIFY]` | `pages/Task/index.vue`                                     | Header diegético com retorno, container stone wall e deep link ?taskId       |
-| `[MODIFY]` | `pages/projects/index.vue`                                 | Substituição dos SVGs estáticos pesados pela estante de carvalho             |
-| `[MODIFY]` | `components/features/projects/BookModal.vue`               | Refatoração para tomo aberto em página dupla com ECharts                     |
-| `[MODIFY]` | `components/features/projects/pages/CriticalPathPage.vue`  | Página "Ritmo & Prazo": próximos passos e previsão pelo ritmo                |
-| `[MODIFY]` | `components/features/projects/sections/RTMMatrix.vue`      | Matriz por pacotes da WBS e ondas, com resumo do escopo                      |
-| `[NEW]`    | `components/features/projects/pages/DependencyMapPage.vue` | Mapa de Dependências da onda (colunas, gargalos, sequência mais longa)       |
-| `[NEW]`    | `composables/features/useDependencyMap.ts`                 | Posições do mapa, destaques e textos                                         |
-| `[DELETE]` | `components/features/projects/pages/PertDiagramPage.vue`   | Substituída pelo Mapa de Dependências                                        |
-| `[DELETE]` | `composables/features/pert/*`                              | 22 composables do layout Cytoscape do PERT                                   |
+| Ação       | Caminho do Arquivo                                              | Descrição da Alteração                                                       |
+| :--------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------- |
+| `[NEW]`    | `public/images/guild/*.webp`                                    | 8 imagens otimizadas da guilda (`entrada-web`, `tasks-mobile`, etc.)         |
+| `[NEW]`    | `assets/css/tokens.css`                                         | Variáveis HSL diegéticas (cores de madeiras, pergaminhos, selos, fontes)     |
+| `[NEW]`    | `assets/css/diegetic-containers.css`                            | Estilos reutilizáveis para pergaminhos, molduras e livros sem SVGs estáticos |
+| `[NEW]`    | `stores/uiGuild.ts`                                             | Store Pinia para controlar sala ativa, abas mobile e estado de animações     |
+| `[NEW]`    | `composables/ui/useResponsive.ts`                               | Composable para controle centralizado de breakpoints (960px)                 |
+| `[NEW]`    | `components/ui/diegetic/UiParchmentCard.vue`                    | Componente de pergaminho flexível com cantos orgânicos HSL                   |
+| `[NEW]`    | `components/ui/diegetic/UiWaxSeal.vue`                          | Componente de selo de cera 3D por prioridade e status                        |
+| `[NEW]`    | `components/ui/diegetic/UiIronDagger.vue`                       | Componente de adaga fixadora de tarefas atrasadas                            |
+| `[NEW]`    | `components/ui/diegetic/UiIronNail.vue`                         | Pregos e percevejos rústicos decorativos                                     |
+| `[NEW]`    | `components/ui/diegetic/UiWoodenFrame.vue`                      | Moldura container maciça flexível para o Kanban                              |
+| `[NEW]`    | `components/ui/diegetic/UiRunicTile.vue`                        | Placa rúnica para títulos de colunas e dias da semana                        |
+| `[NEW]`    | `components/ui/diegetic/UiHourglass.vue`                        | Ampulheta com areia animada para Pomodoro                                    |
+| `[NEW]`    | `components/ui/diegetic/UiRibbonMedal.vue`                      | Medalha de fita para tarefas concluídas                                      |
+| `[NEW]`    | `components/ui/diegetic/UiGrimoireBook.vue`                     | Livro de couro personalizável por projeto                                    |
+| `[NEW]`    | `components/features/tasks/kanban/FieldJournalMobile.vue`       | Diário de campo mobile com abas rústicas (Contratos, Combate, Vitórias)      |
+| `[NEW]`    | `components/features/projects/GrimoireGridMobile.vue`           | Grade vertical 3x5 de grimórios de projetos para dispositivos móveis         |
+| `[NEW]`    | `components/features/calendar/CalendarDrawerMobile.vue`         | Bottom-sheet deslizável diegética de tarefas do dia no calendário            |
+| `[NEW]`    | `components/features/projects/GrimoireShelf.vue`                | Estante de madeira maciça responsiva para projetos com entalhes rúnicos      |
+| `[NEW]`    | `pages/tasks/index.vue`                                         | Rota canônica `/tasks` para navegação universal sem case-sensitivity         |
+| `[NEW]`    | `components/layout/GuildEnvironment.vue`                        | Layout panorâmico raiz com iluminação e parallax                             |
+| `[NEW]`    | `pages/calendar/index.vue`                                      | Nova rota para a tela de observatório e calendário                           |
+| `[MODIFY]` | `nuxt.config.ts`                                                | Importação das fontes do Google (Cinzel, MedievalSharp) e CSS globals        |
+| `[MODIFY]` | `layouts/default.vue`                                           | Envelope das páginas no `<GuildEnvironment>` panorâmico                      |
+| `[MODIFY]` | `pages/index.vue`                                               | Dashboard do Saguão Central em 3 camadas                                     |
+| `[MODIFY]` | `pages/Task/index.vue`                                          | Header diegético com retorno, container stone wall e deep link ?taskId       |
+| `[MODIFY]` | `pages/projects/index.vue`                                      | Substituição dos SVGs estáticos pesados pela estante de carvalho             |
+| `[MODIFY]` | `components/features/projects/BookModal.vue`                    | Refatoração para tomo aberto em página dupla com ECharts                     |
+| `[MODIFY]` | `components/features/projects/pages/CriticalPathPage.vue`       | Página "Ritmo & Prazo": próximos passos e previsão pelo ritmo                |
+| `[MODIFY]` | `components/features/projects/sections/RTMMatrix.vue`           | Matriz por pacotes da WBS e ondas, com resumo do escopo                      |
+| `[NEW]`    | `components/features/projects/pages/DependencyMapPage.vue`      | Mapa de Dependências da onda (colunas, gargalos, sequência mais longa)       |
+| `[NEW]`    | `composables/features/useDependencyMap.ts`                      | Posições do mapa, destaques e textos                                         |
+| `[DELETE]` | `components/features/projects/pages/PertDiagramPage.vue`        | Substituída pelo Mapa de Dependências                                        |
+| `[DELETE]` | `composables/features/pert/*`                                   | 22 composables do layout Cytoscape do PERT                                   |
+| `[NEW]`    | `components/features/projects/sections/RiskLedger.vue`          | Registro de riscos em cartões com "Virar tarefa"                             |
+| `[NEW]`    | `components/features/projects/pages/WaveSchedulePage.vue`       | Cronograma de Ondas (eixo, marcos, perto de agora, fatias)                   |
+| `[NEW]`    | `components/features/projects/sections/JourneyBalancePanel.vue` | Equilíbrio da Jornada (alertas e faixas por item)                            |
+| `[NEW]`    | `components/features/projects/pages/YearlyGoalsPage.vue`        | Metas por Ano (meta editável, horas, frentes, marcos)                        |
+| `[DELETE]` | `components/features/projects/sections/EVMDashboard.vue`        | Curva S levada para Ritmo & Prazo                                            |
+| `[DELETE]` | `components/features/projects/pages/GanttPage.vue`              | Substituída pelo Cronograma de Ondas                                         |
+| `[DELETE]` | `components/features/projects/sections/XMatrix.vue`             | Substituída por Metas por Ano                                                |
 
 ---
 
