@@ -18,6 +18,7 @@ import {
   buildPaceForecast,
 } from './utils/pace.util';
 import { DependencyMap, MapTask, buildDependencyMap } from './utils/dependency-map.util';
+import { WaveSchedule, buildWaveSchedule } from './utils/wave-schedule.util';
 
 /** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
 export function estimateTaskHours(task: {
@@ -229,5 +230,53 @@ export class PaceService {
       result.find((w) => w.map.totals.doneTasks < w.map.totals.tasks) ??
       result[0];
     return { waves: result, defaultWave: preferred ? preferred.waveNumber : null };
+  }
+  /** "Cronograma de Ondas": ondas no tempo, marcos (prazo, data pedida, término previsto) e a onda atual */
+  async getSchedule(projectId: string, now = new Date()): Promise<WaveSchedule> {
+    const { forecast } = await this.getOverview(projectId, now);
+    const [project, waves, tasks] = await Promise.all([
+      this.projectModel.findById(projectId).lean(),
+      this.waveModel
+        .find({ projectId: new Types.ObjectId(projectId) })
+        .sort({ waveNumber: 1 })
+        .lean(),
+      this.tasksService.findByProjectId(projectId),
+    ]);
+
+    const smart = (
+      project as {
+        smartObjective?: { requestedDeadline?: Date; deadlineAdjusted?: boolean };
+      } | null
+    )?.smartObjective;
+    const toDate = (v: string | Date | null | undefined) => (v ? new Date(v) : null);
+
+    return buildWaveSchedule({
+      now,
+      waves: waves.map((w) => ({
+        waveNumber: w.waveNumber,
+        startDate: new Date(w.startDate),
+        endDate: new Date(w.endDate),
+        status: w.status,
+        taskIds: (w.taskIds || []).map((id) => asText(id)),
+        slices: (w.slices || []).map((sl) => ({
+          packageName: sl.packageName,
+          goal: sl.goal,
+          hours: Number(sl.hours) || 0,
+          sliceIndex: sl.sliceIndex,
+          sliceCount: sl.sliceCount,
+          status: sl.status,
+          taskIds: (sl.taskIds || []).map((id) => asText(id)),
+        })),
+      })),
+      tasks: tasks.map((t) => ({
+        id: String(t.id ?? ''),
+        hours: estimateTaskHours(t),
+        isConcluded: Boolean(t.isConcluded),
+      })),
+      deadline: toDate(forecast.deadline),
+      milestone: smart?.deadlineAdjusted ? toDate(smart.requestedDeadline) : null,
+      finishPlanned: toDate(forecast.finishAtPlannedPace),
+      finishActual: toDate(forecast.finishAtActualPace),
+    });
   }
 }

@@ -7,4 +7,3 @@ export { useTasks } from './useTasks';
 export { useProjects } from './useProjects';
 export { useProjectModal } from './useProjectModal';
 export { useProjectDelete } from './useProjectDelete';
-export { useGanttData } from './useGanttData';

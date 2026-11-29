@@ -230,8 +230,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/controllers/wave-and-risk.controller.ts": {
-    "mtime": 1795929920.3465252,
-    "ast_hash": "7d507394acf1c24b956144798786772a",
+    "mtime": 1795931487.979763,
+    "ast_hash": "e939f4649a69124746155e5f230cae17",
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/create-project.dto.ts": {
@@ -1820,8 +1820,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/BookModal.vue": {
-    "mtime": 1795922032.8781707,
-    "ast_hash": "34a972957b7f130d7da2bc283edd7657",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "8703268649e1ae92ceb361b3be7ac5db",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/ProjectPanel.vue": {
@@ -1899,11 +1899,6 @@
     "ast_hash": "4fcd2080a3a6b8916c13e5bbf6a87f7d",
     "semantic_hash": ""
   },
-  "Frontend/components/features/projects/pages/GanttPage.vue": {
-    "mtime": 1776094583.1949959,
-    "ast_hash": "7d49c7e474cfe77297e6981aa896b649",
-    "semantic_hash": ""
-  },
   "Frontend/components/features/projects/pages/GeneralInfoPage.vue": {
     "mtime": 1774578713.4157672,
     "ast_hash": "e3d171c183ca73413b496db9f7244dc0",
@@ -1935,8 +1930,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/index.ts": {
-    "mtime": 1795922033.6413262,
-    "ast_hash": "3d029f759aac1956fc5c21daa85af975",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "23966f95c48dd415b425684f405bd040",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/ActivityGraph.vue": {
@@ -2017,11 +2012,6 @@
   "Frontend/components/features/projects/tasks/index.ts": {
     "mtime": 1776094583.2113402,
     "ast_hash": "bc1b1ddaa7e65b303f99ab4cee3c7f30",
-    "semantic_hash": ""
-  },
-  "Frontend/components/features/projects/visualization/GanttChartVisualization.vue": {
-    "mtime": 1776094583.2123396,
-    "ast_hash": "7732676813df89ca1c4690a9e5d1c510",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/visualization/WBSTreeVisualization.vue": {
@@ -2340,18 +2330,13 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/index.ts": {
-    "mtime": 1795922033.695262,
-    "ast_hash": "77b69c2c649d7879a06ac4b97f246a25",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "b6a1ead00b7a3a219517ceb936902bda",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useConversionHelpers.ts": {
     "mtime": 1795747542.2270265,
     "ast_hash": "aa0d6bcdc0171b1ff7278d092cd0fae9",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/useGanttData.ts": {
-    "mtime": 1786924574.5414708,
-    "ast_hash": "5dab3ed1d13918bec953090a2d948b91",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectDelete.ts": {
@@ -3250,8 +3235,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/api/useVisualizationApi.ts": {
-    "mtime": 1795922033.6763313,
-    "ast_hash": "120cc2a2101ae3b8095fa49a06ac7f75",
+    "mtime": 1795931697.73892,
+    "ast_hash": "314891ec0324670aaa79689719ceade1",
     "semantic_hash": ""
   },
   "Frontend/composables/api/useWbsApi.ts": {
@@ -4640,8 +4625,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/GrimoireBookViewer.vue": {
-    "mtime": 1795925382.7764304,
-    "ast_hash": "fb56acb71954bca5d643d8676bacf922",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "2a41254ea7c14a5fd172fe9858df4ae4",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useAnswerSuggestion.ts": {
@@ -4650,8 +4635,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useGrimoireBook.ts": {
-    "mtime": 1795922034.0413084,
-    "ast_hash": "09ccf4fdacae2a36c6e7ba7b3f94b95c",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "7630484688281e6956ad49ac71969f9d",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectCreationGate.ts": {
@@ -4675,8 +4660,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/grimoire-book.spec.ts": {
-    "mtime": 1795922034.2761536,
-    "ast_hash": "5367b99c67fb81cf4a8d8f3b0817c631",
+    "mtime": 1795931663.2992725,
+    "ast_hash": "751cc5ae3cc44486fe7cb9b533f150d3",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/project-creation-gate.spec.ts": {
@@ -4820,8 +4805,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/pace.service.ts": {
-    "mtime": 1795930802.8269055,
-    "ast_hash": "ee510e5cc83ea2f2bb6f093a26e4f618",
+    "mtime": 1795931487.979763,
+    "ast_hash": "48d30cb6e6b1af9c82e439b5ca449341",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/utils/pace.util.ts": {
@@ -4915,8 +4900,8 @@
     "semantic_hash": ""
   },
   "Project/OVERNIGHT_MELHORIAS.md": {
-    "mtime": 1795931331.2733138,
-    "ast_hash": "e6aa697fb12113776ea8061610e30dd5",
+    "mtime": 1795932251.8331385,
+    "ast_hash": "f6d93d4cde72d65deace24d5f65195b7",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk-project.service.ts": {
@@ -4947,6 +4932,31 @@
   "Frontend/tests/unit/risk-page.spec.ts": {
     "mtime": 1795930942.2280922,
     "ast_hash": "32116cb398125b39cffce3789002d380",
+    "semantic_hash": ""
+  },
+  "Backend/src/projects/services/strategy/utils/wave-schedule.util.ts": {
+    "mtime": 1795931503.2168643,
+    "ast_hash": "686433504f1afc35f91951186da8922b",
+    "semantic_hash": ""
+  },
+  "Backend/tests/unit/projects/services/strategy/utils/wave-schedule.util.spec.ts": {
+    "mtime": 1795931550.56669,
+    "ast_hash": "734c57994cc624b2655389cc3afe1508",
+    "semantic_hash": ""
+  },
+  "Frontend/components/features/projects/pages/WaveSchedulePage.vue": {
+    "mtime": 1795932121.231962,
+    "ast_hash": "318e0df37aae6b3a282571896abcecee",
+    "semantic_hash": ""
+  },
+  "Frontend/composables/features/useWaveSchedule.ts": {
+    "mtime": 1795932121.339185,
+    "ast_hash": "8dd94d9803667adcd52d0cd5bfe04e3c",
+    "semantic_hash": ""
+  },
+  "Frontend/tests/unit/wave-schedule.spec.ts": {
+    "mtime": 1795931697.7009263,
+    "ast_hash": "51c4d5f89f31f2015a885a9160b42f6e",
     "semantic_hash": ""
   }
 }

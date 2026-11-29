@@ -150,7 +150,7 @@ import WBSPage from './pages/WBSPage.vue';
 import CriticalPathPage from './pages/CriticalPathPage.vue';
 import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
-import GanttPage from './pages/GanttPage.vue';
+import WaveSchedulePage from './pages/WaveSchedulePage.vue';
 import DependencyMapPage from './pages/DependencyMapPage.vue';
 import XMatrixPage from './pages/XMatrixPage.vue';
 import BacklogAndProgress from './pages/BacklogAndProgress.vue';
@@ -175,7 +175,7 @@ const CHAPTER_COMPONENTS: Record<string, Component> = {
   'caminho-critico': CriticalPathPage,
   rtm: RTMPage,
   riscos: RiskPage,
-  gantt: GanttPage,
+  gantt: WaveSchedulePage,
   pert: DependencyMapPage,
   'x-matrix': XMatrixPage,
   backlog: BacklogAndProgress,

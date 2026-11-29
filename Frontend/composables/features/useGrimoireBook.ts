@@ -22,7 +22,8 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'caminho-critico', title: 'Ritmo & Prazo', icon: '⏳' },
   // 'pert' mantém o id antigo: virou o Mapa de Dependências da onda
   { id: 'pert', title: 'Mapa de Dependências', icon: '🗺️' },
-  { id: 'gantt', title: 'Cronograma (Gantt)', icon: '📅' },
+  // 'gantt' mantém o id antigo: virou o Cronograma de Ondas
+  { id: 'gantt', title: 'Cronograma de Ondas', icon: '📅' },
   { id: 'riscos', title: 'Riscos', icon: '⚠️' },
   // Alinhamento e acompanhamento
   { id: 'x-matrix', title: 'X-Matrix', icon: '✖️' },

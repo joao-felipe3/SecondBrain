@@ -664,4 +664,10 @@ export class WaveAndRiskController {
   async getDependencyMap(@Param('projectId') projectId: string) {
     return this.paceService.getDependencyMap(projectId);
   }
+
+  /** "Cronograma de Ondas": ondas no tempo, marcos e a onda atual em fatias */
+  @Get('schedule')
+  async getSchedule(@Param('projectId') projectId: string) {
+    return this.paceService.getSchedule(projectId);
+  }
 }

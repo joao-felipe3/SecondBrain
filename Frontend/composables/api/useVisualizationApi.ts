@@ -2,12 +2,6 @@
 import { useApi } from './useApi';
 
 export const useVisualizationApi = () => {
-  const fetchGanttData = async (projectId: string, includeCompleted: boolean = true) => {
-    const query = includeCompleted ? 'true' : 'false';
-    const { get } = useApi(`/projects/${projectId}/gantt-data?includeCompleted=${query}`);
-    return get();
-  };
-
   const createXMatrix = async (projectId: string, dto?: any) => {
     const { post } = useApi(`/projects/${projectId}/create-x-matrix`);
     return post(dto || {});
@@ -19,7 +13,6 @@ export const useVisualizationApi = () => {
   };
 
   return {
-    fetchGanttData,
     createXMatrix,
     fetchXMatrix,
   };

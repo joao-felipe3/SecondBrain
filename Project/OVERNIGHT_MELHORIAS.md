@@ -164,7 +164,7 @@ os da página cobrem a Curva S (dados simulados).
 
 ---
 
-### [ ] 3. Cronograma (Gantt): vazio e pensado para equipe
+### [x] 3. Cronograma (Gantt): vazio e pensado para equipe
 
 **Problema:**
 
@@ -202,6 +202,21 @@ os da página cobrem a Curva S (dados simulados).
 - O teste que reproduz o vazio passa.
 - O teste da página renderiza as barras das ondas, os marcadores (hoje, prazo, término previsto) e as
   fatias da onda atual com dados simulados.
+
+> **Nota:** feito.
+>
+> - **Causa do vazio (frontend, não backend):** `GanttPage.vue` chamava `useGanttData(() => String(projectId.value))`, passando uma **função**. O composable só aceitava texto ou `ref`; recebendo uma função, caía em `route.params.id`, que não existe em `/projects`. O `load()` saía sem buscar nada, e a página mostrava "0 exibidas" mesmo com tarefas no banco. Em `wave-schedule.spec.ts`, o teste "busca pelo id recebido por props" cobre essa classe de erro na página nova.
+> - **Backend:** `buildWaveSchedule` (`wave-schedule.util.ts`, puro) monta o cronograma:
+>   - ondas com estado (concluída/atual/futura), horas das fatias (ou das tarefas, em ondas antigas), horas feitas e tarefas feitas/total;
+>   - marcadores: hoje, prazo, data pedida (só quando o SMART ajustou o prazo) e término nos ritmos planejado e real, vindos do pace;
+>   - a onda atual aberta em fatias.
+>   O endpoint é `GET /projects/:id/schedule` (`PaceService.getSchedule`).
+> - **Frontend:** a página nova `WaveSchedulePage.vue` ("📅 Cronograma de Ondas", em folha dupla) tem três partes:
+>   - o eixo do projeto inteiro, com as ondas como barras, viradas de ano e marcadores em faixas para os rótulos não se sobreporem;
+>   - "Perto de agora", com a atual e as 3 seguintes como barras numa janela aproximada, a linha de hoje e o progresso;
+>   - "Onda N em fatias", com pacote, parte, objetivo, horas e tarefas feitas.
+> - **Removidos:** `GanttPage.vue`, `GanttChartVisualization.vue`, `useGanttData.ts` e `fetchGanttData`. O `GanttService` do backend continua, porque `projects.service.ts` e o endpoint `gantt-data` ainda o usam.
+> - **Livro:** a etapa virou "Cronograma de Ondas", com o id `gantt` mantido.
 
 ---
 

@@ -1895,8 +1895,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/CriticalPathPage.vue": {
-    "mtime": 1795915049.963236,
-    "ast_hash": "386a64dd4c6862a9897b1f79477dff19",
+    "mtime": 1795930942.054491,
+    "ast_hash": "4fcd2080a3a6b8916c13e5bbf6a87f7d",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/GanttPage.vue": {
@@ -1915,8 +1915,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RiskPage.vue": {
-    "mtime": 1795930256.6101992,
-    "ast_hash": "367d5a7f1bfe68423b8d32c8f77b1392",
+    "mtime": 1795930941.8389106,
+    "ast_hash": "86cc1a62be3d400cb50523b575414295",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/SmartObjectivesPage.vue": {
@@ -1947,11 +1947,6 @@
   "Frontend/components/features/projects/sections/BacklogSection.vue": {
     "mtime": 1774578713.4238505,
     "ast_hash": "d698f0619bcdaeebfd99be9b1dce5f3b",
-    "semantic_hash": ""
-  },
-  "Frontend/components/features/projects/sections/EVMDashboard.vue": {
-    "mtime": 1776094583.2053435,
-    "ast_hash": "ba1def8c861fa4c1ac357801ea4c1243",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/GoalsSection.vue": {
@@ -4825,13 +4820,13 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/pace.service.ts": {
-    "mtime": 1795920897.9665902,
-    "ast_hash": "5dbfaa4ac0aa31431c3d9e0d422d85c4",
+    "mtime": 1795930802.8269055,
+    "ast_hash": "ee510e5cc83ea2f2bb6f093a26e4f618",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/utils/pace.util.ts": {
-    "mtime": 1795913414.9825957,
-    "ast_hash": "7ac463a1f56427174ab59eec1fd39d0a",
+    "mtime": 1795930802.759218,
+    "ast_hash": "5e581b01dfc3f77e622f2b0190abb119",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-scope.service.ts": {
@@ -4845,13 +4840,13 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/pace.service.spec.ts": {
-    "mtime": 1795920897.9665902,
-    "ast_hash": "5110577bee27485989707dd582af8d53",
+    "mtime": 1795930843.4895458,
+    "ast_hash": "8f1f719eb33c7019e9725166b70d6da4",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/utils/pace.util.spec.ts": {
-    "mtime": 1795913432.8826864,
-    "ast_hash": "112f9262bf8cc421e13a2286912dba8f",
+    "mtime": 1795930856.8394508,
+    "ast_hash": "70aaa4c8fdf7faa36398c7d16b4c1ce4",
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/traceability/rtm-scope.service.spec.ts": {
@@ -4870,8 +4865,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/usePace.ts": {
-    "mtime": 1795913525.3748765,
-    "ast_hash": "9b78d4746ef8f2e1e6ddcfe034e83693",
+    "mtime": 1795930904.0049813,
+    "ast_hash": "8ed6d8fafdd580cefc63dbd049daf781",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/journey-scope.spec.ts": {
@@ -4880,8 +4875,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/pace-page.spec.ts": {
-    "mtime": 1795913590.9118798,
-    "ast_hash": "4d36bbe881b9c4d87e7c59bf5f664010",
+    "mtime": 1795930942.1906588,
+    "ast_hash": "a08fec5fe6eee6d084c9cf8103e76501",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/project.store.spec.ts": {
@@ -4920,8 +4915,8 @@
     "semantic_hash": ""
   },
   "Project/OVERNIGHT_MELHORIAS.md": {
-    "mtime": 1795930681.3552983,
-    "ast_hash": "624984fc9bd42296383945f20862f5c1",
+    "mtime": 1795931331.2733138,
+    "ast_hash": "e6aa697fb12113776ea8061610e30dd5",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk-project.service.ts": {
@@ -4950,8 +4945,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/risk-page.spec.ts": {
-    "mtime": 1795930682.1400814,
-    "ast_hash": "4f683c0d47f62e8e733bd6e4f4a06643",
+    "mtime": 1795930942.2280922,
+    "ast_hash": "32116cb398125b39cffce3789002d380",
     "semantic_hash": ""
   }
 }
