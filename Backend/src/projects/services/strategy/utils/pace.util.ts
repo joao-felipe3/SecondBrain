@@ -1,0 +1,266 @@
+/**
+ * "Ritmo & Prazo" para um projeto de uma pessoa só, planejado em ondas.
+ *
+ * - Prazo & folga: horas restantes de TODOS os pacotes da WBS ÷ ritmo (planejado e real) → término
+ *   previsto e folga até o prazo. É a corrente crítica que importa para quem executa tudo em sequência.
+ * - Próximos passos: tarefas abertas do horizonte em ordem de execução, liberadas × bloqueadas pelas
+ *   dependências.
+ * Funções puras, sem banco.
+ */
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const MS_PER_WEEK = 7 * MS_PER_DAY;
+/** Janela do ritmo real: últimas 4 semanas */
+const PACE_WINDOW_DAYS = 28;
+
+export interface PacePackage {
+  id: string;
+  hours: number;
+}
+
+export interface PaceTask {
+  id: string;
+  name: string;
+  parentWbsNodeId?: string;
+  isConcluded?: boolean;
+  /** horas estimadas da tarefa */
+  hours: number;
+  priority?: number;
+  createdAt?: Date;
+  waveNumber?: number;
+}
+
+export interface PaceProgressEntry {
+  date: Date;
+  hours: number;
+}
+
+export interface PaceWave {
+  waveNumber: number;
+  startDate: Date;
+  endDate: Date;
+  status: 'planned' | 'active' | 'completed';
+}
+
+export type PaceStatus = 'on_track' | 'tight' | 'late' | 'no_plan';
+
+export interface PaceForecast {
+  totalHours: number;
+  doneHours: number;
+  remainingHours: number;
+  weeklyPlanned: number;
+  /** horas/semana reais nas últimas 4 semanas (null sem histórico) */
+  weeklyActual: number | null;
+  deadline: string | null;
+  finishAtPlannedPace: string | null;
+  finishAtActualPace: string | null;
+  /** semanas entre o término previsto e o prazo (negativo = atraso) */
+  slackWeeksPlanned: number | null;
+  slackWeeksActual: number | null;
+  /** horas/semana necessárias para cumprir o prazo a partir de hoje */
+  requiredWeekly: number | null;
+  status: PaceStatus;
+  currentWave: { waveNumber: number; endDate: string; delayDays: number } | null;
+}
+
+const roundTo = (v: number, step = 0.5) => Math.round(v / step) * step;
+const iso = (d: Date) => d.toISOString();
+
+/** Horas concluídas por pacote (limitadas às horas do pacote) e o restante do projeto. */
+export function remainingWork(packages: PacePackage[], tasks: PaceTask[]) {
+  const doneByPkg = new Map<string, number>();
+  for (const t of tasks) {
+    if (!t.isConcluded || !t.parentWbsNodeId) continue;
+    doneByPkg.set(t.parentWbsNodeId, (doneByPkg.get(t.parentWbsNodeId) || 0) + Math.max(0, t.hours));
+  }
+  let total = 0;
+  let done = 0;
+  for (const p of packages) {
+    const hours = Math.max(0, Number(p.hours) || 0);
+    total += hours;
+    done += Math.min(hours, doneByPkg.get(p.id) || 0);
+  }
+  return { totalHours: total, doneHours: done, remainingHours: Math.max(0, total - done) };
+}
+
+/** Ritmo real: horas registradas nas últimas 4 semanas (ou desde o 1º registro, se mais recente). */
+export function actualWeeklyPace(entries: PaceProgressEntry[], now: Date): number | null {
+  const valid = entries.filter((e) => e.date.getTime() <= now.getTime() && e.hours > 0);
+  if (valid.length === 0) return null;
+  const first = Math.min(...valid.map((e) => e.date.getTime()));
+  const windowStart = Math.max(first, now.getTime() - PACE_WINDOW_DAYS * MS_PER_DAY);
+  const days = Math.max(7, (now.getTime() - windowStart) / MS_PER_DAY);
+  const hours = valid
+    .filter((e) => e.date.getTime() >= windowStart)
+    .reduce((sum, e) => sum + e.hours, 0);
+  return Math.round((hours / (days / 7)) * 10) / 10;
+}
+
+export function buildPaceForecast(input: {
+  now: Date;
+  deadline: Date | null;
+  weeklyPlanned: number;
+  packages: PacePackage[];
+  tasks: PaceTask[];
+  progress: PaceProgressEntry[];
+  waves: PaceWave[];
+}): PaceForecast {
+  const { now, deadline, packages, tasks, progress, waves } = input;
+  const weeklyPlanned = Math.max(0, Number(input.weeklyPlanned) || 0);
+  const work = remainingWork(packages, tasks);
+  const weeklyActual = actualWeeklyPace(progress, now);
+
+  const finishAt = (pace: number | null) =>
+    pace && pace > 0 ? new Date(now.getTime() + (work.remainingHours / pace) * MS_PER_WEEK) : null;
+  const finishPlanned = finishAt(weeklyPlanned);
+  const finishActual = finishAt(weeklyActual);
+  const validDeadline = deadline && !Number.isNaN(deadline.getTime()) ? deadline : null;
+  const slack = (finish: Date | null) =>
+    finish && validDeadline
+      ? Math.round(((validDeadline.getTime() - finish.getTime()) / MS_PER_WEEK) * 10) / 10
+      : null;
+  const slackPlanned = slack(finishPlanned);
+  const slackActual = slack(finishActual);
+
+  const weeksLeft = validDeadline ? (validDeadline.getTime() - now.getTime()) / MS_PER_WEEK : null;
+  const requiredWeekly =
+    weeksLeft !== null && work.remainingHours > 0
+      ? weeksLeft > 0
+        ? roundTo(work.remainingHours / weeksLeft)
+        : null
+      : weeksLeft !== null
+        ? 0
+        : null;
+
+  // Status: o ritmo real decide quando existe; sem histórico, o plano
+  const reference = slackActual ?? slackPlanned;
+  let status: PaceStatus;
+  if (work.totalHours === 0 || reference === null) status = 'no_plan';
+  else if (reference < 0) status = 'late';
+  else if (reference < 2) status = 'tight';
+  else status = 'on_track';
+
+  // Onda atual e atraso dela (empurra todas as seguintes)
+  const sorted = [...waves].sort((a, b) => a.waveNumber - b.waveNumber);
+  const current =
+    sorted.find((w) => w.status === 'active') ?? sorted.find((w) => w.status !== 'completed');
+  const currentWave = current
+    ? {
+        waveNumber: current.waveNumber,
+        endDate: iso(current.endDate),
+        delayDays: Math.max(0, Math.floor((now.getTime() - current.endDate.getTime()) / MS_PER_DAY)),
+      }
+    : null;
+
+  return {
+    totalHours: roundTo(work.totalHours),
+    doneHours: roundTo(work.doneHours),
+    remainingHours: roundTo(work.remainingHours),
+    weeklyPlanned,
+    weeklyActual,
+    deadline: validDeadline ? iso(validDeadline) : null,
+    finishAtPlannedPace: finishPlanned ? iso(finishPlanned) : null,
+    finishAtActualPace: finishActual ? iso(finishActual) : null,
+    slackWeeksPlanned: slackPlanned,
+    slackWeeksActual: slackActual,
+    requiredWeekly,
+    status,
+    currentWave,
+  };
+}
+
+// =============================================================================
+// Próximos passos
+// =============================================================================
+
+export interface NextStepTask {
+  id: string;
+  name: string;
+  hours: number;
+  waveNumber?: number;
+  blockedBy: Array<{ id: string; name: string }>;
+}
+
+export interface NextSteps {
+  ready: NextStepTask[];
+  blocked: NextStepTask[];
+  /** pares de dependência que formam ciclo e foram ignorados */
+  cycleEdges: number;
+}
+
+/**
+ * Ordena as tarefas abertas (ordem topológica pelas dependências; empate: onda, prioridade, criação)
+ * e separa as liberadas (nenhuma predecessora aberta) das bloqueadas. Ciclos são ignorados.
+ */
+export function buildNextSteps(
+  tasks: PaceTask[],
+  dependencies: Array<{ taskId: string; dependsOnTaskId: string }>,
+): NextSteps {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  const open = tasks.filter((t) => !t.isConcluded);
+  const openIds = new Set(open.map((t) => t.id));
+
+  const preds = new Map<string, Set<string>>();
+  for (const d of dependencies) {
+    if (!openIds.has(d.taskId) || !byId.has(d.dependsOnTaskId) || d.taskId === d.dependsOnTaskId)
+      continue;
+    const set = preds.get(d.taskId) || new Set<string>();
+    set.add(d.dependsOnTaskId);
+    preds.set(d.taskId, set);
+  }
+
+  const rank = (t: PaceTask) => [
+    t.waveNumber ?? Number.MAX_SAFE_INTEGER,
+    t.priority ?? 3,
+    t.createdAt ? t.createdAt.getTime() : 0,
+  ];
+  const compare = (a: PaceTask, b: PaceTask) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
+    return 0;
+  };
+
+  // Kahn sobre as tarefas abertas (predecessoras concluídas não contam)
+  const indegree = new Map<string, number>();
+  const succ = new Map<string, string[]>();
+  for (const t of open) {
+    const openPreds = [...(preds.get(t.id) || [])].filter((p) => openIds.has(p));
+    indegree.set(t.id, openPreds.length);
+    for (const p of openPreds) succ.set(p, [...(succ.get(p) || []), t.id]);
+  }
+  const order: PaceTask[] = [];
+  const queue = open.filter((t) => indegree.get(t.id) === 0).sort(compare);
+  while (queue.length > 0) {
+    const t = queue.shift()!;
+    order.push(t);
+    for (const s of succ.get(t.id) || []) {
+      indegree.set(s, (indegree.get(s) || 0) - 1);
+      if (indegree.get(s) === 0) {
+        queue.push(byId.get(s)!);
+        queue.sort(compare);
+      }
+    }
+  }
+  // Tarefas presas em ciclo entram no fim, na ordem natural
+  const inCycle = open.filter((t) => !order.includes(t)).sort(compare);
+  const cycleIds = new Set(inCycle.map((t) => t.id));
+  order.push(...inCycle);
+
+  const toStep = (t: PaceTask): NextStepTask => ({
+    id: t.id,
+    name: t.name,
+    hours: t.hours,
+    ...(t.waveNumber !== undefined ? { waveNumber: t.waveNumber } : {}),
+    blockedBy: [...(preds.get(t.id) || [])]
+      .filter((p) => openIds.has(p) && !(cycleIds.has(t.id) && cycleIds.has(p)))
+      .map((p) => ({ id: p, name: byId.get(p)?.name || 'Tarefa' })),
+  });
+
+  const steps = order.map(toStep);
+  return {
+    ready: steps.filter((s) => s.blockedBy.length === 0),
+    blocked: steps.filter((s) => s.blockedBy.length > 0),
+    cycleEdges: inCycle.length,
+  };
+}

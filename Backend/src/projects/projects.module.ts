@@ -24,6 +24,7 @@ import {
   RollingWaveService,
   RollingWavePlanningService,
   WaveDetailingService,
+  PaceService,
 } from './services/strategy';
 import { RiskService, LeafTasksBufferService, ProjectStatsService } from './services/execution';
 import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
@@ -79,6 +80,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     RollingWaveService,
     RollingWavePlanningService,
     WaveDetailingService,
+    PaceService,
     RiskService,
     LeafTasksBufferService,
     ProjectStatsService,

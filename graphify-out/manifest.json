@@ -230,8 +230,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/controllers/wave-and-risk.controller.ts": {
-    "mtime": 1795914849.922344,
-    "ast_hash": "84b88d840f29e2ee9ce569c43ae63955",
+    "mtime": 1795915049.6461997,
+    "ast_hash": "46ec1d010b1c2de327c93ddbc341b7f7",
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/create-project.dto.ts": {
@@ -340,8 +340,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/projects.module.ts": {
-    "mtime": 1795914849.922344,
-    "ast_hash": "5fdd6e1d2ad84adb5846908e0ca09e64",
+    "mtime": 1795915049.6993954,
+    "ast_hash": "2b37ed931cfecc72d8a607aa3449a795",
     "semantic_hash": ""
   },
   "Backend/src/projects/projects.service.ts": {
@@ -475,8 +475,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/index.ts": {
-    "mtime": 1795914849.922344,
-    "ast_hash": "d421b95d3768546adb5b20e5d3e595e0",
+    "mtime": 1795915049.7317479,
+    "ast_hash": "92c638add6c18b72cf1c4e4999132652",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/planning.service.ts": {
@@ -1365,8 +1365,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/controllers/wave-and-risk.controller.spec.ts": {
-    "mtime": 1795914849.9558086,
-    "ast_hash": "efc8698833f5123f8c64e993b5231cb2",
+    "mtime": 1795915049.639685,
+    "ast_hash": "2738cc72e9ec4cc57b8a8172fcac8fea",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/dto/pert-diagram.dto.spec.ts": {
@@ -1895,8 +1895,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/CriticalPathPage.vue": {
-    "mtime": 1795914849.9839127,
-    "ast_hash": "8010bb971e9f5d86e28e014a74006674",
+    "mtime": 1795915049.963236,
+    "ast_hash": "386a64dd4c6862a9897b1f79477dff19",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/GanttPage.vue": {
@@ -4805,8 +4805,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useGrimoireBook.ts": {
-    "mtime": 1795914850.0107262,
-    "ast_hash": "62a898897ae35663b9edbd28aecd981e",
+    "mtime": 1795915050.044521,
+    "ast_hash": "76f5d71d0cb83ab01a965239839f9cd7",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectCreationGate.ts": {

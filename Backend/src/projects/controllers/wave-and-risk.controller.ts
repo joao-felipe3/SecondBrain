@@ -11,7 +11,7 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { RollingWaveService, WaveDetailingService } from '../services/strategy';
+import { PaceService, RollingWaveService, WaveDetailingService } from '../services/strategy';
 import { LeafTasksBufferService } from '../services/execution/leaf-tasks-buffer.service';
 import { RiskService } from '../services/execution';
 import { EVMService, EVMProgressService } from '../services/evm';
@@ -54,6 +54,7 @@ export class WaveAndRiskController {
     private readonly evmProgressService: EVMProgressService,
     private readonly tasksService: TasksService,
     private readonly cpmService: CPMService,
+    private readonly paceService: PaceService,
     @InjectModel(Project.name) private projectModel: Model<ProjectDocument>,
   ) {}
 
@@ -645,5 +646,11 @@ export class WaveAndRiskController {
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+
+  /** "Ritmo & Prazo": previsão de término pelo ritmo e fila de próximos passos do horizonte */
+  @Get('pace')
+  async getPace(@Param('projectId') projectId: string) {
+    return this.paceService.getOverview(projectId);
   }
 }

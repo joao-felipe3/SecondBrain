@@ -7,6 +7,7 @@ describe('WaveAndRiskController', () => {
   let mockWaveService: any;
   let mockWaveDetailing: any;
   let mockLeafBuffer: any;
+  let mockPaceService: any;
   let mockRiskService: any;
   let mockEvmService: any;
   let mockEvmProgressService: any;
@@ -86,6 +87,7 @@ describe('WaveAndRiskController', () => {
       generateSliceTasks: jest.fn().mockResolvedValue({ tasks: [{ name: 'T1' }], sliceId: 's1' }),
       commitTasks: jest.fn().mockResolvedValue({ _id: 'w1', slices: [] }),
     };
+    mockPaceService = { getOverview: jest.fn().mockResolvedValue({ forecast: {}, nextSteps: {} }) };
     mockLeafBuffer = { prefetch: jest.fn(), consume: jest.fn().mockResolvedValue(null) };
 
     controller = new WaveAndRiskController(
@@ -97,8 +99,16 @@ describe('WaveAndRiskController', () => {
       mockEvmProgressService,
       mockTasksService,
       mockCpmService,
+      mockPaceService,
       mockProjectModel,
     );
+  });
+
+  describe('ritmo & prazo', () => {
+    it('delega a visão de ritmo ao PaceService', async () => {
+      await expect(controller.getPace(validProjId)).resolves.toEqual({ forecast: {}, nextSteps: {} });
+      expect(mockPaceService.getOverview).toHaveBeenCalledWith(validProjId);
+    });
   });
 
   describe('detalhamento de onda', () => {

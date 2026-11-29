@@ -19,7 +19,7 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'eap', title: 'EAP (WBS) & Ondas', icon: '🌳' },
   { id: 'rtm', title: 'Rastreabilidade (RTM)', icon: '🔗' },
   // Execução: análises que dependem das micro-tarefas detalhadas por onda
-  { id: 'caminho-critico', title: 'Caminho Crítico', icon: '🛤️' },
+  { id: 'caminho-critico', title: 'Ritmo & Prazo', icon: '⏳' },
   { id: 'pert', title: 'Diagrama PERT', icon: '🕸️' },
   { id: 'gantt', title: 'Cronograma (Gantt)', icon: '📅' },
   { id: 'riscos', title: 'Riscos', icon: '⚠️' },
