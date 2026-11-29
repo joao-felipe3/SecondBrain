@@ -26,6 +26,18 @@ export class Risk {
   @Prop({ type: String, default: null })
   mitigationPlan?: string;
 
+  /** Sinal observável de que o risco está acontecendo */
+  @Prop({ type: String, default: null })
+  trigger?: string;
+
+  /** 'ai' = gerado pela avaliação (substituído ao reavaliar); 'manual' = criado pelo usuário */
+  @Prop({ type: String, enum: ['ai', 'manual'], default: 'manual' })
+  source?: 'ai' | 'manual';
+
+  /** Micro-tarefa criada a partir da ação de mitigação ("Virar tarefa") */
+  @Prop({ type: String, default: null })
+  taskId?: string;
+
   @Prop({
     required: true,
     enum: ['identificado', 'mitigando', 'resolvido', 'aceito'],

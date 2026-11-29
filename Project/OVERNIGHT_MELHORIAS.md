@@ -51,7 +51,7 @@
 
 ## Checklist
 
-### [ ] 0. Commitar o que ficou pronto ontem
+### [x] 0. Commitar o que ficou pronto ontem
 
 Mudanças já prontas e verificadas, ainda não commitadas:
 
@@ -65,9 +65,11 @@ Faça dois commits:
 
 Respeite a regra 3.
 
+> **Nota:** feito. Commits `e0ee98d` (animação do livro) e `4d4913c` (documentos + este checklist).
+
 ---
 
-### [ ] 1. Riscos: a avaliação ignora o projeto (bug) e a página não leva a ações
+### [x] 1. Riscos: a avaliação ignora o projeto (bug) e a página não leva a ações
 
 **Problema (verificado no código):**
 
@@ -114,6 +116,16 @@ LLM'`. A IA recebe só isso e inventa riscos sobre um software de IA ("vazamento
   (mock) é persistido com gatilho e ação. Reavaliar não duplica.
 - Teste no frontend: a página **não** envia o texto fixo; "Virar tarefa" chama a API de criação com a
   onda atual.
+
+> **Nota:** feito.
+>
+> - **Backend:** `RiskProjectService` monta o contexto real (SMART, prazo, horas/semana, esforço, ondas, pacotes folha da WBS e ritmo do `PaceService`). `risk-context.util.ts` transforma o contexto em texto. O prompt foi reescrito para projeto pessoal, com `trigger` e ação em cada risco, JSON via `extractJsonObject` e `maxOutputTokens` 8192.
+> - **Schema:** ganhou `trigger`, `source` (`ai`/`manual`) e `taskId`.
+> - **Reavaliar:** apaga só os riscos de IA (ou antigos, sem `source`) ainda em "identificado" e sem tarefa. Resposta vazia ou inválida não apaga nada.
+> - **Novo endpoint:** `POST /projects/:id/risks/:riskId/task` cria a micro-tarefa na onda atual (`waveId` + `taskIds` da onda) e marca o risco como "mitigando".
+> - **Severidade:** passou a ser calculada sempre pela regra P×I do backend, sem confiar na IA.
+> - **Frontend:** `RiskPage.vue` usa `useApi` e não envia mais texto fixo. Novo `RiskLedger.vue` em cartões, com severidade, probabilidade e impacto em palavras, sinal de alerta, ação, situação, "Virar tarefa" e excluir. Removidos `RiskRegisterList.vue` e `RiskRegister.vue`, que ficaram sem uso.
+> - **EVM:** continua na folha direita até o item 2.
 
 ---
 

@@ -18,6 +18,10 @@ export class CreateRiskDto {
   @IsOptional()
   mitigationPlan?: string;
 
+  @IsString()
+  @IsOptional()
+  trigger?: string;
+
   @IsEnum(['identificado', 'mitigando', 'resolvido', 'aceito'])
   @IsOptional()
   status?: 'identificado' | 'mitigando' | 'resolvido' | 'aceito';
@@ -52,6 +56,10 @@ export class UpdateRiskDto {
   @IsOptional()
   mitigationPlan?: string;
 
+  @IsString()
+  @IsOptional()
+  trigger?: string;
+
   @IsEnum(['identificado', 'mitigando', 'resolvido', 'aceito'])
   @IsOptional()
   status?: 'identificado' | 'mitigando' | 'resolvido' | 'aceito';
@@ -66,6 +74,8 @@ export class UpdateRiskDto {
 }
 
 export class AssessRisksDto {
+  /** Observação extra do usuário; o contexto do projeto é montado no backend */
   @IsString()
-  projectDescription!: string;
+  @IsOptional()
+  projectDescription?: string;
 }

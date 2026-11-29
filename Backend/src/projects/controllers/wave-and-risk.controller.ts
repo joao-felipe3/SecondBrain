@@ -328,9 +328,8 @@ export class WaveAndRiskController {
     @Body() body: { projectDescription?: string },
   ): Promise<Risk[]> {
     try {
-      const projectDescription = body.projectDescription || 'Projeto sem descrição';
-      const result = await this.riskService.assessRisks(String(projectId), projectDescription);
-      return result;
+      // O contexto do projeto é montado no backend; o corpo traz no máximo uma observação extra
+      return await this.riskService.assessRisks(String(projectId), body?.projectDescription || '');
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);
       throw new HttpException(
@@ -386,6 +385,12 @@ export class WaveAndRiskController {
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
+  }
+
+  /** "Virar tarefa": a ação de mitigação do risco vira micro-tarefa da onda atual */
+  @Post('risks/:riskId/task')
+  async createRiskTask(@Param('projectId') projectId: string, @Param('riskId') riskId: string) {
+    return this.riskService.createMitigationTask(String(projectId), String(riskId));
   }
 
   @Delete('risks/:riskId')

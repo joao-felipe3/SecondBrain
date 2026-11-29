@@ -26,7 +26,12 @@ import {
   WaveDetailingService,
   PaceService,
 } from './services/strategy';
-import { RiskService, LeafTasksBufferService, ProjectStatsService } from './services/execution';
+import {
+  RiskService,
+  RiskProjectService,
+  LeafTasksBufferService,
+  ProjectStatsService,
+} from './services/execution';
 import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
 import {
   WBSService,
@@ -82,6 +87,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WaveDetailingService,
     PaceService,
     RiskService,
+    RiskProjectService,
     LeafTasksBufferService,
     ProjectStatsService,
     WBSService,
