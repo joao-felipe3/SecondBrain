@@ -1,26 +1,10 @@
 // composables/api/useVisualizationApi.ts
-import { useApi } from "./useApi";
+import { useApi } from './useApi';
 
 export const useVisualizationApi = () => {
-  const fetchGanttData = async (
-    projectId: string,
-    includeCompleted: boolean = true,
-  ) => {
-    const query = includeCompleted ? "true" : "false";
-    const { get } = useApi(
-      `/projects/${projectId}/gantt-data?includeCompleted=${query}`,
-    );
-    return get();
-  };
-
-  const fetchPertDiagramData = async (
-    projectId: string,
-    includeCompleted: boolean = true,
-  ) => {
-    const query = includeCompleted ? "true" : "false";
-    const { get } = useApi(
-      `/projects/${projectId}/pert-diagram-data?includeCompleted=${query}`,
-    );
+  const fetchGanttData = async (projectId: string, includeCompleted: boolean = true) => {
+    const query = includeCompleted ? 'true' : 'false';
+    const { get } = useApi(`/projects/${projectId}/gantt-data?includeCompleted=${query}`);
     return get();
   };
 
@@ -36,7 +20,6 @@ export const useVisualizationApi = () => {
 
   return {
     fetchGanttData,
-    fetchPertDiagramData,
     createXMatrix,
     fetchXMatrix,
   };

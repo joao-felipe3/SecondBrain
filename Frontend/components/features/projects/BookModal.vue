@@ -83,7 +83,7 @@
                 :class="['carousel-item', { active: currentIndex === 5 }]"
                 elevation="0"
                 color="transparent"
-                ><PertDiagramPage :project="renderProject as Project" :editing="editing"
+                ><DependencyMapPage :project="renderProject as Project" :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 6 }]"
@@ -184,7 +184,7 @@ import CriticalPathPage from './pages/CriticalPathPage.vue';
 import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
 import GanttPage from './pages/GanttPage.vue';
-import PertDiagramPage from './pages/PertDiagramPage.vue';
+import DependencyMapPage from './pages/DependencyMapPage.vue';
 import XMatrixPage from './pages/XMatrixPage.vue';
 import DeleteProjectDialog from '../../shared/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';

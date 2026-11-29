@@ -125,7 +125,7 @@ import CriticalPathPage from './pages/CriticalPathPage.vue';
 import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
 import GanttPage from './pages/GanttPage.vue';
-import PertDiagramPage from './pages/PertDiagramPage.vue';
+import DependencyMapPage from './pages/DependencyMapPage.vue';
 import XMatrixPage from './pages/XMatrixPage.vue';
 import BacklogAndProgress from './pages/BacklogAndProgress.vue';
 import {
@@ -148,7 +148,7 @@ const CHAPTER_COMPONENTS: Record<string, Component> = {
   rtm: RTMPage,
   riscos: RiskPage,
   gantt: GanttPage,
-  pert: PertDiagramPage,
+  pert: DependencyMapPage,
   'x-matrix': XMatrixPage,
   backlog: BacklogAndProgress,
 };

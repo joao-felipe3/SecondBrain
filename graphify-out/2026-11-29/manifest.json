@@ -230,8 +230,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/controllers/wave-and-risk.controller.ts": {
-    "mtime": 1795915049.6461997,
-    "ast_hash": "46ec1d010b1c2de327c93ddbc341b7f7",
+    "mtime": 1795920897.9665902,
+    "ast_hash": "411ca903712a345d738c45d9018cf86f",
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/create-project.dto.ts": {
@@ -320,8 +320,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/wbs-conversion.interface.ts": {
-    "mtime": 1795914849.922344,
-    "ast_hash": "b315c9fa950511219cad09c9a5fed707",
+    "mtime": 1795915165.7382903,
+    "ast_hash": "53abac5ccb860d9a905f9ccd6359c705",
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/wbs-metrics.interface.ts": {
@@ -980,8 +980,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/schemas/requirement.schema.ts": {
-    "mtime": 1795914964.5899436,
-    "ast_hash": "2c34ef358a8aee1d20f30a558ebafc14",
+    "mtime": 1795915165.7382903,
+    "ast_hash": "2e4dd20c710f35ebad86a882fac78a18",
     "semantic_hash": ""
   },
   "Backend/src/tasks/schemas/task-alert.schema.ts": {
@@ -1820,8 +1820,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/BookModal.vue": {
-    "mtime": 1795747035.6715114,
-    "ast_hash": "459f331dc3daf524ec0b22ee0bfe3011",
+    "mtime": 1795920684.8062234,
+    "ast_hash": "a7aff9ab27209dcec8202ab79bf68bfc",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/ProjectPanel.vue": {
@@ -1909,11 +1909,6 @@
     "ast_hash": "e3d171c183ca73413b496db9f7244dc0",
     "semantic_hash": ""
   },
-  "Frontend/components/features/projects/pages/PertDiagramPage.vue": {
-    "mtime": 1776094583.1963563,
-    "ast_hash": "f7ac9275eae99e770294dbea91876227",
-    "semantic_hash": ""
-  },
   "Frontend/components/features/projects/pages/RTMPage.vue": {
     "mtime": 1795914964.3765302,
     "ast_hash": "83b0a26f6d95c7b80ca7cb789a2e1374",
@@ -1940,8 +1935,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/index.ts": {
-    "mtime": 1776094583.2043424,
-    "ast_hash": "16d47dbcd31c14bceddce431575ba9e5",
+    "mtime": 1795920684.8042226,
+    "ast_hash": "d22cfc0f533be3edc5615201154ee54b",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/ActivityGraph.vue": {
@@ -2042,11 +2037,6 @@
   "Frontend/components/features/projects/visualization/GanttChartVisualization.vue": {
     "mtime": 1776094583.2123396,
     "ast_hash": "7732676813df89ca1c4690a9e5d1c510",
-    "semantic_hash": ""
-  },
-  "Frontend/components/features/projects/visualization/PertDiagramVisualization.vue": {
-    "mtime": 1783906535.0315852,
-    "ast_hash": "d56f0df28d6861fef242b24b5a2a12f7",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/visualization/WBSTreeVisualization.vue": {
@@ -2365,118 +2355,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/index.ts": {
-    "mtime": 1776094583.215941,
-    "ast_hash": "6bc4e199fe752b43d38ee25f53ca41fe",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/index.ts": {
-    "mtime": 1776094583.2169297,
-    "ast_hash": "c8169a50449aeb77c1fdd3a59cfc0cfd",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertCytoscapeBootstrap.ts": {
-    "mtime": 1776094583.2189314,
-    "ast_hash": "f1ea0bbed78adc978091184b0271ec82",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertDiagramData.ts": {
-    "mtime": 1786924574.5404706,
-    "ast_hash": "df11fcdb1cf1c2e10bf1db590dfc418b",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertDiagramState.ts": {
-    "mtime": 1776094583.2209284,
-    "ast_hash": "0e3d74f84df9982b94a9e0661db7354e",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertElementsBuilder.ts": {
-    "mtime": 1776094583.22193,
-    "ast_hash": "d1c99e35a3ca6859ba3ee9b75ff4ef26",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertEmptyGraphHandler.ts": {
-    "mtime": 1776094583.2229311,
-    "ast_hash": "c260595ff226bae9a9af2f34ac30e87f",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertGeometryOptimizer.ts": {
-    "mtime": 1776094583.2229311,
-    "ast_hash": "b1d4f6b8928c70f82b73a58ab5d39dbd",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertGraphEventBindings.ts": {
-    "mtime": 1776094583.223927,
-    "ast_hash": "cf54531e4ac7891e664b96619011b3d2",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertGraphInitializer.ts": {
-    "mtime": 1776094583.2249281,
-    "ast_hash": "d786efcbd94cdd3b15872d6df9ee5278",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertGraphResizeObserver.ts": {
-    "mtime": 1776094583.225756,
-    "ast_hash": "e59d12616e23d18243addd1b7e76c179",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertGraphTopology.ts": {
-    "mtime": 1776094583.2267406,
-    "ast_hash": "36234f076e9d43cac43324922ce5d890",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertInteractionManager.ts": {
-    "mtime": 1776094583.2270086,
-    "ast_hash": "450cb2c4db9dfdede0b1ec792146a94b",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertIntersectionMetrics.ts": {
-    "mtime": 1776094583.2280004,
-    "ast_hash": "9f7bc1bf6fc19de451bda64b6ea7b6bd",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertLayoutEngine.ts": {
-    "mtime": 1776094583.2289987,
-    "ast_hash": "278069b5f2e5fb0f004a9c0e44020ae2",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertLayoutFallbacks.ts": {
-    "mtime": 1776094583.2299988,
-    "ast_hash": "91ca739222ede10c00078a723feab7fc",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertLayoutPassOrchestrator.ts": {
-    "mtime": 1776094583.2299988,
-    "ast_hash": "7206237737afe3592ea4be2e5a842064",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertPostProcessor.ts": {
-    "mtime": 1776094583.230997,
-    "ast_hash": "6377d9f6db2753b98e8d7ee0c21e6d5c",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertRenderFailureState.ts": {
-    "mtime": 1776094583.231997,
-    "ast_hash": "fcb795149fd9d29bb69c8d74fc879844",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertRenderFinalizer.ts": {
-    "mtime": 1776094583.2329974,
-    "ast_hash": "fdd660433c5efa4a569a9b05877c52c8",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertRetryCoordinator.ts": {
-    "mtime": 1776094583.2329974,
-    "ast_hash": "f9d53133ce7b152a8f5b85b608620bc5",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertRouteOptimization.ts": {
-    "mtime": 1776094583.2339973,
-    "ast_hash": "5ec89c1666f69a6f95c330612de6db4f",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/pert/usePertTooltip.ts": {
-    "mtime": 1776094583.2349975,
-    "ast_hash": "68218b7f87d231c9546ad0429b165331",
+    "mtime": 1795920684.7992384,
+    "ast_hash": "7216a3a4bfe94b4310c5026c61434562",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useConversionHelpers.ts": {
@@ -2487,16 +2367,6 @@
   "Frontend/composables/features/useGanttData.ts": {
     "mtime": 1786924574.5414708,
     "ast_hash": "5dab3ed1d13918bec953090a2d948b91",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/usePertDiagramData.ts": {
-    "mtime": 1776094583.2369995,
-    "ast_hash": "f4e50a80c46e18877f4fe24fea0b8f34",
-    "semantic_hash": ""
-  },
-  "Frontend/composables/features/usePertRouteOptimization.ts": {
-    "mtime": 1776094583.2379987,
-    "ast_hash": "1d133a1b9f1935fd6a118b0c3a25eac3",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectDelete.ts": {
@@ -2640,8 +2510,8 @@
     "semantic_hash": ""
   },
   "Frontend/package.json": {
-    "mtime": 1794426253.0779085,
-    "ast_hash": "4eaacdf7cfa08499657f4cde3c4d016a",
+    "mtime": 1795920714.722128,
+    "ast_hash": "20dc9fcb5cbbdbf67d8ae09ea77a65d9",
     "semantic_hash": ""
   },
   "Frontend/pages/Task/index.vue": {
@@ -2757,16 +2627,6 @@
   "Frontend/tsconfig.json": {
     "mtime": 1795031285.721861,
     "ast_hash": "e44ec3a55a5e1289a25df27992c49e01",
-    "semantic_hash": ""
-  },
-  "Frontend/types/cytoscape-dagre.d.ts": {
-    "mtime": 1776094583.2489948,
-    "ast_hash": "224fb1269789058c6154b000772a2aa0",
-    "semantic_hash": ""
-  },
-  "Frontend/types/cytoscape-popper.d.ts": {
-    "mtime": 1776094583.2489948,
-    "ast_hash": "558972724f6e6376242c2546fe25aac9",
     "semantic_hash": ""
   },
   "Frontend/types/tippy-js.d.ts": {
@@ -3405,8 +3265,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/api/useVisualizationApi.ts": {
-    "mtime": 1786924574.5374718,
-    "ast_hash": "90ca87f8b87b8360670a3351617d7679",
+    "mtime": 1795920684.802224,
+    "ast_hash": "77f5c0d8e25b5aebeca5a82939808db3",
     "semantic_hash": ""
   },
   "Frontend/composables/api/useWbsApi.ts": {
@@ -4795,8 +4655,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/GrimoireBookViewer.vue": {
-    "mtime": 1795540751.928419,
-    "ast_hash": "917b574a1ffa7fdbd2becc565ec09f2a",
+    "mtime": 1795920684.807226,
+    "ast_hash": "3e0cd6e12db99fcbe8488d3a2432299b",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useAnswerSuggestion.ts": {
@@ -4805,8 +4665,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useGrimoireBook.ts": {
-    "mtime": 1795915050.044521,
-    "ast_hash": "76f5d71d0cb83ab01a965239839f9cd7",
+    "mtime": 1795920684.809224,
+    "ast_hash": "b3c3fcd660d247a6107a95ca5b2d4644",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectCreationGate.ts": {
@@ -4830,8 +4690,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/grimoire-book.spec.ts": {
-    "mtime": 1795746203.5869596,
-    "ast_hash": "2a63f27fa41529124e083771a4ab73b1",
+    "mtime": 1795920684.8152273,
+    "ast_hash": "0c5b4a1fa9fc7638a96dadfb3aab7356",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/project-creation-gate.spec.ts": {
@@ -4975,8 +4835,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/pace.service.ts": {
-    "mtime": 1795913333.7627552,
-    "ast_hash": "0f4bfa9d34f46a6622ec98d95f805bb6",
+    "mtime": 1795920897.9665902,
+    "ast_hash": "5dbfaa4ac0aa31431c3d9e0d422d85c4",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/utils/pace.util.ts": {
@@ -4995,8 +4855,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/pace.service.spec.ts": {
-    "mtime": 1795913334.2489338,
-    "ast_hash": "3308bfc4d4ae573b92a99e2015d7ca48",
+    "mtime": 1795920897.9665902,
+    "ast_hash": "5110577bee27485989707dd582af8d53",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/utils/pace.util.spec.ts": {
@@ -5042,6 +4902,31 @@
   "Frontend/tests/unit/rtm-page.spec.ts": {
     "mtime": 1795908412.17191,
     "ast_hash": "86e8ad2243a5246018e1e258bc66be4e",
+    "semantic_hash": ""
+  },
+  "Backend/src/projects/services/strategy/utils/dependency-map.util.ts": {
+    "mtime": 1795920897.9665902,
+    "ast_hash": "5d4b4228c5f43947f1687c9b72b6964d",
+    "semantic_hash": ""
+  },
+  "Backend/tests/unit/projects/services/strategy/utils/dependency-map.util.spec.ts": {
+    "mtime": 1795920897.9665902,
+    "ast_hash": "8a1b541299dbab1009025211904e068d",
+    "semantic_hash": ""
+  },
+  "Frontend/components/features/projects/pages/DependencyMapPage.vue": {
+    "mtime": 1795921609.4712086,
+    "ast_hash": "653a950cc98a66d418c6f9d4c1095aff",
+    "semantic_hash": ""
+  },
+  "Frontend/composables/features/useDependencyMap.ts": {
+    "mtime": 1795921517.7450912,
+    "ast_hash": "374b660d2313bfa0db8498ef7ea3f46e",
+    "semantic_hash": ""
+  },
+  "Frontend/tests/unit/dependency-map.spec.ts": {
+    "mtime": 1795921730.6941674,
+    "ast_hash": "9384c67f03f4dcfcb948dd84a2d8b217",
     "semantic_hash": ""
   }
 }

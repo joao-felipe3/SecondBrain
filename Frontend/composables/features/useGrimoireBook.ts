@@ -20,7 +20,8 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'rtm', title: 'Rastreabilidade (RTM)', icon: '🔗' },
   // Execução: análises que dependem das micro-tarefas detalhadas por onda
   { id: 'caminho-critico', title: 'Ritmo & Prazo', icon: '⏳' },
-  { id: 'pert', title: 'Diagrama PERT', icon: '🕸️' },
+  // 'pert' mantém o id antigo: virou o Mapa de Dependências da onda
+  { id: 'pert', title: 'Mapa de Dependências', icon: '🗺️' },
   { id: 'gantt', title: 'Cronograma (Gantt)', icon: '📅' },
   { id: 'riscos', title: 'Riscos', icon: '⚠️' },
   // Alinhamento e acompanhamento
