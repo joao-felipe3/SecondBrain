@@ -14,7 +14,6 @@ import { ProjectsCoreController } from './controllers/projects-core.controller';
 import { ProjectsPlanningController } from './controllers/projects-planning.controller';
 import { ProjectsWbsController } from './controllers/projects-wbs.controller';
 import { ProjectsVisualizationController } from './controllers/projects-visualization.controller';
-import { XMatrixSnapshot, XMatrixSnapshotSchema } from './schemas/x-matrix-snapshot.schema';
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
 
 // Category Services
@@ -32,7 +31,7 @@ import {
   LeafTasksBufferService,
   ProjectStatsService,
 } from './services/execution';
-import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
+import { GanttService, PertDiagramService } from './services/visualization';
 import {
   WBSService,
   MonotonyService,
@@ -61,7 +60,6 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectWave.name, schema: ProjectWaveSchema },
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
-  { name: XMatrixSnapshot.name, schema: XMatrixSnapshotSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
 ]);
 
@@ -81,7 +79,6 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     PlanningService,
     EVMService,
     EVMProgressService,
-    ProjectsXMatrixService,
     RollingWaveService,
     RollingWavePlanningService,
     WaveDetailingService,

@@ -7,8 +7,7 @@ import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectDocument } from './schemas/project.schema';
 import type { GanttDataResponse } from './dto/gantt.dto';
 import type { PertDiagramDataResponse } from './dto/pert-diagram.dto';
-import type { CreateXMatrixDto, XMatrixResponseDto } from './dto/x-matrix.dto';
-import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
+import { GanttService, PertDiagramService } from './services/visualization';
 import { ProjectStatsService } from './services/execution';
 
 @Injectable()
@@ -17,19 +16,10 @@ export class ProjectsService {
     @InjectModel('Project')
     private readonly projectModel: Model<ProjectDocument>,
     @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    private readonly xMatrixService: ProjectsXMatrixService,
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
     private readonly projectStatsService: ProjectStatsService,
   ) {}
-
-  async createXMatrix(projectId: string, dto: CreateXMatrixDto): Promise<XMatrixResponseDto> {
-    return this.xMatrixService.createXMatrix(projectId, dto);
-  }
-
-  async getSavedXMatrix(projectId: string): Promise<XMatrixResponseDto | null> {
-    return this.xMatrixService.getSavedXMatrix(projectId);
-  }
 
   async getGanttData(
     projectId: string,

@@ -152,7 +152,7 @@ import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
 import WaveSchedulePage from './pages/WaveSchedulePage.vue';
 import DependencyMapPage from './pages/DependencyMapPage.vue';
-import XMatrixPage from './pages/XMatrixPage.vue';
+import YearlyGoalsPage from './pages/YearlyGoalsPage.vue';
 import BacklogAndProgress from './pages/BacklogAndProgress.vue';
 import {
   GRIMOIRE_CHAPTERS,
@@ -177,7 +177,7 @@ const CHAPTER_COMPONENTS: Record<string, Component> = {
   riscos: RiskPage,
   gantt: WaveSchedulePage,
   pert: DependencyMapPage,
-  'x-matrix': XMatrixPage,
+  'x-matrix': YearlyGoalsPage,
   backlog: BacklogAndProgress,
 };
 

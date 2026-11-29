@@ -101,7 +101,7 @@
                 :class="['carousel-item', { active: currentIndex === 8 }]"
                 elevation="0"
                 color="transparent"
-                ><XMatrixPage :project="renderProject as Project" :editing="editing"
+                ><YearlyGoalsPage :project="renderProject as Project" :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 9 }]"
@@ -185,7 +185,7 @@ import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
 import WaveSchedulePage from './pages/WaveSchedulePage.vue';
 import DependencyMapPage from './pages/DependencyMapPage.vue';
-import XMatrixPage from './pages/XMatrixPage.vue';
+import YearlyGoalsPage from './pages/YearlyGoalsPage.vue';
 import DeleteProjectDialog from '../../shared/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import type { PropType } from 'vue';

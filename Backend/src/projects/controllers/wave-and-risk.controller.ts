@@ -18,6 +18,7 @@ import { EVMService, EVMProgressService } from '../services/evm';
 import { TasksService } from '../../tasks/tasks.service';
 import { CPMService, TaskNode, TaskDependencyEdge } from '../../tasks/services/dependencies';
 import { CommitWaveTasksDto, GenerateWaveSliceTasksDto, UpdateWaveDto } from '../dto/wave.dto';
+import { SetYearlyGoalDto } from '../dto/yearly-goal.dto';
 import { CreateRiskDto, UpdateRiskDto } from '../dto/risk.dto';
 import { RecordProjectProgressDto } from '../dto/evm.dto';
 import { ProjectWave } from '../schemas/project-wave.schema';
@@ -669,5 +670,20 @@ export class WaveAndRiskController {
   @Get('schedule')
   async getSchedule(@Param('projectId') projectId: string) {
     return this.paceService.getSchedule(projectId);
+  }
+
+  /** "Metas por Ano": horas planejadas × feitas por ano, pacotes, marcos e metas */
+  @Get('yearly-plan')
+  async getYearlyPlan(@Param('projectId') projectId: string) {
+    return this.paceService.getYearlyPlan(projectId);
+  }
+
+  @Patch('yearly-goals/:year')
+  async setYearlyGoal(
+    @Param('projectId') projectId: string,
+    @Param('year') year: string,
+    @Body() dto: SetYearlyGoalDto,
+  ) {
+    return this.paceService.setYearlyGoal(projectId, Number(year), dto.goal);
   }
 }

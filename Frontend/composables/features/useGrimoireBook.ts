@@ -27,7 +27,8 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'gantt', title: 'Cronograma de Ondas', icon: '📅' },
   { id: 'riscos', title: 'Riscos', icon: '⚠️' },
   // Alinhamento e acompanhamento
-  { id: 'x-matrix', title: 'X-Matrix', icon: '✖️' },
+  // 'x-matrix' mantém o id antigo: virou Metas por Ano (desdobramento anual do objetivo)
+  { id: 'x-matrix', title: 'Metas por Ano', icon: '🎯' },
   { id: 'backlog', title: 'Backlog & Progresso', icon: '📈' },
 ];
 

@@ -1,27 +1,27 @@
 # Graph Report - SecondBrain  (2026-11-29)
 
 ## Corpus Check
-- 735 files · ~8,384,863 words
+- 740 files · ~8,388,934 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5712 nodes · 12166 edges · 310 communities (279 shown, 31 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 73 edges (avg confidence: 0.63)
+- 5761 nodes · 12262 edges · 296 communities (266 shown, 30 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 69 edges (avg confidence: 0.62)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `838db792`
+- Built from commit: `51352fec`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- projects.module.ts
+- risk.service.ts
 - wbs-conversion-orchestrator.service.ts
 - TaskDocument
 - app.module.ts
 - BufferService
 - DependencyInferenceService
-- wbs-ai.service.ts
+- tasks.controller.ts
 - ProjectPlannerDialog.vue
 - DependencyMapPage.vue
 - Analise de desempenho da tela do Hall
@@ -32,16 +32,16 @@
 - InteractiveConversionDialog.vue
 - ai.module.ts
 - Paper.vue
-- tasks.controller.ts
-- GeminiService
-- RecordProjectProgressDto
+- feedback.service.ts
+- gemini.service.ts
+- JourneyBalancePanel.vue
 - ValueTab.vue
 - cpm-passes.utils.ts
 - loop_rig.py
 - KanbanBoard.vue
-- tasks.module.ts
+- Task
 - GrimoireBookViewer.vue
-- risk-project.service.ts
+- project-wave.schema.ts
 - GeminiExecutorService
 - x-matrix-helpers.util.ts
 - extract.py
@@ -53,56 +53,56 @@
 - Board.vue
 - ai-suggestions-runner.service.ts
 - GuildCounterLedger.vue
-- useRisks.ts
+- RiskPage.vue
 - ConfigService
 - dependencies
 - metrics-calculator.util.ts
-- microtask-outline.prompts.ts
+- useGuildAudio.ts
 - pace.service.ts
-- prompts/index.ts
+- planning.service.ts
 - useWaveHorizon.ts
-- drafts-ai.service.ts
+- inbetween.py
 - PertEstimateDto
 - rtm-validation.service.ts
-- ChecklistTab.vue
-- CreateWaveDto
+- GeminiService
+- wave-and-risk.controller.ts
 - ProjectWavesTimeline.vue
 - RTMMatrix.vue
-- CPMController
-- recurring.service.ts
+- CPMService
+- recurring-calculation.utils.ts
 - CriticalPathPage.vue
 - useSceneSpace.ts
 - devDependencies
-- tasks-service-test-providers.ts
+- tasks.module.ts
 - package.json
 - Requirement
-- CPMService
+- pert-diagram.dto.ts
 - TasksHierarchyService
 - GuildPuppetCanvas.vue
 - WBSTreeNode.vue
 - TaskPreview.vue
 - CompletionFeedbackModal.vue
 - scripts
-- ProjectWave
-- CreateTaskDto
+- RollingWaveService
+- TasksService
 - useHallPan.ts
 - compilerOptions
 - dependencies
 - ProjectsService
 - pages/index.vue
-- projects-x-matrix.service.ts
+- projects.module.ts
 - ZoomedContent.vue
-- TasksHabitsService
-- RTMService
+- tasks.service.ts
+- RTMController
 - WBSNodeDto
-- gantt-helpers.util.ts
+- ProjectDocument
 - XMatrix.vue
 - PertTab.vue
 - calendar/index.vue
 - rig.py
 - FeedbackTab.vue
 - BookModal.vue
-- draft-processing.service.ts
+- normalizers.util.ts
 - TaskLineagePanel.vue
 - IconButton.vue
 - jest
@@ -110,23 +110,23 @@
 - rive_rig.py
 - rtm.service.ts
 - useTasksScene.ts
-- .findOne
+- DependencyType
 - ProjectPanel.vue
 - WBSTreeVisualization.vue
-- GuildNpcSpeechBubble.vue
+- evm-relevance.util.ts
 - PrivatePertAiService
 - GuildDiegeticHotspots.vue
-- rolling-wave-db-helpers.util.ts
-- rolling-wave-ai.service.ts
+- cpm-package.utils.ts
+- prompts/index.ts
 - useWaveTimelineLayout.ts
 - ChecklistEmbedded.vue
 - TaskForm.vue
-- draft-generation-helpers.util.ts
+- MicroTaskDraft
 - `tasks/services/dependencies/` — Guia de Referência
 - useHallLife.ts
 - UiWaxSeal.vue
 - GuildLibraryPortal.vue
-- drafts.interface.ts
+- DraftPlanGenerationService
 - useApi
 - write.service.ts
 - ProjectInfoCard.vue
@@ -139,21 +139,21 @@
 - ResolutionDialog.vue
 - Tasks Components - Architecture & Structure
 - Nova analise pos otimizacao - 22/11/2026
-- project-wave.schema.ts
+- journey-scope.spec.ts
 - useApiFetch
 - diegetic/index.ts
 - BacklogAndProgress.vue
 - SmartObjectivesPage.vue
-- typescript
-- ProjectDocument
-- draft-details-enrichment.service.ts
-- export.py
+- GeneralInfoPage.vue
+- EVMProgressService
+- P1 - Composicao e repaint
+- @nestjs/cli
 - export-graph-html.ts
 - index-wiki.ts
 - tasks/layout/Sidebar.vue
 - Backend/package.json
 - @mdi/font
-- ProjectsWbsController
+- @nestjs/schematics
 - SettingsDialog.vue
 - wbs-conversion.interface.ts
 - nuxt
@@ -163,7 +163,7 @@
 - rtm-crud.service.ts
 - tippy.js
 - FieldJournalMobile.vue
-- ProjectWaveDocument
+- wave-detailing.service.ts
 - devDependencies
 - GuildParticlesCanvas.vue
 - PERTDisplay.vue
@@ -183,17 +183,16 @@
 - eslint-config-prettier
 - nest-cli.json
 - LeafTasksBufferService
-- pert-helpers.util.ts
+- prettier
 - Select.vue
 - TextField.vue
-- wave-schedule.util.ts
-- ProjectsVisualizationController
+- pert-diagram.service.ts
 - 📋 Acompanhamento de Requisitos - Second Brain
-- checklist-operations.service.ts
+- tasks-service-test-providers.ts
 - HabitPreview.vue
 - Novos achados priorizados
 - Arquitetura atual
-- ActivityGraph.vue
+- sections/index.ts
 - BookShelf.vue
 - HabitPreview.spec.ts
 - server/tsconfig.json
@@ -204,8 +203,6 @@
 - ADR-004: Estratégia de Validação em 3 Camadas
 - ADR-005: Motores de Visualização Gráfica e Diagramas de Rede (ECharts, Cytoscape & Dagre)
 - projects/index.vue
-- MicroTaskDraft
-- wave-detailing.service.ts
 - cpm.interface.ts
 - @eslint/js
 - Guia de Performance, Profiling e Diagnóstico
@@ -218,7 +215,6 @@
 - Backend/README.md
 - ProjectRow.vue
 - Checklist
-- DeviationWarningAlert.vue
 - ADR-002: Separação de Módulos por Domínio
 - ADR-009: Observabilidade de Banco de Dados e Logging de Queries Lentas (Mongoose Interceptor)
 - vuetify
@@ -230,14 +226,10 @@
 - GuildNpcLayer.vue
 - useLibraryScene.ts
 - common.py
-- HabitTimelineTab.vue
 - hall-life/README.md
 - generate.py
-- Button.vue
-- RiskPage.vue
 - pre-push
 - AutoInferDependenciesDto
-- features/tasks/index.ts
 - ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)
 - 🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)
 - ⚡ Fase 1 - Eficiência: Integração de LLM na Definição e Gestão de Projetos
@@ -267,23 +259,20 @@
 - Módulo: Análise Quantitativa e PERT/CPM
 - Módulo: Inteligência e Suporte com IA
 - Módulo: Monitoramento e Alertas Operacionais
-- run_photoshop.py
+- export.py
 - Limpeza de compositing concluida - 23/11/2026
 - Hover da porta e custo da cena - 27/11/2026
 - Plano recomendado
-- ProgressSection.vue
 - 💎 Fase 15 - Polimento e Segurança
 - FiltersPanel.vue
 - SmartObjectivesSection.vue
-- CacheService
+- wbs/index.ts
 - Renderizacao de marionetes em idle - 27/11/2026
-- LineageTab.vue
 - task.ts
 - RTMPage.vue
 - GrimoireBayShelf.vue
 - extractAndValidateJSON
 - eslint-plugin-prettier
-- sections/index.ts
 - jest
 - Fase 2 executada - 19/11/2026
 - EditarTab.vue
@@ -294,12 +283,10 @@
 - Fase 4 executada - 22/11/2026
 - Problemas priorizados
 - UiIronNail.vue
-- mongodb-memory-server
 - ts-jest
 - Proximo bloco concluido - 22/11/2026
 - ts-loader
 - tsconfig-paths
-- @swc/cli
 - cpm-analysis.utils.ts
 - BacklogSection.vue
 
@@ -318,47 +305,47 @@
 ## Surprising Connections (you probably didn't know these)
 - `handleEffort()` --indirect_call--> `task()`  [INFERRED]
   Frontend/components/features/tasks/board/TaskPreview.vue → Backend/tests/unit/projects/services/strategy/utils/dependency-map.util.spec.ts
-- `normalizeDependencies()` --indirect_call--> `item()`  [INFERRED]
-  Backend/src/tasks/services/dependencies/utils/dependency-inference.utils.ts → Frontend/tests/unit/wave-detail-dialog.spec.ts
 - `buildTreeData()` --indirect_call--> `task()`  [INFERRED]
   Frontend/components/features/projects/visualization/WBSTreeVisualization.vue → Backend/tests/unit/projects/services/strategy/utils/dependency-map.util.spec.ts
 - `handleComplete()` --indirect_call--> `task()`  [INFERRED]
   Frontend/components/features/tasks/board/TaskPreview.vue → Backend/tests/unit/projects/services/strategy/utils/dependency-map.util.spec.ts
-- `normalizeGeneratedItems()` --indirect_call--> `item()`  [INFERRED]
-  Backend/src/tasks/services/traceability/utils/rtm-ai.utils.ts → Frontend/tests/unit/wave-detail-dialog.spec.ts
+- `WaveDetailItem` --references--> `WBSNodeDto`  [EXTRACTED]
+  Backend/src/projects/services/strategy/wave-detailing.service.ts → Backend/src/projects/dto/wbs.dto.ts
+- `generateBulkOpsForPendingTasks()` --indirect_call--> `task()`  [INFERRED]
+  Backend/src/projects/services/strategy/utils/rolling-wave-replan-helpers.util.ts → Backend/tests/unit/projects/services/strategy/utils/dependency-map.util.spec.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (310 total, 31 thin omitted)
+## Communities (296 total, 30 thin omitted)
 
-### Community 0 - "projects.module.ts"
-Cohesion: 0.08
-Nodes (29): IDepRecord, ITaskRecord, AssessRisksDto, CreateRiskDto, IsEnum, IsNumber, IsOptional, IsString (+21 more)
+### Community 0 - "risk.service.ts"
+Cohesion: 0.11
+Nodes (21): buildRiskAssessmentPrompt(), AssessRisksDto, CreateRiskDto, IsEnum, IsNumber, IsOptional, IsString, UpdateRiskDto (+13 more)
 
 ### Community 1 - "wbs-conversion-orchestrator.service.ts"
 Cohesion: 0.13
-Nodes (14): CompleteLeafTasksParams, CompleteLeafTasksResult, ConversionOptions, ConversionResult, ConvertWbsToTasksParams, DraftToTaskContext, GenerateTasksForSingleLeafParams, GenerateTasksForSingleLeafResult (+6 more)
+Nodes (13): CompleteLeafTasksParams, CompleteLeafTasksResult, ConversionOptions, ConversionResult, DraftToTaskContext, GenerateTasksForSingleLeafParams, GenerateTasksForSingleLeafResult, TasksServiceSubset (+5 more)
 
 ### Community 2 - "TaskDocument"
 Cohesion: 0.07
-Nodes (12): CreateMicroTaskDto, RecurringRuleDto, TaskDocument, TasksCompletionService, Injectable, InjectModel, TasksRecurringService, Injectable (+4 more)
+Nodes (13): RecurringRuleDto, IsArray, TaskDocument, DeviationDetectionService, DeviationResult, Injectable, InjectModel, TasksCompletionService (+5 more)
 
 ### Community 3 - "app.module.ts"
 Cohesion: 0.06
 Nodes (36): AppModule, Module, MongooseLoggerInterceptor, Injectable, IsBoolean, IsNumber, IsOptional, UpdateSettingsDto (+28 more)
 
 ### Community 4 - "BufferService"
-Cohesion: 0.07
+Cohesion: 0.08
 Nodes (31): ApiOperation, ApiResponse, Body, Get, Param, Post, BufferHistoryDto, CalculateBufferDto (+23 more)
 
 ### Community 5 - "DependencyInferenceService"
 Cohesion: 0.10
 Nodes (33): buildInferInterLeafPrompt(), buildInferWithAiPrompt(), buildRetryPrompt(), InferenceLeafGatesDto, InferenceTaskDto, InferInterLeafWithAiDto, InferredDependencyDto, InferWithAiDto (+25 more)
 
-### Community 6 - "wbs-ai.service.ts"
-Cohesion: 0.26
-Nodes (11): buildAuditPrompt(), buildUnderGeneratedAuditPrompt(), buildWbsDecompositionPrompt(), buildWbsGenerationPrompt(), deliverableRange(), cleanMarkdown(), extractJsonArray(), extractJsonObject() (+3 more)
+### Community 6 - "tasks.controller.ts"
+Cohesion: 0.11
+Nodes (14): ArrayNotEmpty, UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, UpdateRecurringRuleDto, BulkAutoDependenciesDto, CreateBulkTasksDto, IsArray (+6 more)
 
 ### Community 7 - "ProjectPlannerDialog.vue"
 Cohesion: 0.05
@@ -373,52 +360,52 @@ Cohesion: 0.17
 Nodes (11): Analise de desempenho da tela do Hall, Breakdown de desempenho em preview - 27/11/2026, Conclusao, Instrumentacao de validacao, Metricas de aceite sugeridas, Metricas locais recebidas - 27/11/2026, Metricas observadas, Ordem recomendada para a proxima etapa (+3 more)
 
 ### Community 10 - "cpm.dto.ts"
-Cohesion: 0.12
-Nodes (30): ApplySummaryDto, AutoInferDependenciesResponseDto, BuildCriticalPathSequenceDto, CalculateCriticalPathResponseDto, ComputeGraphDegreesDto, CPMAnalysisResponseDto, CreateCPMDiagnosticsParamsDto, DependencyResponseDto (+22 more)
+Cohesion: 0.13
+Nodes (28): ApplySummaryDto, AutoInferDependenciesResponseDto, BuildCriticalPathSequenceDto, CalculateCriticalPathResponseDto, ComputeGraphDegreesDto, CPMAnalysisResponseDto, CreateCPMDiagnosticsParamsDto, DependencyResponseDto (+20 more)
 
 ### Community 11 - "rolling-wave-planning.service.ts"
-Cohesion: 0.14
-Nodes (21): DeterministicProjectInput, Prop, Schema, WaveSlice, idToString(), RollingWavePlanningService, Injectable, defaultSingleSliceGoal() (+13 more)
+Cohesion: 0.15
+Nodes (18): DeterministicProjectInput, idToString(), RollingWavePlanningService, Injectable, defaultSingleSliceGoal(), describeWaveFromSlices(), packSlicesIntoWaves(), PlannedSlice (+10 more)
 
 ### Community 12 - "WaveAndRiskController"
-Cohesion: 0.13
+Cohesion: 0.15
 Nodes (8): Body, Controller, Delete, Get, Param, Patch, Post, WaveAndRiskController
 
 ### Community 13 - "TasksController"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (14): TasksController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete, Get (+6 more)
 
 ### Community 14 - "InteractiveConversionDialog.vue"
-Cohesion: 0.06
-Nodes (49): emit, props, sealColor, accumulatedHours, applyDedupeOnly(), applyRebaseline(), applySimplifyToBudget(), applySimplifyToTargetHours() (+41 more)
+Cohesion: 0.05
+Nodes (50): emit, props, sealColor, accumulatedHours, applyDedupeOnly(), applyRebaseline(), applySimplifyToBudget(), applySimplifyToTargetHours() (+42 more)
 
 ### Community 15 - "ai.module.ts"
-Cohesion: 0.20
-Nodes (10): AiProjectsModule, Module, AiTasksModule, Module, ResponseWithParts, visibleResponseText(), DependencyAiService, Injectable (+2 more)
+Cohesion: 0.23
+Nodes (7): AiTasksModule, Module, buildPertEstimatePrompt(), ResponseWithParts, visibleResponseText(), DependencyAiService, Injectable
 
 ### Community 16 - "Paper.vue"
 Cohesion: 0.12
 Nodes (17): createOrEdit, deadline, deleteAndClose(), editAndClose(), emit, handleCompleteFall(), handleHabitComplete(), handleHabitSkip() (+9 more)
 
-### Community 17 - "tasks.controller.ts"
-Cohesion: 0.06
-Nodes (35): ArrayNotEmpty, buildFeedbackPrompt(), UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, CompletionFeedbackPayloadDto, CompletionFeedbackResponse, CompletionFeedbackResult (+27 more)
-
-### Community 18 - "GeminiService"
+### Community 17 - "feedback.service.ts"
 Cohesion: 0.08
-Nodes (10): CompletionFeedbackPromptParams, NextStepsPromptParams, PertEstimatePromptParams, TaskSuggestionsPromptParams, buildCompletionFeedbackPrompt(), buildGeminiNextStepsPrompt(), buildPertEstimatePrompt(), buildTaskSuggestionsPrompt() (+2 more)
+Nodes (20): buildFeedbackPrompt(), CompletionFeedbackPayloadDto, CompletionFeedbackResponse, CompletionFeedbackResult, GenerateFeedbackOnCompletionDto, NextStepSuggestion, SaveErrorFeedbackOnCompletionDto, SaveSuccessFeedbackDto (+12 more)
 
-### Community 19 - "RecordProjectProgressDto"
-Cohesion: 0.50
-Nodes (4): RecordProjectProgressDto, IsDateString, IsNumber, IsOptional
+### Community 18 - "gemini.service.ts"
+Cohesion: 0.18
+Nodes (11): ChecklistPromptParams, ChecklistWithHistoryPromptParams, CompletionFeedbackPromptParams, NextStepsPromptParams, PertEstimatePromptParams, TaskSuggestionsPromptParams, buildCompletionFeedbackPrompt(), buildGeminiNextStepsPrompt() (+3 more)
+
+### Community 19 - "JourneyBalancePanel.vue"
+Cohesion: 0.13
+Nodes (20): cellTitle(), flagged, fmt(), JourneyRequirement, KIND_LABEL, props, rows, alertMeta() (+12 more)
 
 ### Community 20 - "ValueTab.vue"
-Cohesion: 0.06
-Nodes (25): checklistCompletionPercent, displayEvmProgress, effortPercent, impactPercent, impactRank, impactScore, impactScoreBreakdown, impactScoreTooltip (+17 more)
+Cohesion: 0.05
+Nodes (36): adherenceRate, currentPeriodOffset, currentStreak, getDayStatus(), getDayTooltip(), isDayCompleted(), isDaySkipped(), longestStreak (+28 more)
 
 ### Community 21 - "cpm-passes.utils.ts"
-Cohesion: 0.12
-Nodes (28): BackwardPassMaps, BackwardPassParams, BuildBackwardPassMapsParams, BuildForwardPassMapsParams, CPMPassSummary, ForwardPassParams, ProcessBackwardPassQueueParams, UpdateBackwardPredecessorParams (+20 more)
+Cohesion: 0.19
+Nodes (20): backwardPass(), buildBackwardPassMaps(), buildEdgeMap(), buildForwardPassMaps(), computeCandidateBounds(), extractExplicitEdges(), extractFallbackEdges(), forwardPass() (+12 more)
 
 ### Community 22 - "loop_rig.py"
 Cohesion: 0.10
@@ -428,25 +415,25 @@ Nodes (35): arrange(), beat_shape(), build(), diff_cut(), diff_mask(), expand_se
 Cohesion: 0.05
 Nodes (43): activeColumn, bump(), columnBodyRefs, columns, completionModalOpen, completionModalTask, draggingFromStatus, draggingTaskId (+35 more)
 
-### Community 24 - "tasks.module.ts"
-Cohesion: 0.06
-Nodes (29): AIModule, Module, ProjectsModule, Module, BufferController, ApiTags, Controller, FindByProjectIdOptionsDto (+21 more)
+### Community 24 - "Task"
+Cohesion: 0.11
+Nodes (13): Project, FindByProjectIdOptionsDto, IsArray, IsOptional, IsString, Task, TaskChecklistItem, TaskRecurringRule (+5 more)
 
 ### Community 25 - "GrimoireBookViewer.vue"
 Cohesion: 0.05
 Nodes (48): activeChapter, activeComponent, Box, cancelContentTransition(), CHAPTER_COMPONENTS, close(), closeBtn, containerEl (+40 more)
 
-### Community 26 - "risk-project.service.ts"
-Cohesion: 0.11
-Nodes (17): buildRiskAssessmentPrompt(), WBSNodeDocument, WBSNodeSchema, currentWaveOf(), mitigationTaskName(), InjectModel, fmt(), riskContextBlock() (+9 more)
+### Community 26 - "project-wave.schema.ts"
+Cohesion: 0.18
+Nodes (10): ProjectWave, WaveSliceSchema, currentWaveOf(), mitigationTaskName(), fmt(), riskContextBlock(), RiskProjectContext, STATUS_TEXT (+2 more)
 
 ### Community 28 - "x-matrix-helpers.util.ts"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (38): CreateXMatrixDto, XMatrixAxisItemDto, XMatrixCellDto, XMatrixDiagnosticsDto, XMatrixStrength, ActiveIds, ApplyFractalFilterOptions, BuildTacticalItemsOptions (+30 more)
 
 ### Community 29 - "extract.py"
-Cohesion: 0.09
-Nodes (44): align(), change_mask(), color_match(), delta_e(), feather(), frame_paths(), main(), other_vignettes_mask() (+36 more)
+Cohesion: 0.16
+Nodes (22): align(), change_mask(), color_match(), delta_e(), feather(), frame_paths(), main(), other_vignettes_mask() (+14 more)
 
 ### Community 30 - "WaveSchedulePage.vue"
 Cohesion: 0.08
@@ -457,76 +444,76 @@ Cohesion: 0.09
 Nodes (24): AiWikiController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Post, GraphEdgeDto (+16 more)
 
 ### Community 32 - "evm.service.ts"
-Cohesion: 0.19
-Nodes (18): EVMActiveWaveContextDto, EVMCoreMetricsDto, EVMCurve, EVMService, Injectable, buildActionHint(), buildPersonalMetrics(), calculateCompletionTrend() (+10 more)
+Cohesion: 0.13
+Nodes (29): BuildEVMCurvePointsParamsDto, BuildPersonalMetricsParamsDto, EstimateCompletionDateParamsDto, EVMActiveWaveContextDto, EVMCoreMetricsDto, EVMCurve, EVMForecast, EVMMetricVisibility (+21 more)
 
 ### Community 33 - "WBSPage.vue"
 Cohesion: 0.10
 Nodes (24): applySuggestion(), conversionResult, decompositionSuggestion, emit, generateWBS(), generating, handleAddChild(), handleMoveNode() (+16 more)
 
 ### Community 34 - "TasksMural.vue"
-Cohesion: 0.04
-Nodes (51): notification, props, stats, activeFilterCount, activeIcon, allTasks, api, boardVars (+43 more)
+Cohesion: 0.05
+Nodes (47): notification, activeFilterCount, activeIcon, allTasks, api, boardVars, canSendBrowserNotifications(), checkMobile() (+39 more)
 
 ### Community 35 - "Board.vue"
 Cohesion: 0.10
 Nodes (24): containerRef, emit, { getTaskPositionStyle }, { handleEdit, handleDelete, handleCompleteFall }, handleNavigateTask(), maxVisibleTasks, route, router (+16 more)
 
 ### Community 36 - "ai-suggestions-runner.service.ts"
-Cohesion: 0.16
+Cohesion: 0.15
 Nodes (19): AiSuggestionsProgressDto, AiSuggestionsResponseDto, AiTaskSuggestionDto, GenerateAiSuggestionsDto, FetchSuggestionsParams, SuggestionState, TasksAiSuggestionsLoopRunner, Injectable (+11 more)
 
 ### Community 37 - "GuildCounterLedger.vue"
 Cohesion: 0.19
 Nodes (12): emit, matrix, { missions, isDone, missionId, missionTitle, toggleMission }, root, SHEET_QUAD, SHEET_QUAD_PX, size, Point (+4 more)
 
-### Community 38 - "useRisks.ts"
-Cohesion: 0.15
-Nodes (16): props, sorted, summary, impactLabel(), probabilityLabel(), Risk, RISK_STATUSES, RiskSeverity (+8 more)
+### Community 38 - "RiskPage.vue"
+Cohesion: 0.10
+Nodes (28): assessing, assessRisks(), base(), createTask(), creatingTaskFor, deleteRisk(), feedback, loadRisks() (+20 more)
 
 ### Community 40 - "dependencies"
 Cohesion: 0.05
 Nodes (45): dependencies, class-transformer, class-validator, @google/generative-ai, ioredis, joi, mongoose, @nestjs/common (+37 more)
 
 ### Community 41 - "metrics-calculator.util.ts"
-Cohesion: 0.07
-Nodes (32): buildFixMonotonyPrompt(), WBSLeafProjectContext, AutoFixMonotonyParams, FixMonotonyBatchParams, BudgetValidationSummary, ValidationResult, BatchMetricInputTask, BatchMetricsOptions (+24 more)
+Cohesion: 0.11
+Nodes (21): WBSLeafProjectContext, FixMonotonyBatchParams, BatchMetricInputTask, BatchMetricsOptions, ChunkMinutesParams, PertCalculationResult, RefineChunksParams, ThemeExtractionService (+13 more)
 
-### Community 42 - "microtask-outline.prompts.ts"
-Cohesion: 0.25
-Nodes (8): buildAntiRepetitionBlock(), getMaxTitles(), buildMicroTasksGeneratorPrompt(), buildMicroTasksOutlinePrompt(), buildMicroTasksOutlineWithPlanPrompt(), buildMicroTasksPrompt(), normalizeWorkflowTypes(), taskTitleKey()
+### Community 42 - "useGuildAudio.ts"
+Cohesion: 0.12
+Nodes (19): emit, handleClick(), handleMouseEnter(), { playPortalHumSound }, props, emit, onMouseEnter(), { playPennantFlutterSound } (+11 more)
 
 ### Community 43 - "pace.service.ts"
-Cohesion: 0.09
-Nodes (29): DependencyMapOverview, DependencyMapWave, PaceOverview, buildDependencyMap(), compareTasks(), DependencyMap, MapDependency, MapEdge (+21 more)
+Cohesion: 0.06
+Nodes (47): DependencyMapOverview, DependencyMapWave, estimateTaskHours(), PaceOverview, PaceService, Injectable, buildDependencyMap(), compareTasks() (+39 more)
 
-### Community 44 - "prompts/index.ts"
-Cohesion: 0.11
-Nodes (22): buildCatchballQuestionsPrompt(), buildEffortEstimatePrompt(), buildRealityBlock(), buildSmartObjectivePrompt(), buildSuggestAnswerPrompt(), CATCHBALL_DIMENSIONS, SmartRealityContext, CatchballResponseDto (+14 more)
+### Community 44 - "planning.service.ts"
+Cohesion: 0.08
+Nodes (33): buildCatchballQuestionsPrompt(), buildEffortEstimatePrompt(), buildRealityBlock(), buildSmartObjectivePrompt(), buildSuggestAnswerPrompt(), CATCHBALL_DIMENSIONS, SmartRealityContext, CatchballRequestDto (+25 more)
 
 ### Community 45 - "useWaveHorizon.ts"
 Cohesion: 0.26
 Nodes (14): canDetailWave(), buildSliceHoursPayload(), canDetailWave(), detailLockReason(), estimateTaskHours(), HorizonSlice, HorizonTask, HorizonWave (+6 more)
 
-### Community 46 - "drafts-ai.service.ts"
-Cohesion: 0.10
-Nodes (11): PromptBuilderService, Injectable, isPartialOutlineError(), WBSLeafGenerationContext, draftDetailsSchema, draftOutlineSchema, draftOutlinesSchema, draftSchema (+3 more)
+### Community 46 - "inbetween.py"
+Cohesion: 0.16
+Nodes (22): Image, to_np(), gaps(), main(), path_of(), Mede o 'salto' entre quadros vizinhos de cada gesto (repouso -> intermediarios…, cmd_apply(), cmd_describe() (+14 more)
 
 ### Community 47 - "PertEstimateDto"
 Cohesion: 0.10
 Nodes (17): PertEstimateDto, PertEstimateResponseDto, ApiProperty, IsNumber, MicroTaskType, PertSuggestionResponseDto, SuggestPertDto, IsEnum (+9 more)
 
 ### Community 48 - "rtm-validation.service.ts"
+Cohesion: 0.10
+Nodes (32): RTMMatrixData, RTMPackageData, RTMRequirementData, RTMTaskData, RTMValidation, ValidationIssues, RTMValidationService, Injectable (+24 more)
+
+### Community 49 - "GeminiService"
+Cohesion: 0.10
+Nodes (6): GeminiService, Injectable, RiskDocument, RiskProjectService, Injectable, InjectModel
+
+### Community 50 - "wave-and-risk.controller.ts"
 Cohesion: 0.14
-Nodes (20): RequirementMaps, RTMMatrixData, RTMPackageData, RTMRequirementData, RTMTaskData, RTMValidation, ValidationIssues, RTMValidationService (+12 more)
-
-### Community 49 - "ChecklistTab.vue"
-Cohesion: 0.18
-Nodes (9): checklistItems, completionPercentage, isItemCompleted(), progressColor, Props, setChecklistItemCompleted(), taskId, taskStore (+1 more)
-
-### Community 50 - "CreateWaveDto"
-Cohesion: 0.30
-Nodes (11): CommitWaveTasksDto, CreateWaveDto, GenerateWaveSliceTasksDto, IsArray, IsDateString, IsEnum, IsNumber, IsObject (+3 more)
+Nodes (17): IDepRecord, ITaskRecord, RecordProjectProgressDto, IsDateString, IsNumber, IsOptional, CommitWaveTasksDto, CreateWaveDto (+9 more)
 
 ### Community 51 - "ProjectWavesTimeline.vue"
 Cohesion: 0.05
@@ -534,15 +521,15 @@ Nodes (36): activateWave(), activeLineStartIndex, activeLineWaveIds, activeWaveL
 
 ### Community 52 - "RTMMatrix.vue"
 Cohesion: 0.06
-Nodes (38): autoGenerateRequirements(), autoGenerating, busy, createMissingPackages(), creatingPackages, currentPage, deleteAllRequirements(), deleteRequirement() (+30 more)
+Nodes (33): autoGenerateRequirements(), autoGenerating, busy, createMissingPackages(), creatingPackages, currentPage, deleteAllRequirements(), deleteRequirement() (+25 more)
 
-### Community 53 - "CPMController"
-Cohesion: 0.17
-Nodes (12): CPMController, ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete (+4 more)
+### Community 53 - "CPMService"
+Cohesion: 0.09
+Nodes (18): InjectModel, BufferController, ApiTags, Controller, CPMController, ApiBearerAuth, ApiOperation, ApiResponse (+10 more)
 
-### Community 54 - "recurring.service.ts"
-Cohesion: 0.17
-Nodes (27): calculateFirstMonthlyRecurringDate(), calculateFirstRecurringDate(), calculateMonthlyRecurringDate(), calculateNextRecurringDate(), calculateSteppedRecurringDate(), findFirstAllowedRecurringDate(), getAllowedDays(), getRecurringEndDate() (+19 more)
+### Community 54 - "recurring-calculation.utils.ts"
+Cohesion: 0.15
+Nodes (30): calculateNextMaxOrder(), interpolateOrderAtIndex(), resolveTargetOrder(), calculateFirstMonthlyRecurringDate(), calculateFirstRecurringDate(), calculateMonthlyRecurringDate(), calculateNextRecurringDate(), calculateSteppedRecurringDate() (+22 more)
 
 ### Community 55 - "CriticalPathPage.vue"
 Cohesion: 0.09
@@ -550,27 +537,27 @@ Nodes (34): blockedShown, curveText, donePct, error, fmtPace(), formatHours(), h
 
 ### Community 56 - "useSceneSpace.ts"
 Cohesion: 0.14
-Nodes (18): debug, props, route, vars, CEILING_LIGHTS, CeilingLight, ceilingStyle(), pct() (+10 more)
+Nodes (19): debug, props, route, vars, CEILING_LIGHTS, CeilingLight, ceilingStyle(), pct() (+11 more)
 
 ### Community 57 - "devDependencies"
 Cohesion: 0.07
 Nodes (27): autoprefixer, cross-env, eslint-plugin-vue, devDependencies, autoprefixer, cross-env, eslint, eslint-plugin-vue (+19 more)
 
-### Community 58 - "tasks-service-test-providers.ts"
+### Community 58 - "tasks.module.ts"
 Cohesion: 0.07
-Nodes (24): AlertsController, ApiOperation, ApiResponse, ApiTags, Controller, Get, Param, Patch (+16 more)
+Nodes (28): AIModule, Module, ProjectsModule, Module, AlertsController, ApiOperation, ApiResponse, ApiTags (+20 more)
 
 ### Community 59 - "package.json"
 Cohesion: 0.07
 Nodes (29): @commitlint/cli, @commitlint/config-conventional, husky, lint-staged, description, devDependencies, @commitlint/cli, @commitlint/config-conventional (+21 more)
 
 ### Community 60 - "Requirement"
-Cohesion: 0.09
-Nodes (19): AutoMapRequirementsResponseDto, GenerateTasksResponseDto, MapRequirementToTaskDto, PreparedRequirementDataDto, ProcessSingleRequirementDto, RTMValidationDto, SaveRequirementDto, ApiProperty (+11 more)
+Cohesion: 0.13
+Nodes (9): Requirement, RequirementMaps, RequirementMapper, RequirementDocument, RTMCrudService, Injectable, InjectModel, RTMService (+1 more)
 
-### Community 61 - "CPMService"
-Cohesion: 0.11
-Nodes (19): PackageCriticalityDto, PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, ApiProperty, ApiPropertyOptional, PertDiagramService (+11 more)
+### Community 61 - "pert-diagram.dto.ts"
+Cohesion: 0.47
+Nodes (7): PackageCriticalityDto, PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, ApiProperty, ApiPropertyOptional
 
 ### Community 62 - "TasksHierarchyService"
 Cohesion: 0.14
@@ -581,8 +568,8 @@ Cohesion: 0.09
 Nodes (35): canvas, emit, handleVisibility(), Part, props, ready, startLoop(), stopLoop() (+27 more)
 
 ### Community 64 - "WBSTreeNode.vue"
-Cohesion: 0.10
-Nodes (16): handleDeleteNode(), addChild(), deleteNode(), editData, emit, expanded, handleDrop(), isDragging (+8 more)
+Cohesion: 0.09
+Nodes (17): handleDeleteNode(), addChild(), deleteNode(), editData, emit, expanded, handleDrop(), isDragging (+9 more)
 
 ### Community 65 - "TaskPreview.vue"
 Cohesion: 0.08
@@ -596,13 +583,13 @@ Nodes (22): api, emit, error, Feedback, handleClose(), handleConfirm(), handleDi
 Cohesion: 0.09
 Nodes (23): scripts, agent:refactor, build, format, format:check, lint, lint:deps, profile:autocannon (+15 more)
 
-### Community 68 - "ProjectWave"
-Cohesion: 0.19
-Nodes (5): InjectModel, ProjectWave, RollingWaveService, Injectable, InjectModel
+### Community 68 - "RollingWaveService"
+Cohesion: 0.25
+Nodes (3): RollingWaveService, Injectable, InjectModel
 
-### Community 69 - "CreateTaskDto"
-Cohesion: 0.07
-Nodes (23): CreateManyTasksOptionsDto, IsBoolean, IsOptional, CreateTaskDto, RecurringExceptionDto, RecurringTaskOccurrenceDto, ApiProperty, IsArray (+15 more)
+### Community 69 - "TasksService"
+Cohesion: 0.06
+Nodes (27): CreateManyTasksOptionsDto, IsBoolean, IsOptional, CreateMicroTaskDto, ChecklistItemDto, CreateTaskDto, RecurringExceptionDto, RecurringTaskOccurrenceDto (+19 more)
 
 ### Community 70 - "useHallPan.ts"
 Cohesion: 0.36
@@ -618,35 +605,35 @@ Nodes (25): axios, dagre, echarts, formdata-polyfill, dependencies, axios, dagre
 
 ### Community 73 - "ProjectsService"
 Cohesion: 0.08
-Nodes (24): ProjectsCoreController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete, Get (+16 more)
+Nodes (25): ProjectsCoreController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete, Get (+17 more)
 
 ### Community 74 - "pages/index.vue"
 Cohesion: 0.05
 Nodes (32): emit, useResponsive(), bringIntoView(), cameraEl, cameraStyle, hallAssetLoaded, hallAssetLoading, hallAssetTotal (+24 more)
 
-### Community 75 - "projects-x-matrix.service.ts"
-Cohesion: 0.16
-Nodes (9): XMatrixResponseDto, Prop, Schema, XMatrixSnapshot, XMatrixSnapshotDocument, XMatrixSnapshotSchema, ProjectsXMatrixService, Injectable (+1 more)
+### Community 75 - "projects.module.ts"
+Cohesion: 0.15
+Nodes (11): ProjectsPlanningController, ApiTags, Controller, projectMongooseFeature, ProjectWaveSchema, RiskSchema, WBSNodeSchema, Prop (+3 more)
 
 ### Community 76 - "ZoomedContent.vue"
 Cohesion: 0.06
 Nodes (28): activeIndex, emit, getCurrentTabs(), getPos(), getSheetVars(), habitTabs, handleKeydown(), isFormValid (+20 more)
 
-### Community 77 - "TasksHabitsService"
-Cohesion: 0.08
+### Community 77 - "tasks.service.ts"
+Cohesion: 0.09
 Nodes (20): HabitsController, ApiOperation, ApiResponse, ApiTags, Controller, Get, Query, GetHabitsDashboardDto (+12 more)
 
-### Community 78 - "RTMService"
-Cohesion: 0.12
-Nodes (15): RTMController, ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete (+7 more)
+### Community 78 - "RTMController"
+Cohesion: 0.21
+Nodes (12): RTMController, ApiBearerAuth, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete (+4 more)
 
 ### Community 79 - "WBSNodeDto"
 Cohesion: 0.08
-Nodes (14): Injectable, WbsAiService, WBSNodeDto, GenerateWbsInput, RawWBSNode, Injectable, WbsGenerationService, Injectable (+6 more)
+Nodes (21): PromptBuilderService, Injectable, ApiOperation, ApiResponse, Body, Param, Post, ProjectsWbsController (+13 more)
 
-### Community 80 - "gantt-helpers.util.ts"
-Cohesion: 0.21
-Nodes (20): AdjustWindowBoundsParams, BuildTaskNodesParams, EffectiveEndParams, MapSingleTaskItemParams, MapTaskItemsParams, ResolveWindowParams, adjustWindowToBounds(), buildTaskNodes() (+12 more)
+### Community 80 - "ProjectDocument"
+Cohesion: 0.09
+Nodes (37): GanttDataResponse, GanttDependencyItem, GanttQueryOptions, GanttTaskItem, GanttTimeWindow, AdjustWindowBoundsParams, BuildTaskNodesParams, EffectiveEndParams (+29 more)
 
 ### Community 81 - "XMatrix.vue"
 Cohesion: 0.09
@@ -670,7 +657,7 @@ Nodes (17): decodeEscapedText(), error, feedback, FeedbackField, feedbackFields,
 
 ### Community 86 - "BookModal.vue"
 Cohesion: 0.09
-Nodes (28): api, cancelEdit(), { carouselEl, currentIndex, atStart, atEnd, go, jumpTo, updateIndex, attach, detach, reset }, closeModal(), {
+Nodes (30): api, cancelEdit(), { carouselEl, currentIndex, atStart, atEnd, go, jumpTo, updateIndex, attach, detach, reset }, closeModal(), confirmDelete(), {
   editing,
   saving,
   draft,
@@ -680,11 +667,11 @@ Nodes (28): api, cancelEdit(), { carouselEl, currentIndex, atStart, atEnd, go, j
   cancelEdit: cancelEditInner,
   updateField,
   reset: resetEditing,
-}, emit, finishClose(), gateInput (+20 more)
+}, emit, finishClose() (+22 more)
 
-### Community 87 - "draft-processing.service.ts"
-Cohesion: 0.20
-Nodes (8): AssignMilestonesParamsDto, MicroTaskOutline, DraftProcessingService, Injectable, mapCognitiveModeToContextTag(), mapMicroTaskTypeToCognitiveMode(), normalizeCognitiveMode(), normalizeMicroTaskType()
+### Community 87 - "normalizers.util.ts"
+Cohesion: 0.10
+Nodes (21): buildAntiRepetitionBlock(), getMaxTitles(), buildMicroTasksGeneratorPrompt(), buildMicroTasksOutlinePrompt(), buildMicroTasksOutlineWithPlanPrompt(), buildMicroTasksPrompt(), buildFixMonotonyPrompt(), AssignMilestonesParamsDto (+13 more)
 
 ### Community 88 - "TaskLineagePanel.vue"
 Cohesion: 0.12
@@ -707,40 +694,40 @@ Cohesion: 0.13
 Nodes (23): build(), chain_pose(), color_fit(), Doc, ease(), install(), leb128(), main() (+15 more)
 
 ### Community 93 - "rtm.service.ts"
-Cohesion: 0.18
-Nodes (11): buildGenerateRequirementsPrompt(), JourneyKind, Requirement, RequirementSchema, RequirementType, Prop, Schema, RTMAiService (+3 more)
+Cohesion: 0.22
+Nodes (7): JourneyKind, RequirementType, RTMAiService, Injectable, RTMJourneyService, Injectable, ScopeLinkResult
 
 ### Community 94 - "useTasksScene.ts"
-Cohesion: 0.12
-Nodes (28): flameStyle(), checkMobile(), matchesTaskFilters(), priorityBucket(), PriorityFilter, TaskFilters, BOARD_BOTTOM_RAIL, BOARD_COLUMNS (+20 more)
+Cohesion: 0.10
+Nodes (32): props, stats, flameStyle(), matchesTaskFilters(), priorityBucket(), PriorityFilter, TaskFilters, formatPomodoroTime() (+24 more)
 
-### Community 95 - ".findOne"
-Cohesion: 0.13
-Nodes (19): ProjectsPlanningController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Param, Post (+11 more)
+### Community 95 - "DependencyType"
+Cohesion: 0.11
+Nodes (18): TaskDependencyEdgeDto, CreateDependencyDto, ApiProperty, IsBoolean, IsNotEmpty, IsOptional, IsString, ApiProperty (+10 more)
 
 ### Community 96 - "ProjectPanel.vue"
-Cohesion: 0.10
-Nodes (17): emit, emitField(), local, Project, props, eightyWidth, emit, ninetyHeight (+9 more)
+Cohesion: 0.13
+Nodes (12): eightyWidth, emit, ninetyHeight, openDeleteDialog(), panelRef, props, refreshSizes(), rotatedHeight (+4 more)
 
 ### Community 97 - "WBSTreeVisualization.vue"
 Cohesion: 0.17
 Nodes (14): buildChartOption(), buildTreeData(), chartContainer, emit, getMicroTaskTypeIcon(), handleChartClick(), initChart(), LeafNode (+6 more)
 
-### Community 98 - "GuildNpcSpeechBubble.vue"
-Cohesion: 0.11
-Nodes (13): completedCount, currentDialogue, dialogIndex, dialogues, isHovered, isManuallyOpened, isVisible, npcContainerRef (+5 more)
+### Community 98 - "evm-relevance.util.ts"
+Cohesion: 0.29
+Nodes (11): EVMMetricRelevance, EVMPersonalMetrics, getAutoCompletedHoursVisibility(), getAutoConsistencyVisibility(), getAutoPerceivedProgressVisibility(), getAutoPlanAdherenceVisibility(), getAutoPlannedVsEarnedVisibility(), getAutoRemainingHoursVisibility() (+3 more)
 
 ### Community 100 - "GuildDiegeticHotspots.vue"
-Cohesion: 0.10
-Nodes (22): emit, handleClick(), handleMouseEnter(), { playPortalHumSound }, props, emit, isMeadToasting, isStairsActive (+14 more)
+Cohesion: 0.21
+Nodes (12): emit, isMeadToasting, isStairsActive, isStairsHoveredLocal, onLibraryClick(), onLibraryHover(), onLibraryLeave(), onStairsClick() (+4 more)
 
-### Community 101 - "rolling-wave-db-helpers.util.ts"
-Cohesion: 0.53
-Nodes (4): FreshMongoExecuteDto, PersistWaveChunkedDto, executeWithFreshMongoClient(), persistWaveIncrementalChunked()
+### Community 101 - "cpm-package.utils.ts"
+Cohesion: 0.36
+Nodes (8): GroupedPackageTasks, RawPackageMetrics, calculateRawPackageMetrics(), computePackageCriticality(), computeScoresAndFormat(), groupTasksByPackage(), roundTo(), sortPackageCriticalityList()
 
-### Community 102 - "rolling-wave-ai.service.ts"
-Cohesion: 0.22
-Nodes (6): buildSliceGoalsPrompt(), SliceGoalsPromptPackage, DescribeSlicesParams, RollingWaveAIService, Injectable, pkg()
+### Community 102 - "prompts/index.ts"
+Cohesion: 0.19
+Nodes (10): buildSliceGoalsPrompt(), SliceGoalsPromptPackage, DescribeSlicesParams, RollingWaveAIService, Injectable, cleanMarkdown(), extractJsonObject(), extractPartialArray() (+2 more)
 
 ### Community 103 - "useWaveTimelineLayout.ts"
 Cohesion: 0.19
@@ -754,9 +741,9 @@ Nodes (12): allItems, ChecklistItem, closeModal(), completedCount, completionPer
 Cohesion: 0.12
 Nodes (11): emit, formattedDeadline, formattedNotification, isFormValid, isHabitLocal, localDeadline, localNotification, microTaskTypeOptions (+3 more)
 
-### Community 106 - "draft-generation-helpers.util.ts"
-Cohesion: 0.21
-Nodes (20): DraftSinglePassGenerationService, Injectable, buildDraftsCacheKey(), getConcurrencyParams(), getDetailsModelOverride(), getNumericEnv(), getProjectId(), getWbsGenerationModelOverride() (+12 more)
+### Community 106 - "MicroTaskDraft"
+Cohesion: 0.07
+Nodes (53): DraftsAiService, isPartialOutlineError(), Injectable, ConcurrencyParams, DraftBatchItem, DraftBatchResult, EnrichOutlinesParamsDto, GenerateLeafDraftsDto (+45 more)
 
 ### Community 107 - "`tasks/services/dependencies/` — Guia de Referência"
 Cohesion: 0.09
@@ -764,7 +751,7 @@ Nodes (21): 1. CRUD de Dependências, 1. Inferência Heurística, 1. Linhagem e 
 
 ### Community 108 - "useHallLife.ts"
 Cohesion: 0.09
-Nodes (38): allData, buildVignetteViews(), easedStepDurations(), getHallPuppetDpr(), HallAssetPlan, HallFallbackProfile, HallLifeData, HallLifeFrame (+30 more)
+Nodes (37): allData, buildVignetteViews(), easedStepDurations(), getHallPuppetDpr(), HallAssetPlan, HallFallbackProfile, HallLifeData, HallLifeFrame (+29 more)
 
 ### Community 109 - "UiWaxSeal.vue"
 Cohesion: 0.20
@@ -774,17 +761,17 @@ Nodes (7): formattedDate, props, emit, items, emit, handleClick(), props
 Cohesion: 0.17
 Nodes (15): cancelAnim(), containerH, currentFrame, emit, isDoorHovered, lightLeakStyle, onDoorClick(), onDoorHover() (+7 more)
 
-### Community 111 - "drafts.interface.ts"
-Cohesion: 0.17
-Nodes (11): ConcurrencyParams, DraftBatchItem, DraftBatchResult, GenerateLeafDraftsDto, GenerateLeafDraftsWithPlanDto, WBSLeafPlanParamsDto, WBSLeafPlanResultDto, DraftGenerationService (+3 more)
+### Community 111 - "DraftPlanGenerationService"
+Cohesion: 0.30
+Nodes (4): WBSLeafPlanParamsDto, WBSLeafPlanResultDto, DraftPlanGenerationService, Injectable
 
 ### Community 112 - "useApi"
-Cohesion: 0.33
-Nodes (9): errors, loadErrors(), Props, useApi(), useApiResource(), useProjectsApi(), useTasksApi(), useVisualizationApi() (+1 more)
+Cohesion: 0.10
+Nodes (26): emit, error, lineage, loading, loadLineage(), Props, taskId, adjusting (+18 more)
 
 ### Community 113 - "write.service.ts"
-Cohesion: 0.12
-Nodes (14): TaskEventsListener, Injectable, ProjectStatsService, Injectable, InjectModel, BulkTasksCreatedEvent, TaskCompletedEvent, TaskCreatedEvent (+6 more)
+Cohesion: 0.10
+Nodes (16): TaskEventsListener, Injectable, ProjectStatsService, Injectable, InjectModel, BulkTasksCreatedEvent, TaskCompletedEvent, TaskCreatedEvent (+8 more)
 
 ### Community 114 - "ProjectInfoCard.vue"
 Cohesion: 0.20
@@ -799,20 +786,20 @@ Cohesion: 0.17
 Nodes (23): box_of(), cmd_flow(), cmd_gen(), cmd_path(), cmd_quarters(), cmd_rife(), cmd_sheet(), load() (+15 more)
 
 ### Community 117 - "cpm.service.ts"
-Cohesion: 0.13
-Nodes (18): CreateDependencyDto, ApiProperty, IsBoolean, IsNotEmpty, IsOptional, IsString, TaskDependency, ForwardPassMaps (+10 more)
+Cohesion: 0.16
+Nodes (20): BuildPertTaskNodesParams, MapPertEdgesParams, MapPertNodesParams, buildTaskNodes(), computeTaskLevels(), mapEdges(), mapNodes(), round2() (+12 more)
 
 ### Community 118 - "wbs.dto.ts"
-Cohesion: 0.23
-Nodes (19): AuditLeafDiscrepancyDto, CompleteLeafTasksDto, GenerateWBSDto, ResolveWBSBudgetDto, SaveWBSDto, SuggestDecompositionDto, ApiProperty, ApiPropertyOptional (+11 more)
+Cohesion: 0.18
+Nodes (20): AuditLeafDiscrepancyDto, CompleteLeafTasksDto, GenerateWBSDto, ResolveWBSBudgetDto, SaveWBSDto, SuggestDecompositionDto, ApiProperty, ApiPropertyOptional (+12 more)
 
 ### Community 119 - "MicroTaskDetailSection.vue"
 Cohesion: 0.13
 Nodes (13): ChecklistItem, completionColor, completionPercentage, emit, hasChecklistButIncomplete, pertExpected, pertStdDev, pertVariance (+5 more)
 
 ### Community 120 - "task.schema.ts"
-Cohesion: 0.31
-Nodes (11): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+3 more)
+Cohesion: 0.28
+Nodes (12): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+4 more)
 
 ### Community 121 - "ResolutionDialog.vue"
 Cohesion: 0.10
@@ -823,12 +810,12 @@ Cohesion: 0.09
 Nodes (21): Backend Endpoints (Sprint 6), CompletionFeedbackModal.vue, CSS Variables, DeviationWarningAlert.vue, Directory Structure, E2E Tests, Frontend Stores, Future Enhancements (Phase 3+) (+13 more)
 
 ### Community 123 - "Nova analise pos otimizacao - 22/11/2026"
-Cohesion: 0.12
-Nodes (16): 10. Instrumentar FPS e memoria no navegador, 1. Remover o PNG de 27,59 MB, 2. Limitar a fila de preload a poucos assets por vez, 3. Configurar atributos de imagem no fundo, 4. Remover `will-change` permanente, 5. Consolidar a iluminacao em menos layers, 6. Reduzir a quantidade de animações CSS simultâneas, 7. Substituir timers independentes por scheduler de vinhetas (+8 more)
+Cohesion: 0.17
+Nodes (12): 10. Instrumentar FPS e memoria no navegador, 1. Remover o PNG de 27,59 MB, 2. Limitar a fila de preload a poucos assets por vez, 3. Configurar atributos de imagem no fundo, 7. Substituir timers independentes por scheduler de vinhetas, 8. Reduzir imagens ocultas no DOM, 9. Avaliar split dos componentes pesados, Estado atual confirmado (+4 more)
 
-### Community 124 - "project-wave.schema.ts"
-Cohesion: 0.13
-Nodes (11): GanttDataResponse, GanttDependencyItem, GanttQueryOptions, GanttTaskItem, GanttTimeWindow, InjectModel, ProjectWaveSchema, WaveSliceSchema (+3 more)
+### Community 124 - "journey-scope.spec.ts"
+Cohesion: 0.31
+Nodes (6): Requirement, JourneyScope, JourneyScopeStatus, scopeBadge, scopeSummary(), api
 
 ### Community 126 - "diegetic/index.ts"
 Cohesion: 0.20
@@ -842,17 +829,17 @@ Nodes (11): addIdea(), BacklogIdea, emit, ideas, persistBacklog(), Project, proj
 Cohesion: 0.17
 Nodes (12): emit, emitSmartField(), handleObjectiveGenerated(), handleSmartObjectiveUpdated(), local, Project, props, realityText (+4 more)
 
-### Community 130 - "ProjectDocument"
-Cohesion: 0.07
-Nodes (37): BuildEVMCurvePointsParamsDto, BuildPersonalMetricsParamsDto, EstimateCompletionDateParamsDto, EVMDashboardManualVisibility, EVMDashboardPreferences, EVMDashboardPreferencesInput, EVMForecast, EVMMetricRelevance (+29 more)
+### Community 129 - "GeneralInfoPage.vue"
+Cohesion: 0.40
+Nodes (5): emit, emitField(), local, Project, props
 
-### Community 131 - "draft-details-enrichment.service.ts"
-Cohesion: 0.23
-Nodes (10): EnrichOutlinesParamsDto, MicroTaskDetails, MultipleDetailsParamsDto, SingleDetailsParamsDto, DraftDetailsEnrichmentService, Injectable, assembleEnrichedBatches(), createBatches() (+2 more)
+### Community 130 - "EVMProgressService"
+Cohesion: 0.20
+Nodes (9): EVMDashboardManualVisibility, EVMDashboardPreferences, EVMDashboardPreferencesInput, RecordProgressParamsDto, ProjectProgressDocument, ProjectProgressSchema, EVMProgressService, Injectable (+1 more)
 
-### Community 132 - "export.py"
-Cohesion: 0.33
-Nodes (8): foreground_layer(), main(), Image, Exporta as vinhetas aprovadas para o frontend. Fonte dos frames:…, Silhueta justa dos personagens dentro de 'box' (fracoes do patch), para…, Cena + frame A de cada vinheta exportada, na ordem de pintura., rebuild_composite(), source_for()
+### Community 131 - "P1 - Composicao e repaint"
+Cohesion: 0.50
+Nodes (4): 4. Remover `will-change` permanente, 5. Consolidar a iluminacao em menos layers, 6. Reduzir a quantidade de animações CSS simultâneas, P1 - Composicao e repaint
 
 ### Community 133 - "export-graph-html.ts"
 Cohesion: 0.17
@@ -863,24 +850,20 @@ Cohesion: 0.24
 Nodes (11): generateSimpleEmbedding(), getFilesRecursively(), GraphEdge, GraphNode, IGNORED_PATHS, main(), OUTPUT_DIR, parseMdFile() (+3 more)
 
 ### Community 135 - "tasks/layout/Sidebar.vue"
-Cohesion: 0.16
-Nodes (8): alerts, alertsStore, props, rootAttrs, unreadCount, userId, AlertItem, useAlertsStore
+Cohesion: 0.08
+Nodes (11): completedStats, pendingStats, props, alerts, alertsStore, props, rootAttrs, unreadCount (+3 more)
 
 ### Community 136 - "Backend/package.json"
 Cohesion: 0.29
 Nodes (6): author, description, license, name, private, version
-
-### Community 138 - "ProjectsWbsController"
-Cohesion: 0.28
-Nodes (9): ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+1 more)
 
 ### Community 139 - "SettingsDialog.vue"
 Cohesion: 0.18
 Nodes (8): dialog, emit, isSilenced, localSettings, props, saveSettings(), saving, { settings, fetchSettings, updateSettings }
 
 ### Community 140 - "wbs-conversion.interface.ts"
-Cohesion: 0.17
-Nodes (11): ApplyGuardrailsParams, AuditAction, AuditDiagnosis, AuditLeafDiscrepancyAiInput, AuditLeafDiscrepancyAiResult, AuditLeafDiscrepancyInput, GenerationStrategy, LeafAuditResult (+3 more)
+Cohesion: 0.06
+Nodes (30): AiProjectsModule, Module, buildAuditPrompt(), buildUnderGeneratedAuditPrompt(), buildWbsDecompositionPrompt(), buildWbsGenerationPrompt(), deliverableRange(), Injectable (+22 more)
 
 ### Community 142 - "AppService"
 Cohesion: 0.29
@@ -895,16 +878,16 @@ Cohesion: 0.31
 Nodes (7): SmartObjective, formatDate(), hours(), SmartEffort, SmartRealityFields, SmartRealitySummary, summarizeSmartReality()
 
 ### Community 145 - "rtm-crud.service.ts"
-Cohesion: 0.20
-Nodes (14): applyFallbackMapping(), formatTasksForPrompt(), JourneyDraft, normalizeGeneratedItems(), processMappingResponse(), RawMappingEntry, safeStringify(), getLinkedActions() (+6 more)
+Cohesion: 0.11
+Nodes (27): AutoMapRequirementsResponseDto, GenerateTasksResponseDto, MapRequirementToTaskDto, PreparedRequirementDataDto, ProcessSingleRequirementDto, RTMValidationDto, SaveRequirementDto, ApiProperty (+19 more)
 
 ### Community 147 - "FieldJournalMobile.vue"
 Cohesion: 0.28
 Nodes (8): dropTarget, emit, JournalTabId, onDrop(), props, selectTab(), TabConfig, tabs
 
-### Community 148 - "ProjectWaveDocument"
-Cohesion: 0.17
-Nodes (9): ProjectWaveDocument, InjectModel, Injectable, InjectModel, WaveDetailingService, makeSlice(), makeWave(), oid() (+1 more)
+### Community 148 - "wave-detailing.service.ts"
+Cohesion: 0.11
+Nodes (17): Prop, Schema, WaveSlice, GenerateSliceTasksPreferences, SliceDoc, Injectable, InjectModel, WaveDetailingService (+9 more)
 
 ### Community 149 - "devDependencies"
 Cohesion: 0.05
@@ -931,12 +914,12 @@ Cohesion: 0.25
 Nodes (7): exclude, extends, dist, node_modules, **/*spec.ts, test, ./tsconfig.json
 
 ### Community 156 - "rtm-scope.service.ts"
-Cohesion: 0.17
-Nodes (7): buildScopeCreatePrompt(), buildScopeLinkPrompt(), KIND_LABEL, RTMScopeService, Injectable, InjectModel, parseJsonArray()
+Cohesion: 0.11
+Nodes (10): buildGenerateRequirementsPrompt(), buildScopeCreatePrompt(), buildScopeLinkPrompt(), WBSNodeDocument, KIND_LABEL, RTMScopeService, Injectable, InjectModel (+2 more)
 
 ### Community 157 - "rolling-wave-replan-helpers.util.ts"
-Cohesion: 0.13
-Nodes (32): BuildTaskUpdateOpOptions, BuildWaveSummaryOptions, CalculateEffectiveWaveDatesOptions, CalculateReplannedDeadlinesDto, DeterministicTaskInput, GenerateBulkOpsForPendingTasksOptions, PendingTasksResult, ProcessWaveReplanOptions (+24 more)
+Cohesion: 0.11
+Nodes (36): BuildTaskUpdateOpOptions, BuildWaveSummaryOptions, CalculateEffectiveWaveDatesOptions, CalculateReplannedDeadlinesDto, DeterministicTaskInput, FreshMongoExecuteDto, GenerateBulkOpsForPendingTasksOptions, PendingTasksResult (+28 more)
 
 ### Community 158 - "scripts"
 Cohesion: 0.25
@@ -951,8 +934,8 @@ Cohesion: 0.32
 Nodes (7): confirm(), emit, selectedModel, emit, handleCancel(), handleSaveAll(), generateWaves()
 
 ### Community 162 - "ChecklistAiService"
-Cohesion: 0.20
-Nodes (6): ChecklistPromptParams, ChecklistWithHistoryPromptParams, buildChecklistGenerationPrompt(), buildChecklistWithHistoryPrompt(), ChecklistAiService, Injectable
+Cohesion: 0.26
+Nodes (4): buildChecklistGenerationPrompt(), buildChecklistWithHistoryPrompt(), ChecklistAiService, Injectable
 
 ### Community 163 - "Frontend/package.json"
 Cohesion: 0.20
@@ -967,12 +950,8 @@ Cohesion: 0.33
 Nodes (5): collection, compilerOptions, deleteOutDir, $schema, sourceRoot
 
 ### Community 167 - "LeafTasksBufferService"
-Cohesion: 0.23
-Nodes (3): BufferEntry, LeafTasksBufferService, Injectable
-
-### Community 168 - "pert-helpers.util.ts"
-Cohesion: 0.31
-Nodes (11): BuildPertTaskNodesParams, MapPertEdgesParams, MapPertNodesParams, buildTaskNodes(), computeTaskLevels(), mapEdges(), mapNodes(), round2() (+3 more)
+Cohesion: 0.18
+Nodes (4): BufferEntry, ValidationResult, LeafTasksBufferService, Injectable
 
 ### Community 169 - "Select.vue"
 Cohesion: 0.33
@@ -982,21 +961,17 @@ Nodes (5): computedLabel, emit, localValue, props, validationRules
 Cohesion: 0.33
 Nodes (5): computedLabel, emit, localValue, props, validationRules
 
-### Community 171 - "wave-schedule.util.ts"
-Cohesion: 0.14
-Nodes (15): buildWaveSchedule(), MARKER_LABEL, round1(), ScheduleMarker, ScheduleMarkerKind, ScheduleSlice, ScheduleTaskInput, ScheduleWave (+7 more)
-
-### Community 172 - "ProjectsVisualizationController"
-Cohesion: 0.21
-Nodes (10): ProjectsVisualizationController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+2 more)
+### Community 172 - "pert-diagram.service.ts"
+Cohesion: 0.09
+Nodes (18): ProjectsVisualizationController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+10 more)
 
 ### Community 173 - "📋 Acompanhamento de Requisitos - Second Brain"
 Cohesion: 0.13
 Nodes (15): 📋 Acompanhamento de Requisitos - Second Brain, Agentes de Tutoria e Aprendizado, Curadoria de Rotas Pessoais (Deep Research Pro), 🚀 Fase 0 - MVP - Funcionalidades Essenciais, 🎓 Fase 16 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção), 🤖 Fase 8 - Criação Estratégica de Projetos com Agente de IA, Gestão de Projetos, Gestão de Tarefas (+7 more)
 
-### Community 174 - "checklist-operations.service.ts"
+### Community 174 - "tasks-service-test-providers.ts"
 Cohesion: 0.08
-Nodes (19): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+11 more)
+Nodes (20): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+12 more)
 
 ### Community 175 - "HabitPreview.vue"
 Cohesion: 0.13
@@ -1010,9 +985,9 @@ Nodes (9): Estado e medidas atuais, Novos achados priorizados, P1 - Marionetes a
 Cohesion: 0.29
 Nodes (7): Arquitetura atual, Efeitos CSS, Fundo e panorama, Marionetes, Mobile, Particulas, Vinhetas e crossfade
 
-### Community 178 - "ActivityGraph.vue"
-Cohesion: 0.22
-Nodes (8): activityByMonth, activityGrid, currentMonthPage, DayCell, paginatedMonths, props, Task, totalMonthPages
+### Community 178 - "sections/index.ts"
+Cohesion: 0.11
+Nodes (16): activityByMonth, activityGrid, currentMonthPage, DayCell, paginatedMonths, props, Task, totalMonthPages (+8 more)
 
 ### Community 179 - "BookShelf.vue"
 Cohesion: 0.29
@@ -1031,20 +1006,12 @@ Cohesion: 0.14
 Nodes (14): 1. Diagrama PERT/CPM (Cytoscape + Dagre), 2. Cronograma de Gantt (ECharts Custom Series), 3. Matriz X-Matrix (ECharts / Heatmap & Matrix Grid), ADR-005: Motores de Visualização Gráfica e Diagramas de Rede (ECharts, Cytoscape & Dagre), ADRs Relacionadas, Consequências, Contexto, Decisão (+6 more)
 
 ### Community 188 - "projects/index.vue"
-Cohesion: 0.08
-Nodes (26): confirmDelete(), openModal(), useProjectDelete(), getProjectId(), useProjectEditing(), UseProjectEditingResult, useProjectModal(), useProjects() (+18 more)
-
-### Community 189 - "MicroTaskDraft"
-Cohesion: 0.26
-Nodes (4): MicroTaskDraft, WBSLeafWithPlanGenerationContext, DraftWithPlanGenerationService, Injectable
-
-### Community 190 - "wave-detailing.service.ts"
-Cohesion: 0.21
-Nodes (8): GenerateSliceTasksPreferences, SliceDoc, WaveDetailItem, extractChecklistSteps(), extractDefinitionOfDone(), getLeafNodesWithPaths(), inferCognitiveType(), targetPackageCount()
+Cohesion: 0.05
+Nodes (37): completedCount, currentDialogue, dialogIndex, dialogues, isHovered, isManuallyOpened, isVisible, npcContainerRef (+29 more)
 
 ### Community 191 - "cpm.interface.ts"
-Cohesion: 0.13
-Nodes (25): CPMDiagnosticsDto, CPMValidationDto, MissingDependencySampleDto, SlackBucketsDto, TopBottleneckDto, TopUnlockerDto, ApiProperty, AlertDiagnosticsInput (+17 more)
+Cohesion: 0.09
+Nodes (33): CPMDiagnosticsDto, CPMValidationDto, MissingDependencySampleDto, SlackBucketsDto, TopBottleneckDto, TopUnlockerDto, ApiProperty, AlertDiagnosticsInput (+25 more)
 
 ### Community 193 - "Guia de Performance, Profiling e Diagnóstico"
 Cohesion: 0.15
@@ -1084,11 +1051,7 @@ Nodes (13): barWidth, emit, props, trashLeft, trashSize, props, darkColor, darke
 
 ### Community 202 - "Checklist"
 Cohesion: 0.15
-Nodes (12): [ ] 4. Rastreabilidade (RTM) → "Equilíbrio da Jornada", [ ] 5. X-Matrix → "Metas por Ano", [ ] 6. Atualizar a documentação, [ ] 7. Relatório da manhã, Checklist, Contexto rápido, 🌙 Melhorias para rodar durante a noite (livro do projeto), Regras (valem para todos os itens) (+4 more)
-
-### Community 203 - "DeviationWarningAlert.vue"
-Cohesion: 0.15
-Nodes (10): adjusting, deviation, DeviationData, dismissed, formValid, loadDeviation(), newPert, Props (+2 more)
+Nodes (12): [ ] 5. X-Matrix → "Metas por Ano", [ ] 6. Atualizar a documentação, [ ] 7. Relatório da manhã, Checklist, Contexto rápido, 🌙 Melhorias para rodar durante a noite (livro do projeto), Regras (valem para todos os itens), [x] 0. Commitar o que ficou pronto ontem (+4 more)
 
 ### Community 204 - "ADR-002: Separação de Módulos por Domínio"
 Cohesion: 0.18
@@ -1111,8 +1074,8 @@ Cohesion: 0.29
 Nodes (5): expanded, hasMore, previewRisks, previewText, props
 
 ### Community 214 - "GuildNpcLayer.vue"
-Cohesion: 0.11
-Nodes (17): activePuppets, emit, music, props, { views, active, previous, fade }, vignetteElements, HallLifeLayer, puppetFailed (+9 more)
+Cohesion: 0.18
+Nodes (9): activePuppets, emit, music, props, { views, active, previous, fade }, vignetteElements, HallLifeLayer, puppetFailed (+1 more)
 
 ### Community 215 - "useLibraryScene.ts"
 Cohesion: 0.31
@@ -1122,10 +1085,6 @@ Nodes (10): DUST, flameStyle(), BAY_ARCH, bayArchClipPath(), leatherTone(), LIBR
 Cohesion: 0.15
 Nodes (9): call_gemini_edit(), checker(), img_to_b64_png(), Image, Utilidades compartilhadas do pipeline hall-life (vida no Saguão da Guilda)., Edicao de imagem: prompt + imagens de entrada -> 1 imagem (bytes PNG/JPEG)., Expande o retangulo (x0,y0,x1,y1) ate a proporcao aceita mais proxima, sem sair…, Compoe uma imagem RGBA sobre xadrez (para inspecionar transparencia). (+1 more)
 
-### Community 217 - "HabitTimelineTab.vue"
-Cohesion: 0.19
-Nodes (11): adherenceRate, currentPeriodOffset, currentStreak, getDayStatus(), getDayTooltip(), isDayCompleted(), isDaySkipped(), longestStreak (+3 more)
-
 ### Community 218 - "hall-life/README.md"
 Cohesion: 0.08
 Nodes (24): Armadilhas conhecidas, Braços (`poses[].chain`), Cabeças que leem (mural), Escala de personagens em pé, Estado entre gestos (ex.: barba suja → limpar), Fluxo, Gerenciar o crédito do Gemini, Gesto já pintado em vários quadros (`head_tween.py path`) (+16 more)
@@ -1134,21 +1093,9 @@ Nodes (24): Armadilhas conhecidas, Braços (`poses[].chain`), Cabeças que leem 
 Cohesion: 0.19
 Nodes (16): cmd_frames(), cmd_pick(), cmd_plate_and_a(), cmd_tweens(), main(), model_for(), Image, Path (+8 more)
 
-### Community 220 - "Button.vue"
-Cohesion: 0.24
-Nodes (8): emit, gid(), handleClick(), isPressing, props, pulse, uid, url()
-
-### Community 221 - "RiskPage.vue"
-Cohesion: 0.23
-Nodes (12): assessing, assessRisks(), base(), createTask(), creatingTaskFor, deleteRisk(), feedback, loadRisks() (+4 more)
-
 ### Community 239 - "AutoInferDependenciesDto"
 Cohesion: 0.26
 Nodes (12): AddDependencyDto, AutoInferDependenciesDto, ClearDependencyCycleDto, IsArray, IsBoolean, IsEnum, IsInt, IsNotEmpty (+4 more)
-
-### Community 240 - "features/tasks/index.ts"
-Cohesion: 0.29
-Nodes (3): completedStats, pendingStats, props
 
 ### Community 241 - "ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)"
 Cohesion: 0.20
@@ -1266,9 +1213,9 @@ Nodes (3): Descrição, Módulo: Inteligência e Suporte com IA, Principais Serv
 Cohesion: 0.50
 Nodes (3): Descrição, Módulo: Monitoramento e Alertas Operacionais, Principais Serviços
 
-### Community 270 - "run_photoshop.py"
-Cohesion: 0.44
-Nodes (9): cmd_build(), cmd_close(), cmd_export(), crop_px(), main(), posix(), Path, Etapa 5: acabamento no Photoshop local via ExtendScript. # monta/atualiza… (+1 more)
+### Community 270 - "export.py"
+Cohesion: 0.19
+Nodes (17): foreground_layer(), main(), Image, Exporta as vinhetas aprovadas para o frontend. Fonte dos frames:…, Silhueta justa dos personagens dentro de 'box' (fracoes do patch), para…, Cena + frame A de cada vinheta exportada, na ordem de pintura., rebuild_composite(), source_for() (+9 more)
 
 ### Community 271 - "Limpeza de compositing concluida - 23/11/2026"
 Cohesion: 0.40
@@ -1282,41 +1229,33 @@ Nodes (4): Alteracao aplicada, Causa provavel identificada, Hover da porta e cus
 Cohesion: 0.40
 Nodes (5): Fase 1 - Pausa real, Fase 2 - Inicializacao sob demanda, Fase 3 - Scheduler central, Fase 4 - Fallback progressivo, Plano recomendado
 
-### Community 274 - "ProgressSection.vue"
-Cohesion: 0.25
-Nodes (7): completedTasks, completionRate, pendingTasks, periods, props, selectedPeriod, Task
-
 ### Community 276 - "💎 Fase 15 - Polimento e Segurança"
 Cohesion: 0.40
 Nodes (5): 💎 Fase 15 - Polimento e Segurança, Novos requisitos propostos (transparência e privacidade psicológica), Qualidade de Código, Segurança, Usabilidade
 
 ### Community 277 - "FiltersPanel.vue"
-Cohesion: 0.18
-Nodes (12): clearFilters(), emit, emitChanges(), Emits, localPriorityFilter, localProjectFilter, localTypeFilter, priorityItems (+4 more)
+Cohesion: 0.10
+Nodes (20): clearFilters(), emit, emitChanges(), Emits, localPriorityFilter, localProjectFilter, localTypeFilter, priorityItems (+12 more)
 
 ### Community 278 - "SmartObjectivesSection.vue"
 Cohesion: 0.40
 Nodes (4): emit, handleObjectiveGenerated(), showPlannerDialog, SmartObjective
 
-### Community 279 - "CacheService"
+### Community 279 - "wbs/index.ts"
 Cohesion: 0.13
-Nodes (5): DraftsAiService, Injectable, InjectModel, CacheService, Injectable
+Nodes (6): Injectable, InjectModel, WbsPersistenceService, CacheService, Injectable, MockModelType
 
 ### Community 280 - "Renderizacao de marionetes em idle - 27/11/2026"
 Cohesion: 0.67
 Nodes (3): Alteracao aplicada, Renderizacao de marionetes em idle - 27/11/2026, Validacao
 
-### Community 281 - "LineageTab.vue"
-Cohesion: 0.25
-Nodes (7): emit, error, lineage, loading, loadLineage(), Props, taskId
-
 ### Community 283 - "task.ts"
-Cohesion: 0.10
-Nodes (16): Props, filteredTasks, isRefreshing, manualRefresh(), props, showAllTasks, showMoreAvailable, timeSinceRefresh (+8 more)
+Cohesion: 0.07
+Nodes (24): Props, filteredTasks, isRefreshing, manualRefresh(), props, showAllTasks, showMoreAvailable, timeSinceRefresh (+16 more)
 
 ### Community 286 - "RTMPage.vue"
-Cohesion: 0.40
-Nodes (3): projectId, props, stubs
+Cohesion: 0.18
+Nodes (8): balance, hasJourney, JourneyRequirement, loaded, projectId, props, requirements, stubs
 
 ### Community 288 - "GrimoireBayShelf.vue"
 Cohesion: 0.12
@@ -1359,32 +1298,32 @@ Cohesion: 0.67
 Nodes (3): Alteracoes aplicadas, Proximo bloco concluido - 22/11/2026, Validacao
 
 ### Community 309 - "cpm-analysis.utils.ts"
-Cohesion: 0.14
-Nodes (22): GroupedPackageTasks, RawPackageMetrics, generateAlerts(), calculateCriticalPath(), calculateSlacksAndCriticalTasks(), computeGraphDegrees(), createCPMDiagnostics(), executeCPMPasses() (+14 more)
+Cohesion: 0.22
+Nodes (14): generateAlerts(), calculateCriticalPath(), calculateSlacksAndCriticalTasks(), computeGraphDegrees(), createCPMDiagnostics(), executeCPMPasses(), generateCPMAnalytics(), getEffectiveCriticalPath() (+6 more)
 
 ### Community 310 - "BacklogSection.vue"
 Cohesion: 0.32
 Nodes (7): addIdea(), BacklogIdea, emit, { formatYMD }, newIdeaText, props, removeIdea()
 
 ## Knowledge Gaps
-- **1683 isolated node(s):** `$schema`, `collection`, `sourceRoot`, `deleteOutDir`, `name` (+1678 more)
+- **1701 isolated node(s):** `$schema`, `collection`, `sourceRoot`, `deleteOutDir`, `name` (+1696 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **31 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **30 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `task()` connect `CreateTaskDto` to `wbs-conversion-orchestrator.service.ts`, `WBSTreeVisualization.vue`, `TaskPreview.vue`, `ai-suggestions-runner.service.ts`, `pace.service.ts`, `cpm-passes.utils.ts`, `cpm-analysis.utils.ts`, `rolling-wave-replan-helpers.util.ts`?**
-  _High betweenness centrality (0.247) - this node is a cross-community bridge._
-- **Why does `handleComplete()` connect `TaskPreview.vue` to `CreateTaskDto`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
-- **Why does `handleEffort()` connect `TaskPreview.vue` to `CreateTaskDto`?**
-  _High betweenness centrality (0.111) - this node is a cross-community bridge._
+- **Why does `task()` connect `TasksService` to `wbs-conversion-orchestrator.service.ts`, `WBSTreeVisualization.vue`, `TaskPreview.vue`, `ai-suggestions-runner.service.ts`, `cpm-package.utils.ts`, `pace.service.ts`, `cpm-passes.utils.ts`, `rolling-wave-replan-helpers.util.ts`?**
+  _High betweenness centrality (0.289) - this node is a cross-community bridge._
+- **Why does `handleComplete()` connect `TaskPreview.vue` to `TasksService`?**
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
+- **Why does `handleEffort()` connect `TaskPreview.vue` to `TasksService`?**
+  _High betweenness centrality (0.113) - this node is a cross-community bridge._
 - **What connects `$schema`, `collection`, `sourceRoot` to the rest of the system?**
-  _1683 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `projects.module.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.083710407239819 - nodes in this community are weakly interconnected._
+  _1701 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `risk.service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.1066066066066066 - nodes in this community are weakly interconnected._
 - **Should `wbs-conversion-orchestrator.service.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.12773109243697478 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1251778093883357 - nodes in this community are weakly interconnected._
 - **Should `TaskDocument` be split into smaller, more focused modules?**
-  _Cohesion score 0.07459505541346974 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.07219662058371736 - nodes in this community are weakly interconnected._

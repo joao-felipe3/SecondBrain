@@ -6,4 +6,4 @@ export { default as WaveSchedulePage } from './WaveSchedulePage.vue';
 export { default as DependencyMapPage } from './DependencyMapPage.vue';
 export { default as SmartObjectivesPage } from './SmartObjectivesPage.vue';
 export { default as WBSPage } from './WBSPage.vue';
-export { default as XMatrixPage } from './XMatrixPage.vue';
+export { default as YearlyGoalsPage } from './YearlyGoalsPage.vue';

@@ -282,7 +282,7 @@ O usuário passaria dezenas de ondas sem treinar escuta e fala. A pergunta útil
 
 ---
 
-### [ ] 5. X-Matrix → "Metas por Ano"
+### [x] 5. X-Matrix → "Metas por Ano"
 
 **Problema:**
 
@@ -317,6 +317,27 @@ O usuário passaria dezenas de ondas sem treinar escuta e fala. A pergunta útil
 
 **Aceite:** testes da função de agrupamento por ano (horas por ano batem com a soma das ondas; marco
 no ano certo); teste da página com dados simulados; nenhuma linha com frase cortada.
+
+> **Nota:** feito, sem o botão de IA.
+>
+> - **Backend:** `buildYearlyPlan` (`yearly-plan.util.ts`, puro) monta um ano por linha, do primeiro com ondas até o do prazo:
+>   - horas planejadas a partir das fatias, com a onda que atravessa a virada do ano dividida pelos dias em cada ano;
+>   - horas feitas pelos registros de progresso daquele ano;
+>   - ondas e pacotes do ano, por horas;
+>   - marcos: o prazo final do objetivo e a data pedida, quando o SMART ajustou o prazo.
+>   A meta de cada ano fica no projeto, no campo novo `yearlyGoals: [{year, goal}]`. Endpoints: `GET /projects/:id/yearly-plan` e `PATCH /projects/:id/yearly-goals/:year` (`{goal}`; vazio apaga).
+> - **Frontend:** a página nova `YearlyGoalsPage.vue` ("🎯 Metas por Ano") mostra:
+>   - um cartão por ano, com a meta editável no lugar (Enter salva, Esc cancela);
+>   - horas feitas/planejadas com barra no ano atual e nos passados;
+>   - as frentes (pacotes) e os marcos;
+>   - o ano atual em destaque e um aviso dos anos sem meta.
+> - **Código morto removido, conferido com grep:**
+>   - serviço `ProjectsXMatrixService`, helpers `x-matrix-*.util.ts` (incluindo o corte de frases do SMART), DTO, interface, schema `XMatrixSnapshot`, endpoints `create-x-matrix`/`x-matrix` e seus testes;
+>   - no frontend, `XMatrix.vue`, `XMatrixPage.vue` e `useVisualizationApi.ts`, que ficou vazio;
+>   - o tipo sem uso `TaskXMatrixContext`.
+>   A coleção antiga de snapshots no Mongo fica parada, sem uso.
+> - **Livro:** a etapa virou "Metas por Ano", com o id `x-matrix` mantido.
+> - **Botão "Sugerir metas" com IA: não feito.** O checklist o tratava como opcional, a regra 2 proíbe chamar a IA à noite e a meta escrita à mão já cobre o objetivo. Fica como pendência no relatório.
 
 ---
 

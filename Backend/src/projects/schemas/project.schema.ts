@@ -49,6 +49,8 @@ export interface ProjectDocument extends Document {
   tasks?: Array<Schema.Types.ObjectId>;
   backlogIdeas?: Array<{ text: string; createdAt: Date }>;
   dashboardMetricPreferences?: DashboardMetricPreferences;
+  /** "Metas por Ano": a meta mensurável de cada ano do projeto */
+  yearlyGoals?: Array<{ year: number; goal: string }>;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -98,6 +100,13 @@ export const ProjectSchema = new Schema<ProjectDocument>({
     {
       text: { type: String, required: true },
       createdAt: { type: Date, required: true, default: Date.now },
+    },
+  ],
+  yearlyGoals: [
+    {
+      _id: false,
+      year: { type: Number, required: true },
+      goal: { type: String, required: true },
     },
   ],
   dashboardMetricPreferences: {

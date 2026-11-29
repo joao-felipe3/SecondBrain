@@ -6,7 +6,6 @@ describe('ProjectsService', () => {
   let service: ProjectsService;
   let mockProjectModel: any;
   let mockTaskModel: any;
-  let mockXMatrixService: any;
   let mockGanttService: any;
   let mockPertDiagramService: any;
   let mockProjectStatsService: any;
@@ -51,11 +50,6 @@ describe('ProjectsService', () => {
       }),
     };
 
-    mockXMatrixService = {
-      createXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-      getSavedXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-    };
-
     mockGanttService = {
       getGanttData: jest.fn().mockResolvedValue({ tasks: [] }),
     };
@@ -71,7 +65,6 @@ describe('ProjectsService', () => {
     service = new ProjectsService(
       mockProjectModel,
       mockTaskModel,
-      mockXMatrixService,
       mockGanttService,
       mockPertDiagramService,
       mockProjectStatsService,
@@ -137,13 +130,7 @@ describe('ProjectsService', () => {
       await expect(service.incrementHoursWorked(validProjId, 2)).rejects.toThrow(NotFoundException);
     });
 
-    it('should delegate XMatrix methods and tasks management', async () => {
-      await service.createXMatrix(validProjId, {});
-      expect(mockXMatrixService.createXMatrix).toHaveBeenCalled();
-
-      await service.getSavedXMatrix(validProjId);
-      expect(mockXMatrixService.getSavedXMatrix).toHaveBeenCalled();
-
+    it('should delegate tasks management', async () => {
       await service.getTasksForProject(validProjId);
       expect(mockTaskModel.find).toHaveBeenCalled();
 

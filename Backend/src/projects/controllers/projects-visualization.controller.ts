@@ -1,6 +1,5 @@
-import { Controller, Get, Post, Param, Body, Query } from '@nestjs/common';
-import { GanttService, PertDiagramService, ProjectsXMatrixService } from '../services/visualization';
-import { CreateXMatrixDto } from '../dto/x-matrix.dto';
+import { Controller, Get, Param, Query } from '@nestjs/common';
+import { GanttService, PertDiagramService } from '../services/visualization';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 
 @ApiTags('projects')
@@ -9,7 +8,6 @@ export class ProjectsVisualizationController {
   constructor(
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
-    private readonly xMatrixService: ProjectsXMatrixService,
   ) {}
 
   @Get(':id/gantt-data')
@@ -49,24 +47,5 @@ export class ProjectsVisualizationController {
     return this.pertDiagramService.getPertDiagramData(id, {
       includeCompleted: include,
     });
-  }
-
-  @Post(':id/create-x-matrix')
-  @ApiOperation({
-    summary: 'Create fractal X-Matrix (Norte/Estrategico/Tatico) using WBS L1/L2 initiatives and waves',
-  })
-  @ApiResponse({ status: 200, description: 'X-Matrix generated successfully.' })
-  async createXMatrix(@Param('id') id: string, @Body() dto: CreateXMatrixDto) {
-    return this.xMatrixService.createXMatrix(id, dto || {});
-  }
-
-  @Get(':id/x-matrix')
-  @ApiOperation({ summary: 'Get saved X-Matrix snapshot for project' })
-  @ApiResponse({
-    status: 200,
-    description: 'X-Matrix snapshot returned (or null when not generated yet).',
-  })
-  async getSavedXMatrix(@Param('id') id: string) {
-    return this.xMatrixService.getSavedXMatrix(id);
   }
 }

@@ -116,10 +116,3 @@ export type TaskPertContext = Pick<
     _id?: unknown;
     id?: string;
   };
-
-export type TaskXMatrixContext = Pick<TaskOperationalInfo, 'name' | 'description' | 'isConcluded'> &
-  TaskTraceability &
-  Pick<TaskGamification, 'pomodorosPlanned' | 'pomodorosDid'> & {
-    _id?: unknown;
-    id?: string;
-  };

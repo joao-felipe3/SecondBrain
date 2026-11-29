@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectDocument } from '../../schemas/project.schema';
@@ -19,6 +19,7 @@ import {
 } from './utils/pace.util';
 import { DependencyMap, MapTask, buildDependencyMap } from './utils/dependency-map.util';
 import { WaveSchedule, buildWaveSchedule } from './utils/wave-schedule.util';
+import { YearPlan, YearlyMilestone, buildYearlyPlan } from './utils/yearly-plan.util';
 
 /** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
 export function estimateTaskHours(task: {
@@ -278,5 +279,70 @@ export class PaceService {
       finishPlanned: toDate(forecast.finishAtPlannedPace),
       finishActual: toDate(forecast.finishAtActualPace),
     });
+  }
+  /** "Metas por Ano": horas planejadas × feitas por ano, pacotes, marcos e a meta escrita de cada ano */
+  async getYearlyPlan(projectId: string, now = new Date()): Promise<YearPlan[]> {
+    if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
+    const project = await this.projectModel.findById(projectId).lean();
+    if (!project) throw new NotFoundException('Projeto não encontrado');
+    const [waves, progress] = await Promise.all([
+      this.waveModel
+        .find({ projectId: new Types.ObjectId(projectId) })
+        .sort({ waveNumber: 1 })
+        .lean(),
+      this.progressModel.find({ projectId: new Types.ObjectId(projectId) }).lean(),
+    ]);
+
+    const p = project as {
+      deadline?: Date;
+      yearlyGoals?: Array<{ year: number; goal: string }>;
+      smartObjective?: { deadline?: Date; requestedDeadline?: Date; deadlineAdjusted?: boolean };
+    };
+    const milestones: YearlyMilestone[] = [];
+    const deadline = p.smartObjective?.deadline ?? p.deadline;
+    if (deadline) milestones.push({ date: new Date(deadline), label: 'Prazo final do objetivo' });
+    if (p.smartObjective?.deadlineAdjusted && p.smartObjective.requestedDeadline) {
+      milestones.push({
+        date: new Date(p.smartObjective.requestedDeadline),
+        label: 'Data pedida (marco)',
+      });
+    }
+
+    return buildYearlyPlan({
+      now,
+      waves: waves.map((w) => ({
+        waveNumber: w.waveNumber,
+        startDate: new Date(w.startDate),
+        endDate: new Date(w.endDate),
+        slices: (w.slices || []).map((sl) => ({
+          packageName: sl.packageName,
+          hours: Number(sl.hours) || 0,
+        })),
+      })),
+      progress: progress.map((e) => ({ date: new Date(e.date), hours: Number(e.completedHours) || 0 })),
+      milestones,
+      goals: p.yearlyGoals || [],
+    });
+  }
+
+  /** Grava (ou apaga, com texto vazio) a meta de um ano */
+  async setYearlyGoal(projectId: string, year: number, goal: string): Promise<YearPlan[]> {
+    if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
+    if (!Number.isInteger(year) || year < 2000 || year > 2200) {
+      throw new BadRequestException('Ano inválido');
+    }
+    const text = String(goal || '').trim();
+    const pull = await this.projectModel.updateOne(
+      { _id: new Types.ObjectId(projectId) },
+      { $pull: { yearlyGoals: { year } } },
+    );
+    if (!pull.matchedCount) throw new NotFoundException('Projeto não encontrado');
+    if (text) {
+      await this.projectModel.updateOne(
+        { _id: new Types.ObjectId(projectId) },
+        { $push: { yearlyGoals: { year, goal: text } } },
+      );
+    }
+    return this.getYearlyPlan(projectId);
   }
 }

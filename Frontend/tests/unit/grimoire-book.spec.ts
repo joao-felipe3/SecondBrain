@@ -22,7 +22,9 @@ vi.mock('~/components/features/projects/pages/RTMPage.vue', () => ({ default: st
 vi.mock('~/components/features/projects/pages/RiskPage.vue', () => ({ default: stub('riscos') }));
 vi.mock('~/components/features/projects/pages/WaveSchedulePage.vue', () => ({ default: stub('gantt') }));
 vi.mock('~/components/features/projects/pages/DependencyMapPage.vue', () => ({ default: stub('pert') }));
-vi.mock('~/components/features/projects/pages/XMatrixPage.vue', () => ({ default: stub('x-matrix') }));
+vi.mock('~/components/features/projects/pages/YearlyGoalsPage.vue', () => ({
+  default: stub('x-matrix'),
+}));
 vi.mock('~/components/features/projects/pages/BacklogAndProgress.vue', () => ({
   default: stub('backlog'),
 }));
