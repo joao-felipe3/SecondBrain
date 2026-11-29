@@ -210,7 +210,7 @@ os da página cobrem a Curva S (dados simulados).
 >   - ondas com estado (concluída/atual/futura), horas das fatias (ou das tarefas, em ondas antigas), horas feitas e tarefas feitas/total;
 >   - marcadores: hoje, prazo, data pedida (só quando o SMART ajustou o prazo) e término nos ritmos planejado e real, vindos do pace;
 >   - a onda atual aberta em fatias.
->   O endpoint é `GET /projects/:id/schedule` (`PaceService.getSchedule`).
+>     O endpoint é `GET /projects/:id/schedule` (`PaceService.getSchedule`).
 > - **Frontend:** a página nova `WaveSchedulePage.vue` ("📅 Cronograma de Ondas", em folha dupla) tem três partes:
 >   - o eixo do projeto inteiro, com as ondas como barras, viradas de ano e marcadores em faixas para os rótulos não se sobreporem;
 >   - "Perto de agora", com a atual e as 3 seguintes como barras numa janela aproximada, a linha de hoje e o progresso;
@@ -220,7 +220,7 @@ os da página cobrem a Curva S (dados simulados).
 
 ---
 
-### [ ] 4. Rastreabilidade (RTM) → "Equilíbrio da Jornada"
+### [x] 4. Rastreabilidade (RTM) → "Equilíbrio da Jornada"
 
 **Problema:** a página confirma "Escopo coberto pela WBS: 100%" e lista pacotes, mas não leva a
 nenhuma decisão. Ela esconde o dado mais valioso. No projeto real:
@@ -264,6 +264,21 @@ O usuário passaria dezenas de ondas sem treinar escuta e fala. A pergunta útil
 - O teste da página mostra os alertas e as faixas com dados simulados.
 - O modo "Editar vínculos" mantém as ações atuais funcionando, e os testes antigos da RTM continuam
   passando ou são adaptados.
+
+> **Nota:** feito, sem o opcional.
+>
+> - **Backend:** `buildJourneyBalance` (`journey-balance.util.ts`, puro) parte dos pacotes de cada item, próprios e herdados, já calculados por `buildJourneyScope`. Ele gera:
+>   - linha do tempo com horas por onda, a partir das fatias;
+>   - primeira e última onda, e os buracos entre elas;
+>   - horas planejadas (soma dos pacotes) e feitas (tarefas concluídas do pacote, limitadas ao pacote);
+>   - os quatro alertas: hábito tarde (> atual + 2), buraco longo (> 4 ondas, em item já iniciado, exceto o objetivo), pacotes órfãos e itens fora do escopo.
+> - **Resposta:** o `balance` entra na mesma resposta de `rtm-matrix` que a página já usava. As fatias das ondas passaram a carregar as horas.
+> - **Frontend:** a página virou "⚖️ Equilíbrio da Jornada" (`RTMPage.vue` + novo `JourneyBalancePanel.vue` + `useJourneyBalance.ts`):
+>   - alertas no topo;
+>   - uma faixa por item com uma célula por onda (cor pela intensidade, hachura nos buracos, contorno na onda atual) e as horas feitas/planejadas.
+> - **Tabela antiga:** o `RTMMatrix.vue` inteiro (vínculos, IA, gerar/limpar) foi para "✏️ Editar vínculos", recolhido. Ele fica aberto quando não há jornada, porque é ali que está o botão de gerar. O componente emite `loaded`, e a página reaproveita a resposta sem buscar de novo.
+> - **Livro:** a etapa virou "Equilíbrio da Jornada", com o id `rtm` mantido.
+> - **Opcional "Trazer para as próximas ondas": não feito.** Redistribuir fatias mexe no planejamento das ondas (e nas datas que o Cronograma usa), e sem alguém validando o risco de bagunçar o plano real é alto. O alerta já aponta o problema; o replanejamento continua manual, em "Replanejar ondas".
 
 ---
 

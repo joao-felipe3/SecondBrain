@@ -14,6 +14,7 @@ import {
   RTMTaskData,
 } from '../../interfaces/rtm.interface';
 import { normalizeKind, levelForKind, getLinkedActions } from './utils/rtm.utils';
+import { JourneyBalance, buildJourneyBalance, taskHours } from './utils/journey-balance.util';
 import {
   asText,
   JourneyScope,
@@ -98,6 +99,7 @@ export class RTMValidationService {
         isConcluded: Boolean(t.isConcluded),
       }));
       const scope = this.scopeFor(requirements, packages, waves, scopeTasks);
+      const balance = this.balanceFor(requirements, scope, packages, waves, tasks);
 
       const matrix = new Map<string, Set<string>>();
       for (const req of requirements) matrix.set(String(req.id), new Set(getLinkedActions(req)));
@@ -113,6 +115,7 @@ export class RTMValidationService {
         })),
         matrix,
         validation: this.buildValidation(requirements, scope, packages.length),
+        balance,
       };
     } catch (error: unknown) {
       const err = error as Error;
@@ -169,6 +172,35 @@ export class RTMValidationService {
     });
   }
 
+  private balanceFor(
+    requirements: Requirement[],
+    scope: Map<string, JourneyScope>,
+    packages: ScopePackage[],
+    waves: ScopeWave[],
+    tasks: Task[],
+  ): JourneyBalance {
+    return buildJourneyBalance({
+      items: requirements.map((r) => ({
+        id: String(r.id),
+        description: r.description,
+        kind: normalizeKind(r.kind || r.type),
+        packageIds: scope.get(String(r.id))?.packageIds ?? [],
+      })),
+      packages,
+      waves: waves.map((w) => ({
+        waveNumber: w.waveNumber,
+        status: w.status,
+        slices: w.slices.map((s) => ({ wbsNodeId: s.wbsNodeId, hours: Number(s.hours) || 0 })),
+      })),
+      tasks: tasks.map((t) => ({
+        id: String(t.id ?? ''),
+        parentWbsNodeId: t.parentWbsNodeId ? String(t.parentWbsNodeId) : undefined,
+        isConcluded: Boolean(t.isConcluded),
+        hours: taskHours(t),
+      })),
+    });
+  }
+
   private buildValidation(
     requirements: Requirement[],
     scope: Map<string, JourneyScope>,
@@ -220,7 +252,7 @@ export class RTMValidationService {
     type LeanWave = {
       waveNumber: number;
       status: ScopeWave['status'];
-      slices?: Array<{ wbsNodeId?: unknown; status?: string }>;
+      slices?: Array<{ wbsNodeId?: unknown; status?: string; hours?: number }>;
     };
     return (waves as unknown as LeanWave[]).map((w) => ({
       waveNumber: Number(w.waveNumber),
@@ -228,6 +260,7 @@ export class RTMValidationService {
       slices: (w.slices || []).map((slice) => ({
         wbsNodeId: asText(slice.wbsNodeId),
         status: slice.status === 'detailed' ? ('detailed' as const) : ('planned' as const),
+        hours: Number(slice.hours) || 0,
       })),
     }));
   }

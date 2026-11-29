@@ -1,19 +1,41 @@
 <template>
   <v-sheet class="page-container rtm-spread" elevation="0" color="transparent" @click.stop>
-    <!-- Rastreabilidade ocupa as duas páginas: a matriz é larga. As ondas ficam na página da WBS. -->
+    <!-- Ocupa as duas folhas. A pergunta útil para uma pessoa só não é "está coberto?", e sim
+         "a jornada está equilibrada no tempo?": por isso o equilíbrio vem primeiro e a tabela de
+         vínculos fica recolhida -->
     <v-sheet class="page full-page" elevation="0" color="transparent" @click.stop>
-      <h3 class="page-title mb-4">🔗 Jornada Pessoal Rastreável</h3>
+      <h3 class="page-title">⚖️ Equilíbrio da Jornada</h3>
 
-      <!-- O projeto pode chegar com `_id` (API) ou `id` (algumas telas): sem isso a matriz não montava -->
-      <RTMMatrix v-if="projectId" :projectId="projectId" :smartObjective="project.smartObjective" />
+      <template v-if="projectId">
+        <JourneyBalancePanel
+          v-if="balance && requirements.length"
+          :balance="balance"
+          :requirements="requirements"
+        />
+
+        <!-- O projeto pode chegar com `_id` (API) ou `id` (algumas telas): sem isso a matriz não montava -->
+        <details class="edit-links" :open="!hasJourney">
+          <summary class="edit-links-title">
+            ✏️ Editar vínculos
+            <small>(itens da jornada × pacotes da WBS, gerar ou limpar a jornada)</small>
+          </summary>
+          <RTMMatrix
+            :projectId="projectId"
+            :smartObjective="project.smartObjective"
+            @loaded="onLoaded"
+          />
+        </details>
+      </template>
       <p v-else class="rtm-missing">Salve o projeto para montar a jornada rastreável.</p>
     </v-sheet>
   </v-sheet>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import RTMMatrix from '../sections/RTMMatrix.vue';
+import JourneyBalancePanel from '../sections/JourneyBalancePanel.vue';
+import type { JourneyBalance } from '~/composables/features/useJourneyBalance';
 import type { Project } from '~/models/Project';
 
 const props = defineProps<{
@@ -21,10 +43,29 @@ const props = defineProps<{
   editing: boolean;
 }>();
 
+interface JourneyRequirement {
+  id: string;
+  description: string;
+  kind?: string;
+  hierarchyLevel?: number;
+}
+
 const projectId = computed(() => {
   const value = (props.project as any)?._id ?? (props.project as any)?.id ?? '';
   return value ? String(value) : '';
 });
+
+const requirements = ref<JourneyRequirement[]>([]);
+const balance = ref<JourneyBalance | null>(null);
+// Antes de carregar, a tabela fica aberta (sem jornada, é ali que está o botão de gerar)
+const loaded = ref(false);
+const hasJourney = computed(() => loaded.value && requirements.value.length > 0);
+
+function onLoaded(payload: { requirements: JourneyRequirement[]; balance: unknown }) {
+  requirements.value = payload.requirements;
+  balance.value = (payload.balance as JourneyBalance | null) ?? null;
+  loaded.value = true;
+}
 </script>
 
 <style scoped>
@@ -78,6 +119,31 @@ const projectId = computed(() => {
   color: #6b4f3a;
 }
 
+.edit-links {
+  border: 1px solid rgba(110, 70, 30, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 252, 244, 0.6);
+}
+
+.edit-links-title {
+  padding: 0.5rem 0.8rem;
+  cursor: pointer;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.95rem;
+  color: #5a3416;
+  text-align: left;
+}
+
+.edit-links-title small {
+  font-family: var(--font-guild-body, sans-serif);
+  font-size: 0.78rem;
+  color: #6b4f3a;
+}
+
+.edit-links[open] > .edit-links-title {
+  border-bottom: 1px solid rgba(110, 70, 30, 0.2);
+}
+
 .page {
   flex: 1;
   min-width: 0;
@@ -87,14 +153,6 @@ const projectId = computed(() => {
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
-}
-
-.left-page {
-  border-right: 1px solid #e2e8f0;
-}
-
-.right-page {
-  border-left: 1px solid #e2e8f0;
 }
 
 .page-title {

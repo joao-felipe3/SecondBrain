@@ -276,6 +276,8 @@ describe('RTMService', () => {
       ]);
       expect(result.requirements[0].scope?.status).toBe('in_progress');
       expect(result.tasks[0].wbsNodeName).toBe('Pinyin');
+      // equilíbrio da jornada vem junto: progresso em horas pelo pacote do item
+      expect(result.balance?.items[0]).toMatchObject({ id: 'req-1', plannedHours: 20, doneHours: 0 });
     });
 
     it('deve retornar matriz vazia se não houver requisitos', async () => {

@@ -40,7 +40,7 @@ export interface ScopePackage {
 export interface ScopeWave {
   waveNumber: number;
   status: 'planned' | 'active' | 'completed';
-  slices: Array<{ wbsNodeId: string; status: 'planned' | 'detailed' }>;
+  slices: Array<{ wbsNodeId: string; status: 'planned' | 'detailed'; hours?: number }>;
 }
 
 export interface ScopeTask {

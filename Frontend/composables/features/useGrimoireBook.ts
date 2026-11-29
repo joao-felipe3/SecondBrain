@@ -17,7 +17,8 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'geral', title: 'Visão Geral', icon: '📜' },
   { id: 'smart', title: 'Objetivo SMART', icon: '🎯' },
   { id: 'eap', title: 'EAP (WBS) & Ondas', icon: '🌳' },
-  { id: 'rtm', title: 'Rastreabilidade (RTM)', icon: '🔗' },
+  // 'rtm' mantém o id antigo: virou o Equilíbrio da Jornada (a tabela de vínculos fica recolhida)
+  { id: 'rtm', title: 'Equilíbrio da Jornada', icon: '⚖️' },
   // Execução: análises que dependem das micro-tarefas detalhadas por onda
   { id: 'caminho-critico', title: 'Ritmo & Prazo', icon: '⏳' },
   // 'pert' mantém o id antigo: virou o Mapa de Dependências da onda

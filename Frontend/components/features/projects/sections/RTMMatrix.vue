@@ -349,6 +349,11 @@ const props = defineProps<{
   smartObjective?: any;
 }>();
 
+// A página usa a mesma resposta para o painel "Equilíbrio da Jornada" (sem buscar de novo)
+const emit = defineEmits<{
+  loaded: [payload: { requirements: Requirement[]; balance: unknown }];
+}>();
+
 // State
 const expandedValidation = ref(false);
 const currentPage = ref(1);
@@ -457,6 +462,7 @@ const loadMatrix = async () => {
         packages: data.packages || [],
         validation: data.validation,
       };
+      emit('loaded', { requirements: data.requirements || [], balance: data.balance ?? null });
       if (currentPage.value > Math.max(1, totalPages.value)) currentPage.value = 1;
     }
   } catch (err) {

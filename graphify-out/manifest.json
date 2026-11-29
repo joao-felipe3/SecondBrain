@@ -700,8 +700,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/controllers/rtm.controller.ts": {
-    "mtime": 1795914964.379527,
-    "ast_hash": "3a47f8a93305d3abc08ab9297a6d7697",
+    "mtime": 1795932418.4465923,
+    "ast_hash": "3e8a5bf50f6b915186221aa2660331f7",
     "semantic_hash": ""
   },
   "Backend/src/tasks/dto/analysis/buffer.dto.ts": {
@@ -945,8 +945,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/rtm.interface.ts": {
-    "mtime": 1795914964.4486885,
-    "ast_hash": "9176eb4b41b0fd53b35389cc25feb271",
+    "mtime": 1795932435.0486293,
+    "ast_hash": "e4496a90a6734ad254435f30fd8c5f54",
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/task-repository.interface.ts": {
@@ -1160,8 +1160,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-validation.service.ts": {
-    "mtime": 1795914964.8565114,
-    "ast_hash": "3fd7716624f8e781ac7cc78cdedd6fe5",
+    "mtime": 1795932418.4465923,
+    "ast_hash": "526f5f1d9ddbd306e176c08001c2bbfb",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm.service.ts": {
@@ -1755,8 +1755,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/traceability/rtm.service.spec.ts": {
-    "mtime": 1795914964.585945,
-    "ast_hash": "704e7eec026371c9870e77f12bf0a120",
+    "mtime": 1795932551.0114098,
+    "ast_hash": "71374d7e8a4eadc4b074454e927eea93",
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/workflow/completion.service.spec.ts": {
@@ -1905,8 +1905,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RTMPage.vue": {
-    "mtime": 1795914964.3765302,
-    "ast_hash": "83b0a26f6d95c7b80ca7cb789a2e1374",
+    "mtime": 1795932687.8580112,
+    "ast_hash": "65b8c57749273033dfcd140262ba0573",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RiskPage.vue": {
@@ -1965,8 +1965,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/RTMMatrix.vue": {
-    "mtime": 1795914964.9549136,
-    "ast_hash": "a5bc4a9d9479b7d43a20f78309bc20ed",
+    "mtime": 1795932688.396912,
+    "ast_hash": "09d0cedeba32905b15e563292d3b0f11",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/SmartDetailCard.vue": {
@@ -4635,8 +4635,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useGrimoireBook.ts": {
-    "mtime": 1795931663.2992725,
-    "ast_hash": "7630484688281e6956ad49ac71969f9d",
+    "mtime": 1795932953.5846026,
+    "ast_hash": "dc3f43d1498162e8320cc0a064473c0a",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectCreationGate.ts": {
@@ -4820,8 +4820,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/utils/rtm-scope.util.ts": {
-    "mtime": 1795911775.6871033,
-    "ast_hash": "4d4dc9d83ff012b1f15140919f4f4ba7",
+    "mtime": 1795932418.4465923,
+    "ast_hash": "d1391a61bedb9f36599d05b2ba4039d3",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/pace.service.spec.ts": {
@@ -4900,8 +4900,8 @@
     "semantic_hash": ""
   },
   "Project/OVERNIGHT_MELHORIAS.md": {
-    "mtime": 1795932251.8331385,
-    "ast_hash": "f6d93d4cde72d65deace24d5f65195b7",
+    "mtime": 1795932952.6392734,
+    "ast_hash": "5d597e4c444473606ec54f6d0b95dbaa",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk-project.service.ts": {
@@ -4957,6 +4957,31 @@
   "Frontend/tests/unit/wave-schedule.spec.ts": {
     "mtime": 1795931697.7009263,
     "ast_hash": "51c4d5f89f31f2015a885a9160b42f6e",
+    "semantic_hash": ""
+  },
+  "Backend/src/tasks/services/traceability/utils/journey-balance.util.ts": {
+    "mtime": 1795932435.0486293,
+    "ast_hash": "9c0d617aa30c6a5f5dc6c0da0d7f9783",
+    "semantic_hash": ""
+  },
+  "Backend/tests/unit/tasks/services/traceability/journey-balance.util.spec.ts": {
+    "mtime": 1795932501.5830803,
+    "ast_hash": "93e4d9ccb2790b8cc7ba6252eb16bd4a",
+    "semantic_hash": ""
+  },
+  "Frontend/components/features/projects/sections/JourneyBalancePanel.vue": {
+    "mtime": 1795932626.4007125,
+    "ast_hash": "1066632f773eb941e5c35c8c2ba6dda0",
+    "semantic_hash": ""
+  },
+  "Frontend/composables/features/useJourneyBalance.ts": {
+    "mtime": 1795932688.473636,
+    "ast_hash": "84f2fbb0bae528fdb2683c38405ec335",
+    "semantic_hash": ""
+  },
+  "Frontend/tests/unit/journey-balance.spec.ts": {
+    "mtime": 1795932688.6416,
+    "ast_hash": "de439b0c48f72f552f347c58054b53ed",
     "semantic_hash": ""
   }
 }

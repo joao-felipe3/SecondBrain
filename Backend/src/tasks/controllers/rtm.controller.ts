@@ -170,6 +170,7 @@ export class RTMController {
         matrix: matrixJson,
         packages: matrixData.packages,
         validation: matrixData.validation,
+        balance: matrixData.balance,
         timestamp: new Date().toISOString(),
       };
     } catch (error: unknown) {

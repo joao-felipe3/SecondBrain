@@ -1,4 +1,5 @@
 import { JourneyKind } from '../schemas/requirement.schema';
+import type { JourneyBalance } from '../services/traceability/utils/journey-balance.util';
 import { Requirement } from '../entities/requirement.entity';
 import type { JourneyScope } from '../services/traceability/utils/rtm-scope.util';
 
@@ -54,4 +55,6 @@ export interface RTMMatrixData {
   packages: RTMPackageData[];
   matrix: Map<string, Set<string>>;
   validation: RTMValidation;
+  /** Equilíbrio da jornada no tempo (linha do tempo por item, progresso em horas e alertas) */
+  balance?: JourneyBalance;
 }
