@@ -47,7 +47,9 @@ export class RTMJourneyService {
     return this.geminiService.generateContent(prompt, {
       responseMimeType: 'application/json',
       temperature: 0.2,
-      maxOutputTokens: 3072,
+      // Modelos que "pensam" (Gemma 4) gastam parte do limite no raciocínio: com 3072 o JSON da
+      // jornada saía cortado, o parse falhava e nada era gerado
+      maxOutputTokens: 8192,
     });
   }
 

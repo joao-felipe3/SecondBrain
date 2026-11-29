@@ -1,8 +1,7 @@
-import { Controller, Post, Get, Delete, Param, Body, Logger } from '@nestjs/common';
+import { Controller, Post, Patch, Get, Delete, Param, Body, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { RTMService } from '../services/traceability';
 import { TasksService } from '../tasks.service';
-import { AutoMapRequirementsResponseDto, GenerateTasksResponseDto } from '../dto';
 
 @ApiTags('RTM - Rastreabilidade da Jornada Pessoal')
 @ApiBearerAuth()
@@ -30,7 +29,7 @@ export class RTMController {
   })
   async autoGenerateRequirements(
     @Param('projectId') projectId: string,
-    @Body() body: { smartObjective: Record<string, string | undefined> },
+    @Body() body: { smartObjective: Record<string, string | undefined>; replace?: boolean },
   ) {
     const startedAt = Date.now();
 
@@ -52,7 +51,12 @@ export class RTMController {
         };
       }
 
-      // 2. Salvar no banco
+      // 2. "Gerar jornada" substitui a anterior (antes acumulava itens repetidos a cada clique)
+      if (body.replace !== false) {
+        await this.rtmService.deleteAllRequirements(projectId);
+      }
+
+      // 3. Salvar no banco
       const saved = await this.rtmService.saveRequirements(
         projectId,
         generatedReqs.map((req) => ({
@@ -65,7 +69,17 @@ export class RTMController {
         })),
       );
 
-      // 3. Validar
+      // 4. Vincular os itens aos pacotes da WBS (falha aqui não desfaz a jornada)
+      let scopeMessage = '';
+      try {
+        scopeMessage = (await this.rtmService.linkToWbs(projectId)).message;
+      } catch (error: unknown) {
+        this.logger.warn(
+          `[auto-gen-req] projectId=${projectId} vínculo com a WBS falhou: ${error instanceof Error ? error.message : String(error)}`,
+        );
+      }
+
+      // 5. Validar
       const validation = await this.rtmService.validateRTM(projectId);
 
       this.logger.log(
@@ -87,6 +101,7 @@ export class RTMController {
           status: req.status,
         })),
         validation,
+        scopeMessage,
         timestamp: new Date().toISOString(),
       };
     } catch (error: unknown) {
@@ -153,6 +168,7 @@ export class RTMController {
         requirements: matrixData.requirements,
         tasks: matrixData.tasks,
         matrix: matrixJson,
+        packages: matrixData.packages,
         validation: matrixData.validation,
         timestamp: new Date().toISOString(),
       };
@@ -369,123 +385,65 @@ export class RTMController {
   }
 
   /**
-   * Auto-mapeia requisitos para tarefas usando IA (100% cobertura)
+   * IA: vincula os itens da jornada aos pacotes da WBS que os executam
    */
-  @Post(':projectId/requirements/auto-map')
+  @Post(':projectId/requirements/link-wbs')
   @ApiOperation({
-    summary: 'Auto-vincular ações da jornada para tarefas com IA',
+    summary: 'Vincular a jornada aos pacotes da WBS com IA',
     description:
-      'Usa IA para vincular automaticamente cada tarefa a uma ação da jornada. Cria novas ações para tarefas órfãs quando necessário.',
+      'Rastreabilidade de escopo: indica quais pacotes da WBS executam cada item da jornada. Não cria tarefas.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Mapeamento automático concluído com sucesso',
-    type: AutoMapRequirementsResponseDto,
-  })
-  async autoMapRequirementsToTasks(
-    @Param('projectId') projectId: string,
-  ): Promise<AutoMapRequirementsResponseDto> {
-    const startedAt = Date.now();
-
-    this.logger.log(`[auto-map] projectId=${projectId} iniciando mapeamento automático`);
-
+  async linkRequirementsToWbs(@Param('projectId') projectId: string) {
+    this.logger.log(`[link-wbs] projectId=${projectId}`);
     try {
-      // 1. Buscar tarefas do projeto
-      const tasks = await this.tasksService.findByProjectId(projectId);
-
-      if (tasks.length === 0) {
-        return {
-          success: false,
-          message: 'Nenhuma tarefa encontrada no projeto.',
-          mappedCount: 0,
-          createdRequirementsCount: 0,
-          coverage: 0,
-          validation: {
-            isValid: false,
-            coverage: 0,
-            unmappedRequirements: [],
-            risks: ['Nenhuma tarefa encontrada no projeto.'],
-          },
-          timestamp: new Date().toISOString(),
-        };
-      }
-
-      // 2. Executar mapeamento automático
-      const result = await this.rtmService.autoMapRequirementsToTasks(projectId, tasks);
-
-      this.logger.log(
-        `[auto-map] projectId=${projectId} resultado: ${result.mappedCount} mapeadas, ${result.createdRequirementsCount} novos req, ${result.coverage}% cobertura - ${
-          Date.now() - startedAt
-        }ms`,
-      );
-
-      return result;
+      const result = await this.rtmService.linkToWbs(projectId);
+      return { ...result, validation: await this.rtmService.validateRTM(projectId) };
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      this.logger.error(`[auto-map] projectId=${projectId} erro: ${errorMessage}`);
-      return {
-        success: false,
-        message: errorMessage || 'Erro interno no auto-mapeamento',
-        mappedCount: 0,
-        createdRequirementsCount: 0,
-        coverage: 0,
-        validation: {
-          isValid: false,
-          coverage: 0,
-          unmappedRequirements: [],
-          risks: [errorMessage || 'Erro interno no auto-mapeamento'],
-        },
-        timestamp: new Date().toISOString(),
-      };
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[link-wbs] projectId=${projectId} erro: ${message}`);
+      return { success: false, linkedItems: 0, createdPackages: 0, message };
     }
   }
 
   /**
-   * Gera tarefas para requisitos não-mapeados
+   * IA: cria pacotes na WBS para os itens fora do escopo
    */
-  @Post(':projectId/tasks/auto-generate-from-unmapped-requirements')
+  @Post(':projectId/requirements/create-missing-packages')
   @ApiOperation({
-    summary: 'Gerar tarefas para ações órfãs da jornada',
-    description: 'Para cada ação sem tarefa vinculada, usa IA para gerar 1-2 tarefas práticas.',
+    summary: 'Criar pacotes na WBS para itens da jornada fora do escopo',
+    description:
+      'Para itens que nenhum pacote contempla, propõe e cria pacotes (8-80h) sob as entregas existentes. As ondas devem ser replanejadas depois.',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Tarefas geradas e mapeadas com sucesso',
-    type: GenerateTasksResponseDto,
-  })
-  async generateTasksForUnmappedRequirements(
-    @Param('projectId') projectId: string,
-  ): Promise<GenerateTasksResponseDto> {
-    const startedAt = Date.now();
-
-    this.logger.log(`[gen-tasks] projectId=${projectId} gerando tarefas para requisitos órfãos`);
-
+  async createMissingPackages(@Param('projectId') projectId: string) {
+    this.logger.log(`[create-missing-packages] projectId=${projectId}`);
     try {
-      const result = await this.rtmService.generateTasksForUnmappedRequirements(projectId);
-
-      this.logger.log(
-        `[gen-tasks] projectId=${projectId} resultado: ${result.createdTasksCount} tarefas criadas, ${result.coverage}% cobertura - ${
-          Date.now() - startedAt
-        }ms`,
-      );
-
-      return result;
+      const result = await this.rtmService.createMissingPackages(projectId);
+      return { ...result, validation: await this.rtmService.validateRTM(projectId) };
     } catch (error: unknown) {
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      this.logger.error(`[gen-tasks] projectId=${projectId} erro: ${errorMessage}`);
-      return {
-        success: false,
-        message: errorMessage || 'Erro interno na geração de tarefas',
-        createdTasksCount: 0,
-        coverage: 0,
-        validation: {
-          isValid: false,
-          coverage: 0,
-          unmappedRequirements: [],
-          risks: [errorMessage || 'Erro interno na geração de tarefas'],
-        },
-        timestamp: new Date().toISOString(),
-      };
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[create-missing-packages] projectId=${projectId} erro: ${message}`);
+      return { success: false, linkedItems: 0, createdPackages: 0, message };
+    }
+  }
+
+  /**
+   * Vínculo manual: define os pacotes da WBS de um item da jornada
+   */
+  @Patch(':projectId/requirements/:requirementId/packages')
+  @ApiOperation({ summary: 'Definir os pacotes da WBS de um item da jornada' })
+  async setRequirementPackages(
+    @Param('projectId') projectId: string,
+    @Param('requirementId') requirementId: string,
+    @Body() body: { wbsNodeIds: string[] },
+  ) {
+    try {
+      const ok = await this.rtmService.setPackages(requirementId, body?.wbsNodeIds || []);
+      if (!ok) return { success: false, message: 'Item da jornada não encontrado' };
+      return { success: true, validation: await this.rtmService.validateRTM(projectId) };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[set-packages] req=${requirementId} erro: ${message}`);
+      return { success: false, message };
     }
   }
 }

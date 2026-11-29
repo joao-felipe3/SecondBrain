@@ -75,3 +75,63 @@ Retorne JSON array:
 ]
 Sem markdown.`;
 }
+
+/**
+ * Vincula itens da jornada aos pacotes da WBS que os contemplam (rastreabilidade de escopo).
+ * itemsDesc: "id | nível | descrição"; packagesDesc: "id | caminho | horas".
+ */
+export function buildScopeLinkPrompt(itemsDesc: string, packagesDesc: string): string {
+  return `Você é um analista de rastreabilidade de projetos pessoais.
+
+Para cada item da jornada, indique quais pacotes de trabalho da WBS executam esse item.
+Regras:
+- Use somente ids de pacotes da lista abaixo.
+- Um item pode ter de 0 a 3 pacotes; dê [] quando nenhum pacote cobrir o item de fato.
+- Itens amplos (objetivo, hábito) podem ficar com [] se forem cobertos pelos seus itens filhos.
+- Não force vínculos: um item sem pacote é uma lacuna de escopo que o usuário precisa ver.
+
+PACOTES DA WBS (id | caminho | horas):
+${packagesDesc}
+
+ITENS DA JORNADA (id | nível | descrição):
+${itemsDesc}
+
+Retorne SOMENTE um JSON array, sem markdown:
+[
+  { "itemId": "...", "packageIds": ["..."] }
+]`;
+}
+
+/**
+ * Propõe pacotes novos para itens da jornada que nenhum pacote da WBS contempla.
+ * deliverablesDesc: "id | entrega"; existingDesc: nomes dos pacotes atuais (para não duplicar).
+ */
+export function buildScopeCreatePrompt(
+  itemsDesc: string,
+  deliverablesDesc: string,
+  existingDesc: string,
+): string {
+  return `Você é um consultor de planejamento (PMBOK, WBS) para projetos pessoais.
+
+Os itens da jornada abaixo não são executados por nenhum pacote da WBS atual. Proponha pacotes de
+trabalho novos para cobri-los.
+Regras:
+- Cada pacote fica sob uma das entregas existentes (use o id da entrega).
+- Agrupe itens parecidos no mesmo pacote; não repita pacotes que já existem.
+- estimatedHours entre 8 e 80 (regra 8/80), realista para o trabalho descrito.
+- Nome curto e concreto; descrição de 1 linha.
+
+ENTREGAS (id | entrega):
+${deliverablesDesc}
+
+PACOTES QUE JÁ EXISTEM (não repetir):
+${existingDesc}
+
+ITENS SEM ESCOPO (id | nível | descrição):
+${itemsDesc}
+
+Retorne SOMENTE um JSON array, sem markdown:
+[
+  { "deliverableId": "...", "name": "...", "description": "...", "estimatedHours": 20, "itemIds": ["..."] }
+]`;
+}

@@ -135,8 +135,8 @@
     "semantic_hash": ""
   },
   "Backend/src/ai/prompts/tasks/rtm.prompts.ts": {
-    "mtime": 1795914849.9119375,
-    "ast_hash": "f8360be961265da804877350472ed559",
+    "mtime": 1795914964.1549256,
+    "ast_hash": "1a00dbd0bf8bf87091019b02fd6d7d46",
     "semantic_hash": ""
   },
   "Backend/src/ai/services/core/gemini-executor.service.ts": {
@@ -700,8 +700,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/controllers/rtm.controller.ts": {
-    "mtime": 1795914849.9308703,
-    "ast_hash": "2405101073208e8e273c7343bce0b821",
+    "mtime": 1795914964.379527,
+    "ast_hash": "3a47f8a93305d3abc08ab9297a6d7697",
     "semantic_hash": ""
   },
   "Backend/src/tasks/dto/analysis/buffer.dto.ts": {
@@ -885,8 +885,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/entities/requirement.entity.ts": {
-    "mtime": 1795914849.9350142,
-    "ast_hash": "c60ca7d3ed9417b38050e8327d864954",
+    "mtime": 1795914964.4049163,
+    "ast_hash": "f59ff18ff3c324ee04aa5a0e9c99c5ef",
     "semantic_hash": ""
   },
   "Backend/src/tasks/entities/task-dependency.entity.ts": {
@@ -945,8 +945,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/rtm.interface.ts": {
-    "mtime": 1795914849.9350142,
-    "ast_hash": "72442ecb5fdb60496d8857b5f5dc734f",
+    "mtime": 1795914964.4486885,
+    "ast_hash": "9176eb4b41b0fd53b35389cc25feb271",
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/task-repository.interface.ts": {
@@ -955,8 +955,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/mappers/requirement.mapper.ts": {
-    "mtime": 1795914849.9390287,
-    "ast_hash": "30f6e763742ec06256ce937b8744bf6f",
+    "mtime": 1795914964.505401,
+    "ast_hash": "b13e39621b3ceba8cd424bd433bbcde0",
     "semantic_hash": ""
   },
   "Backend/src/tasks/mappers/task-dependency.mapper.ts": {
@@ -980,8 +980,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/schemas/requirement.schema.ts": {
-    "mtime": 1795914849.9390287,
-    "ast_hash": "8075cc2c8a0ddd16fcde1e1ab1707d99",
+    "mtime": 1795914964.5899436,
+    "ast_hash": "2c34ef358a8aee1d20f30a558ebafc14",
     "semantic_hash": ""
   },
   "Backend/src/tasks/schemas/task-alert.schema.ts": {
@@ -1140,13 +1140,13 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/index.ts": {
-    "mtime": 1795914849.9456391,
-    "ast_hash": "0bcd4e3ded26d351a03f33a0c881ad1d",
+    "mtime": 1795914964.6550808,
+    "ast_hash": "96b3f4306981974edd696d6fc2452dca",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-ai.service.ts": {
-    "mtime": 1795914849.9456391,
-    "ast_hash": "7fc9d82c8f93e8dda774c2b10e44c6ee",
+    "mtime": 1795914964.6810894,
+    "ast_hash": "a7d50033381e6dc369e896afef70fa43",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-crud.service.ts": {
@@ -1155,18 +1155,18 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-journey.service.ts": {
-    "mtime": 1795914849.9456391,
-    "ast_hash": "737ebdc949e8b67b548fc30354df7378",
+    "mtime": 1795914964.705434,
+    "ast_hash": "3437fdba6f40e6176f62b35e708b6d0a",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm-validation.service.ts": {
-    "mtime": 1795914849.9456391,
-    "ast_hash": "56a6293066127bf7f9a1387cf5684f6e",
+    "mtime": 1795914964.8565114,
+    "ast_hash": "3fd7716624f8e781ac7cc78cdedd6fe5",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/rtm.service.ts": {
-    "mtime": 1795914849.9456391,
-    "ast_hash": "1610dbb5da668bb882bda8895c46e48e",
+    "mtime": 1795914964.8832443,
+    "ast_hash": "4449cfb50a421d61c7738ccd924bd36c",
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/utils/index.ts": {
@@ -1245,8 +1245,8 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/tasks.module.ts": {
-    "mtime": 1795914849.9552596,
-    "ast_hash": "d7b6e2c8020e02f7223be440d0c48c3b",
+    "mtime": 1795914965.0192513,
+    "ast_hash": "83f1cc33f269266838e35cb0412fdc85",
     "semantic_hash": ""
   },
   "Backend/src/tasks/tasks.service.ts": {
@@ -1625,8 +1625,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/controllers/rtm.controller.spec.ts": {
-    "mtime": 1795914849.9558086,
-    "ast_hash": "7dd53acf5cfb1f041b5f9983d7e5bce1",
+    "mtime": 1795914964.2560072,
+    "ast_hash": "5fcdcc372aa4d28b95fdd5abdeb8ec81",
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/controllers/tasks.controller.spec.ts": {
@@ -1750,13 +1750,13 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/traceability/rtm-validation.service.spec.ts": {
-    "mtime": 1795914849.9558086,
-    "ast_hash": "3ad77d54ad565d65ed180b868c3f09bb",
+    "mtime": 1795914964.4330919,
+    "ast_hash": "38d81331c951989240ae4cfbd7f04391",
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/traceability/rtm.service.spec.ts": {
-    "mtime": 1795914849.9558086,
-    "ast_hash": "52b91bac50fecf31a34cbf4a944b642a",
+    "mtime": 1795914964.585945,
+    "ast_hash": "704e7eec026371c9870e77f12bf0a120",
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/workflow/completion.service.spec.ts": {
@@ -1915,8 +1915,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RTMPage.vue": {
-    "mtime": 1795914849.9869125,
-    "ast_hash": "28b41502a79aac585940a3cb5e96ebb6",
+    "mtime": 1795914964.3765302,
+    "ast_hash": "83b0a26f6d95c7b80ca7cb789a2e1374",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RiskPage.vue": {
@@ -1980,8 +1980,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/RTMMatrix.vue": {
-    "mtime": 1795914849.9915054,
-    "ast_hash": "4fa5329db34521e624b7fcdff26d6e16",
+    "mtime": 1795914964.9549136,
+    "ast_hash": "a5bc4a9d9479b7d43a20f78309bc20ed",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/RiskRegister.vue": {

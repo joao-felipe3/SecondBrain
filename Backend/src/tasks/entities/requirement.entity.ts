@@ -11,6 +11,7 @@ export class Requirement {
   title?: string;
   traceableItems!: string[];
   traceableActionItems!: string[];
+  wbsNodeIds?: string[];
   source?: string;
   status!: 'open' | 'satisfied' | 'at_risk';
   createdAt?: Date;

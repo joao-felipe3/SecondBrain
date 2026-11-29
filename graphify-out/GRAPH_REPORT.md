@@ -1,16 +1,16 @@
 # Graph Report - SecondBrain  (2026-11-28)
 
 ## Corpus Check
-- 752 files · ~8,382,913 words
+- 752 files · ~8,382,912 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5810 nodes · 12211 edges · 316 communities (286 shown, 30 thin omitted)
+- 5810 nodes · 12211 edges · 315 communities (285 shown, 30 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 64 edges (avg confidence: 0.61)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `df58b562`
+- Built from commit: `0e3b2d85`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -26,7 +26,7 @@
 - PertDiagramVisualization.vue
 - Analise de desempenho da tela do Hall
 - cpm.dto.ts
-- PlanningService
+- projects-planning.controller.ts
 - WaveAndRiskController
 - TasksController
 - InteractiveConversionDialog.vue
@@ -76,7 +76,7 @@
 - AlertsService
 - package.json
 - tasks.module.ts
-- pert-diagram.dto.ts
+- pert-diagram.service.ts
 - TasksHierarchyService
 - GuildPuppetCanvas.vue
 - WBSTreeNode.vue
@@ -207,7 +207,7 @@
 - useHallPan.ts
 - usePertLayoutFallbacks.ts
 - cpm.interface.ts
-- recurrence.e2e-spec.ts
+- formdata-polyfill
 - Guia de Performance, Profiling e Diagnóstico
 - ADR-001: Backend com NestJS + Mongoose
 - ADR-003: Integração com Gemini API
@@ -295,7 +295,6 @@
 - Fase 4 executada - 22/11/2026
 - Problemas priorizados
 - prettier
-- cytoscape
 - ts-jest
 - Proximo bloco concluido - 22/11/2026
 - ts-loader
@@ -336,11 +335,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (316 total, 30 thin omitted)
+## Communities (315 total, 30 thin omitted)
 
 ### Community 0 - "projects.module.ts"
-Cohesion: 0.10
-Nodes (17): CreateXMatrixDto, XMatrixResponseDto, projectMongooseFeature, DashboardMetricPreferences, ProjectSchema, SmartObjective, Prop, Schema (+9 more)
+Cohesion: 0.12
+Nodes (14): CreateXMatrixDto, XMatrixResponseDto, projectMongooseFeature, DashboardMetricPreferences, ProjectSchema, SmartObjective, Prop, Schema (+6 more)
 
 ### Community 1 - "wbs-conversion-orchestrator.service.ts"
 Cohesion: 0.12
@@ -351,8 +350,8 @@ Cohesion: 0.09
 Nodes (11): CreateMicroTaskDto, TaskDocument, TasksCompletionService, Injectable, InjectModel, TasksRecurringService, Injectable, InjectModel (+3 more)
 
 ### Community 3 - "app.module.ts"
-Cohesion: 0.12
-Nodes (12): AppModule, Module, MongooseLoggerInterceptor, Injectable, SettingsModule, Module, FeedbackResponse, LineageResponse (+4 more)
+Cohesion: 0.10
+Nodes (16): AppModule, Module, MongooseLoggerInterceptor, Injectable, SettingsModule, Module, FeedbackResponse, LineageResponse (+8 more)
 
 ### Community 4 - "BufferService"
 Cohesion: 0.07
@@ -390,9 +389,9 @@ Nodes (11): Analise de desempenho da tela do Hall, Breakdown de desempenho em pr
 Cohesion: 0.10
 Nodes (38): AddDependencyDto, ApplySummaryDto, AutoInferDependenciesDto, AutoInferDependenciesResponseDto, BuildCriticalPathSequenceDto, CalculateCriticalPathResponseDto, ClearDependencyCycleDto, ComputeGraphDegreesDto (+30 more)
 
-### Community 11 - "PlanningService"
-Cohesion: 0.10
-Nodes (22): ProjectsPlanningController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Param, Post (+14 more)
+### Community 11 - "projects-planning.controller.ts"
+Cohesion: 0.12
+Nodes (19): ProjectsPlanningController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Param, Post (+11 more)
 
 ### Community 12 - "WaveAndRiskController"
 Cohesion: 0.16
@@ -432,7 +431,7 @@ Nodes (25): checklistCompletionPercent, displayEvmProgress, effortPercent, impac
 
 ### Community 21 - "cpm-passes.utils.ts"
 Cohesion: 0.12
-Nodes (28): BackwardPassMaps, BackwardPassParams, BuildBackwardPassMapsParams, BuildForwardPassMapsParams, CPMPassSummary, ForwardPassParams, ProcessBackwardPassQueueParams, UpdateBackwardPredecessorParams (+20 more)
+Nodes (27): BackwardPassMaps, BackwardPassParams, BuildBackwardPassMapsParams, BuildForwardPassMapsParams, CPMPassSummary, ForwardPassParams, ProcessBackwardPassQueueParams, UpdateBackwardPredecessorParams (+19 more)
 
 ### Community 22 - "loop_rig.py"
 Cohesion: 0.10
@@ -523,8 +522,8 @@ Cohesion: 0.09
 Nodes (23): WBSNodeDocument, estimateTaskHours(), PaceOverview, PaceService, Injectable, InjectModel, actualWeeklyPace(), buildNextSteps() (+15 more)
 
 ### Community 44 - "prompts/index.ts"
-Cohesion: 0.13
-Nodes (19): buildCatchballQuestionsPrompt(), buildEffortEstimatePrompt(), buildRealityBlock(), buildSmartObjectivePrompt(), buildSuggestAnswerPrompt(), CATCHBALL_DIMENSIONS, SmartRealityContext, SmartObjectiveDto (+11 more)
+Cohesion: 0.11
+Nodes (22): buildCatchballQuestionsPrompt(), buildEffortEstimatePrompt(), buildRealityBlock(), buildSmartObjectivePrompt(), buildSuggestAnswerPrompt(), CATCHBALL_DIMENSIONS, SmartRealityContext, CatchballResponseDto (+14 more)
 
 ### Community 45 - "useWaveHorizon.ts"
 Cohesion: 0.26
@@ -590,9 +589,9 @@ Nodes (29): @commitlint/cli, @commitlint/config-conventional, husky, lint-staged
 Cohesion: 0.14
 Nodes (20): ProjectWave, ProjectWaveSchema, Prop, Schema, WaveSlice, WaveSliceSchema, WBSNodeSchema, RTMMatrixData (+12 more)
 
-### Community 61 - "pert-diagram.dto.ts"
-Cohesion: 0.42
-Nodes (7): PackageCriticalityDto, PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, ApiProperty, ApiPropertyOptional
+### Community 61 - "pert-diagram.service.ts"
+Cohesion: 0.22
+Nodes (10): PackageCriticalityDto, PertDiagramDataResponse, PertDiagramEdge, PertDiagramNode, PertDiagramStatistics, ApiProperty, ApiPropertyOptional, PertDiagramService (+2 more)
 
 ### Community 62 - "TasksHierarchyService"
 Cohesion: 0.14
@@ -632,10 +631,10 @@ Nodes (24): compilerOptions, allowSyntheticDefaultImports, baseUrl, declaration,
 
 ### Community 72 - "dependencies"
 Cohesion: 0.07
-Nodes (27): axios, cytoscape-popper, dagre, echarts, formdata-polyfill, dependencies, axios, cytoscape-popper (+19 more)
+Nodes (27): axios, cytoscape, cytoscape-popper, dagre, echarts, dependencies, axios, cytoscape (+19 more)
 
 ### Community 73 - "ProjectsService"
-Cohesion: 0.10
+Cohesion: 0.11
 Nodes (15): ProjectsCoreController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Delete, Get (+7 more)
 
 ### Community 74 - "pages/index.vue"
@@ -1026,7 +1025,7 @@ Nodes (3): InjectModel, LeafTasksBufferService, Injectable
 
 ### Community 168 - "cpm.service.ts"
 Cohesion: 0.11
-Nodes (28): BuildPertTaskNodesParams, MapPertEdgesParams, MapPertNodesParams, buildTaskNodes(), computeTaskLevels(), mapEdges(), mapNodes(), round2() (+20 more)
+Nodes (29): BuildPertTaskNodesParams, MapPertEdgesParams, MapPertNodesParams, buildTaskNodes(), computeTaskLevels(), mapEdges(), mapNodes(), round2() (+21 more)
 
 ### Community 169 - "Select.vue"
 Cohesion: 0.33
@@ -1095,10 +1094,6 @@ Nodes (6): PertLayoutMode, PertResolvedLayoutMode, RunInitialLayoutFallbackParam
 ### Community 191 - "cpm.interface.ts"
 Cohesion: 0.13
 Nodes (25): CPMDiagnosticsDto, CPMValidationDto, MissingDependencySampleDto, SlackBucketsDto, TopBottleneckDto, TopUnlockerDto, ApiProperty, AlertDiagnosticsInput (+17 more)
-
-### Community 192 - "recurrence.e2e-spec.ts"
-Cohesion: 0.40
-Nodes (4): HabitDashboardItem, HabitsDashboardResponse, ProjectResponse, TaskResponse
 
 ### Community 193 - "Guia de Performance, Profiling e Diagnóstico"
 Cohesion: 0.15
@@ -1361,7 +1356,7 @@ Cohesion: 0.50
 Nodes (4): Alteracoes aplicadas, Comparacao antes/depois, Fase 2 executada - 19/11/2026, Validacao
 
 ### Community 296 - "projects.service.ts"
-Cohesion: 0.26
+Cohesion: 0.19
 Nodes (9): CreateProjectDto, ApiProperty, ApiPropertyOptional, IsDate, IsNumber, IsOptional, IsString, Type (+1 more)
 
 ### Community 297 - "Fase 3 executada - 22/11/2026"
@@ -1425,7 +1420,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `$schema`, `collection`, `sourceRoot` to the rest of the system?**
   _1767 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `projects.module.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0990990990990991 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.12183908045977011 - nodes in this community are weakly interconnected._
 - **Should `wbs-conversion-orchestrator.service.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.11948790896159317 - nodes in this community are weakly interconnected._
 - **Should `TaskDocument` be split into smaller, more focused modules?**

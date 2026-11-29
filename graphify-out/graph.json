@@ -5277,7 +5277,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "projects-planning.controller.ts"
     },
     {
@@ -5288,7 +5288,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_projectsplanningcontroller",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "projectsplanningcontroller"
     },
     {
@@ -5299,7 +5299,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_apitags",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "apitags"
     },
     {
@@ -5310,7 +5310,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_controller",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "controller"
     },
     {
@@ -5321,7 +5321,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_post",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "post"
     },
     {
@@ -5332,7 +5332,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_apioperation",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "apioperation"
     },
     {
@@ -5343,7 +5343,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_apiresponse",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "apiresponse"
     },
     {
@@ -5354,7 +5354,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_param",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "param"
     },
     {
@@ -5365,7 +5365,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_ts_body",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "body"
     },
     {
@@ -5376,7 +5376,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_projectsplanningcontroller_constructor",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": ".constructor()"
     },
     {
@@ -5387,7 +5387,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_projectsplanningcontroller_planprojectwithai",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": ".planprojectwithai()"
     },
     {
@@ -5398,7 +5398,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_projectsplanningcontroller_suggestanswer",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": ".suggestanswer()"
     },
     {
@@ -5409,7 +5409,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_planning_controller_projectsplanningcontroller_refineobjective",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": ".refineobjective()"
     },
     {
@@ -6740,7 +6740,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pert-diagram.dto.ts"
     },
     {
@@ -6751,7 +6751,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_pertdiagramnode",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pertdiagramnode"
     },
     {
@@ -6762,7 +6762,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_ts_apiproperty",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "apiproperty"
     },
     {
@@ -6773,7 +6773,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_ts_apipropertyoptional",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "apipropertyoptional"
     },
     {
@@ -6784,7 +6784,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_pertdiagramedge",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pertdiagramedge"
     },
     {
@@ -6795,7 +6795,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_pertdiagramstatistics",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pertdiagramstatistics"
     },
     {
@@ -6806,7 +6806,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_packagecriticalitydto",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "packagecriticalitydto"
     },
     {
@@ -6817,7 +6817,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_pert_diagram_dto_pertdiagramdataresponse",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pertdiagramdataresponse"
     },
     {
@@ -6916,7 +6916,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "smart-objective.dto.ts"
     },
     {
@@ -6927,7 +6927,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_smarteffortdto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "smarteffortdto"
     },
     {
@@ -6949,7 +6949,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_catchballrequestdto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "catchballrequestdto"
     },
     {
@@ -6960,7 +6960,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_ts_isstring",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "isstring"
     },
     {
@@ -6971,7 +6971,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_ts_isnotempty",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "isnotempty"
     },
     {
@@ -6982,7 +6982,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_ts_isoptional",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "isoptional"
     },
     {
@@ -6992,8 +6992,8 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_catchballresponsedto",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": "catchballresponsedto"
     },
     {
@@ -7004,7 +7004,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_refineobjectivedto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "refineobjectivedto"
     },
     {
@@ -7015,7 +7015,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_ts_isarray",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "isarray"
     },
     {
@@ -7026,7 +7026,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_suggestanswerdto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "suggestanswerdto"
     },
     {
@@ -7037,7 +7037,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_ts_isint",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "isint"
     },
     {
@@ -7048,7 +7048,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_smart_objective_dto_planwithairesponsedto",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "planwithairesponsedto"
     },
     {
@@ -8885,7 +8885,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_projects_service_projectsservice_getpertdiagramdata",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": ".getpertdiagramdata()"
     },
     {
@@ -8906,8 +8906,8 @@
       "source_location": "L60",
       "_origin": "ast",
       "id": "backend_src_projects_projects_service_projectsservice_create",
-      "community": 73,
-      "community_name": "ProjectsService",
+      "community": 296,
+      "community_name": "projects.service.ts",
       "norm_label": ".create()"
     },
     {
@@ -8940,7 +8940,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_projects_service_projectsservice_update",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": ".update()"
     },
     {
@@ -11437,7 +11437,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_index",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "strategy/index.ts"
     },
     {
@@ -11568,8 +11568,8 @@
       "source_location": "L41",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": "planningservice"
     },
     {
@@ -11579,8 +11579,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_ts_injectable",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": "injectable"
     },
     {
@@ -11601,8 +11601,8 @@
       "source_location": "L47",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_startcatchball",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".startcatchball()"
     },
     {
@@ -11612,8 +11612,8 @@
       "source_location": "L75",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_suggestanswer",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".suggestanswer()"
     },
     {
@@ -11656,8 +11656,8 @@
       "source_location": "L215",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_generateconversationid",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".generateconversationid()"
     },
     {
@@ -11667,8 +11667,8 @@
       "source_location": "L219",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_tryparsejson",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".tryparsejson()"
     },
     {
@@ -11678,8 +11678,8 @@
       "source_location": "L247",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_extractjson",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".extractjson()"
     },
     {
@@ -11689,8 +11689,8 @@
       "source_location": "L270",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_cleansuggestion",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".cleansuggestion()"
     },
     {
@@ -11700,8 +11700,8 @@
       "source_location": "L280",
       "_origin": "ast",
       "id": "backend_src_projects_services_strategy_planning_service_planningservice_parsequestionsfromresponse",
-      "community": 11,
-      "community_name": "PlanningService",
+      "community": 44,
+      "community_name": "prompts/index.ts",
       "norm_label": ".parsequestionsfromresponse()"
     },
     {
@@ -12943,8 +12943,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pert-diagram.service.ts"
     },
     {
@@ -12954,8 +12954,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service_pertdiagramservice",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pertdiagramservice"
     },
     {
@@ -12965,8 +12965,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service_ts_injectable",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "injectable"
     },
     {
@@ -12976,8 +12976,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service_ts_injectmodel",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "injectmodel"
     },
     {
@@ -12987,8 +12987,8 @@
       "source_location": "L12",
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service_pertdiagramservice_constructor",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": ".constructor()"
     },
     {
@@ -12999,7 +12999,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_visualization_pert_diagram_service_pertdiagramservice_getpertdiagramdata",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": ".getpertdiagramdata()"
     },
     {
@@ -20291,8 +20291,8 @@
       "source_location": "L245",
       "_origin": "ast",
       "id": "backend_src_tasks_interfaces_cpm_interface_updateforwardsuccessorparams",
-      "community": 21,
-      "community_name": "cpm-passes.utils.ts",
+      "community": 168,
+      "community_name": "cpm.service.ts",
       "norm_label": "updateforwardsuccessorparams"
     },
     {
@@ -21179,7 +21179,7 @@
       "label": "JourneyKind",
       "file_type": "code",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L14",
+      "source_location": "L8",
       "_origin": "ast",
       "id": "backend_src_tasks_schemas_requirement_schema_journeykind",
       "community": 70,
@@ -21190,7 +21190,7 @@
       "label": "Requirement",
       "file_type": "code",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L17",
+      "source_location": "L11",
       "_origin": "ast",
       "id": "backend_src_tasks_schemas_requirement_schema_requirement",
       "community": 60,
@@ -21223,7 +21223,7 @@
       "label": "RequirementSchema",
       "file_type": "code",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L74",
+      "source_location": "L68",
       "_origin": "ast",
       "id": "backend_src_tasks_schemas_requirement_schema_requirementschema",
       "community": 60,
@@ -28200,8 +28200,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_e2e_recurrence_e2e_spec",
-      "community": 192,
-      "community_name": "recurrence.e2e-spec.ts",
+      "community": 3,
+      "community_name": "app.module.ts",
       "norm_label": "recurrence.e2e-spec.ts"
     },
     {
@@ -28211,8 +28211,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "backend_tests_e2e_recurrence_e2e_spec_projectresponse",
-      "community": 192,
-      "community_name": "recurrence.e2e-spec.ts",
+      "community": 3,
+      "community_name": "app.module.ts",
       "norm_label": "projectresponse"
     },
     {
@@ -28222,8 +28222,8 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "backend_tests_e2e_recurrence_e2e_spec_taskresponse",
-      "community": 192,
-      "community_name": "recurrence.e2e-spec.ts",
+      "community": 3,
+      "community_name": "app.module.ts",
       "norm_label": "taskresponse"
     },
     {
@@ -28233,8 +28233,8 @@
       "source_location": "L24",
       "_origin": "ast",
       "id": "backend_tests_e2e_recurrence_e2e_spec_habitdashboarditem",
-      "community": 192,
-      "community_name": "recurrence.e2e-spec.ts",
+      "community": 3,
+      "community_name": "app.module.ts",
       "norm_label": "habitdashboarditem"
     },
     {
@@ -28244,8 +28244,8 @@
       "source_location": "L29",
       "_origin": "ast",
       "id": "backend_tests_e2e_recurrence_e2e_spec_habitsdashboardresponse",
-      "community": 192,
-      "community_name": "recurrence.e2e-spec.ts",
+      "community": 3,
+      "community_name": "app.module.ts",
       "norm_label": "habitsdashboardresponse"
     },
     {
@@ -28530,8 +28530,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_projects_controllers_projects_core_controller_spec",
-      "community": 73,
-      "community_name": "ProjectsService",
+      "community": 296,
+      "community_name": "projects.service.ts",
       "norm_label": "projects-core.controller.spec.ts"
     },
     {
@@ -28542,7 +28542,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_controllers_projects_planning_controller_spec",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "projects-planning.controller.spec.ts"
     },
     {
@@ -28553,7 +28553,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_controllers_projects_planning_http_spec",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "projects-planning.http.spec.ts"
     },
     {
@@ -28597,7 +28597,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_pert_diagram_dto_spec",
       "community": 61,
-      "community_name": "pert-diagram.dto.ts",
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "pert-diagram.dto.spec.ts"
     },
     {
@@ -28608,7 +28608,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_smart_objective_dto_spec",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "smart-objective.dto.spec.ts"
     },
     {
@@ -28619,7 +28619,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_smart_objective_dto_spec_pipe",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "pipe"
     },
     {
@@ -28630,7 +28630,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_smart_objective_dto_spec_run",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "run()"
     },
     {
@@ -28706,8 +28706,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_projects_projects_service_spec",
-      "community": 73,
-      "community_name": "ProjectsService",
+      "community": 296,
+      "community_name": "projects.service.ts",
       "norm_label": "projects.service.spec.ts"
     },
     {
@@ -28872,7 +28872,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_strategy_planning_service_spec",
       "community": 11,
-      "community_name": "PlanningService",
+      "community_name": "projects-planning.controller.ts",
       "norm_label": "planning.service.spec.ts"
     },
     {
@@ -29102,8 +29102,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_visualization_pert_diagram_service_spec",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "services/visualization/pert-diagram.service.spec.ts"
     },
     {
@@ -29366,8 +29366,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_projects_visualization_pert_diagram_service_spec",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 61,
+      "community_name": "pert-diagram.service.ts",
       "norm_label": "projects/visualization/pert-diagram.service.spec.ts"
     },
     {
@@ -52235,8 +52235,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "frontend_package_dependencies_cytoscape",
-      "community": 302,
-      "community_name": "cytoscape",
+      "community": 72,
+      "community_name": "dependencies",
       "norm_label": "cytoscape"
     },
     {
@@ -52246,8 +52246,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "cytoscape",
-      "community": 302,
-      "community_name": "cytoscape",
+      "community": 72,
+      "community_name": "dependencies",
       "norm_label": "cytoscape"
     },
     {
@@ -52345,8 +52345,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "frontend_package_dependencies_formdata_polyfill",
-      "community": 72,
-      "community_name": "dependencies",
+      "community": 192,
+      "community_name": "formdata-polyfill",
       "norm_label": "formdata-polyfill"
     },
     {
@@ -52356,8 +52356,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "formdata_polyfill",
-      "community": 72,
-      "community_name": "dependencies",
+      "community": 192,
+      "community_name": "formdata-polyfill",
       "norm_label": "formdata-polyfill"
     },
     {
@@ -134165,7 +134165,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L14",
+      "source_location": "L8",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_tasks_schemas_requirement_schema",
@@ -134176,7 +134176,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L17",
+      "source_location": "L11",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_tasks_schemas_requirement_schema",
@@ -134198,7 +134198,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L74",
+      "source_location": "L68",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_tasks_schemas_requirement_schema",
@@ -134652,7 +134652,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L70",
+      "source_location": "L64",
       "weight": 1.0,
       "context": "decorator",
       "_origin": "ast",
@@ -134664,7 +134664,7 @@
       "relation": "references",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/tasks/schemas/requirement.schema.ts",
-      "source_location": "L16",
+      "source_location": "L10",
       "weight": 1.0,
       "context": "decorator",
       "_origin": "ast",
@@ -205856,5 +205856,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "df58b562c4e56de86181499758ffaaa3ca91ab49"
+  "built_at_commit": "0e3b2d8517f7c9f0696c849a23801f69ea2391b2"
 }

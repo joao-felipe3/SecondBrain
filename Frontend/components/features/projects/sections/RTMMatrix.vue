@@ -7,66 +7,106 @@
         <p class="text-medium-emphasis mt-2">
           Nenhum item da jornada definido. Crie um objetivo e gere a jornada automaticamente.
         </p>
-        <v-btn color="primary" variant="tonal" size="small" class="mt-3" @click="autoGenerateRequirements">
+        <v-btn
+          color="primary"
+          variant="tonal"
+          size="small"
+          class="mt-3"
+          :loading="autoGenerating"
+          :disabled="autoGenerating"
+          @click="autoGenerateRequirements"
+        >
           Gerar Jornada com IA
         </v-btn>
+        <p v-if="autoGenerating" class="text-caption text-medium-emphasis mt-2 mb-0">
+          A IA está montando a jornada e vinculando os itens aos pacotes da WBS (pode levar alguns
+          segundos)...
+        </p>
+        <v-alert
+          v-if="feedback"
+          :type="feedback.type"
+          variant="tonal"
+          density="compact"
+          class="mt-3 text-left"
+          closable
+          @click:close="feedback = null"
+        >
+          {{ feedback.text }}
+        </v-alert>
       </div>
 
       <!-- Matrix View -->
       <div v-else class="rtm-container">
-        <!-- Validation Summary -->
-        <v-card variant="tonal" color="info">
-          <v-card-text style="cursor: pointer; padding: 0.65rem" @click="expandedValidation = !expandedValidation">
-            <div class="d-flex align-center gap-2">
-              <v-icon :color="getValidationColor()" class="mr-2">
-                {{ getValidationIcon() }}
-              </v-icon>
-              <div>
-                <strong>Cobertura: {{ matrixData.validation.coverage }}%</strong>
-              </div>
+        <!-- Resumo: escopo coberto pela WBS e andamento nas ondas -->
+        <v-card variant="tonal" :color="matrixData.validation.isValid ? 'success' : 'info'">
+          <v-card-text
+            class="summary-text"
+            role="button"
+            :aria-expanded="expandedValidation"
+            @click="expandedValidation = !expandedValidation"
+          >
+            <div class="d-flex align-center flex-wrap ga-2">
+              <v-icon :color="getValidationColor()">{{ getValidationIcon() }}</v-icon>
+              <strong>Escopo coberto pela WBS: {{ matrixData.validation.coverage }}%</strong>
+              <span
+                v-for="chip in summaryChips"
+                :key="chip.status"
+                class="summary-chip"
+                :class="`is-${chip.status}`"
+              >
+                {{ chip.count }} {{ chip.label }}
+              </span>
+              <v-spacer />
               <v-icon :class="{ 'rotate-180': expandedValidation }">mdi-chevron-down</v-icon>
             </div>
 
-            <v-divider v-if="expandedValidation" class="my-1" />
-
-            <div class="text-caption" v-if="expandedValidation">
-              <p v-if="matrixData.validation.isValid" class="text-success mb-0">
-                ✓ Todos os {{ matrixData.requirements.length }} item(ns) da jornada rastreados!
+            <div v-if="expandedValidation" class="summary-details">
+              <p class="mb-1">
+                A cobertura conta os itens que algum pacote da WBS executa. Itens em ondas futuras não
+                são lacunas: no planejamento em ondas, as tarefas só nascem quando a onda chega ao
+                horizonte.
               </p>
-              <p v-else class="text-warning mb-0">
-                ⚠ {{ matrixData.validation.unmappedRequirements.length }} item(ns) da jornada sem rastreamento
-              </p>
+              <ul v-if="matrixData.validation.risks.length" class="mb-0">
+                <li v-for="risk in matrixData.validation.risks" :key="risk">{{ risk }}</li>
+              </ul>
             </div>
-
           </v-card-text>
         </v-card>
 
+        <v-alert
+          v-if="feedback"
+          :type="feedback.type"
+          variant="tonal"
+          density="compact"
+          closable
+          @click:close="feedback = null"
+        >
+          {{ feedback.text }}
+        </v-alert>
+
         <!-- Matrix Table -->
-        <div v-if="matrixData.requirements.length > 0" class="table-container">
-          <div class="text-subtitle-2 font-weight-bold mb-2">Mapeamento Jornada × Tarefa</div>
+        <div class="table-container">
+          <div class="text-subtitle-2 font-weight-bold mb-2">Jornada × Pacotes da WBS × Ondas</div>
 
           <v-table class="rtm-table">
             <thead>
               <tr>
-                <th style="min-width: 150px; text-align: center;">Item da Jornada</th>
-                <th style="width: 90px; text-align: center;">Nível</th>
-                <th style="width: 60px; text-align: center;">Tarefas</th>
-                <th style="width: 40px; text-align: center;">Status</th>
+                <th style="min-width: 150px; text-align: center">Item da Jornada</th>
+                <th style="width: 100px; text-align: center">Nível</th>
+                <th style="width: 30%; text-align: center">Pacotes da WBS</th>
+                <th style="width: 170px; text-align: center">Andamento</th>
+                <th style="width: 44px"></th>
               </tr>
             </thead>
             <tbody>
               <tr
                 v-for="req in paginatedRequirements"
                 :key="req.id"
-                :class="{ 'unmapped-row': !isRequirementCovered(req.id) }"
+                :class="{ 'unmapped-row': req.scope?.status === 'unscoped' }"
               >
-
                 <td class="requirement-cell">
                   <div class="requirement-wrapper">
-                    <div 
-                      class="text-caption font-weight-medium truncate-text"
-                      :title="req.description"
-                    >
+                    <div class="font-weight-medium truncate-text" :title="req.description">
                       {{ req.description }}
                     </div>
                   </div>
@@ -74,48 +114,55 @@
 
                 <td class="text-center compact-cell">
                   <v-chip
-                    size="x-small"
+                    size="small"
                     variant="tonal"
                     :color="getTypeColor(req.kind || req.type)"
                     class="compact-chip"
                     label
                   >
-                      {{ getRequirementLevelLabel(req) }}
+                    {{ getRequirementLevelLabel(req) }}
                   </v-chip>
                 </td>
 
-                <td class="compact-cell" >
-                  <v-btn
-                    v-if="getTasksForRequirement(req.id).length > 0"
-                    size="x-small"
-                    variant="tonal"
-                    color="primary"
-                    class="compact-btn"
-                    :text="`${getTasksForRequirement(req.id).length} Tasks`"
-                    @click="openTasksDialog(req)"
-                  />
-                  <span v-else class="text-caption text-medium-emphasis">—</span>
+                <td class="compact-cell">
+                  <button
+                    type="button"
+                    class="packages-cell"
+                    :title="packagesTitle(req)"
+                    @click="openPackagesDialog(req)"
+                  >
+                    <span v-if="req.scope?.packageNames?.length" class="packages-names">
+                      {{ req.scope.packageNames.join(' · ') }}
+                    </span>
+                    <span v-else class="packages-empty">Vincular pacote</span>
+                    <v-icon size="16" class="packages-edit">mdi-pencil-outline</v-icon>
+                  </button>
                 </td>
 
                 <td class="text-center compact-cell">
-                  <div class="d-flex align-center justify-center gap-1">
-                    <v-icon
-                      :color="isRequirementCovered(req.id) ? 'success' : 'error'"
-                      size="small"
-                    >
-                      {{ isRequirementCovered(req.id) ? 'mdi-check-circle' : 'mdi-alert-circle' }}
-                    </v-icon>
+                  <v-chip
+                    size="small"
+                    variant="tonal"
+                    :color="scopeBadge(req.scope).color"
+                    :prepend-icon="scopeBadge(req.scope).icon"
+                    :title="scopeBadge(req.scope).hint"
+                    class="compact-chip"
+                  >
+                    {{ scopeBadge(req.scope).label }}
+                  </v-chip>
+                </td>
 
-                    <v-btn
-                      icon="mdi-delete"
-                      size="x-small"
-                      variant="text"
-                      color="error"
-                      :loading="deletingRequirementId === req.id"
-                      :disabled="loading || autoGenerating || deletingRequirementId !== null"
-                      @click.stop="deleteRequirement(req.id)"
-                    />
-                  </div>
+                <td class="text-center compact-cell">
+                  <v-btn
+                    icon="mdi-delete"
+                    size="small"
+                    variant="text"
+                    color="error"
+                    aria-label="Excluir item da jornada"
+                    :loading="deletingRequirementId === req.id"
+                    :disabled="busy || deletingRequirementId !== null"
+                    @click.stop="deleteRequirement(req.id)"
+                  />
                 </td>
               </tr>
             </tbody>
@@ -134,66 +181,59 @@
 
         <!-- Actions -->
         <v-card-actions class="actions-row">
-          <v-spacer />
           <v-btn
-            v-if="matrixData.requirements.length > 0 && matrixData.validation.unmappedRequirements.length > 0"
+            v-if="unscopedCount > 0"
             color="success"
             variant="tonal"
-            size="small"
-            prepend-icon="mdi-plus-circle"
-            @click="generateTasksForUnmappedRequirements"
-            :loading="loading"
-            :disabled="autoGenerating || autoMapping"
+            prepend-icon="mdi-plus-box-multiple"
+            :loading="creatingPackages"
+            :disabled="busy"
             class="expand-btn"
+            @click="createMissingPackages"
           >
-            <span class="btn-text">Gerar Ações IA</span>
+            <span class="btn-text">Criar pacotes p/ itens fora do escopo ({{ unscopedCount }})</span>
           </v-btn>
           <v-btn
-            v-if="matrixData.requirements.length > 0"
-            color="error"
-            variant="tonal"
-            size="small"
-            prepend-icon="mdi-delete"
-            @click="deleteAllRequirements"
-            :loading="loading"
-            class="expand-btn"
-          >
-            <span class="btn-text">Limpar Jornada</span>
-          </v-btn>
-          <v-btn
-            v-if="matrixData.requirements.length > 0 && matrixData.tasks.length > 0"
             color="info"
             variant="tonal"
-            size="small"
-            prepend-icon="mdi-brain"
-            @click="autoMapRequirements"
-            :loading="autoMapping"
-            :disabled="loading || autoGenerating"
+            prepend-icon="mdi-link-variant"
+            :loading="linking"
+            :disabled="busy"
             class="expand-btn"
+            @click="linkToWbs"
           >
-            <span class="btn-text">Auto-Vincular IA</span>
+            <span class="btn-text">Vincular à WBS (IA)</span>
           </v-btn>
           <v-btn
             color="primary"
             variant="tonal"
-            size="small"
             prepend-icon="mdi-refresh"
-            @click="loadMatrix"
-            :loading="loading"
+            :disabled="busy"
             class="expand-btn"
+            @click="loadMatrix"
           >
             <span class="btn-text">Atualizar</span>
           </v-btn>
           <v-btn
             color="primary"
             variant="tonal"
-            size="small"
             prepend-icon="mdi-lightbulb"
-            @click="autoGenerateRequirements"
             :loading="autoGenerating"
+            :disabled="busy"
             class="expand-btn"
+            @click="autoGenerateRequirements"
           >
-            <span class="btn-text">Gerar Jornada</span>
+            <span class="btn-text">Gerar jornada de novo</span>
+          </v-btn>
+          <v-btn
+            color="error"
+            variant="tonal"
+            prepend-icon="mdi-delete"
+            :disabled="busy"
+            class="expand-btn"
+            @click="deleteAllRequirements"
+          >
+            <span class="btn-text">Limpar jornada</span>
           </v-btn>
         </v-card-actions>
       </div>
@@ -206,105 +246,73 @@
     </v-card-text>
   </v-card>
 
-  <!-- Dialog: Tasks for Requirement -->
-  <v-dialog v-model="selectedRequirementDialog" max-width="800">
-    <v-card>
-      <v-card-title class="d-flex justify-space-between align-center pa-3">
-        <div 
-          class="text-h6 flex-grow-1 text-truncate"
-          :title="selectedRequirement?.description"
-        >
-          {{ selectedRequirement?.description }}
+  <!-- Dialog: pacotes da WBS de um item -->
+  <v-dialog v-model="packagesDialog" max-width="640" scrollable>
+    <v-card v-if="editingRequirement">
+      <v-card-title class="d-flex align-center pa-3">
+        <div class="text-h6 flex-grow-1 text-truncate" :title="editingRequirement.description">
+          {{ editingRequirement.description }}
         </div>
-        <v-btn icon="mdi-close" variant="text" size="small" @click="selectedRequirementDialog = false" />
+        <v-btn icon="mdi-close" variant="text" size="small" @click="packagesDialog = false" />
       </v-card-title>
-
       <v-divider />
-
-      <v-card-text class="py-4">
-        <div class="text-caption text-medium-emphasis mb-3">
-          {{ getTasksForRequirement(selectedRequirement?.id || '').length }} tarefa(s) mapeada(s)
-        </div>
-
-        <div class="tasks-list">
-          <div
-            v-for="taskId in getTasksForRequirement(selectedRequirement?.id || '')"
-            :key="taskId"
-            class="task-item mb-2 pa-3"
-          >
-            <div class="d-flex justify-space-between align-center">
-              <div class="flex-grow-1 min-width-0">
-                <div 
-                  class="text-body-2 font-weight-medium truncate-text"
-                  :title="getTaskName(taskId)"
-                >
-                  {{ getTaskName(taskId) }}
-                </div>
-                <div 
-                  class="text-caption text-medium-emphasis truncate-text"
-                  :title="taskId"
-                >
-                  ID: {{ taskId }}
-                </div>
-              </div>
-              <v-btn
-                icon="mdi-close"
-                size="x-small"
-                variant="text"
-                color="error"
-                @click="unmapTask(selectedRequirement?.id || '', taskId)"
-              />
-            </div>
-          </div>
-
-          <div v-if="getTasksForRequirement(selectedRequirement?.id || '').length === 0" class="text-center py-4">
-            <p class="text-medium-emphasis">Nenhuma tarefa mapeada</p>
-          </div>
-        </div>
-
-        <!-- Add Task to Requirement -->
-        <v-divider class="my-4" />
-        <div class="text-caption text-medium-emphasis mb-2">Adicionar Tarefa</div>
-        
-        <!-- Task Autocomplete -->
-        <v-autocomplete
-          v-model="selectedTaskId"
-          :items="groupedTasksForAutocomplete"
-          item-title="name"
-          item-value="id"
-          placeholder="Digite o nome ou ID da tarefa..."
+      <v-card-text class="py-3">
+        <p class="text-body-2 mb-2">Quais pacotes da WBS executam este item?</p>
+        <p v-if="inheritedNames.length" class="text-caption text-medium-emphasis mb-2">
+          Já coberto pelos itens filhos: {{ inheritedNames.join(' · ') }}
+        </p>
+        <p v-if="!matrixData?.packages.length" class="text-medium-emphasis">
+          O projeto ainda não tem WBS. Gere a EAP para vincular a jornada aos pacotes.
+        </p>
+        <v-text-field
+          v-else
+          v-model="packageSearch"
           density="compact"
-          prepend-icon="mdi-magnify"
-          clearable
-          auto-select-first
+          prepend-inner-icon="mdi-magnify"
+          placeholder="Filtrar pacotes"
           hide-details
-          :search="taskSearchQuery"
-          @update:model-value="(val: any) => val && handleTaskSelected(selectedRequirement?.id || '', val)"
-          @input="(val: any) => taskSearchQuery = typeof val === 'string' ? val : ''"
-        >
-          <template #item="{ props, item }">
-            <v-list-item v-bind="props" class="text-body-2">
-              <v-list-item-subtitle class="text-caption">{{ item.raw.wbsNodeName }}</v-list-item-subtitle>
-            </v-list-item>
-          </template>
-
-          <template #no-data>
-            <div class="pa-4 text-center">
-              <v-icon color="grey" size="32" class="mb-2">mdi-database-search</v-icon>
-              <p class="text-caption text-medium-emphasis">
-                {{ taskSearchQuery ? 'Nenhuma tarefa encontrada' : 'Digite para buscar tarefas' }}
-              </p>
-            </div>
-          </template>
-        </v-autocomplete>
+          clearable
+          class="mb-2"
+        />
+        <div class="package-options">
+          <v-checkbox
+            v-for="pkg in filteredPackages"
+            :key="pkg.id"
+            v-model="selectedPackageIds"
+            :value="pkg.id"
+            density="compact"
+            hide-details
+          >
+            <template #label>
+              <span class="package-option">
+                <span>{{ pkg.name }}</span>
+                <small>{{ pkg.path }} · {{ pkg.estimatedHours }}h</small>
+              </span>
+            </template>
+          </v-checkbox>
+        </div>
       </v-card-text>
+      <v-divider />
+      <v-card-actions>
+        <v-spacer />
+        <v-btn variant="text" @click="packagesDialog = false">Cancelar</v-btn>
+        <v-btn color="primary" variant="flat" :loading="savingPackages" @click="savePackages">
+          Salvar vínculo
+        </v-btn>
+      </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from 'vue';
+import { ref, computed, onMounted } from 'vue';
 import { useApi } from '~/composables/api';
+import {
+  scopeBadge,
+  scopeSummary,
+  type JourneyScope,
+  type JourneyScopeStatus,
+} from '~/composables/features/useJourneyScope';
 
 interface Requirement {
   id: string;
@@ -314,23 +322,24 @@ interface Requirement {
   parentItemId?: string;
   hierarchyLevel?: number;
   status: string;
+  scope?: JourneyScope;
 }
 
-interface Task {
+interface WbsPackage {
   id: string;
   name: string;
-  wbsNodeId?: string;
-  wbsNodeName?: string;
+  path: string;
+  estimatedHours: number;
 }
 
 interface MatrixData {
   requirements: Requirement[];
-  tasks: Task[];
-  matrix: Record<string, string[]>;
+  packages: WbsPackage[];
   validation: {
     isValid: boolean;
     coverage: number;
     unmappedRequirements: string[];
+    dueRequirements?: string[];
     risks: string[];
   };
 }
@@ -343,20 +352,46 @@ const props = defineProps<{
 // State
 const expandedValidation = ref(false);
 const currentPage = ref(1);
-const itemsPerPage = 5;
+// A matriz ocupa as duas folhas do livro: cabem mais linhas por página
+const itemsPerPage = 6;
 const loading = ref(false);
 const autoGenerating = ref(false);
-const autoMapping = ref(false);
+const linking = ref(false);
+const creatingPackages = ref(false);
 const deletingRequirementId = ref<string | null>(null);
 const matrixData = ref<MatrixData | null>(null);
+/** Resultado da última ação (antes ia só para o console e os botões "não faziam nada") */
+const feedback = ref<{ type: 'success' | 'info' | 'warning'; text: string } | null>(null);
 
-// Dialog state
-const selectedRequirementDialog = ref(false);
-const selectedRequirement = ref<Requirement | null>(null);
-const taskSearchQuery = ref('');
-const selectedTaskId = ref<string | null>(null);
+const busy = computed(
+  () => loading.value || autoGenerating.value || linking.value || creatingPackages.value,
+);
 
-// Computed
+// Dialog de pacotes
+const packagesDialog = ref(false);
+const editingRequirement = ref<Requirement | null>(null);
+const selectedPackageIds = ref<string[]>([]);
+const packageSearch = ref('');
+const savingPackages = ref(false);
+
+const STATUS_LABELS: Record<JourneyScopeStatus, string> = {
+  unscoped: 'fora do escopo',
+  unplanned: 'sem onda',
+  due: 'a detalhar',
+  planned: 'planejados',
+  in_progress: 'em execução',
+  done: 'concluídos',
+};
+
+const summaryChips = computed(() => {
+  const counts = scopeSummary((matrixData.value?.requirements || []).map((r) => r.scope));
+  return (Object.keys(STATUS_LABELS) as JourneyScopeStatus[])
+    .filter((status) => counts[status] > 0)
+    .map((status) => ({ status, count: counts[status], label: STATUS_LABELS[status] }));
+});
+
+const unscopedCount = computed(() => matrixData.value?.validation.unmappedRequirements.length || 0);
+
 const getValidationColor = () => {
   if (!matrixData.value) return 'grey';
   if (matrixData.value.validation.isValid) return 'success';
@@ -371,44 +406,36 @@ const getValidationIcon = () => {
   return 'mdi-alert-octagon';
 };
 
-// Computed for autocomplete tasks
-const groupedTasksForAutocomplete = computed(() => {
-  const requirementId = selectedRequirement.value?.id || '';
-  const unmappedTasks = getUnmappedTasks(requirementId);
-  
-  if (unmappedTasks.length === 0) return [];
-
-  // Filter by search query
-  let filtered = unmappedTasks;
-  if (taskSearchQuery.value.trim()) {
-    const query = taskSearchQuery.value.toLowerCase();
-    filtered = unmappedTasks.filter((task) => 
-      task.name.toLowerCase().includes(query) || 
-      task.id.toLowerCase().includes(query)
-    );
-  }
-
-  // Return filtered tasks with WBS info - autocomplete will handle grouping
-  return filtered.map(task => ({
-    id: task.id,
-    name: `${task.name}`,
-    wbsNodeId: task.wbsNodeId,
-    wbsNodeName: task.wbsNodeName || 'Sem WBS',
-  }));
-});
-
-// Computed for paginated requirements
 const paginatedRequirements = computed(() => {
   if (!matrixData.value) return [];
   const startIndex = (currentPage.value - 1) * itemsPerPage;
-  const endIndex = startIndex + itemsPerPage;
-  return matrixData.value.requirements.slice(startIndex, endIndex);
+  return matrixData.value.requirements.slice(startIndex, startIndex + itemsPerPage);
 });
 
-const totalPages = computed(() => {
-  if (!matrixData.value) return 0;
-  return Math.ceil(matrixData.value.requirements.length / itemsPerPage);
+const totalPages = computed(() =>
+  matrixData.value ? Math.ceil(matrixData.value.requirements.length / itemsPerPage) : 0,
+);
+
+const filteredPackages = computed(() => {
+  const all = matrixData.value?.packages || [];
+  const q = packageSearch.value?.trim().toLowerCase();
+  return q ? all.filter((p) => p.path.toLowerCase().includes(q)) : all;
 });
+
+/** Pacotes que o item já tem por herança dos filhos (não dele mesmo) */
+const inheritedNames = computed(() => {
+  const scope = editingRequirement.value?.scope;
+  if (!scope) return [];
+  const own = new Set(scope.ownPackageIds);
+  return scope.packageIds
+    .map((id, i) => (own.has(id) ? '' : scope.packageNames[i] || ''))
+    .filter(Boolean);
+});
+
+const packagesTitle = (req: Requirement) =>
+  req.scope?.packageNames?.length
+    ? `${req.scope.packageNames.join('\n')}\n(clique para editar)`
+    : 'Nenhum pacote executa este item: clique para vincular';
 
 // Methods
 const loadMatrix = async () => {
@@ -427,22 +454,10 @@ const loadMatrix = async () => {
     if (data && data.success) {
       matrixData.value = {
         requirements: data.requirements || [],
-        tasks: data.tasks || [],
-        matrix: data.matrix || {},
+        packages: data.packages || [],
         validation: data.validation,
       };
-      currentPage.value = 1; // Reset pagination when data loads
-      
-      // Debug: log WBS data availability
-      if (process.env.NODE_ENV === 'development') {
-        const tasksWithWBS = matrixData.value.tasks.filter((t: any) => t.wbsNodeId).length;
-        console.debug('[RTM] Matrix loaded:', {
-          totalTasks: matrixData.value.tasks.length,
-          tasksWithWBS,
-          sampleTask: matrixData.value.tasks[0],
-          requirements: matrixData.value.requirements.length,
-        });
-      }
+      if (currentPage.value > Math.max(1, totalPages.value)) currentPage.value = 1;
     }
   } catch (err) {
     console.error('Erro buscando matriz da jornada:', err);
@@ -453,81 +468,125 @@ const loadMatrix = async () => {
 
 const autoGenerateRequirements = async () => {
   if (!props.projectId) return;
+  const existing = matrixData.value?.requirements.length || 0;
+  if (
+    existing > 0 &&
+    !window.confirm(`Gerar a jornada de novo substitui os ${existing} item(ns) atuais. Continuar?`)
+  ) {
+    return;
+  }
 
   autoGenerating.value = true;
+  feedback.value = null;
   try {
     const { post } = useApi(`/projects/${props.projectId}/requirements/auto-generate`);
-    const { data, error } = await post({ smartObjective: props.smartObjective });
+    const { data, error } = await post({ smartObjective: props.smartObjective, replace: true });
 
     if (error) {
       console.error('Erro ao gerar jornada:', error);
+      feedback.value = {
+        type: 'warning',
+        text: 'Não foi possível falar com o servidor para gerar a jornada. Tente novamente.',
+      };
       return;
     }
 
-    // Recarregar matriz
+    // O backend responde 201 mesmo quando a IA não gera nada: { success: false, message | error }
+    const result = (data ?? {}) as {
+      success?: boolean;
+      message?: string;
+      error?: string;
+      count?: number;
+      scopeMessage?: string;
+    };
+    if (result.success === false) {
+      feedback.value = {
+        type: 'warning',
+        text:
+          result.message ||
+          (result.error ? `A IA não conseguiu gerar a jornada: ${result.error}` : '') ||
+          'A IA não gerou nenhum item da jornada. Tente novamente.',
+      };
+      return;
+    }
+
+    feedback.value = {
+      type: 'success',
+      text: [`Jornada gerada com ${result.count ?? 0} item(ns).`, result.scopeMessage]
+        .filter(Boolean)
+        .join(' '),
+    };
     await loadMatrix();
   } catch (err) {
     console.error('Erro gerando jornada:', err);
+    feedback.value = { type: 'warning', text: 'Erro inesperado ao gerar a jornada. Tente novamente.' };
   } finally {
     autoGenerating.value = false;
   }
 };
 
-const openTasksDialog = (requirement: Requirement) => {
-  selectedRequirement.value = requirement;
-  taskSearchQuery.value = '';
-  selectedTaskId.value = null;
-  selectedRequirementDialog.value = true;
-};
-
-const mapTask = async (requirementId: string, taskId: string) => {
+/** Chama uma ação de escopo e mostra o resultado na página. */
+const runScopeAction = async (path: string, flag: typeof linking) => {
   if (!props.projectId) return;
-
+  flag.value = true;
+  feedback.value = null;
   try {
-    const { post } = useApi(`/projects/${props.projectId}/requirements/map`);
-    const { data, error } = await post({ requirementId, taskId });
-
+    const { post } = useApi(`/projects/${props.projectId}/requirements/${path}`);
+    const { data, error } = await post({});
     if (error) {
-      console.error('Erro ao mapear tarefa:', error);
+      feedback.value = {
+        type: 'warning',
+        text: 'Não foi possível falar com o servidor. Tente novamente.',
+      };
       return;
     }
-
-    // Recarregar matriz
+    const result = (data ?? {}) as { success?: boolean; message?: string };
+    feedback.value = {
+      type: result.success ? 'success' : 'warning',
+      text: result.message || (result.success ? 'Pronto.' : 'A IA não conseguiu concluir.'),
+    };
     await loadMatrix();
   } catch (err) {
-    console.error('Erro mapeando tarefa:', err);
+    console.error(`Erro em ${path}:`, err);
+    feedback.value = { type: 'warning', text: 'Erro inesperado. Tente novamente.' };
+  } finally {
+    flag.value = false;
   }
 };
 
-const mapTaskFromDialog = async (requirementId: string, taskId: string) => {
-  if (!taskId) return;
-  await mapTask(requirementId, taskId);
+const linkToWbs = () => runScopeAction('link-wbs', linking);
+
+const createMissingPackages = () => {
+  const ok = window.confirm(
+    `Criar pacotes na WBS para ${unscopedCount.value} item(ns) fora do escopo? ` +
+      'Depois, replaneje as ondas para incluí-los no cronograma.',
+  );
+  if (ok) return runScopeAction('create-missing-packages', creatingPackages);
 };
 
-const handleTaskSelected = async (requirementId: string, taskId: string) => {
-  if (!taskId) return;
-  await mapTask(requirementId, taskId);
-  // Reset search and selected task after mapping
-  taskSearchQuery.value = '';
-  selectedTaskId.value = null;
+const openPackagesDialog = (req: Requirement) => {
+  editingRequirement.value = req;
+  selectedPackageIds.value = [...(req.scope?.ownPackageIds || [])];
+  packageSearch.value = '';
+  packagesDialog.value = true;
 };
 
-const unmapTask = async (requirementId: string, taskId: string) => {
-  if (!props.projectId) return;
-
+const savePackages = async () => {
+  if (!props.projectId || !editingRequirement.value) return;
+  savingPackages.value = true;
   try {
-    const { post } = useApi(`/projects/${props.projectId}/requirements/unmap`);
-    const { data, error } = await post({ requirementId, taskId });
-
+    const { patch } = useApi(
+      `/projects/${props.projectId}/requirements/${editingRequirement.value.id}/packages`,
+    );
+    const { error } = await patch({ wbsNodeIds: selectedPackageIds.value });
     if (error) {
-      console.error('Erro ao remover mapeamento:', error);
+      feedback.value = { type: 'warning', text: 'Não foi possível salvar o vínculo. Tente novamente.' };
       return;
     }
-
-    // Recarregar matriz
+    packagesDialog.value = false;
     await loadMatrix();
-  } catch (err) {
-    console.error('Erro removendo mapeamento:', err);
+  } finally {
+    savingPackages.value = false;
   }
 };
 
@@ -581,85 +640,6 @@ const deleteAllRequirements = async () => {
   }
 };
 
-const autoMapRequirements = async () => {
-  if (!props.projectId) return;
-
-  const ok = window.confirm(
-    'Auto-vincular tarefas às ações da jornada usando IA? Isso pode levar alguns minutos.',
-  );
-  if (!ok) return;
-
-  autoMapping.value = true;
-  try {
-    const { post } = useApi(`/projects/${props.projectId}/requirements/auto-map`);
-    const { data, error } = await post({});
-
-    if (error) {
-      console.error('Erro ao auto-vincular tarefas:', error);
-      return;
-    }
-
-    if (data && data.success) {
-      console.log(
-        `[Auto-Map] ${data.mappedCount} tarefas vinculadas, ${data.createdRequirementsCount} ações criadas, ${data.coverage}% cobertura`,
-      );
-    }
-
-    // Recarregar matriz
-    await loadMatrix();
-  } catch (err) {
-    console.error('Erro no auto-vínculo:', err);
-  } finally {
-    autoMapping.value = false;
-  }
-};
-
-const generateTasksForUnmappedRequirements = async () => {
-  if (!props.projectId) return;
-
-  const unmappedCount = matrixData.value?.validation.unmappedRequirements.length || 0;
-  if (unmappedCount === 0) {
-    window.alert('Todos os itens da jornada já possuem rastreabilidade!');
-    return;
-  }
-
-  const ok = window.confirm(
-    `Gerar tarefas para ${unmappedCount} item(ns) sem rastreabilidade? Isso pode levar alguns minutos.`,
-  );
-  if (!ok) return;
-
-  loading.value = true;
-  try {
-    const { post } = useApi(
-      `/projects/${props.projectId}/tasks/auto-generate-from-unmapped-requirements`,
-    );
-    const { data, error } = await post({});
-
-    if (error) {
-      console.error('Erro ao gerar tarefas:', error);
-      return;
-    }
-
-    if (data && data.success) {
-      console.log(
-        `[Gen Tasks] ${data.createdTasksCount} tarefas criadas, ${data.coverage}% cobertura final`,
-      );
-    }
-
-    // Recarregar matriz
-    await loadMatrix();
-  } catch (err) {
-    console.error('Erro gerando tarefas:', err);
-  } finally {
-    loading.value = false;
-  }
-};
-
-const isRequirementCovered = (requirementId: string): boolean => {
-  if (!matrixData.value) return false;
-  return !matrixData.value.validation.unmappedRequirements.includes(requirementId);
-};
-
 const getRequirementLevelLabel = (requirement: Requirement): string => {
   const value = String(requirement.kind || requirement.type || '').toLowerCase();
   if (value === 'objective' || value === 'objetivo') return 'Objetivo';
@@ -672,23 +652,6 @@ const getRequirementLevelLabel = (requirement: Requirement): string => {
   return 'Item';
 };
 
-const getTasksForRequirement = (requirementId: string): string[] => {
-  if (!matrixData.value) return [];
-  return matrixData.value.matrix[requirementId] || [];
-};
-
-const getTaskName = (taskId: string): string => {
-  if (!matrixData.value) return 'Task';
-  const task = matrixData.value.tasks.find((t) => t.id === taskId);
-  return task?.name || 'Task';
-};
-
-const getUnmappedTasks = (requirementId: string): Task[] => {
-  if (!matrixData.value) return [];
-  const mapped = getTasksForRequirement(requirementId);
-  return matrixData.value.tasks.filter((t) => !mapped.includes(t.id));
-};
-
 const getTypeColor = (type: string): string => {
   switch (String(type || '').toLowerCase()) {
     case 'objective':
@@ -699,35 +662,13 @@ const getTypeColor = (type: string): string => {
       return 'info';
     case 'action':
       return 'success';
-    case 'functional':
-      return 'primary';
-    case 'non_functional':
-      return 'warning';
-    case 'constraint':
-      return 'error';
     default:
       return 'grey';
   }
 };
 
-
-// Lifecycle
 onMounted(() => {
   loadMatrix();
-});
-
-// Watchers
-watch(() => props.projectId, () => {
-  loadMatrix();
-});
-
-// Expose methods
-defineExpose({
-  loadMatrix,
-  autoGenerateRequirements,
-  deleteAllRequirements,
-  autoMapRequirements,
-  generateTasksForUnmappedRequirements,
 });
 </script>
 
@@ -750,6 +691,7 @@ defineExpose({
 }
 
 .rtm-table {
+  text-align: left;
   border: 1px solid #e0e0e0;
   border-radius: 4px;
   overflow: hidden;
@@ -767,8 +709,8 @@ defineExpose({
 .rtm-table td {
   vertical-align: middle;
   height: auto;
-  min-height: 32px;
-  padding: 0.15rem 0.25rem !important;
+  min-height: 40px;
+  padding: 0.35rem 0.5rem !important;
 }
 
 .rtm-table .compact-cell {
@@ -785,9 +727,9 @@ defineExpose({
 }
 
 .rtm-table thead th {
-  padding: 0.02rem 0.15rem !important;
-  font-size: 0.85rem;
-  height: 36px !important;
+  padding: 0.3rem 0.5rem !important;
+  font-size: 0.95rem;
+  height: 40px !important;
   line-height: 1 !important;
 }
 
@@ -825,19 +767,21 @@ defineExpose({
 }
 
 .compact-chip {
-  height: 20px !important;
-  font-size: 0.6rem !important;
-  padding: 0 6px !important;
+  height: 24px !important;
+  font-size: 0.78rem !important;
+  padding: 0 8px !important;
 }
 
 .compact-btn {
-  height: 24px !important;
-  font-size: 0.55rem !important;
-  padding: 0 6px !important;
+  height: 28px !important;
+  font-size: 0.78rem !important;
+  padding: 0 10px !important;
 }
 
 .requirement-cell {
-  padding: 0.25rem 0.35rem !important;
+  /* o livro justifica o texto das páginas; aqui abriria buracos entre as palavras */
+  text-align: left !important;
+  padding: 0.4rem 0.6rem !important;
   max-width: 1px;
 }
 
@@ -864,58 +808,27 @@ defineExpose({
   line-height: 1.4;
   white-space: normal;
   word-wrap: break-word;
-  font-size: 0.7rem !important;
+  font-size: 0.92rem !important;
 }
 
 .actions-row {
-  padding: 0;
-  margin-top: -1.25rem;
-  margin-bottom: -1rem;
-  margin-left: -8px;
-  margin-right: -8px;
-  width: calc(100% + 16px);
+  padding: 0.5rem 0 0;
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
   justify-content: flex-end;
-  overflow-x: auto;
 }
 
-/* Expand button effect */
+/* Botões de ação sempre com o rótulo visível (antes só o ícone, expandindo ao passar o mouse) */
 .expand-btn {
-  min-width: 36px !important;
-  width: 36px !important;
-  /* border-radius: 50% !important; */
-  transition: all 0.3s ease-in-out !important;
-  overflow: hidden !important;
-  position: relative !important;
-  padding: 0 10px !important;
+  font-size: 0.85rem !important;
+  letter-spacing: 0.01em;
+  text-transform: none;
 }
 
 .expand-btn .btn-text {
-  opacity: 0;
-  width: 0;
-  overflow: hidden;
-  transition: all 0.3s ease-in-out;
   white-space: nowrap;
-}
-
-.expand-btn:hover {
-  width: 180px !important;
-  transition: all 0.3s ease-in-out !important;
-  padding: 0 12px !important;
-}
-
-.expand-btn:hover .btn-text {
-  opacity: 1;
-  width: auto;
-  margin-left: 8px;
-  transition: all 0.3s ease-in-out;
-}
-
-.expand-btn:active {
-  transform: translate(1px, 1px);
 }
 
 :deep(.v-pagination) {
@@ -923,9 +836,9 @@ defineExpose({
 }
 
 :deep(.v-pagination .v-btn) {
-  min-width: 28px !important;
-  height: 28px !important;
-  font-size: 0.7rem !important;
+  min-width: 34px !important;
+  height: 34px !important;
+  font-size: 0.85rem !important;
 }
 
 .pagination-container {
@@ -933,5 +846,95 @@ defineExpose({
   max-width: 100%;
   justify-content: center;
   margin-top: 0.1rem;
+}
+
+/* ---------- resumo e colunas de escopo ---------- */
+.summary-text {
+  cursor: pointer;
+  padding: 0.65rem !important;
+}
+
+.summary-chip {
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  background: rgba(255, 255, 255, 0.7);
+  color: #334155;
+}
+
+.summary-chip.is-unscoped {
+  color: #b91c1c;
+}
+
+.summary-chip.is-due,
+.summary-chip.is-unplanned {
+  color: #b45309;
+}
+
+.summary-chip.is-done {
+  color: #15803d;
+}
+
+.summary-details {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.packages-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: 100%;
+  padding: 0.15rem 0.25rem;
+  border: 1px dashed transparent;
+  border-radius: 4px;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.packages-cell:hover,
+.packages-cell:focus-visible {
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+.packages-names {
+  display: -webkit-box;
+  flex: 1;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  font-size: 0.82rem;
+  color: #334155;
+}
+
+.packages-empty {
+  flex: 1;
+  font-size: 0.82rem;
+  font-style: italic;
+  color: #b91c1c;
+}
+
+.packages-edit {
+  flex: none;
+  opacity: 0.5;
+}
+
+.package-options {
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.package-option {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+
+.package-option small {
+  color: #64748b;
 }
 </style>
