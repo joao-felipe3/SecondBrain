@@ -37,16 +37,16 @@
           :style="columnBodyStyle(col.status)"
           @dragenter.prevent="onDragOverColumn($event, col.status)"
           @dragover.prevent="onDragOverColumn($event, col.status)"
-          @drop.prevent="onDropOnColumn($event, col.status)"
+          @drop.stop.prevent="onDropOnColumn($event, col.status)"
         >
           <p v-if="!tasksByStatus[col.status].length" class="kanban-empty">{{ col.empty }}</p>
 
           <div
             v-for="(task, idx) in visibleTasksByStatus[col.status]"
-            :key="task._id"
+            :key="getTaskId(task)"
             class="kanban-card-wrapper"
-            :class="{ dragging: draggingTaskId === task._id, moving: movingTaskId === task._id }"
-            :data-task-id="task._id"
+            :class="{ dragging: draggingTaskId === getTaskId(task), moving: movingTaskId === getTaskId(task) }"
+            :data-task-id="getTaskId(task)"
             :style="getCardJitterStyle(idx)"
             @click="openTask($event, task)"
           >
@@ -245,7 +245,7 @@ watch(
         zoomState.zoomed.value = true;
         // If the task has no id yet, it's a NEW task being created.
         // This flag is used by `useTaskActions.handleEdit` to decide between POST(create) and PATCH(update).
-        zoomState.create.value = !(newTask as any)?._id;
+        zoomState.create.value = !getTaskId(newTask as Task);
         zoomState.createRef.value = true;
         emit('zoom-in');
       });
@@ -273,7 +273,7 @@ async function handleDelete(taskId: string) {
 }
 
 function handleNavigateTask(taskId: string) {
-  const nextTask = (props.tasks || []).find((task: any) => task?._id === taskId);
+  const nextTask = (props.tasks || []).find((task: any) => getTaskId(task) === taskId);
   if (!nextTask) return;
 
   zoomState.zoomedTask.value = nextTask as any;
@@ -312,13 +312,18 @@ function handleNavigateContext(payload: any) {
 
 const isLocked = computed(() => !!zoomed.value);
 
+function getTaskId(task: Pick<Task, '_id' | 'id'> | null | undefined): string | null {
+  const id = task?._id || task?.id;
+  return id ? String(id) : null;
+}
+
 /**
  * Handlers para hábitos completados dentro do Kanban
  * (sem abrir zoom - ação rápida)
  */
 async function handleHabitComplete(habitId: string) {
   const taskStore = useTaskStore();
-  const habit = (props.tasks || []).find((t: any) => t?._id === habitId);
+  const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
   if (!habit) return;
 
   // TODO: Chamar `taskStore.handleRecurringCompletion(habitId)`
@@ -333,7 +338,7 @@ async function handleHabitComplete(habitId: string) {
  */
 async function handleHabitSkip(habitId: string) {
   const taskStore = useTaskStore();
-  const habit = (props.tasks || []).find((t: any) => t?._id === habitId);
+  const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
   if (!habit) return;
 
   // TODO: Chamar `taskStore.skipRecurringTask(habitId)`
@@ -642,7 +647,14 @@ function onDragStart(e: DragEvent, task: any, fromStatus: KanbanColumnStatus) {
     return;
   }
 
-  draggingTaskId.value = task?._id ?? null;
+  const taskId = getTaskId(task);
+  if (!taskId) {
+    e.preventDefault();
+    showSnack('Não foi possível mover a tarefa: identificador ausente.');
+    return;
+  }
+
+  draggingTaskId.value = taskId;
   draggingFromStatus.value = fromStatus;
   playParchmentDragSound();
 
@@ -657,7 +669,7 @@ function onDragStart(e: DragEvent, task: any, fromStatus: KanbanColumnStatus) {
     } catch {
       // ignore
     }
-    e.dataTransfer.setData('text/plain', String(task?._id ?? ''));
+    e.dataTransfer.setData('text/plain', taskId);
 
     // HTML5 DnD drag images are a one-time snapshot on dragstart.
     // Create an offscreen clone with tilt + shadow so the "hand" feels like grabbing the sheet,
@@ -723,7 +735,7 @@ async function onDropOnColumn(e: DragEvent, toStatus: KanbanColumnStatus) {
   const taskId = e.dataTransfer?.getData('text/plain') || draggingTaskId.value;
   if (!taskId) return;
 
-  const task = (props.tasks || []).find((t: any) => t?._id === taskId);
+  const task = (props.tasks || []).find((t: any) => getTaskId(t) === taskId);
   if (!task) return;
 
   const blockReason = getMoveBlockReason(task, toStatus);
@@ -766,7 +778,7 @@ async function onDropOnColumn(e: DragEvent, toStatus: KanbanColumnStatus) {
 
 function handleFeedbackConfirmed(feedbackData: any) {
   // Close modal
-  const taskId = completionModalTask.value?._id;
+  const taskId = getTaskId(completionModalTask.value);
   completionModalOpen.value = false;
   completionModalTask.value = null;
 

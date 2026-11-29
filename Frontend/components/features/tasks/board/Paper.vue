@@ -113,7 +113,7 @@ const editAndClose = () => {
 };
 
 const deleteAndClose = () => {
-  emit('delete-task', props.task?._id);
+  emit('delete-task', props.task?._id || props.task?.id);
 };
 
 const handleCompleteFall = () => {

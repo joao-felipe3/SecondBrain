@@ -51,6 +51,9 @@ describe('TaskMapper', () => {
       cognitiveMode: 'deep',
       contextTag: 'dev',
       themeTag: 'backend',
+      status: 'doing',
+      statusUpdatedAt: new Date(),
+      kanbanOrder: 3,
       createdAt: new Date(),
     };
 
@@ -60,6 +63,8 @@ describe('TaskMapper', () => {
     expect(domain.project).toBe(mockObjectId.toString());
     expect(domain.parentRecurringId).toBe(mockObjectId.toString());
     expect(domain.cognitiveMode).toBe('deep');
+    expect(domain.status).toBe('doing');
+    expect(domain.kanbanOrder).toBe(3);
   });
 
   it('toDomain: fallback ID handling when _id is string or number', () => {
@@ -118,6 +123,9 @@ describe('TaskMapper', () => {
     entity.cognitiveMode = 'deep';
     entity.contextTag = 'dev';
     entity.themeTag = ['backend'];
+    entity.status = 'doing';
+    entity.statusUpdatedAt = new Date();
+    entity.kanbanOrder = 3;
     entity.createdAt = new Date();
 
     const doc = TaskMapper.toPersistence(entity);
@@ -125,6 +133,8 @@ describe('TaskMapper', () => {
     expect(doc.name).toBe('Task 1');
     expect(doc.pertExpectedMinutes).toBe(65);
     expect(doc.parentRecurringId).toBe(mockObjectId.toString());
+    expect(doc.status).toBe('doing');
+    expect(doc.kanbanOrder).toBe(3);
   });
 
   it('toPersistence: should throw Error when entity is null or undefined', () => {

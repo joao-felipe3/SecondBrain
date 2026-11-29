@@ -326,17 +326,12 @@ onBeforeUnmount(() => {
   overflow-x: hidden;
 }
 
-/* desktop: o conteúdo das folhas é ampliado 1.2x (fontes e campos maiores) e cada aba ocupa a altura da folha */
+/* Desktop: reserve espaço interno sem ampliar fontes e controles. */
 @media (min-width: 769px) {
   .sheet-content {
-    /* ampliação visual 1.2x a partir do canto superior esquerdo; a caixa ocupa 1/1.2 para caber na folha */
-    transform: scale(1.2);
-    transform-origin: 0 0;
-    /* conteúdo com 80% da folha, centralizado: 66.667% de largura antes do scale 1.2 */
-    width: 66.667%;
+    width: 80%;
     margin-left: 10%;
-    height: 83.333%;
-    /* sem padding lateral: o zoom também amplia o padding, e as margens das abas já cuidam das bordas */
+    height: 100%;
     padding-left: 0;
     padding-right: 0;
   }

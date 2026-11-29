@@ -121,6 +121,34 @@ describe('Component Snapshots - Sprint 5 Habits', () => {
   });
 
   describe('Paper', () => {
+    it('uses the backend id when emitting a delete event', async () => {
+      const wrapper = mount(Paper, {
+        props: {
+          task: { id: 'id-only-task', name: 'Backend task' },
+          tasks: [],
+          positionStyle: {},
+          colors: {},
+          zoomed: true,
+          create: false,
+          projects: [],
+        },
+        global: {
+          stubs: {
+            'v-img': true,
+            SvgProjectStamp: true,
+            ZoomedContent: {
+              emits: ['delete'],
+              template: '<button class="delete-task" @click="$emit(\'delete\')" />',
+            },
+          },
+        },
+      });
+
+      await wrapper.find('.delete-task').trigger('click');
+
+      expect(wrapper.emitted('delete-task')).toEqual([['id-only-task']]);
+    });
+
     it('should render task paper collapsed', () => {
       const task = {
         _id: '123',

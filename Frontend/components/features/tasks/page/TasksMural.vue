@@ -490,7 +490,7 @@ function handleTaskCreated() {
 }
 
 function removeLastTask(taskId) {
-  tasks.value = tasks.value.filter((task) => task._id !== taskId);
+  tasks.value = tasks.value.filter((task) => (task._id || task.id) !== taskId);
 }
 
 // Projetos mockados

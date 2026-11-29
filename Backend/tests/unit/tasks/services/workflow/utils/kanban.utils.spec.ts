@@ -55,5 +55,20 @@ describe('kanban.utils', () => {
       });
       expect(order).toBe(15);
     });
+
+    it('should query unprojected tasks without casting an undefined project id', async () => {
+      const exec = jest.fn().mockResolvedValue(null);
+      const select = jest.fn().mockReturnValue({ exec });
+      const sort = jest.fn().mockReturnValue({ select });
+      const findOne = jest.fn().mockReturnValue({ sort });
+      const mockTaskModel: any = { findOne };
+
+      const order = await resolveTargetOrder(mockTaskModel, undefined, 'doing', {
+        status: 'doing',
+      });
+
+      expect(findOne).toHaveBeenCalledWith({ project: null, status: 'doing' });
+      expect(order).toBe(1);
+    });
   });
 });

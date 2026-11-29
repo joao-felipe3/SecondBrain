@@ -59,5 +59,8 @@ export class Task {
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];
+  status?: 'todo' | 'doing' | 'review' | 'done';
+  statusUpdatedAt?: Date;
+  kanbanOrder?: number;
   createdAt?: Date;
 }

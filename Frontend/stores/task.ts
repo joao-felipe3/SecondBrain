@@ -373,12 +373,18 @@ export const useTaskStore = defineStore('task', {
       }
     },
 
-    async deleteTask(id: string) {
-      const { remove } = useApi(`/tasks/${id}`);
+    async deleteTask(id?: string) {
+      const taskId = id?.trim();
+      if (!taskId || taskId === 'undefined' || taskId === 'null') {
+        console.error('Erro ao remover tarefa: identificador ausente.');
+        return false;
+      }
+
+      const { remove } = useApi(`/tasks/item/${encodeURIComponent(taskId)}`);
       const { error } = await remove();
 
       if (!error) {
-        this.tasks = this.tasks.filter((t) => t._id !== id);
+        this.tasks = this.tasks.filter((t) => (t._id || t.id) !== taskId);
         return true;
       } else {
         console.error('Erro ao remover tarefa:', error);
@@ -447,7 +453,7 @@ export const useTaskStore = defineStore('task', {
         }
 
         if (!error && data) {
-          const index = this.tasks.findIndex((t) => t._id === id);
+          const index = this.tasks.findIndex((t) => (t._id || t.id) === id);
           if (index !== -1) {
             this.tasks[index] = data;
           }

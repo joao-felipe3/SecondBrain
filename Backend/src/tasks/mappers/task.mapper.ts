@@ -57,6 +57,9 @@ export class TaskMapper {
     entity.cognitiveMode = document.cognitiveMode;
     entity.contextTag = document.contextTag;
     entity.themeTag = document.themeTag;
+    entity.status = document.status;
+    entity.statusUpdatedAt = document.statusUpdatedAt;
+    entity.kanbanOrder = document.kanbanOrder;
     entity.createdAt = document.createdAt;
 
     return entity;
@@ -122,6 +125,9 @@ export class TaskMapper {
     if (entity.cognitiveMode !== undefined) document.cognitiveMode = entity.cognitiveMode;
     if (entity.contextTag !== undefined) document.contextTag = entity.contextTag;
     if (entity.themeTag !== undefined) document.themeTag = entity.themeTag;
+    if (entity.status !== undefined) document.status = entity.status;
+    if (entity.statusUpdatedAt !== undefined) document.statusUpdatedAt = entity.statusUpdatedAt;
+    if (entity.kanbanOrder !== undefined) document.kanbanOrder = entity.kanbanOrder;
     if (entity.createdAt !== undefined) document.createdAt = entity.createdAt;
 
     return document;

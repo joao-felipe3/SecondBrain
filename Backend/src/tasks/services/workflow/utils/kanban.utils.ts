@@ -37,9 +37,14 @@ export async function resolveTargetOrder(
     return move.toOrder;
   }
 
+  const destinationFilter = {
+    project: projectId || null,
+    status: String(status),
+  };
+
   if (typeof move.toIndex === 'number' && projectId) {
     const destinationTasks = await taskModel
-      .find({ project: String(projectId), status: String(status) })
+      .find(destinationFilter)
       .sort({ kanbanOrder: 1 })
       .select('kanbanOrder')
       .exec();
@@ -49,7 +54,7 @@ export async function resolveTargetOrder(
   }
 
   const maxOrderDoc = await taskModel
-    .findOne({ project: String(projectId), status: String(status) })
+    .findOne(destinationFilter)
     .sort({ kanbanOrder: -1 })
     .select('kanbanOrder')
     .exec();
