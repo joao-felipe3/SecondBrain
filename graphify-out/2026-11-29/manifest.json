@@ -1820,8 +1820,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/BookModal.vue": {
-    "mtime": 1795920684.8062234,
-    "ast_hash": "a7aff9ab27209dcec8202ab79bf68bfc",
+    "mtime": 1795922032.8781707,
+    "ast_hash": "34a972957b7f130d7da2bc283edd7657",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/ProjectPanel.vue": {
@@ -1935,8 +1935,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/index.ts": {
-    "mtime": 1795920684.8042226,
-    "ast_hash": "d22cfc0f533be3edc5615201154ee54b",
+    "mtime": 1795922033.6413262,
+    "ast_hash": "3d029f759aac1956fc5c21daa85af975",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/ActivityGraph.vue": {
@@ -2355,8 +2355,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/index.ts": {
-    "mtime": 1795920684.7992384,
-    "ast_hash": "7216a3a4bfe94b4310c5026c61434562",
+    "mtime": 1795922033.695262,
+    "ast_hash": "77b69c2c649d7879a06ac4b97f246a25",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useConversionHelpers.ts": {
@@ -3265,8 +3265,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/api/useVisualizationApi.ts": {
-    "mtime": 1795920684.802224,
-    "ast_hash": "77f5c0d8e25b5aebeca5a82939808db3",
+    "mtime": 1795922033.6763313,
+    "ast_hash": "120cc2a2101ae3b8095fa49a06ac7f75",
     "semantic_hash": ""
   },
   "Frontend/composables/api/useWbsApi.ts": {
@@ -4655,8 +4655,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/GrimoireBookViewer.vue": {
-    "mtime": 1795920684.807226,
-    "ast_hash": "3e0cd6e12db99fcbe8488d3a2432299b",
+    "mtime": 1795922033.1961062,
+    "ast_hash": "76dac405b57231ad138ab7fcac86d40b",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useAnswerSuggestion.ts": {
@@ -4665,8 +4665,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useGrimoireBook.ts": {
-    "mtime": 1795920684.809224,
-    "ast_hash": "b3c3fcd660d247a6107a95ca5b2d4644",
+    "mtime": 1795922034.0413084,
+    "ast_hash": "09ccf4fdacae2a36c6e7ba7b3f94b95c",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectCreationGate.ts": {
@@ -4690,8 +4690,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/grimoire-book.spec.ts": {
-    "mtime": 1795920684.8152273,
-    "ast_hash": "0c5b4a1fa9fc7638a96dadfb3aab7356",
+    "mtime": 1795922034.2761536,
+    "ast_hash": "5367b99c67fb81cf4a8d8f3b0817c631",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/project-creation-gate.spec.ts": {

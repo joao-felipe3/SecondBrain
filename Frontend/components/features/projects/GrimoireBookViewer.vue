@@ -113,6 +113,32 @@
         </div>
       </div>
     </div>
+
+    <!-- Abertura: o tomo sai da estante, vira de frente, abre a capa e folheia até virar o livro real.
+       Fica fora do overlay: o fundo aparece com fade e deixaria o tomo transparente junto -->
+    <div
+      v-if="opening && isOpen && project"
+      ref="openingEl"
+      class="book-opening"
+      :style="{ '--leather': coverLeather }"
+      aria-hidden="true"
+    >
+      <div class="bo-shadow"></div>
+      <div class="bo-book">
+        <div class="bo-block"></div>
+        <div v-for="n in OPEN_LEAVES" :key="n" class="bo-leaf"></div>
+        <div class="bo-cover">
+          <div class="bo-face bo-cover-front">
+            <span class="bo-emblem"
+              ><span>{{ coverInitial }}</span></span
+            >
+            <span class="bo-title">{{ project.name }}</span>
+          </div>
+          <div class="bo-face bo-cover-back"></div>
+        </div>
+      </div>
+      <div class="bo-glint"></div>
+    </div>
   </Teleport>
 </template>
 
@@ -136,6 +162,8 @@ import {
   useGrimoireBook,
 } from '~/composables/features/useGrimoireBook';
 import type { Project } from '~/models/Project';
+import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { leatherTone } from '~/composables/ui/useLibraryScene';
 
 const TOTAL_CHAPTERS = GRIMOIRE_CHAPTERS.length;
 
@@ -184,85 +212,199 @@ const overlayEl = ref<HTMLElement | null>(null);
 const closeBtn = ref<HTMLButtonElement | null>(null);
 let returnFocusEl: HTMLElement | null = null;
 
-const GOLD_GLOW = 'rgba(253, 224, 71, 0.55)';
-const SHADOW = '0 30px 80px rgba(0, 0, 0, 0.7)';
+// ---------------------------------------------------------------------------
+// Abertura do tomo
+// ---------------------------------------------------------------------------
+// Feita em CSS 3D (sem spritesheet): o livro fechado sai da capa clicada na estante, vira de
+// frente enquanto cresce, a capa abre pela lombada, algumas folhas viram em sequência e um brilho
+// dourado passa antes de o livro real aparecer no mesmo lugar.
+const OPEN_LEAVES = 3;
+const T = {
+  fly: 520,
+  coverAt: 440,
+  cover: 500,
+  leavesAt: 660,
+  leafGap: 75,
+  leaf: 380,
+  fadeAt: 1100,
+  fade: 260,
+};
+const OPEN_TOTAL = T.fadeAt + T.fade;
 
-/**
- * Abertura: o livro sai da capa clicada, gira levemente como se fosse aberto,
- * e um brilho dourado passa por ele. O fundo escurece em paralelo.
- */
-function playOpenAnimation() {
+const opening = ref(false);
+const openingEl = ref<HTMLElement | null>(null);
+const timers: number[] = [];
+const { playPaperFlipSound } = useGuildAudio();
+
+const coverLeather = computed(() => leatherTone(props.project?.color || '#8b4513'));
+const coverInitial = computed(() => (props.project?.name || '?').trim().charAt(0).toUpperCase());
+
+interface Box {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
+
+const px = (b: Box) => ({
+  left: `${b.left}px`,
+  top: `${b.top}px`,
+  width: `${b.width}px`,
+  height: `${b.height}px`,
+});
+
+function stopOpening() {
+  while (timers.length) window.clearTimeout(timers.pop());
+  opening.value = false;
+}
+
+function later(ms: number, fn: () => void) {
+  timers.push(window.setTimeout(fn, ms));
+}
+
+/** Livro aberto na tela: a área das páginas do sprite mais a borda de couro */
+function spreadBox(): Box | null {
+  const pages = spriteEl.value?.querySelector<HTMLElement>('.carousel') ?? spriteEl.value;
+  const r = pages?.getBoundingClientRect();
+  if (!r || r.width === 0 || r.height === 0) return null;
+  const padX = r.width * 0.018;
+  const padY = r.height * 0.025;
+  return {
+    left: r.left - padX,
+    top: r.top - padY,
+    width: r.width + padX * 2,
+    height: r.height + padY * 2,
+  };
+}
+
+async function playOpenAnimation() {
   if (typeof window === 'undefined' || !spriteEl.value || !overlayEl.value) return;
   if (typeof spriteEl.value.animate !== 'function') return;
-  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+  // Mesma decisão da virada de página: a abertura toca mesmo com movimento reduzido (é a resposta
+  // ao clique), mas sem o voo da estante até o centro: o tomo surge no lugar e só abre e folheia
+  const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  const spread = spreadBox();
+  if (!spread) return;
 
-  const EASE = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
-  const book = spriteEl.value;
-  const target = book.getBoundingClientRect();
-  const from = props.origin;
-
-  // O fundo escurece a partir da capa
-  overlayEl.value.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: 'ease-out' });
-
-  if (from && from.width > 0 && from.height > 0) {
-    // A capa clicada vira uma "sombra" que voa até a posição do livro e se funde com ele
-    const ghost = document.createElement('div');
-    ghost.className = 'book-ghost';
-    // Estilos inline: o elemento fica no body, fora do escopo CSS deste componente
-    Object.assign(ghost.style, {
-      position: 'fixed',
-      zIndex: '3001',
-      pointerEvents: 'none',
-      boxShadow: '4px 8px 20px rgba(0, 0, 0, 0.5), 0 0 30px rgba(253, 224, 71, 0.4)',
-    });
-    ghost.style.background = `linear-gradient(90deg, rgba(0, 0, 0, 0.35) 0%, rgba(255, 255, 255, 0.08) 4%, transparent 9%), ${accentColor.value}`;
-    document.body.appendChild(ghost);
-
-    const box = (r: { left: number; top: number; width: number; height: number }) => ({
-      left: `${r.left}px`,
-      top: `${r.top}px`,
-      width: `${r.width}px`,
-      height: `${r.height}px`,
-    });
-
-    const ghostAnim = ghost.animate(
-      [
-        { ...box(from), opacity: 1, borderRadius: '4px 8px 8px 4px' },
-        { ...box(target), opacity: 1, borderRadius: '6px 14px 14px 6px', offset: 0.75 },
-        { ...box(target), opacity: 0, borderRadius: '6px 14px 14px 6px' },
-      ],
-      // Começo mais suave: a sombra sai da capa antes de acelerar até o livro
-      { duration: 760, easing: 'cubic-bezier(0.45, 0, 0.2, 1)', fill: 'forwards' },
-    );
-    ghostAnim.onfinish = () => ghost.remove();
-    ghostAnim.oncancel = () => ghost.remove();
-
-    // O livro aparece conforme a sombra chega, já com o brilho dourado
-    book.animate(
-      [
-        { opacity: 0, transform: 'scale(0.98)', boxShadow: `0 0 0 rgba(253, 224, 71, 0), ${SHADOW}` },
-        { opacity: 1, transform: 'none', boxShadow: `0 0 120px ${GOLD_GLOW}, ${SHADOW}`, offset: 0.45 },
-        { opacity: 1, transform: 'none', boxShadow: `0 0 60px rgba(253, 224, 71, 0.12), ${SHADOW}` },
-      ],
-      { duration: 560, delay: 380, easing: 'ease-out', fill: 'backwards' },
-    );
+  stopOpening();
+  opening.value = true;
+  await nextTick();
+  const stage = openingEl.value;
+  const tome = stage?.querySelector<HTMLElement>('.bo-book');
+  const cover = stage?.querySelector<HTMLElement>('.bo-cover');
+  const shadow = stage?.querySelector<HTMLElement>('.bo-shadow');
+  const glint = stage?.querySelector<HTMLElement>('.bo-glint');
+  if (!stage || !tome || !cover || !shadow || !glint || !spriteEl.value || !overlayEl.value) {
+    opening.value = false;
     return;
   }
 
-  // Sem capa de origem (ex.: navegação mobile): cresce do centro
-  book.animate(
-    [
-      { opacity: 0, transform: 'scale(0.9)' },
-      { opacity: 1, transform: 'none' },
-    ],
-    { duration: 480, easing: EASE, fill: 'backwards' },
+  // Fechado, o livro ocupa a metade direita do livro aberto: a capa, ao abrir, cobre a esquerda
+  const closed: Box = { ...spread, left: spread.left + spread.width / 2, width: spread.width / 2 };
+  Object.assign(tome.style, px(closed));
+  stage.style.setProperty('--cover-w', `${closed.width}px`);
+  Object.assign(shadow.style, px({ ...spread, top: spread.top + spread.height * 0.06 }));
+  Object.assign(glint.style, px(spread));
+  stage.style.perspectiveOrigin = `${closed.left}px ${spread.top + spread.height / 2}px`;
+
+  // Fundo escurece; o livro real só aparece quando o tomo termina de abrir
+  overlayEl.value.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: 'ease-out' });
+  spriteEl.value.animate(
+    [{ opacity: 0 }, { opacity: 0, offset: T.fadeAt / OPEN_TOTAL }, { opacity: 1 }],
+    { duration: OPEN_TOTAL, easing: 'ease-out' },
   );
+
+  // 1) Sai da estante: da capa clicada (lombada estreita) até a frente, crescendo e girando
+  const from =
+    !reduced && props.origin && props.origin.width > 0 && props.origin.height > 0 ? props.origin : null;
+  const start = from
+    ? `translate(${from.left + from.width / 2 - (closed.left + closed.width / 2)}px, ${
+        from.top + from.height / 2 - (closed.top + closed.height / 2)
+      }px) scale(${from.width / closed.width}, ${from.height / closed.height}) rotateY(40deg) rotateZ(-5deg)`
+    : reduced
+      ? 'scale(0.97)'
+      : 'translateY(30px) scale(0.85) rotateY(18deg)';
+  tome.animate(
+    [
+      { transform: start, opacity: from ? 1 : 0 },
+      { transform: 'translateY(-12px) scale(1.03) rotateY(8deg)', opacity: 1, offset: 0.72 },
+      { transform: 'none', opacity: 1 },
+    ],
+    { duration: T.fly, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)', fill: 'backwards' },
+  );
+
+  // 2) A capa abre pela lombada; a face de couro escurece ao virar e a guarda clareia ao assentar
+  const turn = (z: number, mid: string) => [
+    { transform: `rotateY(0deg) translateZ(${z}px)` },
+    { transform: `rotateY(-95deg) ${mid} translateZ(${z}px)`, offset: 0.5 },
+    { transform: `rotateY(-180deg) translateZ(${z}px)` },
+  ];
+  const coverTiming = {
+    duration: T.cover,
+    delay: T.coverAt,
+    easing: 'cubic-bezier(0.5, 0.05, 0.25, 1)',
+    fill: 'both' as FillMode,
+  };
+  cover.animate(turn(4, ''), coverTiming);
+  cover
+    .querySelector<HTMLElement>('.bo-cover-front')
+    ?.animate([{ filter: 'brightness(1)' }, { filter: 'brightness(0.55)' }], coverTiming);
+  cover
+    .querySelector<HTMLElement>('.bo-cover-back')
+    ?.animate([{ filter: 'brightness(0.5)' }, { filter: 'brightness(1)' }], coverTiming);
+  shadow.animate(
+    [
+      { opacity: 0, transform: 'scaleX(0.5)' },
+      { opacity: 1, transform: 'scaleX(1)' },
+    ],
+    { ...coverTiming, easing: 'ease-out' },
+  );
+  later(T.coverAt + 80, playPaperFlipSound);
+
+  // 3) Folhas viram em sequência (curvam um pouco no meio da volta)
+  stage.querySelectorAll<HTMLElement>('.bo-leaf').forEach((leaf, i) => {
+    const timing = {
+      duration: T.leaf,
+      delay: T.leavesAt + i * T.leafGap,
+      easing: 'cubic-bezier(0.45, 0.05, 0.3, 1)',
+      fill: 'both' as FillMode,
+    };
+    leaf.animate(turn(3 - i * 0.8, 'skewY(-5deg)'), timing);
+    leaf.animate(
+      [
+        { filter: 'brightness(1)' },
+        { filter: 'brightness(0.86)', offset: 0.5 },
+        { filter: 'brightness(0.97)' },
+      ],
+      timing,
+    );
+  });
+  later(T.leavesAt + T.leafGap + 60, playPaperFlipSound);
+
+  // 4) Brilho dourado atravessa as páginas e o tomo se funde ao livro real
+  glint.animate(
+    [
+      { opacity: 0, backgroundPosition: '130% 0' },
+      { opacity: 1, offset: 0.35 },
+      { opacity: 0, backgroundPosition: '-30% 0' },
+    ],
+    { duration: 520, delay: T.fadeAt - 260, easing: 'ease-in-out', fill: 'both' },
+  );
+  // O tomo sai de cena quando termina de se fundir (cancelado se o livro fechar antes)
+  const fusion = stage.animate([{ opacity: 1 }, { opacity: 0 }], {
+    duration: T.fade,
+    delay: T.fadeAt,
+    easing: 'ease-in',
+    fill: 'forwards',
+  });
+  fusion.onfinish = () => {
+    opening.value = false;
+  };
 }
 
 const { current, isFirst, isLast, goTo, next, prev } = useGrimoireBook();
 
 const hasPlanning = computed(() => hasProjectPlanning(props.project));
-const accentColor = computed(() => props.project?.color || '#8b4513');
 const activeChapter = computed(() => GRIMOIRE_CHAPTERS[current.value]);
 
 // Conteúdo exibido: acompanha `current`, mas ao trocar de página só muda no meio da virada
@@ -448,6 +590,7 @@ watch(
       return;
     }
 
+    stopOpening();
     document.body.style.overflow = '';
     window.removeEventListener('keydown', onWindowKeydown);
     // Esc / botão devolvem o foco ao livro que estava selecionado
@@ -462,6 +605,7 @@ watch(
 onBeforeUnmount(() => {
   if (typeof window === 'undefined') return;
   cancelContentTransition();
+  stopOpening();
   window.removeEventListener('keydown', onWindowKeydown);
   document.body.style.overflow = '';
 });
@@ -638,6 +782,175 @@ onBeforeUnmount(() => {
 .chapter-ribbon:focus-visible {
   outline: 2px solid #fde047;
   outline-offset: 2px;
+}
+
+/* A abertura é do próprio viewer (tomo 3D em WAAPI): desliga a entrada "portal" do BookModal,
+   que fazia o livro surgir de longe e desfocado por 1,8 s por baixo da abertura */
+.grimoire-viewer.book-modal-overlay {
+  animation: none;
+}
+
+.grimoire-viewer .sprite-wrapper {
+  animation: none;
+  transform: none;
+  opacity: 1;
+  filter: none;
+}
+
+.grimoire-viewer .book {
+  animation: none;
+}
+
+/* ---------- tomo da abertura ---------- */
+.book-opening {
+  position: fixed;
+  inset: 0;
+  /* acima do overlay do livro (9999) */
+  z-index: 10000;
+  pointer-events: none;
+  perspective: 2400px;
+  --cover-w: 300px;
+  --leather-dark: color-mix(in srgb, var(--leather) 55%, #000);
+  --parchment: #f3e6c4;
+}
+
+.bo-shadow {
+  position: absolute;
+  border-radius: 12px;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.6) 0%, transparent 70%);
+  filter: blur(16px);
+  transform-origin: right center;
+  opacity: 0;
+}
+
+.bo-book {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+/* Bloco de páginas (página da direita): pauta de tinta bem leve e a espessura do miolo */
+.bo-block {
+  position: absolute;
+  inset: 0;
+  border-radius: 2px 8px 8px 2px;
+  background:
+    linear-gradient(90deg, rgba(90, 60, 20, 0.35) 0%, rgba(90, 60, 20, 0) 9%),
+    repeating-linear-gradient(180deg, transparent 0 26px, rgba(110, 80, 40, 0.09) 26px 27px),
+    var(--parchment);
+  box-shadow:
+    1px 1px 0 #e4d4ac,
+    2px 2px 0 #d8c59b,
+    3px 3px 0 #ccb78a,
+    5px 5px 0 var(--leather-dark),
+    0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+/* Folhas: viram pela lombada (esquerda) */
+.bo-leaf {
+  position: absolute;
+  inset: 1.2% 1% 1.2% 0;
+  border-radius: 0 6px 6px 0;
+  transform-origin: left center;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(90, 60, 20, 0.28) 0%,
+      transparent 10%,
+      transparent 88%,
+      rgba(0, 0, 0, 0.06) 100%
+    ),
+    #f7ecd2;
+  box-shadow: 0 0 2px rgba(80, 55, 20, 0.25);
+}
+
+/* Capa: um pouco maior que o miolo, abre pela lombada */
+.bo-cover {
+  position: absolute;
+  inset: -1.6% -1.6% -1.6% 0;
+  transform-origin: left center;
+  transform-style: preserve-3d;
+}
+
+.bo-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px 10px 10px 3px;
+  backface-visibility: hidden;
+}
+
+.bo-cover-front {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(var(--cover-w) * 0.1);
+  padding: 0 calc(var(--cover-w) * 0.14);
+  background:
+    linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, rgba(255, 255, 255, 0.1) 3%, transparent 9%),
+    radial-gradient(ellipse at 38% 30%, rgba(255, 255, 255, 0.14), transparent 60%), var(--leather);
+  box-shadow:
+    inset 0 0 0 5px rgba(0, 0, 0, 0.28),
+    inset 0 0 0 8px rgba(212, 175, 55, 0.8),
+    inset 0 0 0 10px rgba(0, 0, 0, 0.25),
+    inset 0 0 50px rgba(0, 0, 0, 0.5);
+}
+
+/* Emblema dourado em losango com a inicial do projeto */
+.bo-emblem {
+  display: grid;
+  place-items: center;
+  width: calc(var(--cover-w) * 0.26);
+  aspect-ratio: 1;
+  border: 3px solid rgba(222, 186, 80, 0.9);
+  box-shadow:
+    0 0 0 4px rgba(0, 0, 0, 0.18),
+    inset 0 0 12px rgba(0, 0, 0, 0.35);
+  transform: rotate(45deg);
+}
+
+.bo-emblem > span {
+  transform: rotate(-45deg);
+  font-family: 'MedievalSharp', var(--font-guild-title, 'Cinzel', serif);
+  font-size: calc(var(--cover-w) * 0.14);
+  line-height: 1;
+  color: #e6c46a;
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.6),
+    0 0 8px rgba(255, 215, 120, 0.35);
+}
+
+.bo-title {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-family: 'MedievalSharp', var(--font-guild-title, 'Cinzel', serif);
+  font-size: calc(var(--cover-w) * 0.075);
+  line-height: 1.15;
+  text-align: center;
+  color: #e6c46a;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
+}
+
+/* Verso da capa: guarda de pergaminho com moldura de couro; a lombada fica do lado direito
+   (o verso aparece espelhado quando a capa está aberta) */
+.bo-cover-back {
+  transform: rotateY(180deg);
+  background: linear-gradient(270deg, rgba(90, 60, 20, 0.35) 0%, rgba(90, 60, 20, 0) 9%), #efe0bb;
+  box-shadow:
+    inset 0 0 0 6px var(--leather-dark),
+    inset 0 0 0 7px rgba(212, 175, 55, 0.5),
+    inset 0 0 30px rgba(90, 60, 20, 0.25);
+}
+
+/* Brilho dourado que atravessa o livro aberto pouco antes da troca */
+.bo-glint {
+  position: absolute;
+  border-radius: 10px;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 228, 150, 0.55) 50%, transparent 62%);
+  background-size: 260% 100%;
+  mix-blend-mode: screen;
+  opacity: 0;
 }
 
 @media (prefers-reduced-motion: reduce) {

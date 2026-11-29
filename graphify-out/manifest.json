@@ -2775,8 +2775,8 @@
     "semantic_hash": ""
   },
   "Project/REQUISITOS.md": {
-    "mtime": 1795914849.2250137,
-    "ast_hash": "107247af464556312f92d20b62361aa1",
+    "mtime": 1795925903.147108,
+    "ast_hash": "a5e46d8d133399d23da9d950702588ca",
     "semantic_hash": ""
   },
   "Project/adr/001-why-nestjs-mongoose.md": {
@@ -3145,8 +3145,8 @@
     "semantic_hash": ""
   },
   "Project/FRONTEND_REFACTORING_PLAN.md": {
-    "mtime": 1795914849.2250137,
-    "ast_hash": "9b65f6ef648c1a3da3e4d4a7d77540c0",
+    "mtime": 1795928372.8105333,
+    "ast_hash": "dd5f12bcad9a9734a60fd160d2814188",
     "semantic_hash": ""
   },
   "Project/adr/004-validation-strategy.md": {
@@ -4655,8 +4655,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/GrimoireBookViewer.vue": {
-    "mtime": 1795922033.1961062,
-    "ast_hash": "76dac405b57231ad138ab7fcac86d40b",
+    "mtime": 1795925382.7764304,
+    "ast_hash": "fb56acb71954bca5d643d8676bacf922",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useAnswerSuggestion.ts": {
@@ -4927,6 +4927,11 @@
   "Frontend/tests/unit/dependency-map.spec.ts": {
     "mtime": 1795921730.6941674,
     "ast_hash": "9384c67f03f4dcfcb948dd84a2d8b217",
+    "semantic_hash": ""
+  },
+  "Project/OVERNIGHT_MELHORIAS.md": {
+    "mtime": 1795928811.4962137,
+    "ast_hash": "9d09f1c4e8b4af776bb5599cf4970b11",
     "semantic_hash": ""
   }
 }

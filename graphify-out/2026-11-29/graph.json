@@ -1063,8 +1063,8 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "backend_package_devdependencies_eslint_js",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 192,
+      "community_name": "@eslint/js",
       "norm_label": "@eslint/js"
     },
     {
@@ -1074,8 +1074,8 @@
       "source_location": "L70",
       "_origin": "ast",
       "id": "eslint_js",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 192,
+      "community_name": "@eslint/js",
       "norm_label": "@eslint/js"
     },
     {
@@ -1107,8 +1107,8 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "backend_package_devdependencies_nestjs_schematics",
-      "community": 295,
-      "community_name": "@nestjs/schematics",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "@nestjs/schematics"
     },
     {
@@ -1118,8 +1118,8 @@
       "source_location": "L72",
       "_origin": "ast",
       "id": "nestjs_schematics",
-      "community": 295,
-      "community_name": "@nestjs/schematics",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "@nestjs/schematics"
     },
     {
@@ -1459,8 +1459,8 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "backend_package_devdependencies_prettier",
-      "community": 301,
-      "community_name": "prettier",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "prettier"
     },
     {
@@ -1470,8 +1470,8 @@
       "source_location": "L88",
       "_origin": "ast",
       "id": "backend_package_json_prettier",
-      "community": 301,
-      "community_name": "prettier",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "prettier"
     },
     {
@@ -1613,8 +1613,8 @@
       "source_location": "L95",
       "_origin": "ast",
       "id": "backend_package_devdependencies_typescript",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 201,
+      "community_name": "typescript",
       "norm_label": "typescript"
     },
     {
@@ -1624,8 +1624,8 @@
       "source_location": "L95",
       "_origin": "ast",
       "id": "typescript",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 201,
+      "community_name": "typescript",
       "norm_label": "typescript"
     },
     {
@@ -5540,8 +5540,8 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_visualization_controller_projectsvisualizationcontroller_constructor",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 80,
+      "community_name": "ProjectDocument",
       "norm_label": ".constructor()"
     },
     {
@@ -9203,8 +9203,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_wave_schema",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 11,
+      "community_name": "rolling-wave-planning.service.ts",
       "norm_label": "project-wave.schema.ts"
     },
     {
@@ -9258,8 +9258,8 @@
       "source_location": "L43",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_wave_schema_wavesliceschema",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 11,
+      "community_name": "rolling-wave-planning.service.ts",
       "norm_label": "wavesliceschema"
     },
     {
@@ -9280,8 +9280,8 @@
       "source_location": "L77",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_wave_schema_projectwaveschema",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 11,
+      "community_name": "rolling-wave-planning.service.ts",
       "norm_label": "projectwaveschema"
     },
     {
@@ -9291,8 +9291,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_schema",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 80,
+      "community_name": "ProjectDocument",
       "norm_label": "project.schema.ts"
     },
     {
@@ -9302,8 +9302,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_schema_smartobjective",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 80,
+      "community_name": "ProjectDocument",
       "norm_label": "smartobjective"
     },
     {
@@ -9313,8 +9313,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_schema_dashboardmetricpreferences",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 80,
+      "community_name": "ProjectDocument",
       "norm_label": "dashboardmetricpreferences"
     },
     {
@@ -9335,8 +9335,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "backend_src_projects_schemas_project_schema_projectschema",
-      "community": 0,
-      "community_name": "projects.module.ts",
+      "community": 80,
+      "community_name": "ProjectDocument",
       "norm_label": "projectschema"
     },
     {
@@ -18609,7 +18609,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "checklist.dto.ts"
     },
     {
@@ -18620,7 +18620,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_findsimilartasksdto",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "findsimilartasksdto"
     },
     {
@@ -18631,7 +18631,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_apiproperty",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "apiproperty"
     },
     {
@@ -18642,7 +18642,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_isstring",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "isstring"
     },
     {
@@ -18653,7 +18653,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_isnotempty",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "isnotempty"
     },
     {
@@ -18664,7 +18664,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_isoptional",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "isoptional"
     },
     {
@@ -18675,7 +18675,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_isnumber",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "isnumber"
     },
     {
@@ -18686,7 +18686,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_updatechecklisttaskitemdto",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "updatechecklisttaskitemdto"
     },
     {
@@ -18697,7 +18697,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_ts_isboolean",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "isboolean"
     },
     {
@@ -18708,7 +18708,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_generatechecklistdto",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "generatechecklistdto"
     },
     {
@@ -18719,7 +18719,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_checklist_dto_generatechecklistwithhistorydto",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "generatechecklistwithhistorydto"
     },
     {
@@ -18939,7 +18939,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_dto_intelligence_index",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": "dto/intelligence/index.ts"
     },
     {
@@ -19180,8 +19180,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_bulkautodependenciesdto",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "bulkautodependenciesdto"
     },
     {
@@ -19191,8 +19191,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_ts_isoptional",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "isoptional"
     },
     {
@@ -19202,8 +19202,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_ts_isin",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "isin"
     },
     {
@@ -19213,8 +19213,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_ts_isstring",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "isstring"
     },
     {
@@ -19224,8 +19224,8 @@
       "source_location": "L19",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_createbulktasksdto",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "createbulktasksdto"
     },
     {
@@ -19235,8 +19235,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_ts_isarray",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "isarray"
     },
     {
@@ -19246,8 +19246,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "arraynotempty",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "arraynotempty"
     },
     {
@@ -19257,8 +19257,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_dto_task_create_bulk_tasks_dto_ts_type",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 190,
+      "community_name": "CreateBulkTasksDto",
       "norm_label": "type"
     },
     {
@@ -23756,8 +23756,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": "checklistoperationsservice"
     },
     {
@@ -23767,8 +23767,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_ts_injectable",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": "injectable"
     },
     {
@@ -23822,8 +23822,8 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_updatechecklistitem",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".updatechecklistitem()"
     },
     {
@@ -23833,8 +23833,8 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_parseandvalidateitemindex",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".parseandvalidateitemindex()"
     },
     {
@@ -23844,8 +23844,8 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_gettaskbyidorthrow",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".gettaskbyidorthrow()"
     },
     {
@@ -23855,8 +23855,8 @@
       "source_location": "L116",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_validatecompletionrequirements",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".validatecompletionrequirements()"
     },
     {
@@ -23866,8 +23866,8 @@
       "source_location": "L145",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_getvalidationerrors",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".getvalidationerrors()"
     },
     {
@@ -23877,8 +23877,8 @@
       "source_location": "L167",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_checkchecklisterrors",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".checkchecklisterrors()"
     },
     {
@@ -23888,8 +23888,8 @@
       "source_location": "L182",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_checkperterrors",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".checkperterrors()"
     },
     {
@@ -23900,7 +23900,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_generatechecklistfortask",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".generatechecklistfortask()"
     },
     {
@@ -23911,7 +23911,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_generatechecklistwithhistory",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".generatechecklistwithhistory()"
     },
     {
@@ -24020,8 +24020,8 @@
       "source_location": "L142",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_checklistservice_validatechecklistcompletion",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".validatechecklistcompletion()"
     },
     {
@@ -24438,8 +24438,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "deviation-detection.service.ts"
     },
     {
@@ -24449,8 +24449,8 @@
       "source_location": "L6",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationresult",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "deviationresult"
     },
     {
@@ -24460,8 +24460,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationdetectionservice",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "deviationdetectionservice"
     },
     {
@@ -24471,8 +24471,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_ts_injectable",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "injectable"
     },
     {
@@ -24482,8 +24482,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_ts_injectmodel",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "injectmodel"
     },
     {
@@ -24493,8 +24493,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationdetectionservice_constructor",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": ".constructor()"
     },
     {
@@ -24504,8 +24504,8 @@
       "source_location": "L23",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationdetectionservice_checktimedeviation",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": ".checktimedeviation()"
     },
     {
@@ -24515,8 +24515,8 @@
       "source_location": "L64",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationdetectionservice_generatedeviationalert",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": ".generatedeviationalert()"
     },
     {
@@ -24526,8 +24526,8 @@
       "source_location": "L76",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_deviation_detection_service_deviationdetectionservice_getactualminutes",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": ".getactualminutes()"
     },
     {
@@ -27849,7 +27849,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_tasks_service_tasksservice_generatechecklistviacopilot",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".generatechecklistviacopilot()"
     },
     {
@@ -27860,7 +27860,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_tasks_service_tasksservice_generatechecklistviacopilotwithhistory",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".generatechecklistviacopilotwithhistory()"
     },
     {
@@ -27871,7 +27871,7 @@
       "_origin": "ast",
       "id": "backend_src_tasks_tasks_service_tasksservice_updatechecklistitem",
       "community": 174,
-      "community_name": "GenerateChecklistWithHistoryDto",
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".updatechecklistitem()"
     },
     {
@@ -27892,8 +27892,8 @@
       "source_location": "L141",
       "_origin": "ast",
       "id": "backend_src_tasks_tasks_service_tasksservice_validatecompletionrequirements",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".validatecompletionrequirements()"
     },
     {
@@ -27903,8 +27903,8 @@
       "source_location": "L147",
       "_origin": "ast",
       "id": "backend_src_tasks_tasks_service_tasksservice_getvalidationerrors",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": ".getvalidationerrors()"
     },
     {
@@ -29883,8 +29883,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_intelligence_checklist_operations_service_spec",
-      "community": 46,
-      "community_name": "tasks.controller.ts",
+      "community": 174,
+      "community_name": "ChecklistOperationsService",
       "norm_label": "checklist-operations.service.spec.ts"
     },
     {
@@ -29938,8 +29938,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_monitoring_deviation_detection_service_spec",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 171,
+      "community_name": "DeviationDetectionService",
       "norm_label": "deviation-detection.service.spec.ts"
     },
     {
@@ -180074,7 +180074,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Frontend/composables/api/useVisualizationApi.ts",
-      "source_location": "L10",
+      "source_location": "L7",
       "weight": 1.0,
       "_origin": "ast",
       "source": "frontend_composables_api_usevisualizationapi_usevisualizationapi",
@@ -201804,5 +201804,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "3d575dc77435cab83f00db6610ad5858a565128e"
+  "built_at_commit": "2bff1921b0ba98fcf42a338b13ce8639adb9b969"
 }

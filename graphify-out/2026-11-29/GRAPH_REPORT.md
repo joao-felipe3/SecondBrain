@@ -1,16 +1,16 @@
 # Graph Report - SecondBrain  (2026-11-29)
 
 ## Corpus Check
-- 729 files · ~8,375,104 words
+- 729 files · ~8,375,100 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5675 nodes · 11988 edges · 292 communities (265 shown, 27 thin omitted)
+- 5675 nodes · 11988 edges · 294 communities (267 shown, 27 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 75 edges (avg confidence: 0.64)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3d575dc7`
+- Built from commit: `2bff1921`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -186,9 +186,10 @@
 - cpm.service.ts
 - Select.vue
 - TextField.vue
+- DeviationDetectionService
 - GuildCounterLedger.vue
 - 📋 Acompanhamento de Requisitos - Second Brain
-- GenerateChecklistWithHistoryDto
+- ChecklistOperationsService
 - evm.service.ts
 - Novos achados priorizados
 - Arquitetura atual
@@ -204,7 +205,9 @@
 - ADR-005: Motores de Visualização Gráfica e Diagramas de Rede (ECharts, Cytoscape & Dagre)
 - RiskPage.vue
 - useHallPan.ts
+- CreateBulkTasksDto
 - cpm-diagnostics.dto.ts
+- @eslint/js
 - Guia de Performance, Profiling e Diagnóstico
 - ADR-001: Backend com NestJS + Mongoose
 - ADR-003: Integração com Gemini API
@@ -213,6 +216,7 @@
 - ADR-007: Gestão de Estado Global no Frontend (Pinia + Composables por Domínio)
 - ADR-010: Camada de Consulta Semântica e Graph RAG (LLM Wiki & Knowledge Base)
 - Backend/README.md
+- typescript
 - ADR-002: Separação de Módulos por Domínio
 - ADR-009: Observabilidade de Banco de Dados e Logging de Queries Lentas (Mongoose Interceptor)
 - vuetify
@@ -272,12 +276,10 @@
 - eslint-plugin-prettier
 - jest
 - Fase 2 executada - 19/11/2026
-- @nestjs/schematics
 - Fase 3 executada - 22/11/2026
 - @nestjs/testing
 - Fase 4 executada - 22/11/2026
 - Problemas priorizados
-- prettier
 - ts-jest
 - Proximo bloco concluido - 22/11/2026
 - ts-loader
@@ -313,11 +315,11 @@
 ## Import Cycles
 - None detected.
 
-## Communities (292 total, 27 thin omitted)
+## Communities (294 total, 27 thin omitted)
 
 ### Community 0 - "projects.module.ts"
-Cohesion: 0.08
-Nodes (26): ProjectsVisualizationController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+18 more)
+Cohesion: 0.10
+Nodes (21): ProjectsVisualizationController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+13 more)
 
 ### Community 1 - "wbs-conversion.interface.ts"
 Cohesion: 0.10
@@ -360,8 +362,8 @@ Cohesion: 0.09
 Nodes (43): ApplySummaryDto, AutoInferDependenciesResponseDto, BuildCriticalPathSequenceDto, CalculateCriticalPathResponseDto, ComputeGraphDegreesDto, CPMAnalysisResponseDto, CreateCPMDiagnosticsParamsDto, DependencyResponseDto (+35 more)
 
 ### Community 11 - "rolling-wave-planning.service.ts"
-Cohesion: 0.13
-Nodes (23): DeterministicProjectInput, ProjectWave, Prop, Schema, WaveSlice, idToString(), RollingWavePlanningService, Injectable (+15 more)
+Cohesion: 0.12
+Nodes (25): DeterministicProjectInput, ProjectWave, ProjectWaveSchema, Prop, Schema, WaveSlice, WaveSliceSchema, idToString() (+17 more)
 
 ### Community 12 - "WaveAndRiskController"
 Cohesion: 0.15
@@ -496,8 +498,8 @@ Cohesion: 0.31
 Nodes (12): canDetailWave(), buildSliceHoursPayload(), canDetailWave(), detailLockReason(), estimateTaskHours(), HorizonSlice, HorizonTask, HorizonWave (+4 more)
 
 ### Community 46 - "tasks.controller.ts"
-Cohesion: 0.04
-Nodes (37): ArrayNotEmpty, UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, BulkAutoDependenciesDto, CreateBulkTasksDto, IsArray, IsIn (+29 more)
+Cohesion: 0.06
+Nodes (27): UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, ChecklistItemDto, RecurringExceptionDto, RecurringTaskOccurrenceDto, ApiProperty, ApiPropertyOptional (+19 more)
 
 ### Community 47 - "PertEstimateDto"
 Cohesion: 0.10
@@ -632,8 +634,8 @@ Cohesion: 0.08
 Nodes (34): PromptBuilderService, Injectable, ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller (+26 more)
 
 ### Community 80 - "ProjectDocument"
-Cohesion: 0.10
-Nodes (31): GanttDataResponse, GanttDependencyItem, GanttQueryOptions, GanttTaskItem, GanttTimeWindow, AdjustWindowBoundsParams, BuildTaskNodesParams, EffectiveEndParams (+23 more)
+Cohesion: 0.09
+Nodes (34): GanttDataResponse, GanttDependencyItem, GanttQueryOptions, GanttTaskItem, GanttTimeWindow, AdjustWindowBoundsParams, BuildTaskNodesParams, EffectiveEndParams (+26 more)
 
 ### Community 81 - "XMatrix.vue"
 Cohesion: 0.09
@@ -802,8 +804,8 @@ Cohesion: 0.13
 Nodes (13): ChecklistItem, completionColor, completionPercentage, emit, hasChecklistButIncomplete, pertExpected, pertStdDev, pertVariance (+5 more)
 
 ### Community 120 - "task.schema.ts"
-Cohesion: 0.14
-Nodes (16): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+8 more)
+Cohesion: 0.28
+Nodes (12): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+4 more)
 
 ### Community 121 - "ResolutionDialog.vue"
 Cohesion: 0.10
@@ -891,7 +893,7 @@ Nodes (19): InjectModel, ProjectWaveDocument, InjectModel, InjectModel, RollingW
 
 ### Community 149 - "devDependencies"
 Cohesion: 0.05
-Nodes (37): autocannon, devDependencies, autocannon, dependency-cruiser, eslint, eslint-config-prettier, @eslint/eslintrc, @eslint/js (+29 more)
+Nodes (37): autocannon, devDependencies, autocannon, dependency-cruiser, eslint, eslint-config-prettier, @eslint/eslintrc, globals (+29 more)
 
 ### Community 150 - "GuildParticlesCanvas.vue"
 Cohesion: 0.13
@@ -973,6 +975,10 @@ Nodes (5): computedLabel, emit, localValue, props, validationRules
 Cohesion: 0.33
 Nodes (5): computedLabel, emit, localValue, props, validationRules
 
+### Community 171 - "DeviationDetectionService"
+Cohesion: 0.27
+Nodes (4): DeviationDetectionService, DeviationResult, Injectable, InjectModel
+
 ### Community 172 - "GuildCounterLedger.vue"
 Cohesion: 0.19
 Nodes (12): emit, matrix, { missions, isDone, missionId, missionTitle, toggleMission }, root, SHEET_QUAD, SHEET_QUAD_PX, size, Point (+4 more)
@@ -981,9 +987,9 @@ Nodes (12): emit, matrix, { missions, isDone, missionId, missionTitle, toggleMis
 Cohesion: 0.13
 Nodes (15): 📋 Acompanhamento de Requisitos - Second Brain, Agentes de Tutoria e Aprendizado, Curadoria de Rotas Pessoais (Deep Research Pro), 🚀 Fase 0 - MVP - Funcionalidades Essenciais, 🎓 Fase 16 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção), 🤖 Fase 8 - Criação Estratégica de Projetos com Agente de IA, Gestão de Projetos, Gestão de Tarefas (+7 more)
 
-### Community 174 - "GenerateChecklistWithHistoryDto"
-Cohesion: 0.21
-Nodes (10): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+2 more)
+### Community 174 - "ChecklistOperationsService"
+Cohesion: 0.11
+Nodes (12): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+4 more)
 
 ### Community 175 - "evm.service.ts"
 Cohesion: 0.11
@@ -1024,6 +1030,10 @@ Nodes (7): assessing, mitigationPlan, props, Risk, risks, savingPlan, selectedRi
 ### Community 189 - "useHallPan.ts"
 Cohesion: 0.36
 Nodes (7): clampPan(), HallPanBounds, PanState, rubberBand(), stepInertia(), useHallPan(), setup()
+
+### Community 190 - "CreateBulkTasksDto"
+Cohesion: 0.25
+Nodes (8): ArrayNotEmpty, BulkAutoDependenciesDto, CreateBulkTasksDto, IsArray, IsIn, IsOptional, IsString, Type
 
 ### Community 191 - "cpm-diagnostics.dto.ts"
 Cohesion: 0.30
@@ -1314,7 +1324,7 @@ _Questions this graph is uniquely positioned to answer:_
 - **What connects `$schema`, `collection`, `sourceRoot` to the rest of the system?**
   _1682 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `projects.module.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.0841813135985199 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.1039136302294197 - nodes in this community are weakly interconnected._
 - **Should `wbs-conversion.interface.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.10048309178743961 - nodes in this community are weakly interconnected._
 - **Should `TaskDocument` be split into smaller, more focused modules?**
