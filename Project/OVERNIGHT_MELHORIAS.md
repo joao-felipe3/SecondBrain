@@ -360,7 +360,7 @@ no ano certo); teste da página com dados simulados; nenhuma linha com frase cor
 > - **`FRONTEND_REFACTORING_PLAN.md`:** notas datadas na seção 5 (Riscos, Curva S, Cronograma de Ondas, Equilíbrio da Jornada, Metas por Ano), a lista de etapas do livro com os nomes novos e linhas `[NEW]`/`[DELETE]` na matriz de arquivos.
 > - **`useGrimoireBook.ts`:** os títulos foram trocados junto com cada item (Equilíbrio da Jornada ⚖️, Cronograma de Ondas 📅, Metas por Ano 🎯), mantendo os ids `rtm`, `gantt` e `x-matrix`.
 
-### [ ] 7. Relatório da manhã
+### [x] 7. Relatório da manhã
 
 Criar `Project/OVERNIGHT_RELATORIO.md`, curto e em português, com:
 
@@ -370,3 +370,5 @@ Criar `Project/OVERNIGHT_RELATORIO.md`, curto e em português, com:
 - **O que precisa de reinício do backend** (endpoints novos).
 - **Pendências e riscos conhecidos.**
 - **Resultado final das suítes** (backend e frontend) com os números.
+
+> **Nota:** feito. Ver `Project/OVERNIGHT_RELATORIO.md`.

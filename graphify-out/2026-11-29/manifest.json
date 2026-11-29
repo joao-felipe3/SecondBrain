@@ -2695,8 +2695,8 @@
     "semantic_hash": ""
   },
   "Project/REQUISITOS.md": {
-    "mtime": 1795925903.147108,
-    "ast_hash": "a5e46d8d133399d23da9d950702588ca",
+    "mtime": 1795933785.4507773,
+    "ast_hash": "13a2efd03fe5c8ed33a09dd60682a1d2",
     "semantic_hash": ""
   },
   "Project/adr/001-why-nestjs-mongoose.md": {
@@ -3065,8 +3065,8 @@
     "semantic_hash": ""
   },
   "Project/FRONTEND_REFACTORING_PLAN.md": {
-    "mtime": 1795928372.8105333,
-    "ast_hash": "dd5f12bcad9a9734a60fd160d2814188",
+    "mtime": 1795933827.1659367,
+    "ast_hash": "3a6ff4f197cb3cb2077c522020146f73",
     "semantic_hash": ""
   },
   "Project/adr/004-validation-strategy.md": {
@@ -4840,8 +4840,8 @@
     "semantic_hash": ""
   },
   "Project/OVERNIGHT_MELHORIAS.md": {
-    "mtime": 1795933673.750198,
-    "ast_hash": "1ab1ee2beffe27e2c3155001eb80c149",
+    "mtime": 1795933848.065384,
+    "ast_hash": "414827a4c56789a330724ab1aa193aff",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk-project.service.ts": {
