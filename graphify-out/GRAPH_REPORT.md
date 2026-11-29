@@ -10,7 +10,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `0ec95243`
+- Built from commit: `e0ee98d4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -294,7 +294,7 @@
 - Fase 4 executada - 22/11/2026
 - Problemas priorizados
 - RecordProjectProgressDto
-- autocannon
+- eslint
 - ts-jest
 - Proximo bloco concluido - 22/11/2026
 - ts-loader
@@ -354,8 +354,8 @@ Cohesion: 0.15
 Nodes (12): CompleteLeafTasksParams, CompleteLeafTasksResult, ConversionOptions, ConversionResult, ConvertWbsToTasksParams, GenerateTasksForSingleLeafParams, GenerateTasksForSingleLeafResult, TasksServiceSubset (+4 more)
 
 ### Community 2 - "TaskDocument"
-Cohesion: 0.10
-Nodes (9): RecurringRuleDto, MoveTaskStatusDto, TaskDocument, TasksCompletionService, Injectable, InjectModel, TasksRecurringService, Injectable (+1 more)
+Cohesion: 0.09
+Nodes (11): RecurringRuleDto, MoveTaskStatusDto, InsertManyError, TaskDocument, InjectModel, TasksCompletionService, Injectable, InjectModel (+3 more)
 
 ### Community 3 - "Settings"
 Cohesion: 0.10
@@ -522,8 +522,8 @@ Cohesion: 0.31
 Nodes (12): canDetailWave(), buildSliceHoursPayload(), canDetailWave(), detailLockReason(), estimateTaskHours(), HorizonSlice, HorizonTask, HorizonWave (+4 more)
 
 ### Community 46 - "tasks.controller.ts"
-Cohesion: 0.09
-Nodes (16): ArrayNotEmpty, UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, UpdateRecurringRuleDto, BulkAutoDependenciesDto, CreateBulkTasksDto, IsArray (+8 more)
+Cohesion: 0.07
+Nodes (23): ArrayNotEmpty, UpdateChecklistDto, IsBoolean, UpdateChecklistItemDto, UpdateRecurringRuleDto, BulkAutoDependenciesDto, CreateBulkTasksDto, IsArray (+15 more)
 
 ### Community 47 - "PertEstimateDto"
 Cohesion: 0.10
@@ -824,8 +824,8 @@ Cohesion: 0.13
 Nodes (13): ChecklistItem, completionColor, completionPercentage, emit, hasChecklistButIncomplete, pertExpected, pertStdDev, pertVariance (+5 more)
 
 ### Community 120 - "task.schema.ts"
-Cohesion: 0.10
-Nodes (20): CalculateProgressDto, InsertManyError, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics (+12 more)
+Cohesion: 0.14
+Nodes (16): CalculateProgressDto, TaskChecklistContext, TaskChecklistItem, TaskEvmMetrics, TaskGamification, TaskOperationalInfo, TaskPertMetrics, TaskRecurrence (+8 more)
 
 ### Community 121 - "ResolutionDialog.vue"
 Cohesion: 0.10
@@ -917,7 +917,7 @@ Nodes (10): InjectModel, ProjectWaveDocument, InjectModel, InjectModel, RollingW
 
 ### Community 149 - "devDependencies"
 Cohesion: 0.22
-Nodes (9): devDependencies, eslint, @types/jest, @types/supertest, typescript, eslint, @types/jest, @types/supertest (+1 more)
+Nodes (9): autocannon, devDependencies, autocannon, @types/jest, @types/supertest, typescript, @types/jest, @types/supertest (+1 more)
 
 ### Community 150 - "GuildParticlesCanvas.vue"
 Cohesion: 0.12
@@ -1012,8 +1012,8 @@ Cohesion: 0.13
 Nodes (15): 📋 Acompanhamento de Requisitos - Second Brain, Agentes de Tutoria e Aprendizado, Curadoria de Rotas Pessoais (Deep Research Pro), 🚀 Fase 0 - MVP - Funcionalidades Essenciais, 🎓 Fase 16 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção), 🤖 Fase 8 - Criação Estratégica de Projetos com Agente de IA, Gestão de Projetos, Gestão de Tarefas (+7 more)
 
 ### Community 174 - "ChecklistOperationsService"
-Cohesion: 0.07
-Nodes (20): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+12 more)
+Cohesion: 0.09
+Nodes (15): FindSimilarTasksDto, GenerateChecklistDto, GenerateChecklistWithHistoryDto, ApiProperty, IsBoolean, IsNotEmpty, IsNumber, IsOptional (+7 more)
 
 ### Community 175 - "EVMProgressService"
 Cohesion: 0.22
@@ -1405,7 +1405,7 @@ _Questions this graph is uniquely positioned to answer:_
   _1699 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `ProjectsXMatrixService` be split into smaller, more focused modules?**
   _Cohesion score 0.13538461538461538 - nodes in this community are weakly interconnected._
+- **Should `wbs-conversion-orchestrator.service.ts` be split into smaller, more focused modules?**
+  _Cohesion score 0.14838709677419354 - nodes in this community are weakly interconnected._
 - **Should `TaskDocument` be split into smaller, more focused modules?**
-  _Cohesion score 0.10122448979591837 - nodes in this community are weakly interconnected._
-- **Should `Settings` be split into smaller, more focused modules?**
-  _Cohesion score 0.10384615384615385 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.09014675052410902 - nodes in this community are weakly interconnected._

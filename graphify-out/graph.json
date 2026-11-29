@@ -1283,8 +1283,8 @@
       "source_location": "L80",
       "_origin": "ast",
       "id": "backend_package_devdependencies_autocannon",
-      "community": 302,
-      "community_name": "autocannon",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "autocannon"
     },
     {
@@ -1294,8 +1294,8 @@
       "source_location": "L80",
       "_origin": "ast",
       "id": "autocannon",
-      "community": 302,
-      "community_name": "autocannon",
+      "community": 149,
+      "community_name": "devDependencies",
       "norm_label": "autocannon"
     },
     {
@@ -1327,8 +1327,8 @@
       "source_location": "L82",
       "_origin": "ast",
       "id": "backend_package_devdependencies_eslint",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 302,
+      "community_name": "eslint",
       "norm_label": "eslint"
     },
     {
@@ -1338,8 +1338,8 @@
       "source_location": "L82",
       "_origin": "ast",
       "id": "backend_package_json_eslint",
-      "community": 149,
-      "community_name": "devDependencies",
+      "community": 302,
+      "community_name": "eslint",
       "norm_label": "eslint"
     },
     {
@@ -14648,8 +14648,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_service",
-      "community": 1,
-      "community_name": "wbs-conversion-orchestrator.service.ts",
+      "community": 279,
+      "community_name": "wbs/index.ts",
       "norm_label": "wbs.service.ts"
     },
     {
@@ -20082,8 +20082,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "backend_src_tasks_interfaces_checklist_interface_checklistvalidationresult",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "checklistvalidationresult"
     },
     {
@@ -20522,8 +20522,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_interfaces_db_errors",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 2,
+      "community_name": "TaskDocument",
       "norm_label": "db-errors.ts"
     },
     {
@@ -20533,8 +20533,8 @@
       "source_location": "L3",
       "_origin": "ast",
       "id": "backend_src_tasks_interfaces_db_errors_insertmanyerror",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 2,
+      "community_name": "TaskDocument",
       "norm_label": "insertmanyerror"
     },
     {
@@ -21820,8 +21820,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_analysis_metrics_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "metrics.service.ts"
     },
     {
@@ -23745,8 +23745,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "checklist-operations.service.ts"
     },
     {
@@ -23778,8 +23778,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_ts_injectmodel",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "injectmodel"
     },
     {
@@ -23789,8 +23789,8 @@
       "source_location": "L18",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_constructor",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".constructor()"
     },
     {
@@ -23800,8 +23800,8 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_operations_service_checklistoperationsservice_validatecheckliststructure",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".validatecheckliststructure()"
     },
     {
@@ -23932,8 +23932,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "checklist.service.ts"
     },
     {
@@ -23943,8 +23943,8 @@
       "source_location": "L16",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_checklistservice",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "checklistservice"
     },
     {
@@ -23954,8 +23954,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_ts_injectable",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "injectable"
     },
     {
@@ -23965,8 +23965,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_ts_injectmodel",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 2,
+      "community_name": "TaskDocument",
       "norm_label": "injectmodel"
     },
     {
@@ -23976,8 +23976,8 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_checklistservice_constructor",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 2,
+      "community_name": "TaskDocument",
       "norm_label": ".constructor()"
     },
     {
@@ -24009,8 +24009,8 @@
       "source_location": "L86",
       "_origin": "ast",
       "id": "backend_src_tasks_services_intelligence_checklist_service_checklistservice_validatecheckliststructure",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".validatecheckliststructure()"
     },
     {
@@ -24746,8 +24746,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_monitoring_index",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "services/monitoring/index.ts"
     },
     {
@@ -25923,8 +25923,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_completion_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "completion.service.ts"
     },
     {
@@ -26121,8 +26121,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_index",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "workflow/index.ts"
     },
     {
@@ -26132,8 +26132,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "input.service.ts"
     },
     {
@@ -26143,8 +26143,8 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service_tasksinputservice",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "tasksinputservice"
     },
     {
@@ -26154,8 +26154,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service_ts_injectable",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "injectable"
     },
     {
@@ -26165,8 +26165,8 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service_tasksinputservice_validatepertinput",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".validatepertinput()"
     },
     {
@@ -26187,8 +26187,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service_tasksinputservice_validatepertvaluesarepositive",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".validatepertvaluesarepositive()"
     },
     {
@@ -26198,8 +26198,8 @@
       "source_location": "L54",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_input_service_tasksinputservice_validatepertorder",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": ".validatepertorder()"
     },
     {
@@ -26220,8 +26220,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_recurring_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "recurring.service.ts"
     },
     {
@@ -26847,8 +26847,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_tasks_services_workflow_write_service",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "write.service.ts"
     },
     {
@@ -29674,8 +29674,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_helpers_tasks_service_test_providers",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "tasks-service-test-providers.ts"
     },
     {
@@ -29685,8 +29685,8 @@
       "source_location": "L22",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_helpers_tasks_service_test_providers_tasksservicetestdeps",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "tasksservicetestdeps"
     },
     {
@@ -29696,8 +29696,8 @@
       "source_location": "L34",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_helpers_tasks_service_test_providers_createtasksservicetestproviders",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "createtasksservicetestproviders()"
     },
     {
@@ -29894,8 +29894,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_intelligence_checklist_service_spec",
-      "community": 174,
-      "community_name": "ChecklistOperationsService",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "checklist.service.spec.ts"
     },
     {
@@ -30059,8 +30059,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_workflow_completion_service_spec",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "completion.service.spec.ts"
     },
     {
@@ -30070,8 +30070,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_workflow_input_service_spec",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "input.service.spec.ts"
     },
     {
@@ -30081,8 +30081,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_workflow_recurring_service_spec",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "recurring.service.spec.ts"
     },
     {
@@ -30147,8 +30147,8 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_tasks_services_workflow_write_service_spec",
-      "community": 120,
-      "community_name": "task.schema.ts",
+      "community": 46,
+      "community_name": "tasks.controller.ts",
       "norm_label": "write.service.spec.ts"
     },
     {
@@ -58491,7 +58491,7 @@
       "label": "[ ] 2. EVM: n\u00fameros que contradizem \"Ritmo & Prazo\"",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L119",
+      "source_location": "L120",
       "_origin": "ast",
       "id": "project_overnight_melhorias_2_evm_n\u00fameros_que_contradizem_ritmo_prazo",
       "community": 202,
@@ -58502,7 +58502,7 @@
       "label": "[ ] 3. Cronograma (Gantt): vazio e pensado para equipe",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L142",
+      "source_location": "L143",
       "_origin": "ast",
       "id": "project_overnight_melhorias_3_cronograma_gantt_vazio_e_pensado_para_equipe",
       "community": 202,
@@ -58513,7 +58513,7 @@
       "label": "[ ] 4. Rastreabilidade (RTM) \u2192 \"Equil\u00edbrio da Jornada\"",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L182",
+      "source_location": "L184",
       "_origin": "ast",
       "id": "project_overnight_melhorias_4_rastreabilidade_rtm_equil\u00edbrio_da_jornada",
       "community": 202,
@@ -58524,7 +58524,7 @@
       "label": "[ ] 5. X-Matrix \u2192 \"Metas por Ano\"",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L229",
+      "source_location": "L231",
       "_origin": "ast",
       "id": "project_overnight_melhorias_5_x_matrix_metas_por_ano",
       "community": 202,
@@ -58535,7 +58535,7 @@
       "label": "[ ] 6. Atualizar a documenta\u00e7\u00e3o",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L266",
+      "source_location": "L269",
       "_origin": "ast",
       "id": "project_overnight_melhorias_6_atualizar_a_documenta\u00e7\u00e3o",
       "community": 202,
@@ -58546,7 +58546,7 @@
       "label": "[ ] 7. Relat\u00f3rio da manh\u00e3",
       "file_type": "document",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L278",
+      "source_location": "L282",
       "_origin": "ast",
       "id": "project_overnight_melhorias_7_relat\u00f3rio_da_manh\u00e3",
       "community": 202,
@@ -197920,7 +197920,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L119",
+      "source_location": "L120",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -197931,7 +197931,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L142",
+      "source_location": "L143",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -197942,7 +197942,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L182",
+      "source_location": "L184",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -197953,7 +197953,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L229",
+      "source_location": "L231",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -197964,7 +197964,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L266",
+      "source_location": "L269",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -197975,7 +197975,7 @@
       "relation": "contains",
       "confidence": "EXTRACTED",
       "source_file": "Project/OVERNIGHT_MELHORIAS.md",
-      "source_location": "L278",
+      "source_location": "L282",
       "weight": 1.0,
       "_origin": "ast",
       "source": "project_overnight_melhorias_checklist",
@@ -202417,5 +202417,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "0ec95243a67d391b9eeadd6b58818dc1b7b64ad7"
+  "built_at_commit": "e0ee98d467f7a87af7dcf9126970dd67222de431"
 }

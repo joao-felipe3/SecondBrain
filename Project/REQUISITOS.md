@@ -1,6 +1,6 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 28/11/2026
+> **Última atualização:** 29/11/2026
 > **Status do Projeto:** Fase 0 (MVP) + Fase 1 + Fase 2 + Fase 3 100% Completas
 
 ---
@@ -13,7 +13,7 @@
 | Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%   |
 | Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%   |
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 98    | 50/98       | 50/98 ✅ | 45/98    | 45/98    | 🟡 45.9%  |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 105   | 93/105      | 93/105   | 93/105   | 80/105   | 🟡 76.2%  |
 | Fase 5 - Produtividade Avançada                     | 22    | 0/22        | 0/22     | 0/22     | 0/22     | ⬜ 0%     |
 | Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%     |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
@@ -79,6 +79,8 @@
 | 3   | Geração automática de Objetivos SMART baseado no conversa                             | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 4   | Exibição estruturada de SMART (Específico, Mensurável, Atingível, Realista, Temporal) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
+> **Revisão 28/11/2026 (requisitos 1–4):** o objetivo SMART passou a ser checado contra a realidade. A IA estima o esforço total em horas e um cálculo determinístico compara com o prazo e as horas semanais disponíveis (tolerância de 15%). Quando não cabe, o SMART propõe um prazo realista (fim do mês no ritmo semanal) e a data pedida vira marco intermediário; o painel de realidade aparece no planejador e na página SMART. A resposta sugerida pela IA no catchball não vaza mais o prompt: as partes de raciocínio do modelo (Gemma 4) são filtradas antes de exibir.
+
 ### Estrutura Analítica do Projeto (WBS/EAP)
 
 | #   | Requisito                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
@@ -89,6 +91,8 @@
 | 8   | Sugestão de decomposição quando pacote viola a regra 8/80                 | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 9   | Conversão automática de WBS em tarefas (criar tarefas a partir da WBS)    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
+> **Revisão 28/11/2026 (requisitos 5–9):** o tamanho da WBS segue o esforço estimado no SMART: orçamento de horas = esforço, cerca de 40h por pacote (mínimo 3, máximo 50 pacotes, nenhum acima de 70h), com ajuste da árvore ao orçamento. A conversão em tarefas acontece por onda (Rolling Wave): os pacotes são fatiados entre as ondas e só a onda atual e a seguinte viram micro-tarefas, na "Forja de Missões".
+
 ### Planejamento de Etapas, Prazos e Dependências
 
 | #   | Requisito                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
@@ -98,6 +102,8 @@
 | 12  | Identificar dependências lógicas entre etapas, hábitos ou subtarefas via LLM                     | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 13  | Calcular a sequência mais sensível a atrasos em uma meta pessoal ou projeto individual           | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 14  | Alertar o usuário sobre etapas sem folga que merecem atenção imediata                            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+
+> **Revisão 28–29/11/2026 (requisitos 13–14):** para um projeto de uma pessoa, planejado em ondas, a folga por tarefa do CPM não respondia a pergunta certa. A página do Caminho Crítico virou **Ritmo & Prazo** (`GET /projects/:id/pace`): horas restantes de todos os pacotes ÷ ritmo planejado e real (últimas 4 semanas), término previsto, folga ou atraso até o prazo, horas/semana necessárias e atraso da onda atual, além da fila de próximos passos (liberadas × esperando). As etapas que merecem atenção imediata aparecem no **Mapa de Dependências** (requisito 27) como gargalos e sequência mais longa.
 
 ### Gestão de Incerteza e Margem de Segurança
 
@@ -114,13 +120,15 @@
 | 18  | Gerar automaticamente uma matriz de rastreabilidade ligando objetivo, hábito, etapa e entrega | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 19  | Visualizar a linhagem do valor, mostrando como cada etapa contribui para a meta final         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
+> **Revisão 28/11/2026 (requisitos 18–19):** a matriz de rastreabilidade passou a ser medida contra o escopo da WBS e as ondas, já que as tarefas só existem para o horizonte. Cada item da jornada é coberto quando algum pacote da WBS o executa (próprio ou herdado dos itens filhos) e recebe um estado: fora do escopo, sem planejamento, planejado (onda futura), no horizonte sem tarefas, em andamento ou concluído. A IA vincula itens a pacotes e cria os pacotes que faltam; gerar a jornada de novo substitui os itens em vez de duplicar.
+
 ### Planejamento em Ondas e Gestão de Riscos
 
-| #   | Requisito                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| #   | Requisito                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
 | 20  | Planejar as próximas semanas em detalhe e deixar o horizonte distante em marcos, destacando a linha ativa | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 21  | Escanear a descrição da meta e sugerir riscos práticos de execução, adesão e abandono | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 22  | Transformar riscos em ações concretas de mitigação, com decisão explícita do usuário  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 21  | Escanear a descrição da meta e sugerir riscos práticos de execução, adesão e abandono                     | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 22  | Transformar riscos em ações concretas de mitigação, com decisão explícita do usuário                      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 > **Critério visual do requisito 20:** a linha de foco apresenta até três ondas; ondas concluídas ou fora dela são compactadas em grupos de até cinco, sem datas ou rótulos de status. A cor do marcador diferencia ondas com tarefas planejadas das vazias, e os conectores das linhas compactas formam ondas.
 > O detalhamento da implementação está no [plano de refatoração do frontend](./FRONTEND_REFACTORING_PLAN.md).
@@ -140,6 +148,8 @@
 | 26  | Gráfico de Gantt interativo - mostrar timeline, duração das tarefas e dependências             | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 27  | Diagrama de Rede (PERT/CPM) - visualizar lógica de conexão entre tarefas                       | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 28  | X-Matrix (Hoshin Kanri) - conectar objetivos de longo prazo com metas anuais e tarefas táticas | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+
+> **Revisão 29/11/2026 (requisito 27):** o diagrama PERT/CPM com Cytoscape foi substituído pelo **Mapa de Dependências** da onda (`GET /projects/:id/dependency-map`). As tarefas ficam em colunas da esquerda para a direita (o que dá para fazer já na primeira), com estado liberada/esperando/concluída, gargalos (tarefas que mais liberam horas depois delas) e a sequência mais longa em destaque; ao clicar numa tarefa, o mapa mostra de quem ela depende e o que ela libera. A dependência `cytoscape` e os 22 composables do PERT foram removidos.
 
 ### Antes da próxima fase
 
@@ -287,7 +297,7 @@
 
 ## 🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)
 
-> **Status:** 🟡 45.9% Em Progresso (45/98 concluídos)
+> **Status:** 🟡 76.2% Em Progresso (80/105 concluídos)
 > **Objetivo:** Refatorar a interface do SecondBrain para uma experiência diegética imersiva de RPG Medieval Fantástico ("Guilda de Aventureiros"), com suporte a 3 camadas de UI (_Depth Stacking_), responsividade fluida (<960px), componentes físicos atomic e efeitos visuais/sonoros em 60 FPS.  
 > **📄 Documentação Detalhada:** Ver `FRONTEND_REFACTORING_PLAN.md`
 
@@ -299,14 +309,14 @@
 | 2   | Implementar sistema de ancoragem de UI (`HUD Layer`) com `pointer-events: none` (`.guild-hud-layer`)                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 3   | Criar composable de áudio `useGuildAudio()` (gerenciamento de SFX, volume, mutar e variação de tom/pitch com Web Audio API)  | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 4   | Construir `UiParchmentCard.vue` utilizando HSL CSS puro e gradientes orgânicos em substituição a SVGs estáticos              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 5   | Criar a pasta `components/ui/diegetic/` para isolamento dos componentes físicos e arquivo de exportação unificado `index.ts` | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Construir `UiWaxSeal.vue` com suporte a variações de cores (Vermelho, Azul, Verde, Âmbar) e sombras 3D                       | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Construir `UiIronDagger.vue` e `UiIronNail.vue` utilizando `drop-shadow` CSS para fixar tarefas urgentes e atrasadas         | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Construir `UiWoodenFrame.vue` com grid flexível e textura rústica para containers do Kanban e tabelas                        | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Construir `UiRunicTile.vue` para placas de cabeçalho das 3 colunas Kanban e dos 7 dias da semana no Calendário               | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Construir `UiHourglass.vue` para visualização animada de Pomodoro e tarefas ativas em tempo real                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Construir `UiRibbonMedal.vue` para medalha de fita e cera em tarefas concluídas                                              | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Construir `UiGrimoireBook.vue` com suporte a cor de capa, lombada e insígnia baseadas nos metadados do projeto               | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | Criar a pasta `components/ui/diegetic/` para isolamento dos componentes físicos e arquivo de exportação unificado `index.ts` | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Construir `UiWaxSeal.vue` com suporte a variações de cores (Vermelho, Azul, Verde, Âmbar) e sombras 3D                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 7   | Construir `UiIronDagger.vue` e `UiIronNail.vue` utilizando `drop-shadow` CSS para fixar tarefas urgentes e atrasadas         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | Construir `UiWoodenFrame.vue` com grid flexível e textura rústica para containers do Kanban e tabelas                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 9   | Construir `UiRunicTile.vue` para placas de cabeçalho das 3 colunas Kanban e dos 7 dias da semana no Calendário               | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 10  | Construir `UiHourglass.vue` para visualização animada de Pomodoro e tarefas ativas em tempo real                             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 11  | Construir `UiRibbonMedal.vue` para medalha de fita e cera em tarefas concluídas                                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 12  | Construir `UiGrimoireBook.vue` com suporte a cor de capa, lombada e insígnia baseadas nos metadados do projeto               | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 🎨 2. Tokens CSS, HSL & Responsividade Dinâmica (<960px)
 
@@ -316,10 +326,10 @@
 | 14  | Definir o breakpoint `960px` como divisor oficial entre visões Web (`*-web.webp`) e Mobile (`*-mobile.webp`)                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 15  | Criar `assets/css/tokens.css` com paleta HSL da guilda (madeiras carvalho, pergaminhos, selos, pedra e fontes)              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 16  | Carregar as fontes do Google Fonts (`Cinzel`, `MedievalSharp`, `Inter`) no `nuxt.config.ts`                                 | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 17  | Criar `assets/css/diegetic-containers.css` com estilos reutilizáveis para pergaminhos, molduras e livros sem SVGs estáticos | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | Criar o componente `FieldJournalMobile.vue` para encapsular o Kanban em diário vertical com abas de topo no mobile          | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Criar o componente `GrimoireGridMobile.vue` para organizar a estante de projetos em grade vertical scrollável 3x5           | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Criar o componente `CalendarDrawerMobile.vue` para exibir tarefas do dia em bottom-sheet deslizável com gestos touch        | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | Criar `assets/css/diegetic-containers.css` com estilos reutilizáveis para pergaminhos, molduras e livros sem SVGs estáticos | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 18  | Criar o componente `FieldJournalMobile.vue` para encapsular o Kanban em diário vertical com abas de topo no mobile          | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 19  | Criar o componente `GrimoireGridMobile.vue` para organizar a estante de projetos em grade vertical scrollável 3x5           | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Criar o componente `CalendarDrawerMobile.vue` para exibir tarefas do dia em bottom-sheet deslizável com gestos touch        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 🏰 3. Tela: Saguão Central da Guilda (`/`)
 
@@ -331,18 +341,18 @@
 | 24  | Dessincronização de brilhos com `radial-gradient` + `mix-blend-mode: color-dodge` com `animation-delay` em cada tocha | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 25  | Lareira ao fundo: animação de pulso do fogo + emissão de fagulhas em loop (`GuildParticlesCanvas.vue`)                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 26  | Banners nas colunas com balanço suave de vento (`@keyframes bannerSway`)                                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 27  | Velas & candelabros secundários com Spritesheet de chama variante                                                     | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 28  | Partículas interativas de poeira dourada com repulsão sutil ao movimento do cursor                                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 27  | Velas & candelabros secundários com Spritesheet de chama variante                                                     | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 28  | Partículas interativas de poeira dourada com repulsão sutil ao movimento do cursor                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 29  | Mapear vão do Arco da Esquerda com SVG Path/Hitbox (`GuildArchPortal.vue`)                                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 30  | Iluminação interna suave no `:hover` do Arco da Esquerda (`mix-blend-mode: color-dodge`)                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 31  | Tag flutuante (`⚔️ Mural de Missões`) com animação de subida suave                                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 32  | Camera Zoom (`scale(2.8)`, `11% 50%`) + SFX de passos na pedra ao clicar no Arco de Missões                           | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 33  | Spritesheet de névoa rúnica/portal mágico ativando no hover do Arco de Missões                                        | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 33  | Spritesheet de névoa rúnica/portal mágico ativando no hover do Arco de Missões                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 34  | Sprite Sheet de 9 frames da porta da biblioteca abrindo (`GuildLibraryPortal.vue`)                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 35  | Transição de sprite no `:hover` passando por trás de `chair.png`                                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 36  | Áudio de ranger de porta no hover e fecho ao sair (`playDoorOpenSound` / `playDoorCloseSound`)                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 37  | Camera Zoom (`scale(2.8)`, `88% 50%`) + transição de rota ao clicar na Porta da Direita                               | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 38  | Efeito de vazamento de luz dourada entre as frestas da porta da biblioteca ao entreabrir                              | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 38  | Efeito de vazamento de luz dourada entre as frestas da porta da biblioteca ao entreabrir                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 39  | Mapear hitbox da Escadaria Central no topo do mezanino com zoom e navegação (`GuildDiegeticHotspots.vue`)             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 40  | Animação de flâmula pendurada balançando ao focar a escadaria                                                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 41  | NPCs estáticos em `GuildNpcSpeechBubble.vue` com balão de fala e frases dinâmicas                                     | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
@@ -369,33 +379,40 @@
 
 ### 📜 5. Sala de Arquivos & Grimórios (`/projects`)
 
-| #   | Requisito                                                                                                                    | Tipo        | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 54  | Eliminar SVGs estáticos pesados legados `BookShelf.vue` e `WoodenTable.vue`                                                  | Refactoring |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 55  | Container fluido `GrimoireShelf.vue` baseado em CSS Grid responsivo com estante de carvalho (`projects-web.webp`)            | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 56  | Renderizar cada projeto como um livro de couro `UiGrimoireBook.vue` refletindo a cor do projeto                              | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 57  | Livros com fecho de correntes e cadeados para projetos estratégicos de longo prazo                                           | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 58  | Spritesheet de livro abrindo com páginas folheando ao selecionar projeto                                                     | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 59  | VFX de aura rúnica pulsante no hover da lombada e poeira flutuante nas estantes                                              | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 60  | Modal `BookModal.vue` refatorado para exibição de Tomo Aberto em Página Dupla (SMART/WBS na esquerda, Gantt/PERT na direita) | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 61  | Frascos de poções e ampulhetas na prateleira como indicadores visuais de saúde do projeto (EVM)                              | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 62  | Estante vertical 3x5 scrollável para mobile (`GrimoireGridMobile.vue`)                                                       | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 63  | Suporte à abertura direta de projetos via query params (`/projects?projectId=...`)                                           | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                     | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 54  | Eliminar SVGs estáticos pesados legados `BookShelf.vue` e `WoodenTable.vue`                                                   | Refactoring |    ✅     |    ✅    |   ✅    | ✅  |
+| 55  | Container fluido `GrimoireShelf.vue` baseado em CSS Grid responsivo com estante de carvalho (`projects-web.webp`)             | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 56  | Renderizar cada projeto como um livro de couro `UiGrimoireBook.vue` refletindo a cor do projeto                               | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 57  | Livros com fecho de correntes e cadeados para projetos estratégicos de longo prazo                                            | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 58  | Animação de livro abrindo com páginas folheando ao selecionar projeto (CSS 3D)                                                | Frontend    |    ✅     |    ✅    |    —    | ⬜  |
+| 59  | VFX de aura rúnica pulsante no hover da lombada e poeira flutuante nas estantes                                               | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 60  | Modal `BookModal.vue` refatorado para exibição de Tomo Aberto em Página Dupla (SMART/WBS na esquerda, Gantt/PERT na direita)  | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 61  | Frascos de poções e ampulhetas na prateleira como indicadores visuais de saúde do projeto (EVM)                               | Frontend    |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 62  | Estante vertical 3x5 scrollável para mobile (`GrimoireGridMobile.vue`)                                                        | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 63  | Suporte à abertura direta de projetos via query params (`/projects?projectId=...`)                                            | Frontend    |    ✅     |    ✅    |   ✅    | ✅  |
+| 101 | Livros 3D encostados de lado na estante (giro, inclinação, lombada com título dourado, sombra de contato), sem invadir o arco | Frontend    |    ✅     |    ✅    |    —    | ⬜  |
+| 102 | Tochas da biblioteca com chamas centralizadas e maiores; luz da janela oscilante e lanterna alaranjada suave                  | Frontend    |    ✅     |    ✅    |    —    | ⬜  |
+| 103 | Timeline de ondas com conectores de onda quebrando e bandas por trimestre/ano quando há muitas ondas                          | Frontend    |    ✅     |    ✅    |    —    | ⬜  |
+| 104 | "Forja de Missões" (detalhar onda em micro-tarefas) e diálogo da onda no tema de guilda, com motivo quando "Detalhar" trava   | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 105 | Página da RTM em página dupla, fonte maior, botões expandidos e matriz por pacotes da WBS e ondas                             | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 106 | Página "Ritmo & Prazo" no lugar do Caminho Crítico (previsão pelo ritmo e próximos passos)                                    | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
+| 107 | Página "Mapa de Dependências" no lugar do Diagrama PERT (colunas, gargalos e sequência mais longa)                            | Frontend    |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)
 
 | #   | Requisito                                                                                                   | Tipo     | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
-| 64  | Criar a rota Nuxt `pages/calendar.vue` registrada na navegação panorâmica da guilda                         | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 65  | Componente `AstrolabeBoard.vue` para renderizar o quadro de pergaminho 7x5 em madeira (`calendar-web.webp`) | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 66  | Cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`                                        | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 67  | Renderizar 35 quadros de pergaminho do mês conectando os prazos do `taskStore`                              | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 64  | Criar a rota Nuxt `pages/calendar.vue` registrada na navegação panorâmica da guilda                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 65  | Componente `AstrolabeBoard.vue` para renderizar o quadro de pergaminho 7x5 em madeira (`calendar-web.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 66  | Cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 67  | Renderizar 35 quadros de pergaminho do mês conectando os prazos do `taskStore`                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 68  | Spritesheet do Astrolábio/Bússola rúnica animada girando no canto da mesa de cartografia                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 69  | Animação de desenrolar mapa ao entrar na tela de Cartografia                                                | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 70  | Marcadores de data em miniatura de acampamento e flâmulas com física de balanço                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 71  | VFX de linhas de rota rúnicas brilhantes conectando marcos PERT                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 72  | Painel lateral em pergaminho para listar obrigações do dia selecionado                                      | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 73  | Versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch            | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 72  | Painel lateral em pergaminho para listar obrigações do dia selecionado                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 73  | Versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 📋 7. Modais & Overlays Globais Diegéticos
 
@@ -406,11 +423,11 @@
 | 76  | Widget do livro do balcão para visualização rápida (`GuildDeskBookWidget.vue`)              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 77  | Spritesheet da capa do Grimório abrindo/fechando ao clicar no livro do balcão               | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 78  | Partículas e brilho interno de luz mágica saindo de dentro das páginas do Grimório aberto   | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 79  | Polimento de `.light-transition-overlay` com vinheta diegética e controle de framerate      | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 79  | Polimento de `.light-transition-overlay` com vinheta diegética e controle de framerate      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 80  | Notificações diegéticas estilo pergaminho caindo ou carta selada no HUD                     | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 81  | Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 82  | Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 83  | Persistir preferência de áudio Mute/Unmute no `localStorage` com indicação rúnica no banner | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 81  | Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 82  | Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 83  | Persistir preferência de áudio Mute/Unmute no `localStorage` com indicação rúnica no banner | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### ⚙️ 8. Pinia Stores & Data Mapping RPG
 
@@ -419,9 +436,9 @@
 | 84  | Store `stores/uiGuild.ts` (`activeRoom`, `mobileTaskTab`, `selectedCalendarDate`, `isGrimoireOpen`, `cameraPosition`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 85  | Store `stores/task.ts` com getters de tarefas por status e data                                                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 86  | Store `stores/project.ts` com metadados visuais (`leatherColor`, `emblemIcon`, `runicCategory`)                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 87  | Mapear livro de registro com métricas acumuladas (XP, missões ativas, hábitos do dia)                                 | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 87  | Mapear livro de registro com métricas acumuladas (XP, missões ativas, hábitos do dia)                                 | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 88  | Conectar indicadores visuais EVM/PERT às poções e ampulhetas na sala de arquivos                                      | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 89  | Suporte a navegação por Deep Links diegéticos (`/projects?projectId=...` e `/Task?taskId=...`)                        | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 89  | Suporte a navegação por Deep Links diegéticos (`/projects?projectId=...` e `/Task?taskId=...`)                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### ⚡ 9. Otimização & Asset Pipeline
 
@@ -1146,7 +1163,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                             |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 28/11/2026 | Refinamento da timeline Rolling Wave (requisito 20): linha de foco, linhas compactas de até cinco ondas, distinção visual entre ondas com/sem tarefas e conectores ondulados. Botões de replanejamento lado a lado e remoção do subtítulo descritivo da WBS. |
+| 28/11/2026 | Refinamento da timeline Rolling Wave (requisito 20): linha de foco, linhas compactas de até cinco ondas, distinção visual entre ondas com/sem tarefas e conectores ondulados. Botões de replanejamento lado a lado e remoção do subtítulo descritivo da WBS.                                          |
 | 23/11/2026 | Mural de Contratos: zoom da folha com véu e palco centralizado, chamas animadas, folha ampliada, abas de edição com fonte 1.2x, botão de madeira; selo de cera e adaga removidos a pedido do usuário. Requisitos 96–100 adicionados e STAND-BY 48–49 removidos. Resumo da Fase 4 recalculado (45/98). |
 | 19/11/2026 | Atualização da Fase 4 com a implementação do Mural de Contratos em `feat/tasks-mural`: cena responsiva, três colunas, acentos diegéticos, abas mobile, drag-and-drop com SFX e livro-caixa; 29 testes unitários específicos foram validados.                                                          |
 | 06/09/2026 | Inversão da Fase 4 e Fase 5: Fase 4 agora é "Refatoração & Interface RPG (Frontend)" e Fase 5 agora é "Produtividade Avançada", atualizando tabela de resumo, ordem de seções e referências cruzadas.                                                                                                 |
