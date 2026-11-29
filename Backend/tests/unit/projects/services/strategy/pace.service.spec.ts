@@ -70,3 +70,45 @@ describe('PaceService', () => {
     await expect(service.getOverview(projectId)).rejects.toThrow('Projeto não encontrado');
   });
 });
+
+describe('PaceService.getDependencyMap', () => {
+  const projectId = new Types.ObjectId().toHexString();
+
+  it('monta um mapa por onda, marca a atual e agrupa tarefas sem onda', async () => {
+    const service = new PaceService(
+      { findById: () => lean({}) } as any,
+      { find: () => lean([{ _id: 'p1', name: 'Vocabulário' }]) } as any,
+      {
+        find: () =>
+          lean([
+            { waveNumber: 1, status: 'completed', taskIds: ['t0'] },
+            { waveNumber: 2, status: 'active', taskIds: ['t1', 't2'] },
+            { waveNumber: 3, status: 'planned', taskIds: [] },
+          ]),
+      } as any,
+      {} as any,
+      {
+        findByProjectId: jest.fn().mockResolvedValue([
+          { id: 't0', name: 'Base', isConcluded: true },
+          { id: 't1', name: 'Primeira', parentWbsNodeId: 'p1', pomodorosPlanned: 2 },
+          { id: 't2', name: 'Segunda', pomodorosPlanned: 4 },
+          { id: 't9', name: 'Solta' },
+        ]),
+      } as any,
+      { getDependencies: jest.fn().mockResolvedValue([{ taskId: 't2', dependsOnTaskId: 't1' }]) } as any,
+    );
+
+    const overview = await service.getDependencyMap(projectId);
+
+    expect(overview.waves.map((w) => w.label)).toEqual(['Onda 1', 'Onda 2', 'Fora das ondas']);
+    expect(overview.defaultWave).toBe(2);
+    const current = overview.waves[1];
+    expect(current.isCurrent).toBe(true);
+    expect(current.map.nodes[0]).toMatchObject({
+      name: 'Primeira',
+      packageName: 'Vocabulário',
+      status: 'ready',
+    });
+    expect(current.map.bottlenecks[0]).toMatchObject({ name: 'Primeira', unlocksHours: 2 });
+  });
+});

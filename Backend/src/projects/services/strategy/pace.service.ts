@@ -9,6 +9,7 @@ import { TasksService } from '../../../tasks/tasks.service';
 import { CPMService } from '../../../tasks/services/dependencies';
 import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
 import { NextSteps, PaceForecast, PaceTask, buildNextSteps, buildPaceForecast } from './utils/pace.util';
+import { DependencyMap, MapTask, buildDependencyMap } from './utils/dependency-map.util';
 
 /** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
 export function estimateTaskHours(task: {
@@ -27,6 +28,21 @@ export function estimateTaskHours(task: {
 export interface PaceOverview {
   forecast: PaceForecast;
   nextSteps: NextSteps;
+}
+
+export interface DependencyMapWave {
+  /** null = tarefas que não estão em nenhuma onda (projetos antigos) */
+  waveNumber: number | null;
+  label: string;
+  status: 'planned' | 'active' | 'completed' | null;
+  isCurrent: boolean;
+  map: DependencyMap;
+}
+
+export interface DependencyMapOverview {
+  waves: DependencyMapWave[];
+  /** onda aberta por padrão: a atual, se tiver tarefas; senão a primeira com tarefas abertas */
+  defaultWave: number | null;
 }
 
 /** Página "Ritmo & Prazo": previsão de término do projeto inteiro e a fila de próximos passos. */
@@ -113,5 +129,80 @@ export class PaceService {
     );
 
     return { forecast, nextSteps };
+  }
+
+  /** "Mapa de Dependências": por onda, quem depende de quem, o que está liberado e os gargalos. */
+  async getDependencyMap(projectId: string): Promise<DependencyMapOverview> {
+    if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
+    const project = await this.projectModel.findById(projectId).lean();
+    if (!project) throw new NotFoundException('Projeto não encontrado');
+
+    const [nodes, waves, tasks, dependencies] = await Promise.all([
+      this.wbsNodeModel.find({ projectId: String(projectId) }).lean(),
+      this.waveModel
+        .find({ projectId: new Types.ObjectId(projectId) })
+        .sort({ waveNumber: 1 })
+        .lean(),
+      this.tasksService.findByProjectId(projectId),
+      this.cpmService.getDependencies(projectId),
+    ]);
+
+    const nodeName = new Map(
+      (nodes as unknown as Array<Record<string, unknown>>).map((n) => [asText(n._id), asText(n.name)]),
+    );
+    const mapTasks: MapTask[] = tasks.map((t) => {
+      const packageName =
+        (t.parentWbsNodeId && nodeName.get(String(t.parentWbsNodeId))) ||
+        (t.wbsPath ? String(t.wbsPath).split('>').pop()?.trim() : undefined);
+      return {
+        id: String(t.id ?? ''),
+        name: t.name || 'Tarefa',
+        hours: estimateTaskHours(t),
+        isConcluded: Boolean(t.isConcluded),
+        ...(typeof t.priority === 'number' ? { priority: t.priority } : {}),
+        ...(t.createdAt ? { createdAt: new Date(t.createdAt) } : {}),
+        ...(packageName ? { packageName } : {}),
+      };
+    });
+    const deps = dependencies.map((d) => ({
+      taskId: String(d.taskId),
+      dependsOnTaskId: String(d.dependsOnTaskId),
+    }));
+
+    const current =
+      waves.find((w) => w.status === 'active') ?? waves.find((w) => w.status !== 'completed');
+    const byId = new Map(mapTasks.map((t) => [t.id, t]));
+    const assigned = new Set<string>();
+    const result: DependencyMapWave[] = [];
+    for (const w of waves) {
+      const scope = (w.taskIds || [])
+        .map((id) => byId.get(asText(id)))
+        .filter((t): t is MapTask => !!t && !assigned.has(t.id));
+      scope.forEach((t) => assigned.add(t.id));
+      if (scope.length === 0) continue;
+      result.push({
+        waveNumber: w.waveNumber,
+        label: `Onda ${w.waveNumber}`,
+        status: w.status,
+        isCurrent: current?.waveNumber === w.waveNumber,
+        map: buildDependencyMap(scope, mapTasks, deps),
+      });
+    }
+    const loose = mapTasks.filter((t) => !assigned.has(t.id));
+    if (loose.length > 0) {
+      result.push({
+        waveNumber: null,
+        label: waves.length > 0 ? 'Fora das ondas' : 'Todas as tarefas',
+        status: null,
+        isCurrent: false,
+        map: buildDependencyMap(loose, mapTasks, deps),
+      });
+    }
+
+    const preferred =
+      result.find((w) => w.isCurrent) ??
+      result.find((w) => w.map.totals.doneTasks < w.map.totals.tasks) ??
+      result[0];
+    return { waves: result, defaultWave: preferred ? preferred.waveNumber : null };
   }
 }

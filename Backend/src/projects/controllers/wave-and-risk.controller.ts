@@ -653,4 +653,10 @@ export class WaveAndRiskController {
   async getPace(@Param('projectId') projectId: string) {
     return this.paceService.getOverview(projectId);
   }
+
+  /** "Mapa de Dependências": por onda, quem depende de quem, o que está liberado e os gargalos */
+  @Get('dependency-map')
+  async getDependencyMap(@Param('projectId') projectId: string) {
+    return this.paceService.getDependencyMap(projectId);
+  }
 }
