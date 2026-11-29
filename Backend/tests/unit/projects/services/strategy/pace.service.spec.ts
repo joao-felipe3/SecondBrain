@@ -49,13 +49,14 @@ describe('PaceService', () => {
       { getDependencies: jest.fn().mockResolvedValue([{ taskId: 't2', dependsOnTaskId: 't1' }]) } as any,
     );
 
-    const { forecast, nextSteps } = await service.getOverview(projectId, new Date(2026, 10, 28));
+    const { forecast, nextSteps, curve } = await service.getOverview(projectId, new Date(2026, 10, 28));
 
     expect(forecast.remainingHours).toBe(20);
     expect(forecast.weeklyPlanned).toBe(10);
     expect(forecast.deadline).toContain('2027-06');
     expect(nextSteps.ready.map((s) => s.name)).toEqual(['Primeira']);
     expect(nextSteps.blocked[0]).toMatchObject({ name: 'Segunda', waveNumber: 1 });
+    expect(Array.isArray(curve.points)).toBe(true);
   });
 
   it('projeto inexistente → 404', async () => {

@@ -1,6 +1,8 @@
 import {
+  PACE_CURVE_MAX_WEEKS,
   actualWeeklyPace,
   buildNextSteps,
+  buildPaceCurve,
   buildPaceForecast,
   remainingWork,
 } from '@src/projects/services/strategy/utils/pace.util';
@@ -119,5 +121,70 @@ describe('pace.util', () => {
       expect(steps.cycleEdges).toBe(2);
       expect(steps.ready).toHaveLength(2);
     });
+  });
+});
+
+describe('buildPaceCurve', () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const now = new Date('2026-11-28T12:00:00Z');
+  const daysAgo = (n: number) => new Date(now.getTime() - n * DAY);
+
+  it('acumula planejado pelo ritmo semanal e realizado pelos registros', () => {
+    const curve = buildPaceCurve({
+      now,
+      start: daysAgo(28),
+      weeklyPlanned: 5,
+      totalHours: 1000,
+      progress: [
+        { date: daysAgo(25), hours: 2 },
+        { date: daysAgo(10), hours: 3 },
+        { date: daysAgo(2), hours: 1 },
+      ],
+      weeklyActual: 3,
+    });
+
+    expect(curve.points).toHaveLength(4);
+    expect(curve.points.map((p) => p.planned)).toEqual([5, 10, 15, 20]);
+    expect(curve.points.map((p) => p.actual)).toEqual([2, 2, 5, 6]);
+    expect(curve.adherence).toBe(0.3); // 6 de 20
+    expect(curve.recentRatio).toBe(0.6); // 3 de 5 h/semana
+  });
+
+  it('o planejado não passa do total do projeto', () => {
+    const curve = buildPaceCurve({
+      now,
+      start: daysAgo(70),
+      weeklyPlanned: 10,
+      totalHours: 25,
+      progress: [],
+      weeklyActual: null,
+    });
+    expect(Math.max(...curve.points.map((p) => p.planned))).toBe(25);
+    expect(curve.recentRatio).toBeNull();
+  });
+
+  it('sem início e sem registros: curva vazia', () => {
+    const curve = buildPaceCurve({
+      now,
+      start: null,
+      weeklyPlanned: 5,
+      totalHours: 100,
+      progress: [],
+      weeklyActual: null,
+    });
+    expect(curve).toEqual({ points: [], adherence: null, recentRatio: null });
+  });
+
+  it('mostra no máximo as últimas semanas e começa no primeiro registro se não houver início', () => {
+    const curve = buildPaceCurve({
+      now,
+      start: null,
+      weeklyPlanned: 1,
+      totalHours: 0,
+      progress: [{ date: daysAgo(400), hours: 1 }],
+      weeklyActual: null,
+    });
+    expect(curve.points).toHaveLength(PACE_CURVE_MAX_WEEKS);
+    expect(curve.points[curve.points.length - 1].actual).toBe(1);
   });
 });

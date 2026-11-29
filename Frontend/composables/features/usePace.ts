@@ -88,3 +88,51 @@ export function currentWaveText(f: PaceForecast): string {
   }
   return `Onda atual: ${w.waveNumber}, termina em ${formatDateBr(w.endDate)}.`;
 }
+
+// ---------------------------------------------------------------------------
+// Curva S: planejado × realizado (mesma base da previsão; ver buildPaceCurve no Backend)
+// ---------------------------------------------------------------------------
+
+export interface PaceCurvePoint {
+  week: string;
+  planned: number;
+  actual: number;
+}
+
+export interface PaceCurve {
+  points: PaceCurvePoint[];
+  adherence: number | null;
+  recentRatio: number | null;
+}
+
+/** "Nas últimas 4 semanas você fez 60% do ritmo planejado." */
+export function curveSentence(curve: PaceCurve | null | undefined): string {
+  if (!curve || curve.points.length === 0) {
+    return 'Registre horas de progresso para comparar o planejado com o realizado.';
+  }
+  const last = curve.points[curve.points.length - 1]!;
+  const total = `Desde o início: ${fmtNum(last.actual)}h feitas de ${fmtNum(last.planned)}h planejadas.`;
+  if (curve.recentRatio === null) return total;
+  const pct = Math.round(curve.recentRatio * 100);
+  return `Nas últimas 4 semanas você fez ${pct}% do ritmo planejado. ${total}`;
+}
+
+/** Linhas do gráfico em coordenadas SVG (largura × altura), com o máximo das duas séries no topo */
+export function curvePaths(
+  points: PaceCurvePoint[],
+  width: number,
+  height: number,
+): { planned: string; actual: string; max: number } {
+  if (points.length === 0) return { planned: '', actual: '', max: 0 };
+  const max = Math.max(1, ...points.flatMap((p) => [p.planned, p.actual]));
+  const step = points.length > 1 ? width / (points.length - 1) : 0;
+  const line = (key: 'planned' | 'actual') =>
+    points
+      .map((p, i) => {
+        const x = points.length > 1 ? i * step : width / 2;
+        const y = height - (p[key] / max) * height;
+        return `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      })
+      .join(' ');
+  return { planned: line('planned'), actual: line('actual'), max };
+}

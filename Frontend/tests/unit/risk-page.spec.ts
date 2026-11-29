@@ -19,9 +19,6 @@ vi.mock('~/composables/api', () => ({
     return { get: reply('GET'), post: reply('POST'), patch: reply('PATCH'), remove: reply('DELETE') };
   },
 }));
-vi.mock('~/components/features/projects/sections/EVMDashboard.vue', () => ({
-  default: { name: 'EVMDashboard', template: '<div class="evm-stub" />' },
-}));
 
 import RiskPage from '~/components/features/projects/pages/RiskPage.vue';
 
@@ -72,6 +69,8 @@ describe('Registro de Riscos (página)', () => {
     expect(wrapper.text()).toContain('Sinal de alerta: Duas semanas sem sessão');
     expect(wrapper.text()).toContain('Ação: Marcar 3 sessões curtas');
     expect(wrapper.text()).toContain('Provável (50%)');
+    // o painel EVM saiu da página (a Curva S está em Ritmo & Prazo)
+    expect(wrapper.text()).not.toContain('EVM');
 
     await wrapper.find('.ledger-head v-btn').trigger('click');
     await flushPromises();

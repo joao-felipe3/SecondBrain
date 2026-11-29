@@ -8,7 +8,15 @@ import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TasksService } from '../../../tasks/tasks.service';
 import { CPMService } from '../../../tasks/services/dependencies';
 import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
-import { NextSteps, PaceForecast, PaceTask, buildNextSteps, buildPaceForecast } from './utils/pace.util';
+import {
+  NextSteps,
+  PaceCurve,
+  PaceForecast,
+  PaceTask,
+  buildNextSteps,
+  buildPaceCurve,
+  buildPaceForecast,
+} from './utils/pace.util';
 import { DependencyMap, MapTask, buildDependencyMap } from './utils/dependency-map.util';
 
 /** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
@@ -28,6 +36,8 @@ export function estimateTaskHours(task: {
 export interface PaceOverview {
   forecast: PaceForecast;
   nextSteps: NextSteps;
+  /** Curva S planejado × realizado (mesma base da previsão) */
+  curve: PaceCurve;
 }
 
 export interface DependencyMapWave {
@@ -105,13 +115,17 @@ export class PaceService {
       })),
     );
 
+    const progressEntries = progress.map((e) => ({
+      date: new Date(e.date),
+      hours: Number(e.completedHours) || 0,
+    }));
     const forecast = buildPaceForecast({
       now,
       deadline: rawDeadline ? new Date(rawDeadline) : null,
       weeklyPlanned: Number(smart?.weeklyHours) || 0,
       packages: packages.map((p) => ({ id: p.id, hours: p.estimatedHours })),
       tasks: paceTasks,
-      progress: progress.map((e) => ({ date: new Date(e.date), hours: Number(e.completedHours) || 0 })),
+      progress: progressEntries,
       waves: waves.map((w) => ({
         waveNumber: w.waveNumber,
         startDate: new Date(w.startDate),
@@ -128,7 +142,18 @@ export class PaceService {
       })),
     );
 
-    return { forecast, nextSteps };
+    const rawStart =
+      (project as { startDate?: Date }).startDate ?? (waves[0] ? waves[0].startDate : undefined);
+    const curve = buildPaceCurve({
+      now,
+      start: rawStart ? new Date(rawStart) : null,
+      weeklyPlanned: forecast.weeklyPlanned,
+      totalHours: forecast.totalHours,
+      progress: progressEntries,
+      weeklyActual: forecast.weeklyActual,
+    });
+
+    return { forecast, nextSteps, curve };
   }
 
   /** "Mapa de Dependências": por onda, quem depende de quem, o que está liberado e os gargalos. */

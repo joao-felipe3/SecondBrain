@@ -134,6 +134,28 @@
         >
           {{ waveText }}
         </p>
+
+        <!-- Curva S: planejado × realizado, na mesma base da previsão (antes ficava no painel EVM) -->
+        <details class="pace-card pace-curve">
+          <summary class="pace-card-title">📈 Curva S: planejado × realizado</summary>
+          <p class="curve-sentence">{{ curveText }}</p>
+          <svg
+            v-if="overview.curve && overview.curve.points.length > 1"
+            class="curve-chart"
+            :viewBox="`0 0 ${CURVE_W} ${CURVE_H}`"
+            preserveAspectRatio="none"
+            role="img"
+            :aria-label="curveText"
+          >
+            <path :d="paths.planned" class="curve-planned" />
+            <path :d="paths.actual" class="curve-actual" />
+          </svg>
+          <div v-if="overview.curve && overview.curve.points.length > 1" class="curve-legend">
+            <span><i class="swatch planned" />Planejado</span>
+            <span><i class="swatch actual" />Realizado</span>
+            <span class="curve-range">{{ formatDateBr(overview.curve.points[0]!.week) }} → hoje</span>
+          </div>
+        </details>
       </template>
 
       <p v-else-if="error" class="pace-empty">{{ error }}</p>
@@ -145,12 +167,15 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import {
+  curvePaths,
+  curveSentence,
   currentWaveText,
   forecastSentence,
   formatDateBr,
   slackText,
   statusMeta,
   type NextSteps,
+  type PaceCurve,
   type PaceForecast,
 } from '~/composables/features/usePace';
 import type { Project } from '~/models/Project';
@@ -165,7 +190,7 @@ const BLOCKED_LIMIT = 5;
 
 const loading = ref(false);
 const error = ref('');
-const overview = ref<{ forecast: PaceForecast; nextSteps: NextSteps } | null>(null);
+const overview = ref<{ forecast: PaceForecast; nextSteps: NextSteps; curve?: PaceCurve } | null>(null);
 
 const projectId = computed(() => {
   const p = props.project as Record<string, any> | null;
@@ -192,6 +217,11 @@ const donePct = computed(() => {
   return f && f.totalHours > 0 ? Math.min(100, Math.round((f.doneHours / f.totalHours) * 100)) : 0;
 });
 
+const CURVE_W = 300;
+const CURVE_H = 90;
+const curveText = computed(() => curveSentence(overview.value?.curve));
+const paths = computed(() => curvePaths(overview.value?.curve?.points ?? [], CURVE_W, CURVE_H));
+
 const formatHours = (h: number) => `${Number.isInteger(h) ? h : h.toFixed(1).replace('.', ',')}h`;
 const fmtPace = (h: number) => `${formatHours(h)}/semana`;
 
@@ -206,7 +236,7 @@ async function load() {
       error.value = 'Não foi possível calcular o ritmo do projeto agora.';
       return;
     }
-    overview.value = data as { forecast: PaceForecast; nextSteps: NextSteps };
+    overview.value = data as { forecast: PaceForecast; nextSteps: NextSteps; curve?: PaceCurve };
   } finally {
     loading.value = false;
   }
@@ -394,6 +424,89 @@ watch(projectId, load);
   margin: 0.15rem 0 0;
   font-size: 0.92rem;
   color: #3d2814;
+}
+
+/* ---------- curva S ---------- */
+.pace-curve > summary {
+  margin: 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.pace-curve > summary::-webkit-details-marker {
+  display: none;
+}
+
+.pace-curve > summary::after {
+  content: ' ▸';
+  font-size: 0.85rem;
+}
+
+.pace-curve[open] > summary::after {
+  content: ' ▾';
+}
+
+.curve-sentence {
+  margin: 0.45rem 0;
+  font-size: 0.88rem;
+  color: #4a3520;
+  text-align: left;
+}
+
+.curve-chart {
+  display: block;
+  width: 100%;
+  height: 90px;
+  border-bottom: 1px solid rgba(110, 70, 30, 0.35);
+  border-left: 1px solid rgba(110, 70, 30, 0.35);
+  overflow: visible;
+}
+
+.curve-planned,
+.curve-actual {
+  fill: none;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.curve-planned {
+  stroke: #9a8a78;
+  stroke-dasharray: 6 4;
+}
+
+.curve-actual {
+  stroke: var(--guild-wax-blue, #20579a);
+}
+
+.curve-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  margin-top: 0.35rem;
+  font-size: 0.78rem;
+  color: #6b4f3a;
+}
+
+.curve-legend .swatch {
+  display: inline-block;
+  width: 16px;
+  height: 0;
+  margin-right: 0.3rem;
+  vertical-align: middle;
+  border-top: 3px solid;
+}
+
+.swatch.planned {
+  border-top-style: dashed;
+  border-color: #9a8a78;
+}
+
+.swatch.actual {
+  border-color: var(--guild-wax-blue, #20579a);
+}
+
+.curve-range {
+  margin-left: auto;
 }
 
 /* ---------- barra de trabalho ---------- */

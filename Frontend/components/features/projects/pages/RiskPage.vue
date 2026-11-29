@@ -1,6 +1,7 @@
 <template>
+  <!-- Riscos ocupam as duas folhas (o painel EVM saiu: a Curva S está em "Ritmo & Prazo") -->
   <v-sheet class="page-container risk-spread" elevation="0" color="transparent" @click.stop>
-    <v-sheet class="page risk-page left-page" elevation="0" color="transparent" @click.stop>
+    <v-sheet class="page risk-page" elevation="0" color="transparent" @click.stop>
       <h3 class="page-title">⚠️ Registro de Riscos</h3>
 
       <v-alert
@@ -26,18 +27,6 @@
         @delete-risk="deleteRisk"
       />
     </v-sheet>
-
-    <v-sheet class="page risk-page right-page" elevation="0" color="transparent" @click.stop>
-      <h3 class="page-title">📊 EVM e Performance</h3>
-      <EVMDashboard
-        v-if="projectId"
-        :project-id="projectId"
-        :planned-hours="project.plannedHours || 0"
-      />
-      <v-alert v-else type="info" variant="tonal" density="comfortable">
-        Selecione um projeto valido para carregar o dashboard EVM.
-      </v-alert>
-    </v-sheet>
   </v-sheet>
 </template>
 
@@ -45,7 +34,6 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import RiskLedger from '../sections/RiskLedger.vue';
-import EVMDashboard from '../sections/EVMDashboard.vue';
 import type { Risk } from '~/composables/features/useRisks';
 import type { Project } from '~/models/Project';
 
@@ -143,7 +131,7 @@ watch(projectId, () => {
 </script>
 
 <style scoped>
-/* Duas folhas presas à altura do livro, conteúdo empilhado do topo (o .page global é uma grade
+/* Folha dupla presa à altura do livro, conteúdo empilhado do topo (o .page global é uma grade
    "1fr auto" que esticava o título até o meio da folha) */
 .risk-spread {
   position: absolute;
@@ -153,6 +141,11 @@ watch(projectId, () => {
   padding: 0.5rem;
   height: auto;
   min-height: 0;
+}
+
+/* sem a linha da lombada atravessando os cartões */
+.risk-spread::before {
+  display: none;
 }
 
 .page.risk-page {

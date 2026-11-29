@@ -130,8 +130,8 @@
     "semantic_hash": ""
   },
   "Backend/src/ai/prompts/tasks/risk.prompts.ts": {
-    "mtime": 1782581497.7394567,
-    "ast_hash": "b12ac678c807eb39b9b5b27337e8bd78",
+    "mtime": 1795929857.6792243,
+    "ast_hash": "072e45f9adc26177b8d21968a0939cb8",
     "semantic_hash": ""
   },
   "Backend/src/ai/prompts/tasks/rtm.prompts.ts": {
@@ -230,8 +230,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/controllers/wave-and-risk.controller.ts": {
-    "mtime": 1795920897.9665902,
-    "ast_hash": "411ca903712a345d738c45d9018cf86f",
+    "mtime": 1795929920.3465252,
+    "ast_hash": "7d507394acf1c24b956144798786772a",
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/create-project.dto.ts": {
@@ -255,8 +255,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/risk.dto.ts": {
-    "mtime": 1784429422.7653902,
-    "ast_hash": "db6e0148b9b1e22973749f4c4c73e4c3",
+    "mtime": 1795929950.6636856,
+    "ast_hash": "8cdf9d7645220a9af67465e91dff8701",
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/smart-objective.dto.ts": {
@@ -310,8 +310,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/risk.interface.ts": {
-    "mtime": 1784089169.9732068,
-    "ast_hash": "b85d41f747804bdde29fb141f59e95da",
+    "mtime": 1795930681.6773224,
+    "ast_hash": "c85c7e63fea813a8e98b1aaa4e1b7183",
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/rolling-wave.interface.ts": {
@@ -340,8 +340,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/projects.module.ts": {
-    "mtime": 1795915049.6993954,
-    "ast_hash": "2b37ed931cfecc72d8a607aa3449a795",
+    "mtime": 1795929929.4801457,
+    "ast_hash": "c32629d29d85324de4d2d4b546aea898",
     "semantic_hash": ""
   },
   "Backend/src/projects/projects.service.ts": {
@@ -370,8 +370,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/schemas/risk.schema.ts": {
-    "mtime": 1784433097.4135256,
-    "ast_hash": "a45d465859e636a9c2448cd59ca952f4",
+    "mtime": 1795929903.9175975,
+    "ast_hash": "bf8df28f70337e321fe60621191baa07",
     "semantic_hash": ""
   },
   "Backend/src/projects/schemas/wbs-node.schema.ts": {
@@ -455,8 +455,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/index.ts": {
-    "mtime": 1782525275.2806356,
-    "ast_hash": "07893d3bfeffbd2308a31c0070a5ce30",
+    "mtime": 1795929950.6636856,
+    "ast_hash": "75695dfcbb8d5e07e9a4f90754b1eb9c",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/leaf-tasks-buffer.service.ts": {
@@ -470,8 +470,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk.service.ts": {
-    "mtime": 1787259367.3976276,
-    "ast_hash": "2cccab02207c864d1eaba2bdec138d3b",
+    "mtime": 1795929950.6636856,
+    "ast_hash": "48d446a9fc73f9f7829117648c7aad5f",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/index.ts": {
@@ -1380,8 +1380,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/execution/risk.service.spec.ts": {
-    "mtime": 1784936495.2684193,
-    "ast_hash": "6a104c4256884b3febb91ed7f59b7407",
+    "mtime": 1795929982.946516,
+    "ast_hash": "dea568f9baf6815acb4a701a8bb00afb",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/projects.service.spec.ts": {
@@ -1445,8 +1445,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/execution/risk.service.spec.ts": {
-    "mtime": 1788490640.7023394,
-    "ast_hash": "ccc509904b6bc2901951772d2e8ef1cf",
+    "mtime": 1795930109.099573,
+    "ast_hash": "08569ca85f1df96ea466f7c6ffe12c94",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/planning.service.spec.ts": {
@@ -1915,8 +1915,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/RiskPage.vue": {
-    "mtime": 1776094583.199342,
-    "ast_hash": "16ee9149b34d8c35844473f0a06e0680",
+    "mtime": 1795930256.6101992,
+    "ast_hash": "367d5a7f1bfe68423b8d32c8f77b1392",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/pages/SmartObjectivesPage.vue": {
@@ -1977,16 +1977,6 @@
   "Frontend/components/features/projects/sections/RTMMatrix.vue": {
     "mtime": 1795914964.9549136,
     "ast_hash": "a5bc4a9d9479b7d43a20f78309bc20ed",
-    "semantic_hash": ""
-  },
-  "Frontend/components/features/projects/sections/RiskRegister.vue": {
-    "mtime": 1774578713.4328518,
-    "ast_hash": "af97c3e8aef0576e7dd0b6b5419c912f",
-    "semantic_hash": ""
-  },
-  "Frontend/components/features/projects/sections/RiskRegisterList.vue": {
-    "mtime": 1774578713.4346457,
-    "ast_hash": "f48f939ff1d1a32c10e21e32553e57ff",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/SmartDetailCard.vue": {
@@ -4930,8 +4920,38 @@
     "semantic_hash": ""
   },
   "Project/OVERNIGHT_MELHORIAS.md": {
-    "mtime": 1795929684.810924,
-    "ast_hash": "b4f68c5ce6098665a07be61b73c291dd",
+    "mtime": 1795930681.3552983,
+    "ast_hash": "624984fc9bd42296383945f20862f5c1",
+    "semantic_hash": ""
+  },
+  "Backend/src/projects/services/execution/risk-project.service.ts": {
+    "mtime": 1795929878.0632632,
+    "ast_hash": "6b8b94e624f90f0c632c76a3c4288d6f",
+    "semantic_hash": ""
+  },
+  "Backend/src/projects/services/execution/utils/risk-context.util.ts": {
+    "mtime": 1795929950.6636856,
+    "ast_hash": "8d07e03d328548f60fd3e7623e941d77",
+    "semantic_hash": ""
+  },
+  "Backend/tests/unit/projects/services/execution/risk-assessment.spec.ts": {
+    "mtime": 1795930108.96707,
+    "ast_hash": "53fbfb60f842117c3341edc8e2bc94fb",
+    "semantic_hash": ""
+  },
+  "Frontend/components/features/projects/sections/RiskLedger.vue": {
+    "mtime": 1795930681.9149032,
+    "ast_hash": "c56443b3e6c7d76b115848cd11b9aec7",
+    "semantic_hash": ""
+  },
+  "Frontend/composables/features/useRisks.ts": {
+    "mtime": 1795930256.793484,
+    "ast_hash": "9d4b8ed9f82a5c68709a1593236800bc",
+    "semantic_hash": ""
+  },
+  "Frontend/tests/unit/risk-page.spec.ts": {
+    "mtime": 1795930682.1400814,
+    "ast_hash": "4f683c0d47f62e8e733bd6e4f4a06643",
     "semantic_hash": ""
   }
 }

@@ -129,7 +129,7 @@ LLM'`. A IA recebe só isso e inventa riscos sobre um software de IA ("vazamento
 
 ---
 
-### [ ] 2. EVM: números que contradizem "Ritmo & Prazo"
+### [x] 2. EVM: números que contradizem "Ritmo & Prazo"
 
 **Problema:** o painel "EVM e Performance" (folha direita da página de Riscos) mostra
 "Restante 67,0 h", "Marcos concluídos 0/83" e "Esforço equilibrado 0%". Isso vem só das tarefas já
@@ -149,6 +149,18 @@ restantes). Dois painéis com números diferentes para a mesma pergunta confunde
 
 **Aceite:** nenhuma página mostra horas restantes diferentes das de Ritmo & Prazo; os testes do pace e
 os da página cobrem a Curva S (dados simulados).
+
+> **Nota:** feito.
+>
+> - **Onde aparecia:** o EVM só era exibido no `EVMDashboard.vue`, dentro da página de Riscos. O Backlog & Progresso não tinha EVM.
+> - **Backend:** `buildPaceCurve` (em `pace.util.ts`) faz a Curva S semanal: o planejado acumulado vem do ritmo semanal do SMART, limitado ao total da WBS, e o realizado acumulado vem dos registros de progresso. Ela traz também a aderência acumulada e a relação ritmo real/planejado nas últimas 4 semanas. Entra em `GET /projects/:id/pace` como `curve`, com no máximo 26 semanas.
+> - **Ritmo & Prazo:** ganhou o bloco recolhível "📈 Curva S", com gráfico SVG e frase ("Nas últimas 4 semanas você fez X% do ritmo planejado. Desde o início: Ah feitas de Bh planejadas.").
+> - **Riscos:** a página agora ocupa a folha dupla. `EVMDashboard.vue` foi removido.
+> - **Métricas que saíram da interface:**
+>   - "Esforço equilibrado" e "Marcos concluídos": contavam tarefas do horizonte, sem significado para uma pessoa só;
+>   - PV/EV em horas soltas: substituídos pela curva;
+>   - "Valor percebido", "Consistência", "Aderência" e "Tendência": a aderência e o ritmo recente estão na frase da curva.
+> - **Backend do EVM:** os endpoints `evm/*` continuam, porque `next-best-action` e o registro de progresso usam.
 
 ---
 

@@ -264,3 +264,80 @@ export function buildNextSteps(
     cycleEdges: inCycle.length,
   };
 }
+
+// =============================================================================
+// Curva S: planejado × realizado (acumulado por semana)
+// =============================================================================
+
+export interface PaceCurvePoint {
+  /** início da semana (ISO) */
+  week: string;
+  /** horas acumuladas no ritmo planejado desde o início do projeto */
+  planned: number;
+  /** horas acumuladas registradas como feitas */
+  actual: number;
+}
+
+export interface PaceCurve {
+  points: PaceCurvePoint[];
+  /** horas feitas ÷ horas planejadas até hoje (null sem plano ou sem tempo decorrido) */
+  adherence: number | null;
+  /** ritmo real das últimas 4 semanas ÷ ritmo planejado (null sem plano ou sem histórico) */
+  recentRatio: number | null;
+}
+
+/** Quantas semanas a curva mostra no máximo (as mais recentes) */
+export const PACE_CURVE_MAX_WEEKS = 26;
+
+/**
+ * Mesma base de "Ritmo & Prazo": ritmo semanal planejado e horas registradas (ProjectProgress).
+ * O planejado sobe `weeklyPlanned` por semana desde o início, limitado ao total do projeto.
+ */
+export function buildPaceCurve(input: {
+  now: Date;
+  start: Date | null;
+  weeklyPlanned: number;
+  totalHours: number;
+  progress: PaceProgressEntry[];
+  weeklyActual: number | null;
+}): PaceCurve {
+  const { now, weeklyPlanned, totalHours, progress, weeklyActual } = input;
+  const entries = progress
+    .filter((e) => e.hours > 0 && e.date.getTime() <= now.getTime())
+    .sort((a, b) => a.date.getTime() - b.date.getTime());
+  const firstEntry = entries[0]?.date ?? null;
+  const startCandidates = [input.start, firstEntry].filter(
+    (d): d is Date => !!d && !Number.isNaN(d.getTime()) && d.getTime() <= now.getTime(),
+  );
+  const recentRatio =
+    weeklyPlanned > 0 && weeklyActual !== null
+      ? Math.round((weeklyActual / weeklyPlanned) * 100) / 100
+      : null;
+  if (startCandidates.length === 0) return { points: [], adherence: null, recentRatio };
+
+  const start = new Date(Math.min(...startCandidates.map((d) => d.getTime())));
+  const weeks = Math.max(1, Math.ceil((now.getTime() - start.getTime()) / MS_PER_WEEK));
+  const cap = totalHours > 0 ? totalHours : Number.POSITIVE_INFINITY;
+  const round1 = (v: number) => Math.round(v * 10) / 10;
+
+  const points: PaceCurvePoint[] = [];
+  let cursor = 0;
+  let actual = 0;
+  for (let w = 1; w <= weeks; w++) {
+    const weekEnd = Math.min(start.getTime() + w * MS_PER_WEEK, now.getTime());
+    while (cursor < entries.length && entries[cursor].date.getTime() <= weekEnd) {
+      actual += entries[cursor].hours;
+      cursor++;
+    }
+    const elapsedWeeks = (weekEnd - start.getTime()) / MS_PER_WEEK;
+    points.push({
+      week: iso(new Date(start.getTime() + (w - 1) * MS_PER_WEEK)),
+      planned: round1(Math.min(cap, weeklyPlanned * elapsedWeeks)),
+      actual: round1(actual),
+    });
+  }
+
+  const last = points[points.length - 1];
+  const adherence = last.planned > 0 ? Math.round((last.actual / last.planned) * 100) / 100 : null;
+  return { points: points.slice(-PACE_CURVE_MAX_WEEKS), adherence, recentRatio };
+}
