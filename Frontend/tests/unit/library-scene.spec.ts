@@ -25,8 +25,8 @@ describe('sala da biblioteca', () => {
     const style = libraryFlameStyle(torch);
     const left = parseFloat(style.left) / 100;
     const width = parseFloat(style.width) / 100;
-    // centro da chama do sprite (≈30,5 de 64 no quadro) cai sobre o centro do copo
-    expect((left + width * (30.5 / 64)) * 2560).toBeCloseTo(torch.x, 0);
+    // centro da chama do sprite (0.5 no quadro 128×192) cai sobre o centro do copo
+    expect((left + width * 0.5) * 2560).toBeCloseTo(torch.x, 0);
     // tocha grande o bastante para cobrir as línguas de fogo pintadas (~115 px de altura)
     expect(width * 2560).toBeGreaterThan(75);
     const top = parseFloat(style.top) / 100;

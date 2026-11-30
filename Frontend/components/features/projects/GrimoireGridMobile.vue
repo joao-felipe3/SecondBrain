@@ -18,7 +18,7 @@
           :title="project.name"
           :color="project.color || '#8b4513'"
           :task-count="project.taskCount ?? 0"
-          :progress="project.progress ?? 0"
+          :progress="project.progressPercentage ?? 0"
           :interactive="true"
           @click="$emit('select-project', project)"
         />

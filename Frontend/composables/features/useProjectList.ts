@@ -1,0 +1,82 @@
+// "Lista de tomos": os projetos em texto, para achar um deles sem procurar na estante.
+import type { Project } from '~/models/Project';
+
+export interface ProjectListItem {
+  id: string;
+  name: string;
+  color: string;
+  status: string;
+  /** concluído ou arquivado: vai para o fim da lista */
+  closed: boolean;
+  /** dd/mm/aaaa, ou vazio sem prazo */
+  deadline: string;
+  overdue: boolean;
+  /** 0 a 100, do trabalho feito sobre o total do projeto */
+  progress: number;
+  /** "2.190 h no total" */
+  hours: string;
+  reward: number;
+  experience: number;
+  project: Project;
+}
+
+const STATUS: Record<string, string> = {
+  pending: 'Pendente',
+  'in-progress': 'Em andamento',
+  completed: 'Concluído',
+  archived: 'Arquivado',
+};
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const isoDay = (date: Date) =>
+  `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+const formatNumber = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+
+/** Sem acentos e em minúsculas, para "chines" achar "Chinês" */
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase()
+    .trim();
+
+export function toListItem(project: Project, now = new Date()): ProjectListItem {
+  // o prazo é uma data de calendário: o dia vem do texto, sem deslocar pelo fuso
+  const day = /^\d{4}-\d{2}-\d{2}/.exec(String(project.deadline ?? ''))?.[0] ?? '';
+  const closed = project.status === 'completed' || project.status === 'archived';
+  const planned = Number(project.plannedHours) || 0;
+  return {
+    id: String(project._id ?? project.id ?? ''),
+    name: project.name,
+    color: project.color || '#8b4513',
+    status: STATUS[project.status ?? ''] ?? 'Pendente',
+    closed,
+    deadline: day ? day.split('-').reverse().join('/') : '',
+    overdue: !closed && day !== '' && day < isoDay(now),
+    progress: Math.max(0, Math.min(100, Number(project.progressPercentage) || 0)),
+    hours: planned > 0 ? `${formatNumber(planned)} h no total` : 'Sem horas planejadas',
+    reward: Number(project.reward) || 0,
+    experience: Number(project.experience) || 0,
+    project,
+  };
+}
+
+/** Abertos primeiro, pelo prazo mais próximo; depois os encerrados. Filtra pelo nome. */
+export function buildProjectList(projects: Project[], query = '', now = new Date()): ProjectListItem[] {
+  const wanted = plain(query);
+  const sortableDay = (item: ProjectListItem) =>
+    item.deadline ? item.deadline.split('/').reverse().join('') : '99999999';
+  return projects
+    .map((p) => toListItem(p, now))
+    .filter((item) => !wanted || plain(item.name).includes(wanted))
+    .sort(
+      (a, b) =>
+        Number(a.closed) - Number(b.closed) ||
+        sortableDay(a).localeCompare(sortableDay(b)) ||
+        a.name.localeCompare(b.name, 'pt-BR'),
+    );
+}
+
+/** "7%" ou "0,5%": sem casas quando é inteiro */
+export const progressText = (progress: number) => `${formatNumber(progress)}%`;

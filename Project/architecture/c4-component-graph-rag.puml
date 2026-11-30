@@ -13,7 +13,6 @@ skinparam rectangle {
 
 package "Indexing Pipeline (CLI / CI/CD)" {
     component "index-wiki.ts\n(Indexer Script)" as indexer
-    component "Graphify Engine\n(AST & Knowledge Graph)" as graphify
 }
 
 package "Backend API (NestJS)" {
@@ -23,15 +22,14 @@ package "Backend API (NestJS)" {
 }
 
 database "Vector & Knowledge Storage" {
-    component "graphify-out/graph.json\n(Node/Edge Subgraphs)" as graphJson
-    component "Chroma Vector DB\n(Document Chunks)" as vectorDb
+    component "knowledge-graph.json\n(Nodes & Edges)" as graphJson
+    component "vector-index.json\n(Embeddings)" as vectorDb
 }
 
-component "Google Gemini API\n(text-embedding-004 & Gemini 2.5)" as geminiApi
+component "Google Gemini API\n(gemini-embedding-001 & Gemini 2.5 Flash-Lite)" as geminiApi
 
 ' Flow
-indexer --> graphify : Parses AST & Markdown Docs
-graphify --> graphJson : Exports Graph & GRAPH_REPORT.md
+indexer --> graphJson : Parses Markdown & TypeScript
 indexer --> gemSvc : Generates Embeddings
 gemSvc --> vectorDb : Stores Vector Chunks
 

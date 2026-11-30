@@ -33,4 +33,39 @@ describe('AiWikiService', () => {
     expect(result.graphNodes.length).toBeGreaterThan(0);
     expect(result.graphEdges.length).toBeGreaterThan(0);
   });
+
+  const fakeGemini = (
+    embed = jest.fn().mockResolvedValue({ embedding: { values: [0.1, 0.2, 0.3] } }),
+  ) => {
+    const generateContent = jest.fn().mockResolvedValue({ response: { text: () => 'resposta' } });
+    const getGenerativeModel = jest.fn(() => ({ generateContent, embedContent: embed }));
+    (service as any)['genAI'] = { getGenerativeModel };
+    (service as any)['configService'] = { get: jest.fn().mockReturnValue(undefined) };
+    return { getGenerativeModel, embed };
+  };
+  const modelsUsed = (spy: jest.Mock) => spy.mock.calls.map((c: any[]) => c[0].model);
+
+  it('responde com um modelo disponível e representa a pergunta como o índice', async () => {
+    const { getGenerativeModel } = fakeGemini();
+    const result = await service.queryWiki({ query: 'example' });
+    expect(result.answer).toBe('resposta');
+    expect(modelsUsed(getGenerativeModel)).toEqual(['gemini-embedding-001', 'gemini-2.5-flash-lite']);
+  });
+
+  it('com índice local não pede embedding à API', async () => {
+    (service as any)['vectorItems'] = [
+      { id: 'n1', path: 'src/moduleA.ts', snippet: 'a', embedding: new Array(64).fill(0.125) },
+    ];
+    const { getGenerativeModel, embed } = fakeGemini();
+    const result = await service.queryWiki({ query: 'example' });
+    expect(embed).not.toHaveBeenCalled();
+    expect(modelsUsed(getGenerativeModel)).toEqual(['gemini-2.5-flash-lite']);
+    expect(result.sources[0].score).toBeGreaterThan(0);
+  });
+
+  it('falha da API cai no cálculo local sem quebrar a consulta', async () => {
+    fakeGemini(jest.fn().mockRejectedValue(new Error('404')));
+    const result = await service.queryWiki({ query: 'example' });
+    expect(result.sources.length).toBeGreaterThan(0);
+  });
 });

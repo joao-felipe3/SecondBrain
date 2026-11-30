@@ -35,7 +35,7 @@ Environment variables used by the AI layer:
 - `GEMINI_THINKING_LEVEL`: reasoning level sent to Gemini 3.x+ models (`low` by default, `off` to omit). Their reasoning counts toward `maxOutputTokens`, so high levels can leave empty or truncated answers
 - `GEMINI_JSON_MODE` (optional): `true|false` to force JSON mode on/off.
   - Default behavior: enabled automatically for `gemini-*` models and disabled for `gemma-*` models.
-- `GEMINI_EMBEDDING_MODEL` (optional): embedding model name (example: `text-embedding-004`).
+- `GEMINI_EMBEDDING_MODEL` (optional): embedding model name (example: `gemini-embedding-001`).
   - If the embedding model returns 404/unsupported, embeddings are automatically disabled and the app continues without them.
 
 ```bash

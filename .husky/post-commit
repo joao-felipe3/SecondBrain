@@ -1,0 +1,5 @@
+# Mantém o grafo do Graphify em dia para os agentes (ver CLAUDE.md), sem segurar o commit: a
+# atualização leva alguns minutos e roda em segundo plano. O grafo não é versionado.
+if command -v python >/dev/null 2>&1; then
+  python .husky/graphify_update.py || echo "graphify: não foi possível iniciar a atualização do grafo"
+fi

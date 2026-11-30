@@ -69,18 +69,17 @@ export interface MuralFlame {
 
 /** Tochas e velas da arte, onde vão as chamas animadas (`page/MuralFlames.vue`). */
 export const MURAL_FLAMES: MuralFlame[] = [
-  { kind: 'torch', x: 520, top: 971, base: 1330 }, // parede esquerda
-  { kind: 'torch', x: 3585, top: 1110, base: 1470 }, // parede direita, junto ao arco
-  { kind: 'torch', x: 3712, top: 1489, base: 1655 }, // sala de registro, ao fundo
+  { kind: 'torch', x: 530, top: 870, base: 1320 }, // parede esquerda
+  { kind: 'torch', x: 3590, top: 1050, base: 1470 }, // parede direita, junto ao arco
+  { kind: 'torch', x: 3710, top: 1480, base: 1660 }, // sala de registro, ao fundo
   { kind: 'candle', x: 1963, top: 263, base: 372 }, // prateleira, vela da esquerda
   { kind: 'candle', x: 2750, top: 234, base: 368 }, // prateleira, vela da direita
 ];
 
 /**
- * Posição (em % do palco) do sprite de fogo sobre a chama pintada. O quadro do sprite
- * (`assets/img/fire-spritesheet-16.png`, 64x96) tem a chama da linha 0, cortada reta no topo, até a linha 90.
- * A base da caixa cai sobre a base pintada; o topo fica 4% abaixo do topo pintado, porque o corte reto do
- * sprite é mais largo que a ponta e, na altura do topo pintado, parecia mais alto que a chama original.
+ * Posição (em % do palco) do sprite de fogo sobre a chama pintada. Os quadros dos sprites
+ * (`assets/img/fire-spritesheet-16.png` e `candle-spritesheet-16.png`, 128×192) têm a base da chama
+ * ancorada em `180/192` (= `90/96`), ponta afilada orgânica e eixo horizontal centrado em `0.5`.
  */
 const FLAME_TOP_INSET = 0.02;
 export function flameStageStyle(

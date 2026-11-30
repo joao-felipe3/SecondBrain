@@ -17,7 +17,7 @@ export const LIBRARY_FLAMES: LibraryFlame[] = [
   // tochas: centro da boca do copo; base = borda do copo; topo ~25 px acima das línguas pintadas
   // (y≈452) para a chama animada ficar mais alta que a pintada
   { kind: 'torch', x: 428, top: 425, base: 572 }, // tocha da parede esquerda
-  { kind: 'torch', x: 2120, top: 425, base: 572 }, // tocha da parede direita
+  { kind: 'torch', x: 2130, top: 425, base: 572 }, // tocha da parede direita
   { kind: 'candle', x: 304, top: 886, base: 924 }, // vela da mesinha, junto à poltrona
   { kind: 'candle', x: 2423, top: 878, base: 919 }, // vela da escrivaninha
 ];
@@ -84,18 +84,16 @@ export function leatherTone(color: string | undefined, fallback = '#6b3a1e'): st
 
 /**
  * Posição (em % do palco) do sprite de fogo sobre a chama pintada. Mesma conta das tochas do mural:
- * o quadro do sprite (`assets/img/fire-spritesheet-16.png`, 64×96) tem a chama da linha 0 à 90; a base da
- * caixa cai sobre a base pintada e o topo fica um pouco abaixo da ponta (o corte reto do sprite é mais largo).
+ * os quadros dos sprites (`assets/img/fire-spritesheet-16.png` e `candle-spritesheet-16.png`, 128×192)
+ * têm a base da chama ancorada em `180/192` (= `90/96`) e eixo horizontal centrado em `64/128` (`0.5`).
  */
 const FLAME_TOP_INSET = 0.02;
-/** A chama dentro do quadro do sprite fica ~1,5 px (de 64) à esquerda do centro: compensa para centrar no copo. */
-const SPRITE_CENTER_SHIFT = 1.5 / 64;
 export function libraryFlameStyle(f: LibraryFlame): Record<string, string> {
   const top = f.top + (f.base - f.top) * FLAME_TOP_INSET;
   const h = (f.base - top) / (90 / 96);
   const w = (h * 64) / 96;
   return {
-    left: pct((f.x - w / 2 + w * SPRITE_CENTER_SHIFT) / LIBRARY_IMAGE.w),
+    left: pct((f.x - w / 2) / LIBRARY_IMAGE.w),
     top: pct(top / LIBRARY_IMAGE.h),
     width: pct(w / LIBRARY_IMAGE.w),
   };

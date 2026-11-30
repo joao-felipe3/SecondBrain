@@ -26,14 +26,7 @@ interface VectorItem {
 const ROOT_DIR = path.resolve(__dirname, '../..');
 const OUTPUT_DIR = path.resolve(__dirname, '../src/ai/data');
 
-const IGNORED_PATHS = [
-  'node_modules',
-  'dist',
-  '.git',
-  '.nuxt',
-  'coverage',
-  '.husky',
-];
+const IGNORED_PATHS = ['node_modules', 'dist', '.git', '.nuxt', 'coverage', '.husky'];
 
 function getFilesRecursively(dir: string, extensions: string[]): string[] {
   let results: string[] = [];
@@ -57,7 +50,10 @@ function getFilesRecursively(dir: string, extensions: string[]): string[] {
   return results;
 }
 
-function parseTsFile(filePath: string, relativePath: string): { nodes: GraphNode[]; edges: GraphEdge[] } {
+function parseTsFile(
+  filePath: string,
+  relativePath: string,
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const content = fs.readFileSync(filePath, 'utf8');
   const filename = path.basename(filePath);
   const nodeId = relativePath.replace(/\\/g, '/');
@@ -102,7 +98,10 @@ function parseTsFile(filePath: string, relativePath: string): { nodes: GraphNode
   return { nodes: [node], edges };
 }
 
-function parseMdFile(filePath: string, relativePath: string): { nodes: GraphNode[]; edges: GraphEdge[] } {
+function parseMdFile(
+  filePath: string,
+  relativePath: string,
+): { nodes: GraphNode[]; edges: GraphEdge[] } {
   const content = fs.readFileSync(filePath, 'utf8');
   const filename = path.basename(filePath);
   const nodeId = relativePath.replace(/\\/g, '/');
@@ -159,8 +158,9 @@ async function main() {
     .concat(getFilesRecursively(path.join(ROOT_DIR, 'Backend/llm-wiki'), ['.md']))
     .concat(getFilesRecursively(path.join(ROOT_DIR, 'Backend/src'), ['.md']));
 
-  const tsFiles = getFilesRecursively(path.join(ROOT_DIR, 'Backend/src'), ['.ts'])
-    .filter((f) => !f.endsWith('.spec.ts'));
+  const tsFiles = getFilesRecursively(path.join(ROOT_DIR, 'Backend/src'), ['.ts']).filter(
+    (f) => !f.endsWith('.spec.ts'),
+  );
 
   const nodes: GraphNode[] = [];
   const edges: GraphEdge[] = [];
@@ -188,27 +188,31 @@ async function main() {
 
   console.log(`📦 Found ${nodes.length} nodes and ${edges.length} edges.`);
 
-  for (const node of nodes) {
-    let embedding: number[] = [];
-    if (genAI) {
-      try {
-        const model = genAI.getGenerativeModel({ model: 'text-embedding-004' });
-        const result = await model.embedContent(node.content);
-        embedding = result.embedding.values;
-      } catch {
-        embedding = generateSimpleEmbedding(node.content);
+  // A API só é usada quando um modelo é pedido em GEMINI_EMBEDDING_MODEL (cada nó é uma chamada).
+  // O índice inteiro usa um único método: vetores de métodos diferentes não se comparam.
+  const embeddingModel = process.env.GEMINI_EMBEDDING_MODEL;
+  let apiEmbeddings: number[][] | null = null;
+  if (genAI && embeddingModel) {
+    try {
+      const model = genAI.getGenerativeModel({ model: embeddingModel });
+      const values: number[][] = [];
+      for (const node of nodes) {
+        values.push((await model.embedContent(node.content)).embedding.values);
       }
-    } else {
-      embedding = generateSimpleEmbedding(node.content);
+      apiEmbeddings = values;
+    } catch (err) {
+      console.warn(`⚠️ Embeddings pela API falharam (${embeddingModel}), usando o cálculo local:`, err);
     }
+  }
 
+  nodes.forEach((node, index) => {
     vectorItems.push({
       id: node.id,
       path: node.path,
       snippet: node.content.slice(0, 300),
-      embedding,
+      embedding: apiEmbeddings?.[index] ?? generateSimpleEmbedding(node.content),
     });
-  }
+  });
 
   if (!fs.existsSync(OUTPUT_DIR)) {
     fs.mkdirSync(OUTPUT_DIR, { recursive: true });
@@ -219,10 +223,7 @@ async function main() {
     JSON.stringify({ nodes, edges }, null, 2),
   );
 
-  fs.writeFileSync(
-    path.join(OUTPUT_DIR, 'vector-index.json'),
-    JSON.stringify(vectorItems, null, 2),
-  );
+  fs.writeFileSync(path.join(OUTPUT_DIR, 'vector-index.json'), JSON.stringify(vectorItems, null, 2));
 
   console.log('✅ Knowledge Graph & Vector Index generated successfully in Backend/src/ai/data/');
 }
