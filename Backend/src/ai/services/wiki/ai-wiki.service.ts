@@ -32,6 +32,13 @@ interface VectorItemData {
   embedding: number[];
 }
 
+/** Modelo da resposta quando GEMINI_FALLBACK_MODEL não está definido (o mais barato) */
+const DEFAULT_ANSWER_MODEL = 'gemini-2.5-flash-lite';
+/** Modelo de embedding quando GEMINI_EMBEDDING_MODEL não está definido */
+const DEFAULT_EMBEDDING_MODEL = 'gemini-embedding-001';
+/** Tamanho do embedding calculado localmente (ver generateQueryEmbedding e index-wiki.ts) */
+const LOCAL_EMBEDDING_DIM = 64;
+
 @Injectable()
 export class AiWikiService implements OnModuleInit {
   private readonly logger = new Logger(AiWikiService.name);
@@ -98,7 +105,7 @@ export class AiWikiService implements OnModuleInit {
     return dot / (Math.sqrt(normA) * Math.sqrt(normB) || 1);
   }
 
-  private generateQueryEmbedding(query: string, dim = 64): number[] {
+  private generateQueryEmbedding(query: string, dim = LOCAL_EMBEDDING_DIM): number[] {
     const embedding: number[] = new Array<number>(dim).fill(0);
     const clean = String(query || '')
       .slice(0, 1000)
@@ -122,23 +129,30 @@ export class AiWikiService implements OnModuleInit {
     return embedding.map((val: number): number => val / norm);
   }
 
+  /**
+   * A pergunta precisa ser representada como o índice foi: vetores locais não se comparam com os
+   * da API (tamanhos diferentes dariam pontuações sem sentido).
+   */
+  private async embedQuery(query: string): Promise<number[]> {
+    const indexDim = this.vectorItems[0]?.embedding?.length ?? 0;
+    if (this.genAI && indexDim !== LOCAL_EMBEDDING_DIM) {
+      const name = this.configService.get<string>('GEMINI_EMBEDDING_MODEL') || DEFAULT_EMBEDDING_MODEL;
+      try {
+        const res = await this.genAI.getGenerativeModel({ model: name }).embedContent(query);
+        return res.embedding.values;
+      } catch (err) {
+        this.logger.warn(`Embedding da pergunta falhou (${name}): ${String(err)}`);
+      }
+    }
+    return this.generateQueryEmbedding(query);
+  }
+
   async queryWiki(dto: WikiQueryDto): Promise<WikiQueryResponseDto> {
     const topK = dto.topK || 5;
     const maxDepth = dto.maxDepth || 2;
     const query = String(dto.query).trim();
 
-    let queryEmbedding: number[] = [];
-    if (this.genAI) {
-      try {
-        const model = this.genAI.getGenerativeModel({ model: 'text-embedding-004' });
-        const res = await model.embedContent(query);
-        queryEmbedding = res.embedding.values;
-      } catch {
-        queryEmbedding = this.generateQueryEmbedding(query);
-      }
-    } else {
-      queryEmbedding = this.generateQueryEmbedding(query);
-    }
+    const queryEmbedding = await this.embedQuery(query);
 
     const scored = this.vectorItems.map((item) => ({
       item,
@@ -183,8 +197,9 @@ export class AiWikiService implements OnModuleInit {
 
     let answer = '';
     if (this.genAI) {
+      const name = this.configService.get<string>('GEMINI_FALLBACK_MODEL') || DEFAULT_ANSWER_MODEL;
       try {
-        const model = this.genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+        const model = this.genAI.getGenerativeModel({ model: name });
         const prompt = `Você é um assistente técnico do projeto SecondBrain. Responda à pergunta do usuário utilizando o contexto da documentação e arquitetura fornecido abaixo.
 
 Contexto:
@@ -194,7 +209,9 @@ Pergunta: ${query}
 `;
         const res = await model.generateContent(prompt);
         answer = res.response.text();
-      } catch {
+      } catch (err) {
+        // sem aviso, um modelo descontinuado passava meses devolvendo o texto de reserva
+        this.logger.warn(`Resposta do wiki falhou (${name}): ${String(err)}`);
         answer = `Com base na busca local (Score de relevância top fontes: ${sources.map((s) => s.path).join(', ')}), encontrei ${sources.length} referências principais.`;
       }
     } else {
