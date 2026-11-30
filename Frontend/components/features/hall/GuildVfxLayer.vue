@@ -226,9 +226,11 @@ function ceilingStyle(l: CeilingLight, k: number): Record<string, string> {
   background-image: url('~/assets/img/fire-spritesheet-16.png');
   background-size: 1600% 100%; /* 16 frames */
   background-repeat: no-repeat;
-  animation: playFire 1s steps(15) infinite;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
+  animation: playFire 1s steps(16, jump-none) infinite;
+}
+
+.candle-flame .fire-sprite {
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
 }
 
 /* GLOW INTERNO DE LUZ SUAVE DAS TOCHAS (ATMOSFÉRICO) */

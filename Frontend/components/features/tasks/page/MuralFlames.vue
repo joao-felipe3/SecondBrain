@@ -55,15 +55,14 @@ function flameStyle(f: MuralFlame, k: number): Record<string, string> {
   background-image: url('~/assets/img/fire-spritesheet-16.png');
   background-size: 1600% 100%;
   background-repeat: no-repeat;
-  animation: muralFire 1s steps(15) infinite;
+  animation: muralFire 1s steps(16, jump-none) infinite;
   animation-delay: var(--flame-delay, 0s);
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   will-change: background-position;
 }
 
 .is-candle .fire-sprite {
-  animation-duration: 1.1s;
+  background-image: url('~/assets/img/candle-spritesheet-16.png');
+  animation-duration: 1.25s;
 }
 
 /* brilho curto e discreto: a arte já tem a luz pintada; aqui só pulsa um pouco (nada de lavar a parede) */

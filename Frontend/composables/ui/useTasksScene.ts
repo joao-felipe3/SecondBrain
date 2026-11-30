@@ -77,10 +77,9 @@ export const MURAL_FLAMES: MuralFlame[] = [
 ];
 
 /**
- * Posição (em % do palco) do sprite de fogo sobre a chama pintada. O quadro do sprite
- * (`assets/img/fire-spritesheet-16.png`, 64x96) tem a chama da linha 0, cortada reta no topo, até a linha 90.
- * A base da caixa cai sobre a base pintada; o topo fica 4% abaixo do topo pintado, porque o corte reto do
- * sprite é mais largo que a ponta e, na altura do topo pintado, parecia mais alto que a chama original.
+ * Posição (em % do palco) do sprite de fogo sobre a chama pintada. Os quadros dos sprites
+ * (`assets/img/fire-spritesheet-16.png` e `candle-spritesheet-16.png`, 128×192) têm a base da chama
+ * ancorada em `180/192` (= `90/96`), ponta afilada orgânica e eixo horizontal centrado em `0.5`.
  */
 const FLAME_TOP_INSET = 0.02;
 export function flameStageStyle(
