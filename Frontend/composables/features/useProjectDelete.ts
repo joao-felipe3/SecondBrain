@@ -1,33 +1,35 @@
-import { ref } from 'vue'
-import { useProjectStore } from '~/stores/project'
-import type { Project } from '~/models/Project'
+import { ref } from 'vue';
+import { useProjectStore } from '~/stores/project';
+import { notify } from '~/composables/ui/useNotice';
+import type { Project } from '~/models/Project';
 
 export function useProjectDelete() {
-  const projectStore = useProjectStore()
-  const showDeleteDialog = ref(false)
-  const projectToDelete = ref<Project | null>(null)
+  const projectStore = useProjectStore();
+  const showDeleteDialog = ref(false);
+  const projectToDelete = ref<Project | null>(null);
 
   function requestDelete(project: Project) {
-    projectToDelete.value = project
-    showDeleteDialog.value = true
+    projectToDelete.value = project;
+    showDeleteDialog.value = true;
   }
 
   async function confirmDelete(deleteTasks: boolean, onSuccess?: (projectId: string) => void) {
-    if (!projectToDelete.value) return
+    if (!projectToDelete.value) return;
 
     try {
-      const projectId = projectToDelete.value._id
-      if (!projectId) return
+      const projectId = projectToDelete.value._id;
+      if (!projectId) return;
 
-      await projectStore.deleteProject(projectId, deleteTasks)
+      await projectStore.deleteProject(projectId, deleteTasks);
 
       if (onSuccess) {
-        onSuccess(projectId)
+        onSuccess(projectId);
       }
 
-      projectToDelete.value = null
+      projectToDelete.value = null;
     } catch (error) {
-      console.error('Error deleting project:', error)
+      console.error('Error deleting project:', error);
+      notify('Não foi possível excluir o projeto. Tente novamente.', 'error');
     }
   }
 
@@ -35,6 +37,6 @@ export function useProjectDelete() {
     showDeleteDialog,
     projectToDelete,
     requestDelete,
-    confirmDelete
-  }
+    confirmDelete,
+  };
 }

@@ -1,180 +1,115 @@
 <template>
-  <v-sheet class="page-container" :class="{ editing }" elevation="0" color="transparent">
+  <!-- Objetivo SMART: à esquerda o resumo e o tamanho real da meta; à direita os cinco critérios.
+       Os riscos têm página própria (a lista do SMART era uma segunda versão, sem ações) -->
+  <v-sheet class="page-container smart-spread" elevation="0" color="transparent">
     <!-- LEFT PAGE -->
-    <v-sheet class="page left-page" elevation="0" color="transparent">
+    <v-sheet class="page smart-page" elevation="0" color="transparent">
       <div v-if="!project?.smartObjective" class="ai-planning-prompt">
-        <div class="text-center mb-4">
-          <v-icon size="64" color="primary">mdi-robot-outline</v-icon>
-          <h3 class="mt-2 mb-2">Planejamento Inteligente com IA</h3>
-          <p class="text-body-2 text-medium-emphasis">
-            Use a IA para criar objetivos SMART estruturados através de um diálogo estratégico
-          </p>
-        </div>
-
+        <span class="prompt-emblem" aria-hidden="true">🎯</span>
+        <h3 class="page-title">Planejamento com IA</h3>
+        <p class="prompt-text">
+          Responda algumas perguntas e a IA monta o objetivo SMART: o que alcançar, como medir, em
+          quantas horas por semana e até quando.
+        </p>
         <v-btn
-          color="primary"
+          variant="flat"
           size="large"
-          prepend-icon="mdi-robot"
-          class="start-planning-btn"
+          class="guild-btn guild-btn--gold start-planning-btn"
+          prepend-icon="mdi-creation"
           @click="openPlannerDialog"
         >
           Iniciar Planejamento com IA
         </v-btn>
       </div>
 
-      <div v-if="project?.smartObjective">
-        <div class="d-flex align-center justify-space-between mb-3">
-          <h3>📌 Resumo Executivo</h3>
+      <template v-else>
+        <div class="smart-head">
+          <h3 class="page-title">📌 Resumo</h3>
           <v-btn
             v-if="!editing"
+            variant="flat"
             size="small"
-            style="font-size: 0.55rem"
-            variant="outlined"
-            prepend-icon="mdi-robot"
+            class="guild-btn guild-btn--wood replan-btn"
+            prepend-icon="mdi-creation"
             @click="openPlannerDialog"
           >
             Replanejar
           </v-btn>
         </div>
 
-        <template v-if="editing">
-          <v-textarea
-            v-model="local.smartObjective.summary"
-            label="Resumo Executivo"
-            variant="outlined"
-            rows="6"
-            auto-grow
-            @update:model-value="emitSmartField('summary', $event)"
-          />
-        </template>
-        <v-card v-else elevation="2">
-          <v-card-text>
-            <p class="smart-content">{{ project.smartObjective.summary }}</p>
-          </v-card-text>
-        </v-card>
-      </div>
+        <v-textarea
+          v-if="editing"
+          v-model="local.smartObjective.summary"
+          label="Resumo"
+          variant="outlined"
+          rows="6"
+          auto-grow
+          hide-details
+          @update:model-value="emitSmartField('summary', $event)"
+        />
+        <p v-else class="smart-summary">{{ project.smartObjective.summary }}</p>
+
+        <section
+          v-if="!editing && reality"
+          class="smart-reality"
+          :class="{ 'is-adjusted': reality.adjusted }"
+        >
+          <h4 class="smart-card-title">📐 Tamanho real da meta</h4>
+          <dl class="reality-list">
+            <div>
+              <dt>Esforço estimado</dt>
+              <dd>{{ reality.effortText }}</dd>
+            </div>
+            <div v-if="project.smartObjective.weeklyHours">
+              <dt>Horas por semana</dt>
+              <dd>{{ project.smartObjective.weeklyHours }}h</dd>
+            </div>
+            <div v-if="reality.deadlineText">
+              <dt>Prazo {{ reality.adjusted ? 'ajustado' : 'final' }}</dt>
+              <dd>{{ reality.deadlineText }}</dd>
+            </div>
+          </dl>
+          <p v-if="reality.paceText" class="smart-note">{{ reality.paceText }}</p>
+          <p v-if="reality.adjustmentText" class="smart-note">{{ reality.adjustmentText }}</p>
+          <p v-if="reality.basis" class="smart-note">Base: {{ reality.basis }}</p>
+        </section>
+
+        <p v-else-if="!editing && project.smartObjective.weeklyHours" class="smart-note">
+          🕒 {{ project.smartObjective.weeklyHours }}h por semana.
+        </p>
+      </template>
     </v-sheet>
 
     <!-- RIGHT PAGE -->
-    <v-sheet class="page right-page" elevation="0" color="transparent">
-      <div v-if="project?.smartObjective">
-        <h3 class="mb-2">🎯 Detalhes SMART</h3>
+    <v-sheet class="page smart-page" elevation="0" color="transparent">
+      <template v-if="project?.smartObjective">
+        <h3 class="page-title">🎯 Critérios SMART</h3>
 
         <template v-if="editing">
           <v-textarea
-            v-model="local.smartObjective.specific"
-            label="🎯 Específico"
+            v-for="criterion in CRITERIA"
+            :key="criterion.field"
+            v-model="local.smartObjective[criterion.field]"
+            :label="`${criterion.icon} ${criterion.title}`"
             variant="outlined"
             rows="2"
             auto-grow
-            class="mb-2"
-            @update:model-value="emitSmartField('specific', $event)"
-          />
-
-          <v-textarea
-            v-model="local.smartObjective.measurable"
-            label="📊 Mensurável"
-            variant="outlined"
-            rows="2"
-            auto-grow
-            class="mb-2"
-            @update:model-value="emitSmartField('measurable', $event)"
-          />
-
-          <v-textarea
-            v-model="local.smartObjective.achievable"
-            label="✅ Atingível"
-            variant="outlined"
-            rows="2"
-            auto-grow
-            class="mb-2"
-            @update:model-value="emitSmartField('achievable', $event)"
-          />
-
-          <v-textarea
-            v-model="local.smartObjective.relevant"
-            label="💡 Relevante"
-            variant="outlined"
-            rows="2"
-            auto-grow
-            class="mb-2"
-            @update:model-value="emitSmartField('relevant', $event)"
-          />
-
-          <v-textarea
-            v-model="local.smartObjective.temporal"
-            label="⏰ Temporal"
-            variant="outlined"
-            rows="2"
-            auto-grow
-            class="mb-2"
-            @update:model-value="emitSmartField('temporal', $event)"
-          />
-
-          <v-textarea
-            v-if="local.smartObjective.risks"
-            :model-value="local.smartObjective.risks.join('\n')"
-            label="⚠️ Riscos (um por linha)"
-            variant="outlined"
-            rows="3"
-            auto-grow
-            @update:model-value="updateRisks"
+            hide-details
+            @update:model-value="emitSmartField(criterion.field, $event)"
           />
         </template>
 
         <template v-else>
-          <SmartDetailCard
-            title="🎯 Específico"
-            :content="project.smartObjective.specific"
-            color="blue-lighten-5"
-          />
+          <section v-for="criterion in CRITERIA" :key="criterion.field" class="smart-card">
+            <h4 class="smart-card-title">{{ criterion.icon }} {{ criterion.title }}</h4>
+            <p class="smart-text">{{ project.smartObjective[criterion.field] || 'Não definido' }}</p>
+          </section>
 
-          <SmartDetailCard
-            title="📊 Mensurável"
-            :content="project.smartObjective.measurable"
-            color="green-lighten-5"
-          />
-
-          <SmartDetailCard
-            title="✅ Atingível"
-            :content="project.smartObjective.achievable"
-            color="orange-lighten-5"
-          />
-
-          <SmartDetailCard
-            title="💡 Relevante"
-            :content="project.smartObjective.relevant"
-            color="purple-lighten-5"
-          />
-
-          <SmartDetailCard
-            title="⏰ Temporal"
-            :content="project.smartObjective.temporal"
-            color="red-lighten-5"
-          />
-
-          <SmartDetailCard
-            v-if="project.smartObjective.weeklyHours"
-            title="🕒 Capacidade Semanal"
-            :content="`${project.smartObjective.weeklyHours}h por semana`"
-            color="teal-lighten-5"
-          />
-
-          <SmartDetailCard
-            v-if="realityText"
-            title="📐 Esforço real × prazo"
-            :content="realityText"
-            :color="smartReality?.adjusted ? 'amber-lighten-5' : 'indigo-lighten-5'"
-          />
-
-          <SmartDetailCard
-            v-if="project.smartObjective.risks?.length"
-            title="⚠️ Riscos Identificados"
-            :risks="project.smartObjective.risks"
-            color="warning-lighten-5"
-          />
+          <button type="button" class="smart-link go-risks" @click="emit('go-to', 'riscos')">
+            ⚠️ Ver o que pode atrapalhar, na página de Riscos →
+          </button>
         </template>
-      </div>
+      </template>
     </v-sheet>
 
     <!-- Dialog de Planejamento -->
@@ -186,7 +121,7 @@
       :short-term-goal="project?.shortTermGoal"
       :mid-term-goal="project?.midTermGoal"
       :long-term-goal="project?.longTermGoal"
-      @objective-generated="handleObjectiveGenerated"
+      @objective-generated="emit('smart-objective-updated')"
     />
   </v-sheet>
 </template>
@@ -195,21 +130,17 @@
 import { ref, reactive, watch, computed } from 'vue';
 import type { PropType } from 'vue';
 import ProjectPlannerDialog from '../dialogs/ProjectPlannerDialog.vue';
-import SmartDetailCard from '../sections/SmartDetailCard.vue';
 import { summarizeSmartReality } from '~/composables/features/useSmartReality';
 
-interface SmartObjective {
-  specific: string;
-  measurable: string;
-  achievable: string;
-  relevant: string;
-  temporal: string;
-  weeklyHours?: number;
-  summary: string;
-  risks: string[];
-}
-
 type Project = Record<string, any>;
+
+const CRITERIA = [
+  { field: 'specific', icon: '🎯', title: 'Específico' },
+  { field: 'measurable', icon: '📊', title: 'Mensurável' },
+  { field: 'achievable', icon: '✅', title: 'Atingível' },
+  { field: 'relevant', icon: '💡', title: 'Relevante' },
+  { field: 'temporal', icon: '⏰', title: 'Temporal' },
+] as const;
 
 function resolveProjectId(project: Project | null): string {
   const value = project?._id ?? project?.id ?? '';
@@ -221,134 +152,205 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['smart-objective-updated', 'update-field']);
+const emit = defineEmits<{
+  'smart-objective-updated': [];
+  'update-field': [field: string, value: unknown];
+  'go-to': [chapter: 'riscos'];
+}>();
 
 const showPlannerDialog = ref(false);
-
-const local = reactive<any>({
-  smartObjective: {
-    specific: '',
-    measurable: '',
-    achievable: '',
-    relevant: '',
-    temporal: '',
-    weeklyHours: undefined,
-    summary: '',
-    risks: [],
-  },
-});
+const local = reactive<{ smartObjective: Record<string, any> }>({ smartObjective: {} });
 
 // Esforço que a meta exige × prazo (estimado ao gerar o SMART)
-const smartReality = computed(() => summarizeSmartReality(props.project?.smartObjective));
-const realityText = computed(() => {
-  const r = smartReality.value;
-  if (!r) return '';
-  return [
-    `Esforço estimado: ${r.effortText}${r.paceText ? ` · ${r.paceText}` : ''}.`,
-    r.deadlineText ? `Prazo ${r.adjusted ? 'ajustado' : 'final'}: ${r.deadlineText}.` : '',
-    r.adjustmentText,
-    r.basis ? `Base: ${r.basis}` : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
-});
+const reality = computed(() => summarizeSmartReality(props.project?.smartObjective));
 
 // Sync fields when project changes
 watch(
   () => props.project,
   (val) => {
-    if (val?.smartObjective) {
-      local.smartObjective = {
-        // mantém os campos calculados (esforço, prazos) ao editar os textos
-        ...val.smartObjective,
-        specific: val.smartObjective.specific || '',
-        measurable: val.smartObjective.measurable || '',
-        achievable: val.smartObjective.achievable || '',
-        relevant: val.smartObjective.relevant || '',
-        temporal: val.smartObjective.temporal || '',
-        weeklyHours: Number.isFinite(Number(val.smartObjective.weeklyHours))
-          ? Number(val.smartObjective.weeklyHours)
-          : undefined,
-        summary: val.smartObjective.summary || '',
-        risks: val.smartObjective.risks || [],
-      };
-    }
+    if (!val?.smartObjective) return;
+    // mantém os campos calculados (esforço, prazos, riscos) ao editar os textos
+    local.smartObjective = { ...val.smartObjective };
   },
   { immediate: true, deep: true },
 );
 
-function emitSmartField(field: string, value: any) {
+function emitSmartField(field: string, value: unknown) {
   local.smartObjective[field] = value;
-  emit('update-field', 'smartObjective', local.smartObjective);
-}
-
-function updateRisks(value: string) {
-  const risks = value.split('\n').filter((r) => r.trim());
-  local.smartObjective.risks = risks;
   emit('update-field', 'smartObjective', local.smartObjective);
 }
 
 function openPlannerDialog() {
   showPlannerDialog.value = true;
 }
-
-function handleObjectiveGenerated(objective: SmartObjective) {
-  emit('smart-objective-updated');
-}
-
-function handleSmartObjectiveUpdated() {
-  emit('smart-objective-updated');
-}
 </script>
 
 <style scoped>
-.page-container {
+.smart-spread {
+  position: absolute;
+  inset: 0;
   display: flex;
   gap: 1rem;
+  height: auto;
+  min-height: 0;
   padding: 0.5rem;
-  height: 100%;
 }
 
-.page {
+/* o livro justifica o texto das páginas; aqui abriria buracos entre as palavras */
+.smart-spread :is(p, dd, dt, button) {
+  text-align: left !important;
+}
+
+.page.smart-page {
   flex: 1;
-  padding: 1rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-height: 0;
+  padding: 0.8rem 0.9rem;
+  overflow-y: auto;
+  overflow-x: hidden;
   background: rgba(255, 255, 255, 0.9);
   border-radius: 8px;
-  overflow-y: auto;
+  box-sizing: border-box;
 }
 
-.left-page {
-  border-right: 1px solid #e2e8f0;
+/* nada estica nem encolhe (os campos do Vuetify cresceriam para preencher a folha) */
+.page.smart-page > * {
+  flex: 0 0 auto;
 }
 
-.right-page {
-  border-left: 1px solid #e2e8f0;
+.page.smart-page > .ai-planning-prompt {
+  flex: 1 0 auto;
 }
 
-.page-container.editing .page {
-  background: rgba(255, 255, 255, 0.95);
+.page-title {
+  margin-bottom: 0 !important;
+}
+
+/* título com botão ao lado: a linha de baixo passa pela largura toda, como nas outras páginas */
+.smart-head {
+  border-bottom: 2px solid #d2b48c;
+}
+
+.smart-head .page-title {
+  border-bottom: 0;
+}
+
+.smart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.smart-summary {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: #2f1f10;
+}
+
+.smart-card,
+.smart-reality {
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(110, 70, 30, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 252, 244, 0.85);
+}
+
+.smart-reality {
+  border-left: 6px solid var(--guild-wax-blue, #20579a);
+}
+
+.smart-reality.is-adjusted {
+  border-left-color: var(--guild-wax-gold, #c9952b);
+  background: rgba(201, 149, 43, 0.12);
+}
+
+.smart-card-title {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.95rem;
+  font-weight: 400;
+  color: #5a3416;
+}
+
+.smart-text {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #3d2814;
+}
+
+.reality-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.5rem;
+  margin: 0;
+}
+
+.reality-list dt {
+  font-size: 0.74rem;
+  color: #6b4f3a;
+}
+
+.reality-list dd {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #3d2814;
+}
+
+.smart-note {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: #6b4f3a;
+}
+
+.smart-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #7a4a16;
+  cursor: pointer;
+}
+
+.smart-link:hover,
+.smart-link:focus-visible {
+  text-decoration: underline;
 }
 
 .ai-planning-prompt {
-  text-align: center;
-  padding: 2rem;
-  min-height: 250px;
   display: flex;
   flex-direction: column;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 100%;
+}
+
+.ai-planning-prompt .prompt-text {
+  max-width: 28rem;
+  margin: 0;
+  text-align: center !important;
+  font-size: 0.92rem;
+  color: #4a3520;
+}
+
+.prompt-emblem {
+  font-size: 3rem;
 }
 
 .start-planning-btn {
   width: min(100%, 380px);
-}
-
-.smart-content {
-  margin: 0;
-  color: #475569;
-  font-size: 0.95rem;
-  line-height: 1.6;
-  word-wrap: break-word;
-  overflow-wrap: break-word;
 }
 </style>

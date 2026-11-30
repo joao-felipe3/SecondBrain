@@ -1,98 +1,120 @@
 <template>
+  <!-- Objetivos de curto, médio e longo prazo: contexto que a IA usa no planejamento -->
   <div class="goals-section">
-    <div v-if="project">
-      <h4 class="section-title">📋 Objetivos por Prazo</h4>
-      
-      <h5>🎯 Objetivo de Curto Prazo</h5>
-      <template v-if="editing">
-        <v-textarea 
-          :model-value="shortTermGoal" 
-          @update:model-value="emit('update:shortTermGoal', $event)"
-          label="Objetivo curto prazo" 
-          variant="solo-filled" 
-          density="comfortable" 
-          auto-grow 
-          rows="3" 
-        />
-      </template>
-      <p v-else class="goal-content">{{ project.shortTermGoal || 'Não definido' }}</p>
+    <template v-if="editing">
+      <h3 class="page-title">🖋️ Objetivos por prazo</h3>
+      <p class="goals-hint">A IA usa estes três textos ao planejar o objetivo SMART.</p>
+    </template>
 
-      <h5>🎯 Objetivo de Médio Prazo</h5>
+    <div v-for="goal in GOALS" :key="goal.field" class="goal">
       <template v-if="editing">
-        <v-textarea 
-          :model-value="midTermGoal" 
-          @update:model-value="emit('update:midTermGoal', $event)"
-          label="Objetivo médio prazo" 
-          variant="solo-filled" 
-          density="comfortable" 
-          auto-grow 
-          rows="3" 
+        <label class="goal-label" :for="`goal-${goal.field}`">{{ goal.title }}</label>
+        <textarea
+          :id="`goal-${goal.field}`"
+          class="goal-input"
+          rows="3"
+          :placeholder="goal.example"
+          :value="values[goal.field]"
+          @input="update(goal.field, $event)"
         />
       </template>
-      <p v-else class="goal-content">{{ project.midTermGoal || 'Não definido' }}</p>
-
-      <h5>🎯 Objetivo de Longo Prazo</h5>
-      <template v-if="editing">
-        <v-textarea 
-          :model-value="longTermGoal" 
-          @update:model-value="emit('update:longTermGoal', $event)"
-          label="Objetivo longo prazo" 
-          variant="solo-filled" 
-          density="comfortable" 
-          auto-grow 
-          rows="3" 
-        />
+      <template v-else>
+        <h4 class="goal-label">{{ goal.title }}</h4>
+        <p class="goal-content">{{ values[goal.field]?.trim() || 'Não definido' }}</p>
       </template>
-      <p v-else class="goal-content">{{ project.longTermGoal || 'Não definido' }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-defineProps<{
-  project: Record<string, any> | null
-  editing: boolean
-  shortTermGoal: string
-  midTermGoal: string
-  longTermGoal: string
-}>()
+import { computed } from 'vue';
+
+type GoalField = 'shortTermGoal' | 'midTermGoal' | 'longTermGoal';
+
+const GOALS: ReadonlyArray<{ field: GoalField; title: string; example: string }> = [
+  { field: 'shortTermGoal', title: 'Curto prazo', example: 'Ex.: dominar a pronúncia' },
+  { field: 'midTermGoal', title: 'Médio prazo', example: 'Ex.: passar na primeira prova' },
+  { field: 'longTermGoal', title: 'Longo prazo', example: 'Ex.: conversar com fluência' },
+];
+
+const props = defineProps<{
+  editing: boolean;
+  shortTermGoal?: string;
+  midTermGoal?: string;
+  longTermGoal?: string;
+}>();
 
 const emit = defineEmits<{
-  (e: 'update:shortTermGoal', value: string): void
-  (e: 'update:midTermGoal', value: string): void
-  (e: 'update:longTermGoal', value: string): void
-}>()
+  'update:shortTermGoal': [value: string];
+  'update:midTermGoal': [value: string];
+  'update:longTermGoal': [value: string];
+}>();
+
+const values = computed<Record<GoalField, string | undefined>>(() => ({
+  shortTermGoal: props.shortTermGoal,
+  midTermGoal: props.midTermGoal,
+  longTermGoal: props.longTermGoal,
+}));
+
+function update(field: GoalField, event: Event) {
+  const value = (event.target as HTMLTextAreaElement).value;
+  if (field === 'shortTermGoal') emit('update:shortTermGoal', value);
+  else if (field === 'midTermGoal') emit('update:midTermGoal', value);
+  else emit('update:longTermGoal', value);
+}
 </script>
 
 <style scoped>
 .goals-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
   width: 100%;
 }
 
-.section-title {
-  margin: 0 0 1.5rem 0;
-  font-size: 1.1rem;
-  color: #1e293b;
-  font-weight: 600;
+.page-title {
+  margin-bottom: 0 !important;
 }
 
-.goals-section h5 {
-  margin: 1rem 0 0.5rem 0;
-  font-size: 0.95rem;
-  color: #475569;
-  font-weight: 500;
+.goals-hint {
+  margin: 0;
+  font-size: 0.82rem;
+  color: #6b4f3a;
+}
+
+.goal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.goal-label {
+  margin: 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.92rem;
+  font-weight: 400;
+  color: #5a3416;
+  text-align: left;
+}
+
+.goal-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.45rem 0.6rem;
+  border: 1px solid rgba(110, 70, 30, 0.4);
+  border-radius: 6px;
+  background: #fffaf0;
+  font: inherit;
+  font-size: 0.9rem;
+  color: #2f1f10;
+  resize: vertical;
 }
 
 .goal-content {
-  margin: 0 0 1rem 0;
-  color: #475569;
-  font-size: 0.9rem;
-  line-height: 1.6;
-  padding: 0 0 0 0.75rem;
-  background: transparent;
-  min-height: 2rem;
-  word-wrap: break-word;
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: #3d2814;
   overflow-wrap: break-word;
 }
 </style>
-

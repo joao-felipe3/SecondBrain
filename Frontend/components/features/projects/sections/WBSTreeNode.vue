@@ -169,6 +169,7 @@
 </template>
 
 <script setup lang="ts">
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { ref, computed } from 'vue';
 import type { WBSNode } from './WBSTreeView.vue';
 
@@ -267,10 +268,15 @@ function cancelEdit() {
   isEditing.value = false;
 }
 
-function deleteNode() {
-  if (confirm('Tem certeza que quer deletar este pacote e todos os seus filhos?')) {
-    emit('delete-node', props.node._id);
-  }
+async function deleteNode() {
+  const id = props.node._id;
+  const ok = await askConfirm({
+    title: 'Excluir pacote?',
+    message: `"${props.node.name}" e todos os pacotes dentro dele serão excluídos.`,
+    confirmText: 'Excluir',
+    danger: true,
+  });
+  if (ok) emit('delete-node', id);
 }
 
 function addChild() {

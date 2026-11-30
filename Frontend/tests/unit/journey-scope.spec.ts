@@ -13,6 +13,7 @@ vi.mock('~/composables/api', () => ({
 }));
 
 import RTMMatrix from '~/components/features/projects/sections/RTMMatrix.vue';
+import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 
 const scope = (over: Partial<JourneyScope>): JourneyScope => ({
   status: 'planned',
@@ -83,7 +84,6 @@ describe('RTMMatrix (jornada × WBS × ondas)', () => {
   beforeEach(() => {
     Object.values(api).forEach((fn) => fn.mockReset());
     api.get.mockResolvedValue({ data: matrix, error: null });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   const mountMatrix = async () => {
@@ -113,7 +113,10 @@ describe('RTMMatrix (jornada × WBS × ondas)', () => {
       error: null,
     });
     const w = await mountMatrix();
-    await (w.vm as any).$.setupState.createMissingPackages();
+    const creating = (w.vm as any).$.setupState.createMissingPackages();
+    expect(api.post).not.toHaveBeenCalled();
+    answerConfirm(true);
+    await creating;
     await flushPromises();
     expect(api.post).toHaveBeenCalledWith('/projects/p1/requirements/create-missing-packages', {});
     expect(w.text()).toContain('1 pacote(s) criado(s)');
@@ -125,9 +128,11 @@ describe('RTMMatrix (jornada × WBS × ondas)', () => {
       error: null,
     });
     const w = await mountMatrix();
-    await (w.vm as any).$.setupState.autoGenerateRequirements();
+    const generating = (w.vm as any).$.setupState.autoGenerateRequirements();
+    expect(useConfirmState().question.value?.title).toBe('Gerar a jornada de novo?');
+    answerConfirm(true);
+    await generating;
     await flushPromises();
-    expect(window.confirm).toHaveBeenCalled();
     expect(api.post).toHaveBeenCalledWith(
       '/projects/p1/requirements/auto-generate',
       expect.objectContaining({ replace: true }),

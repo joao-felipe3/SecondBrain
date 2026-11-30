@@ -223,6 +223,7 @@ import WBSTreeView from '../sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '../sections/ProjectWavesTimeline.vue';
 import type { WBSNode } from '../sections/WBSTreeView.vue';
 import { useNuxtApp } from '#app';
+import { notify } from '~/composables/ui/useNotice';
 
 type Project = Record<string, any>;
 
@@ -330,14 +331,15 @@ async function generateWBS() {
   } catch (error) {
     console.error('Erro ao gerar WBS:', error);
     const message = (error as any)?.response?.data?.message;
-    alert(typeof message === 'string' ? message : 'Erro ao gerar WBS. Tente novamente.');
+    notify(typeof message === 'string' ? message : 'Erro ao gerar WBS. Tente novamente.', 'error');
   } finally {
     generating.value = false;
   }
 }
 
-async function saveWBS() {
-  if (!props.project?._id || wbsNodes.value.length === 0) return;
+/** Devolve false quando a gravação falha (o aviso já é mostrado aqui) */
+async function saveWBS(): Promise<boolean> {
+  if (!props.project?._id || wbsNodes.value.length === 0) return false;
 
   savingWBS.value = true;
   try {
@@ -346,9 +348,11 @@ async function saveWBS() {
     await $api.post(`/projects/${props.project._id}/save-wbs`, {
       nodes: wbsNodes.value,
     });
+    return true;
   } catch (error) {
     console.error('Erro ao salvar WBS:', error);
-    alert('Erro ao salvar WBS.');
+    notify('Erro ao salvar a WBS. Tente novamente.', 'error');
+    return false;
   } finally {
     savingWBS.value = false;
   }
@@ -363,7 +367,10 @@ async function saveWBSBeforePlanning(): Promise<boolean> {
     await loadWBS();
     return true;
   } catch (error: any) {
-    alert(`Erro ao salvar a WBS: ${error?.response?.data?.message || error?.message || error}`);
+    notify(
+      `Erro ao salvar a WBS: ${error?.response?.data?.message || error?.message || error}`,
+      'error',
+    );
     return false;
   }
 }
@@ -498,9 +505,7 @@ async function applySuggestion() {
   suggestionTargetNode.value = null;
 
   // Auto-save after applying suggestion
-  await saveWBS();
-
-  alert('✅ Sugestão aplicada e salva com sucesso!');
+  if (await saveWBS()) notify('Sugestão aplicada e salva.', 'success');
 }
 
 function dismissSuggestion() {

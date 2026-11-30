@@ -7,10 +7,13 @@ import {
   wavesText,
   type YearPlan,
 } from '~/composables/features/useYearlyPlan';
+import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 const calls: Array<{ method: string; url: string; body?: unknown }> = [];
 let getReply: unknown = [];
 let patchReply: unknown = [];
+let patchError: unknown = null;
+let postReply: unknown = {};
 vi.mock('~/composables/api', () => ({
   useApi: (url: string) => ({
     get: async () => {
@@ -19,7 +22,11 @@ vi.mock('~/composables/api', () => ({
     },
     patch: async (body: unknown) => {
       calls.push({ method: 'PATCH', url, body });
-      return { data: patchReply, error: null };
+      return { data: patchError ? null : patchReply, error: patchError };
+    },
+    post: async (body: unknown) => {
+      calls.push({ method: 'POST', url, body });
+      return { data: postReply, error: null };
     },
   }),
 }));
@@ -76,6 +83,8 @@ describe('Metas por Ano (página)', () => {
     calls.length = 0;
     getReply = plan;
     patchReply = plan;
+    patchError = null;
+    postReply = { suggestions: [{ year: 2027, goal: 'Passar no HSK 2' }] };
   });
 
   it('um cartão por ano, com meta, horas, frentes e marco; avisa o ano sem meta', async () => {
@@ -109,5 +118,48 @@ describe('Metas por Ano (página)', () => {
       body: { goal: 'Passar no HSK 2' },
     });
     expect(w.find('.goal-input').exists()).toBe(false);
+  });
+
+  const suggested = async () => {
+    const w = mount(YearlyGoalsPage, { props: { project: { _id: 'p1' } } });
+    await flushPromises();
+    await w.find('.suggest-btn').trigger('click');
+    await flushPromises();
+    return w;
+  };
+
+  it('a IA só sugere: nada é gravado até a pessoa usar a sugestão', async () => {
+    const w = await suggested();
+    expect(calls.find((c) => c.method === 'POST')?.url).toBe('/projects/p1/yearly-goals/suggest');
+    expect(w.find('.year-suggestion').text()).toContain('Passar no HSK 2');
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+
+    await w.find('.use-suggestion').trigger('click');
+    await flushPromises();
+    expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({
+      url: '/projects/p1/yearly-goals/2027',
+      body: { goal: 'Passar no HSK 2' },
+    });
+    expect(w.find('.year-suggestion').exists()).toBe(false);
+  });
+
+  it('ajustar abre o campo já preenchido; descartar some com a sugestão', async () => {
+    const w = await suggested();
+    await w.find('.edit-suggestion').trigger('click');
+    expect((w.find('.goal-input').element as HTMLInputElement).value).toBe('Passar no HSK 2');
+    await w.findAll('.goal-btn')[1]!.trigger('click'); // cancelar
+    await w.find('.drop-suggestion').trigger('click');
+    expect(w.find('.year-suggestion').exists()).toBe(false);
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
+  it('falha ao salvar avisa e mantém a sugestão', async () => {
+    patchError = new Error('offline');
+    clearNotices();
+    const w = await suggested();
+    await w.find('.use-suggestion').trigger('click');
+    await flushPromises();
+    expect(useNotices().notices.value[0]?.type).toBe('error');
+    expect(w.find('.year-suggestion').exists()).toBe(true);
   });
 });

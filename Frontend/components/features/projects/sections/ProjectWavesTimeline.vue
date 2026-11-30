@@ -342,6 +342,8 @@
 import { ref, computed, onMounted } from 'vue';
 import type { Ref } from 'vue';
 import InteractiveConversionDialog from '../dialogs/InteractiveConversionDialog.vue';
+import { notify } from '~/composables/ui/useNotice';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import {
   canDetailWave as canDetailWaveIn,
   horizonWaveIds as computeHorizonWaveIds,
@@ -600,16 +602,17 @@ const refreshProjectData = async (providedWaves?: ProjectWave[]) => {
 
 const generateWaves = async () => {
   if (props.planDisabledReason) {
-    alert(props.planDisabledReason);
+    notify(props.planDisabledReason);
     return;
   }
-  if (
-    waves.value.length > 0 &&
-    !confirm(
-      'Replanejar as ondas? Ondas em andamento, concluídas ou já detalhadas são mantidas; só o trabalho ainda não detalhado é redistribuído.',
-    )
-  ) {
-    return;
+  if (waves.value.length > 0) {
+    const ok = await askConfirm({
+      title: 'Replanejar as ondas?',
+      message:
+        'Ondas em andamento, concluídas ou já detalhadas são mantidas; só o trabalho ainda não detalhado é redistribuído.',
+      confirmText: 'Replanejar',
+    });
+    if (!ok) return;
   }
   loading.value = true;
   try {
@@ -623,7 +626,7 @@ const generateWaves = async () => {
     await refreshProjectData(response);
   } catch (error: any) {
     console.error('Erro ao gerar ondas:', error);
-    alert(`Erro ao planejar ondas: ${error?.data?.message || error?.message || error}`);
+    notify(`Erro ao planejar ondas: ${error?.data?.message || error?.message || error}`, 'error');
   } finally {
     loading.value = false;
   }
@@ -638,6 +641,7 @@ const activateWave = async (waveId: string) => {
     await refreshProjectData();
   } catch (error) {
     console.error('Erro ao ativar onda:', error);
+    notify('Não foi possível ativar a onda.', 'error');
   }
 };
 
@@ -650,6 +654,7 @@ const completeWave = async (waveId: string) => {
     await refreshProjectData();
   } catch (error) {
     console.error('Erro ao completar onda:', error);
+    notify('Não foi possível marcar a onda como concluída.', 'error');
   }
 };
 
@@ -669,6 +674,7 @@ const replanTaskDeadlines = async () => {
     );
   } catch (error) {
     console.error('Erro ao replanejar prazos das tarefas:', error);
+    notify('Não foi possível replanejar os prazos das missões.', 'error');
   } finally {
     replanningDeadlines.value = false;
   }

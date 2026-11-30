@@ -134,6 +134,8 @@
 import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import { useNuxtApp } from '#app';
+import { notify } from '~/composables/ui/useNotice';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { buildAuditResolution } from '~/composables/features/useConversionHelpers';
 import { buildSliceHoursPayload } from '~/composables/features/useWaveHorizon';
 import type { LeafNode, ResolutionPayload } from '~/composables/features/useConversionHelpers';
@@ -444,14 +446,17 @@ async function initializeLeafNodes() {
     accumulatedHours.value = 0;
     console.log(`Fatias a detalhar: ${leafNodes.value.length}`);
     if (leafNodes.value.length === 0) {
-      alert('Esta onda não tem fatias pendentes de detalhamento.');
+      notify('Esta onda não tem fatias pendentes de detalhamento.');
       isOpen.value = false;
       return;
     }
     await generateCurrentLeaf();
   } catch (error: any) {
     console.error('Erro ao inicializar leafs:', error);
-    alert(`Erro ao preparar o detalhamento da onda: ${error?.response?.data?.message || error.message}`);
+    notify(
+      `Erro ao preparar o detalhamento da onda: ${error?.response?.data?.message || error.message}`,
+      'error',
+    );
   } finally {
     processing.value = false;
   }
@@ -525,8 +530,8 @@ async function generateCurrentLeaf(fresh = false) {
     console.log(`Tasks geradas:${response.data.tasks.length} para "${currentLeaf.value.node.name}"`);
     void runAutoAudit();
   } catch (error: any) {
-    console.error('Erro ao gerar tasks:', error);
-    alert(`Erro ao gerar tasks: ${error?.response?.data?.message || error.message}`);
+    console.error('Erro ao gerar as missões:', error);
+    notify(`Erro ao gerar as missões: ${error?.response?.data?.message || error.message}`, 'error');
   } finally {
     processing.value = false;
   }
@@ -567,7 +572,10 @@ async function completeCurrentLeaf() {
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao completar tasks:', error);
-    alert(`Erro ao gerar as tarefas que faltam: ${error?.response?.data?.message || error.message}`);
+    notify(
+      `Erro ao gerar as missões que faltam: ${error?.response?.data?.message || error.message}`,
+      'error',
+    );
   } finally {
     processing.value = false;
   }
@@ -587,7 +595,7 @@ async function regenerateWithModel(model: string) {
     modelSelectionDialogOpen.value = false;
   } catch (error: any) {
     console.error('Erro ao gerar tasks com modelo:', error);
-    alert(`Erro ao gerar tasks: ${error?.response?.data?.message || error.message}`);
+    notify(`Erro ao gerar as missões: ${error?.response?.data?.message || error.message}`, 'error');
     modelSelectionDialogOpen.value = false;
   } finally {
     processing.value = false;
@@ -596,7 +604,12 @@ async function regenerateWithModel(model: string) {
 
 // User actions
 async function handleRegenerate() {
-  if (!confirm('Regenerar as micro-tarefas para este pacote?')) return;
+  const ok = await askConfirm({
+    title: 'Gerar de novo?',
+    message: 'As missões deste pacote que estão em revisão serão substituídas.',
+    confirmText: 'Gerar de novo',
+  });
+  if (!ok) return;
   await generateCurrentLeaf(true);
 }
 async function handleApproveAndContinue() {
@@ -620,7 +633,7 @@ async function handleSaveAll() {
   // No último item (ou quando a onda tem um item só) as tarefas em revisão ainda não foram
   // "aprovadas": entram no salvamento junto com as já aprovadas.
   if (tasksToSaveCount.value === 0) {
-    alert('Nenhuma task para salvar');
+    notify('Nenhuma missão para salvar.');
     return;
   }
   const totalApprovedHours =
@@ -628,15 +641,19 @@ async function handleSaveAll() {
   const budgetExceeded = totalApprovedHours - totalBudgetHours.value;
   const exceedPct = totalBudgetHours.value > 0 ? (budgetExceeded / totalBudgetHours.value) * 100 : 0;
   const confirmMsg = [
-    `Salvar todas as ${approvedTasks.value.length} micro-tarefas aprovadas?`,
-    `\nOrcamento WBS: ${totalBudgetHours.value.toFixed(1)}h`,
+    `Orçamento da WBS: ${totalBudgetHours.value.toFixed(1)}h`,
     `Horas aprovadas: ${totalApprovedHours.toFixed(1)}h`,
-    `Diferenca: ${budgetExceeded >= 0 ? '+' : ''}${budgetExceeded.toFixed(1)}h (${exceedPct >= 0 ? '+' : ''}${exceedPct.toFixed(0)}%)`,
-    exceedPct > 20 ? '\nATENCAO: Extrapolacao significativa do orcamento!' : '',
+    `Diferença: ${budgetExceeded >= 0 ? '+' : ''}${budgetExceeded.toFixed(1)}h (${exceedPct >= 0 ? '+' : ''}${exceedPct.toFixed(0)}%)`,
+    exceedPct > 20 ? '\nAtenção: o orçamento foi bastante ultrapassado.' : '',
   ]
     .join('\n')
     .trim();
-  if (!confirm(confirmMsg)) return;
+  const ok = await askConfirm({
+    title: `Salvar ${tasksToSaveCount.value} ${tasksToSaveCount.value === 1 ? 'missão' : 'missões'}?`,
+    message: confirmMsg,
+    confirmText: 'Salvar',
+  });
+  if (!ok) return;
   processing.value = true;
   try {
     const { $api } = useNuxtApp() as any;
@@ -673,18 +690,24 @@ async function handleSaveAll() {
     });
     isOpen.value = false;
   } catch (error: any) {
-    console.error('Erro ao salvar tasks:', error);
-    alert(`Erro ao salvar tasks: ${error?.response?.data?.message || error.message}`);
+    console.error('Erro ao salvar as missões:', error);
+    notify(`Erro ao salvar as missões: ${error?.response?.data?.message || error.message}`, 'error');
   } finally {
     processing.value = false;
   }
 }
-function handleCancel() {
-  if (
-    approvedTasks.value.length > 0 &&
-    !confirm(`Cancelar? ${approvedTasks.value.length} tasks aprovadas serao descartadas.`)
-  )
-    return;
+async function handleCancel() {
+  const approved = approvedTasks.value.length;
+  if (approved > 0) {
+    const ok = await askConfirm({
+      title: 'Cancelar o detalhamento?',
+      message: `${approved} ${approved === 1 ? 'missão aprovada será descartada' : 'missões aprovadas serão descartadas'}.`,
+      confirmText: 'Descartar',
+      cancelText: 'Continuar revisando',
+      danger: true,
+    });
+    if (!ok) return;
+  }
   emit('cancel');
   isOpen.value = false;
 }

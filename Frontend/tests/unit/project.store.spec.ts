@@ -5,12 +5,14 @@ import { useProjectStore } from '~/stores/project';
 const apiHandlers = vi.hoisted(() => ({
   list: vi.fn(),
   get: vi.fn(),
+  remove: vi.fn(),
 }));
 
 vi.mock('~/composables/api/useApi', () => ({
   useApiResource: () => ({ list: apiHandlers.list }),
   useApi: (path: string) => ({
     get: () => apiHandlers.get(path),
+    remove: () => apiHandlers.remove(path),
   }),
 }));
 
@@ -41,5 +43,16 @@ describe('Project Store', () => {
 
     expect(store.projects).toHaveLength(1);
     expect(store.isLoading).toBe(false);
+  });
+
+  it('excluir leva a escolha sobre as tarefas para o backend', async () => {
+    apiHandlers.remove.mockResolvedValue({ data: {}, error: null });
+    const store = useProjectStore();
+    store.projects = [{ _id: 'p1', name: 'Project One' } as any];
+
+    await store.deleteProject('p1', true);
+
+    expect(apiHandlers.remove).toHaveBeenCalledWith('/projects/p1?deleteTasks=true');
+    expect(store.projects).toHaveLength(0);
   });
 });

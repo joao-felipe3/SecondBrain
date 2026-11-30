@@ -1740,8 +1740,8 @@
     "semantic_hash": ""
   },
   "Frontend/app.vue": {
-    "mtime": 1796011909.5072157,
-    "ast_hash": "c620dc3a33a836fe87524aee8a24b349",
+    "mtime": 1796013677.7541523,
+    "ast_hash": "4bf11259f7ae07239f87456688a9131d",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/BookModal.vue": {
@@ -1860,8 +1860,8 @@
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/RTMMatrix.vue": {
-    "mtime": 1796011909.5122156,
-    "ast_hash": "3eaf8e137adb9e97cc2be51d7c16cb15",
+    "mtime": 1796013680.460494,
+    "ast_hash": "33f356ba496785e2d457cb92943d8009",
     "semantic_hash": ""
   },
   "Frontend/components/features/projects/sections/WBSTreeNode.vue": {
@@ -2220,8 +2220,8 @@
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectDelete.ts": {
-    "mtime": 1796011978.6052575,
-    "ast_hash": "fd75af04ae0ccab07ce3512d644f0eef",
+    "mtime": 1796013680.691809,
+    "ast_hash": "44b09d16cac94ac704a28f16424fc188",
     "semantic_hash": ""
   },
   "Frontend/composables/features/useProjectEditing.ts": {
@@ -2415,8 +2415,8 @@
     "semantic_hash": ""
   },
   "Frontend/stores/project.ts": {
-    "mtime": 1796011978.6022542,
-    "ast_hash": "2299c07a923b39b0741c0f3b01fd3d23",
+    "mtime": 1796013680.7979467,
+    "ast_hash": "71b72e569d1625fd88866614325b07ad",
     "semantic_hash": ""
   },
   "Frontend/stores/task.spec.ts": {
@@ -4735,8 +4735,8 @@
     "semantic_hash": ""
   },
   "Frontend/tests/unit/project.store.spec.ts": {
-    "mtime": 1796011978.6072562,
-    "ast_hash": "ede1467a3763d1f1d1e402fd1413dc5c",
+    "mtime": 1796013680.949674,
+    "ast_hash": "d8e1ba3019e105dd6d0314b7c8ce066c",
     "semantic_hash": ""
   },
   "Frontend/tests/unit/rtm-page.spec.ts": {

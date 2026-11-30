@@ -15,11 +15,24 @@
           Para uma meta de vários anos, cada ano precisa de um resultado concreto que dê para conferir no
           fim dele (ex.: "Passar no HSK 2"). As horas vêm das ondas planejadas e do que você registrou.
         </p>
-        <p v-if="missing.length" class="goals-alert">
-          {{ missing.length === 1 ? 'O ano' : 'Os anos' }} {{ missing.join(', ') }}
-          {{ missing.length === 1 ? 'ainda não tem meta' : 'ainda não têm meta' }}: escreva o que você
-          quer conseguir neles.
-        </p>
+        <div v-if="missing.length" class="goals-alert">
+          <p>
+            {{ missing.length === 1 ? 'O ano' : 'Os anos' }} {{ missing.join(', ') }}
+            {{ missing.length === 1 ? 'ainda não tem meta' : 'ainda não têm meta' }}: escreva o que você
+            quer conseguir neles, ou peça uma sugestão.
+          </p>
+          <v-btn
+            variant="flat"
+            size="small"
+            class="guild-btn guild-btn--wood suggest-btn"
+            prepend-icon="mdi-creation"
+            :loading="suggesting"
+            :disabled="suggesting"
+            @click="suggest"
+          >
+            Sugerir metas com IA
+          </v-btn>
+        </div>
 
         <p v-if="plan.length === 0" class="goals-note">
           Planeje as ondas na página EAP (WBS) &amp; Ondas para ver o trabalho de cada ano.
@@ -71,6 +84,36 @@
               </button>
             </div>
 
+            <div v-if="!y.goal && suggestions[y.year] && editingYear !== y.year" class="year-suggestion">
+              <p><strong>Sugestão da IA:</strong> {{ suggestions[y.year] }}</p>
+              <div class="goal-actions">
+                <button
+                  type="button"
+                  class="goal-btn is-primary use-suggestion"
+                  :disabled="saving"
+                  @click="saveGoal(y.year, suggestions[y.year])"
+                >
+                  Usar
+                </button>
+                <button
+                  type="button"
+                  class="goal-btn edit-suggestion"
+                  :disabled="saving"
+                  @click="startEdit(y, suggestions[y.year])"
+                >
+                  Ajustar
+                </button>
+                <button
+                  type="button"
+                  class="goal-btn drop-suggestion"
+                  :disabled="saving"
+                  @click="dropSuggestion(y.year)"
+                >
+                  Descartar
+                </button>
+              </div>
+            </div>
+
             <div class="year-hours">
               <span>{{ hoursText(y) }}</span>
               <span v-if="y.state !== 'future'" class="hours-bar">
@@ -103,6 +146,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import { notify } from '~/composables/ui/useNotice';
 import {
   PACKAGES_SHOWN,
   donePct,
@@ -128,6 +172,9 @@ const plan = ref<YearPlan[] | null>(null);
 const editingYear = ref<number | null>(null);
 const draft = ref('');
 const goalInput = ref<HTMLInputElement[] | HTMLInputElement | null>(null);
+/** Sugestões da IA ainda não aceitas, por ano (nada é gravado até a pessoa escolher) */
+const suggestions = ref<Record<number, string>>({});
+const suggesting = ref(false);
 
 const projectId = computed(() => {
   const p = props.project as Record<string, any> | null;
@@ -152,9 +199,9 @@ async function load() {
   }
 }
 
-async function startEdit(y: YearPlan) {
+async function startEdit(y: YearPlan, text?: string) {
   editingYear.value = y.year;
-  draft.value = y.goal ?? '';
+  draft.value = text ?? y.goal ?? '';
   await nextTick();
   const el = Array.isArray(goalInput.value) ? goalInput.value[0] : goalInput.value;
   el?.focus?.();
@@ -165,23 +212,58 @@ function cancelEdit() {
   draft.value = '';
 }
 
-async function saveGoal(year: number) {
+/** Grava a meta: a sugestão aceita ou o que foi digitado */
+async function saveGoal(year: number, text?: string) {
   saving.value = true;
   try {
+    const goal = (text ?? draft.value).trim();
     const { data, error: err } = await useApi(`/projects/${projectId.value}/yearly-goals/${year}`).patch(
-      {
-        goal: draft.value.trim(),
-      },
+      { goal },
     );
-    if (!err && Array.isArray(data)) plan.value = data as YearPlan[];
+    if (err || !Array.isArray(data)) {
+      // o texto digitado continua no campo para tentar de novo
+      notify('Não foi possível salvar a meta. Tente novamente.', 'error');
+      return;
+    }
+    plan.value = data as YearPlan[];
+    if (goal) dropSuggestion(year);
     cancelEdit();
   } finally {
     saving.value = false;
   }
 }
 
+function dropSuggestion(year: number) {
+  const rest = { ...suggestions.value };
+  delete rest[year];
+  suggestions.value = rest;
+}
+
+async function suggest() {
+  const id = projectId.value;
+  suggesting.value = true;
+  try {
+    const { data, error: err } = await useApi(`/projects/${id}/yearly-goals/suggest`).post({});
+    if (id !== projectId.value) return;
+    if (err) {
+      const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      notify(typeof message === 'string' ? message : 'A IA não conseguiu sugerir metas agora.', 'error');
+      return;
+    }
+    const list = (data as { suggestions?: Array<{ year: number; goal: string }> } | null)?.suggestions;
+    suggestions.value = Object.fromEntries((list ?? []).map((s) => [s.year, s.goal]));
+    if (!list?.length) notify('Nenhuma sugestão desta vez.');
+  } finally {
+    suggesting.value = false;
+  }
+}
+
 onMounted(load);
-watch(projectId, load);
+watch(projectId, () => {
+  suggestions.value = {};
+  cancelEdit();
+  load();
+});
 </script>
 
 <style scoped>
@@ -242,13 +324,36 @@ watch(projectId, load);
 }
 
 .goals-alert {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
   padding: 0.5rem 0.7rem;
   border-left: 5px solid var(--guild-wax-gold, #c9952b);
   border-radius: 6px;
   background: rgba(201, 149, 43, 0.13);
   font-size: 0.88rem;
   color: #4a3010;
+}
+
+.goals-alert p {
+  flex: 1;
+  min-width: 14rem;
+  margin: 0;
+}
+
+.year-suggestion {
+  padding: 0.45rem 0.55rem;
+  border: 1px solid rgba(32, 87, 154, 0.35);
+  border-radius: 6px;
+  background: rgba(32, 87, 154, 0.07);
+  font-size: 0.86rem;
+  color: #2f1f10;
+}
+
+.year-suggestion p {
+  margin: 0;
 }
 
 .year-list {

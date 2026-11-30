@@ -97,6 +97,15 @@
             Faltam {{ formatHours(overview.forecast.remainingHours) }} · prazo
             {{ formatDateBr(overview.forecast.deadline) }}
           </div>
+          <v-btn
+            variant="flat"
+            size="small"
+            class="guild-btn guild-btn--wood log-session"
+            prepend-icon="mdi-timer-plus-outline"
+            @click="logging = true"
+          >
+            Registrar sessão
+          </v-btn>
         </section>
 
         <section class="pace-card pace-compare">
@@ -160,12 +169,16 @@
 
       <p v-else-if="error" class="pace-empty">{{ error }}</p>
     </v-sheet>
+
+    <StudySessionDialog v-if="projectId" v-model="logging" :project-id="projectId" />
   </v-sheet>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import StudySessionDialog from '../dialogs/StudySessionDialog.vue';
+import { projectDataVersion } from '~/composables/features/useStudySession';
 import {
   curvePaths,
   curveSentence,
@@ -188,6 +201,7 @@ const props = defineProps<{
 const READY_LIMIT = 8;
 const BLOCKED_LIMIT = 5;
 
+const logging = ref(false);
 const loading = ref(false);
 const error = ref('');
 const overview = ref<{ forecast: PaceForecast; nextSteps: NextSteps; curve?: PaceCurve } | null>(null);
@@ -227,7 +241,8 @@ const fmtPace = (h: number) => `${formatHours(h)}/semana`;
 
 async function load() {
   if (!projectId.value) return;
-  loading.value = true;
+  // ao recarregar depois de um registro, os números antigos ficam na tela até chegarem os novos
+  loading.value = !overview.value;
   error.value = '';
   try {
     const { get } = useApi(`/projects/${projectId.value}/pace`);
@@ -243,7 +258,11 @@ async function load() {
 }
 
 onMounted(load);
-watch(projectId, load);
+watch(projectId, () => {
+  overview.value = null;
+  load();
+});
+watch(projectDataVersion, load);
 </script>
 
 <style scoped>
@@ -536,6 +555,10 @@ watch(projectId, load);
   height: 100%;
   border-radius: 6px;
   background: linear-gradient(180deg, hsl(48, 95%, 66%), hsl(40, 85%, 48%) 55%, hsl(34, 80%, 38%));
+}
+
+.log-session {
+  margin-top: 0.6rem;
 }
 
 /* ---------- comparação de ritmo ---------- */

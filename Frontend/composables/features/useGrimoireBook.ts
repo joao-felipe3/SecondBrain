@@ -31,6 +31,9 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   { id: 'x-matrix', title: 'Metas por Ano', icon: '🎯' },
 ];
 
+/** Posição da etapa no livro (-1 se não existe) */
+export const chapterIndex = (id: string) => GRIMOIRE_CHAPTERS.findIndex((c) => c.id === id);
+
 const SMART_TEXT_FIELDS = [
   'summary',
   'specific',

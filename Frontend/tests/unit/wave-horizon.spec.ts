@@ -9,6 +9,7 @@ import {
   waveProgress,
 } from '~/composables/features/useWaveHorizon';
 import ProjectWavesTimeline from '~/components/features/projects/sections/ProjectWavesTimeline.vue';
+import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 const slice = (over: any = {}) => ({
   _id: `s-${Math.random()}`,
@@ -199,10 +200,10 @@ describe('ProjectWavesTimeline', () => {
 
   it('planejamento bloqueado mostra o motivo e não chama a API', async () => {
     const wrapper = await mountWith([]);
-    const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    clearNotices();
     await wrapper.setProps({ planDisabledReason: 'Corrija a WBS' });
     await (wrapper.vm as any).$.setupState.generateWaves();
-    expect(alertSpy).toHaveBeenCalledWith('Corrija a WBS');
+    expect(useNotices().notices.value.map((n) => n.text)).toEqual(['Corrija a WBS']);
     expect(($fetch as any).mock.calls.some((c: any[]) => String(c[0]).includes('generate-waves'))).toBe(
       false,
     );

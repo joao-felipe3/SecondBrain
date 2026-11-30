@@ -8,6 +8,8 @@ const api = {
 vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
 
 import InteractiveConversionDialog from '~/components/features/projects/dialogs/InteractiveConversionDialog.vue';
+import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 
 const item = (sliceId: string, hours: number) => ({
   sliceId,
@@ -23,8 +25,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
   beforeEach(() => {
     api.get.mockReset();
     api.post.mockReset();
-    vi.spyOn(window, 'alert').mockImplementation(() => undefined);
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    clearNotices();
   });
 
   it('carrega as fatias da onda e gera a primeira pelo endpoint da fatia, pré-carregando a próxima', async () => {
@@ -56,7 +57,9 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await wrapper.setProps({ modelValue: true });
     await flushPromises();
 
-    expect(window.alert).toHaveBeenCalled();
+    expect(useNotices().notices.value.map((n) => n.text)).toEqual([
+      'Esta onda não tem fatias pendentes de detalhamento.',
+    ]);
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -82,7 +85,11 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await flushPromises();
 
     expect(wrapper.text()).toContain('Salvar todas (1 missão)');
-    await (wrapper.vm as any).$.setupState.handleSaveAll();
+    const saving = (wrapper.vm as any).$.setupState.handleSaveAll();
+    expect(useConfirmState().question.value?.title).toBe('Salvar 1 missão?');
+    expect(api.post.mock.calls.some((c) => c[0] === '/tasks/bulk')).toBe(false);
+    answerConfirm(true);
+    await saving;
     await flushPromises();
 
     const urls = api.post.mock.calls.map((c) => c[0]);

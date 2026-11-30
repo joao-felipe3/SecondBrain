@@ -66,6 +66,7 @@
                   :key="displayedChapter.id"
                   :project="project"
                   :editing="false"
+                  @go-to="goToChapter"
                 />
               </div>
             </div>
@@ -155,6 +156,7 @@ import DependencyMapPage from './pages/DependencyMapPage.vue';
 import YearlyGoalsPage from './pages/YearlyGoalsPage.vue';
 import {
   GRIMOIRE_CHAPTERS,
+  chapterIndex,
   clampChapter,
   grimoireKeyAction,
   hasProjectPlanning,
@@ -401,6 +403,12 @@ async function playOpenAnimation() {
 }
 
 const { current, isFirst, isLast, goTo, next, prev } = useGrimoireBook();
+
+/** Atalho de uma página para outra (ex.: "Corrigir" na capa) */
+const goToChapter = (id: string) => {
+  const index = chapterIndex(id);
+  if (index >= 0) goTo(index);
+};
 
 const hasPlanning = computed(() => hasProjectPlanning(props.project));
 const activeChapter = computed(() => GRIMOIRE_CHAPTERS[current.value]);
@@ -709,28 +717,40 @@ onBeforeUnmount(() => {
   left: 50%;
   bottom: 4.25rem;
   transform: translateX(-50%);
-  width: min(96vw, 1200px);
+  /* as nove fitas cabem numa linha em telas largas */
+  width: min(98vw, 1480px);
   box-sizing: border-box;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.35rem;
+  gap: 0.25rem;
   margin: 0;
 }
 
 .chapter-ribbon {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.35rem 0.7rem;
+  gap: 0.3rem;
+  padding: 0.35rem 0.55rem;
   border: 1px solid #8b4513;
   border-bottom: none;
   border-radius: 6px 6px 0 0;
   background: #f5deb3;
   color: #5a2d0c;
   font-family: 'Irish Grover', cursive;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   cursor: pointer;
+}
+
+/* as fitas ficam sobre o rodapé das páginas: sobra espaço para rolar o fim do conteúdo acima delas */
+.grimoire-viewer :deep(.page) {
+  padding-bottom: 5.5rem !important;
+}
+
+@media (min-width: 1280px) {
+  .grimoire-viewer :deep(.page) {
+    padding-bottom: 2.75rem !important;
+  }
 }
 
 .chapter-ribbon.is-active {

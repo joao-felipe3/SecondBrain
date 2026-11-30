@@ -46,7 +46,9 @@
                 ><GeneralInfoPage
                   :project="renderProject || {}"
                   :editing="editing"
+                  :active="currentIndex === 0"
                   @update-field="updateField"
+                  @go-to="goToChapter"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 1 }]"
@@ -57,6 +59,7 @@
                   :editing="editing"
                   @update-field="updateField"
                   @smart-objective-updated="reloadProject"
+                  @go-to="goToChapter"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 2 }]"
@@ -124,31 +127,31 @@
 
       <div class="actions-bar" v-if="project">
         <template v-if="!editing">
-          <button class="action-btn" @click="startEdit" aria-label="Edit project" tabindex="0">
-            Edit
+          <button class="action-btn" @click="startEdit" aria-label="Editar projeto" tabindex="0">
+            Editar
           </button>
           <button
             class="action-btn danger"
             @click="showDeleteDialog = true"
-            aria-label="Delete project"
+            aria-label="Excluir projeto"
             tabindex="0"
           >
-            Delete
+            Excluir
           </button>
         </template>
         <template v-else>
-          <button class="action-btn" @click="cancelEdit" aria-label="Cancel edit" tabindex="0">
-            Cancel
+          <button class="action-btn" @click="cancelEdit" aria-label="Cancelar edição" tabindex="0">
+            Cancelar
           </button>
           <button
             class="action-btn primary"
             :disabled="saving || !isValid"
             @click="saveEdit"
-            aria-label="Save changes"
+            aria-label="Salvar alterações"
             tabindex="0"
           >
-            <span v-if="!saving">Save</span>
-            <span v-else>Saving...</span>
+            <span v-if="!saving">Salvar</span>
+            <span v-else>Salvando…</span>
           </button>
         </template>
       </div>
@@ -185,7 +188,9 @@ import {
   creationLockReason,
   CREATION_LOCK_MESSAGES,
 } from '~/composables/features/useProjectCreationGate';
+import { chapterIndex } from '~/composables/features/useGrimoireBook';
 import { useSparkles } from '~/composables/ui/useSparkles';
+import { notify } from '~/composables/ui/useNotice';
 import { useProjectEditing, getProjectId } from '~/composables/features/useProjectEditing';
 import type { Project } from '~/models/Project';
 
@@ -266,6 +271,12 @@ watch(currentIndex, (index) => {
   if (gateInput.value.isCreating && index > allowed) jumpTo(allowed);
 });
 
+/** Atalho de uma página para outra (ex.: "Corrigir" na capa) */
+const goToChapter = (id: string) => {
+  const index = chapterIndex(id);
+  if (index >= 0) jumpTo(index);
+};
+
 // Editing wrappers glue to props
 const startEdit = () => startEditInner(props.project);
 const cancelEdit = () => cancelEditInner();
@@ -314,14 +325,8 @@ watch(
   () => props.project,
   async (newProject) => {
     if (newProject?._id) {
-      try {
-        const response = await fetch(`http://localhost:3000/projects/${newProject._id}/tasks`);
-        const tasks = await response.json();
-        taskCount.value = tasks.length;
-      } catch (error) {
-        console.error('Failed to load task count', error);
-        taskCount.value = 0;
-      }
+      const { data } = await useApi(`/projects/${newProject._id}/tasks`).get();
+      taskCount.value = Array.isArray(data) ? data.length : 0;
     } else {
       taskCount.value = 0;
     }
@@ -332,26 +337,17 @@ watch(
 const confirmDelete = async (deleteTasks: boolean) => {
   if (!props.project) return;
   const id = getProjectId(props.project);
+  showDeleteDialog.value = false;
 
-  try {
-    const response = await fetch(`http://localhost:3000/projects/${id}?deleteTasks=${deleteTasks}`, {
-      method: 'DELETE',
-    });
-
-    if (!response.ok) {
-      throw new Error('Failed to delete project');
-    }
-
-    const result = await response.json();
-    console.log(result.message);
-
-    emit('deleted', props.project);
-    closeModal();
-  } catch (error) {
+  const { error } = await useApi(`/projects/${id}?deleteTasks=${deleteTasks}`).remove();
+  if (error) {
     console.error('Error deleting project:', error);
+    notify('Não foi possível excluir o projeto. Tente novamente.', 'error');
+    return;
   }
 
-  showDeleteDialog.value = false;
+  emit('deleted', props.project);
+  closeModal();
 };
 
 // Backdrop/Close

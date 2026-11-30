@@ -406,6 +406,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import { useNuxtApp } from '#app';
+import { notify } from '~/composables/ui/useNotice';
 import { useAnswerSuggestion } from '~/composables/features/useAnswerSuggestion';
 import { summarizeSmartReality, type SmartRealityFields } from '~/composables/features/useSmartReality';
 
@@ -671,7 +672,7 @@ async function generateQuestions() {
     currentQuestionIndex.value = 0;
   } catch (error) {
     console.error('Erro ao gerar perguntas:', error);
-    alert('Erro ao gerar perguntas. Tente novamente.');
+    notify('Erro ao gerar perguntas. Tente novamente.', 'error');
   } finally {
     loading.value = false;
   }
@@ -707,7 +708,7 @@ async function generateSmartObjective() {
     phase.value = 2;
   } catch (error) {
     console.error('Erro ao gerar objetivo SMART:', error);
-    alert('Erro ao gerar objetivo SMART. Tente novamente.');
+    notify('Erro ao gerar objetivo SMART. Tente novamente.', 'error');
   } finally {
     loading.value = false;
   }
@@ -800,7 +801,7 @@ async function generateWBS() {
     }
   } catch (error) {
     console.error('Erro ao gerar WBS:', error);
-    alert('Erro ao gerar WBS. Tente novamente.');
+    notify('Erro ao gerar WBS. Tente novamente.', 'error');
   } finally {
     loading.value = false;
   }
@@ -839,7 +840,7 @@ async function convertAndClose() {
     handleClose();
   } catch (error) {
     console.error('Erro ao planejar ondas:', error);
-    alert('Erro ao planejar as ondas. Tente novamente.');
+    notify('Erro ao planejar as ondas. Tente novamente.', 'error');
   } finally {
     loading.value = false;
   }
@@ -874,7 +875,7 @@ async function saveWBSAndClose() {
     handleClose();
   } catch (error) {
     console.error('Erro ao salvar WBS:', error);
-    alert('Erro ao salvar WBS. Tente novamente.');
+    notify('Erro ao salvar WBS. Tente novamente.', 'error');
   } finally {
     loading.value = false;
   }

@@ -1,18 +1,18 @@
-import { defineStore } from "pinia";
-import { useProjectsApi } from "~/composables/api/useProjectsApi";
-import type { Project } from "~/models/Project";
+import { defineStore } from 'pinia';
+import { useProjectsApi } from '~/composables/api/useProjectsApi';
+import { useApi } from '~/composables/api/useApi';
+import type { Project } from '~/models/Project';
 
 const projectLoadPromises = new WeakMap<object, Promise<void>>();
 
-export const useProjectStore = defineStore("project", {
+export const useProjectStore = defineStore('project', {
   state: () => ({
     projects: [] as Project[],
     isLoading: false,
   }),
 
   getters: {
-    projectColors: (state) =>
-      state.projects.map((p: Project) => p.color || "#D2B48C"),
+    projectColors: (state) => state.projects.map((p: Project) => p.color || '#D2B48C'),
 
     getProjectById: (state) => (id: string) =>
       state.projects.find((p: Project) => (p._id ?? p.id) === id),
@@ -37,13 +37,13 @@ export const useProjectStore = defineStore("project", {
           const api = useProjectsApi();
           const { data, error } = await api.list();
           if (error) {
-            console.error("Failed to load projects", error);
+            console.error('Failed to load projects', error);
           } else {
             this.projects = Array.isArray(data) ? data : [];
             await this.loadTaskCounts();
           }
         } catch (error) {
-          console.error("Failed to load projects", error);
+          console.error('Failed to load projects', error);
         } finally {
           this.isLoading = false;
           projectLoadPromises.delete(this);
@@ -64,10 +64,7 @@ export const useProjectStore = defineStore("project", {
             const { data, error } = await api.fetchProjectTasks(String(id));
             project.taskCount = !error && Array.isArray(data) ? data.length : 0;
           } catch (error) {
-            console.error(
-              `Failed to load task count for project ${project._id}`,
-              error,
-            );
+            console.error(`Failed to load task count for project ${project._id}`, error);
             project.taskCount = 0;
           }
         }),
@@ -83,11 +80,11 @@ export const useProjectStore = defineStore("project", {
           this.projects.push(data);
           return data;
         } else {
-          console.error("Error creating project:", error);
+          console.error('Error creating project:', error);
           return null;
         }
       } catch (error) {
-        console.error("Error creating project:", error);
+        console.error('Error creating project:', error);
         return null;
       }
     },
@@ -98,19 +95,17 @@ export const useProjectStore = defineStore("project", {
         const { data, error } = await api.update(id, updates);
 
         if (!error && data) {
-          const idx = this.projects.findIndex(
-            (p: Project) => (p._id ?? p.id) === id,
-          );
+          const idx = this.projects.findIndex((p: Project) => (p._id ?? p.id) === id);
           if (idx >= 0) {
             this.projects[idx] = { ...this.projects[idx], ...data };
           }
           return data;
         } else {
-          console.error("Error updating project:", error);
+          console.error('Error updating project:', error);
           return null;
         }
       } catch (error) {
-        console.error("Error updating project:", error);
+        console.error('Error updating project:', error);
         return null;
       }
     },
@@ -118,9 +113,7 @@ export const useProjectStore = defineStore("project", {
     addOrUpdateProject(project: Project) {
       if (!project) return;
       const id = project._id ?? project.id;
-      const idx = this.projects.findIndex(
-        (p: Project) => (p._id ?? p.id) === id,
-      );
+      const idx = this.projects.findIndex((p: Project) => (p._id ?? p.id) === id);
 
       if (idx >= 0) {
         this.projects[idx] = { ...this.projects[idx], ...project };
@@ -129,29 +122,26 @@ export const useProjectStore = defineStore("project", {
       }
     },
 
-    async deleteProject(projectId: string, _deleteTasks: boolean = false) {
-      const api = useProjectsApi();
+    async deleteProject(projectId: string, deleteTasks: boolean = false) {
+      // a escolha sobre as tarefas vai na própria rota (sem ela o backend só apaga o projeto)
+      const { remove } = useApi(`/projects/${projectId}?deleteTasks=${deleteTasks}`);
       try {
-        const { data, error } = await api.remove(projectId);
+        const { data, error } = await remove();
 
         if (error) {
-          throw new Error("Failed to delete project");
+          throw new Error('Failed to delete project');
         }
 
-        this.projects = this.projects.filter(
-          (p: Project) => (p._id ?? p.id) !== projectId,
-        );
+        this.projects = this.projects.filter((p: Project) => (p._id ?? p.id) !== projectId);
         return data;
       } catch (error) {
-        console.error("Error deleting project:", error);
+        console.error('Error deleting project:', error);
         throw error;
       }
     },
 
     removeProjectById(projectId: string) {
-      this.projects = this.projects.filter(
-        (p: Project) => (p._id ?? p.id) !== projectId,
-      );
+      this.projects = this.projects.filter((p: Project) => (p._id ?? p.id) !== projectId);
     },
   },
 });

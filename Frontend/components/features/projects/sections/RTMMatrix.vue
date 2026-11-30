@@ -307,6 +307,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useApi } from '~/composables/api';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import {
   scopeBadge,
   scopeSummary,
@@ -475,11 +476,14 @@ const loadMatrix = async () => {
 const autoGenerateRequirements = async () => {
   if (!props.projectId) return;
   const existing = matrixData.value?.requirements.length || 0;
-  if (
-    existing > 0 &&
-    !window.confirm(`Gerar a jornada de novo substitui os ${existing} item(ns) atuais. Continuar?`)
-  ) {
-    return;
+  if (existing > 0) {
+    const ok = await askConfirm({
+      title: 'Gerar a jornada de novo?',
+      message: `Os ${existing} item(ns) atuais serão substituídos.`,
+      confirmText: 'Gerar de novo',
+      danger: true,
+    });
+    if (!ok) return;
   }
 
   autoGenerating.value = true;
@@ -562,12 +566,15 @@ const runScopeAction = async (path: string, flag: typeof linking) => {
 
 const linkToWbs = () => runScopeAction('link-wbs', linking);
 
-const createMissingPackages = () => {
-  const ok = window.confirm(
-    `Criar pacotes na WBS para ${unscopedCount.value} item(ns) fora do escopo? ` +
+const createMissingPackages = async () => {
+  const ok = await askConfirm({
+    title: 'Criar pacotes na WBS?',
+    message:
+      `Serão criados pacotes para ${unscopedCount.value} item(ns) fora do escopo. ` +
       'Depois, replaneje as ondas para incluí-los no cronograma.',
-  );
-  if (ok) return runScopeAction('create-missing-packages', creatingPackages);
+    confirmText: 'Criar pacotes',
+  });
+  if (ok) await runScopeAction('create-missing-packages', creatingPackages);
 };
 
 const openPackagesDialog = (req: Requirement) => {
@@ -599,7 +606,12 @@ const savePackages = async () => {
 const deleteRequirement = async (requirementId: string) => {
   if (!requirementId) return;
 
-  const ok = window.confirm('Excluir este item da jornada? Essa ação não pode ser desfeita.');
+  const ok = await askConfirm({
+    title: 'Excluir item da jornada?',
+    message: 'Essa ação não pode ser desfeita.',
+    confirmText: 'Excluir',
+    danger: true,
+  });
   if (!ok) return;
 
   deletingRequirementId.value = requirementId;
@@ -623,9 +635,12 @@ const deleteRequirement = async (requirementId: string) => {
 const deleteAllRequirements = async () => {
   if (!props.projectId) return;
 
-  const ok = window.confirm(
-    `Excluir TODOS os ${matrixData.value?.requirements.length || 0} item(ns) da jornada? Essa ação não pode ser desfeita.`,
-  );
+  const ok = await askConfirm({
+    title: 'Excluir a jornada inteira?',
+    message: `Os ${matrixData.value?.requirements.length || 0} item(ns) serão excluídos. Essa ação não pode ser desfeita.`,
+    confirmText: 'Excluir tudo',
+    danger: true,
+  });
   if (!ok) return;
 
   loading.value = true;

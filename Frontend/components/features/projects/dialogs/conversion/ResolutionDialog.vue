@@ -96,6 +96,7 @@
 import { ref, watch } from 'vue';
 import type { PropType } from 'vue';
 import { useNuxtApp } from '#app';
+import { notify } from '~/composables/ui/useNotice';
 import { buildAuditResolution as buildAuditResolutionFor } from '~/composables/features/useConversionHelpers';
 import type { LeafNode, ResolutionPayload } from '~/composables/features/useConversionHelpers';
 
@@ -154,7 +155,7 @@ async function runAudit() {
     auditResult.value = response.data;
   } catch (error: any) {
     console.error('Erro ao auditar discrepância:', error);
-    alert(`Erro ao auditar: ${error?.response?.data?.message || error.message}`);
+    notify(`Erro ao auditar: ${error?.response?.data?.message || error.message}`, 'error');
   } finally {
     resolutionProcessing.value = false;
   }
