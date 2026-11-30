@@ -29,7 +29,6 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   // Alinhamento e acompanhamento
   // 'x-matrix' mantém o id antigo: virou Metas por Ano (desdobramento anual do objetivo)
   { id: 'x-matrix', title: 'Metas por Ano', icon: '🎯' },
-  { id: 'backlog', title: 'Backlog & Progresso', icon: '📈' },
 ];
 
 const SMART_TEXT_FIELDS = [

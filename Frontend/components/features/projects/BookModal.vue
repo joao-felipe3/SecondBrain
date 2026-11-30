@@ -103,15 +103,6 @@
                 color="transparent"
                 ><YearlyGoalsPage :project="renderProject as Project" :editing="editing"
               /></v-sheet>
-              <v-sheet
-                :class="['carousel-item', { active: currentIndex === 9 }]"
-                elevation="0"
-                color="transparent"
-                ><BacklogAndProgress
-                  :project="renderProject || {}"
-                  :editing="editing"
-                  @update-field="updateField"
-              /></v-sheet>
             </div>
           </v-sheet>
         </v-col>
@@ -179,7 +170,6 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, toRef } fro
 import GeneralInfoPage from './pages/GeneralInfoPage.vue';
 import SmartObjectivesPage from './pages/SmartObjectivesPage.vue';
 import WBSPage from './pages/WBSPage.vue';
-import BacklogAndProgress from './pages/BacklogAndProgress.vue';
 import CriticalPathPage from './pages/CriticalPathPage.vue';
 import RTMPage from './pages/RTMPage.vue';
 import RiskPage from './pages/RiskPage.vue';
@@ -200,7 +190,7 @@ import { useProjectEditing, getProjectId } from '~/composables/features/useProje
 import type { Project } from '~/models/Project';
 
 const CLOSE_ANIM_MS = 800;
-const TOTAL_SLIDES = 10;
+const TOTAL_SLIDES = 9;
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },

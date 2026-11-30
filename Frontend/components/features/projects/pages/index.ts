@@ -1,5 +1,4 @@
 // Project Pages - Modal page views
-export { default as BacklogAndProgress } from './BacklogAndProgress.vue';
 export { default as CriticalPathPage } from './CriticalPathPage.vue';
 export { default as GeneralInfoPage } from './GeneralInfoPage.vue';
 export { default as WaveSchedulePage } from './WaveSchedulePage.vue';
