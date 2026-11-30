@@ -34,8 +34,10 @@
             />
           </div>
           <button
+            ref="drawerToggleEl"
             type="button"
             class="drawer-toggle"
+            :class="{ 'is-hidden': drawerOpen }"
             :aria-expanded="drawerOpen ? 'true' : 'false'"
             aria-controls="projects-drawer"
             @click="drawerOpen = !drawerOpen"
@@ -50,28 +52,20 @@
     <aside
       v-if="!isMobile"
       id="projects-drawer"
+      ref="drawerEl"
       class="projects-drawer"
       :class="{ 'is-open': drawerOpen }"
+      aria-label="Lista de tomos"
       :aria-hidden="!drawerOpen"
       :inert="!drawerOpen"
+      @keydown.esc="closeDrawer"
     >
-      <button
-        type="button"
-        class="drawer-close"
-        aria-label="Fechar lista de tomos"
-        @click="drawerOpen = false"
-      >
-        ✕
-      </button>
       <ProjectPanel
-        title="Projects"
-        :titleOffset="'-10%'"
-        :contentStyle="{ minHeight: '75vh' }"
         :projects="projects"
-        @project-hover="onProjectHover"
         @project-click="onProjectClick"
         @create-project="onCreateProject"
         @request-delete="onRequestDelete"
+        @close="closeDrawer"
       />
     </aside>
 
@@ -109,7 +103,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
 
 // Tela em tela cheia, sem o layout padrão (navegação lateral e cabeçalho)
 definePageMeta({ layout: false });
@@ -202,8 +196,23 @@ const { showDeleteDialog, projectToDelete, requestDelete, confirmDelete } = useP
 // Local state
 const hoveredProject = ref<any>(null);
 
-// Lista de tomos (gaveta lateral no desktop)
+// Lista de tomos (gaveta lateral no desktop): o foco entra nela ao abrir e volta ao botão ao fechar
 const drawerOpen = ref(false);
+const drawerEl = ref<HTMLElement | null>(null);
+const drawerToggleEl = ref<HTMLButtonElement | null>(null);
+
+const closeDrawer = async () => {
+  drawerOpen.value = false;
+  // o botão só volta a aceitar foco depois de reaparecer
+  await nextTick();
+  drawerToggleEl.value?.focus();
+};
+
+watch(drawerOpen, async (open) => {
+  if (!open) return;
+  await nextTick();
+  drawerEl.value?.querySelector<HTMLElement>('.tome-close')?.focus();
+});
 
 // Livro em tela cheia (seleção na estante)
 const isViewerOpen = ref(false);
@@ -402,39 +411,31 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
   cursor: pointer;
 }
 
-/* Gaveta com a lista de tomos (painel de pergaminho) */
+/* com a lista aberta, o botão ficaria aparecendo atrás do rolo */
+.drawer-toggle.is-hidden {
+  visibility: hidden;
+}
+
+/* Gaveta com a lista de tomos: painel solto sobre a sala, abaixo do botão de retorno */
 .projects-drawer {
   position: fixed;
   top: 72px;
-  left: 0;
-  bottom: 0;
+  left: 16px;
+  bottom: 16px;
   z-index: 30;
-  width: min(460px, 92vw);
-  padding: 1rem;
-  box-sizing: border-box;
-  overflow-y: auto;
-  background: rgba(10, 8, 6, 0.94);
-  box-shadow: 8px 0 24px rgba(0, 0, 0, 0.6);
-  transform: translateX(-105%);
-  transition: transform 0.35s ease;
+  width: min(460px, calc(100vw - 32px));
+  transform: translateX(calc(-100% - 40px));
+  visibility: hidden;
+  /* some só depois de deslizar para fora */
+  transition:
+    transform 0.35s ease,
+    visibility 0s linear 0.35s;
 }
 
 .projects-drawer.is-open {
   transform: translateX(0);
-}
-
-.drawer-close {
-  position: absolute;
-  top: 0.5rem;
-  right: 0.5rem;
-  z-index: 1;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: none;
-  background: rgba(60, 35, 15, 0.9);
-  color: #fff;
-  cursor: pointer;
+  visibility: visible;
+  transition: transform 0.35s ease;
 }
 
 /* Celular: a mesma sala como fundo atenuado atrás da grade de tomos */

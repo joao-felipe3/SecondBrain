@@ -72,6 +72,11 @@ export default defineNuxtConfig({
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=Irish+Grover&display=swap',
         },
+        {
+          // letra de impressão antiga, usada no pergaminho da lista de tomos
+          rel: 'stylesheet',
+          href: 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap',
+        },
       ],
     },
   },
