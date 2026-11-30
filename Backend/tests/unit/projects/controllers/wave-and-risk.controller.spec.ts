@@ -100,6 +100,8 @@ describe('WaveAndRiskController', () => {
       mockTasksService,
       mockCpmService,
       mockPaceService,
+      {} as any,
+      {} as any,
       mockProjectModel,
     );
   });

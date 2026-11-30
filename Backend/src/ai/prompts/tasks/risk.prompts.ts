@@ -29,7 +29,19 @@ Para cada risco, retorne:
 - trigger (string): um sinal observável de que ele está acontecendo (ex.: "2 semanas seguidas abaixo de metade das horas planejadas");
 - mitigationPlan (string): UMA ação pequena e concreta que a pessoa pode fazer nesta semana (começa com verbo);
 - probability (number): 0 a 100;
-- impact (number): 1 a 5.
+- impact (number): 1 a 5;
+- signal (objeto): como o app deve acompanhar o sinal de alerta. Escolha o metric mais adequado:
+    "weekly_hours" (threshold = horas mínimas por semana; weeks = semanas seguidas abaixo),
+    "weeks_without_session" (weeks = semanas sem nenhum registro de estudo),
+    "wave_delay_days" (threshold = dias de atraso tolerados na onda atual),
+    "manual" (o app não consegue medir; weeks = de quantas em quantas semanas perguntar);
+- suggestedResponse (string): a melhor resposta para este risco:
+    "watch" (ainda não aconteceu: agir só se o sinal aparecer),
+    "habit" (prevenção contínua, vira rotina recorrente),
+    "plan" (a causa está no planejamento: redistribuir pacotes ou rever horas e prazo),
+    "once" (uma ação pontual resolve),
+    "accept" (não vale agir).
+  A ação (mitigationPlan) é o que a pessoa fará se escolher agir ou quando o sinal aparecer.
 
 Responda APENAS com JSON, sem markdown:
 {
@@ -39,7 +51,9 @@ Responda APENAS com JSON, sem markdown:
       "trigger": "Duas semanas seguidas sem nenhuma sessão registrada",
       "mitigationPlan": "Marcar 3 sessões curtas fixas na agenda desta semana",
       "probability": 50,
-      "impact": 5
+      "impact": 5,
+      "signal": { "metric": "weeks_without_session", "threshold": 0, "weeks": 2 },
+      "suggestedResponse": "watch"
     }
   ]
 }`;

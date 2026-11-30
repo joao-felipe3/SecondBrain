@@ -114,4 +114,49 @@ describe('RTMScopeService', () => {
       { $set: { wbsNodeIds: ['p1'] } },
     );
   });
+  it('suggestOrphanLinks: sugere um item por pacote, descarta ids inventados e não grava', async () => {
+    validation.fetchPackages.mockResolvedValue([
+      { id: 'p1', name: 'Pinyin', path: 'Fundamentos > Pinyin', estimatedHours: 20 },
+      { id: 'p2', name: 'Caligrafia', path: 'Extras > Caligrafia', estimatedHours: 10 },
+    ]);
+    gemini.generateContent.mockResolvedValue(
+      JSON.stringify([
+        { packageId: 'p1', itemId: 'r1' },
+        { packageId: 'p2', itemId: 'nao-existe' },
+        { packageId: 'inventado', itemId: 'r2' },
+      ]),
+    );
+
+    const result = await service.suggestOrphanLinks(projectId, ['p1', 'p2']);
+
+    expect(result).toEqual([
+      { packageId: 'p1', itemId: 'r1' },
+      { packageId: 'p2', itemId: null },
+    ]);
+    expect(requirementModel.updateOne).not.toHaveBeenCalled();
+  });
+
+  it('suggestOrphanLinks: sem pacotes pedidos não chama a IA', async () => {
+    await expect(service.suggestOrphanLinks(projectId, [])).resolves.toEqual([]);
+    expect(gemini.generateContent).not.toHaveBeenCalled();
+  });
+
+  it('linkPackages: agrupa por item, acrescenta e ignora pacotes desconhecidos', async () => {
+    validation.fetchPackages.mockResolvedValue([
+      { id: 'p1', name: 'A', path: 'A', estimatedHours: 1 },
+      { id: 'p2', name: 'B', path: 'B', estimatedHours: 1 },
+    ]);
+    const result = await service.linkPackages(projectId, [
+      { packageId: 'p1', itemId: 'r1' },
+      { packageId: 'p2', itemId: 'r1' },
+      { packageId: 'x', itemId: 'r2' },
+    ]);
+
+    expect(requirementModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(requirementModel.updateOne).toHaveBeenCalledWith(
+      { _id: 'r1', projectId },
+      { $addToSet: { wbsNodeIds: { $each: ['p1', 'p2'] } } },
+    );
+    expect(result).toMatchObject({ success: true, linkedItems: 2 });
+  });
 });

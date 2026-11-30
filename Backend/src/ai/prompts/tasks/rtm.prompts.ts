@@ -103,6 +103,32 @@ Retorne SOMENTE um JSON array, sem markdown:
 }
 
 /**
+ * Para pacotes da WBS que não servem a nenhum item da jornada: sugere o item que cada um executa.
+ * packagesDesc: "id | caminho | horas"; itemsDesc: "id | nível | descrição".
+ */
+export function buildOrphanLinkPrompt(packagesDesc: string, itemsDesc: string): string {
+  return `Você é um analista de rastreabilidade de projetos pessoais.
+
+Os pacotes de trabalho abaixo não estão ligados a nenhum item da jornada. Para cada pacote, escolha o
+item da jornada que esse pacote executa.
+Regras:
+- Use somente ids das duas listas.
+- Um item por pacote. Prefira o item mais específico (ação ou etapa) em vez do objetivo.
+- Se o pacote não servir a nenhum item de verdade, use null (o usuário vai decidir se o mantém).
+
+PACOTES SEM VÍNCULO (id | caminho | horas):
+${packagesDesc}
+
+ITENS DA JORNADA (id | nível | descrição):
+${itemsDesc}
+
+Retorne SOMENTE um JSON array, sem markdown:
+[
+  { "packageId": "...", "itemId": "..." }
+]`;
+}
+
+/**
  * Propõe pacotes novos para itens da jornada que nenhum pacote da WBS contempla.
  * deliverablesDesc: "id | entrega"; existingDesc: nomes dos pacotes atuais (para não duplicar).
  */

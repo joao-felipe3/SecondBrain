@@ -167,6 +167,7 @@ export function buildJourneyBalance(input: {
         alerts.push({
           kind: 'late_habit',
           itemId: b.id,
+          packageIds: item.packageIds,
           waveNumber: b.firstWave,
           message: `"${short(item.description)}" só começa na Onda ${b.firstWave} (a atual é a ${currentWave}). Hábitos devem estar presentes desde já.`,
         });
@@ -187,6 +188,7 @@ export function buildJourneyBalance(input: {
       alerts.push({
         kind: 'long_gap',
         itemId: b.id,
+        packageIds: item.packageIds,
         waveNumber: longest.from,
         message: `"${short(item.description)}" fica ${longest.size} ondas sem trabalho (Ondas ${longest.from}–${longest.to}). Espalhe um pouco dele nesse intervalo para não perder o ritmo.`,
       });

@@ -427,6 +427,39 @@ export class RTMController {
     }
   }
 
+  /** IA: sugere o item de cada pacote órfão. Não grava nada. */
+  @Post(':projectId/requirements/orphans/suggest')
+  @ApiOperation({ summary: 'Sugerir o item da jornada para pacotes sem vínculo (sem gravar)' })
+  async suggestOrphanLinks(
+    @Param('projectId') projectId: string,
+    @Body() body: { packageIds: string[] },
+  ) {
+    try {
+      const suggestions = await this.rtmService.suggestOrphanLinks(projectId, body?.packageIds || []);
+      return { success: true, suggestions };
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[orphans/suggest] projectId=${projectId} erro: ${message}`);
+      return { success: false, suggestions: [], message };
+    }
+  }
+
+  /** Salva os vínculos pacote → item que o usuário revisou */
+  @Post(':projectId/requirements/orphans/link')
+  @ApiOperation({ summary: 'Vincular pacotes da WBS a itens da jornada' })
+  async linkOrphanPackages(
+    @Param('projectId') projectId: string,
+    @Body() body: { links: Array<{ packageId: string; itemId: string }> },
+  ) {
+    try {
+      return await this.rtmService.linkPackages(projectId, body?.links || []);
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(`[orphans/link] projectId=${projectId} erro: ${message}`);
+      return { success: false, linkedItems: 0, createdPackages: 0, message };
+    }
+  }
+
   /**
    * Vínculo manual: define os pacotes da WBS de um item da jornada
    */

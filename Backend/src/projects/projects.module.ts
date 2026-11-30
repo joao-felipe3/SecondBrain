@@ -24,10 +24,12 @@ import {
   RollingWavePlanningService,
   WaveDetailingService,
   PaceService,
+  WaveSpreadService,
 } from './services/strategy';
 import {
   RiskService,
   RiskProjectService,
+  RiskResponseService,
   LeafTasksBufferService,
   ProjectStatsService,
 } from './services/execution';
@@ -83,8 +85,10 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     RollingWavePlanningService,
     WaveDetailingService,
     PaceService,
+    WaveSpreadService,
     RiskService,
     RiskProjectService,
+    RiskResponseService,
     LeafTasksBufferService,
     ProjectStatsService,
     WBSService,

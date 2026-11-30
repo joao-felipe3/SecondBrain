@@ -38,6 +38,58 @@ export interface BalanceCell {
   isCurrent: boolean;
 }
 
+/** O botão de cada alerta: o que ele faz para resolver */
+export function alertAction(kind: BalanceAlertKind): string {
+  switch (kind) {
+    case 'late_habit':
+      return 'Trazer para as próximas ondas';
+    case 'long_gap':
+      return 'Espalhar pelas ondas';
+    case 'orphan_packages':
+      return 'Vincular pacotes';
+    default:
+      return 'Criar pacotes que faltam';
+  }
+}
+
+/** Prévia devolvida por POST /projects/:id/waves/spread (ver wave-spread.util.ts no Backend) */
+export interface SpreadSummary {
+  changed: boolean;
+  reason?: string;
+  firstWaveBefore: number | null;
+  firstWaveAfter: number | null;
+  longestGapBefore: number;
+  longestGapAfter: number;
+  wavesAffected: number;
+  newPieces: number;
+  maxWaveHoursBefore: number;
+  maxWaveHoursAfter: number;
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const hoursText = (n: number) => `${Number.isInteger(n) ? n : n.toFixed(1).replace('.', ',')}h`;
+
+/** Linhas "antes → depois" da prévia, em português */
+export function spreadPreviewLines(s: SpreadSummary): string[] {
+  if (!s.changed) return [s.reason || 'Não há o que reorganizar.'];
+  const lines = [
+    s.firstWaveAfter !== s.firstWaveBefore
+      ? `Passa a começar na Onda ${s.firstWaveAfter} (antes: Onda ${s.firstWaveBefore}).`
+      : `Continua começando na Onda ${s.firstWaveAfter}.`,
+    `Maior intervalo sem trabalho: ${plural(s.longestGapAfter, 'onda', 'ondas')} (antes: ${s.longestGapBefore}).`,
+    `${plural(s.wavesAffected, 'onda é reorganizada', 'ondas são reorganizadas')}.`,
+  ];
+  if (s.newPieces > 0) {
+    lines.push(
+      `${plural(s.newPieces, 'fatia é dividida em partes menores', 'fatias novas surgem ao dividir as grandes')} para o item aparecer com frequência.`,
+    );
+  }
+  lines.push(
+    `A maior onda reorganizada passa de ${hoursText(s.maxWaveHoursBefore)} para ${hoursText(s.maxWaveHoursAfter)}.`,
+  );
+  return lines;
+}
+
 export function alertMeta(kind: BalanceAlertKind): { icon: string; tone: 'warn' | 'info' } {
   switch (kind) {
     case 'late_habit':

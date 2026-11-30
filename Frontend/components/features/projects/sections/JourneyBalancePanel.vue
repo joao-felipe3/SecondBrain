@@ -9,7 +9,16 @@
         :class="`tone-${alertMeta(alert.kind).tone}`"
       >
         <span class="alert-icon" aria-hidden="true">{{ alertMeta(alert.kind).icon }}</span>
-        <span>{{ alert.message }}</span>
+        <span class="alert-text">{{ alert.message }}</span>
+        <v-btn
+          variant="flat"
+          size="small"
+          class="guild-btn guild-btn--wood alert-fix"
+          :aria-label="`${alertAction(alert.kind)}: ${alert.message}`"
+          @click="emit('fix', alert)"
+        >
+          {{ alertAction(alert.kind) }}
+        </v-btn>
       </li>
     </ul>
     <p v-else class="balance-ok">
@@ -70,11 +79,13 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import {
+  alertAction,
   alertMeta,
   hoursProgress,
   maxWaveHours,
   stripCells,
   waveSpan,
+  type BalanceAlert,
   type BalanceCell,
   type JourneyBalance,
 } from '~/composables/features/useJourneyBalance';
@@ -90,6 +101,8 @@ const props = defineProps<{
   balance: JourneyBalance;
   requirements: JourneyRequirement[];
 }>();
+
+const emit = defineEmits<{ fix: [alert: BalanceAlert] }>();
 
 const KIND_LABEL: Record<string, string> = {
   objective: 'Objetivo',
@@ -172,6 +185,19 @@ const cellTitle = (cell: BalanceCell) =>
 }
 
 .alert-icon {
+  flex: none;
+}
+
+.alert {
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.alert-text {
+  flex: 1 1 260px;
+}
+
+.alert-fix {
   flex: none;
 }
 

@@ -11,15 +11,31 @@ import {
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { PaceService, RollingWaveService, WaveDetailingService } from '../services/strategy';
+import {
+  PaceService,
+  RollingWaveService,
+  WaveDetailingService,
+  WaveSpreadService,
+} from '../services/strategy';
 import { LeafTasksBufferService } from '../services/execution/leaf-tasks-buffer.service';
-import { RiskService } from '../services/execution';
+import { RiskResponseService, RiskService } from '../services/execution';
 import { EVMService, EVMProgressService } from '../services/evm';
 import { TasksService } from '../../tasks/tasks.service';
 import { CPMService, TaskNode, TaskDependencyEdge } from '../../tasks/services/dependencies';
-import { CommitWaveTasksDto, GenerateWaveSliceTasksDto, UpdateWaveDto } from '../dto/wave.dto';
+import {
+  CommitWaveTasksDto,
+  GenerateWaveSliceTasksDto,
+  SpreadWavesDto,
+  UpdateWaveDto,
+} from '../dto/wave.dto';
 import { SetYearlyGoalDto } from '../dto/yearly-goal.dto';
-import { CreateRiskDto, UpdateRiskDto } from '../dto/risk.dto';
+import {
+  CheckRiskSignalDto,
+  CreateRiskDto,
+  RespondRiskDto,
+  UpdateRiskDto,
+  WeeklyHoursDto,
+} from '../dto/risk.dto';
 import { RecordProjectProgressDto } from '../dto/evm.dto';
 import { ProjectWave } from '../schemas/project-wave.schema';
 import { Risk } from '../schemas/risk.schema';
@@ -56,6 +72,8 @@ export class WaveAndRiskController {
     private readonly tasksService: TasksService,
     private readonly cpmService: CPMService,
     private readonly paceService: PaceService,
+    private readonly waveSpreadService: WaveSpreadService,
+    private readonly riskResponseService: RiskResponseService,
     @InjectModel(Project.name) private projectModel: Model<ProjectDocument>,
   ) {}
 
@@ -388,6 +406,38 @@ export class WaveAndRiskController {
     }
   }
 
+  /** Quadro de riscos: cada risco com a leitura atual do sinal */
+  @Get('risks/board')
+  async getRiskBoard(@Param('projectId') projectId: string) {
+    return this.riskResponseService.board(String(projectId));
+  }
+
+  /** Resposta escolhida para o risco (vigiar, hábito, ajustar plano, fazer uma vez, aceitar) */
+  @Post('risks/:riskId/respond')
+  async respondToRisk(
+    @Param('projectId') projectId: string,
+    @Param('riskId') riskId: string,
+    @Body() dto: RespondRiskDto,
+  ) {
+    return this.riskResponseService.respond(String(projectId), String(riskId), dto);
+  }
+
+  /** "Isso aconteceu?" / "Já tratei" */
+  @Post('risks/:riskId/check')
+  async checkRiskSignal(
+    @Param('projectId') projectId: string,
+    @Param('riskId') riskId: string,
+    @Body() dto: CheckRiskSignalDto,
+  ) {
+    return this.riskResponseService.check(String(projectId), String(riskId), dto.happened);
+  }
+
+  /** "Rever horas por semana": prévia do término e, com `apply`, grava */
+  @Post('weekly-hours')
+  async reviewWeeklyHours(@Param('projectId') projectId: string, @Body() dto: WeeklyHoursDto) {
+    return this.paceService.reviewWeeklyHours(String(projectId), dto);
+  }
+
   /** "Virar tarefa": a ação de mitigação do risco vira micro-tarefa da onda atual */
   @Post('risks/:riskId/task')
   async createRiskTask(@Param('projectId') projectId: string, @Param('riskId') riskId: string) {
@@ -667,6 +717,12 @@ export class WaveAndRiskController {
   }
 
   /** "Cronograma de Ondas": ondas no tempo, marcos e a onda atual em fatias */
+  /** Espalha o trabalho de um item pelas próximas ondas (sem `apply`, só mostra a prévia) */
+  @Post('waves/spread')
+  async spreadWaves(@Param('projectId') projectId: string, @Body() dto: SpreadWavesDto) {
+    return this.waveSpreadService.spread(projectId, dto.packageIds, dto.apply === true);
+  }
+
   @Get('schedule')
   async getSchedule(@Param('projectId') projectId: string) {
     return this.paceService.getSchedule(projectId);

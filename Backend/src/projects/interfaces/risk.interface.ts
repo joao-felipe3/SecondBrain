@@ -19,6 +19,8 @@ export interface LLMRiskAssessmentResponse {
     severity?: RiskSeverity;
     mitigationPlan?: string;
     trigger?: string;
+    signal?: unknown;
+    suggestedResponse?: string;
   }>;
 }
 

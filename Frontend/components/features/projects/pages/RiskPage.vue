@@ -18,13 +18,24 @@
 
       <RiskLedger
         v-if="projectId"
-        :risks="risks"
+        :items="items"
         :assessing="assessing"
-        :creating-task-for="creatingTaskFor"
         @assess="assessRisks"
-        @update-status="onUpdateStatus"
-        @create-task="createTask"
+        @decide="deciding = $event"
+        @act-now="actNow"
+        @check="onCheck"
+        @resolve="resolveRisk"
         @delete-risk="deleteRisk"
+      />
+
+      <RiskResponseDialog
+        v-if="projectId"
+        :project-id="projectId"
+        :risk="deciding"
+        :packages="board?.packages ?? []"
+        :weekly-hours="board?.weeklyHours ?? null"
+        @close="deciding = null"
+        @done="onResponded"
       />
     </v-sheet>
   </v-sheet>
@@ -34,7 +45,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import RiskLedger from '../sections/RiskLedger.vue';
-import type { Risk } from '~/composables/features/useRisks';
+import RiskResponseDialog from '../dialogs/RiskResponseDialog.vue';
+import type { Risk, RiskBoard } from '~/composables/features/useRisks';
 import type { Project } from '~/models/Project';
 
 const props = defineProps<{
@@ -42,22 +54,24 @@ const props = defineProps<{
   editing: boolean;
 }>();
 
-const risks = ref<Risk[]>([]);
+const board = ref<RiskBoard | null>(null);
 const assessing = ref(false);
-const creatingTaskFor = ref<string | null>(null);
+const deciding = ref<Risk | null>(null);
 const feedback = ref<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
+const items = computed(() => board.value?.items ?? []);
 const projectId = computed(() => {
   const p = props.project as Record<string, any> | null;
   return String(p?._id ?? p?.id ?? '');
 });
 
 const base = () => `/projects/${projectId.value}`;
+const fail = (text: string) => (feedback.value = { type: 'error', text });
 
-async function loadRisks() {
+async function loadBoard() {
   if (!projectId.value) return;
-  const { data, error } = await useApi(`${base()}/risks`).get();
-  if (!error && Array.isArray(data)) risks.value = data as Risk[];
+  const { data, error } = await useApi(`${base()}/risks/board`).get();
+  if (!error && data) board.value = data as RiskBoard;
 }
 
 // O contexto do projeto (SMART, ondas, pacotes, ritmo) é montado no backend: nada de texto fixo aqui
@@ -68,7 +82,7 @@ async function assessRisks() {
   try {
     const { data, error } = await useApi(`${base()}/assess-risks`).post({});
     if (error) {
-      feedback.value = { type: 'error', text: 'Não foi possível avaliar os riscos agora.' };
+      fail('Não foi possível avaliar os riscos agora.');
       return;
     }
     if (Array.isArray(data) && data.length === 0) {
@@ -77,56 +91,59 @@ async function assessRisks() {
         text: 'A IA não sugeriu riscos desta vez. Os riscos atuais foram mantidos.',
       };
     }
-    await loadRisks();
+    await loadBoard();
   } finally {
     assessing.value = false;
   }
 }
 
-async function onUpdateStatus(payload: { riskId: string; status: string }) {
-  const { error } = await useApi(`${base()}/risks/${payload.riskId}`).patch({ status: payload.status });
-  if (error) return;
-  const risk = risks.value.find((r) => r._id === payload.riskId);
-  if (risk) risk.status = payload.status as Risk['status'];
-}
-
-/** "Virar tarefa": a ação de mitigação entra como micro-tarefa da onda atual */
-async function createTask(riskId: string) {
-  creatingTaskFor.value = riskId;
+/** Chama uma ação e recarrega o quadro; devolve se deu certo */
+async function run(call: () => Promise<{ error: unknown }>, errorText: string) {
   feedback.value = null;
-  try {
-    const { data, error } = await useApi(`${base()}/risks/${riskId}/task`).post({});
-    if (error || !data) {
-      feedback.value = { type: 'error', text: 'Não foi possível criar a tarefa.' };
-      return;
-    }
-    const result = data as { taskId: string; waveNumber: number | null };
-    const risk = risks.value.find((r) => r._id === riskId);
-    if (risk) {
-      risk.taskId = result.taskId;
-      risk.status = 'mitigando';
-    }
-    feedback.value = {
-      type: 'success',
-      text: result.waveNumber
-        ? `Tarefa criada na Onda ${result.waveNumber}. Ela já aparece no mural.`
-        : 'Tarefa criada. Ela já aparece no mural.',
-    };
-  } finally {
-    creatingTaskFor.value = null;
+  const { error } = await call();
+  if (error) {
+    fail(errorText);
+    return false;
   }
+  await loadBoard();
+  return true;
 }
 
-async function deleteRisk(riskId: string) {
-  const { error } = await useApi(`${base()}/risks/${riskId}`).remove();
-  if (!error) risks.value = risks.value.filter((r) => r._id !== riskId);
+async function actNow(riskId: string) {
+  const ok = await run(
+    () => useApi(`${base()}/risks/${riskId}/respond`).post({ response: 'once' }),
+    'Não foi possível criar a tarefa.',
+  );
+  if (ok) feedback.value = { type: 'success', text: 'Tarefa criada na onda atual.' };
 }
 
-onMounted(loadRisks);
+const onCheck = (p: { riskId: string; happened: boolean }) =>
+  run(
+    () => useApi(`${base()}/risks/${p.riskId}/check`).post({ happened: p.happened }),
+    'Não foi possível salvar a resposta.',
+  );
+
+const resolveRisk = (riskId: string) =>
+  run(
+    () => useApi(`${base()}/risks/${riskId}`).patch({ status: 'resolvido' }),
+    'Não foi possível marcar como resolvido.',
+  );
+
+const deleteRisk = (riskId: string) =>
+  run(() => useApi(`${base()}/risks/${riskId}`).remove(), 'Não foi possível excluir o risco.');
+
+async function onResponded(message: string) {
+  deciding.value = null;
+  await loadBoard();
+  feedback.value = { type: 'success', text: message };
+}
+
+onMounted(loadBoard);
 watch(projectId, () => {
-  risks.value = [];
+  board.value = null;
+  deciding.value = null;
   feedback.value = null;
-  loadRisks();
+  loadBoard();
 });
 </script>
 

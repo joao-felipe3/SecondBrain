@@ -3,6 +3,34 @@
 export type RiskSeverity = 'baixa' | 'média' | 'alta';
 export type RiskStatus = 'identificado' | 'mitigando' | 'resolvido' | 'aceito';
 
+export type RiskResponse = 'watch' | 'habit' | 'plan' | 'once' | 'accept';
+export type SignalMetric = 'weekly_hours' | 'weeks_without_session' | 'wave_delay_days' | 'manual';
+
+export interface RiskSignal {
+  metric: SignalMetric;
+  threshold: number;
+  weeks: number;
+}
+
+export interface SignalReading {
+  state: 'ok' | 'triggered' | 'ask' | 'no_data';
+  detail: string;
+}
+
+export type RiskBucket = 'triggered' | 'decide' | 'watching' | 'closed';
+
+export interface RiskBoardItem {
+  risk: Risk;
+  bucket: RiskBucket;
+  reading: SignalReading | null;
+}
+
+export interface RiskBoard {
+  items: RiskBoardItem[];
+  packages: Array<{ id: string; name: string }>;
+  weeklyHours: number | null;
+}
+
 export interface Risk {
   _id: string;
   projectId: string;
@@ -15,24 +43,15 @@ export interface Risk {
   status: RiskStatus;
   source?: 'ai' | 'manual';
   taskId?: string | null;
+  habitTaskId?: string | null;
+  response?: RiskResponse | null;
+  suggestedResponse?: RiskResponse | null;
+  signal?: RiskSignal | null;
+  reviewAt?: string | null;
   createdAt?: string;
 }
 
-export const RISK_STATUSES: Array<{ value: RiskStatus; title: string }> = [
-  { value: 'identificado', title: 'Identificado' },
-  { value: 'mitigando', title: 'Mitigando' },
-  { value: 'resolvido', title: 'Resolvido' },
-  { value: 'aceito', title: 'Aceito' },
-];
-
 const SEVERITY_ORDER: Record<RiskSeverity, number> = { alta: 0, média: 1, baixa: 2 };
-const STATUS_ORDER: Record<RiskStatus, number> = {
-  identificado: 0,
-  mitigando: 1,
-  aceito: 2,
-  resolvido: 3,
-};
-
 export function severityMeta(severity: RiskSeverity): { label: string; tone: string } {
   if (severity === 'alta') return { label: 'Alta', tone: 'high' };
   if (severity === 'média') return { label: 'Média', tone: 'medium' };
@@ -53,23 +72,97 @@ export function impactLabel(impact: number): string {
   return `Impacto ${word} (${i}/5)`;
 }
 
-/** Abertos primeiro (identificado, mitigando), depois por severidade e probabilidade × impacto */
-export function sortRisks(risks: Risk[]): Risk[] {
+/** Mais graves primeiro (severidade, depois probabilidade × impacto) */
+export function sortByWeight<T extends { risk: Risk }>(items: T[]): T[] {
   const score = (r: Risk) => (Number(r.probability) / 100) * Number(r.impact);
-  return [...risks].sort(
+  return [...items].sort(
     (a, b) =>
-      STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-      SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] ||
-      score(b) - score(a),
+      SEVERITY_ORDER[a.risk.severity] - SEVERITY_ORDER[b.risk.severity] || score(b.risk) - score(a.risk),
   );
 }
 
-/** Resumo do topo: quantos riscos abertos e quantos altos */
-export function riskSummary(risks: Risk[]): string {
-  const open = risks.filter((r) => r.status === 'identificado' || r.status === 'mitigando');
-  if (risks.length === 0) return '';
-  if (open.length === 0) return 'Nenhum risco em aberto.';
-  const high = open.filter((r) => r.severity === 'alta').length;
-  const base = `${open.length} ${open.length === 1 ? 'risco em aberto' : 'riscos em aberto'}`;
-  return high ? `${base}, ${high} ${high === 1 ? 'alto' : 'altos'}.` : `${base}.`;
+export const BUCKETS: Array<{ id: RiskBucket; title: string; hint: string }> = [
+  { id: 'triggered', title: '🔔 Pede atenção', hint: 'O sinal apareceu, ou é hora de responder.' },
+  { id: 'decide', title: '🧭 Decidir', hint: 'Escolha o que fazer com cada risco.' },
+  { id: 'watching', title: '👁️ Em vigia', hint: 'Você já decidiu; o app acompanha o sinal.' },
+  { id: 'closed', title: '🗄️ Aceitos e resolvidos', hint: '' },
+];
+
+export const RESPONSES: Array<{
+  value: RiskResponse;
+  icon: string;
+  title: string;
+  description: string;
+}> = [
+  {
+    value: 'watch',
+    icon: '👁️',
+    title: 'Se acontecer, faço',
+    description: 'Guardo a ação e acompanho o sinal. Só aparece quando o sinal surgir.',
+  },
+  {
+    value: 'habit',
+    icon: '🔁',
+    title: 'Virar hábito',
+    description: 'Uma rotina que previne o risco, repetida no mural.',
+  },
+  {
+    value: 'plan',
+    icon: '🗺️',
+    title: 'Ajustar o plano',
+    description: 'A causa está no planejamento: espalhar um pacote ou rever horas e prazo.',
+  },
+  {
+    value: 'once',
+    icon: '⚔️',
+    title: 'Fazer uma vez',
+    description: 'Uma ação pontual resolve: vira tarefa na onda atual.',
+  },
+  {
+    value: 'accept',
+    icon: '🤝',
+    title: 'Aceitar',
+    description: 'Não vale agir agora. Volta para a mesa numa data de revisão.',
+  },
+];
+
+export const responseMeta = (value?: RiskResponse | null) =>
+  RESPONSES.find((r) => r.value === value) ?? null;
+
+export const SIGNAL_METRICS: Array<{ value: SignalMetric; title: string }> = [
+  { value: 'weekly_hours', title: 'Horas por semana abaixo de um mínimo' },
+  { value: 'weeks_without_session', title: 'Semanas sem registrar estudo' },
+  { value: 'wave_delay_days', title: 'Onda atual atrasada' },
+  { value: 'manual', title: 'Perguntar para mim de tempos em tempos' },
+];
+
+const fmtN = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ','));
+
+/** Descrição do sinal acompanhado, em uma frase */
+export function signalSentence(signal?: RiskSignal | null): string {
+  if (!signal) return '';
+  switch (signal.metric) {
+    case 'weekly_hours':
+      return `Disparo se eu ficar ${signal.weeks} semana(s) abaixo de ${fmtN(signal.threshold)} h.`;
+    case 'weeks_without_session':
+      return `Disparo se eu ficar ${signal.weeks} semana(s) sem registrar estudo.`;
+    case 'wave_delay_days':
+      return `Disparo se a onda atual passar de ${signal.threshold} dias de atraso.`;
+    default:
+      return `Pergunto a cada ${signal.weeks} semana(s) se aconteceu.`;
+  }
+}
+
+/** Resumo do topo: quantos pedem atenção e quantos esperam decisão */
+export function boardSummary(items: Array<{ bucket: RiskBucket }>): string {
+  if (items.length === 0) return '';
+  const count = (b: RiskBucket) => items.filter((i) => i.bucket === b).length;
+  const parts: string[] = [];
+  const triggered = count('triggered');
+  const decide = count('decide');
+  const watching = count('watching');
+  if (triggered) parts.push(`${triggered} ${triggered === 1 ? 'pede' : 'pedem'} atenção`);
+  if (decide) parts.push(`${decide} para decidir`);
+  if (watching) parts.push(`${watching} em vigia`);
+  return parts.length ? `${parts.join(' · ')}.` : 'Nada em aberto.';
 }

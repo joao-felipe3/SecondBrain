@@ -6,6 +6,8 @@ import {
   IsArray,
   IsNumber,
   IsObject,
+  IsBoolean,
+  ArrayNotEmpty,
 } from 'class-validator';
 
 export class CreateWaveDto {
@@ -68,4 +70,16 @@ export class CommitWaveTasksDto {
   @IsArray()
   @IsOptional()
   sliceHours?: Array<{ sliceId: string; hours: number }>;
+}
+
+/** "Espalhar pelas próximas ondas": pacotes do item; `apply` false só simula */
+export class SpreadWavesDto {
+  @IsArray()
+  @ArrayNotEmpty()
+  @IsString({ each: true })
+  packageIds!: string[];
+
+  @IsBoolean()
+  @IsOptional()
+  apply?: boolean;
 }

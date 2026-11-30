@@ -7,7 +7,7 @@ import { RTMCrudService } from './rtm-crud.service';
 import { RTMAiService } from './rtm-ai.service';
 import { RTMValidationService } from './rtm-validation.service';
 import { MapRequirementToTaskDto, SaveRequirementDto } from '../../dto';
-import type { ScopeLinkResult } from './rtm-scope.service';
+import type { ScopeLinkResult, OrphanSuggestion } from './rtm-scope.service';
 
 // Re-export interfaces for backwards compatibility
 export { RTMValidation, RTMMatrixData } from '../../interfaces/rtm.interface';
@@ -72,6 +72,19 @@ export class RTMService {
   /** IA: cria pacotes na WBS para os itens que nenhum pacote contempla */
   createMissingPackages(projectId: string): Promise<ScopeLinkResult> {
     return this.ai.createMissingPackages(projectId);
+  }
+
+  /** IA: sugere o item de cada pacote órfão (sem gravar) */
+  suggestOrphanLinks(projectId: string, packageIds: string[]): Promise<OrphanSuggestion[]> {
+    return this.ai.suggestOrphanLinks(projectId, packageIds);
+  }
+
+  /** Salva os vínculos pacote → item escolhidos pelo usuário */
+  linkPackages(
+    projectId: string,
+    links: Array<{ packageId: string; itemId: string }>,
+  ): Promise<ScopeLinkResult> {
+    return this.ai.linkPackages(projectId, links);
   }
 
   /** Vínculo manual de um item aos pacotes da WBS */

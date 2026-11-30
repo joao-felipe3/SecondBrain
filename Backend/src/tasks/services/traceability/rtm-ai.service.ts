@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequirementType, JourneyKind } from '../../schemas/requirement.schema';
 import { RTMJourneyService } from './rtm-journey.service';
-import { RTMScopeService, ScopeLinkResult } from './rtm-scope.service';
+import { OrphanSuggestion, RTMScopeService, ScopeLinkResult } from './rtm-scope.service';
 
 @Injectable()
 export class RTMAiService {
@@ -28,6 +28,17 @@ export class RTMAiService {
 
   createMissingPackages(projectId: string): Promise<ScopeLinkResult> {
     return this.scopeService.createMissingPackages(projectId);
+  }
+
+  suggestOrphanLinks(projectId: string, packageIds: string[]): Promise<OrphanSuggestion[]> {
+    return this.scopeService.suggestOrphanLinks(projectId, packageIds);
+  }
+
+  linkPackages(
+    projectId: string,
+    links: Array<{ packageId: string; itemId: string }>,
+  ): Promise<ScopeLinkResult> {
+    return this.scopeService.linkPackages(projectId, links);
   }
 
   setPackages(requirementId: string, wbsNodeIds: string[]): Promise<boolean> {

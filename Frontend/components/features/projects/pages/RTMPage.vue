@@ -7,10 +7,33 @@
       <h3 class="page-title">⚖️ Equilíbrio da Jornada</h3>
 
       <template v-if="projectId">
+        <v-alert
+          v-if="feedback"
+          type="success"
+          variant="tonal"
+          density="compact"
+          closable
+          class="fix-feedback"
+          @click:close="feedback = ''"
+        >
+          {{ feedback }}
+        </v-alert>
+
         <JourneyBalancePanel
           v-if="balance && requirements.length"
           :balance="balance"
           :requirements="requirements"
+          @fix="fixing = $event"
+        />
+
+        <JourneyFixDialog
+          v-if="balance"
+          :project-id="projectId"
+          :alert="fixing"
+          :requirements="requirements"
+          :orphan-packages="balance.orphanPackages"
+          @close="fixing = null"
+          @done="onFixed"
         />
 
         <!-- O projeto pode chegar com `_id` (API) ou `id` (algumas telas): sem isso a matriz não montava -->
@@ -20,6 +43,7 @@
             <small>(itens da jornada × pacotes da WBS, gerar ou limpar a jornada)</small>
           </summary>
           <RTMMatrix
+            :key="version"
             :projectId="projectId"
             :smartObjective="project.smartObjective"
             @loaded="onLoaded"
@@ -35,7 +59,8 @@
 import { computed, ref } from 'vue';
 import RTMMatrix from '../sections/RTMMatrix.vue';
 import JourneyBalancePanel from '../sections/JourneyBalancePanel.vue';
-import type { JourneyBalance } from '~/composables/features/useJourneyBalance';
+import JourneyFixDialog from '../dialogs/JourneyFixDialog.vue';
+import type { BalanceAlert, JourneyBalance } from '~/composables/features/useJourneyBalance';
 import type { Project } from '~/models/Project';
 
 const props = defineProps<{
@@ -60,6 +85,17 @@ const balance = ref<JourneyBalance | null>(null);
 // Antes de carregar, a tabela fica aberta (sem jornada, é ali que está o botão de gerar)
 const loaded = ref(false);
 const hasJourney = computed(() => loaded.value && requirements.value.length > 0);
+
+// Correção de um alerta: o diálogo grava e a matriz é remontada para recarregar os dados
+const fixing = ref<BalanceAlert | null>(null);
+const feedback = ref('');
+const version = ref(0);
+
+function onFixed(message: string) {
+  fixing.value = null;
+  feedback.value = message;
+  version.value++;
+}
 
 function onLoaded(payload: { requirements: JourneyRequirement[]; balance: unknown }) {
   requirements.value = payload.requirements;

@@ -4,7 +4,11 @@ import { Model } from 'mongoose';
 import { Requirement as RequirementSchema, RequirementDocument } from '../../schemas/requirement.schema';
 import { WBSNodeDocument } from '../../../projects/schemas/wbs-node.schema';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
-import { buildScopeCreatePrompt, buildScopeLinkPrompt } from '../../../ai/prompts';
+import {
+  buildOrphanLinkPrompt,
+  buildScopeCreatePrompt,
+  buildScopeLinkPrompt,
+} from '../../../ai/prompts';
 import { RTMValidationService } from './rtm-validation.service';
 import { normalizeKind, parseJsonArray } from './utils/rtm.utils';
 import { asText, type ScopePackage } from './utils/rtm-scope.util';
@@ -18,6 +22,12 @@ const KIND_LABEL: Record<string, string> = {
 /** Itens por chamada à IA (a lista de pacotes vai inteira em cada lote) */
 const LINK_BATCH = 30;
 const MAX_LINKS_PER_ITEM = 3;
+
+export interface OrphanSuggestion {
+  packageId: string;
+  /** null = a IA não encontrou item que o pacote execute */
+  itemId: string | null;
+}
 
 export interface ScopeLinkResult {
   success: boolean;
@@ -99,6 +109,62 @@ export class RTMScopeService {
       linked,
       0,
       `${linked} item(ns) vinculado(s) a pacotes da WBS. Escopo coberto: ${validation.coverage}%.`,
+    );
+  }
+
+  /** IA: sugere o item de cada pacote órfão. Não grava nada: o usuário revisa e salva. */
+  async suggestOrphanLinks(projectId: string, packageIds: string[]): Promise<OrphanSuggestion[]> {
+    const wanted = new Set((packageIds || []).map(String));
+    const packages = (await this.validation.fetchPackages(projectId)).filter((p) => wanted.has(p.id));
+    const items = await this.requirementModel.find({ projectId }).lean();
+    if (packages.length === 0 || items.length === 0) return [];
+
+    const itemIds = new Set(items.map((r) => String(r._id)));
+    const chosen = new Map<string, string>();
+    for (let i = 0; i < packages.length; i += LINK_BATCH) {
+      const batch = packages.slice(i, i + LINK_BATCH);
+      const response = await this.ask(
+        buildOrphanLinkPrompt(this.describePackages(batch), this.describeItems(items)),
+      );
+      for (const entry of parseJsonArray(response) || []) {
+        const e = entry as { packageId?: unknown; itemId?: unknown };
+        const packageId = asText(e.packageId);
+        const itemId = asText(e.itemId);
+        if (batch.some((p) => p.id === packageId) && itemIds.has(itemId)) {
+          chosen.set(packageId, itemId);
+        }
+      }
+    }
+    return packages.map((p) => ({ packageId: p.id, itemId: chosen.get(p.id) ?? null }));
+  }
+
+  /** Grava os vínculos escolhidos pelo usuário (acrescenta o pacote ao item). */
+  async linkPackages(
+    projectId: string,
+    links: Array<{ packageId: string; itemId: string }>,
+  ): Promise<ScopeLinkResult> {
+    const known = new Set((await this.validation.fetchPackages(projectId)).map((p) => p.id));
+    const byItem = new Map<string, string[]>();
+    for (const link of links || []) {
+      const packageId = asText(link?.packageId);
+      const itemId = asText(link?.itemId);
+      if (!itemId || !known.has(packageId)) continue;
+      byItem.set(itemId, [...(byItem.get(itemId) ?? []), packageId]);
+    }
+
+    let linked = 0;
+    for (const [itemId, ids] of byItem) {
+      const res = await this.requirementModel.updateOne(
+        { _id: itemId, projectId },
+        { $addToSet: { wbsNodeIds: { $each: ids } } },
+      );
+      if (res.matchedCount) linked += ids.length;
+    }
+    return this.result(
+      linked > 0,
+      linked,
+      0,
+      linked > 0 ? `${linked} pacote(s) vinculado(s) à jornada.` : 'Nenhum vínculo foi salvo.',
     );
   }
 

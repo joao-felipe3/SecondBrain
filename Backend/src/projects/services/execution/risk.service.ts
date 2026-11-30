@@ -8,6 +8,8 @@ import { CreateRiskDto, UpdateRiskDto } from '../../dto/risk.dto';
 import { extractJsonObject } from '../wbs/utils/json-parser.util';
 import { RiskProjectService } from './risk-project.service';
 import { riskContextBlock } from './utils/risk-context.util';
+import { normalizeSignal } from './utils/risk-signal.util';
+import { RISK_RESPONSES, RiskResponse } from '../../schemas/risk.schema';
 import {
   RiskSeverity,
   LLMRiskAssessmentResponse,
@@ -67,6 +69,8 @@ export class RiskService {
         projectId: new Types.ObjectId(String(projectId)),
         status: 'identificado',
         taskId: { $in: [null, undefined] },
+        // riscos em que o usuário já decidiu o que fazer ficam
+        response: { $in: [null, undefined] },
         $or: [{ source: 'ai' }, { source: { $exists: false } }],
       });
 
@@ -83,6 +87,12 @@ export class RiskService {
             status: 'identificado',
           },
           'ai',
+          {
+            signal: normalizeSignal(risk.signal),
+            suggestedResponse: RISK_RESPONSES.includes(risk.suggestedResponse as RiskResponse)
+              ? risk.suggestedResponse
+              : 'watch',
+          },
         );
         savedRisks.push(savedRisk);
       }
@@ -111,6 +121,7 @@ export class RiskService {
     projectId: string,
     createRiskDto: CreateRiskDto,
     source: 'ai' | 'manual' = 'manual',
+    extra: Partial<Risk> = {},
   ): Promise<Risk> {
     const probability = Math.min(100, Math.max(0, createRiskDto.probability));
     const impact = Math.min(5, Math.max(1, createRiskDto.impact));
@@ -128,6 +139,7 @@ export class RiskService {
       targetResolutionDate: dateParsed,
       status: createRiskDto.status || 'identificado',
       source,
+      ...extra,
     });
   }
 

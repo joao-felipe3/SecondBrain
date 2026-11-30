@@ -57,6 +57,18 @@ export interface DependencyMapOverview {
   defaultWave: number | null;
 }
 
+export interface WeeklyHoursReview {
+  currentWeekly: number;
+  newWeekly: number;
+  remainingHours: number;
+  deadline: string | null;
+  currentFinish: string | null;
+  newFinish: string | null;
+  /** prazo sugerido (fim do mês do novo término) quando o término passa do prazo atual */
+  newDeadline: string | null;
+  applied: boolean;
+}
+
 /** Página "Ritmo & Prazo": previsão de término do projeto inteiro e a fila de próximos passos. */
 @Injectable()
 export class PaceService {
@@ -344,5 +356,50 @@ export class PaceService {
       );
     }
     return this.getYearlyPlan(projectId);
+  }
+  /** Efeito de mudar as horas por semana no término; com `apply`, grava no SMART (e no prazo) */
+  async reviewWeeklyHours(
+    projectId: string,
+    input: { weeklyHours: number; updateDeadline?: boolean; apply?: boolean },
+    now = new Date(),
+  ): Promise<WeeklyHoursReview> {
+    const { forecast } = await this.getOverview(projectId, now);
+    const finishAt = (weekly: number) =>
+      weekly > 0 && forecast.remainingHours > 0
+        ? new Date(now.getTime() + (forecast.remainingHours / weekly) * 7 * 24 * 60 * 60 * 1000)
+        : null;
+    const newFinish = finishAt(input.weeklyHours);
+    const deadline = forecast.deadline ? new Date(forecast.deadline) : null;
+    // fim do mês do novo término, só quando ele passa do prazo atual
+    const suggested =
+      newFinish && deadline && newFinish > deadline
+        ? new Date(Date.UTC(newFinish.getUTCFullYear(), newFinish.getUTCMonth() + 1, 0, 12))
+        : null;
+
+    let applied = false;
+    if (input.apply) {
+      const project = await this.projectModel.findById(projectId).lean();
+      if (!(project as { smartObjective?: unknown } | null)?.smartObjective) {
+        throw new BadRequestException('Defina o objetivo SMART antes de rever as horas por semana.');
+      }
+      const update: Record<string, unknown> = { 'smartObjective.weeklyHours': input.weeklyHours };
+      if (input.updateDeadline && suggested) {
+        update['smartObjective.deadline'] = suggested;
+        update.deadline = suggested;
+      }
+      await this.projectModel.updateOne({ _id: new Types.ObjectId(projectId) }, { $set: update });
+      applied = true;
+    }
+
+    return {
+      currentWeekly: forecast.weeklyPlanned,
+      newWeekly: input.weeklyHours,
+      remainingHours: forecast.remainingHours,
+      deadline: forecast.deadline,
+      currentFinish: forecast.finishAtPlannedPace,
+      newFinish: newFinish ? newFinish.toISOString() : null,
+      newDeadline: suggested ? suggested.toISOString() : null,
+      applied,
+    };
   }
 }
