@@ -17,8 +17,13 @@ describe('WbsPersistenceService', () => {
 
     wbsNodeModelMock.deleteMany = jest.fn().mockResolvedValue({ deletedCount: 0 });
 
-    wbsNodeModelMock.findOneAndUpdate = jest.fn().mockImplementation((filter, fields) => ({
-      exec: jest.fn().mockResolvedValue({ ...fields, _id: filter._id.$eq }),
+    wbsNodeModelMock.findOne = jest.fn().mockImplementation((filter) => ({
+      exec: jest.fn().mockImplementation(() => {
+        const doc: any = { _id: filter._id.$eq };
+        doc.set = jest.fn((fields) => Object.assign(doc, fields));
+        doc.save = jest.fn().mockImplementation(() => Promise.resolve(doc));
+        return Promise.resolve(doc);
+      }),
     }));
 
     wbsNodeModelMock.find = jest.fn().mockReturnValue({
@@ -111,12 +116,14 @@ describe('WbsPersistenceService', () => {
         { _id: 'de-outro-projeto', name: 'Pacote novo', estimatedHours: 10 },
       ] as any);
 
-      expect(wbsNodeModelMock.findOneAndUpdate).toHaveBeenCalledTimes(1);
-      expect(wbsNodeModelMock.findOneAndUpdate.mock.calls[0][0]).toEqual({
+      expect(wbsNodeModelMock.findOne).toHaveBeenCalledTimes(1);
+      expect(wbsNodeModelMock.findOne.mock.calls[0][0]).toEqual({
         _id: { $eq: 'existing-1' },
         projectId: { $eq: 'p-1' },
       });
       expect(String(result[0]._id)).toBe('existing-1');
+      expect(result[0]).toMatchObject({ name: 'Pacote mantido', estimatedHours: 20 });
+      expect(result[0].save).toHaveBeenCalled();
       // id desconhecido vira um nó novo
       expect(String(result[1]._id)).toBe('node-1');
       expect(wbsNodeModelMock.deleteMany).toHaveBeenCalledWith({

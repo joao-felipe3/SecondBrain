@@ -225,7 +225,7 @@
     "semantic_hash": ""
   },
   "Backend/src/main.ts": {
-    "mtime": 1796045765.343663,
+    "mtime": 1796046696.450934,
     "ast_hash": "8382fad7e6b7c6ef81d848cfe8851557",
     "semantic_hash": ""
   },
@@ -295,7 +295,7 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/index.ts": {
-    "mtime": 1796045766.551275,
+    "mtime": 1796046697.6580017,
     "ast_hash": "53e445e9378b40f7b672f2458ec9a457",
     "semantic_hash": ""
   },
@@ -305,7 +305,7 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/risk.interface.ts": {
-    "mtime": 1796045766.9597,
+    "mtime": 1796046698.0752997,
     "ast_hash": "d304c4bf8918eacb0f0af7b9e1799f5a",
     "semantic_hash": ""
   },
@@ -315,7 +315,7 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/interfaces/wbs-conversion.interface.ts": {
-    "mtime": 1796045767.4402022,
+    "mtime": 1796046698.4750113,
     "ast_hash": "0a1a167797a5ffb79f44c363dbea08bd",
     "semantic_hash": ""
   },
@@ -480,7 +480,7 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/visualization/index.ts": {
-    "mtime": 1796045769.8709402,
+    "mtime": 1796046700.6755085,
     "ast_hash": "618f466b80b01c7c589499109e6a870d",
     "semantic_hash": ""
   },
@@ -535,8 +535,8 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts": {
-    "mtime": 1796046110.408018,
-    "ast_hash": "e1ef7fb2b3c1702614ea28589b8fafaa",
+    "mtime": 1796046958.6100106,
+    "ast_hash": "d09b60cf2420559615ab3da88da2d54d",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/wbs/core/wbs-validation.service.ts": {
@@ -810,7 +810,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/dto/task/move-task-status.dto.ts": {
-    "mtime": 1796045770.3213515,
+    "mtime": 1796046701.0767927,
     "ast_hash": "e9b613da0806020f744683d4c16390d4",
     "semantic_hash": ""
   },
@@ -840,7 +840,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/entities/task.entity.ts": {
-    "mtime": 1796045770.7864137,
+    "mtime": 1796046701.5368335,
     "ast_hash": "87047ef251e1e74d727e5fd0bf28cab6",
     "semantic_hash": ""
   },
@@ -890,7 +890,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/rtm.interface.ts": {
-    "mtime": 1796045771.3004088,
+    "mtime": 1796046701.9713547,
     "ast_hash": "fcc5a09b6af4f1079a1be0061b69d499",
     "semantic_hash": ""
   },
@@ -910,7 +910,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/mappers/task.mapper.ts": {
-    "mtime": 1796045772.2516546,
+    "mtime": 1796046703.0496175,
     "ast_hash": "413c51aaf678f1b749be6d419c3bcdfc",
     "semantic_hash": ""
   },
@@ -925,7 +925,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/schemas/requirement.schema.ts": {
-    "mtime": 1796045772.690771,
+    "mtime": 1796046703.4764826,
     "ast_hash": "f9c5825592cd40ac58de49e567ad96ac",
     "semantic_hash": ""
   },
@@ -1155,7 +1155,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/workflow/utils/kanban.utils.ts": {
-    "mtime": 1796045773.7094285,
+    "mtime": 1796046704.2836483,
     "ast_hash": "c3bd4d4b14ab314f9e30823374c9a541",
     "semantic_hash": ""
   },
@@ -1325,7 +1325,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/execution/risk.service.spec.ts": {
-    "mtime": 1796045775.3278246,
+    "mtime": 1796046705.544553,
     "ast_hash": "f5b0c0e06f3216cb7c4df4aa1b3b9d5f",
     "semantic_hash": ""
   },
@@ -1375,7 +1375,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/execution/risk.service.spec.ts": {
-    "mtime": 1796045776.2619157,
+    "mtime": 1796046706.6748269,
     "ast_hash": "ad9073e8f3ab1896915a83c614c2bd71",
     "semantic_hash": ""
   },
@@ -1495,8 +1495,8 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/wbs/wbs-persistence.service.spec.ts": {
-    "mtime": 1796046119.6840189,
-    "ast_hash": "12e0b50b035fb8815e70721252a60784",
+    "mtime": 1796046958.6527138,
+    "ast_hash": "bef9861e6d4fe0d217bbe3dcf1ce911a",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/wbs/wbs-validation.service.spec.ts": {
@@ -1575,7 +1575,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/mappers/task.mapper.spec.ts": {
-    "mtime": 1796045778.4056497,
+    "mtime": 1796046708.6515932,
     "ast_hash": "bebb7fe37f81b91d2852fdb9b92c2a95",
     "semantic_hash": ""
   },
@@ -1700,7 +1700,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/services/workflow/utils/kanban.utils.spec.ts": {
-    "mtime": 1796045778.8114154,
+    "mtime": 1796046709.047886,
     "ast_hash": "dfb4505159cee8147f1824d8082c7aeb",
     "semantic_hash": ""
   },
@@ -3055,7 +3055,7 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/controllers/projects-visualization.controller.ts": {
-    "mtime": 1796045765.7474546,
+    "mtime": 1796046696.9098186,
     "ast_hash": "8c64805eb8b5abe58e8e6467e2564136",
     "semantic_hash": ""
   },
@@ -3095,7 +3095,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/controllers/projects-visualization.controller.spec.ts": {
-    "mtime": 1796045774.7173524,
+    "mtime": 1796046705.0975842,
     "ast_hash": "49b8e86751ba267abf35ef73750355ec",
     "semantic_hash": ""
   },
@@ -3145,7 +3145,7 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/interfaces/task-contexts.interface.ts": {
-    "mtime": 1796045771.7881832,
+    "mtime": 1796046702.6089911,
     "ast_hash": "54a8efab6991cddd3d242689d732423c",
     "semantic_hash": ""
   },
@@ -4690,12 +4690,12 @@
     "semantic_hash": ""
   },
   "Backend/src/tasks/services/traceability/utils/rtm-scope.util.ts": {
-    "mtime": 1796045773.1975553,
+    "mtime": 1796046703.8776274,
     "ast_hash": "fcb57a85f8544b29aa85375f3d5daab4",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/pace.service.spec.ts": {
-    "mtime": 1796045776.7033083,
+    "mtime": 1796046707.0566804,
     "ast_hash": "d773ff98ba0b37eb364cdea9e61f7a7d",
     "semantic_hash": ""
   },
@@ -4775,17 +4775,17 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/risk-project.service.ts": {
-    "mtime": 1796045767.9710474,
+    "mtime": 1796046698.898287,
     "ast_hash": "e90a7f43564de4d316c8e314f9f5b161",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/execution/utils/risk-context.util.ts": {
-    "mtime": 1796045768.3927343,
+    "mtime": 1796046699.2769132,
     "ast_hash": "e7be8db3d328e67891df52b5858e1847",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/execution/risk-assessment.spec.ts": {
-    "mtime": 1796045775.76473,
+    "mtime": 1796046706.0389783,
     "ast_hash": "768551149e745a24308747379aab045d",
     "semantic_hash": ""
   },
@@ -4805,12 +4805,12 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/utils/wave-schedule.util.ts": {
-    "mtime": 1796045768.8672721,
+    "mtime": 1796046699.6804833,
     "ast_hash": "57a62405d66f5cd1d5e67ab171bdf5f2",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/utils/wave-schedule.util.spec.ts": {
-    "mtime": 1796045777.1162708,
+    "mtime": 1796046707.5386293,
     "ast_hash": "2647a711323a6aa2eef4fa6e6ca270a8",
     "semantic_hash": ""
   },
@@ -4855,17 +4855,17 @@
     "semantic_hash": ""
   },
   "Backend/src/projects/dto/yearly-goal.dto.ts": {
-    "mtime": 1796045766.1662407,
+    "mtime": 1796046697.288627,
     "ast_hash": "df8ecefaacaca720b3f1321fb503d2c1",
     "semantic_hash": ""
   },
   "Backend/src/projects/services/strategy/utils/yearly-plan.util.ts": {
-    "mtime": 1796045769.3348546,
+    "mtime": 1796046700.1646762,
     "ast_hash": "fef2263b79b2d4db82934a730622b8bd",
     "semantic_hash": ""
   },
   "Backend/tests/unit/projects/services/strategy/utils/yearly-plan.util.spec.ts": {
-    "mtime": 1796045777.540049,
+    "mtime": 1796046707.9157977,
     "ast_hash": "f77087379a1810943d8b1bd28bfc4256",
     "semantic_hash": ""
   },
@@ -4890,7 +4890,7 @@
     "semantic_hash": ""
   },
   "Backend/src/common/config/cors.config.ts": {
-    "mtime": 1796045764.9272466,
+    "mtime": 1796046696.0466604,
     "ast_hash": "ec051a5208c7e5d338dc303b8ec04956",
     "semantic_hash": ""
   },
@@ -4915,7 +4915,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/common/config/cors.config.spec.ts": {
-    "mtime": 1796045774.1819935,
+    "mtime": 1796046704.6945238,
     "ast_hash": "134e0793c14d3e8219c1657ba956b09f",
     "semantic_hash": ""
   },
@@ -4930,7 +4930,7 @@
     "semantic_hash": ""
   },
   "Backend/tests/unit/tasks/dto/move-task-status.dto.spec.ts": {
-    "mtime": 1796045777.9691763,
+    "mtime": 1796046708.2692738,
     "ast_hash": "364230b69f278b2f6fcb4c3a742dff4f",
     "semantic_hash": ""
   },

@@ -3231,7 +3231,7 @@
       "_origin": "ast",
       "id": "backend_src_ai_prompts_tasks_risk_prompts",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk.prompts.ts"
     },
     {
@@ -3242,7 +3242,7 @@
       "_origin": "ast",
       "id": "backend_src_ai_prompts_tasks_risk_prompts_buildriskassessmentprompt",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "buildriskassessmentprompt()"
     },
     {
@@ -3263,8 +3263,8 @@
       "source_location": "L7",
       "_origin": "ast",
       "id": "backend_src_ai_prompts_tasks_rtm_prompts_buildgeneraterequirementsprompt",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "buildgeneraterequirementsprompt()"
     },
     {
@@ -3582,7 +3582,7 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "backend_src_ai_services_core_gemini_service_geminiservice",
-      "community": 65,
+      "community": 60,
       "community_name": "GeminiService",
       "norm_label": "geminiservice"
     },
@@ -3593,7 +3593,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_ai_services_core_gemini_service_ts_injectable",
-      "community": 65,
+      "community": 60,
       "community_name": "GeminiService",
       "norm_label": "injectable"
     },
@@ -3736,8 +3736,8 @@
       "source_location": "L97",
       "_origin": "ast",
       "id": "backend_src_ai_services_core_gemini_service_geminiservice_generatecontent",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": ".generatecontent()"
     },
     {
@@ -3780,7 +3780,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "prompt-builder.service.ts"
     },
@@ -3791,7 +3791,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "promptbuilderservice"
     },
@@ -3802,7 +3802,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_ts_injectable",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "injectable"
     },
@@ -3813,7 +3813,7 @@
       "source_location": "L10",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotasksoutlineprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotasksoutlineprompt()"
     },
@@ -3824,7 +3824,7 @@
       "source_location": "L21",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotasksoutlinewithplanprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotasksoutlinewithplanprompt()"
     },
@@ -3835,7 +3835,7 @@
       "source_location": "L37",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotaskdetailsprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotaskdetailsprompt()"
     },
@@ -3846,7 +3846,7 @@
       "source_location": "L59",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotaskdetailsbatchprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotaskdetailsbatchprompt()"
     },
@@ -3857,7 +3857,7 @@
       "source_location": "L83",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotasksprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotasksprompt()"
     },
@@ -3868,7 +3868,7 @@
       "source_location": "L94",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotasksplannerprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotasksplannerprompt()"
     },
@@ -3879,7 +3879,7 @@
       "source_location": "L106",
       "_origin": "ast",
       "id": "backend_src_ai_services_projects_prompt_builder_service_promptbuilderservice_buildmicrotasksgeneratorprompt",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".buildmicrotasksgeneratorprompt()"
     },
@@ -5618,7 +5618,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "projects-wbs.controller.ts"
     },
     {
@@ -5629,7 +5629,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "projectswbscontroller"
     },
     {
@@ -5640,7 +5640,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_apitags",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "apitags"
     },
     {
@@ -5651,7 +5651,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_controller",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "controller"
     },
     {
@@ -5662,7 +5662,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_post",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "post"
     },
     {
@@ -5673,7 +5673,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_apioperation",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "apioperation"
     },
     {
@@ -5684,7 +5684,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_apiresponse",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "apiresponse"
     },
     {
@@ -5695,7 +5695,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_param",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "param"
     },
     {
@@ -5706,7 +5706,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_body",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "body"
     },
     {
@@ -5717,7 +5717,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_ts_get",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "get"
     },
     {
@@ -5739,7 +5739,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_extracttargetdate",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".extracttargetdate()"
     },
     {
@@ -5750,7 +5750,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_buildbudgetcontext",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".buildbudgetcontext()"
     },
     {
@@ -5761,7 +5761,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_generatewbs",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".generatewbs()"
     },
     {
@@ -5772,7 +5772,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_savewbs",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".savewbs()"
     },
     {
@@ -5783,7 +5783,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_getwbs",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".getwbs()"
     },
     {
@@ -5794,7 +5794,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_validatewbs",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".validatewbs()"
     },
     {
@@ -5805,7 +5805,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_resolvewbsbudget",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".resolvewbsbudget()"
     },
     {
@@ -5816,7 +5816,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_suggestdecomposition",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".suggestdecomposition()"
     },
     {
@@ -5827,7 +5827,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_completeleaftasks",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".completeleaftasks()"
     },
     {
@@ -5838,7 +5838,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_controllers_projects_wbs_controller_projectswbscontroller_auditleafdiscrepancy",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".auditleafdiscrepancy()"
     },
     {
@@ -5881,8 +5881,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_controllers_wave_and_risk_controller_ts_injectmodel",
-      "community": 137,
-      "community_name": "yearly-goal-suggestion.service.ts",
+      "community": 111,
+      "community_name": ".constructor",
       "norm_label": "injectmodel"
     },
     {
@@ -5958,8 +5958,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "backend_src_projects_controllers_wave_and_risk_controller_waveandriskcontroller_constructor",
-      "community": 137,
-      "community_name": "yearly-goal-suggestion.service.ts",
+      "community": 111,
+      "community_name": ".constructor",
       "norm_label": ".constructor()"
     },
     {
@@ -6608,7 +6608,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk.dto.ts"
     },
     {
@@ -6619,7 +6619,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_createriskdto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "createriskdto"
     },
     {
@@ -6630,7 +6630,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isstring",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isstring"
     },
     {
@@ -6641,7 +6641,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isnumber",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isnumber"
     },
     {
@@ -6652,7 +6652,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isenum",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isenum"
     },
     {
@@ -6663,7 +6663,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isoptional",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isoptional"
     },
     {
@@ -6674,7 +6674,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_updateriskdto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "updateriskdto"
     },
     {
@@ -6685,7 +6685,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_assessrisksdto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "assessrisksdto"
     },
     {
@@ -6696,7 +6696,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_respondriskdto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "respondriskdto"
     },
     {
@@ -6707,7 +6707,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isin",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isin"
     },
     {
@@ -6718,7 +6718,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_isobject",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "isobject"
     },
     {
@@ -6729,7 +6729,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_min",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "min"
     },
     {
@@ -6740,7 +6740,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_ts_max",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "max"
     },
     {
@@ -6773,7 +6773,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_risk_dto_weeklyhoursdto",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "weeklyhoursdto"
     },
     {
@@ -6926,7 +6926,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "study-session.dto.ts"
     },
@@ -6937,7 +6937,7 @@
       "source_location": "L4",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_logstudysessiondto",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "logstudysessiondto"
     },
@@ -6948,7 +6948,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_isnumber",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "isnumber"
     },
@@ -6959,7 +6959,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_min",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "min"
     },
@@ -6970,7 +6970,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_max",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "max"
     },
@@ -6981,7 +6981,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_isoptional",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "isoptional"
     },
@@ -6992,7 +6992,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "matches",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "matches"
     },
@@ -7003,7 +7003,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_isstring",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "isstring"
     },
@@ -7014,7 +7014,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_dto_study_session_dto_ts_maxlength",
-      "community": 111,
+      "community": 174,
       "community_name": "LogStudySessionDto",
       "norm_label": "maxlength"
     },
@@ -7213,7 +7213,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "wbs.dto.ts"
     },
     {
@@ -7223,7 +7223,7 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_wbsnodedto",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "wbsnodedto"
     },
@@ -7235,7 +7235,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_apipropertyoptional",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "apipropertyoptional"
     },
     {
@@ -7246,7 +7246,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isoptional",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isoptional"
     },
     {
@@ -7257,7 +7257,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isstring",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isstring"
     },
     {
@@ -7268,7 +7268,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_apiproperty",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "apiproperty"
     },
     {
@@ -7279,7 +7279,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isnumber",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isnumber"
     },
     {
@@ -7290,7 +7290,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isarray",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isarray"
     },
     {
@@ -7301,7 +7301,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_type",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "type"
     },
     {
@@ -7312,7 +7312,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_generatewbsdto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "generatewbsdto"
     },
     {
@@ -7323,7 +7323,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_savewbsdto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "savewbsdto"
     },
     {
@@ -7334,7 +7334,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_suggestdecompositiondto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "suggestdecompositiondto"
     },
     {
@@ -7345,7 +7345,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_validatewbsresponsedto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "validatewbsresponsedto"
     },
     {
@@ -7356,7 +7356,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_completeleaftasksdto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "completeleaftasksdto"
     },
     {
@@ -7367,7 +7367,7 @@
       "_origin": "ast",
       "id": "isdefined",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isdefined"
     },
     {
@@ -7378,7 +7378,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isobject",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isobject"
     },
     {
@@ -7389,7 +7389,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_auditleafdiscrepancydto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "auditleafdiscrepancydto"
     },
     {
@@ -7400,7 +7400,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_resolvewbsbudgetdto",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "resolvewbsbudgetdto"
     },
     {
@@ -7411,7 +7411,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_dto_wbs_dto_ts_isin",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "isin"
     },
     {
@@ -7818,7 +7818,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk.interface.ts"
     },
     {
@@ -7829,7 +7829,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskseverity",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskseverity"
     },
     {
@@ -7840,7 +7840,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskstatus",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskstatus"
     },
     {
@@ -7851,7 +7851,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskrecommendedaction",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskrecommendedaction"
     },
     {
@@ -7862,7 +7862,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_generatedrisk",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "generatedrisk"
     },
     {
@@ -7873,7 +7873,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_llmriskassessmentresponse",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "llmriskassessmentresponse"
     },
     {
@@ -7884,7 +7884,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskintervention",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskintervention"
     },
     {
@@ -7895,7 +7895,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskstatistics",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskstatistics"
     },
     {
@@ -7906,7 +7906,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_interfaces_risk_interface_riskinterventionsresponse",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskinterventionsresponse"
     },
     {
@@ -8775,7 +8775,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_projects_service_projectsservice_findone",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".findone()"
     },
     {
@@ -9171,7 +9171,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk.schema.ts"
     },
     {
@@ -9193,7 +9193,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema_risk_responses",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk_responses"
     },
     {
@@ -9204,7 +9204,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema_riskresponse",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskresponse"
     },
     {
@@ -9215,7 +9215,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema_risk",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk"
     },
     {
@@ -9226,7 +9226,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema_ts_schema",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "schema"
     },
     {
@@ -9237,7 +9237,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_schemas_risk_schema_ts_prop",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "prop"
     },
     {
@@ -10590,7 +10590,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk-project.service.ts"
     },
     {
@@ -10601,7 +10601,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service_currentwaveof",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "currentwaveof()"
     },
     {
@@ -10612,7 +10612,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service_mitigationtaskname",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "mitigationtaskname()"
     },
     {
@@ -10623,7 +10623,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service_riskprojectservice",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskprojectservice"
     },
     {
@@ -10634,7 +10634,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service_ts_injectable",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "injectable"
     },
     {
@@ -10678,7 +10678,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_project_service_riskprojectservice_createmitigationtask",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".createmitigationtask()"
     },
     {
@@ -10755,7 +10755,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_riskresponseservice",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskresponseservice"
     },
     {
@@ -10766,7 +10766,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_ts_injectable",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "injectable"
     },
     {
@@ -10810,7 +10810,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_riskresponseservice_respond",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".respond()"
     },
     {
@@ -10821,7 +10821,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_riskresponseservice_check",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".check()"
     },
     {
@@ -10832,7 +10832,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_riskresponseservice_find",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".find()"
     },
     {
@@ -10843,7 +10843,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_response_service_riskresponseservice_createhabit",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".createhabit()"
     },
     {
@@ -10854,7 +10854,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk.service.ts"
     },
     {
@@ -10865,7 +10865,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskservice"
     },
     {
@@ -10876,7 +10876,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_ts_injectable",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "injectable"
     },
     {
@@ -10886,7 +10886,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_ts_injectmodel",
-      "community": 65,
+      "community": 60,
       "community_name": "GeminiService",
       "norm_label": "injectmodel"
     },
@@ -10897,7 +10897,7 @@
       "source_location": "L27",
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_constructor",
-      "community": 65,
+      "community": 60,
       "community_name": "GeminiService",
       "norm_label": ".constructor()"
     },
@@ -10909,7 +10909,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_assessrisks",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".assessrisks()"
     },
     {
@@ -10920,7 +10920,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_calculateseverity",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".calculateseverity()"
     },
     {
@@ -10931,7 +10931,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_createrisk",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".createrisk()"
     },
     {
@@ -10942,7 +10942,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_updaterisk",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".updaterisk()"
     },
     {
@@ -10953,7 +10953,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_getrisksbyproject",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".getrisksbyproject()"
     },
     {
@@ -10964,7 +10964,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_getrisksbyseverity",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".getrisksbyseverity()"
     },
     {
@@ -10975,7 +10975,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_updatemitigationplan",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".updatemitigationplan()"
     },
     {
@@ -10986,7 +10986,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_updateriskstatus",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".updateriskstatus()"
     },
     {
@@ -10997,7 +10997,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_createmitigationtask",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".createmitigationtask()"
     },
     {
@@ -11008,7 +11008,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_deleterisk",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".deleterisk()"
     },
     {
@@ -11019,7 +11019,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_getriskstatistics",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".getriskstatistics()"
     },
     {
@@ -11030,7 +11030,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_risk_service_riskservice_getriskinterventions",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": ".getriskinterventions()"
     },
     {
@@ -11074,7 +11074,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "studysessionservice"
     },
     {
@@ -11085,7 +11085,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_ts_injectable",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "injectable"
     },
     {
@@ -11118,7 +11118,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice_list",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": ".list()"
     },
     {
@@ -11129,7 +11129,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice_log",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": ".log()"
     },
     {
@@ -11140,7 +11140,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice_remove",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": ".remove()"
     },
     {
@@ -11151,7 +11151,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice_assertproject",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": ".assertproject()"
     },
     {
@@ -11162,7 +11162,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_study_session_service_studysessionservice_fetchpackages",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": ".fetchpackages()"
     },
     {
@@ -11173,7 +11173,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_utils_risk_context_util",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk-context.util.ts"
     },
     {
@@ -11184,7 +11184,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_utils_risk_context_util_riskprojectcontext",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskprojectcontext"
     },
     {
@@ -11195,7 +11195,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_utils_risk_context_util_status_text",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "status_text"
     },
     {
@@ -11206,7 +11206,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_utils_risk_context_util_fmt",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "fmt()"
     },
     {
@@ -11217,7 +11217,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_execution_utils_risk_context_util_riskcontextblock",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "riskcontextblock()"
     },
     {
@@ -14579,10 +14579,10 @@
       "label": ".get()",
       "file_type": "code",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L82",
+      "source_location": "L85",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_get",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".get()"
     },
@@ -14590,7 +14590,7 @@
       "label": ".calculateTotalHours()",
       "file_type": "code",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L131",
+      "source_location": "L134",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_calculatetotalhours",
       "community": 279,
@@ -14601,7 +14601,7 @@
       "label": ".recalculateEstimatedHours()",
       "file_type": "code",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L147",
+      "source_location": "L150",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_recalculateestimatedhours",
       "community": 279,
@@ -14626,7 +14626,7 @@
       "source_location": "L13",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "wbsvalidationservice"
     },
@@ -14637,7 +14637,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_ts_injectable",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "injectable"
     },
@@ -14659,7 +14659,7 @@
       "source_location": "L17",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_validatenode",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".validatenode()"
     },
@@ -14671,7 +14671,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_validatetree",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": ".validatetree()"
     },
     {
@@ -14681,7 +14681,7 @@
       "source_location": "L61",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_validatebudget",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".validatebudget()"
     },
@@ -14692,7 +14692,7 @@
       "source_location": "L93",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_fittreetobudget",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".fittreetobudget()"
     },
@@ -14703,7 +14703,7 @@
       "source_location": "L101",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_normalizetreetobudget",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".normalizetreetobudget()"
     },
@@ -14714,7 +14714,7 @@
       "source_location": "L118",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_sumhours",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".sumhours()"
     },
@@ -14725,7 +14725,7 @@
       "source_location": "L122",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_scaleleafstobudget",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".scaleleafstobudget()"
     },
@@ -14736,7 +14736,7 @@
       "source_location": "L129",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_iterativelyadjustleafs",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".iterativelyadjustleafs()"
     },
@@ -14747,7 +14747,7 @@
       "source_location": "L157",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_clonenodes",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".clonenodes()"
     },
@@ -14758,7 +14758,7 @@
       "source_location": "L165",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_collectleafnodes",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".collectleafnodes()"
     },
@@ -14769,7 +14769,7 @@
       "source_location": "L180",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_recalculatenodehours",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".recalculatenodehours()"
     },
@@ -14780,7 +14780,7 @@
       "source_location": "L190",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_validation_service_wbsvalidationservice_roundhours",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".roundhours()"
     },
@@ -14934,7 +14934,7 @@
       "source_location": "L110",
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_core_wbs_service_wbsservice_getwbs",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": ".getwbs()"
     },
@@ -15551,7 +15551,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_utils_index",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "wbs/utils/index.ts"
     },
     {
@@ -16002,7 +16002,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_utils_wbs_sizing_util",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "wbs-sizing.util.ts"
     },
     {
@@ -16013,7 +16013,7 @@
       "_origin": "ast",
       "id": "backend_src_projects_services_wbs_utils_wbs_sizing_util_targetpackagecount",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "targetpackagecount()"
     },
     {
@@ -16024,7 +16024,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_dto_update_settings_dto",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "update-settings.dto.ts"
     },
     {
@@ -16035,7 +16035,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_dto_update_settings_dto_updatesettingsdto",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "updatesettingsdto"
     },
     {
@@ -16046,7 +16046,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_dto_update_settings_dto_ts_isoptional",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "isoptional"
     },
     {
@@ -16057,7 +16057,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_dto_update_settings_dto_ts_isboolean",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "isboolean"
     },
     {
@@ -16068,7 +16068,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_dto_update_settings_dto_ts_isnumber",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "isnumber"
     },
     {
@@ -16079,7 +16079,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_settings_controller",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.controller.ts"
     },
     {
@@ -16233,7 +16233,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_settings_module",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.module.ts"
     },
     {
@@ -16266,7 +16266,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_settings_schema",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.schema.ts"
     },
     {
@@ -16276,7 +16276,7 @@
       "source_location": "L5",
       "_origin": "ast",
       "id": "backend_src_settings_settings_schema_settings",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "settings"
     },
@@ -16287,7 +16287,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_settings_settings_schema_ts_schema",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "schema"
     },
@@ -16298,7 +16298,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_settings_settings_schema_ts_prop",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "prop"
     },
@@ -16310,7 +16310,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_settings_schema_settingsschema",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settingsschema"
     },
     {
@@ -16321,7 +16321,7 @@
       "_origin": "ast",
       "id": "backend_src_settings_settings_service",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.service.ts"
     },
     {
@@ -16331,7 +16331,7 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "settingsservice"
     },
@@ -16342,7 +16342,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_ts_injectable",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "injectable"
     },
@@ -16353,7 +16353,7 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_ts_injectmodel",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": "injectmodel"
     },
@@ -16364,7 +16364,7 @@
       "source_location": "L9",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice_constructor",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": ".constructor()"
     },
@@ -16375,7 +16375,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice_getsettings",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": ".getsettings()"
     },
@@ -16386,7 +16386,7 @@
       "source_location": "L25",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice_updatesettings",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": ".updatesettings()"
     },
@@ -16397,7 +16397,7 @@
       "source_location": "L51",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice_togglesilencenotifications",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": ".togglesilencenotifications()"
     },
@@ -16408,7 +16408,7 @@
       "source_location": "L58",
       "_origin": "ast",
       "id": "backend_src_settings_settings_service_settingsservice_issilenced",
-      "community": 174,
+      "community": 168,
       "community_name": "Settings",
       "norm_label": ".issilenced()"
     },
@@ -25043,8 +25043,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_ai_service_rtmaiservice_constructor",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": ".constructor()"
     },
     {
@@ -25307,8 +25307,8 @@
       "source_location": "L8",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_rtmjourneyservice",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "rtmjourneyservice"
     },
     {
@@ -25318,8 +25318,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_ts_injectable",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "injectable"
     },
     {
@@ -25329,7 +25329,7 @@
       "source_location": "L11",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_rtmjourneyservice_constructor",
-      "community": 65,
+      "community": 60,
       "community_name": "GeminiService",
       "norm_label": ".constructor()"
     },
@@ -25340,8 +25340,8 @@
       "source_location": "L15",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_rtmjourneyservice_generaterequirements",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": ".generaterequirements()"
     },
     {
@@ -25351,8 +25351,8 @@
       "source_location": "L46",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_rtmjourneyservice_callgemini",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "._callgemini()"
     },
     {
@@ -25362,8 +25362,8 @@
       "source_location": "L56",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_journey_service_rtmjourneyservice_parseandnormalize",
-      "community": 93,
-      "community_name": "rtm-ai.utils.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "._parseandnormalize()"
     },
     {
@@ -25439,8 +25439,8 @@
       "source_location": "",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_scope_service_ts_injectmodel",
-      "community": 156,
-      "community_name": "rtm-scope.service.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": "injectmodel"
     },
     {
@@ -25450,8 +25450,8 @@
       "source_location": "L48",
       "_origin": "ast",
       "id": "backend_src_tasks_services_traceability_rtm_scope_service_rtmscopeservice_constructor",
-      "community": 156,
-      "community_name": "rtm-scope.service.ts",
+      "community": 60,
+      "community_name": "GeminiService",
       "norm_label": ".constructor()"
     },
     {
@@ -29036,7 +29036,7 @@
       "source_location": "L1",
       "_origin": "ast",
       "id": "backend_tests_unit_ai_services_projects_prompt_builder_service_spec",
-      "community": 60,
+      "community": 118,
       "community_name": "WBSNodeDto",
       "norm_label": "prompt-builder.service.spec.ts"
     },
@@ -29213,7 +29213,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_controllers_projects_wbs_controller_spec",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "projects-wbs.controller.spec.ts"
     },
     {
@@ -29279,7 +29279,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_wbs_leaf_dto_spec",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "wbs-leaf.dto.spec.ts"
     },
     {
@@ -29290,7 +29290,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_wbs_leaf_dto_spec_pipe",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "pipe"
     },
     {
@@ -29301,7 +29301,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_wbs_leaf_dto_spec_run",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "run()"
     },
     {
@@ -29312,7 +29312,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_dto_wbs_leaf_dto_spec_leafnode",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "leafnode"
     },
     {
@@ -29334,7 +29334,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_execution_risk_service_spec",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "projects/execution/risk.service.spec.ts"
     },
     {
@@ -29444,7 +29444,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_risk_assessment_spec",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "risk-assessment.spec.ts"
     },
     {
@@ -29455,7 +29455,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_risk_assessment_spec_projectid",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "projectid"
     },
     {
@@ -29466,7 +29466,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_risk_assessment_spec_context",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "context"
     },
     {
@@ -29477,7 +29477,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_risk_assessment_spec_setup",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "setup()"
     },
     {
@@ -29543,7 +29543,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_risk_service_spec",
       "community": 65,
-      "community_name": "GeminiService",
+      "community_name": "risk.service.ts",
       "norm_label": "services/execution/risk.service.spec.ts"
     },
     {
@@ -29554,7 +29554,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_study_session_spec",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "study-session.spec.ts"
     },
     {
@@ -29565,7 +29565,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_study_session_spec_projectid",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "projectid"
     },
     {
@@ -29576,7 +29576,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_study_session_spec_now",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "now"
     },
     {
@@ -29587,7 +29587,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_study_session_spec_nodes",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "nodes"
     },
     {
@@ -29598,7 +29598,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_execution_study_session_spec_setup",
       "community": 111,
-      "community_name": "LogStudySessionDto",
+      "community_name": ".constructor",
       "norm_label": "setup()"
     },
     {
@@ -30247,7 +30247,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_projects_services_wbs_utils_wbs_sizing_util_spec",
       "community": 118,
-      "community_name": "wbs.dto.ts",
+      "community_name": "WBSNodeDto",
       "norm_label": "wbs-sizing.util.spec.ts"
     },
     {
@@ -30335,7 +30335,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_settings_settings_controller_spec",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.controller.spec.ts"
     },
     {
@@ -30346,7 +30346,7 @@
       "_origin": "ast",
       "id": "backend_tests_unit_settings_settings_service_spec",
       "community": 168,
-      "community_name": "settings.service.ts",
+      "community_name": "Settings",
       "norm_label": "settings.service.spec.ts"
     },
     {
@@ -64588,8 +64588,8 @@
       "source_location": "L511",
       "_origin": "ast",
       "id": "docs_hall_performance_analysis_p1_composicao_e_repaint",
-      "community": 123,
-      "community_name": "Nova analise pos otimizacao - 22/11/2026",
+      "community": 239,
+      "community_name": "P1 - Composicao e repaint",
       "norm_label": "p1 - composicao e repaint"
     },
     {
@@ -64599,8 +64599,8 @@
       "source_location": "L513",
       "_origin": "ast",
       "id": "docs_hall_performance_analysis_4_remover_will_change_permanente",
-      "community": 123,
-      "community_name": "Nova analise pos otimizacao - 22/11/2026",
+      "community": 239,
+      "community_name": "P1 - Composicao e repaint",
       "norm_label": "4. remover `will-change` permanente"
     },
     {
@@ -64610,8 +64610,8 @@
       "source_location": "L535",
       "_origin": "ast",
       "id": "docs_hall_performance_analysis_5_consolidar_a_iluminacao_em_menos_layers",
-      "community": 123,
-      "community_name": "Nova analise pos otimizacao - 22/11/2026",
+      "community": 239,
+      "community_name": "P1 - Composicao e repaint",
       "norm_label": "5. consolidar a iluminacao em menos layers"
     },
     {
@@ -64621,8 +64621,8 @@
       "source_location": "L554",
       "_origin": "ast",
       "id": "docs_hall_performance_analysis_6_reduzir_a_quantidade_de_anima\u00e7\u00f5es_css_simult\u00e2neas",
-      "community": 123,
-      "community_name": "Nova analise pos otimizacao - 22/11/2026",
+      "community": 239,
+      "community_name": "P1 - Composicao e repaint",
       "norm_label": "6. reduzir a quantidade de animacoes css simultaneas"
     },
     {
@@ -86651,7 +86651,7 @@
       "context": "parameter_type",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L131",
+      "source_location": "L134",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_calculatetotalhours",
@@ -86663,7 +86663,7 @@
       "context": "generic_arg",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L82",
+      "source_location": "L85",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_get",
@@ -112732,7 +112732,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L131",
+      "source_location": "L134",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice",
@@ -112754,7 +112754,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L82",
+      "source_location": "L85",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice",
@@ -112765,7 +112765,7 @@
       "relation": "method",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L147",
+      "source_location": "L150",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice",
@@ -112872,7 +112872,7 @@
       "context": "call",
       "confidence": "EXTRACTED",
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L165",
+      "source_location": "L168",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_recalculateestimatedhours",
@@ -112885,7 +112885,7 @@
       "confidence": "EXTRACTED",
       "confidence_score": 1.0,
       "source_file": "Backend/src/projects/services/wbs/core/wbs-persistence.service.ts",
-      "source_location": "L72",
+      "source_location": "L75",
       "weight": 1.0,
       "_origin": "ast",
       "source": "backend_src_projects_services_wbs_core_wbs_persistence_service_wbspersistenceservice_save",
@@ -212227,5 +212227,5 @@
     }
   ],
   "hyperedges": [],
-  "built_at_commit": "c9f3b952b917b53a5361a2c3b8de2d0e12ed4bdd"
+  "built_at_commit": "96f6f8936baedc410759150e73c02633b86e647a"
 }

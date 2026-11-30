@@ -40,12 +40,15 @@ export class WbsPersistenceService {
 
         let saved: WBSNodeDocument | null = null;
         if (currentId && existingIds.has(currentId)) {
-          // $eq: os dois valores vêm da requisição e só podem ser comparados como valor literal
-          saved = await this.wbsNodeModel
-            .findOneAndUpdate({ _id: { $eq: currentId }, projectId: { $eq: projectId } }, fields, {
-              new: true,
-            })
+          // os valores vêm da requisição: o filtro compara literalmente ($eq) e a gravação passa
+          // pela validação do esquema, como nos nós novos
+          const existing = await this.wbsNodeModel
+            .findOne({ _id: { $eq: currentId }, projectId: { $eq: projectId } })
             .exec();
+          if (existing) {
+            existing.set(fields);
+            saved = await existing.save();
+          }
         }
         if (!saved) {
           saved = await new this.wbsNodeModel({ ...fields, status: 'planned' }).save();

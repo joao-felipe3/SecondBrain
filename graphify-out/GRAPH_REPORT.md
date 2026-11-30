@@ -1,16 +1,16 @@
 # Graph Report - SecondBrain  (2026-11-30)
 
 ## Corpus Check
-- 752 files · ~8,402,720 words
+- 752 files · ~8,402,760 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5921 nodes · 12648 edges · 296 communities (272 shown, 24 thin omitted)
+- 5921 nodes · 12648 edges · 297 communities (273 shown, 24 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 67 edges (avg confidence: 0.61)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c9f3b952`
+- Built from commit: `96f6f893`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -75,12 +75,12 @@
 - devDependencies
 - tasks.module.ts
 - package.json
-- WBSNodeDto
+- GeminiService
 - pert-helpers.util.ts
 - TasksHierarchyService
 - GuildPuppetCanvas.vue
 - WBSTreeNode.vue
-- GeminiService
+- risk.service.ts
 - CompletionFeedbackModal.vue
 - scripts
 - ProjectWaveDocument
@@ -126,14 +126,14 @@
 - useHallLife.ts
 - GuildArchPortal.vue
 - GuildLibraryPortal.vue
-- LogStudySessionDto
+- .constructor
 - useApi
 - write.service.ts
 - composables/utils/index.ts
 - DatePickerField.vue
 - head_tween.py
 - cpm.service.ts
-- wbs.dto.ts
+- WBSNodeDto
 - MicroTaskDetailSection.vue
 - tasks-service-test-providers.ts
 - ResolutionDialog.vue
@@ -182,13 +182,13 @@
 - clearError
 - nest-cli.json
 - LeafTasksBufferService
-- settings.service.ts
+- Settings
 - Select.vue
 - TextField.vue
 - tasks/layout/Sidebar.vue
 - pert-diagram.dto.ts
 - 📋 Acompanhamento de Requisitos - Second Brain
-- Settings
+- LogStudySessionDto
 - UiGrimoireBook.vue
 - Novos achados priorizados
 - Arquitetura atual
@@ -236,6 +236,7 @@
 - vue-router
 - pre-push
 - .recalculateProjectStats
+- P1 - Composicao e repaint
 - ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)
 - 🛡️ Fase 4 - Refatoração & Interface RPG Diegética (Frontend)
 - ⚡ Fase 1 - Eficiência: Integração de LLM na Definição e Gestão de Projetos
@@ -317,7 +318,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (296 total, 24 thin omitted)
+## Communities (297 total, 24 thin omitted)
 
 ### Community 0 - "ai-suggestions-runner.service.ts"
 Cohesion: 0.19
@@ -559,9 +560,9 @@ Nodes (23): ProjectSchema, SmartObjective, AlertsController, ApiOperation, ApiRe
 Cohesion: 0.07
 Nodes (29): @commitlint/cli, @commitlint/config-conventional, husky, lint-staged, description, devDependencies, @commitlint/cli, @commitlint/config-conventional (+21 more)
 
-### Community 60 - "WBSNodeDto"
-Cohesion: 0.17
-Nodes (5): PromptBuilderService, Injectable, WBSNodeDto, Injectable, WbsValidationService
+### Community 60 - "GeminiService"
+Cohesion: 0.16
+Nodes (7): buildGenerateRequirementsPrompt(), GeminiService, Injectable, InjectModel, RTMJourneyService, Injectable, InjectModel
 
 ### Community 61 - "pert-helpers.util.ts"
 Cohesion: 0.31
@@ -579,9 +580,9 @@ Nodes (35): canvas, emit, handleVisibility(), Part, props, ready, startLoop(), s
 Cohesion: 0.08
 Nodes (19): handleDeleteNode(), addChild(), deleteNode(), editData, emit, expanded, handleDrop(), isDragging (+11 more)
 
-### Community 65 - "GeminiService"
-Cohesion: 0.06
-Nodes (44): buildRiskAssessmentPrompt(), GeminiService, Injectable, AssessRisksDto, CreateRiskDto, RespondRiskDto, IsEnum, IsIn (+36 more)
+### Community 65 - "risk.service.ts"
+Cohesion: 0.07
+Nodes (41): buildRiskAssessmentPrompt(), AssessRisksDto, CreateRiskDto, RespondRiskDto, IsEnum, IsIn, IsNumber, IsObject (+33 more)
 
 ### Community 66 - "CompletionFeedbackModal.vue"
 Cohesion: 0.10
@@ -702,8 +703,8 @@ Cohesion: 0.13
 Nodes (23): build(), chain_pose(), color_fit(), Doc, ease(), install(), leb128(), main() (+15 more)
 
 ### Community 93 - "rtm-ai.utils.ts"
-Cohesion: 0.16
-Nodes (10): buildGenerateRequirementsPrompt(), RTMJourneyService, Injectable, applyFallbackMapping(), formatTasksForPrompt(), JourneyDraft, normalizeGeneratedItems(), processMappingResponse() (+2 more)
+Cohesion: 0.33
+Nodes (7): applyFallbackMapping(), formatTasksForPrompt(), JourneyDraft, normalizeGeneratedItems(), processMappingResponse(), RawMappingEntry, safeStringify()
 
 ### Community 94 - "useTasksScene.ts"
 Cohesion: 0.15
@@ -769,9 +770,9 @@ Nodes (12): formattedDate, props, emit, handleClick(), handleMouseEnter(), { pla
 Cohesion: 0.17
 Nodes (15): cancelAnim(), containerH, currentFrame, emit, isDoorHovered, lightLeakStyle, onDoorClick(), onDoorHover() (+7 more)
 
-### Community 111 - "LogStudySessionDto"
-Cohesion: 0.12
-Nodes (13): LogStudySessionDto, IsNumber, IsOptional, IsString, Max, MaxLength, Min, StudySessionService (+5 more)
+### Community 111 - ".constructor"
+Cohesion: 0.20
+Nodes (6): InjectModel, StudySessionService, Injectable, nodes, now, projectId
 
 ### Community 112 - "useApi"
 Cohesion: 0.09
@@ -797,9 +798,9 @@ Nodes (23): box_of(), cmd_flow(), cmd_gen(), cmd_path(), cmd_quarters(), cmd_rif
 Cohesion: 0.11
 Nodes (24): TaskDependencyEdgeDto, CreateDependencyDto, ApiProperty, IsBoolean, IsNotEmpty, IsOptional, IsString, ApiProperty (+16 more)
 
-### Community 118 - "wbs.dto.ts"
-Cohesion: 0.12
-Nodes (29): ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller, Get, Param (+21 more)
+### Community 118 - "WBSNodeDto"
+Cohesion: 0.08
+Nodes (34): PromptBuilderService, Injectable, ProjectsWbsController, ApiOperation, ApiResponse, ApiTags, Body, Controller (+26 more)
 
 ### Community 119 - "MicroTaskDetailSection.vue"
 Cohesion: 0.13
@@ -818,8 +819,8 @@ Cohesion: 0.09
 Nodes (21): Backend Endpoints (Sprint 6), CompletionFeedbackModal.vue, CSS Variables, DeviationWarningAlert.vue, Directory Structure, E2E Tests, Frontend Stores, Future Enhancements (Phase 3+) (+13 more)
 
 ### Community 123 - "Nova analise pos otimizacao - 22/11/2026"
-Cohesion: 0.12
-Nodes (16): 10. Instrumentar FPS e memoria no navegador, 1. Remover o PNG de 27,59 MB, 2. Limitar a fila de preload a poucos assets por vez, 3. Configurar atributos de imagem no fundo, 4. Remover `will-change` permanente, 5. Consolidar a iluminacao em menos layers, 6. Reduzir a quantidade de animações CSS simultâneas, 7. Substituir timers independentes por scheduler de vinhetas (+8 more)
+Cohesion: 0.17
+Nodes (12): 10. Instrumentar FPS e memoria no navegador, 1. Remover o PNG de 27,59 MB, 2. Limitar a fila de preload a poucos assets por vez, 3. Configurar atributos de imagem no fundo, 7. Substituir timers independentes por scheduler de vinhetas, 8. Reduzir imagens ocultas no DOM, 9. Avaliar split dos componentes pesados, Estado atual confirmado (+4 more)
 
 ### Community 124 - "gantt.service.ts"
 Cohesion: 0.08
@@ -866,8 +867,8 @@ Cohesion: 0.21
 Nodes (17): actNow(), assessing, assessRisks(), base(), board, deciding, deleteRisk(), fail() (+9 more)
 
 ### Community 137 - "yearly-goal-suggestion.service.ts"
-Cohesion: 0.14
-Nodes (8): buildYearlyGoalsPrompt(), YearlyGoalsPromptYear, InjectModel, DescribedProject, Injectable, InjectModel, YearlyGoalSuggestion, YearlyGoalSuggestionService
+Cohesion: 0.16
+Nodes (7): buildYearlyGoalsPrompt(), YearlyGoalsPromptYear, DescribedProject, Injectable, InjectModel, YearlyGoalSuggestion, YearlyGoalSuggestionService
 
 ### Community 138 - "PaceService"
 Cohesion: 0.18
@@ -942,8 +943,8 @@ Cohesion: 0.25
 Nodes (7): exclude, extends, dist, node_modules, **/*spec.ts, test, ./tsconfig.json
 
 ### Community 156 - "rtm-scope.service.ts"
-Cohesion: 0.12
-Nodes (12): buildOrphanLinkPrompt(), buildScopeCreatePrompt(), buildScopeLinkPrompt(), estimateTaskHours(), KIND_LABEL, OrphanSuggestion, RTMScopeService, Injectable (+4 more)
+Cohesion: 0.13
+Nodes (11): buildOrphanLinkPrompt(), buildScopeCreatePrompt(), buildScopeLinkPrompt(), estimateTaskHours(), KIND_LABEL, OrphanSuggestion, RTMScopeService, Injectable (+3 more)
 
 ### Community 157 - "rolling-wave-replan-helpers.util.ts"
 Cohesion: 0.11
@@ -989,9 +990,9 @@ Nodes (5): collection, compilerOptions, deleteOutDir, $schema, sourceRoot
 Cohesion: 0.23
 Nodes (3): BufferEntry, LeafTasksBufferService, Injectable
 
-### Community 168 - "settings.service.ts"
-Cohesion: 0.33
-Nodes (5): IsBoolean, IsNumber, IsOptional, UpdateSettingsDto, SettingsSchema
+### Community 168 - "Settings"
+Cohesion: 0.19
+Nodes (11): IsBoolean, IsNumber, IsOptional, UpdateSettingsDto, Settings, SettingsSchema, Prop, Schema (+3 more)
 
 ### Community 169 - "Select.vue"
 Cohesion: 0.33
@@ -1013,9 +1014,9 @@ Nodes (7): PackageCriticalityDto, PertDiagramDataResponse, PertDiagramEdge, Pert
 Cohesion: 0.13
 Nodes (15): 📋 Acompanhamento de Requisitos - Second Brain, Agentes de Tutoria e Aprendizado, Curadoria de Rotas Pessoais (Deep Research Pro), 🚀 Fase 0 - MVP - Funcionalidades Essenciais, 🎓 Fase 16 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção), 🤖 Fase 8 - Criação Estratégica de Projetos com Agente de IA, Gestão de Projetos, Gestão de Tarefas (+7 more)
 
-### Community 174 - "Settings"
-Cohesion: 0.29
-Nodes (6): Settings, Prop, Schema, SettingsService, Injectable, InjectModel
+### Community 174 - "LogStudySessionDto"
+Cohesion: 0.22
+Nodes (8): LogStudySessionDto, IsNumber, IsOptional, IsString, Max, MaxLength, Min, Matches
 
 ### Community 175 - "UiGrimoireBook.vue"
 Cohesion: 0.13
@@ -1144,6 +1145,10 @@ Nodes (16): cmd_frames(), cmd_pick(), cmd_plate_and_a(), cmd_tweens(), main(), m
 ### Community 226 - ".recalculateProjectStats"
 Cohesion: 0.30
 Nodes (4): TaskEventsListener, Injectable, pct(), OnEvent
+
+### Community 239 - "P1 - Composicao e repaint"
+Cohesion: 0.50
+Nodes (4): 4. Remover `will-change` permanente, 5. Consolidar a iluminacao em menos layers, 6. Reduzir a quantidade de animações CSS simultâneas, P1 - Composicao e repaint
 
 ### Community 241 - "ADR-008: Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser)"
 Cohesion: 0.20
