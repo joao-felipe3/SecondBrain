@@ -21,7 +21,15 @@
     <div class="door-sprite" :style="spriteStyleFull" />
 
     <!-- CAMADA 3: Overlay da Cadeira (Fica por cima da porta) -->
-    <img src="/vfx/chair.png" class="chair-overlay" alt="Cadeira" />
+    <img
+      src="/vfx/chair.png"
+      class="chair-overlay"
+      alt="Cadeira"
+      width="334"
+      height="427"
+      fetchpriority="high"
+      decoding="async"
+    />
 
     <!-- Hitbox Transparente de Interacao -->
     <button
@@ -247,7 +255,6 @@ onUnmounted(() => {
   z-index: 1;
   mix-blend-mode: screen;
   overflow: visible;
-  will-change: left, width, opacity, transform;
 }
 
 /* BRILHO OMNIDIRECIONAL VOLUMÉTRICO COM FALLOFF DE DISTÂNCIA SUAVE (SEM CORTE DURO) */
@@ -412,7 +419,6 @@ onUnmounted(() => {
   display: block;
   pointer-events: none;
   z-index: 2;
-  will-change: transform;
 }
 
 /* CAMADA 3: OVERLAY DA CADEIRA */

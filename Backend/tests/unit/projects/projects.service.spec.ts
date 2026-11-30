@@ -6,7 +6,6 @@ describe('ProjectsService', () => {
   let service: ProjectsService;
   let mockProjectModel: any;
   let mockTaskModel: any;
-  let mockXMatrixService: any;
   let mockGanttService: any;
   let mockPertDiagramService: any;
   let mockProjectStatsService: any;
@@ -51,11 +50,6 @@ describe('ProjectsService', () => {
       }),
     };
 
-    mockXMatrixService = {
-      createXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-      getSavedXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-    };
-
     mockGanttService = {
       getGanttData: jest.fn().mockResolvedValue({ tasks: [] }),
     };
@@ -65,13 +59,13 @@ describe('ProjectsService', () => {
     };
 
     mockProjectStatsService = {
+      incrementHoursWorked: jest.fn().mockResolvedValue({ totalHoursWorked: 2 }),
       recalculateProjectStats: jest.fn().mockResolvedValue({ _id: validProjId }),
     };
 
     service = new ProjectsService(
       mockProjectModel,
       mockTaskModel,
-      mockXMatrixService,
       mockGanttService,
       mockPertDiagramService,
       mockProjectStatsService,
@@ -130,20 +124,13 @@ describe('ProjectsService', () => {
     it('should increment hours worked or throw if not found', async () => {
       const updated = await service.incrementHoursWorked(validProjId, 2);
       expect(updated).toBeDefined();
+      expect(mockProjectStatsService.incrementHoursWorked).toHaveBeenCalledWith(validProjId, 2);
 
-      mockProjectModel.findById.mockReturnValueOnce({
-        exec: jest.fn().mockResolvedValue(null),
-      });
+      mockProjectStatsService.incrementHoursWorked.mockRejectedValueOnce(new NotFoundException());
       await expect(service.incrementHoursWorked(validProjId, 2)).rejects.toThrow(NotFoundException);
     });
 
-    it('should delegate XMatrix methods and tasks management', async () => {
-      await service.createXMatrix(validProjId, {});
-      expect(mockXMatrixService.createXMatrix).toHaveBeenCalled();
-
-      await service.getSavedXMatrix(validProjId);
-      expect(mockXMatrixService.getSavedXMatrix).toHaveBeenCalled();
-
+    it('should delegate tasks management', async () => {
       await service.getTasksForProject(validProjId);
       expect(mockTaskModel.find).toHaveBeenCalled();
 

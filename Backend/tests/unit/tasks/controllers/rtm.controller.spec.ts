@@ -50,15 +50,13 @@ describe('RTMController', () => {
       deleteRequirement: jest.fn().mockResolvedValue(true),
       deleteAllRequirements: jest.fn().mockResolvedValue(3),
       getRequirements: jest.fn().mockResolvedValue([{ id: validReqId, description: 'Req 1' }]),
-      autoMapRequirementsToTasks: jest.fn().mockResolvedValue({
-        success: true,
-        mappedCount: 2,
-        createdRequirementsCount: 0,
-        coverage: 100,
-      }),
-      generateTasksForUnmappedRequirements: jest
+      linkToWbs: jest
         .fn()
-        .mockResolvedValue({ success: true, createdTasksCount: 1, coverage: 100 }),
+        .mockResolvedValue({ success: true, linkedItems: 1, createdPackages: 0, message: 'ok' }),
+      createMissingPackages: jest
+        .fn()
+        .mockResolvedValue({ success: true, linkedItems: 2, createdPackages: 1, message: 'criado' }),
+      setPackages: jest.fn().mockResolvedValue(true),
     };
 
     mockTasksService = {
@@ -177,28 +175,42 @@ describe('RTMController', () => {
       expect(getErr.success).toBe(false);
     });
 
-    it('should auto-map requirements and generate tasks for unmapped', async () => {
-      const autoMap = await controller.autoMapRequirementsToTasks(validProjId);
-      expect(autoMap.success).toBe(true);
+    it('gerar jornada substitui a anterior e já vincula os itens à WBS', async () => {
+      await controller.autoGenerateRequirements(validProjId, { smartObjective: { specific: 'x' } });
+      expect(mockRtmService.deleteAllRequirements).toHaveBeenCalledWith(validProjId);
+      expect(mockRtmService.linkToWbs).toHaveBeenCalledWith(validProjId);
 
-      const genTasks = await controller.generateTasksForUnmappedRequirements(validProjId);
-      expect(genTasks.success).toBe(true);
+      mockRtmService.deleteAllRequirements.mockClear();
+      await controller.autoGenerateRequirements(validProjId, { smartObjective: {}, replace: false });
+      expect(mockRtmService.deleteAllRequirements).not.toHaveBeenCalled();
     });
 
-    it('should handle auto-map when no tasks exist in project', async () => {
-      mockTasksService.findByProjectId.mockResolvedValueOnce([]);
-      const autoMap = await controller.autoMapRequirementsToTasks(validProjId);
-      expect(autoMap.success).toBe(false);
+    it('falha no vínculo com a WBS não desfaz a jornada gerada', async () => {
+      mockRtmService.linkToWbs.mockRejectedValueOnce(new Error('IA fora'));
+      const res = await controller.autoGenerateRequirements(validProjId, { smartObjective: {} });
+      expect(res.success).toBe(true);
     });
 
-    it('should handle errors in auto-map and generateTasksForUnmappedRequirements', async () => {
-      mockTasksService.findByProjectId.mockRejectedValueOnce(new Error('DB err'));
-      const autoMap = await controller.autoMapRequirementsToTasks(validProjId);
-      expect(autoMap.success).toBe(false);
+    it('vincula à WBS, cria pacotes faltantes e define pacotes manualmente', async () => {
+      expect((await controller.linkRequirementsToWbs(validProjId)).success).toBe(true);
+      const created = await controller.createMissingPackages(validProjId);
+      expect(created.createdPackages).toBe(1);
+      const set = await controller.setRequirementPackages(validProjId, validReqId, {
+        wbsNodeIds: ['n1'],
+      });
+      expect(set.success).toBe(true);
+      expect(mockRtmService.setPackages).toHaveBeenCalledWith(validReqId, ['n1']);
+    });
 
-      mockRtmService.generateTasksForUnmappedRequirements.mockRejectedValueOnce(new Error('Gen err'));
-      const gen = await controller.generateTasksForUnmappedRequirements(validProjId);
-      expect(gen.success).toBe(false);
+    it('trata erros nos endpoints de escopo', async () => {
+      mockRtmService.linkToWbs.mockRejectedValueOnce(new Error('x'));
+      expect((await controller.linkRequirementsToWbs(validProjId)).success).toBe(false);
+      mockRtmService.createMissingPackages.mockRejectedValueOnce(new Error('y'));
+      expect((await controller.createMissingPackages(validProjId)).success).toBe(false);
+      mockRtmService.setPackages.mockResolvedValueOnce(false);
+      expect(
+        (await controller.setRequirementPackages(validProjId, 'r', { wbsNodeIds: [] })).success,
+      ).toBe(false);
     });
   });
 });

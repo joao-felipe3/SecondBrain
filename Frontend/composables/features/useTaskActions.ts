@@ -32,12 +32,20 @@ export function useTaskActions(params: {
     zoomOutTask()
   }
 
-  async function handleDelete(taskId: string) {
-    await zoomOutTask()
-    await taskStore.deleteTask(taskId)
-    emit('remove-last-task', taskId)
+  async function handleDelete(taskId?: string) {
+    const id = taskId?.trim()
+    if (!id || id === 'undefined' || id === 'null') {
+      console.error('Não foi possível remover a tarefa: identificador ausente.')
+      return
+    }
 
-    createFallAnimation(taskId)
+    await zoomOutTask()
+    const deleted = await taskStore.deleteTask(id)
+    if (!deleted) return
+
+    emit('remove-last-task', id)
+
+    createFallAnimation(id)
   }
 
   function handleCompleteFall(taskId: string) {

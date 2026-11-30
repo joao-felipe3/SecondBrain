@@ -23,6 +23,7 @@ export class RequirementMapper {
     entity.traceableActionItems = document.traceableActionItems
       ? document.traceableActionItems.map((id) => id.toString())
       : [];
+    entity.wbsNodeIds = Array.isArray(document.wbsNodeIds) ? document.wbsNodeIds.map(String) : [];
     entity.source = document.source;
     entity.status = document.status;
     entity.createdAt = document.createdAt;

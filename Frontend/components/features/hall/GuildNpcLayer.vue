@@ -4,6 +4,7 @@
     <div
       v-for="v in views"
       :key="v.id"
+      :ref="(el) => setVignetteRef(v.id, el)"
       class="hall-vignette"
       :class="[v.lightClass, { 'is-interactive': !!v.tooltip }]"
       :style="v.style"
@@ -20,7 +21,7 @@
       />
       <!-- NPC marionete: animado em tempo real; o repouso acima fica por baixo até carregar (e se falhar) -->
       <GuildPuppetCanvas
-        v-if="v.puppet && !puppetFailed[v.id]"
+        v-if="v.puppet && !puppetFailed[v.id] && activePuppets.has(v.id)"
         :src="v.puppet.src"
         class="hall-frame-puppet"
         @ready="puppetReady[v.id] = true"
@@ -39,6 +40,7 @@
         :style="{ '--fade': `${fade[v.id] ?? 220}ms` }"
         alt=""
         decoding="async"
+        loading="eager"
         draggable="false"
       />
       <!-- hitbox só na metade central do patch (o patch inclui pixels de cenário em volta) -->
@@ -58,12 +60,13 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import GuildPuppetCanvas from './GuildPuppetCanvas.vue';
 import {
   useHallLife,
   puppetReady,
   puppetFailed,
+  getBrowserHallFallbackProfile,
   type HallLifeLayer,
 } from '~/composables/features/useHallLife';
 import { useHallMusic } from '~/composables/ui/useHallMusic';
@@ -76,11 +79,57 @@ const emit = defineEmits<{
 }>();
 
 const { views, active, previous, fade } = useHallLife({ layer: props.layer });
+const activePuppets = ref(new Set<string>());
+const vignetteElements = new Map<string, Element>();
+let proximityObserver: IntersectionObserver | null = null;
+
+function setVignetteRef(id: string, el: Element | null) {
+  if (!el) {
+    vignetteElements.delete(id);
+    return;
+  }
+  vignetteElements.set(id, el);
+  proximityObserver?.observe(el);
+}
+
+function setPuppetActive(id: string, active: boolean) {
+  const next = new Set(activePuppets.value);
+  if (active && getBrowserHallFallbackProfile().allowPuppets) {
+    puppetReady[id] = false;
+    next.add(id);
+  } else {
+    next.delete(id);
+  }
+  activePuppets.value = next;
+}
 
 // som do saguão: alaúde do bardo (sincronizado com a mão) + ambiente; liga no primeiro gesto
 const music = useHallMusic();
 onMounted(() => {
   if (props.layer === 'base') music.arm();
+  if ('IntersectionObserver' in window) {
+    proximityObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const vignette = entry.target as HTMLElement;
+          const id = vignette.dataset.vignette;
+          if (id) setPuppetActive(id, entry.isIntersecting);
+        }
+      },
+      { rootMargin: '25% 0px', threshold: 0.01 },
+    );
+    for (const el of vignetteElements.values()) proximityObserver.observe(el);
+  } else {
+    for (const view of views.value) {
+      if (view.puppet) setPuppetActive(view.id, true);
+    }
+  }
+});
+
+onBeforeUnmount(() => {
+  proximityObserver?.disconnect();
+  proximityObserver = null;
+  vignetteElements.clear();
 });
 </script>
 
@@ -97,7 +146,6 @@ onMounted(() => {
   /* a luz da tocha/lareira mais próxima pulsa sobre o personagem no mesmo ritmo do GuildVfxLayer */
   animation: hallTorchFlicker 1.6s ease-in-out infinite alternate;
   animation-delay: var(--light-delay, 0s);
-  will-change: filter;
 }
 
 .hall-vignette.light-hearth {
@@ -125,7 +173,16 @@ onMounted(() => {
   opacity: 1;
   z-index: 2;
   /* dissolve contínuo: dura o passo inteiro, então o próximo desenho começa quando este termina */
-  transition: opacity var(--fade, 220ms) cubic-bezier(0.4, 0, 0.2, 1);
+  animation: hall-frame-reveal var(--fade, 220ms) cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes hall-frame-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .hall-frame.hall-frame-base {

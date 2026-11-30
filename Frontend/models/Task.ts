@@ -14,6 +14,7 @@ export interface RecurringRule {
 
 export interface Task {
   _id: string
+  id?: string
   name: string
   description?: string
   definitionOfDone?: string

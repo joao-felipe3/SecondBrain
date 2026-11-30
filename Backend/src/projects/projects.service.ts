@@ -1,14 +1,13 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { TaskDocument } from '../tasks/schemas/task.schema';
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
 import { ProjectDocument } from './schemas/project.schema';
 import type { GanttDataResponse } from './dto/gantt.dto';
 import type { PertDiagramDataResponse } from './dto/pert-diagram.dto';
-import type { CreateXMatrixDto, XMatrixResponseDto } from './dto/x-matrix.dto';
-import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
+import { GanttService, PertDiagramService } from './services/visualization';
 import { ProjectStatsService } from './services/execution';
 
 @Injectable()
@@ -17,19 +16,10 @@ export class ProjectsService {
     @InjectModel('Project')
     private readonly projectModel: Model<ProjectDocument>,
     @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    private readonly xMatrixService: ProjectsXMatrixService,
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
     private readonly projectStatsService: ProjectStatsService,
   ) {}
-
-  async createXMatrix(projectId: string, dto: CreateXMatrixDto): Promise<XMatrixResponseDto> {
-    return this.xMatrixService.createXMatrix(projectId, dto);
-  }
-
-  async getSavedXMatrix(projectId: string): Promise<XMatrixResponseDto | null> {
-    return this.xMatrixService.getSavedXMatrix(projectId);
-  }
 
   async getGanttData(
     projectId: string,
@@ -121,15 +111,7 @@ export class ProjectsService {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    const project = await this.projectModel.findById(new Types.ObjectId(id)).exec();
-    if (!project) throw new NotFoundException('Project not found');
-    project.totalHoursWorked = (project.totalHoursWorked || 0) + hours;
-    // optionally recompute progress if plannedHours exists
-    if (project.plannedHours) {
-      const pct = (project.totalHoursWorked / project.plannedHours) * 100;
-      project.progressPercentage = Math.min(100, +pct.toFixed(2));
-    }
-    return await project.save();
+    return this.projectStatsService.incrementHoursWorked(id, hours);
   }
 
   async addTaskToProject(projectId: string, taskId: string): Promise<void> {

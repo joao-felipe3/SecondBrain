@@ -2,10 +2,32 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 
+interface ResponseWithParts {
+  text: () => string;
+  candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
+}
+
+/**
+ * Texto da resposta SEM o raciocínio do modelo. Modelos que "pensam" (ex.: Gemma 4) devolvem uma
+ * parte marcada `thought: true` antes da resposta, e o `response.text()` do SDK junta as duas: o
+ * raciocínio (em inglês, com rascunhos) vazava nas sugestões e poluía os JSONs.
+ */
+export function visibleResponseText(response: ResponseWithParts): string {
+  const parts = response.candidates?.[0]?.content?.parts ?? [];
+  if (parts.some((part) => part.thought === true)) {
+    return parts
+      .filter((part) => part.thought !== true && typeof part.text === 'string')
+      .map((part) => part.text)
+      .join('');
+  }
+  return response.text();
+}
+
 @Injectable()
 export class GeminiExecutorService {
   private readonly genAI: GoogleGenerativeAI;
   private readonly model: string;
+  private readonly fallbackModel?: string;
   private readonly strongModel?: string;
   private readonly strongModelMaxCallsPerDay: number;
   private strongModelCallsDay = '';
@@ -30,16 +52,21 @@ export class GeminiExecutorService {
 
     this.genAI = new GoogleGenerativeAI(apiKey);
 
+    // Modelo padrão: gratuito. Se ele falhar, o fallback é usado imediatamente.
     this.model =
-      this.configService.get<string>('GEMINI_MODEL') ||
-      process.env.GEMINI_MODEL ||
-      'gemini-2.5-flash-lite';
+      this.configService.get<string>('GEMINI_MODEL') || process.env.GEMINI_MODEL || 'gemma-4-31b-it';
 
-    const strongRaw =
-      this.configService.get<string>('GEMINI_STRONG_MODEL') ||
+    // Fallback imediato: o mais barato entre os modelos Gemini.
+    const fallbackRaw =
       this.configService.get<string>('GEMINI_FALLBACK_MODEL') ||
-      process.env.GEMINI_STRONG_MODEL ||
-      process.env.GEMINI_FALLBACK_MODEL;
+      process.env.GEMINI_FALLBACK_MODEL ||
+      'gemini-2.5-flash-lite';
+    const fallbackNormalized = String(fallbackRaw).trim();
+    this.fallbackModel = fallbackNormalized || undefined;
+
+    // Modelo forte: usado apenas quando uma chamada pede explicitamente por ele.
+    const strongRaw =
+      this.configService.get<string>('GEMINI_STRONG_MODEL') || process.env.GEMINI_STRONG_MODEL;
     const strongNormalized = String(strongRaw ?? '').trim();
     this.strongModel = strongNormalized || undefined;
 
@@ -77,6 +104,10 @@ export class GeminiExecutorService {
 
   getModelName(): string {
     return this.model;
+  }
+
+  getFallbackModelName(): string | undefined {
+    return this.fallbackModel;
   }
 
   getStrongModelName(): string | undefined {
@@ -156,6 +187,27 @@ export class GeminiExecutorService {
       .slice(0, 60);
   }
 
+  /**
+   * Modelos Gemini 3.x+ "pensam" antes de responder e esse raciocínio conta no maxOutputTokens.
+   * Com os limites usados na geração de micro-tarefas (900–3500 tokens) ele consumia o orçamento
+   * inteiro e a resposta vinha vazia/truncada. Por padrão usa raciocínio "low"
+   * (GEMINI_THINKING_LEVEL=low|medium|high; "off" para não enviar a configuração).
+   * Gemma e Gemini 2.x não recebem o campo.
+   */
+  thinkingConfigFor(modelName: string): { thinkingConfig?: { thinkingLevel: string } } {
+    const match = /^gemini-(\d+)/i.exec(String(modelName || '').trim());
+    if (!match || Number(match[1]) < 3) return {};
+    const raw = String(
+      this.configService.get<string>('GEMINI_THINKING_LEVEL') ??
+        process.env.GEMINI_THINKING_LEVEL ??
+        'low',
+    )
+      .trim()
+      .toLowerCase();
+    if (!raw || ['off', 'none', 'default', '0', 'false'].includes(raw)) return {};
+    return { thinkingConfig: { thinkingLevel: raw } };
+  }
+
   private shouldUseJsonMode(requested: string | undefined, modelName: string): string | undefined {
     if (!requested) return undefined;
     if (this.supportsJsonModeForModel(modelName)) return requested;
@@ -219,6 +271,7 @@ export class GeminiExecutorService {
     const baseModelName = this.pickModel(options?.model);
     let currentModelName = baseModelName;
     let model = this.genAI.getGenerativeModel({ model: currentModelName });
+    let triedFallback = false;
 
     const buildGenerationConfig = (modelName: string) => ({
       temperature: options?.temperature ?? 0.8,
@@ -226,6 +279,7 @@ export class GeminiExecutorService {
       topP: options?.topP ?? 1,
       maxOutputTokens: options?.maxOutputTokens ?? 4096,
       responseMimeType: this.shouldUseJsonMode(options?.responseMimeType, modelName),
+      ...this.thinkingConfigFor(modelName),
     });
 
     const safetySettings: {
@@ -252,8 +306,6 @@ export class GeminiExecutorService {
 
     const maxRetries = 4;
     let attempt = 0;
-    let baseModelAttempts = 0;
-    let triedStrongModel = false;
     let lastError: { status?: number; code?: number; message?: string } | null = null;
 
     const isTransientOverload = (status: number | undefined, message: string) => {
@@ -271,30 +323,25 @@ export class GeminiExecutorService {
           safetySettings,
         });
         this.trackModelUsage(currentModelName);
-        return result.response.text();
+        return visibleResponseText(result.response);
       } catch (err: unknown) {
         const errObj = err as { status?: number; code?: number; message?: string };
         const status = errObj.status || errObj.code;
         const message = typeof errObj.message === 'string' ? errObj.message : String(err);
 
-        if (currentModelName === baseModelName) {
-          baseModelAttempts++;
-        }
-
-        const minBaseAttempts = 2;
+        // Falha no modelo padrão: troca imediatamente para o fallback, sem novos retries.
         if (
-          this.strongModel &&
-          currentModelName === baseModelName &&
-          currentModelName !== this.strongModel &&
-          isTransientOverload(status, message) &&
-          baseModelAttempts >= minBaseAttempts &&
-          !triedStrongModel &&
-          this.canUseStrongModel()
+          !triedFallback &&
+          baseModelName === this.model &&
+          this.fallbackModel &&
+          this.fallbackModel !== baseModelName
         ) {
-          currentModelName = this.strongModel;
+          console.warn(
+            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel)}".`,
+          );
+          currentModelName = this.fallbackModel;
           model = this.genAI.getGenerativeModel({ model: currentModelName });
-          triedStrongModel = true;
-          attempt++;
+          triedFallback = true;
           continue;
         }
 

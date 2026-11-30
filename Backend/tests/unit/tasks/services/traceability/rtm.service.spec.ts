@@ -1,12 +1,13 @@
+import { ProjectProgress } from '@src/projects/schemas/project-progress.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { RTMService } from '../../../../../src/tasks/services/traceability/rtm.service';
 import { RTMCrudService } from '../../../../../src/tasks/services/traceability/rtm-crud.service';
 import { RTMAiService } from '../../../../../src/tasks/services/traceability/rtm-ai.service';
 import { RTMJourneyService } from '../../../../../src/tasks/services/traceability/rtm-journey.service';
-import { RTMMappingService } from '../../../../../src/tasks/services/traceability/rtm-mapping.service';
 import { RTMValidationService } from '../../../../../src/tasks/services/traceability/rtm-validation.service';
-import { RTMTaskGeneratorService } from '../../../../../src/tasks/services/traceability/rtm-task-generator.service';
+import { RTMScopeService } from '../../../../../src/tasks/services/traceability/rtm-scope.service';
+import { ProjectWave } from '../../../../../src/projects/schemas/project-wave.schema';
 import { Requirement } from '../../../../../src/tasks/schemas/requirement.schema';
 import { GeminiService } from '../../../../../src/ai/services/core/gemini.service';
 import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
@@ -29,6 +30,14 @@ describe('RTMService', () => {
   const mockProjectId = new Types.ObjectId().toString();
   const mockRequirementId = new Types.ObjectId().toString();
   const mockTaskId = new Types.ObjectId().toString();
+  let wbsNodes: Array<Record<string, unknown>> = [];
+  const leanModel = (data: () => unknown[]) => ({
+    find: jest.fn(() => ({
+      lean: () => Promise.resolve(data()),
+      sort: () => ({ lean: () => Promise.resolve(data()) }),
+    })),
+  });
+  const sorted = (docs: unknown[]) => ({ sort: jest.fn().mockResolvedValue(docs) });
 
   beforeEach(async () => {
     mockModel = {
@@ -50,13 +59,16 @@ describe('RTMService', () => {
         RTMCrudService,
         RTMAiService,
         RTMJourneyService,
-        RTMMappingService,
         RTMValidationService,
-        RTMTaskGeneratorService,
+        RTMScopeService,
         {
           provide: getModelToken(Requirement.name),
           useValue: mockModel,
         },
+        { provide: getModelToken('WBSNode'), useValue: leanModel(() => wbsNodes) },
+        { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
+        { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
         {
           provide: GeminiService,
           useValue: mockGeminiService,
@@ -204,101 +216,74 @@ describe('RTMService', () => {
     });
   });
 
-  describe('validateRTM', () => {
-    it('deve validar RTM e encontrar requisitos não mapeados', async () => {
-      const mockRequirements = [
-        {
-          _id: 'req-1',
-          description: 'Requisito 1',
-          traceableItems: [mockTaskId],
-        },
-        {
-          _id: 'req-2',
-          description: 'Requisito 2',
-          traceableItems: [],
-        },
+  describe('validateRTM (escopo na WBS)', () => {
+    beforeEach(() => {
+      wbsNodes = [
+        { _id: 'd1', name: 'Fundamentos', parentId: null, estimatedHours: 20 },
+        { _id: 'p1', name: 'Pinyin', parentId: 'd1', estimatedHours: 20 },
       ];
+    });
 
-      mockModel.find.mockResolvedValue(mockRequirements);
+    it('item sem pacote é lacuna de escopo; item com pacote é coberto', async () => {
+      mockModel.find.mockReturnValue(
+        sorted([
+          { _id: 'req-1', description: 'Requisito 1', wbsNodeIds: ['p1'] },
+          { _id: 'req-2', description: 'Requisito 2', wbsNodeIds: [] },
+        ]),
+      );
 
       const result = await service.validateRTM(mockProjectId);
 
       expect(result.isValid).toBe(false);
-      expect(result.unmappedRequirements.length).toBe(1);
-      expect(result.coverage).toBeLessThan(100);
-      expect(result.risks.length).toBeGreaterThan(0);
+      expect(result.unmappedRequirements).toEqual(['req-2']);
+      expect(result.coverage).toBe(50);
+      expect(result.risks.some((r) => r.includes('fora do escopo'))).toBe(true);
     });
 
-    it('deve retornar isValid=true se todos requisitos estão mapeados', async () => {
-      const mockRequirements = [
-        {
-          _id: 'req-1',
-          description: 'Requisito 1',
-          traceableItems: [mockTaskId],
-        },
-      ];
-
-      mockModel.find.mockResolvedValue(mockRequirements);
+    it('cobertura total quando todos os itens estão em pacotes', async () => {
+      mockModel.find.mockReturnValue(sorted([{ _id: 'req-1', description: 'R', wbsNodeIds: ['p1'] }]));
 
       const result = await service.validateRTM(mockProjectId);
 
       expect(result.isValid).toBe(true);
-      expect(result.unmappedRequirements).toEqual([]);
       expect(result.coverage).toBe(100);
     });
 
-    it('deve alertar sobre requisitos mapeados para múltiplas tarefas', async () => {
-      const mockRequirements = [
-        {
-          _id: 'req-1',
-          description: 'Requisito compartilhado',
-          traceableItems: ['task-1', 'task-2', 'task-3', 'task-4'],
-        },
-      ];
-
-      mockModel.find.mockResolvedValue(mockRequirements);
+    it('sem WBS avisa para gerar a EAP', async () => {
+      wbsNodes = [];
+      mockModel.find.mockReturnValue(sorted([{ _id: 'req-1', description: 'R' }]));
 
       const result = await service.validateRTM(mockProjectId);
 
-      expect(result.risks.some((r) => r.includes('4 tarefas'))).toBe(true);
+      expect(result.risks.some((r) => r.includes('não tem WBS'))).toBe(true);
     });
   });
 
   describe('getRTMMatrix', () => {
-    it('deve retornar matriz de rastreabilidade', async () => {
-      const mockRequirements = [
-        {
-          _id: 'req-1',
-          description: 'Requisito 1',
-          type: 'functional',
-          status: 'satisfied',
-          traceableItems: ['task-1'],
-        },
+    it('devolve itens com escopo e a lista de pacotes', async () => {
+      wbsNodes = [
+        { _id: 'd1', name: 'Fundamentos', parentId: null },
+        { _id: 'p1', name: 'Pinyin', parentId: 'd1', estimatedHours: 20 },
       ];
-
-      const mockTasks = [
-        { _id: 'task-1', title: 'Tarefa 1' },
-        { _id: 'task-2', title: 'Tarefa 2' },
-      ];
-
-      mockModel.find
-        .mockReturnValueOnce({
-          sort: jest.fn().mockReturnValue(mockRequirements),
-        })
-        .mockResolvedValueOnce(mockRequirements as any);
-
-      const result = await service.getRTMMatrix(
-        mockProjectId,
-        mockTasks as unknown as Parameters<typeof service.getRTMMatrix>[1],
+      mockModel.find.mockReturnValue(
+        sorted([{ _id: 'req-1', description: 'R', type: 'functional', wbsNodeIds: ['p1'] }]),
       );
 
-      expect(result.requirements.length).toBe(1);
-      expect(result.tasks.length).toBe(2);
-      expect(result.matrix.size).toBe(1);
+      const result = await service.getRTMMatrix(mockProjectId, [
+        { id: 'task-1', name: 'T', parentWbsNodeId: 'p1', isConcluded: false },
+      ] as unknown as Parameters<typeof service.getRTMMatrix>[1]);
+
+      expect(result.packages).toEqual([
+        { id: 'p1', name: 'Pinyin', path: 'Fundamentos > Pinyin', estimatedHours: 20 },
+      ]);
+      expect(result.requirements[0].scope?.status).toBe('in_progress');
+      expect(result.tasks[0].wbsNodeName).toBe('Pinyin');
+      // equilíbrio da jornada vem junto: progresso em horas pelo pacote do item
+      expect(result.balance?.items[0]).toMatchObject({ id: 'req-1', plannedHours: 20, doneHours: 0 });
     });
 
     it('deve retornar matriz vazia se não houver requisitos', async () => {
-      mockModel.find.mockResolvedValue([]);
+      mockModel.find.mockReturnValue(sorted([]));
 
       const result = await service.getRTMMatrix(mockProjectId, []);
 

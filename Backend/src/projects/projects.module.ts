@@ -14,14 +14,28 @@ import { ProjectsCoreController } from './controllers/projects-core.controller';
 import { ProjectsPlanningController } from './controllers/projects-planning.controller';
 import { ProjectsWbsController } from './controllers/projects-wbs.controller';
 import { ProjectsVisualizationController } from './controllers/projects-visualization.controller';
-import { XMatrixSnapshot, XMatrixSnapshotSchema } from './schemas/x-matrix-snapshot.schema';
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
 
 // Category Services
-import { EVMService, EVMProgressService } from './services/evm';
-import { PlanningService, RollingWaveService, RollingWavePlanningService } from './services/strategy';
-import { RiskService, LeafTasksBufferService, ProjectStatsService } from './services/execution';
-import { GanttService, PertDiagramService, ProjectsXMatrixService } from './services/visualization';
+import { EVMProgressService } from './services/evm';
+import {
+  PlanningService,
+  RollingWaveService,
+  RollingWavePlanningService,
+  WaveDetailingService,
+  PaceService,
+  WaveSpreadService,
+  YearlyGoalSuggestionService,
+} from './services/strategy';
+import {
+  RiskService,
+  RiskProjectService,
+  RiskResponseService,
+  LeafTasksBufferService,
+  ProjectStatsService,
+  StudySessionService,
+} from './services/execution';
+import { GanttService, PertDiagramService } from './services/visualization';
 import {
   WBSService,
   MonotonyService,
@@ -32,7 +46,6 @@ import {
   WbsGenerationService,
   AuditService,
   TaskConversionService,
-  TaskConversionHelperService,
   ConfigService,
   WbsConversionOrchestrationService,
 } from './services/wbs';
@@ -51,7 +64,6 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectWave.name, schema: ProjectWaveSchema },
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
-  { name: XMatrixSnapshot.name, schema: XMatrixSnapshotSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
 ]);
 
@@ -69,14 +81,19 @@ import { TaskEventsListener } from './listeners/task-events.listener';
   providers: [
     ProjectsService,
     PlanningService,
-    EVMService,
     EVMProgressService,
-    ProjectsXMatrixService,
     RollingWaveService,
     RollingWavePlanningService,
+    WaveDetailingService,
+    PaceService,
+    WaveSpreadService,
+    YearlyGoalSuggestionService,
     RiskService,
+    RiskProjectService,
+    RiskResponseService,
     LeafTasksBufferService,
     ProjectStatsService,
+    StudySessionService,
     WBSService,
     MonotonyService,
     ThemeExtractionService,
@@ -86,7 +103,6 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WbsGenerationService,
     AuditService,
     TaskConversionService,
-    TaskConversionHelperService,
     DraftGenerationService,
     DraftPlanGenerationService,
     DraftSinglePassGenerationService,
@@ -106,13 +122,11 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WBSService,
     WbsValidationService,
     TaskConversionService,
-    TaskConversionHelperService,
     AuditService,
     RollingWaveService,
     RollingWavePlanningService,
     RiskService,
     ProjectStatsService,
-    EVMService,
     EVMProgressService,
     GanttService,
     PertDiagramService,

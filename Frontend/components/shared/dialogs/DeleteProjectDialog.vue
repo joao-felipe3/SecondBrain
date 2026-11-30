@@ -1,96 +1,131 @@
 <template>
-  <v-dialog v-model="isOpen" :max-width="isMobile ? '90vw' : '500'">
-    <v-card>
-      <v-card-title class="text-h5">
-        Excluir Projeto
-      </v-card-title>
+  <v-dialog
+    :model-value="modelValue"
+    max-width="500"
+    @update:model-value="emit('update:modelValue', $event)"
+  >
+    <v-card v-if="modelValue" class="delete-card">
+      <v-card-title class="delete-title">Excluir projeto</v-card-title>
 
       <v-card-text>
-        <p class="mb-4">
-          Você está prestes a excluir o projeto <strong>{{ projectName }}</strong>.
+        <p class="delete-text">
+          Você está prestes a excluir o projeto <strong>{{ projectName }}</strong
+          >. Essa ação não pode ser desfeita.
         </p>
-        <p class="mb-2">O que deseja fazer com as {{ taskCount }} task(s) associada(s)?</p>
-
-        <v-radio-group v-model="deleteOption">
-          <v-radio
-            label="Excluir o projeto e todas as tasks associadas"
-            value="delete-tasks"
-            color="error"
-          />
-          <v-radio
-            label="Excluir apenas o projeto (manter as tasks sem projeto)"
-            value="unlink-tasks"
-            color="warning"
-          />
-        </v-radio-group>
+        <fieldset class="delete-options">
+          <legend>{{ question }}</legend>
+          <label>
+            <input v-model="deleteOption" type="radio" value="unlink-tasks" />
+            <span>Manter as tarefas, sem projeto</span>
+          </label>
+          <label>
+            <input v-model="deleteOption" type="radio" value="delete-tasks" />
+            <span>Excluir também as tarefas</span>
+          </label>
+        </fieldset>
       </v-card-text>
 
-      <v-card-actions>
-        <v-spacer />
-        <v-btn text @click="cancel">Cancelar</v-btn>
-        <v-btn
-          :color="deleteOption === 'delete-tasks' ? 'error' : 'warning'"
-          @click="confirm"
-        >
-          Confirmar
+      <v-card-actions class="delete-actions">
+        <v-btn variant="flat" class="guild-btn guild-btn--ink delete-cancel" @click="close">
+          Cancelar
         </v-btn>
+        <v-btn variant="flat" class="guild-btn delete-confirm" @click="confirm"> Excluir projeto </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue'
-
-const MOBILE_BREAKPOINT = 768
-const isMobile = ref(false)
-
-function checkMobile() {
-  isMobile.value = window.innerWidth < MOBILE_BREAKPOINT
-}
-
-onMounted(() => {
-  checkMobile()
-  window.addEventListener('resize', checkMobile)
-})
-
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', checkMobile)
-})
+import { computed, ref, watch } from 'vue';
 
 const props = defineProps<{
-  modelValue: boolean
-  projectName: string
-  taskCount: number
-}>()
+  modelValue: boolean;
+  projectName: string;
+  taskCount: number;
+}>();
 
 const emit = defineEmits<{
-  'update:modelValue': [value: boolean]
-  'confirm': [deleteTasks: boolean]
-}>()
+  'update:modelValue': [value: boolean];
+  confirm: [deleteTasks: boolean];
+}>();
 
-const isOpen = ref(props.modelValue)
-const deleteOption = ref<'delete-tasks' | 'unlink-tasks'>('unlink-tasks')
+const deleteOption = ref<'delete-tasks' | 'unlink-tasks'>('unlink-tasks');
 
-watch(() => props.modelValue, (newVal) => {
-  isOpen.value = newVal
-  if (newVal) {
-    // Reset to default when dialog opens
-    deleteOption.value = 'unlink-tasks'
-  }
-})
+// a lista de projetos não informa quantas tarefas há: sem número, a pergunta não cita um "0"
+const question = computed(() =>
+  props.taskCount > 0
+    ? `O que fazer com as ${props.taskCount} tarefa(s) do projeto?`
+    : 'O que fazer com as tarefas do projeto?',
+);
 
-watch(isOpen, (newVal) => {
-  emit('update:modelValue', newVal)
-})
+// cada abertura começa na opção que não apaga tarefas
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) deleteOption.value = 'unlink-tasks';
+  },
+);
 
-const cancel = () => {
-  isOpen.value = false
-}
+const close = () => emit('update:modelValue', false);
 
 const confirm = () => {
-  const deleteTasks = deleteOption.value === 'delete-tasks'
-  emit('confirm', deleteTasks)
-  isOpen.value = false
-}
+  emit('confirm', deleteOption.value === 'delete-tasks');
+  close();
+};
 </script>
+
+<style scoped>
+.delete-card {
+  background: hsl(38, 45%, 92%);
+  color: #3d2814;
+}
+
+.delete-title {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.1rem;
+  color: #5a3416;
+}
+
+.delete-text {
+  margin: 0 0 0.9rem;
+  font-size: 0.94rem;
+}
+
+.delete-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.9rem;
+}
+
+.delete-options legend {
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.delete-options label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+}
+
+.delete-options input {
+  accent-color: var(--guild-wax-red, #a61b2b);
+}
+
+.delete-actions {
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.delete-confirm {
+  border: 1px solid hsl(355, 60%, 28%);
+  background: linear-gradient(180deg, hsl(355, 65%, 45%), hsl(355, 72%, 30%)) !important;
+  color: hsl(38, 60%, 92%) !important;
+}
+</style>

@@ -9,20 +9,11 @@ export interface SmartObjective {
   weeklyHours?: number;
   summary: string;
   risks: string[];
-}
-
-export interface DashboardMetricPreferences {
-  mode: 'auto' | 'manual';
-  manualVisibility: {
-    spi: boolean;
-    plannedVsEarned: boolean;
-    completedHours: boolean;
-    consistency: boolean;
-    planAdherence: boolean;
-    trend: boolean;
-    perceivedProgress: boolean;
-    remainingHours: boolean;
-  };
+  effort?: { minHours: number; likelyHours: number; maxHours: number; basis: string };
+  capacityHours?: number;
+  requestedDeadline?: Date;
+  deadline?: Date;
+  deadlineAdjusted?: boolean;
 }
 
 export interface ProjectDocument extends Document {
@@ -43,7 +34,8 @@ export interface ProjectDocument extends Document {
   reward: number;
   tasks?: Array<Schema.Types.ObjectId>;
   backlogIdeas?: Array<{ text: string; createdAt: Date }>;
-  dashboardMetricPreferences?: DashboardMetricPreferences;
+  /** "Metas por Ano": a meta mensurável de cada ano do projeto */
+  yearlyGoals?: Array<{ year: number; goal: string }>;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -67,6 +59,20 @@ export const ProjectSchema = new Schema<ProjectDocument>({
       weeklyHours: { type: Number },
       summary: { type: String },
       risks: [{ type: String }],
+      // Realidade do esforço: o que a meta exige × o que cabe no prazo pedido
+      effort: {
+        type: {
+          minHours: { type: Number },
+          likelyHours: { type: Number },
+          maxHours: { type: Number },
+          basis: { type: String },
+        },
+        required: false,
+      },
+      capacityHours: { type: Number },
+      requestedDeadline: { type: Date },
+      deadline: { type: Date },
+      deadlineAdjusted: { type: Boolean },
     },
     required: false,
   },
@@ -81,20 +87,11 @@ export const ProjectSchema = new Schema<ProjectDocument>({
       createdAt: { type: Date, required: true, default: Date.now },
     },
   ],
-  dashboardMetricPreferences: {
-    type: {
-      mode: { type: String, enum: ['auto', 'manual'], default: 'auto' },
-      manualVisibility: {
-        spi: { type: Boolean, default: true },
-        plannedVsEarned: { type: Boolean, default: true },
-        completedHours: { type: Boolean, default: true },
-        consistency: { type: Boolean, default: true },
-        planAdherence: { type: Boolean, default: true },
-        trend: { type: Boolean, default: true },
-        perceivedProgress: { type: Boolean, default: true },
-        remainingHours: { type: Boolean, default: true },
-      },
+  yearlyGoals: [
+    {
+      _id: false,
+      year: { type: Number, required: true },
+      goal: { type: String, required: true },
     },
-    required: false,
-  },
+  ],
 });

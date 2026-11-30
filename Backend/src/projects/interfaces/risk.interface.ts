@@ -1,10 +1,7 @@
 export type RiskSeverity = 'baixa' | 'média' | 'alta';
 export type RiskStatus = 'identificado' | 'mitigando' | 'resolvido' | 'aceito';
 export type RiskRecommendedAction =
-  | 'reduzir-escopo'
-  | 'trocar-estrategia'
-  | 'pausa-planejada'
-  | 'monitorar';
+  'reduzir-escopo' | 'trocar-estrategia' | 'pausa-planejada' | 'monitorar';
 
 export interface GeneratedRisk {
   description: string;
@@ -21,6 +18,9 @@ export interface LLMRiskAssessmentResponse {
     impact: number;
     severity?: RiskSeverity;
     mitigationPlan?: string;
+    trigger?: string;
+    signal?: unknown;
+    suggestedResponse?: string;
   }>;
 }
 

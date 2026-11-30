@@ -11,9 +11,8 @@ import {
   RTMCrudService,
   RTMAiService,
   RTMJourneyService,
-  RTMMappingService,
   RTMValidationService,
-  RTMTaskGeneratorService,
+  RTMScopeService,
 } from './services/traceability';
 import { RTMController } from './controllers/rtm.controller';
 import { HabitsController } from './controllers/habits.controller';
@@ -41,9 +40,13 @@ import {
 import { TasksHabitsService } from './services/monitoring';
 import { TasksMetricsService, TasksPertService } from './services/analysis';
 import { ProjectSchema } from '../projects/schemas/project.schema';
+import { WBSNodeSchema } from '../projects/schemas/wbs-node.schema';
+import { ProjectWave, ProjectWaveSchema } from '../projects/schemas/project-wave.schema';
 import { TaskAlertSchema } from './schemas/task-alert.schema';
 import { AlertsService, DeviationDetectionService } from './services/monitoring';
 import { AlertsController } from './controllers/alerts.controller';
+
+import { ProjectProgress, ProjectProgressSchema } from '../projects/schemas/project-progress.schema';
 
 const mongooseFeature = MongooseModule.forFeature([
   { name: Task.name, schema: TaskSchema },
@@ -54,6 +57,11 @@ const mongooseFeature = MongooseModule.forFeature([
   { name: Requirement.name, schema: RequirementSchema },
   { name: 'TaskCompletionFeedback', schema: TaskCompletionFeedbackSchema },
   { name: 'TaskAlert', schema: TaskAlertSchema },
+  // RTM rastreia a jornada contra os pacotes da WBS e as ondas
+  { name: 'WBSNode', schema: WBSNodeSchema },
+  { name: ProjectWave.name, schema: ProjectWaveSchema },
+  // sessões registradas à mão contam como feito no equilíbrio da jornada
+  { name: ProjectProgress.name, schema: ProjectProgressSchema },
 ]);
 
 @Module({
@@ -87,9 +95,8 @@ const mongooseFeature = MongooseModule.forFeature([
     RTMCrudService,
     RTMAiService,
     RTMJourneyService,
-    RTMMappingService,
     RTMValidationService,
-    RTMTaskGeneratorService,
+    RTMScopeService,
     FeedbackService,
     AlertsService,
     DeviationDetectionService,
@@ -120,9 +127,8 @@ const mongooseFeature = MongooseModule.forFeature([
     RTMCrudService,
     RTMAiService,
     RTMJourneyService,
-    RTMMappingService,
     RTMValidationService,
-    RTMTaskGeneratorService,
+    RTMScopeService,
     FeedbackService,
     AlertsService,
     DeviationDetectionService,

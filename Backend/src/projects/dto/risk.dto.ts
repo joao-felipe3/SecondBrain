@@ -1,4 +1,15 @@
-import { IsString, IsNumber, IsEnum, IsOptional } from 'class-validator';
+import {
+  IsString,
+  IsNumber,
+  IsEnum,
+  IsOptional,
+  IsBoolean,
+  IsIn,
+  IsObject,
+  Max,
+  Min,
+} from 'class-validator';
+import { RISK_RESPONSES, RiskResponse } from '../schemas/risk.schema';
 
 export class CreateRiskDto {
   @IsString()
@@ -17,6 +28,10 @@ export class CreateRiskDto {
   @IsString()
   @IsOptional()
   mitigationPlan?: string;
+
+  @IsString()
+  @IsOptional()
+  trigger?: string;
 
   @IsEnum(['identificado', 'mitigando', 'resolvido', 'aceito'])
   @IsOptional()
@@ -52,6 +67,10 @@ export class UpdateRiskDto {
   @IsOptional()
   mitigationPlan?: string;
 
+  @IsString()
+  @IsOptional()
+  trigger?: string;
+
   @IsEnum(['identificado', 'mitigando', 'resolvido', 'aceito'])
   @IsOptional()
   status?: 'identificado' | 'mitigando' | 'resolvido' | 'aceito';
@@ -66,6 +85,53 @@ export class UpdateRiskDto {
 }
 
 export class AssessRisksDto {
+  /** Observação extra do usuário; o contexto do projeto é montado no backend */
   @IsString()
-  projectDescription!: string;
+  @IsOptional()
+  projectDescription?: string;
+}
+
+/** Resposta escolhida para um risco */
+export class RespondRiskDto {
+  @IsIn([...RISK_RESPONSES])
+  response!: RiskResponse;
+
+  /** Sinal a acompanhar (watch/habit/plan/once) */
+  @IsObject()
+  @IsOptional()
+  signal?: { metric?: string; threshold?: number; weeks?: number };
+
+  /** accept: em quantas semanas olhar de novo */
+  @IsNumber()
+  @Min(1)
+  @Max(104)
+  @IsOptional()
+  reviewWeeks?: number;
+
+  /** habit: frequência da tarefa recorrente */
+  @IsIn(['daily', 'weekly'])
+  @IsOptional()
+  frequency?: 'daily' | 'weekly';
+}
+
+/** Resposta à pergunta "isso aconteceu?" ou "já tratei" */
+export class CheckRiskSignalDto {
+  @IsBoolean()
+  happened!: boolean;
+}
+
+/** "Rever horas por semana": sem `apply`, só mostra o efeito no prazo */
+export class WeeklyHoursDto {
+  @IsNumber()
+  @Min(0.5)
+  @Max(80)
+  weeklyHours!: number;
+
+  @IsBoolean()
+  @IsOptional()
+  updateDeadline?: boolean;
+
+  @IsBoolean()
+  @IsOptional()
+  apply?: boolean;
 }

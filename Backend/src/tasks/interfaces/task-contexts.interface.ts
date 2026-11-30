@@ -53,6 +53,8 @@ export interface TaskTraceability {
   parentTaskId?: string;
   parentWbsNodeId?: string;
   wbsPath?: string;
+  waveId?: string;
+  waveSliceId?: string;
   generationBatchId?: string;
   milestoneId?: string;
   requirementIds?: string[];
@@ -111,13 +113,6 @@ export type TaskPertContext = Pick<
   TaskTraceability &
   Pick<TaskGamification, 'pomodorosPlanned'> &
   Pick<TaskEvmMetrics, 'evmProgress'> & {
-    _id?: unknown;
-    id?: string;
-  };
-
-export type TaskXMatrixContext = Pick<TaskOperationalInfo, 'name' | 'description' | 'isConcluded'> &
-  TaskTraceability &
-  Pick<TaskGamification, 'pomodorosPlanned' | 'pomodorosDid'> & {
     _id?: unknown;
     id?: string;
   };

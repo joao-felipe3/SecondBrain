@@ -1,4 +1,7 @@
-import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
+import {
+  GeminiExecutorService,
+  visibleResponseText,
+} from '@src/ai/services/core/gemini-executor.service';
 
 describe('GeminiExecutorService', () => {
   let service: GeminiExecutorService;
@@ -9,7 +12,8 @@ describe('GeminiExecutorService', () => {
     mockConfigService = {
       get: jest.fn((key: string) => {
         if (key === 'GEMINI_API_KEY') return 'mock-api-key';
-        if (key === 'GEMINI_MODEL') return 'gemini-2.5-flash-lite';
+        if (key === 'GEMINI_MODEL') return 'gemma-4-31b-it';
+        if (key === 'GEMINI_FALLBACK_MODEL') return 'gemini-2.5-flash-lite';
         if (key === 'GEMINI_STRONG_MODEL') return 'gemini-2.5-pro';
         if (key === 'GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY') return '2';
         if (key === 'GEMINI_EMBEDDING_MODEL') return 'text-embedding-004';
@@ -24,10 +28,39 @@ describe('GeminiExecutorService', () => {
     process.env.NODE_ENV = originalEnv;
   });
 
+  describe('thinkingConfigFor', () => {
+    afterEach(() => {
+      delete process.env.GEMINI_THINKING_LEVEL;
+    });
+
+    it('Gemini 3.x+ pensa pouco por padrão; Gemma e 2.x não recebem o campo', () => {
+      expect(service.thinkingConfigFor('gemini-3.8-flash')).toEqual({
+        thinkingConfig: { thinkingLevel: 'low' },
+      });
+      expect(service.thinkingConfigFor('gemini-3.1-pro-preview')).toEqual({
+        thinkingConfig: { thinkingLevel: 'low' },
+      });
+      expect(service.thinkingConfigFor('gemini-2.5-flash-lite')).toEqual({});
+      expect(service.thinkingConfigFor('gemma-4-31b-it')).toEqual({});
+    });
+
+    it('respeita GEMINI_THINKING_LEVEL e permite desligar', () => {
+      process.env.GEMINI_THINKING_LEVEL = 'high';
+      expect(service.thinkingConfigFor('gemini-3.8-flash')).toEqual({
+        thinkingConfig: { thinkingLevel: 'high' },
+      });
+      process.env.GEMINI_THINKING_LEVEL = 'off';
+      expect(service.thinkingConfigFor('gemini-3.8-flash')).toEqual({});
+    });
+  });
+
   it('should initialize correctly with API keys and models', () => {
-    expect(service.getModelName()).toBe('gemini-2.5-flash-lite');
+    expect(service.getModelName()).toBe('gemma-4-31b-it');
+    expect(service.getFallbackModelName()).toBe('gemini-2.5-flash-lite');
     expect(service.getStrongModelName()).toBe('gemini-2.5-pro');
-    expect(service.supportsJsonMode()).toBe(true);
+    // Gemma não recebe JSON mode automático; o fallback gemini-* recebe.
+    expect(service.supportsJsonMode()).toBe(false);
+    expect((service as any).supportsJsonModeForModel('gemini-2.5-flash-lite')).toBe(true);
   });
 
   it('should throw error when no API key is provided', () => {
@@ -65,7 +98,7 @@ describe('GeminiExecutorService', () => {
     (service as any).strongModelCallsDay = new Date().toISOString().slice(0, 10);
 
     const picked = (service as any).pickModel('gemini-2.5-pro');
-    expect(picked).toBe('gemini-2.5-flash-lite');
+    expect(picked).toBe('gemma-4-31b-it');
   });
 
   it('should throw error when NODE_ENV is test', async () => {
@@ -95,25 +128,39 @@ describe('GeminiExecutorService', () => {
     expect(res).toBe('Response text');
   });
 
-  it('should handle rate limit retry and fallback to strong model on transient overload', async () => {
+  it('should switch to the fallback model immediately when the default model fails', async () => {
     process.env.NODE_ENV = 'development';
 
     const mockGenerate = jest
       .fn()
       .mockRejectedValueOnce({ status: 503, message: 'overloaded' })
-      .mockRejectedValueOnce({ status: 503, message: 'overloaded' })
       .mockResolvedValueOnce({
-        response: { text: () => 'Strong response' },
+        response: { text: () => 'Fallback response' },
       });
+    const getGenerativeModel = jest.fn().mockReturnValue({ generateContent: mockGenerate });
 
-    (service as any).genAI = {
-      getGenerativeModel: jest.fn().mockReturnValue({
-        generateContent: mockGenerate,
-      }),
-    };
+    (service as any).genAI = { getGenerativeModel };
 
     const res = await service.generateContent('prompt');
-    expect(res).toBe('Strong response');
+    expect(res).toBe('Fallback response');
+    expect(getGenerativeModel.mock.calls.map((c) => c[0].model)).toEqual([
+      'gemma-4-31b-it',
+      'gemini-2.5-flash-lite',
+    ]);
+  });
+
+  it('should not use the fallback when the caller explicitly requests another model', async () => {
+    process.env.NODE_ENV = 'development';
+
+    const mockGenerate = jest.fn().mockRejectedValue({ status: 400, message: 'Bad request' });
+    const getGenerativeModel = jest.fn().mockReturnValue({ generateContent: mockGenerate });
+
+    (service as any).genAI = { getGenerativeModel };
+
+    await expect(service.generateContent('prompt', { model: 'gemini-2.5-pro' })).rejects.toThrow(
+      'Falha ao gerar conteúdo com a IA do Gemini',
+    );
+    expect(getGenerativeModel.mock.calls.map((c) => c[0].model)).toEqual(['gemini-2.5-pro']);
   });
 
   it('should throw RATE_LIMIT error if 429 errors exhaust max retries', async () => {
@@ -183,5 +230,40 @@ describe('GeminiExecutorService', () => {
     // Subsequent calls return [] immediately
     const next = await service.generateEmbedding('more text');
     expect(next).toEqual([]);
+  });
+});
+
+describe('visibleResponseText', () => {
+  it('descarta a parte de raciocínio (thought) que modelos como o Gemma 4 devolvem', () => {
+    const response = {
+      text: () => '*   Language: Portuguese...A capital do Brasil é Brasília.',
+      candidates: [
+        {
+          content: {
+            parts: [
+              { text: '*   Language: Portuguese ("Responda em português").', thought: true },
+              { text: 'A capital do Brasil é Brasília.' },
+            ],
+          },
+        },
+      ],
+    };
+    expect(visibleResponseText(response)).toBe('A capital do Brasil é Brasília.');
+  });
+
+  it('volta vazio quando só veio raciocínio (resposta cortada no meio do pensamento)', () => {
+    const response = {
+      text: () => 'pensando...',
+      candidates: [{ content: { parts: [{ text: 'pensando...', thought: true }] } }],
+    };
+    expect(visibleResponseText(response)).toBe('');
+  });
+
+  it('sem partes de raciocínio usa o texto do SDK', () => {
+    const response = {
+      text: () => 'resposta direta',
+      candidates: [{ content: { parts: [{ text: 'resposta direta' }] } }],
+    };
+    expect(visibleResponseText(response)).toBe('resposta direta');
   });
 });

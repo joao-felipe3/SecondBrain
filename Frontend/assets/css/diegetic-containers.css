@@ -151,3 +151,81 @@
   font-weight: 700;
 }
 
+
+/* ==========================================================================
+   BOTÕES DE GUILDA (sobre v-btn variant="flat")
+   --wood: ação secundária (tábua entalhada) · --gold: ação principal (placa dourada)
+   --ink: ação discreta/perigosa (tinta sobre o pergaminho)
+   ========================================================================== */
+.v-btn.guild-btn {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  letter-spacing: 0.02em;
+  text-transform: none;
+  border-radius: 5px;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.v-btn.guild-btn:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+
+.v-btn.guild-btn--wood {
+  background: linear-gradient(180deg, hsl(24, 35%, 30%) 0%, hsl(20, 40%, 18%) 100%) !important;
+  color: hsl(38, 60%, 88%) !important;
+  border: 1px solid hsl(28, 35%, 40%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 2px 5px rgba(40, 20, 6, 0.45);
+}
+
+.v-btn.guild-btn--wood:not(:disabled):hover {
+  border-color: hsl(38, 60%, 52%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 4px 10px rgba(40, 20, 6, 0.5),
+    0 0 8px rgba(234, 179, 8, 0.2);
+}
+
+.v-btn.guild-btn--gold {
+  background: linear-gradient(180deg, hsl(44, 85%, 56%) 0%, hsl(36, 80%, 38%) 100%) !important;
+  color: hsl(25, 55%, 12%) !important;
+  border: 1px solid hsl(40, 70%, 30%);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.6),
+    0 2px 6px rgba(60, 35, 5, 0.45);
+}
+
+.v-btn.guild-btn--gold:not(:disabled):hover {
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.7),
+    0 4px 12px rgba(60, 35, 5, 0.5),
+    0 0 12px rgba(250, 204, 21, 0.35);
+}
+
+.v-btn.guild-btn--ink {
+  background: transparent !important;
+  color: var(--guild-wax-red) !important;
+  box-shadow: none;
+}
+
+.v-btn.guild-btn--ink:not(:disabled):hover {
+  background: rgba(150, 30, 40, 0.08) !important;
+}
+
+/* desabilitado: só esmaece (sem o fundo cinza/rosado padrão do Vuetify) */
+.v-btn.guild-btn.v-btn--disabled {
+  opacity: 0.5;
+}
+
+.v-btn.guild-btn--ink.v-btn--disabled {
+  background: transparent !important;
+}
+
+.v-btn.guild-btn--ink .v-btn__overlay {
+  display: none;
+}

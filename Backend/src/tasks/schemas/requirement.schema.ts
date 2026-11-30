@@ -3,13 +3,7 @@ import { Document, Schema as MongoSchema } from 'mongoose';
 
 export type RequirementDocument = Requirement & Document;
 export type RequirementType =
-  | 'functional'
-  | 'non_functional'
-  | 'constraint'
-  | 'objective'
-  | 'habit'
-  | 'stage'
-  | 'action';
+  'functional' | 'non_functional' | 'constraint' | 'objective' | 'habit' | 'stage' | 'action';
 
 export type JourneyKind = 'objective' | 'habit' | 'stage' | 'action';
 
@@ -49,6 +43,10 @@ export class Requirement {
   // Campo novo semântico para ações rastreadas
   @Prop({ type: [MongoSchema.Types.ObjectId], default: [] })
   traceableActionItems!: string[];
+
+  /** Pacotes da WBS que contemplam este item (rastreabilidade de escopo; ids de WBSNode) */
+  @Prop({ type: [String], default: [] })
+  wbsNodeIds!: string[];
 
   @Prop({ type: String })
   source?: string; // De onde veio (ex: "SMART objective", "user input", "IA extracted")

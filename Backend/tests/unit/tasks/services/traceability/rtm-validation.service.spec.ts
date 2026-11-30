@@ -1,174 +1,104 @@
+import { ProjectProgress } from '@src/projects/schemas/project-progress.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { RTMValidationService } from '@src/tasks/services/traceability/rtm-validation.service';
 import { Requirement as RequirementSchema } from '@src/tasks/schemas/requirement.schema';
+import { ProjectWave } from '@src/projects/schemas/project-wave.schema';
 
 describe('RTMValidationService', () => {
   let service: RTMValidationService;
-  let requirementModelMock: any;
-
+  let requirements: Array<Record<string, unknown>>;
+  let waves: Array<Record<string, unknown>>;
+  let tasks: Array<Record<string, unknown>>;
   const validProjId = '507f1f77bcf86cd799439011';
 
+  const leanModel = (data: () => unknown[]) => ({
+    find: jest.fn(() => ({
+      lean: () => Promise.resolve(data()),
+      sort: () => ({ lean: () => Promise.resolve(data()) }),
+    })),
+  });
+
   beforeEach(async () => {
-    requirementModelMock = {
-      find: jest.fn().mockReturnValue({
-        sort: jest.fn().mockResolvedValue([
-          {
-            _id: 'r-obj',
-            projectId: validProjId,
-            title: 'Obj 1',
-            description: 'Obj 1',
-            kind: 'objective',
-            type: 'objective',
-          },
-          {
-            _id: 'r-hab',
-            projectId: validProjId,
-            title: 'Hab 1',
-            description: 'Hab 1',
-            kind: 'habit',
-            parentItemId: 'r-obj',
-          },
-          {
-            _id: 'r-stg',
-            projectId: validProjId,
-            title: 'Stg 1',
-            description: 'Stg 1',
-            kind: 'stage',
-            parentItemId: 'r-hab',
-          },
-          {
-            _id: 'r-act',
-            projectId: validProjId,
-            title: 'Act 1',
-            description: 'Act 1',
-            kind: 'action',
-            parentItemId: 'r-stg',
-            traceableItems: ['t1'],
-          },
-        ]),
-      }),
+    // Objetivo > hábito > etapa > ação; a ação está no pacote "Ditados" (onda 3, futura)
+    requirements = [
+      { _id: 'r-obj', description: 'Obj', kind: 'objective' },
+      { _id: 'r-hab', description: 'Hab', kind: 'habit', parentItemId: 'r-obj' },
+      { _id: 'r-stg', description: 'Stg', kind: 'stage', parentItemId: 'r-hab' },
+      { _id: 'r-act', description: 'Act', kind: 'action', parentItemId: 'r-stg', wbsNodeIds: ['p2'] },
+      { _id: 'r-gap', description: 'Lacuna', kind: 'action', parentItemId: 'r-stg' },
+    ];
+    waves = [
+      { waveNumber: 1, status: 'active', slices: [{ wbsNodeId: 'p1', status: 'detailed' }] },
+      { waveNumber: 2, status: 'planned', slices: [] },
+      { waveNumber: 3, status: 'planned', slices: [{ wbsNodeId: 'p2', status: 'planned' }] },
+    ];
+    tasks = [];
+
+    const requirementModel = {
+      find: jest.fn(() => ({ sort: jest.fn(() => Promise.resolve(requirements)) })),
     };
+    const nodes = [
+      { _id: 'd1', name: 'Fundamentos', parentId: null, estimatedHours: 40 },
+      { _id: 'p1', name: 'Pinyin', parentId: 'd1', estimatedHours: 20 },
+      { _id: 'p2', name: 'Ditados', parentId: 'd1', estimatedHours: 20 },
+    ];
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RTMValidationService,
-        { provide: getModelToken(RequirementSchema.name), useValue: requirementModelMock },
+        { provide: getModelToken(RequirementSchema.name), useValue: requirementModel },
+        { provide: getModelToken('WBSNode'), useValue: leanModel(() => nodes) },
+        { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => waves) },
+        { provide: getModelToken('Task'), useValue: leanModel(() => tasks) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
       ],
     }).compile();
 
-    service = module.get<RTMValidationService>(RTMValidationService);
+    service = module.get(RTMValidationService);
   });
 
-  it('should be defined', () => {
-    expect(service).toBeDefined();
+  it('pacote em onda futura não é lacuna: só o item sem pacote fica fora do escopo', async () => {
+    const result = await service.validateRTM(validProjId);
+
+    expect(result.unmappedRequirements).toEqual(['r-gap']);
+    // obj/hab/stg herdam o pacote da ação: 4 de 5 itens no escopo
+    expect(result.coverage).toBe(80);
+    expect(result.dueRequirements).toEqual([]);
   });
 
-  describe('validateRTM', () => {
-    it('should validate RTM successfully for complete journey', async () => {
-      requirementModelMock.find.mockResolvedValueOnce([
-        { _id: 'r-obj', projectId: validProjId, description: 'Obj 1', kind: 'objective' },
-        {
-          _id: 'r-hab',
-          projectId: validProjId,
-          description: 'Hab 1',
-          kind: 'habit',
-          parentItemId: 'r-obj',
-        },
-        {
-          _id: 'r-stg',
-          projectId: validProjId,
-          description: 'Stg 1',
-          kind: 'stage',
-          parentItemId: 'r-hab',
-        },
-        {
-          _id: 'r-act',
-          projectId: validProjId,
-          description: 'Act 1',
-          kind: 'action',
-          parentItemId: 'r-stg',
-          traceableItems: ['t1'],
-        },
-      ]);
+  it('onda no horizonte sem tarefas vira pendência de detalhamento', async () => {
+    requirements[3].wbsNodeIds = ['p1'];
+    waves[0].slices = [{ wbsNodeId: 'p1', status: 'planned' }];
 
-      const result = await service.validateRTM(validProjId);
-      expect(result.isValid).toBe(true);
-      expect(result.coverage).toBe(100);
-    });
+    const result = await service.validateRTM(validProjId);
 
-    it('should return isValid=false when no requirements exist', async () => {
-      requirementModelMock.find.mockResolvedValueOnce([]);
-      const result = await service.validateRTM(validProjId);
-      expect(result.isValid).toBe(false);
-      expect(result.risks.length).toBeGreaterThan(0);
-    });
-
-    it('should report risks for orphan parents or unmapped actions', async () => {
-      requirementModelMock.find.mockResolvedValueOnce([
-        {
-          _id: 'r-act-unmapped',
-          projectId: validProjId,
-          description: 'Act 2',
-          kind: 'action',
-          parentItemId: 'non-existent',
-          traceableItems: [],
-        },
-      ]);
-
-      const result = await service.validateRTM(validProjId);
-      expect(result.isValid).toBe(false);
-      expect(result.risks.some((r) => r.includes('aponta para pai inexistente'))).toBe(true);
-    });
-
-    it('should report warning when action is linked to more than 3 tasks', async () => {
-      requirementModelMock.find.mockResolvedValueOnce([
-        {
-          _id: 'r-act-many',
-          projectId: validProjId,
-          description: 'Act 3',
-          kind: 'action',
-          traceableItems: ['t1', 't2', 't3', 't4'],
-        },
-      ]);
-
-      const result = await service.validateRTM(validProjId);
-      expect(result.risks.some((r) => r.includes('avaliar granularidade'))).toBe(true);
-    });
-
-    it('should handle exception during validation gracefully', async () => {
-      requirementModelMock.find.mockImplementationOnce(() => {
-        throw new Error('DB error');
-      });
-
-      const result = await service.validateRTM(validProjId);
-      expect(result.isValid).toBe(false);
-      expect(result.risks[0]).toContain('Erro ao validar jornada');
-    });
+    expect(result.dueRequirements).toContain('r-act');
+    expect(result.risks.some((r) => r.includes('Onda(s) 1'))).toBe(true);
   });
 
-  describe('getRTMMatrix', () => {
-    it('should generate RTM matrix with tasks and requirements', async () => {
-      const tasks: any[] = [
-        { id: 't1', name: 'Task 1', parentWbsNodeId: 'wbs1', wbsPath: 'Root > Leaf 1' },
-      ];
+  it('sem itens da jornada', async () => {
+    requirements = [];
+    const result = await service.validateRTM(validProjId);
+    expect(result.isValid).toBe(false);
+    expect(result.coverage).toBe(0);
+  });
 
-      const result = await service.getRTMMatrix(validProjId, tasks);
-      expect(result.requirements.length).toBe(4);
-      expect(result.tasks.length).toBe(1);
-      expect(result.tasks[0].wbsNodeName).toBe('Leaf 1');
-    });
-
-    it('should handle exception during matrix generation', async () => {
-      requirementModelMock.find.mockReturnValueOnce({
-        sort: jest.fn().mockImplementationOnce(() => {
-          throw new Error('Matrix error');
-        }),
-      });
-
-      const result = await service.getRTMMatrix(validProjId, []);
-      expect(result.validation.isValid).toBe(false);
-      expect(result.validation.risks[0]).toContain('Erro ao gerar matriz');
-    });
+  it('erro ao validar vira risco, sem lançar', async () => {
+    const broken = await Test.createTestingModule({
+      providers: [
+        RTMValidationService,
+        {
+          provide: getModelToken(RequirementSchema.name),
+          useValue: { find: () => ({ sort: () => Promise.reject(new Error('DB fora')) }) },
+        },
+        { provide: getModelToken('WBSNode'), useValue: leanModel(() => []) },
+        { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
+        { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
+      ],
+    }).compile();
+    const result = await broken.get(RTMValidationService).validateRTM(validProjId);
+    expect(result.risks[0]).toContain('DB fora');
   });
 });

@@ -3,6 +3,7 @@ import { getModelToken } from '@nestjs/mongoose';
 import { RiskService } from '../../../../src/projects/services/execution/risk.service';
 import { GeminiService } from '../../../../src/ai/services/core/gemini.service';
 import { Risk } from '../../../../src/projects/schemas/risk.schema';
+import { RiskProjectService } from '../../../../src/projects/services/execution/risk-project.service';
 
 describe('RiskService', () => {
   let service: RiskService;
@@ -13,6 +14,7 @@ describe('RiskService', () => {
 
   beforeEach(async () => {
     riskModelMock = {
+      deleteMany: jest.fn().mockResolvedValue({ deletedCount: 0 }),
       create: jest.fn().mockResolvedValue({
         _id: 'r-1',
         description: 'Risco de prazo',
@@ -55,6 +57,10 @@ describe('RiskService', () => {
         RiskService,
         { provide: getModelToken(Risk.name), useValue: riskModelMock },
         { provide: GeminiService, useValue: geminiServiceMock },
+        {
+          provide: RiskProjectService,
+          useValue: { buildContext: jest.fn().mockResolvedValue(null), createMitigationTask: jest.fn() },
+        },
       ],
     }).compile();
 

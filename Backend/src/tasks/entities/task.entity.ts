@@ -41,6 +41,8 @@ export class Task {
   parentTaskId?: string;
   parentWbsNodeId?: string;
   wbsPath?: string;
+  waveId?: string;
+  waveSliceId?: string;
   generationBatchId?: string;
   milestoneId?: string;
   experience!: number;
@@ -57,5 +59,8 @@ export class Task {
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];
+  status?: 'todo' | 'doing' | 'review' | 'done';
+  statusUpdatedAt?: Date;
+  kanbanOrder?: number;
   createdAt?: Date;
 }

@@ -1,27 +1,43 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import {
-  Requirement as RequirementSchema,
-  RequirementDocument,
-  JourneyKind,
-} from '../../schemas/requirement.schema';
+import { Model, Types } from 'mongoose';
+import { Requirement as RequirementSchema, RequirementDocument } from '../../schemas/requirement.schema';
 import { Requirement } from '../../entities/requirement.entity';
 import { RequirementMapper } from '../../mappers/requirement.mapper';
 import { Task } from '../../entities/task.entity';
+import { ProjectWave, ProjectWaveDocument } from '../../../projects/schemas/project-wave.schema';
+import { WBSNodeDocument } from '../../../projects/schemas/wbs-node.schema';
+import {
+  ProjectProgress,
+  ProjectProgressDocument,
+} from '../../../projects/schemas/project-progress.schema';
+import { PackageSession, packageSessions } from '../../../projects/services/strategy/utils/pace.util';
 import {
   RTMValidation,
   RTMMatrixData,
   RTMRequirementData,
   RTMTaskData,
-  RequirementMaps,
-  ValidationIssues,
 } from '../../interfaces/rtm.interface';
 import { normalizeKind, levelForKind, getLinkedActions } from './utils/rtm.utils';
+import { JourneyBalance, buildJourneyBalance, taskHours } from './utils/journey-balance.util';
+import {
+  asText,
+  JourneyScope,
+  ScopePackage,
+  ScopeTask,
+  ScopeWave,
+  buildJourneyScope,
+  scopeCoverage,
+  wbsPackages,
+} from './utils/rtm-scope.util';
 
 // Re-export interfaces for backwards compatibility
 export { RTMValidation, RTMMatrixData } from '../../interfaces/rtm.interface';
 
+/**
+ * Valida a jornada contra a WBS (escopo) e as ondas (andamento). Um item cujo pacote está numa onda
+ * futura não é lacuna: no Rolling Wave as tarefas só existem para a onda atual e a seguinte.
+ */
 @Injectable()
 export class RTMValidationService {
   private readonly logger = new Logger(RTMValidationService.name);
@@ -29,61 +45,85 @@ export class RTMValidationService {
   constructor(
     @InjectModel(RequirementSchema.name)
     private readonly requirementModel: Model<RequirementDocument>,
+    @InjectModel('WBSNode')
+    private readonly wbsNodeModel: Model<WBSNodeDocument>,
+    @InjectModel(ProjectWave.name)
+    private readonly waveModel: Model<ProjectWaveDocument>,
+    @InjectModel('Task')
+    private readonly taskModel: Model<{
+      _id: Types.ObjectId;
+      parentWbsNodeId?: string;
+      isConcluded?: boolean;
+    }>,
+    @InjectModel(ProjectProgress.name)
+    private readonly progressModel: Model<ProjectProgressDocument>,
   ) {}
-
-  // ===========================================================================
-  // Public: RTM Validation
-  // ===========================================================================
 
   public async validateRTM(projectId: string): Promise<RTMValidation> {
     this.logger.log(`Validating journey for project ${projectId}`);
     try {
       const requirements = await this.fetchRequirements(projectId);
-      const total = requirements.length;
-
-      if (total === 0) {
+      if (requirements.length === 0) {
         return {
           isValid: false,
           unmappedRequirements: [],
+          dueRequirements: [],
           risks: ['Nenhum item de jornada definido para o projeto'],
           coverage: 0,
         };
       }
-
-      const maps = this.buildRequirementMaps(requirements);
-      const { unmappedRequirements, risks } = this.findValidationIssues(requirements, maps);
-
-      return this.calculateValidationResult({ total, unmappedRequirements, risks });
+      const [packages, waves, tasks] = await Promise.all([
+        this.fetchPackages(projectId),
+        this.fetchWaves(projectId),
+        this.fetchTasks(projectId),
+      ]);
+      const scope = this.scopeFor(requirements, packages, waves, tasks);
+      return this.buildValidation(requirements, scope, packages.length);
     } catch (error: unknown) {
       const err = error as Error;
       this.logger.error(`Error validating journey: ${err.message}`);
       return {
         isValid: false,
         unmappedRequirements: [],
+        dueRequirements: [],
         risks: [`Erro ao validar jornada: ${err.message}`],
         coverage: 0,
       };
     }
   }
 
-  // ===========================================================================
-  // Public: RTM Matrix Generation
-  // ===========================================================================
-
   public async getRTMMatrix(projectId: string, tasks: Task[]): Promise<RTMMatrixData> {
     this.logger.log(`Generating journey matrix for project ${projectId}`);
     try {
-      const requirements = await this.fetchSortedRequirements(projectId);
-      const matrix = this.buildTraceabilityMatrix(requirements);
-      const validation = await this.validateRTM(projectId);
-      const requirementsData = this.mapRequirementsToDTO(requirements);
-      const tasksData = this.mapTasksToDTO(tasks);
+      const requirements = await this.fetchRequirements(projectId);
+      const [packages, waves, sessions] = await Promise.all([
+        this.fetchPackages(projectId),
+        this.fetchWaves(projectId),
+        this.fetchSessions(projectId),
+      ]);
+      const scopeTasks: ScopeTask[] = tasks.map((t) => ({
+        id: String(t.id ?? ''),
+        parentWbsNodeId: t.parentWbsNodeId ? String(t.parentWbsNodeId) : undefined,
+        isConcluded: Boolean(t.isConcluded),
+      }));
+      const scope = this.scopeFor(requirements, packages, waves, scopeTasks);
+      const balance = this.balanceFor(requirements, scope, packages, waves, tasks, sessions);
+
+      const matrix = new Map<string, Set<string>>();
+      for (const req of requirements) matrix.set(String(req.id), new Set(getLinkedActions(req)));
 
       return {
-        requirements: requirementsData,
-        tasks: tasksData,
+        requirements: this.mapRequirementsToDTO(requirements, scope),
+        tasks: this.mapTasksToDTO(tasks, packages),
+        packages: packages.map((p) => ({
+          id: p.id,
+          name: p.name,
+          path: p.path,
+          estimatedHours: p.estimatedHours,
+        })),
         matrix,
-        validation,
+        validation: this.buildValidation(requirements, scope, packages.length),
+        balance,
       };
     } catch (error: unknown) {
       const err = error as Error;
@@ -91,10 +131,12 @@ export class RTMValidationService {
       return {
         requirements: [],
         tasks: [],
+        packages: [],
         matrix: new Map(),
         validation: {
           isValid: false,
           unmappedRequirements: [],
+          dueRequirements: [],
           risks: [`Erro ao gerar matriz: ${err.message}`],
           coverage: 0,
         },
@@ -102,145 +144,162 @@ export class RTMValidationService {
     }
   }
 
-  // ===========================================================================
-  // Private Helpers for RTM Validation
-  // ===========================================================================
-
-  private async fetchRequirements(projectId: string): Promise<Requirement[]> {
-    const docs = await this.requirementModel.find({ projectId });
-    return docs.map((doc) => RequirementMapper.toDomain(doc));
+  /** Pacotes (folhas) da WBS do projeto. */
+  public async fetchPackages(projectId: string): Promise<ScopePackage[]> {
+    const nodes = await this.wbsNodeModel.find({ projectId: String(projectId) }).lean();
+    return wbsPackages(
+      (nodes as unknown as Array<Record<string, unknown>>).map((n) => ({
+        id: String(n._id),
+        name: asText(n.name),
+        parentId: asText(n.parentId) || null,
+        estimatedHours: Number(n.estimatedHours) || 0,
+      })),
+    );
   }
 
-  private async fetchSortedRequirements(projectId: string): Promise<Requirement[]> {
+  // ===========================================================================
+  // Helpers
+  // ===========================================================================
+
+  /** Sessões registradas à mão (contam como feito no equilíbrio da jornada). */
+  private async fetchSessions(projectId: string): Promise<PackageSession[]> {
+    if (!Types.ObjectId.isValid(projectId)) return [];
+    const entries = await this.progressModel
+      .find({ projectId: new Types.ObjectId(projectId), source: 'manual' })
+      .lean();
+    return packageSessions(entries);
+  }
+
+  private scopeFor(
+    requirements: Requirement[],
+    packages: ScopePackage[],
+    waves: ScopeWave[],
+    tasks: ScopeTask[],
+  ): Map<string, JourneyScope> {
+    return buildJourneyScope({
+      requirements: requirements.map((r) => ({
+        id: String(r.id),
+        parentItemId: r.parentItemId ? String(r.parentItemId) : undefined,
+        wbsNodeIds: r.wbsNodeIds || [],
+        taskIds: getLinkedActions(r),
+      })),
+      packages,
+      waves,
+      tasks,
+    });
+  }
+
+  private balanceFor(
+    requirements: Requirement[],
+    scope: Map<string, JourneyScope>,
+    packages: ScopePackage[],
+    waves: ScopeWave[],
+    tasks: Task[],
+    sessions: PackageSession[],
+  ): JourneyBalance {
+    return buildJourneyBalance({
+      items: requirements.map((r) => ({
+        id: String(r.id),
+        description: r.description,
+        kind: normalizeKind(r.kind || r.type),
+        packageIds: scope.get(String(r.id))?.packageIds ?? [],
+      })),
+      packages,
+      sessions,
+      waves: waves.map((w) => ({
+        waveNumber: w.waveNumber,
+        status: w.status,
+        slices: w.slices.map((s) => ({ wbsNodeId: s.wbsNodeId, hours: Number(s.hours) || 0 })),
+      })),
+      tasks: tasks.map((t) => ({
+        id: String(t.id ?? ''),
+        parentWbsNodeId: t.parentWbsNodeId ? String(t.parentWbsNodeId) : undefined,
+        isConcluded: Boolean(t.isConcluded),
+        hours: taskHours(t),
+      })),
+    });
+  }
+
+  private buildValidation(
+    requirements: Requirement[],
+    scope: Map<string, JourneyScope>,
+    packageCount: number,
+  ): RTMValidation {
+    const { coverage, unscoped, due } = scopeCoverage(scope);
+    const byId = new Map(requirements.map((r) => [String(r.id), r]));
+    const risks: string[] = [];
+
+    for (const req of requirements) {
+      if (req.parentItemId && !byId.has(String(req.parentItemId))) {
+        risks.push(`Item "${req.description}" aponta para um pai inexistente`);
+      }
+    }
+    if (packageCount === 0) {
+      risks.push('O projeto ainda não tem WBS: gere a EAP para rastrear a jornada contra os pacotes.');
+    } else if (unscoped.length > 0) {
+      risks.push(`${unscoped.length} item(ns) da jornada fora do escopo da WBS`);
+    }
+    const dueWaves = [...new Set(due.map((id) => scope.get(id)?.nextWave).filter(Boolean))];
+    if (dueWaves.length > 0) {
+      risks.push(
+        `Onda(s) ${dueWaves.join(', ')} no horizonte ainda sem tarefas: detalhe-as em micro-tarefas.`,
+      );
+    }
+
+    return {
+      isValid: unscoped.length === 0,
+      unmappedRequirements: unscoped,
+      dueRequirements: due,
+      risks,
+      coverage,
+    };
+  }
+
+  private async fetchRequirements(projectId: string): Promise<Requirement[]> {
     const docs = await this.requirementModel
       .find({ projectId })
       .sort({ hierarchyLevel: 1, createdAt: 1, _id: 1 });
     return docs.map((doc) => RequirementMapper.toDomain(doc));
   }
 
-  private buildRequirementMaps(requirements: Requirement[]): RequirementMaps {
-    const byId = new Map<string, Requirement>();
-    const childrenByParent = new Map<string, Requirement[]>();
-
-    for (const req of requirements) {
-      const id = String(req.id ?? '');
-      byId.set(id, req);
-    }
-
-    for (const req of requirements) {
-      const parentId = req.parentItemId ? String(req.parentItemId) : undefined;
-      if (!parentId) continue;
-
-      const list = childrenByParent.get(parentId) || [];
-      list.push(req);
-      childrenByParent.set(parentId, list);
-    }
-
-    return { byId, childrenByParent };
-  }
-
-  private findValidationIssues(requirements: Requirement[], maps: RequirementMaps): ValidationIssues {
-    const unmappedRequirements: string[] = [];
-    const risks: string[] = [];
-
-    for (const req of requirements) {
-      const id = String(req.id ?? '');
-      const parentId = req.parentItemId ? String(req.parentItemId) : undefined;
-
-      if (parentId && !maps.byId.has(parentId)) {
-        risks.push(`Item ${id} aponta para pai inexistente (${parentId})`);
-      }
-
-      const { risk, isUnmapped } = this.checkRequirementRules(req, maps.childrenByParent);
-      if (risk) risks.push(risk);
-      if (isUnmapped) unmappedRequirements.push(id);
-    }
-
-    return { unmappedRequirements, risks };
-  }
-
-  private checkRequirementRules(
-    req: Requirement,
-    childrenByParent: Map<string, Requirement[]>,
-  ): { risk: string | null; isUnmapped: boolean } {
-    const id = String(req.id ?? '');
-    const description = String(req.description || 'Item');
-    const kind = normalizeKind(req.kind || req.type);
-    const linkedActions = getLinkedActions(req);
-
-    const hasChildOfKind = (targetKind: JourneyKind) => {
-      const children = childrenByParent.get(id) || [];
-      return children.some((child) => normalizeKind(child.kind || child.type) === targetKind);
+  private async fetchWaves(projectId: string): Promise<ScopeWave[]> {
+    if (!Types.ObjectId.isValid(projectId)) return [];
+    const waves = await this.waveModel
+      .find({ projectId: new Types.ObjectId(projectId) })
+      .sort({ waveNumber: 1 })
+      .lean();
+    type LeanWave = {
+      waveNumber: number;
+      status: ScopeWave['status'];
+      slices?: Array<{ wbsNodeId?: unknown; status?: string; hours?: number }>;
     };
-
-    switch (kind) {
-      case 'objective':
-        if (!hasChildOfKind('habit')) {
-          return { risk: `Objetivo sem hábito vinculado: "${description}"`, isUnmapped: true };
-        }
-        break;
-      case 'habit':
-        if (!hasChildOfKind('stage')) {
-          return { risk: `Hábito sem etapa vinculada: "${description}"`, isUnmapped: true };
-        }
-        break;
-      case 'stage':
-        if (!hasChildOfKind('action')) {
-          return { risk: `Etapa sem ação vinculada: "${description}"`, isUnmapped: true };
-        }
-        break;
-      case 'action':
-        if (linkedActions.length === 0) {
-          return { risk: `Ação sem tarefa rastreada: "${description}"`, isUnmapped: true };
-        }
-        if (linkedActions.length > 3) {
-          return {
-            risk: `Ação "${description}" vinculada a ${linkedActions.length} tarefas (avaliar granularidade)`,
-            isUnmapped: false,
-          };
-        }
-        break;
-    }
-    return { risk: null, isUnmapped: false };
+    return (waves as unknown as LeanWave[]).map((w) => ({
+      waveNumber: Number(w.waveNumber),
+      status: w.status,
+      slices: (w.slices || []).map((slice) => ({
+        wbsNodeId: asText(slice.wbsNodeId),
+        status: slice.status === 'detailed' ? ('detailed' as const) : ('planned' as const),
+        hours: Number(slice.hours) || 0,
+      })),
+    }));
   }
 
-  private calculateValidationResult(params: {
-    total: number;
-    unmappedRequirements: string[];
-    risks: string[];
-  }): RTMValidation {
-    const { total, unmappedRequirements, risks } = params;
-    const mapped = total - unmappedRequirements.length;
-    const coverage = total > 0 ? (mapped / total) * 100 : 0;
-    const isValid = unmappedRequirements.length === 0;
-
-    if (!isValid) {
-      risks.push(`${unmappedRequirements.length} item(ns) da jornada sem rastreabilidade completa`);
-    }
-
-    return {
-      isValid,
-      unmappedRequirements,
-      risks,
-      coverage: Math.round(coverage * 10) / 10,
-    };
+  private async fetchTasks(projectId: string): Promise<ScopeTask[]> {
+    if (!Types.ObjectId.isValid(projectId)) return [];
+    const tasks = await this.taskModel
+      .find({ project: new Types.ObjectId(projectId) }, { parentWbsNodeId: 1, isConcluded: 1 })
+      .lean();
+    return (tasks as unknown as Array<Record<string, unknown>>).map((t) => ({
+      id: String(t._id),
+      parentWbsNodeId: asText(t.parentWbsNodeId) || undefined,
+      isConcluded: Boolean(t.isConcluded),
+    }));
   }
 
-  // ===========================================================================
-  // Private Helpers for RTM Matrix Generation
-  // ===========================================================================
-
-  private buildTraceabilityMatrix(requirements: Requirement[]): Map<string, Set<string>> {
-    const matrix = new Map<string, Set<string>>();
-    for (const req of requirements) {
-      const reqId = String(req.id ?? '');
-      const traceable = getLinkedActions(req);
-      matrix.set(reqId, new Set(traceable));
-    }
-    return matrix;
-  }
-
-  private mapRequirementsToDTO(requirements: Requirement[]): RTMRequirementData[] {
+  private mapRequirementsToDTO(
+    requirements: Requirement[],
+    scope: Map<string, JourneyScope>,
+  ): RTMRequirementData[] {
     return requirements.map((req) => {
       const kind = normalizeKind(req.kind || req.type);
       return {
@@ -251,42 +310,21 @@ export class RTMValidationService {
         kind,
         parentItemId: req.parentItemId ? String(req.parentItemId) : undefined,
         hierarchyLevel: Number(req.hierarchyLevel ?? levelForKind(kind)),
+        scope: scope.get(String(req.id)),
       };
     });
   }
 
-  private mapTasksToDTO(tasks: Task[]): RTMTaskData[] {
-    const wbsNameMap = new Map<string, string>();
-    return tasks.map((task) => ({
-      id: String(task.id ?? ''),
-      name: task.name || 'Task',
-      wbsNodeId: task.parentWbsNodeId ? String(task.parentWbsNodeId) : undefined,
-      wbsNodeName: this.getWbsNodeName(task, wbsNameMap),
-    }));
-  }
-
-  private getWbsNodeName(task: Task, wbsNameMap: Map<string, string>): string {
-    const wbsNodeId = task.parentWbsNodeId ? String(task.parentWbsNodeId) : undefined;
-    if (!wbsNodeId) {
-      return 'Sem WBS';
-    }
-
-    if (wbsNameMap.has(wbsNodeId)) {
-      return wbsNameMap.get(wbsNodeId) || 'Sem WBS';
-    }
-
-    let wbsNodeName: string;
-    if (task.wbsPath) {
-      const pathParts = String(task.wbsPath)
-        .split('>')
-        .map((p) => p.trim())
-        .filter(Boolean);
-      wbsNodeName = pathParts[pathParts.length - 1] || wbsNodeId.slice(0, 12);
-    } else {
-      wbsNodeName = `WBS: ${wbsNodeId.slice(0, 12)}`;
-    }
-
-    wbsNameMap.set(wbsNodeId, wbsNodeName);
-    return wbsNodeName;
+  private mapTasksToDTO(tasks: Task[], packages: ScopePackage[]): RTMTaskData[] {
+    const names = new Map(packages.map((p) => [p.id, p.name]));
+    return tasks.map((task) => {
+      const wbsNodeId = task.parentWbsNodeId ? String(task.parentWbsNodeId) : undefined;
+      return {
+        id: String(task.id ?? ''),
+        name: task.name || 'Task',
+        wbsNodeId,
+        wbsNodeName: wbsNodeId ? names.get(wbsNodeId) || 'WBS' : 'Sem WBS',
+      };
+    });
   }
 }

@@ -9,6 +9,7 @@ import {
   applyVars,
   boneWorlds,
   cuesBetween,
+  createPuppetRenderGate,
   evalPose,
   meshUv,
   pickNext,
@@ -19,6 +20,9 @@ import {
   type PuppetCue,
   type PuppetState,
 } from '~/composables/ui/puppet';
+import { getHallPuppetDpr } from '~/composables/features/useHallLife';
+import { getBrowserHallFallbackProfile } from '~/composables/features/useHallLife';
+import { hallFrameScheduler } from '~/composables/ui/useHallFrameScheduler';
 
 const props = defineProps<{ src: string }>();
 const emit = defineEmits<{
@@ -30,7 +34,6 @@ const emit = defineEmits<{
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const ready = ref(false);
-let raf = 0;
 let stopped = false;
 let observer: ResizeObserver | null = null;
 // fora da tela (câmera do mobile arrastada para o outro lado): não desenha
@@ -38,6 +41,11 @@ let visObserver: IntersectionObserver | null = null;
 let onScreen = true;
 let stopFit: (() => void) | null = null;
 let gl: WebGLRenderingContext | WebGL2RenderingContext | null = null;
+let running = false;
+let stopLoopGlobal: (() => void) | null = null;
+let startLoopGlobal: (() => void) | null = null;
+let puppetVisibilityHandler: (() => void) | null = null;
+let unsubscribeFrame: (() => void) | null = null;
 
 // passo 1: peças desenhadas na resolução da arte (1:1, sem reamostrar a pintura)
 const VS = `attribute vec2 aPos; attribute vec2 aUv; uniform vec2 uSize; varying vec2 vUv;
@@ -113,6 +121,10 @@ function compile(
 onMounted(async () => {
   const el = canvas.value;
   if (!el) return;
+  if (!getBrowserHallFallbackProfile().allowPuppets) {
+    emit('failed');
+    return;
+  }
   try {
     const puppet = (await (await fetch(props.src)).json()) as Puppet;
     const base = props.src.slice(0, props.src.lastIndexOf('/') + 1);
@@ -193,16 +205,21 @@ onMounted(async () => {
     g.bindFramebuffer(g.FRAMEBUFFER, null);
     const quad = buf(g.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 1]), g.STATIC_DRAW);
     const quadIdx = buf(g.ELEMENT_ARRAY_BUFFER, new Uint16Array([0, 1, 2, 0, 2, 3]), g.STATIC_DRAW);
+    const renderGate = createPuppetRenderGate();
 
     // tamanho REAL na tela: o saguão é ampliado por transform (scale), que clientWidth não vê;
     // medir antes da ampliação desenhava o Gloin pequeno e o navegador esticava (borrado)
     const fit = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const mobile = window.matchMedia('(max-width: 960px)').matches;
+      const dpr = getHallPuppetDpr(window.devicePixelRatio || 1, mobile);
       const box = el.getBoundingClientRect();
       const w = Math.min(AW, Math.round(box.width * dpr)) || AW;
       const h = Math.min(AH, Math.round(box.height * dpr)) || AH;
-      if (el.width !== w) el.width = w;
-      if (el.height !== h) el.height = h;
+      if (el.width !== w || el.height !== h) {
+        el.width = w;
+        el.height = h;
+        renderGate.invalidate();
+      }
     };
     fit();
     observer = new ResizeObserver(fit);
@@ -210,6 +227,8 @@ onMounted(async () => {
     if ('IntersectionObserver' in window) {
       visObserver = new IntersectionObserver((entries) => {
         onScreen = entries.some((e) => e.isIntersecting);
+        if (onScreen) startLoop();
+        else stopLoop();
       });
       visObserver.observe(el);
     }
@@ -238,6 +257,7 @@ onMounted(async () => {
       // Depois de muito atraso (aba em segundo plano), recomeça do agora.
       const seam = anim && k >= 0 && now - until < 250;
       anim = k >= 0 ? puppet.anims[k]! : null;
+      renderGate.invalidate();
       started = seam ? until : now;
       lastF = -1e-6;
       until = started + (anim ? (anim.frames / puppet.fps) * 1000 : i0 + Math.random() * (i1 - i0));
@@ -249,15 +269,18 @@ onMounted(async () => {
     const frozen = freeze ? puppet.anims.find((a) => a.name === `gesto_${freeze[0]}`) : undefined;
 
     const frame = (now: number) => {
-      raf = requestAnimationFrame(frame);
-      // aba oculta ou marionete fora da tela: não desenha (depois do primeiro quadro, que avisa "ready")
+      if (!running || stopped) return;
+      // aba oculta ou marionete fora da tela: para o loop (depois do primeiro quadro, que avisa "ready").
+      // `running` volta a false para o startLoop() da visibilidade / IntersectionObserver religar.
       if (document.hidden || (!onScreen && ready.value)) {
         paused = true;
+        running = false;
         return;
       }
       // a escala do saguão pode mudar sem redimensionar a janela (zoom do palco): confere de vez em quando
       if (++fitTick % 30 === 0) fit();
       if (!frozen && now >= until) next(now);
+      if (!renderGate.shouldRender(!!anim && !frozen)) return;
       const playing = frozen ?? anim;
       const f = frozen
         ? Number(freeze![1] ?? 0) * puppet.fps
@@ -328,13 +351,33 @@ onMounted(async () => {
         Math.min(MAX_TAPS, Math.max(1, Math.ceil(AH / el.height))),
       );
       g.drawElements(g.TRIANGLES, 6, g.UNSIGNED_SHORT, 0);
+      renderGate.rendered();
 
       if (!ready.value) {
         ready.value = true;
         emit('ready');
       }
     };
-    raf = requestAnimationFrame(frame);
+    function stopLoop() {
+      running = false;
+      unsubscribeFrame?.();
+      unsubscribeFrame = null;
+    }
+    function startLoop() {
+      if (running || stopped || document.hidden || (!onScreen && ready.value)) return;
+      running = true;
+      unsubscribeFrame ??= hallFrameScheduler.subscribe(frame);
+    }
+    function handleVisibility() {
+      if (document.hidden) stopLoop();
+      else startLoop();
+    }
+    stopLoopGlobal = stopLoop;
+    startLoopGlobal = startLoop;
+    puppetVisibilityHandler = handleVisibility;
+    document.addEventListener('visibilitychange', handleVisibility);
+    running = true;
+    unsubscribeFrame = hallFrameScheduler.subscribe(frame);
   } catch {
     emit('failed');
   }
@@ -342,7 +385,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopped = true;
-  cancelAnimationFrame(raf);
+  stopLoopGlobal?.();
+  if (puppetVisibilityHandler) {
+    document.removeEventListener('visibilitychange', puppetVisibilityHandler);
+  }
   observer?.disconnect();
   visObserver?.disconnect();
   stopFit?.();

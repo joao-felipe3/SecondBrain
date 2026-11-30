@@ -16,6 +16,7 @@ export * from './tasks/rtm.prompts';
 export * from './projects/planning.prompts';
 export * from './projects/wbs.prompts';
 export * from './projects/rolling-wave.prompts';
+export * from './projects/yearly-goals.prompts';
 export * from './projects/audit.prompts';
 export * from './projects/monotony.prompts';
 export * from './projects/microtask-outline.prompts';

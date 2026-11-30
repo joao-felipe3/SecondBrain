@@ -3,8 +3,17 @@
     <NuxtLayout>
       <NuxtPage />
     </NuxtLayout>
+    <ClientOnly>
+      <NoticeHost />
+      <ConfirmHost />
+    </ClientOnly>
   </div>
 </template>
+
+<script setup lang="ts">
+import NoticeHost from '~/components/shared/NoticeHost.vue';
+import ConfirmHost from '~/components/shared/ConfirmHost.vue';
+</script>
 
 <style>
 body {
@@ -15,7 +24,9 @@ body {
   background-attachment: fixed;
 }
 
-html, body, #app {
+html,
+body,
+#app {
   height: 100%;
   margin: 0;
 }

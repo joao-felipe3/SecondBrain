@@ -8,9 +8,8 @@
       <!-- CONTAINER SAFE ZONE 16:9 (WORLD SPACE - PROPORÇÃO TRAVADA 16:9) -->
       <div
         class="safe-zone"
+        ref="safeZoneEl"
         :class="{
-          'is-camera-hovering':
-            (isLeftArchHovered || isRightDoorHovered || isStairsHovered) && !isTransitioning,
           'is-camera-zooming': isTransitioning,
         }"
         :style="{
@@ -19,7 +18,15 @@
         }"
       >
         <!-- IMAGEM DE FUNDO MASTER (DESKTOP 16:9 / MOBILE PORTRAIT) -->
-        <img :src="backgroundImageUrl" alt="Saguão da Guilda Master Background" class="master-bg" />
+        <img
+          :src="backgroundImageUrl"
+          alt="Saguão da Guilda Master Background"
+          class="master-bg"
+          width="5056"
+          height="3392"
+          fetchpriority="high"
+          decoding="async"
+        />
 
         <!-- CANVAS DE PARTÍCULAS & VFX (LAREIRA E POEIRA DOURADA 60 FPS) -->
         <GuildParticlesCanvas />
@@ -90,6 +97,13 @@
       </div>
     </Transition>
 
+    <Transition name="fade-tooltip">
+      <div v-if="hallAssetLoading" class="hall-asset-loader" role="status" aria-live="polite">
+        <span>Preparando o Saguão</span>
+        <progress :value="hallAssetLoaded" :max="hallAssetTotal || 1"></progress>
+      </div>
+    </Transition>
+
     <!-- CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) -->
     <div class="guild-hud-layer">
       <!-- BANNER SUPERIOR DE BOAS-VINDAS À GUILDA + MUTE CONTROL -->
@@ -112,8 +126,9 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import { mobileStageLayout } from '~/composables/ui/useSceneSpace';
+import { preloadHallAssets } from '~/composables/features/useHallLife';
 import { useHallPan } from '~/composables/ui/useHallPan';
 import { useRouter } from 'vue-router';
 import { useResponsive } from '~/composables/ui/useResponsive';
@@ -149,7 +164,10 @@ const { isMuted, toggleMute, playSFX, playDoorOpenSound, playPortalHumSound, pla
 
 // Estado da Animação de Transição (Camera Zoom)
 const isTransitioning = ref(false);
+const isNavigating = ref(false);
 const zoomTransformOrigin = ref('16% 45%');
+const safeZoneEl = ref<HTMLElement | null>(null);
+let isHallActive = true;
 
 // Estado de Hover/Ativação do Arco da Esquerda (SVG Path)
 const isLeftArchHovered = ref(false);
@@ -158,6 +176,10 @@ const isStairsHovered = ref(false);
 // Estado de Hover/Ativação do Portal da Direita (Biblioteca)
 const isRightDoorHovered = ref(false);
 const hoverTooltip = ref<string | null>(null);
+const hallAssetLoading = ref(true);
+const hallAssetLoaded = ref(0);
+const hallAssetTotal = ref(1);
+let stopHallPreload: (() => void) | null = null;
 
 // Mesma cena no desktop e no mobile: no mobile o palco 16:9 é o do desktop, só que maior e
 // dentro de um "mundo" arrastável (a imagem inteira, com abóbadas e lustres no topo)
@@ -212,108 +234,154 @@ const { panTo, centerOn } = useHallPan({
 });
 
 /** no mobile, leva a câmera até o ponto do palco (frações) antes do zoom do portal */
-async function bringIntoView(stageX: number) {
+async function bringIntoView(stageX: number, duration = 260) {
   const L = mobileLayout.value;
   if (!L) return;
-  await panTo(centerOn(L.stageLeft + stageX * L.stageW));
+  await panTo(centerOn(L.stageLeft + stageX * L.stageW), duration);
+}
+
+function waitForCameraTransition(): Promise<void> {
+  const element = safeZoneEl.value;
+  if (!element) return Promise.resolve();
+
+  return new Promise((resolve) => {
+    let timeout: ReturnType<typeof setTimeout>;
+    const finish = () => {
+      clearTimeout(timeout);
+      element.removeEventListener('transitionend', onTransitionEnd);
+      resolve();
+    };
+    const onTransitionEnd = (event: TransitionEvent) => {
+      if (event.target === element && event.propertyName === 'transform') {
+        finish();
+      }
+    };
+
+    element.addEventListener('transitionend', onTransitionEnd);
+    timeout = setTimeout(finish, 450);
+  });
+}
+
+async function navigateThroughPortal(
+  stageX: number,
+  transformOrigin: string,
+  destination: string,
+  playTransitionSound: () => void,
+  transitionHoldMs = 0,
+) {
+  if (isNavigating.value) return;
+  isNavigating.value = true;
+
+  try {
+    await bringIntoView(stageX);
+    if (!isHallActive) return;
+
+    zoomTransformOrigin.value = transformOrigin;
+    playTransitionSound();
+    isTransitioning.value = true;
+    await nextTick();
+    await waitForCameraTransition();
+    if (transitionHoldMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, transitionHoldMs));
+    }
+
+    if (isHallActive) {
+      await router.push(destination);
+    }
+  } finally {
+    if (isHallActive) {
+      isTransitioning.value = false;
+      isNavigating.value = false;
+      isLeftArchHovered.value = false;
+      isStairsHovered.value = false;
+      isRightDoorHovered.value = false;
+    }
+  }
 }
 
 // Eventos do Arco da Esquerda (Mural de Missões)
 function onLeftArchHover() {
   isLeftArchHovered.value = true;
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     zoomTransformOrigin.value = '16% 45%';
   }
 }
 
 function onLeftArchLeave() {
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     isLeftArchHovered.value = false;
   }
 }
 
 // Clique/Toque no Arco da Esquerda -> Portal Glow + Camera Zoom + SFX + Redirecionamento para /tasks
 async function handleLeftArchClick() {
-  if (isTransitioning.value) return;
+  if (isNavigating.value) return;
 
   isLeftArchHovered.value = true;
-  isTransitioning.value = true;
-  await bringIntoView(0.16);
-  zoomTransformOrigin.value = '16% 45%';
-
-  if (isMobile.value) {
-    playPortalHumSound();
-  }
-  playSFX('footsteps-stone');
-
-  setTimeout(() => {
-    router.push('/tasks');
-  }, 600);
+  await navigateThroughPortal(0.16, '16% 45%', '/tasks', () => {
+    if (isMobile.value) {
+      playPortalHumSound();
+    }
+    playSFX('footsteps-stone');
+  });
 }
 
 // Eventos da Escadaria Central / Mezanino (Cartografia & Calendário)
 function onStairsHover() {
   isStairsHovered.value = true;
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     zoomTransformOrigin.value = '48% 25%';
   }
 }
 
 function onStairsLeave() {
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     isStairsHovered.value = false;
   }
 }
 
 async function handleStairsClick() {
-  if (isTransitioning.value) return;
+  if (isNavigating.value) return;
 
   isStairsHovered.value = true;
-  isTransitioning.value = true;
-  await bringIntoView(0.48);
-  zoomTransformOrigin.value = '48% 25%';
-
-  if (isMobile.value) {
-    playPennantFlutterSound();
-  }
-  playSFX('footsteps-stone');
-
-  setTimeout(() => {
-    router.push('/calendar');
-  }, 600);
+  await navigateThroughPortal(0.48, '48% 25%', '/calendar', () => {
+    if (isMobile.value) {
+      playPennantFlutterSound();
+    }
+    playSFX('footsteps-stone');
+  });
 }
 
 // Eventos da Porta da Direita (Biblioteca de Arquivos & Projetos)
 function onRightDoorHover() {
   isRightDoorHovered.value = true;
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     zoomTransformOrigin.value = '85% 45%';
   }
 }
 
 function onRightDoorLeave() {
-  if (!isTransitioning.value) {
+  if (!isNavigating.value) {
     isRightDoorHovered.value = false;
   }
 }
 
 async function handleRightDoorClick() {
-  if (isTransitioning.value) return;
+  if (isNavigating.value) return;
 
   isRightDoorHovered.value = true;
-  isTransitioning.value = true;
-  await bringIntoView(0.85);
-  zoomTransformOrigin.value = '85% 45%';
-
-  if (isMobile.value) {
-    playDoorOpenSound(500);
-  }
-  playSFX('footsteps-stone');
-
-  // Aguarda a abertura dos 9 frames da porta + camera zoom antes de redirecionar para /projects
-  setTimeout(() => {
-    router.push('/projects');
-  }, 650);
+  await navigateThroughPortal(
+    0.85,
+    '85% 45%',
+    '/projects',
+    () => {
+      if (isMobile.value) {
+        playDoorOpenSound(500);
+      }
+      playSFX('footsteps-stone');
+    },
+    150,
+  );
 }
 
 function openReception() {
@@ -328,9 +396,22 @@ onMounted(() => {
   } catch {
     showPanHint.value = true;
   }
+  stopHallPreload = preloadHallAssets(undefined, (loaded, total) => {
+    hallAssetLoaded.value = loaded;
+    hallAssetTotal.value = total;
+    if (loaded >= total) {
+      hallAssetLoading.value = false;
+    }
+  });
   uiGuildStore.setActiveRoom('hall');
   taskStore.loadTasks?.();
   projectStore.loadProjects?.();
+});
+
+onBeforeUnmount(() => {
+  isHallActive = false;
+  stopHallPreload?.();
+  stopHallPreload = null;
 });
 </script>
 
@@ -355,7 +436,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  will-change: transform;
 }
 
 /* CONTAINER SAFE ZONE 16:9 (WORLD SPACE - PROPORÇÃO TRAVADA 16:9) */
@@ -373,11 +453,16 @@ onMounted(() => {
   perspective: 1200px;
   perspective-origin: 50% 50%;
   transform-style: preserve-3d;
-  will-change: transform, filter;
-  transition:
-    transform 0.6s cubic-bezier(0.25, 1, 0.5, 1),
-    filter 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
   overflow: visible;
+}
+
+.safe-zone.is-camera-zooming {
+  will-change: transform;
+}
+
+.safe-zone.is-camera-zooming .master-bg {
+  will-change: transform;
 }
 
 /* IMAGEM MASTER (5056x3392) DE FUNDO PANORÂMICO COM ZOOM & BLEED OPEN-MATTE */
@@ -392,7 +477,6 @@ onMounted(() => {
   object-position: 59.5% 66%;
   pointer-events: none;
   z-index: 1;
-  will-change: transform;
   transition: transform 0.3s ease;
 }
 
@@ -412,24 +496,14 @@ onMounted(() => {
   touch-action: none;
 }
 
-/* PRÉVIA DO GIRO DE CÂMERA 3D À DIREITA NO HOVER */
-.safe-zone.is-camera-hovering {
-  transform: scale(1.05) rotateY(-5deg) rotateX(1deg) rotateZ(0.2deg) translateZ(10px) translateX(-10px);
-  filter: brightness(1.06) contrast(1.03);
-}
-
 /* ESTADO DE ZOOM E GIRO DE CÂMERA ESPACIAL 3D À DIREITA NO CLIQUE */
 .safe-zone.is-camera-zooming {
   transform: scale(3.2) rotateY(-12deg) rotateX(3deg) rotateZ(1.5deg) translateZ(140px);
-  filter: blur(5px) brightness(1.25);
-  transition:
-    transform 0.5s cubic-bezier(0.4, 0, 0.2, 1),
-    filter 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .viewport.is-mobile-view .safe-zone.is-camera-zooming {
   transform: scale(2.4) rotateY(-6deg) rotateX(2deg) translateZ(80px);
-  filter: blur(3px) brightness(1.2);
 }
 
 /* CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) */
@@ -458,7 +532,7 @@ onMounted(() => {
   opacity: 0;
   pointer-events: none;
   z-index: 99;
-  transition: opacity 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .light-transition-overlay.is-active {
@@ -516,6 +590,31 @@ onMounted(() => {
   line-height: 1;
   color: var(--guild-gold-glow, #ffc83d);
   animation: panHintNudge 1.2s ease-in-out infinite alternate;
+}
+
+.hall-asset-loader {
+  position: absolute;
+  left: 50%;
+  bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.35rem;
+  width: min(240px, calc(100vw - 48px));
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(28, 20, 14, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: var(--guild-parchment-base, #f4e4bc);
+  font-family: var(--font-guild-title, serif);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hall-asset-loader progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--guild-gold-glow, #ffc83d);
 }
 
 .pan-hint-arrow:first-child {

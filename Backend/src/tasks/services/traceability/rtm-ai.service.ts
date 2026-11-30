@@ -1,17 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequirementType, JourneyKind } from '../../schemas/requirement.schema';
-import { Task } from '../../entities/task.entity';
 import { RTMJourneyService } from './rtm-journey.service';
-import { RTMMappingService } from './rtm-mapping.service';
-import { RTMTaskGeneratorService } from './rtm-task-generator.service';
-import { AutoMapRequirementsResponseDto, GenerateTasksResponseDto } from '../../dto';
+import { OrphanSuggestion, RTMScopeService, ScopeLinkResult } from './rtm-scope.service';
 
 @Injectable()
 export class RTMAiService {
   constructor(
     private readonly journeyService: RTMJourneyService,
-    private readonly mappingService: RTMMappingService,
-    private readonly taskGeneratorService: RTMTaskGeneratorService,
+    private readonly scopeService: RTMScopeService,
   ) {}
 
   generateRequirements(smartObjective: Record<string, string | undefined>): Promise<
@@ -26,11 +22,26 @@ export class RTMAiService {
     return this.journeyService.generateRequirements(smartObjective);
   }
 
-  autoMapRequirementsToTasks(projectId: string, tasks: Task[]): Promise<AutoMapRequirementsResponseDto> {
-    return this.mappingService.autoMapRequirementsToTasks(projectId, tasks);
+  linkToWbs(projectId: string): Promise<ScopeLinkResult> {
+    return this.scopeService.linkToWbs(projectId);
   }
 
-  generateTasksForUnmappedRequirements(projectId: string): Promise<GenerateTasksResponseDto> {
-    return this.taskGeneratorService.generateTasksForUnmappedRequirements(projectId);
+  createMissingPackages(projectId: string): Promise<ScopeLinkResult> {
+    return this.scopeService.createMissingPackages(projectId);
+  }
+
+  suggestOrphanLinks(projectId: string, packageIds: string[]): Promise<OrphanSuggestion[]> {
+    return this.scopeService.suggestOrphanLinks(projectId, packageIds);
+  }
+
+  linkPackages(
+    projectId: string,
+    links: Array<{ packageId: string; itemId: string }>,
+  ): Promise<ScopeLinkResult> {
+    return this.scopeService.linkPackages(projectId, links);
+  }
+
+  setPackages(requirementId: string, wbsNodeIds: string[]): Promise<boolean> {
+    return this.scopeService.setPackages(requirementId, wbsNodeIds);
   }
 }

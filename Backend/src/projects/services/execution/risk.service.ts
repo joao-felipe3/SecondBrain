@@ -1,10 +1,15 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Risk, RiskDocument } from '../../schemas/risk.schema';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { buildRiskAssessmentPrompt } from '../../../ai/prompts';
 import { CreateRiskDto, UpdateRiskDto } from '../../dto/risk.dto';
+import { extractJsonObject } from '../wbs/utils/json-parser.util';
+import { RiskProjectService } from './risk-project.service';
+import { riskContextBlock } from './utils/risk-context.util';
+import { normalizeSignal } from './utils/risk-signal.util';
+import { RISK_RESPONSES, RiskResponse } from '../../schemas/risk.schema';
 import {
   RiskSeverity,
   LLMRiskAssessmentResponse,
@@ -22,39 +27,73 @@ export class RiskService {
   constructor(
     @InjectModel(Risk.name) private riskModel: Model<RiskDocument>,
     private readonly geminiService: GeminiService,
+    private readonly riskProjectService: RiskProjectService,
   ) {}
 
-  async assessRisks(projectId: string, projectDescription: string): Promise<Risk[]> {
+  /**
+   * Avalia os riscos do projeto real (contexto montado no backend). `note` é só uma observação extra
+   * do usuário. Reavaliar substitui os riscos gerados por IA que o usuário ainda não tratou; os que
+   * ele criou à mão ou já está mitigando, resolveu ou aceitou ficam.
+   */
+  async assessRisks(projectId: string, note = ''): Promise<Risk[]> {
     try {
-      const modelName = process.env.GEMINI_STRONG_MODEL || 'gemini-2.5-flash-lite';
-      const prompt = buildRiskAssessmentPrompt(projectDescription);
+      const context = await this.riskProjectService.buildContext(projectId, note);
+      const contextText = context
+        ? riskContextBlock(context)
+        : `Projeto pessoal.${note.trim() ? ` ${note.trim()}` : ''}`;
+      const prompt = buildRiskAssessmentPrompt(contextText);
 
       const responseText = await this.geminiService.generateContent(prompt, {
-        model: modelName,
+        model: process.env.GEMINI_STRONG_MODEL || 'gemini-2.5-flash-lite',
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+        // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON
+        maxOutputTokens: 8192,
       });
 
-      // Parse JSON response
       let parsedResponse: LLMRiskAssessmentResponse;
       try {
-        parsedResponse = JSON.parse(responseText) as LLMRiskAssessmentResponse;
+        parsedResponse = extractJsonObject<LLMRiskAssessmentResponse>(responseText);
       } catch {
-        this.logger.warn(`Erro ao parsear resposta do LLM: ${responseText}`);
+        this.logger.warn(`Erro ao parsear resposta do LLM: ${String(responseText).slice(0, 300)}`);
         return [];
       }
 
-      const generatedRisks = parsedResponse.risks || [];
+      const generatedRisks = (Array.isArray(parsedResponse.risks) ? parsedResponse.risks : []).filter(
+        (risk) => typeof risk?.description === 'string' && risk.description.trim(),
+      );
+      // Sem riscos novos, mantém os antigos (não apaga nada por uma resposta vazia)
+      if (generatedRisks.length === 0) return [];
 
-      // Salvar riscos no banco
+      await this.riskModel.deleteMany({
+        projectId: new Types.ObjectId(String(projectId)),
+        status: 'identificado',
+        taskId: { $in: [null, undefined] },
+        // riscos em que o usuário já decidiu o que fazer ficam
+        response: { $in: [null, undefined] },
+        $or: [{ source: 'ai' }, { source: { $exists: false } }],
+      });
+
       const savedRisks: Risk[] = [];
       for (const risk of generatedRisks) {
-        const savedRisk = await this.createRisk(projectId, {
-          description: risk.description,
-          probability: risk.probability,
-          impact: risk.impact,
-          severity: risk.severity,
-          mitigationPlan: risk.mitigationPlan,
-          status: 'identificado',
-        });
+        const savedRisk = await this.createRisk(
+          projectId,
+          {
+            description: risk.description.trim(),
+            probability: Number(risk.probability) || 30,
+            impact: Number(risk.impact) || 3,
+            mitigationPlan: risk.mitigationPlan,
+            trigger: risk.trigger,
+            status: 'identificado',
+          },
+          'ai',
+          {
+            signal: normalizeSignal(risk.signal),
+            suggestedResponse: RISK_RESPONSES.includes(risk.suggestedResponse as RiskResponse)
+              ? risk.suggestedResponse
+              : 'watch',
+          },
+        );
         savedRisks.push(savedRisk);
       }
 
@@ -78,7 +117,12 @@ export class RiskService {
     return 'alta';
   }
 
-  async createRisk(projectId: string, createRiskDto: CreateRiskDto): Promise<Risk> {
+  async createRisk(
+    projectId: string,
+    createRiskDto: CreateRiskDto,
+    source: 'ai' | 'manual' = 'manual',
+    extra: Partial<Risk> = {},
+  ): Promise<Risk> {
     const probability = Math.min(100, Math.max(0, createRiskDto.probability));
     const impact = Math.min(5, Math.max(1, createRiskDto.impact));
     const severity = createRiskDto.severity || this.calculateSeverity(probability, impact);
@@ -94,6 +138,8 @@ export class RiskService {
       severity,
       targetResolutionDate: dateParsed,
       status: createRiskDto.status || 'identificado',
+      source,
+      ...extra,
     });
   }
 
@@ -163,6 +209,26 @@ export class RiskService {
 
   async updateRiskStatus(riskId: string, status: RiskStatus): Promise<Risk | null> {
     return this.riskModel.findByIdAndUpdate(String(riskId), { $set: { status } }, { new: true }).exec();
+  }
+
+  /** "Virar tarefa": a ação de mitigação vira micro-tarefa da onda atual e o risco passa a "mitigando" */
+  async createMitigationTask(
+    projectId: string,
+    riskId: string,
+  ): Promise<{ risk: Risk | null; taskId: string; waveNumber: number | null }> {
+    const risk = await this.riskModel.findById(String(riskId)).exec();
+    if (!risk || String(risk.projectId) !== String(projectId)) {
+      throw new NotFoundException('Risco não encontrado');
+    }
+    const { taskId, waveNumber } = await this.riskProjectService.createMitigationTask(projectId, {
+      description: risk.description,
+      trigger: risk.trigger,
+      mitigationPlan: risk.mitigationPlan,
+    });
+    const updated = await this.riskModel
+      .findByIdAndUpdate(String(riskId), { $set: { taskId, status: 'mitigando' } }, { new: true })
+      .exec();
+    return { risk: updated, taskId, waveNumber };
   }
 
   async deleteRisk(riskId: string): Promise<Risk | null> {

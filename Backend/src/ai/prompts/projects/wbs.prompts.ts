@@ -3,6 +3,13 @@
  * No NestJS decorators, no side effects — only string construction.
  */
 
+/** Faixa de entregas (nível 1) proporcional à quantidade de pacotes. */
+function deliverableRange(packageCount: number): { min: number; max: number } {
+  if (packageCount <= 8) return { min: 2, max: 4 };
+  if (packageCount <= 20) return { min: 3, max: 6 };
+  return { min: 4, max: 8 };
+}
+
 export function buildWbsGenerationPrompt(smartObjective: {
   specific: string;
   measurable: string;
@@ -12,16 +19,19 @@ export function buildWbsGenerationPrompt(smartObjective: {
   weeklyHours?: number;
   budgetHours?: number;
   weeksAvailable?: number;
+  packageCount?: number;
   summary?: string;
 }): string {
-  const hasBudgetContext =
-    Number.isFinite(Number(smartObjective.budgetHours)) && Number(smartObjective.budgetHours) > 0;
+  const budget = Number(smartObjective.budgetHours);
+  const hasBudgetContext = Number.isFinite(budget) && budget > 0;
   const weeklyHours = Number(smartObjective.weeklyHours);
   const weeksAvailable = Number(smartObjective.weeksAvailable);
+  const packageCount = Number(smartObjective.packageCount);
+  const hasSizing = hasBudgetContext && Number.isFinite(packageCount) && packageCount > 0;
 
   return `Você é um consultor de gestão de projetos especializado em WBS (Work Breakdown Structure) segundo PMBOK.
 
-Baseado no objetivo SMART abaixo, gere uma WBS hierárquica CONCISA para o projeto.
+Baseado no objetivo SMART abaixo, gere uma WBS hierárquica para o projeto, dimensionada pelo esforço real da meta.
 
 Objetivo SMART:
 - Específico: ${smartObjective.specific}
@@ -30,20 +40,26 @@ Objetivo SMART:
 - Relevante: ${smartObjective.relevant}
 - Temporal: ${smartObjective.temporal}
 ${Number.isFinite(weeklyHours) && weeklyHours > 0 ? `- Capacidade semanal: ${weeklyHours}h/semana` : ''}
-${hasBudgetContext ? `- Budget global alvo da WBS: ${Number(smartObjective.budgetHours).toFixed(1)}h` : ''}
-${Number.isFinite(weeksAvailable) && weeksAvailable > 0 ? `- Janela temporal estimada: ${Math.round(weeksAvailable)} semanas` : ''}
+${hasBudgetContext ? `- Esforço total necessário para a meta (orçamento da WBS): ${budget.toFixed(0)}h` : ''}
+${Number.isFinite(weeksAvailable) && weeksAvailable > 0 ? `- Janela temporal: ${Math.round(weeksAvailable)} semanas` : ''}
 ${smartObjective.summary ? `- Resumo: ${smartObjective.summary}` : ''}
 
 REGRAS IMPORTANTES:
-1. A WBS deve ter MÁXIMO 3 níveis de profundidade
-2. Inclua APENAS 3-4 entregas principais (nível 1)
+1. A WBS deve ter MÁXIMO 3 níveis de profundidade; evite nível 3 sempre que possível
+${
+  hasSizing
+    ? `2. Gere ${deliverableRange(packageCount).min} a ${deliverableRange(packageCount).max} entregas principais (nível 1), em ordem de progressão (fundamentos antes, avançado e consolidação depois)
+3. No total, gere cerca de ${packageCount} pacotes de trabalho (nós folha) — entre ${Math.max(1, Math.floor(packageCount * 0.85))} e ${Math.ceil(packageCount * 1.15)} — distribuídos entre as entregas conforme o peso de cada uma
+4. Cada pacote cobre uma etapa concreta e distinta da meta; NÃO repita pacotes nem crie pacotes genéricos ("Estudo geral", "Revisão") para preencher horas`
+    : `2. Inclua 3-4 entregas principais (nível 1)
 3. Cada entrega deve ter 2-4 pacotes de trabalho (nível 2)
-4. Evite nível 3 sempre que possível
-5. Cada pacote de trabalho (nó folha) deve ter entre 8 e 80 horas estimadas (regra 8/80)
+4. Cada pacote cobre uma etapa concreta e distinta da meta`
+}
+5. Cada pacote de trabalho (nó folha) deve ter entre 8 e 80 horas estimadas (regra 8/80)${hasSizing ? ', idealmente entre 20 e 60h' : ''}
 6. Nós intermediários: estimatedHours = soma dos filhos
 7. Use nomes claros e descritivos mas CURTOS
 8. Descrições BREVES (máximo 1 linha)
-${hasBudgetContext ? `9. A soma total dos nós folha deve ficar o mais próximo possível de ${Number(smartObjective.budgetHours).toFixed(1)}h sem ultrapassar significativamente o budget` : ''}
+${hasBudgetContext ? `9. A soma dos nós folha deve ficar próxima de ${budget.toFixed(0)}h (entre ${Math.round(budget * 0.9)}h e ${Math.round(budget * 1.1)}h): é o esforço que a meta exige, não reduza o escopo para caber em menos horas` : ''}
 
 Retorne APENAS um array JSON válido e completo, sem texto adicional:
 [

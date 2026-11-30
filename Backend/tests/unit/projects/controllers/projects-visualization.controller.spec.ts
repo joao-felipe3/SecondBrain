@@ -5,7 +5,6 @@ describe('ProjectsVisualizationController', () => {
   let controller: ProjectsVisualizationController;
   let mockGanttService: any;
   let mockPertDiagramService: any;
-  let mockXMatrixService: any;
 
   const validProjId = new Types.ObjectId().toHexString();
 
@@ -18,16 +17,7 @@ describe('ProjectsVisualizationController', () => {
       getPertDiagramData: jest.fn().mockResolvedValue({ nodes: [], edges: [] }),
     };
 
-    mockXMatrixService = {
-      createXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-      getSavedXMatrix: jest.fn().mockResolvedValue({ projectId: validProjId }),
-    };
-
-    controller = new ProjectsVisualizationController(
-      mockGanttService,
-      mockPertDiagramService,
-      mockXMatrixService,
-    );
+    controller = new ProjectsVisualizationController(mockGanttService, mockPertDiagramService);
   });
 
   it('should get Gantt data', async () => {
@@ -42,13 +32,5 @@ describe('ProjectsVisualizationController', () => {
     expect(mockPertDiagramService.getPertDiagramData).toHaveBeenCalledWith(validProjId, {
       includeCompleted: false,
     });
-  });
-
-  it('should create and fetch X-Matrix snapshot', async () => {
-    const created = await controller.createXMatrix(validProjId, {});
-    expect(created.projectId).toBe(validProjId);
-
-    const fetched = await controller.getSavedXMatrix(validProjId);
-    expect(fetched?.projectId).toBe(validProjId);
   });
 });

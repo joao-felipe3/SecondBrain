@@ -1,216 +1,197 @@
 <template>
-  <v-sheet class="page-container" elevation="0" color="transparent" @click.stop>
-    <v-sheet class="page left-page" elevation="0" color="transparent" @click.stop>
-      <h3 class="page-title mb-4">⚠️ Registro de Riscos</h3>
+  <!-- Riscos ocupam as duas folhas (o painel EVM saiu: a Curva S está em "Ritmo & Prazo") -->
+  <v-sheet class="page-container risk-spread" elevation="0" color="transparent" @click.stop>
+    <v-sheet class="page risk-page" elevation="0" color="transparent" @click.stop>
+      <h3 class="page-title">⚠️ Registro de Riscos</h3>
 
-      <RiskRegisterList
-        v-if="project._id"
-        :risks="risks"
+      <v-alert
+        v-if="feedback"
+        :type="feedback.type"
+        variant="tonal"
+        density="compact"
+        closable
+        class="risk-feedback"
+        @click:close="feedback = null"
+      >
+        {{ feedback.text }}
+      </v-alert>
+
+      <RiskLedger
+        v-if="projectId"
+        :items="items"
         :assessing="assessing"
         @assess="assessRisks"
-        @select-risk="selectRisk"
-        @update-status="onUpdateStatus"
+        @decide="deciding = $event"
+        @act-now="actNow"
+        @check="onCheck"
+        @resolve="resolveRisk"
         @delete-risk="deleteRisk"
       />
-    </v-sheet>
 
-    <v-sheet class="page right-page" elevation="0" color="transparent" @click.stop>
-      <h3 class="page-title mb-4">📊 EVM e Performance</h3>
-      <EVMDashboard
-        v-if="project._id"
-        :project-id="project._id"
-        :planned-hours="project.plannedHours || 0"
+      <RiskResponseDialog
+        v-if="projectId"
+        :project-id="projectId"
+        :risk="deciding"
+        :packages="board?.packages ?? []"
+        :weekly-hours="board?.weeklyHours ?? null"
+        @close="deciding = null"
+        @done="onResponded"
       />
-      <v-alert
-        v-else
-        type="info"
-        variant="tonal"
-        density="comfortable"
-      >
-        Selecione um projeto valido para carregar o dashboard EVM.
-      </v-alert>
     </v-sheet>
   </v-sheet>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref, watch } from 'vue'
-import type { Ref } from 'vue'
-import RiskRegisterList from '../sections/RiskRegisterList.vue'
-import EVMDashboard from '../sections/EVMDashboard.vue'
-import type { Project } from '~/models/Project'
-
-interface Risk {
-  _id: string
-  projectId: string
-  description: string
-  probability: number
-  impact: number
-  severity: 'baixa' | 'média' | 'alta'
-  mitigationPlan: string
-  status: 'identificado' | 'mitigando' | 'resolvido' | 'aceito'
-  createdAt: string
-}
+import { computed, onMounted, ref, watch } from 'vue';
+import { useApi } from '~/composables/api';
+import RiskLedger from '../sections/RiskLedger.vue';
+import RiskResponseDialog from '../dialogs/RiskResponseDialog.vue';
+import type { Risk, RiskBoard } from '~/composables/features/useRisks';
+import type { Project } from '~/models/Project';
 
 const props = defineProps<{
-  project: Project
-  editing: boolean
-}>()
+  project: Project;
+  editing: boolean;
+}>();
 
-const risks: Ref<Risk[]> = ref([])
-const assessing = ref(false)
-const savingPlan = ref(false)
-const selectedRisk: Ref<Risk | null> = ref(null)
-const mitigationPlan = ref('')
+const board = ref<RiskBoard | null>(null);
+const assessing = ref(false);
+const deciding = ref<Risk | null>(null);
+const feedback = ref<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
-const loadRisks = async () => {
-  if (!props.project?._id) return
-  try {
-    const response = await $fetch<Risk[]>(`/api/projects/${props.project._id}/risks`)
-    risks.value = response || []
+const items = computed(() => board.value?.items ?? []);
+const projectId = computed(() => {
+  const p = props.project as Record<string, any> | null;
+  return String(p?._id ?? p?.id ?? '');
+});
 
-    if (selectedRisk.value) {
-      const refreshedSelected = risks.value.find((risk) => risk._id === selectedRisk.value?._id) || null
-      selectedRisk.value = refreshedSelected
-      mitigationPlan.value = refreshedSelected?.mitigationPlan || ''
-    }
-  } catch (error) {
-    console.error('Erro ao carregar riscos:', error)
-  }
+const base = () => `/projects/${projectId.value}`;
+const fail = (text: string) => (feedback.value = { type: 'error', text });
+
+async function loadBoard() {
+  if (!projectId.value) return;
+  const { data, error } = await useApi(`${base()}/risks/board`).get();
+  if (!error && data) board.value = data as RiskBoard;
 }
 
-const assessRisks = async () => {
-  if (!props.project?._id) return
-  assessing.value = true
+// O contexto do projeto (SMART, ondas, pacotes, ritmo) é montado no backend: nada de texto fixo aqui
+async function assessRisks() {
+  if (!projectId.value) return;
+  assessing.value = true;
+  feedback.value = null;
   try {
-    const response = await $fetch<Risk[]>(`/api/projects/${props.project._id}/assess-risks`, {
-      method: 'POST',
-      body: {
-        projectDescription: 'Analisar riscos do projeto utilizando LLM',
-      },
-    })
-    risks.value = response || []
-    if (risks.value.length > 0) {
-      selectedRisk.value = risks.value[0]
-      mitigationPlan.value = risks.value[0].mitigationPlan || ''
+    const { data, error } = await useApi(`${base()}/assess-risks`).post({});
+    if (error) {
+      fail('Não foi possível avaliar os riscos agora.');
+      return;
     }
-  } catch (error) {
-    console.error('Erro ao avaliar riscos:', error)
+    if (Array.isArray(data) && data.length === 0) {
+      feedback.value = {
+        type: 'info',
+        text: 'A IA não sugeriu riscos desta vez. Os riscos atuais foram mantidos.',
+      };
+    }
+    await loadBoard();
   } finally {
-    assessing.value = false
+    assessing.value = false;
   }
 }
 
-const selectRisk = (risk: Risk) => {
-  selectedRisk.value = risk
-  mitigationPlan.value = risk.mitigationPlan || ''
-}
-
-const saveMitigationPlan = async () => {
-  if (!props.project?._id || !selectedRisk.value) return
-  savingPlan.value = true
-  try {
-    await $fetch<void>(`/api/projects/${props.project._id}/risks/${selectedRisk.value._id}`, {
-      method: 'PATCH',
-      body: { mitigationPlan: mitigationPlan.value },
-    })
-
-    const index = risks.value.findIndex((risk) => risk._id === selectedRisk.value?._id)
-    if (index !== -1) {
-      risks.value[index].mitigationPlan = mitigationPlan.value
-    }
-    if (selectedRisk.value) {
-      selectedRisk.value.mitigationPlan = mitigationPlan.value
-    }
-  } catch (error) {
-    console.error('Erro ao salvar plano:', error)
-  } finally {
-    savingPlan.value = false
+/** Chama uma ação e recarrega o quadro; devolve se deu certo */
+async function run(call: () => Promise<{ error: unknown }>, errorText: string) {
+  feedback.value = null;
+  const { error } = await call();
+  if (error) {
+    fail(errorText);
+    return false;
   }
+  await loadBoard();
+  return true;
 }
 
-const onUpdateStatus = async (payload: { riskId: string; status: string }) => {
-  if (!props.project?._id) return
-  try {
-    await $fetch<void>(`/api/projects/${props.project._id}/risks/${payload.riskId}`, {
-      method: 'PATCH',
-      body: { status: payload.status },
-    })
-
-    const risk = risks.value.find((entry) => entry._id === payload.riskId)
-    if (risk) {
-      risk.status = payload.status as Risk['status']
-    }
-    if (selectedRisk.value?._id === payload.riskId) {
-      selectedRisk.value.status = payload.status as Risk['status']
-    }
-  } catch (error) {
-    console.error('Erro ao atualizar status:', error)
-  }
+async function actNow(riskId: string) {
+  const ok = await run(
+    () => useApi(`${base()}/risks/${riskId}/respond`).post({ response: 'once' }),
+    'Não foi possível criar a tarefa.',
+  );
+  if (ok) feedback.value = { type: 'success', text: 'Tarefa criada na onda atual.' };
 }
 
-const deleteRisk = async (riskId: string) => {
-  if (!props.project?._id) return
-  try {
-    await $fetch<void>(`/api/projects/${props.project._id}/risks/${riskId}`, {
-      method: 'DELETE',
-    })
+const onCheck = (p: { riskId: string; happened: boolean }) =>
+  run(
+    () => useApi(`${base()}/risks/${p.riskId}/check`).post({ happened: p.happened }),
+    'Não foi possível salvar a resposta.',
+  );
 
-    risks.value = risks.value.filter((risk) => risk._id !== riskId)
-    if (selectedRisk.value?._id === riskId) {
-      selectedRisk.value = risks.value[0] || null
-      mitigationPlan.value = selectedRisk.value?.mitigationPlan || ''
-    }
-  } catch (error) {
-    console.error('Erro ao deletar risco:', error)
-  }
+const resolveRisk = (riskId: string) =>
+  run(
+    () => useApi(`${base()}/risks/${riskId}`).patch({ status: 'resolvido' }),
+    'Não foi possível marcar como resolvido.',
+  );
+
+const deleteRisk = (riskId: string) =>
+  run(() => useApi(`${base()}/risks/${riskId}`).remove(), 'Não foi possível excluir o risco.');
+
+async function onResponded(message: string) {
+  deciding.value = null;
+  await loadBoard();
+  feedback.value = { type: 'success', text: message };
 }
 
-onMounted(() => {
-  loadRisks()
-})
-
-watch(
-  () => props.project?._id,
-  () => {
-    selectedRisk.value = null
-    mitigationPlan.value = ''
-    loadRisks()
-  },
-)
+onMounted(loadBoard);
+watch(projectId, () => {
+  board.value = null;
+  deciding.value = null;
+  feedback.value = null;
+  loadBoard();
+});
 </script>
 
 <style scoped>
-.page-container {
+/* Folha dupla presa à altura do livro, conteúdo empilhado do topo (o .page global é uma grade
+   "1fr auto" que esticava o título até o meio da folha) */
+.risk-spread {
+  position: absolute;
+  inset: 0;
   display: flex;
   gap: 1rem;
   padding: 0.5rem;
-  height: 100%;
-  align-items: flex-start;
+  height: auto;
+  min-height: 0;
 }
 
-.page {
+/* sem a linha da lombada atravessando os cartões */
+.risk-spread::before {
+  display: none;
+}
+
+.page.risk-page {
   flex: 1;
   min-width: 0;
-  padding: 0.5rem;
-  background: rgba(255, 255, 255, 0.9);
-  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  height: 100%;
+  min-height: 0;
+  padding: 0.6rem 0.8rem;
   overflow-y: auto;
   overflow-x: hidden;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
   box-sizing: border-box;
 }
 
-.left-page {
-  border-right: 1px solid #e2e8f0;
-}
-
-.right-page {
-  border-left: 1px solid #e2e8f0;
+.page.risk-page > * {
+  flex-shrink: 0;
 }
 
 .page-title {
-  font-size: 1rem;
-  font-weight: 600;
   margin: 0;
+  font-size: 1.1rem;
+}
+
+.risk-feedback {
+  font-size: 0.88rem;
 }
 </style>

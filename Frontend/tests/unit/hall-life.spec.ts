@@ -7,9 +7,19 @@ import {
   stepMs,
   holdPlan,
   buildVignetteViews,
+  preloadHallAssetPlan,
+  getHallParticleLimits,
+  getHallPuppetDpr,
+  shouldActivateHallPuppet,
+  getHallFallbackProfile,
+  preloadWithConcurrency,
   type HallLifeData,
   type HallLifeFrame,
 } from '~/composables/features/useHallLife';
+import {
+  createHallFrameScheduler,
+  hallFrameInterval,
+} from '~/composables/ui/useHallFrameScheduler';
 
 const frames: HallLifeFrame[] = [
   { name: 'a', src: '/a.webp', hold: [3000, 6000] },
@@ -18,6 +28,83 @@ const frames: HallLifeFrame[] = [
 ];
 
 describe('useHallLife', () => {
+  it('limita o preload a duas cargas simultaneas por padrao', async () => {
+    let active = 0;
+    let peak = 0;
+    await preloadWithConcurrency(
+      ['/a.webp', '/b.webp', '/c.webp', '/d.webp'],
+      async () => {
+        active += 1;
+        peak = Math.max(peak, active);
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        active -= 1;
+      },
+    );
+    expect(peak).toBe(2);
+  });
+
+  it('define 30 fps no desktop e 24 fps no mobile', () => {
+    expect(hallFrameInterval(false)).toBeCloseTo(1000 / 30);
+    expect(hallFrameInterval(true)).toBeCloseTo(1000 / 24);
+  });
+
+  it('distribui um unico raf compartilhado entre varias marionetes', () => {
+    let tick: FrameRequestCallback | null = null;
+    let rafCalls = 0;
+    let cancelled = 0;
+    const calls: number[] = [];
+    const scheduler = createHallFrameScheduler({
+      compact: () => false,
+      hidden: () => false,
+      raf: (callback) => {
+        rafCalls += 1;
+        tick = callback;
+        return rafCalls;
+      },
+      cancelRaf: () => {
+        cancelled += 1;
+      },
+    });
+    const unsubscribeA = scheduler.subscribe((now) => calls.push(now));
+    const unsubscribeB = scheduler.subscribe((now) => calls.push(now));
+
+    expect(rafCalls).toBe(1);
+    tick?.(34);
+    tick?.(35);
+
+    expect(calls).toEqual([34, 34]);
+
+    unsubscribeA();
+    unsubscribeB();
+    expect(cancelled).toBeGreaterThanOrEqual(1);
+    scheduler.dispose();
+  });
+
+  it('aplica perfis menores no mobile e DPR limitado', () => {
+    expect(getHallParticleLimits(true)).toEqual({ embers: 25, dust: 45 });
+    expect(getHallParticleLimits(false)).toEqual({ embers: 45, dust: 85 });
+    expect(getHallPuppetDpr(3, true)).toBe(1.25);
+    expect(getHallPuppetDpr(3, false)).toBe(1.75);
+  });
+
+  it('ativa marionetes apenas quando a proximidade intersecta', () => {
+    expect(shouldActivateHallPuppet(false)).toBe(false);
+    expect(shouldActivateHallPuppet(true)).toBe(true);
+  });
+
+  it('usa perfil conservador em hardware limitado', () => {
+    const profile = getHallFallbackProfile({ hardwareConcurrency: 2, deviceMemory: 2 });
+    expect(profile.conservative).toBe(true);
+    expect(profile.allowPuppets).toBe(true);
+    expect(profile.allowParticles).toBe(false);
+  });
+
+  it('mantem apenas o repouso em saveData ou conexao 2G', () => {
+    expect(getHallFallbackProfile({ saveData: true }).allowPuppets).toBe(false);
+    expect(getHallFallbackProfile({ effectiveType: '2g' }).allowPuppets).toBe(false);
+    expect(getHallFallbackProfile({ effectiveType: 'slow-2g' }).allowParticles).toBe(false);
+  });
+
   it('sorteia o tempo parado dentro do intervalo do frame', () => {
     expect(pickHold([1000, 2000], () => 0)).toBe(1000);
     expect(pickHold([1000, 2000], () => 1)).toBe(2000);
@@ -122,6 +209,31 @@ describe('useHallLife', () => {
     expect(
       buildVignetteViews({ ...data, gloin: { ...data.gloin!, puppet: undefined } })[0]!.puppet,
     ).toBeNull();
+  });
+
+  it('planeja o preload essencial e deixa intermediários para segundo plano', () => {
+    const data: HallLifeData = {
+      dwarf: {
+        order: 1,
+        rect: [0, 0, 10, 10],
+        frames: [
+          frames[0]!,
+          {
+            ...frames[1]!,
+            tweens: [{ name: 'b_1', src: '/b_1.webp' }],
+            loop: [{ name: 'b_loop', src: '/b_loop.webp' }],
+          },
+        ],
+        light: { source: 'torch', gain: 0.08 },
+        tooltip: null,
+        puppet: { src: '/dwarf/puppet.json' },
+      },
+    };
+    const plan = preloadHallAssetPlan(data);
+    expect(plan.essential).toContain('/imagens/Entrada-expandida.webp');
+    expect(plan.essential).toContain('/a.webp');
+    expect(plan.background).toContain('/b_1.webp');
+    expect(plan.background).toContain('/b_loop.webp');
   });
 
   it('views trazem chaves primeiro e intermediários depois (frame A embaixo de tudo)', () => {
