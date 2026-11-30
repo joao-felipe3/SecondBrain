@@ -538,7 +538,7 @@ watch(
         newlyCreatedTask.value = match;
         zoomed.value = true;
       }
-    } else if (!newTaskId && zoomed.value) {
+    } else if (zoomed.value) {
       zoomed.value = false;
       newlyCreatedTask.value = null;
     }

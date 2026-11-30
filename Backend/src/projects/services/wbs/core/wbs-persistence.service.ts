@@ -40,8 +40,11 @@ export class WbsPersistenceService {
 
         let saved: WBSNodeDocument | null = null;
         if (currentId && existingIds.has(currentId)) {
+          // $eq: os dois valores vêm da requisição e só podem ser comparados como valor literal
           saved = await this.wbsNodeModel
-            .findOneAndUpdate({ _id: currentId, projectId }, fields, { new: true })
+            .findOneAndUpdate({ _id: { $eq: currentId }, projectId: { $eq: projectId } }, fields, {
+              new: true,
+            })
             .exec();
         }
         if (!saved) {

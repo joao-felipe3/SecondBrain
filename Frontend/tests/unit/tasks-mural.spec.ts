@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   TASKS_IMAGE,
@@ -122,9 +122,11 @@ describe('useTasksScene: geometria do quadro pintado', () => {
 
   it('a arte existe, é leve e tem a proporção usada na geometria', () => {
     const file = root(`public${TASKS_BG_URL}`);
-    expect(statSync(file).size).toBeLessThan(2_000_000);
+    // uma leitura só serve para o tamanho e para o cabeçalho
+    const bytes = readFileSync(file);
+    expect(bytes.length).toBeLessThan(2_000_000);
     // dimensões pelo cabeçalho do WebP (VP8 com perda, VP8L sem perda ou VP8X estendido)
-    const head = readFileSync(file).subarray(0, 30);
+    const head = bytes.subarray(0, 30);
     expect(head.toString('ascii', 0, 4)).toBe('RIFF');
     const chunk = head.toString('ascii', 12, 16);
     let w = 0;
