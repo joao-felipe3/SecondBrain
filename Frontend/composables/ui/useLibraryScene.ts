@@ -17,7 +17,7 @@ export const LIBRARY_FLAMES: LibraryFlame[] = [
   // tochas: centro da boca do copo; base = borda do copo; topo ~25 px acima das línguas pintadas
   // (y≈452) para a chama animada ficar mais alta que a pintada
   { kind: 'torch', x: 428, top: 425, base: 572 }, // tocha da parede esquerda
-  { kind: 'torch', x: 2120, top: 425, base: 572 }, // tocha da parede direita
+  { kind: 'torch', x: 2130, top: 425, base: 572 }, // tocha da parede direita
   { kind: 'candle', x: 304, top: 886, base: 924 }, // vela da mesinha, junto à poltrona
   { kind: 'candle', x: 2423, top: 878, base: 919 }, // vela da escrivaninha
 ];
