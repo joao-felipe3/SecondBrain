@@ -14,14 +14,13 @@ import { Model } from 'mongoose';
 import {
   PaceService,
   RollingWaveService,
+  YearlyGoalSuggestionService,
   WaveDetailingService,
   WaveSpreadService,
 } from '../services/strategy';
 import { LeafTasksBufferService } from '../services/execution/leaf-tasks-buffer.service';
-import { RiskResponseService, RiskService } from '../services/execution';
-import { EVMService, EVMProgressService } from '../services/evm';
-import { TasksService } from '../../tasks/tasks.service';
-import { CPMService, TaskNode, TaskDependencyEdge } from '../../tasks/services/dependencies';
+import { RiskResponseService, RiskService, StudySessionService } from '../services/execution';
+import { LogStudySessionDto } from '../dto/study-session.dto';
 import {
   CommitWaveTasksDto,
   GenerateWaveSliceTasksDto,
@@ -36,29 +35,11 @@ import {
   UpdateRiskDto,
   WeeklyHoursDto,
 } from '../dto/risk.dto';
-import { RecordProjectProgressDto } from '../dto/evm.dto';
 import { ProjectWave } from '../schemas/project-wave.schema';
 import { Risk } from '../schemas/risk.schema';
 import { Project } from '../entities/project.entity';
 import { ProjectDocument } from '../schemas/project.schema';
 import { RiskSeverity } from '../interfaces';
-
-interface ITaskRecord {
-  _id?: string | { toString(): string };
-  id?: string;
-  name?: string;
-  pertExpectedMinutes?: number;
-  pomodorosPlanned?: number;
-  parentWbsNodeId?: string | { toString(): string };
-  wbsPath?: string | { toString(): string };
-  isConcluded?: boolean;
-}
-
-interface IDepRecord {
-  taskId?: string | { toString(): string };
-  dependsOnTaskId?: string | { toString(): string };
-  relationship?: string;
-}
 
 @Controller('projects/:projectId')
 export class WaveAndRiskController {
@@ -67,13 +48,11 @@ export class WaveAndRiskController {
     private readonly waveDetailing: WaveDetailingService,
     private readonly leafBuffer: LeafTasksBufferService,
     private readonly riskService: RiskService,
-    private readonly evmService: EVMService,
-    private readonly evmProgressService: EVMProgressService,
-    private readonly tasksService: TasksService,
-    private readonly cpmService: CPMService,
     private readonly paceService: PaceService,
     private readonly waveSpreadService: WaveSpreadService,
     private readonly riskResponseService: RiskResponseService,
+    private readonly studySessionService: StudySessionService,
+    private readonly yearlyGoalSuggestions: YearlyGoalSuggestionService,
     @InjectModel(Project.name) private projectModel: Model<ProjectDocument>,
   ) {}
 
@@ -99,78 +78,6 @@ export class WaveAndRiskController {
   private getErrorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
     return String(error);
-  }
-
-  private mapTaskToNode(
-    task: ITaskRecord,
-    dependencyMap: Map<string, string[]>,
-    dependencyEdgeMap: Map<string, TaskDependencyEdge[]>,
-  ): TaskNode {
-    const taskId = String(task?._id ?? task?.id);
-    const pertMinutes = Number(task?.pertExpectedMinutes || 0);
-    const pomodoroMinutes = Math.max(1, Number(task?.pomodorosPlanned || 0)) * 25;
-    const duration = pertMinutes > 0 ? pertMinutes : pomodoroMinutes;
-
-    return {
-      id: taskId,
-      name: String(task?.name || 'Task'),
-      duration,
-      dependencies: dependencyMap.get(taskId) || [],
-      dependencyEdges: dependencyEdgeMap.get(taskId) || [],
-      parentWbsNodeId: task?.parentWbsNodeId ? String(task.parentWbsNodeId) : undefined,
-      wbsPath: task?.wbsPath ? String(task.wbsPath) : undefined,
-    };
-  }
-
-  private selectNextAction(params: {
-    interventions: Array<{
-      recommendedAction: string;
-      confidence: number;
-      description: string;
-    }>;
-    evm: { paceStatus: string; actionHint: string };
-    cpmAnalysis: { criticalPath: string[]; diagnostics?: any };
-    taskNameById: Map<string, string>;
-  }): {
-    type: 'risco' | 'caminho-critico' | 'ritmo';
-    title: string;
-    rationale: string;
-    confidence: number;
-    taskId?: string;
-    cta: string;
-  } {
-    const prioritizedRisk = params.interventions.find((item) => item.recommendedAction !== 'monitorar');
-    if (prioritizedRisk && prioritizedRisk.confidence >= 0.8) {
-      return {
-        type: 'risco',
-        title: 'Tratar risco prioritario agora',
-        rationale: prioritizedRisk.description,
-        confidence: prioritizedRisk.confidence,
-        cta: 'Abrir registro de riscos',
-      };
-    }
-
-    const firstCriticalTaskId = params.cpmAnalysis.criticalPath?.[0];
-    if (firstCriticalTaskId) {
-      const taskName = params.taskNameById.get(firstCriticalTaskId) || 'Tarefa critica';
-      return {
-        type: 'caminho-critico',
-        title: `Executar tarefa critica: ${taskName}`,
-        rationale: 'A tarefa esta no caminho critico e reduz risco de atraso em cadeia.',
-        confidence: 0.78,
-        taskId: firstCriticalTaskId,
-        cta: 'Abrir tarefa critica',
-      };
-    }
-
-    const isCriticalPace = params.evm.paceStatus === 'critico';
-    return {
-      type: 'ritmo',
-      title: isCriticalPace ? 'Replanejar semana' : 'Manter cadencia semanal',
-      rationale: params.evm.actionHint,
-      confidence: isCriticalPace ? 0.74 : 0.64,
-      cta: 'Abrir revisao semanal',
-    };
   }
 
   // ============================================
@@ -488,222 +395,6 @@ export class WaveAndRiskController {
     }
   }
 
-  // ============================================
-  // EVM ENDPOINTS
-  // ============================================
-
-  @Post('evm/progress')
-  async recordProgress(@Param('projectId') projectId: string, @Body() body: RecordProjectProgressDto) {
-    try {
-      return await this.evmProgressService.recordProgress({
-        projectId,
-        completedHours: body.completedHours,
-        plannedValue: body.plannedValue,
-        date: body.date,
-      });
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao registrar progresso EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/progress')
-  async getProgressEntries(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmProgressService.getProgressEntries(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao buscar progresso EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Delete('evm/progress/:entryId')
-  async deleteProgressEntry(@Param('projectId') projectId: string, @Param('entryId') entryId: string) {
-    try {
-      const deleted = await this.evmProgressService.deleteProgressEntry(projectId, entryId);
-      return { deleted };
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao remover registro EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/spi')
-  async getSPI(@Param('projectId') projectId: string) {
-    try {
-      const spi = await this.evmService.calculateSPI(projectId);
-      return { spi };
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao calcular SPI: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/forecast')
-  async getForecast(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmService.forecastCompletion(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao calcular previsao EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/curve')
-  async getCurve(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmService.getEVMCurve(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao buscar curva EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/summary')
-  async getEVMSummary(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmService.getEVMSummary(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao buscar resumo EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/personal-summary')
-  async getPersonalEVMSummary(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmService.getPersonalSummary(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao buscar resumo pessoal EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('evm/metric-preferences')
-  async getMetricPreferences(@Param('projectId') projectId: string) {
-    try {
-      return await this.evmProgressService.getDashboardPreferences(projectId);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao buscar preferencias de metricas EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Patch('evm/metric-preferences')
-  async updateMetricPreferences(
-    @Param('projectId') projectId: string,
-    @Body()
-    body: {
-      mode?: 'auto' | 'manual';
-      manualVisibility?: {
-        spi?: boolean;
-        plannedVsEarned?: boolean;
-        completedHours?: boolean;
-        consistency?: boolean;
-        planAdherence?: boolean;
-        trend?: boolean;
-        perceivedProgress?: boolean;
-        remainingHours?: boolean;
-      };
-    },
-  ) {
-    try {
-      return await this.evmProgressService.saveDashboardPreferences(projectId, body);
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao atualizar preferencias de metricas EVM: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
-  @Get('next-best-action')
-  async getNextBestAction(@Param('projectId') projectId: string) {
-    try {
-      const [riskInterventions, personalEvm, tasks, dependencies] = await Promise.all([
-        this.riskService.getRiskInterventions(projectId),
-        this.evmService.getPersonalSummary(projectId),
-        this.tasksService.findByProjectId(projectId),
-        this.cpmService.getDependencies(projectId),
-      ]);
-
-      const dependencyMap = new Map<string, string[]>();
-      const dependencyEdgeMap = new Map<string, TaskDependencyEdge[]>();
-      for (const dep of dependencies as unknown as IDepRecord[]) {
-        const taskId = String(dep.taskId ?? '');
-        const dependsOnTaskId = String(dep.dependsOnTaskId ?? '');
-        const existing = dependencyMap.get(taskId) || [];
-        existing.push(dependsOnTaskId);
-        dependencyMap.set(taskId, existing);
-
-        const existingEdges = dependencyEdgeMap.get(taskId) || [];
-        existingEdges.push({
-          predecessorId: dependsOnTaskId,
-          relationship: this.cpmService.normalizeRelationship(dep?.relationship),
-        });
-        dependencyEdgeMap.set(taskId, existingEdges);
-      }
-
-      const taskNodes: TaskNode[] = (tasks as unknown as ITaskRecord[])
-        .filter((task) => !task?.isConcluded)
-        .map((task) => this.mapTaskToNode(task, dependencyMap, dependencyEdgeMap));
-
-      const cpmAnalysis = this.cpmService.calculateCriticalPath(taskNodes);
-      const taskNameById = new Map<string, string>(
-        (tasks as unknown as ITaskRecord[]).map((task) => [
-          String(task?._id ?? ''),
-          String(task?.name || 'Task'),
-        ]),
-      );
-
-      const action = this.selectNextAction({
-        interventions: riskInterventions.interventions,
-        evm: personalEvm,
-        cpmAnalysis,
-        taskNameById,
-      });
-
-      return {
-        action,
-        signals: {
-          risk: riskInterventions.summary,
-          pace: {
-            status: personalEvm.paceStatus,
-            consistencyScore: personalEvm.consistencyScore,
-            planAdherence: personalEvm.planAdherence,
-          },
-          cpm: {
-            criticalTasks: cpmAnalysis.diagnostics?.criticalCount || 0,
-            projectDuration: cpmAnalysis.projectDuration,
-          },
-        },
-      };
-    } catch (error) {
-      throw new HttpException(
-        `Erro ao calcular proxima melhor acao: ${this.getErrorMessage(error)}`,
-        HttpStatus.INTERNAL_SERVER_ERROR,
-      );
-    }
-  }
-
   /** "Ritmo & Prazo": previsão de término pelo ritmo e fila de próximos passos do horizonte */
   @Get('pace')
   async getPace(@Param('projectId') projectId: string) {
@@ -723,6 +414,22 @@ export class WaveAndRiskController {
     return this.waveSpreadService.spread(projectId, dto.packageIds, dto.apply === true);
   }
 
+  /** Sessões de estudo registradas à mão (e os pacotes para escolher) */
+  @Get('sessions')
+  async getStudySessions(@Param('projectId') projectId: string) {
+    return this.studySessionService.list(projectId);
+  }
+
+  @Post('sessions')
+  async logStudySession(@Param('projectId') projectId: string, @Body() dto: LogStudySessionDto) {
+    return this.studySessionService.log(projectId, dto);
+  }
+
+  @Delete('sessions/:entryId')
+  async removeStudySession(@Param('projectId') projectId: string, @Param('entryId') entryId: string) {
+    return this.studySessionService.remove(projectId, entryId);
+  }
+
   @Get('schedule')
   async getSchedule(@Param('projectId') projectId: string) {
     return this.paceService.getSchedule(projectId);
@@ -732,6 +439,16 @@ export class WaveAndRiskController {
   @Get('yearly-plan')
   async getYearlyPlan(@Param('projectId') projectId: string) {
     return this.paceService.getYearlyPlan(projectId);
+  }
+
+  /** IA: propõe a meta dos anos sem meta. Não grava: o usuário aceita uma a uma */
+  @Post('yearly-goals/suggest')
+  async suggestYearlyGoals(@Param('projectId') projectId: string) {
+    try {
+      return await this.yearlyGoalSuggestions.suggest(projectId);
+    } catch (error) {
+      throw this.toRateLimitHttpException(error) ?? error;
+    }
   }
 
   @Patch('yearly-goals/:year')

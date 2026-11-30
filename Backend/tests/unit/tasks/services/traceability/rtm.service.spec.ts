@@ -1,3 +1,4 @@
+import { ProjectProgress } from '@src/projects/schemas/project-progress.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { RTMService } from '../../../../../src/tasks/services/traceability/rtm.service';
@@ -67,6 +68,7 @@ describe('RTMService', () => {
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => wbsNodes) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
         { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
         {
           provide: GeminiService,
           useValue: mockGeminiService,

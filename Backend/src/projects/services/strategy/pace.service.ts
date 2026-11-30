@@ -16,24 +16,14 @@ import {
   buildNextSteps,
   buildPaceCurve,
   buildPaceForecast,
+  estimateTaskHours,
+  packageSessions,
 } from './utils/pace.util';
 import { DependencyMap, MapTask, buildDependencyMap } from './utils/dependency-map.util';
 import { WaveSchedule, buildWaveSchedule } from './utils/wave-schedule.util';
 import { YearPlan, YearlyMilestone, buildYearlyPlan } from './utils/yearly-plan.util';
 
-/** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
-export function estimateTaskHours(task: {
-  pertExpectedMinutes?: number;
-  pomodorosPlanned?: number;
-}): number {
-  if (typeof task.pertExpectedMinutes === 'number' && task.pertExpectedMinutes > 0) {
-    return task.pertExpectedMinutes / 60;
-  }
-  if (typeof task.pomodorosPlanned === 'number' && task.pomodorosPlanned > 0) {
-    return task.pomodorosPlanned * 0.5;
-  }
-  return 1;
-}
+export { estimateTaskHours };
 
 export interface PaceOverview {
   forecast: PaceForecast;
@@ -140,6 +130,7 @@ export class PaceService {
       packages: packages.map((p) => ({ id: p.id, hours: p.estimatedHours })),
       tasks: paceTasks,
       progress: progressEntries,
+      sessions: packageSessions(progress),
       waves: waves.map((w) => ({
         waveNumber: w.waveNumber,
         startDate: new Date(w.startDate),

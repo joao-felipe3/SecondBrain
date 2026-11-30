@@ -88,6 +88,8 @@ export function buildJourneyBalance(input: {
   packages: ScopePackage[];
   waves: BalanceWave[];
   tasks: BalanceTask[];
+  /** sessões registradas à mão num pacote: também contam como feito */
+  sessions?: Array<{ packageId: string; hours: number }>;
 }): JourneyBalance {
   const { items, packages, tasks } = input;
   const waves = [...input.waves].sort((a, b) => a.waveNumber - b.waveNumber);
@@ -110,6 +112,9 @@ export function buildJourneyBalance(input: {
     if (!t.isConcluded || !t.parentWbsNodeId) continue;
     const id = String(t.parentWbsNodeId);
     doneByPackage.set(id, (doneByPackage.get(id) ?? 0) + t.hours);
+  }
+  for (const s of input.sessions ?? []) {
+    doneByPackage.set(s.packageId, (doneByPackage.get(s.packageId) ?? 0) + s.hours);
   }
 
   const balances: JourneyItemBalance[] = items.map((item) => {

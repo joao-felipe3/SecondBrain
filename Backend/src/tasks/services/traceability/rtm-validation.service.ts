@@ -8,6 +8,11 @@ import { Task } from '../../entities/task.entity';
 import { ProjectWave, ProjectWaveDocument } from '../../../projects/schemas/project-wave.schema';
 import { WBSNodeDocument } from '../../../projects/schemas/wbs-node.schema';
 import {
+  ProjectProgress,
+  ProjectProgressDocument,
+} from '../../../projects/schemas/project-progress.schema';
+import { PackageSession, packageSessions } from '../../../projects/services/strategy/utils/pace.util';
+import {
   RTMValidation,
   RTMMatrixData,
   RTMRequirementData,
@@ -50,6 +55,8 @@ export class RTMValidationService {
       parentWbsNodeId?: string;
       isConcluded?: boolean;
     }>,
+    @InjectModel(ProjectProgress.name)
+    private readonly progressModel: Model<ProjectProgressDocument>,
   ) {}
 
   public async validateRTM(projectId: string): Promise<RTMValidation> {
@@ -89,9 +96,10 @@ export class RTMValidationService {
     this.logger.log(`Generating journey matrix for project ${projectId}`);
     try {
       const requirements = await this.fetchRequirements(projectId);
-      const [packages, waves] = await Promise.all([
+      const [packages, waves, sessions] = await Promise.all([
         this.fetchPackages(projectId),
         this.fetchWaves(projectId),
+        this.fetchSessions(projectId),
       ]);
       const scopeTasks: ScopeTask[] = tasks.map((t) => ({
         id: String(t.id ?? ''),
@@ -99,7 +107,7 @@ export class RTMValidationService {
         isConcluded: Boolean(t.isConcluded),
       }));
       const scope = this.scopeFor(requirements, packages, waves, scopeTasks);
-      const balance = this.balanceFor(requirements, scope, packages, waves, tasks);
+      const balance = this.balanceFor(requirements, scope, packages, waves, tasks, sessions);
 
       const matrix = new Map<string, Set<string>>();
       for (const req of requirements) matrix.set(String(req.id), new Set(getLinkedActions(req)));
@@ -153,6 +161,15 @@ export class RTMValidationService {
   // Helpers
   // ===========================================================================
 
+  /** Sessões registradas à mão (contam como feito no equilíbrio da jornada). */
+  private async fetchSessions(projectId: string): Promise<PackageSession[]> {
+    if (!Types.ObjectId.isValid(projectId)) return [];
+    const entries = await this.progressModel
+      .find({ projectId: new Types.ObjectId(projectId), source: 'manual' })
+      .lean();
+    return packageSessions(entries);
+  }
+
   private scopeFor(
     requirements: Requirement[],
     packages: ScopePackage[],
@@ -178,6 +195,7 @@ export class RTMValidationService {
     packages: ScopePackage[],
     waves: ScopeWave[],
     tasks: Task[],
+    sessions: PackageSession[],
   ): JourneyBalance {
     return buildJourneyBalance({
       items: requirements.map((r) => ({
@@ -187,6 +205,7 @@ export class RTMValidationService {
         packageIds: scope.get(String(r.id))?.packageIds ?? [],
       })),
       packages,
+      sessions,
       waves: waves.map((w) => ({
         waveNumber: w.waveNumber,
         status: w.status,

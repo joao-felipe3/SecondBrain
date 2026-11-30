@@ -71,6 +71,17 @@ describe('buildJourneyBalance', () => {
     expect(obj.lastWave).toBe(10);
   });
 
+  it('sessões registradas à mão num pacote contam como feito', () => {
+    const b = buildJourneyBalance({
+      items: [item('hab', 'habit', ['fala'])],
+      packages,
+      waves,
+      tasks: [{ id: 't3', parentWbsNodeId: 'fala', isConcluded: true, hours: 2 }],
+      sessions: [{ packageId: 'fala', hours: 4 }],
+    });
+    expect(b.items[0].doneHours).toBe(6);
+  });
+
   it('(a) hábito que começa tarde', () => {
     const b = buildJourneyBalance({
       items: [item('conversa', 'habit', ['fala'])],

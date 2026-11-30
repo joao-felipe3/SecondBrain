@@ -17,7 +17,7 @@ import { ProjectsVisualizationController } from './controllers/projects-visualiz
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
 
 // Category Services
-import { EVMService, EVMProgressService } from './services/evm';
+import { EVMProgressService } from './services/evm';
 import {
   PlanningService,
   RollingWaveService,
@@ -25,6 +25,7 @@ import {
   WaveDetailingService,
   PaceService,
   WaveSpreadService,
+  YearlyGoalSuggestionService,
 } from './services/strategy';
 import {
   RiskService,
@@ -32,6 +33,7 @@ import {
   RiskResponseService,
   LeafTasksBufferService,
   ProjectStatsService,
+  StudySessionService,
 } from './services/execution';
 import { GanttService, PertDiagramService } from './services/visualization';
 import {
@@ -79,18 +81,19 @@ import { TaskEventsListener } from './listeners/task-events.listener';
   providers: [
     ProjectsService,
     PlanningService,
-    EVMService,
     EVMProgressService,
     RollingWaveService,
     RollingWavePlanningService,
     WaveDetailingService,
     PaceService,
     WaveSpreadService,
+    YearlyGoalSuggestionService,
     RiskService,
     RiskProjectService,
     RiskResponseService,
     LeafTasksBufferService,
     ProjectStatsService,
+    StudySessionService,
     WBSService,
     MonotonyService,
     ThemeExtractionService,
@@ -124,7 +127,6 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     RollingWavePlanningService,
     RiskService,
     ProjectStatsService,
-    EVMService,
     EVMProgressService,
     GanttService,
     PertDiagramService,

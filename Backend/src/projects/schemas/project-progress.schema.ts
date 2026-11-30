@@ -26,6 +26,13 @@ export class ProjectProgress {
 
   @Prop({ required: false, type: Types.ObjectId, ref: 'Task' })
   taskId?: Types.ObjectId;
+
+  /** Pacote da WBS de uma sessão registrada à mão (conta como trabalho feito do pacote) */
+  @Prop({ required: false, type: String })
+  wbsNodeId?: string;
+
+  @Prop({ required: false, type: String, maxlength: 200 })
+  note?: string;
 }
 
 export const ProjectProgressSchema = SchemaFactory.createForClass(ProjectProgress);

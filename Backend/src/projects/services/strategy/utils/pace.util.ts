@@ -30,6 +30,35 @@ export interface PaceTask {
   waveNumber?: number;
 }
 
+/** Horas de estudo registradas à mão num pacote, fora das tarefas */
+export interface PackageSession {
+  packageId: string;
+  hours: number;
+}
+
+/** Dos registros de progresso, só as sessões manuais ligadas a um pacote (as outras vêm de tarefas) */
+export function packageSessions(
+  entries: Array<{ source?: string; wbsNodeId?: string; completedHours?: number }>,
+): PackageSession[] {
+  return entries
+    .filter((e) => e.source === 'manual' && !!e.wbsNodeId)
+    .map((e) => ({ packageId: String(e.wbsNodeId), hours: Number(e.completedHours) || 0 }));
+}
+
+/** Mesma estimativa de horas da tarefa usada no Frontend (PERT → pomodoros → 1h). */
+export function estimateTaskHours(task: {
+  pertExpectedMinutes?: number;
+  pomodorosPlanned?: number;
+}): number {
+  if (typeof task.pertExpectedMinutes === 'number' && task.pertExpectedMinutes > 0) {
+    return task.pertExpectedMinutes / 60;
+  }
+  if (typeof task.pomodorosPlanned === 'number' && task.pomodorosPlanned > 0) {
+    return task.pomodorosPlanned * 0.5;
+  }
+  return 1;
+}
+
 export interface PaceProgressEntry {
   date: Date;
   hours: number;
@@ -66,13 +95,22 @@ export interface PaceForecast {
 const roundTo = (v: number, step = 0.5) => Math.round(v / step) * step;
 const iso = (d: Date) => d.toISOString();
 
-/** Horas concluídas por pacote (limitadas às horas do pacote) e o restante do projeto. */
-export function remainingWork(packages: PacePackage[], tasks: PaceTask[]) {
+/**
+ * Trabalho feito por pacote (tarefas concluídas + sessões registradas à mão, limitado às horas do
+ * pacote) e o restante do projeto.
+ */
+export function remainingWork(
+  packages: PacePackage[],
+  tasks: Array<Partial<PaceTask> & Pick<PaceTask, 'hours'>>,
+  sessions: PackageSession[] = [],
+) {
   const doneByPkg = new Map<string, number>();
+  const add = (id: string, hours: number) =>
+    doneByPkg.set(id, (doneByPkg.get(id) || 0) + Math.max(0, hours));
   for (const t of tasks) {
-    if (!t.isConcluded || !t.parentWbsNodeId) continue;
-    doneByPkg.set(t.parentWbsNodeId, (doneByPkg.get(t.parentWbsNodeId) || 0) + Math.max(0, t.hours));
+    if (t.isConcluded && t.parentWbsNodeId) add(t.parentWbsNodeId, t.hours);
   }
+  for (const s of sessions) add(s.packageId, s.hours);
   let total = 0;
   let done = 0;
   for (const p of packages) {
@@ -104,10 +142,11 @@ export function buildPaceForecast(input: {
   tasks: PaceTask[];
   progress: PaceProgressEntry[];
   waves: PaceWave[];
+  sessions?: PackageSession[];
 }): PaceForecast {
   const { now, deadline, packages, tasks, progress, waves } = input;
   const weeklyPlanned = Math.max(0, Number(input.weeklyPlanned) || 0);
-  const work = remainingWork(packages, tasks);
+  const work = remainingWork(packages, tasks, input.sessions);
   const weeklyActual = actualWeeklyPace(progress, now);
 
   const finishAt = (pace: number | null) =>

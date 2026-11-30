@@ -1,3 +1,4 @@
+import { ProjectProgress } from '@src/projects/schemas/project-progress.schema';
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { RTMValidationService } from '@src/tasks/services/traceability/rtm-validation.service';
@@ -50,6 +51,7 @@ describe('RTMValidationService', () => {
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => nodes) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => waves) },
         { provide: getModelToken('Task'), useValue: leanModel(() => tasks) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
       ],
     }).compile();
 
@@ -93,6 +95,7 @@ describe('RTMValidationService', () => {
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => []) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
         { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
       ],
     }).compile();
     const result = await broken.get(RTMValidationService).validateRTM(validProjId);

@@ -9,10 +9,7 @@ describe('WaveAndRiskController', () => {
   let mockLeafBuffer: any;
   let mockPaceService: any;
   let mockRiskService: any;
-  let mockEvmService: any;
-  let mockEvmProgressService: any;
-  let mockTasksService: any;
-  let mockCpmService: any;
+  let mockYearlyGoals: any;
   let mockProjectModel: any;
 
   const validProjId = new Types.ObjectId().toHexString();
@@ -40,39 +37,6 @@ describe('WaveAndRiskController', () => {
       }),
     };
 
-    mockEvmService = {
-      calculateSPI: jest.fn().mockResolvedValue(1.1),
-      forecastCompletion: jest.fn().mockResolvedValue({ spi: 1.1 }),
-      getEVMCurve: jest.fn().mockResolvedValue({ points: [] }),
-      getEVMSummary: jest.fn().mockResolvedValue({ spi: 1.1 }),
-      getPersonalSummary: jest.fn().mockResolvedValue({
-        paceStatus: 'saudavel',
-        actionHint: 'Manter cadência',
-        consistencyScore: 90,
-        planAdherence: 95,
-      }),
-    };
-
-    mockEvmProgressService = {
-      recordProgress: jest.fn().mockResolvedValue({ id: 'p1' }),
-      getProgressEntries: jest.fn().mockResolvedValue([{ id: 'p1' }]),
-      deleteProgressEntry: jest.fn().mockResolvedValue(true),
-      getDashboardPreferences: jest.fn().mockResolvedValue({ mode: 'auto' }),
-      saveDashboardPreferences: jest.fn().mockResolvedValue({ mode: 'manual' }),
-    };
-
-    mockTasksService = {
-      findByProjectId: jest.fn().mockResolvedValue([{ _id: 't1', name: 'Task 1', isConcluded: false }]),
-    };
-
-    mockCpmService = {
-      getDependencies: jest
-        .fn()
-        .mockResolvedValue([{ taskId: 't2', dependsOnTaskId: 't1', relationship: 'FS' }]),
-      calculateCriticalPath: jest.fn().mockReturnValue({ criticalPath: ['t1'], projectDuration: 100 }),
-      normalizeRelationship: jest.fn().mockReturnValue('FINISH_TO_START'),
-    };
-
     mockProjectModel = {
       findById: jest.fn().mockReturnValue({
         populate: jest.fn().mockResolvedValue({ _id: validProjId, name: 'Proj 1', tasks: [] }),
@@ -90,20 +54,29 @@ describe('WaveAndRiskController', () => {
     mockPaceService = { getOverview: jest.fn().mockResolvedValue({ forecast: {}, nextSteps: {} }) };
     mockLeafBuffer = { prefetch: jest.fn(), consume: jest.fn().mockResolvedValue(null) };
 
+    mockYearlyGoals = { suggest: jest.fn().mockResolvedValue({ suggestions: [] }) };
+
     controller = new WaveAndRiskController(
       mockWaveService,
       mockWaveDetailing,
       mockLeafBuffer,
       mockRiskService,
-      mockEvmService,
-      mockEvmProgressService,
-      mockTasksService,
-      mockCpmService,
       mockPaceService,
       {} as any,
       {} as any,
+      {} as any,
+      mockYearlyGoals,
       mockProjectModel,
     );
+  });
+
+  describe('metas por ano', () => {
+    it('pede as sugestões à IA e traduz o limite de uso em 429', async () => {
+      await expect(controller.suggestYearlyGoals(validProjId)).resolves.toEqual({ suggestions: [] });
+
+      mockYearlyGoals.suggest.mockRejectedValueOnce({ code: 'RATE_LIMIT', retryAfterMs: 1000 });
+      await expect(controller.suggestYearlyGoals(validProjId)).rejects.toMatchObject({ status: 429 });
+    });
   });
 
   describe('ritmo & prazo', () => {
@@ -218,99 +191,6 @@ describe('WaveAndRiskController', () => {
       expect(interventions.interventions.length).toBe(1);
     });
 
-    it('should handle EVM progress recording, fetching, deleting, and preferences', async () => {
-      const rec = await controller.recordProgress(validProjId, {
-        completedHours: 10,
-        plannedValue: 10,
-        date: '2026-01-01',
-      });
-      expect(rec).toBeDefined();
-
-      const entries = await controller.getProgressEntries(validProjId);
-      expect(entries.length).toBe(1);
-
-      const del = await controller.deleteProgressEntry(validProjId, 'p1');
-      expect(del.deleted).toBe(true);
-
-      const prefs = await controller.getMetricPreferences(validProjId);
-      expect(prefs.mode).toBe('auto');
-
-      const savedPrefs = await controller.updateMetricPreferences(validProjId, { mode: 'manual' });
-      expect(savedPrefs.mode).toBe('manual');
-    });
-
-    it('should calculate EVM metrics, curve, forecast, and summaries', async () => {
-      const spi = await controller.getSPI(validProjId);
-      expect(spi.spi).toBe(1.1);
-
-      const curve = await controller.getCurve(validProjId);
-      expect(curve).toBeDefined();
-
-      const forecast = await controller.getForecast(validProjId);
-      expect(forecast).toBeDefined();
-
-      const summary = await controller.getEVMSummary(validProjId);
-      expect(summary).toBeDefined();
-
-      const personal = await controller.getPersonalEVMSummary(validProjId);
-      expect(personal).toBeDefined();
-    });
-
-    it('should calculate next best action for high-confidence risk', async () => {
-      const nextAction = await controller.getNextBestAction(validProjId);
-      expect(nextAction.action).toBeDefined();
-      expect(nextAction.action.type).toBe('risco');
-    });
-
-    it('should calculate next best action for critical task on critical path', async () => {
-      mockRiskService.getRiskInterventions.mockResolvedValueOnce({
-        summary: 'ok',
-        interventions: [{ recommendedAction: 'monitorar', confidence: 0.5, description: '' }],
-      });
-
-      const nextAction = await controller.getNextBestAction(validProjId);
-      expect(nextAction.action.type).toBe('caminho-critico');
-      expect(nextAction.action.taskId).toBe('t1');
-    });
-
-    it('should calculate next best action for critical pace when no critical tasks', async () => {
-      mockRiskService.getRiskInterventions.mockResolvedValueOnce({
-        summary: 'ok',
-        interventions: [],
-      });
-      mockCpmService.calculateCriticalPath.mockReturnValueOnce({
-        criticalPath: [],
-        projectDuration: 50,
-      });
-      mockEvmService.getPersonalSummary.mockResolvedValueOnce({
-        paceStatus: 'critico',
-        actionHint: 'Reduza escopo',
-      });
-
-      const nextAction = await controller.getNextBestAction(validProjId);
-      expect(nextAction.action.type).toBe('ritmo');
-      expect(nextAction.action.title).toBe('Replanejar semana');
-    });
-
-    it('should calculate next best action for standard pace', async () => {
-      mockRiskService.getRiskInterventions.mockResolvedValueOnce({
-        summary: 'ok',
-        interventions: [],
-      });
-      mockCpmService.calculateCriticalPath.mockReturnValueOnce({
-        criticalPath: [],
-        projectDuration: 50,
-      });
-      mockEvmService.getPersonalSummary.mockResolvedValueOnce({
-        paceStatus: 'saudavel',
-        actionHint: 'Manter cadencia',
-      });
-
-      const nextAction = await controller.getNextBestAction(validProjId);
-      expect(nextAction.action.type).toBe('ritmo');
-      expect(nextAction.action.title).toBe('Manter cadencia semanal');
-    });
-
     it('should handle error catch blocks with HttpException in controller methods', async () => {
       mockWaveService.getWavesByProject.mockRejectedValueOnce(new Error('err'));
       await expect(controller.getWaves(validProjId)).rejects.toThrow(HttpException);
@@ -349,36 +229,6 @@ describe('WaveAndRiskController', () => {
 
       mockRiskService.getRiskInterventions.mockRejectedValueOnce(new Error('err'));
       await expect(controller.getRiskInterventions(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmProgressService.recordProgress.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.recordProgress(validProjId, {} as any)).rejects.toThrow(HttpException);
-
-      mockEvmProgressService.getProgressEntries.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getProgressEntries(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmProgressService.deleteProgressEntry.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.deleteProgressEntry(validProjId, 'p1')).rejects.toThrow(HttpException);
-
-      mockEvmService.calculateSPI.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getSPI(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmService.forecastCompletion.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getForecast(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmService.getEVMCurve.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getCurve(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmService.getEVMSummary.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getEVMSummary(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmService.getPersonalSummary.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getPersonalEVMSummary(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmProgressService.getDashboardPreferences.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getMetricPreferences(validProjId)).rejects.toThrow(HttpException);
-
-      mockEvmProgressService.saveDashboardPreferences.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.updateMetricPreferences(validProjId, {})).rejects.toThrow(HttpException);
     });
   });
 });

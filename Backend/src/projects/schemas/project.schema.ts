@@ -16,20 +16,6 @@ export interface SmartObjective {
   deadlineAdjusted?: boolean;
 }
 
-export interface DashboardMetricPreferences {
-  mode: 'auto' | 'manual';
-  manualVisibility: {
-    spi: boolean;
-    plannedVsEarned: boolean;
-    completedHours: boolean;
-    consistency: boolean;
-    planAdherence: boolean;
-    trend: boolean;
-    perceivedProgress: boolean;
-    remainingHours: boolean;
-  };
-}
-
 export interface ProjectDocument extends Document {
   name: string;
   description: string;
@@ -48,7 +34,6 @@ export interface ProjectDocument extends Document {
   reward: number;
   tasks?: Array<Schema.Types.ObjectId>;
   backlogIdeas?: Array<{ text: string; createdAt: Date }>;
-  dashboardMetricPreferences?: DashboardMetricPreferences;
   /** "Metas por Ano": a meta mensurável de cada ano do projeto */
   yearlyGoals?: Array<{ year: number; goal: string }>;
 }
@@ -109,20 +94,4 @@ export const ProjectSchema = new Schema<ProjectDocument>({
       goal: { type: String, required: true },
     },
   ],
-  dashboardMetricPreferences: {
-    type: {
-      mode: { type: String, enum: ['auto', 'manual'], default: 'auto' },
-      manualVisibility: {
-        spi: { type: Boolean, default: true },
-        plannedVsEarned: { type: Boolean, default: true },
-        completedHours: { type: Boolean, default: true },
-        consistency: { type: Boolean, default: true },
-        planAdherence: { type: Boolean, default: true },
-        trend: { type: Boolean, default: true },
-        perceivedProgress: { type: Boolean, default: true },
-        remainingHours: { type: Boolean, default: true },
-      },
-    },
-    required: false,
-  },
 });

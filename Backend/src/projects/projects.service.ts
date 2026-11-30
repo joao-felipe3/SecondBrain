@@ -1,6 +1,6 @@
 import { InjectModel } from '@nestjs/mongoose';
 import { TaskDocument } from '../tasks/schemas/task.schema';
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, BadRequestException } from '@nestjs/common';
 import { Model, Types } from 'mongoose';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -111,15 +111,7 @@ export class ProjectsService {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    const project = await this.projectModel.findById(new Types.ObjectId(id)).exec();
-    if (!project) throw new NotFoundException('Project not found');
-    project.totalHoursWorked = (project.totalHoursWorked || 0) + hours;
-    // optionally recompute progress if plannedHours exists
-    if (project.plannedHours) {
-      const pct = (project.totalHoursWorked / project.plannedHours) * 100;
-      project.progressPercentage = Math.min(100, +pct.toFixed(2));
-    }
-    return await project.save();
+    return this.projectStatsService.incrementHoursWorked(id, hours);
   }
 
   async addTaskToProject(projectId: string, taskId: string): Promise<void> {

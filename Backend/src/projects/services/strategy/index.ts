@@ -4,3 +4,4 @@ export * from './planning.service';
 export * from './wave-detailing.service';
 export * from './pace.service';
 export * from './wave-spread.service';
+export * from './yearly-goal-suggestion.service';

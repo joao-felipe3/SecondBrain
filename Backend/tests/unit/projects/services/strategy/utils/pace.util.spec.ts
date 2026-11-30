@@ -5,6 +5,7 @@ import {
   buildPaceCurve,
   buildPaceForecast,
   remainingWork,
+  packageSessions,
 } from '@src/projects/services/strategy/utils/pace.util';
 
 const now = new Date(2026, 10, 28, 12);
@@ -186,5 +187,25 @@ describe('buildPaceCurve', () => {
     });
     expect(curve.points).toHaveLength(PACE_CURVE_MAX_WEEKS);
     expect(curve.points[curve.points.length - 1].actual).toBe(1);
+  });
+});
+
+describe('sessões registradas à mão', () => {
+  it('só as manuais com pacote viram trabalho feito, limitado às horas do pacote', () => {
+    const sessions = packageSessions([
+      { source: 'manual', wbsNodeId: 'a', completedHours: 3 },
+      { source: 'manual', wbsNodeId: 'b', completedHours: 50 },
+      { source: 'manual', completedHours: 9 },
+      { source: 'completion', wbsNodeId: 'a', completedHours: 9 },
+    ]);
+    const work = remainingWork(
+      [
+        { id: 'a', hours: 10 },
+        { id: 'b', hours: 5 },
+      ],
+      [{ parentWbsNodeId: 'a', isConcluded: true, hours: 2 }],
+      sessions,
+    );
+    expect(work).toEqual({ totalHours: 15, doneHours: 10, remainingHours: 5 });
   });
 });

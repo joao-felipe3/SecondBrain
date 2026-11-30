@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument, WaveSlice } from '../../schemas/project-wave.schema';
+import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { ProjectsService } from '../../projects.service';
 import { WBSService } from '../wbs/core/wbs.service';
 import { RollingWaveAIService } from '../../../ai/services/projects/rolling-wave-ai.service';
@@ -19,6 +20,7 @@ import {
   roundToHalf,
   sliceWbsPackagesIntoWaves,
 } from './utils/wave-slicing.util';
+import { PackageSession, packageSessions } from './utils/pace.util';
 
 /** Horas abaixo disso não viram fatia (sobra de arredondamento). */
 const MIN_REMAINING_HOURS = 0.5;
@@ -45,6 +47,8 @@ export class RollingWavePlanningService {
     private readonly projectsService: ProjectsService,
     private readonly wbsService: WBSService,
     private readonly rollingWaveAIService: RollingWaveAIService,
+    @InjectModel(ProjectProgress.name)
+    private readonly progressModel: Model<ProjectProgressDocument>,
   ) {}
 
   /**
@@ -68,7 +72,8 @@ export class RollingWavePlanningService {
 
     const wbsTree = await this.wbsService.getWBS(projectId);
     const tasks = await this.projectsService.getTasksForProject(projectId);
-    const packages = this.buildSlicingPackages(wbsTree, tasks, kept);
+    const progress = await this.progressModel.find({ projectId: projectObjectId }).lean();
+    const packages = this.buildSlicingPackages(wbsTree, tasks, kept, packageSessions(progress));
     const totalHours = packages.reduce((sum, p) => sum + p.remainingHours, 0);
 
     if (replaceable.length > 0) {
@@ -135,12 +140,13 @@ export class RollingWavePlanningService {
 
   /**
    * Horas restantes de cada pacote folha = estimativa − horas das tarefas já criadas para ele
-   * − horas de fatias ainda planejadas em ondas preservadas.
+   * − horas de fatias ainda planejadas em ondas preservadas − sessões registradas à mão.
    */
   private buildSlicingPackages(
     wbsTree: WBSNodeDto[],
     tasks: Array<{ parentWbsNodeId?: unknown; pertExpectedMinutes?: number; pomodorosPlanned?: number }>,
     keptWaves: ProjectWaveDocument[],
+    sessions: PackageSession[],
   ): SlicingPackage[] {
     const usedHours = new Map<string, number>();
     const add = (id: string, hours: number) => usedHours.set(id, (usedHours.get(id) ?? 0) + hours);
@@ -154,6 +160,8 @@ export class RollingWavePlanningService {
         if (slice.status === 'planned') add(String(slice.wbsNodeId), Number(slice.hours) || 0);
       }
     }
+
+    for (const session of sessions) add(session.packageId, session.hours);
 
     return getLeafNodesWithPaths(wbsTree || [])
       .map(({ node, path }) => {

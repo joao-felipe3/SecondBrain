@@ -46,6 +46,8 @@ import { TaskAlertSchema } from './schemas/task-alert.schema';
 import { AlertsService, DeviationDetectionService } from './services/monitoring';
 import { AlertsController } from './controllers/alerts.controller';
 
+import { ProjectProgress, ProjectProgressSchema } from '../projects/schemas/project-progress.schema';
+
 const mongooseFeature = MongooseModule.forFeature([
   { name: Task.name, schema: TaskSchema },
   { name: 'Task', schema: TaskSchema },
@@ -58,6 +60,8 @@ const mongooseFeature = MongooseModule.forFeature([
   // RTM rastreia a jornada contra os pacotes da WBS e as ondas
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: ProjectWave.name, schema: ProjectWaveSchema },
+  // sessões registradas à mão contam como feito no equilíbrio da jornada
+  { name: ProjectProgress.name, schema: ProjectProgressSchema },
 ]);
 
 @Module({

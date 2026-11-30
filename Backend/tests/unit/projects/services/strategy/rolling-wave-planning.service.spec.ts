@@ -12,6 +12,7 @@ describe('RollingWavePlanningService.createInitialWaves', () => {
   let projectsService: any;
   let wbsService: any;
   let ai: any;
+  let progress: Array<Record<string, unknown>>;
 
   const leaf = (nodeId: string, name: string, hours: number) => ({
     _id: nodeId,
@@ -23,6 +24,7 @@ describe('RollingWavePlanningService.createInitialWaves', () => {
 
   beforeEach(() => {
     saved = [];
+    progress = [];
     existingWaves = [];
     waveModel = jest.fn().mockImplementation((doc) => ({
       ...doc,
@@ -53,7 +55,15 @@ describe('RollingWavePlanningService.createInitialWaves', () => {
     };
     ai = { describeSlices: jest.fn().mockResolvedValue(new Map()) };
 
-    service = new RollingWavePlanningService(waveModel, projectsService, wbsService, ai);
+    const progressModel = { find: () => ({ lean: () => Promise.resolve(progress) }) };
+
+    service = new RollingWavePlanningService(
+      waveModel,
+      projectsService,
+      wbsService,
+      ai,
+      progressModel as any,
+    );
   });
 
   const project = { name: 'Chinês', deadline: new Date(Date.now() + 60 * 86400000) };
@@ -101,6 +111,18 @@ describe('RollingWavePlanningService.createInitialWaves', () => {
 
     const anki = saved.flatMap((w) => w.slices).filter((s: any) => s.wbsNodeId === 'anki');
     expect(anki.reduce((a: number, s: any) => a + s.hours, 0)).toBe(60);
+  });
+
+  it('desconta as sessões registradas à mão no pacote (as de tarefas não contam em dobro)', async () => {
+    progress = [
+      { source: 'manual', wbsNodeId: 'anki', completedHours: 10 },
+      { source: 'completion', completedHours: 5 },
+      { source: 'manual', completedHours: 4 },
+    ];
+    await service.createInitialWaves(projectId, project);
+
+    const anki = saved.flatMap((w) => w.slices).filter((s: any) => s.wbsNodeId === 'anki');
+    expect(anki.reduce((a: number, s: any) => a + s.hours, 0)).toBe(70);
   });
 
   it('replanejar preserva ondas detalhadas e só fatia o restante depois delas', async () => {

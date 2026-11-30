@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { ProjectStatsService } from '../../../../src/projects/services/execution/project-stats.service';
+import { ProjectProgress } from '../../../../src/projects/schemas/project-progress.schema';
 import { Types } from 'mongoose';
 
 describe('ProjectStatsService', () => {
@@ -8,7 +9,20 @@ describe('ProjectStatsService', () => {
   let mockProjectModel: any;
   let mockTaskModel: any;
 
+  let mockWbsModel: any;
+  let mockProgressModel: any;
+
   const validProjectId = new Types.ObjectId().toString();
+  const lean = (value: unknown) => ({ lean: jest.fn().mockResolvedValue(value) });
+  const savable = (over: Record<string, unknown> = {}) => ({
+    plannedHours: 0,
+    totalHoursWorked: 0,
+    progressPercentage: 0,
+    save: jest.fn().mockImplementation(function (this: any) {
+      return Promise.resolve(this);
+    }),
+    ...over,
+  });
 
   beforeEach(async () => {
     mockProjectModel = {
@@ -24,11 +38,16 @@ describe('ProjectStatsService', () => {
       }),
     };
 
+    mockWbsModel = { find: jest.fn().mockReturnValue(lean([])) };
+    mockProgressModel = { find: jest.fn().mockReturnValue(lean([])) };
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProjectStatsService,
         { provide: getModelToken('Project'), useValue: mockProjectModel },
         { provide: getModelToken('Task'), useValue: mockTaskModel },
+        { provide: getModelToken('WBSNode'), useValue: mockWbsModel },
+        { provide: getModelToken(ProjectProgress.name), useValue: mockProgressModel },
       ],
     }).compile();
 
@@ -100,6 +119,63 @@ describe('ProjectStatsService', () => {
       const result = await service.recalculateProjectStats(validProjectId);
 
       expect(result?.progressPercentage).toBe(0);
+    });
+  });
+
+  describe('com WBS (Rolling Wave)', () => {
+    beforeEach(() => {
+      // projeto de 100h; só 3h viraram tarefas (as do horizonte)
+      mockWbsModel.find.mockReturnValue(
+        lean([
+          { _id: 'raiz', name: 'Chinês', estimatedHours: 100 },
+          { _id: 'p1', name: 'Anki', parentId: 'raiz', estimatedHours: 60 },
+          { _id: 'p2', name: 'Fala', parentId: 'raiz', estimatedHours: 40 },
+        ]),
+      );
+      mockTaskModel.find.mockReturnValue({
+        exec: jest.fn().mockResolvedValue([
+          { parentWbsNodeId: 'p1', pomodorosPlanned: 4, isConcluded: true },
+          { parentWbsNodeId: 'p1', pomodorosPlanned: 2, isConcluded: false },
+        ]),
+      });
+    });
+
+    it('mede o progresso contra o projeto inteiro, não contra as tarefas existentes', async () => {
+      const project = savable({ totalHoursWorked: 2 });
+      mockProjectModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue(project) });
+
+      const result = await service.recalculateProjectStats(validProjectId);
+
+      expect(result?.plannedHours).toBe(100);
+      expect(result?.progressPercentage).toBe(2);
+    });
+
+    it('sessões registradas num pacote contam como feito; as de tarefas não contam em dobro', async () => {
+      mockProgressModel.find.mockReturnValue(
+        lean([
+          { source: 'manual', wbsNodeId: 'p2', completedHours: 3 },
+          { source: 'manual', completedHours: 5 },
+          { source: 'completion', completedHours: 2 },
+        ]),
+      );
+      const project = savable();
+      mockProjectModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue(project) });
+
+      const result = await service.recalculateProjectStats(validProjectId);
+
+      expect(result?.progressPercentage).toBe(5); // 2h de tarefa + 3h de fala
+    });
+
+    it('somar horas recalcula o progresso e nunca fica negativo', async () => {
+      const project = savable({ totalHoursWorked: 1 });
+      mockProjectModel.findById.mockReturnValue(
+        Object.assign(Promise.resolve(project), { exec: () => Promise.resolve(project) }),
+      );
+
+      const result = await service.incrementHoursWorked(validProjectId, -5);
+
+      expect(result.totalHoursWorked).toBe(0);
+      expect(result.plannedHours).toBe(100);
     });
   });
 });
