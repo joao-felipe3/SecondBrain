@@ -656,12 +656,6 @@ function ceilingStyle(l: CeilingLight, k: number): Record<string, string> {
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fire-sprite,
-  .torch-light-glow,
-  .hearth-fire-glow,
-  .spark {
-    animation: none;
-  }
-}
+/* Sem trava de prefers-reduced-motion, como no mural e na biblioteca: no Windows com "Mostrar animações"
+   desligado o navegador reporta reduce e as chamas do saguão ficariam congeladas. */
 </style>
