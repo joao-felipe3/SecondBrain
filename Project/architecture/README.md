@@ -90,8 +90,8 @@ graph LR
 
 ### 3. Engine de Consulta Semântica e Graph RAG (`AiWikiModule`)
 
-- **Indexação de Grafo**: O script `scripts/index-wiki.ts` executa a análise AST via **Graphify**, salvando as relações em `graphify-out/graph.json`.
-- **Busca Híbrida**: O controller `POST /ai/wiki-query` consulta simultaneamente os embeddings vetoriais de ADRs/READMEs e o grafo de dependências, enviando o contexto sintetizado para resposta do Gemini API.
+- **Indexação**: o script `Backend/scripts/index-wiki.ts` lê documentos e código e grava o grafo e os embeddings em `Backend/src/ai/data/`.
+- **Busca**: `POST /ai/wiki-query` compara a pergunta com os embeddings, devolve as relações do grafo e envia os trechos encontrados para a API Gemini.
 
 ---
 

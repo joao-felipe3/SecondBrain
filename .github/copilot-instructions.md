@@ -3,6 +3,7 @@
 ## Contexto do projeto
 
 O SecondBrain combina:
+
 - **Backend**: NestJS, Mongoose/MongoDB, Redis, Zod, Swagger e jobs assíncronos
 - **Frontend**: Nuxt 3, Vue, Vuetify, Pinia e Vitest
 - **IA**: Gemini/Gemma, function calling em JSON estrito, embeddings, RAG e orquestração
@@ -28,6 +29,13 @@ O SecondBrain combina:
 - Mantenha a UI coerente com o domínio do projeto: tarefas, dungeon/boss, energia, RAG e validação batch.
 - Prefira tipagem forte e estados derivados em vez de lógica espalhada.
 
+## Grafo do código (economia de contexto)
+
+- Perguntas de estrutura: `graphify affected "X" --depth 1` (quem depende de X),
+  `graphify explain "X"` (o que é e a que se liga) e `graphify path "A" "B"`.
+- Para achar um texto ou nome, use a busca de texto. Não leia os arquivos de `graphify-out/`.
+- Regras completas e custos medidos em `CLAUDE.md`.
+
 ## Qualidade
 
 - Em backend, considere `npm run lint`, `npm run test`, `npm run test:cov` e `npm run build`.
@@ -41,4 +49,4 @@ O SecondBrain combina:
 - `HOOKS.md`: automações locais e checagens sugeridas
 - `.github/instructions/*.instructions.md`: instruções focadas por área
 
-*Última atualização: 2026-05-21*
+_Última atualização: 2026-05-21_
