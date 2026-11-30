@@ -55,7 +55,6 @@ export default defineNuxtConfig({
       exclude: ['form-data', 'nuxt', 'nuxt/app', 'nuxt/dist/app'],
     },
     ssr: {
-      noExternal: ['axios'], // força axios a rodar como browser no client
       external: ['form-data'], // garante que form-data não vá pro client
     },
   },
