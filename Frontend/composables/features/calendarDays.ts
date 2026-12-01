@@ -1,0 +1,267 @@
+// Calendário da guilda: contas puras de dias, grade do mês, semana e marcas de cada dia.
+// Um "dia" é sempre o texto AAAA-MM-DD (dia de calendário), nunca um instante: assim o mesmo prazo cai
+// no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
+import { priorityBucket } from './taskFilters';
+
+export type DayKey = string;
+
+export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+export const MONTHS = [
+  'Janeiro',
+  'Fevereiro',
+  'Março',
+  'Abril',
+  'Maio',
+  'Junho',
+  'Julho',
+  'Agosto',
+  'Setembro',
+  'Outubro',
+  'Novembro',
+  'Dezembro',
+] as const;
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** Dia local de uma data. */
+export function dayKey(date: Date): DayKey {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/** Data (meio-dia local, longe das viradas de horário de verão) de um dia. */
+export function dayToDate(key: DayKey): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y!, m! - 1, d!, 12);
+}
+
+export function addDays(key: DayKey, days: number): DayKey {
+  const date = dayToDate(key);
+  date.setDate(date.getDate() + days);
+  return dayKey(date);
+}
+
+/** Primeiro dia do mês que contém o dia dado, deslocado em `delta` meses. */
+export function shiftMonth(key: DayKey, delta: number): DayKey {
+  const date = dayToDate(key);
+  return dayKey(new Date(date.getFullYear(), date.getMonth() + delta, 1, 12));
+}
+
+/**
+ * Dia de calendário de um prazo guardado. Prazos gravados à meia-noite UTC (formato antigo, da IA e das
+ * ondas) são dias de calendário: valem o dia UTC, senão cairiam um dia antes no Brasil. Os demais são
+ * instantes escolhidos na tela e valem o dia local.
+ */
+export function deadlineDay(value: unknown): DayKey | null {
+  if (value === null || value === undefined || value === '') return null;
+  const date = new Date(value as string | number | Date);
+  if (Number.isNaN(date.getTime())) return null;
+  const atUtcMidnight =
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0;
+  if (atUtcMidnight) {
+    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
+  }
+  return dayKey(date);
+}
+
+/** Prazo a gravar ao escolher um dia: meio-dia local, que é o mesmo dia em qualquer fuso do Brasil. */
+export function dayToDeadline(key: DayKey): string {
+  return dayToDate(key).toISOString();
+}
+
+export interface CalendarCell {
+  key: DayKey;
+  dayNumber: number;
+  /** dia do mês mostrado (os vizinhos da grade aparecem esmaecidos) */
+  inMonth: boolean;
+  isToday: boolean;
+  weekday: number;
+}
+
+function cell(key: DayKey, month: number, today: DayKey): CalendarCell {
+  const date = dayToDate(key);
+  return {
+    key,
+    dayNumber: date.getDate(),
+    inMonth: date.getMonth() === month,
+    isToday: key === today,
+    weekday: date.getDay(),
+  };
+}
+
+/** Grade do mês com semanas de domingo a sábado, sempre 6 linhas (42 dias) para o quadro não mudar de altura. */
+export function buildMonthGrid(key: DayKey, today: DayKey): CalendarCell[] {
+  const ref = dayToDate(key);
+  const first = new Date(ref.getFullYear(), ref.getMonth(), 1, 12);
+  const start = addDays(dayKey(first), -first.getDay());
+  return Array.from({ length: 42 }, (_, i) => cell(addDays(start, i), ref.getMonth(), today));
+}
+
+/** A semana (domingo a sábado) que contém o dia dado. */
+export function buildWeek(key: DayKey, today: DayKey): CalendarCell[] {
+  const ref = dayToDate(key);
+  const start = addDays(key, -ref.getDay());
+  return Array.from({ length: 7 }, (_, i) => cell(addDays(start, i), ref.getMonth(), today));
+}
+
+export function monthTitle(key: DayKey): string {
+  const date = dayToDate(key);
+  return `${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+/** "13 a 19 de dezembro 2026" ou, na virada de mês, "28 nov a 4 dez 2026". */
+export function weekTitle(cells: CalendarCell[]): string {
+  const first = dayToDate(cells[0]!.key);
+  const last = dayToDate(cells[cells.length - 1]!.key);
+  if (first.getMonth() === last.getMonth()) {
+    return `${first.getDate()} a ${last.getDate()} de ${MONTHS[last.getMonth()]!.toLowerCase()} ${last.getFullYear()}`;
+  }
+  const short = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]!.slice(0, 3).toLowerCase()}`;
+  return `${short(first)} a ${short(last)} ${last.getFullYear()}`;
+}
+
+/** "Domingo, 12 de dezembro" */
+export function longDayLabel(key: DayKey): string {
+  const label = dayToDate(key).toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+export type CalendarItemKind = 'task' | 'habit' | 'deadline' | 'wave-start' | 'wave-end';
+
+export interface CalendarItem {
+  /** único na tela: id da tarefa, ou chave composta para prazos e ondas */
+  id: string;
+  kind: CalendarItemKind;
+  day: DayKey;
+  title: string;
+  /** cor do projeto */
+  color?: string;
+  projectId?: string;
+  projectName?: string;
+  priority?: 'high' | 'medium' | 'low';
+  done?: boolean;
+  /** tarefa de origem (só para os tipos `task` e `habit`) */
+  task?: any;
+}
+
+export interface CalendarWave {
+  projectId: string;
+  projectName: string;
+  color: string;
+  waveNumber: number;
+  startDate: string;
+  endDate: string;
+  status: 'planned' | 'active' | 'completed';
+}
+
+const idOf = (entity: any): string => String(entity?._id ?? entity?.id ?? '');
+
+export function taskItems(tasks: any[], projects: any[]): CalendarItem[] {
+  const byId = new Map(projects.map((p) => [idOf(p), p]));
+  const items: CalendarItem[] = [];
+  for (const task of tasks) {
+    const day = deadlineDay(task?.deadline);
+    if (!day) continue;
+    const project = byId.get(String(task?.project ?? ''));
+    items.push({
+      id: idOf(task),
+      kind: task.microTaskType === 'habit' ? 'habit' : 'task',
+      day,
+      title: String(task.name ?? 'Sem nome'),
+      color: project?.color,
+      projectId: project ? idOf(project) : undefined,
+      projectName: project?.name,
+      priority: priorityBucket(task.priority),
+      done: task.isConcluded === true || task.status === 'done',
+      task,
+    });
+  }
+  return items;
+}
+
+/** Prazo final dos projetos em andamento (os encerrados não entram: seriam só ruído). */
+export function projectDeadlineItems(projects: any[]): CalendarItem[] {
+  const items: CalendarItem[] = [];
+  for (const project of projects) {
+    if (project?.status === 'completed' || project?.status === 'archived') continue;
+    const day = deadlineDay(project?.deadline);
+    if (!day) continue;
+    items.push({
+      id: `deadline:${idOf(project)}`,
+      kind: 'deadline',
+      day,
+      title: `Prazo final: ${project.name}`,
+      color: project.color,
+      projectId: idOf(project),
+      projectName: project.name,
+    });
+  }
+  return items;
+}
+
+/** Começo e fim de cada onda, como duas marcas. */
+export function waveItems(waves: CalendarWave[]): CalendarItem[] {
+  const items: CalendarItem[] = [];
+  for (const wave of waves) {
+    for (const edge of ['start', 'end'] as const) {
+      const day = deadlineDay(edge === 'start' ? wave.startDate : wave.endDate);
+      if (!day) continue;
+      items.push({
+        id: `wave:${wave.projectId}:${wave.waveNumber}:${edge}`,
+        kind: edge === 'start' ? 'wave-start' : 'wave-end',
+        day,
+        title: `${edge === 'start' ? 'Começa' : 'Termina'} a onda ${wave.waveNumber}: ${wave.projectName}`,
+        color: wave.color,
+        projectId: wave.projectId,
+        projectName: wave.projectName,
+      });
+    }
+  }
+  return items;
+}
+
+const PRIORITY_RANK = { high: 0, medium: 1, low: 2 } as const;
+
+/** Prazos e ondas primeiro, depois tarefas abertas por prioridade, hábitos e, por último, as feitas. */
+function itemRank(item: CalendarItem): number {
+  if (item.kind === 'deadline') return 0;
+  if (item.kind === 'wave-end') return 1;
+  if (item.kind === 'wave-start') return 2;
+  if (item.done) return 10 + (item.kind === 'habit' ? 1 : 0);
+  if (item.kind === 'habit') return 6;
+  return 3 + PRIORITY_RANK[item.priority ?? 'low'] * 0.1;
+}
+
+export function groupByDay(items: CalendarItem[]): Map<DayKey, CalendarItem[]> {
+  const groups = new Map<DayKey, CalendarItem[]>();
+  for (const item of items) {
+    const list = groups.get(item.day);
+    if (list) list.push(item);
+    else groups.set(item.day, [item]);
+  }
+  for (const list of groups.values()) {
+    list.sort((a, b) => itemRank(a) - itemRank(b) || a.title.localeCompare(b.title, 'pt-BR'));
+  }
+  return groups;
+}
+
+/** Primeiro e último dia da grade visível: o período que as ondas precisam cobrir. */
+export function visibleRange(
+  key: DayKey,
+  view: 'month' | 'week',
+  today: DayKey,
+): { from: DayKey; to: DayKey } {
+  const cells = view === 'month' ? buildMonthGrid(key, today) : buildWeek(key, today);
+  return { from: cells[0]!.key, to: cells[cells.length - 1]!.key };
+}
+
+/** Hoje e os próximos `count - 1` dias, para a lista da agenda. */
+export function agendaDays(from: DayKey, count = 8): DayKey[] {
+  return Array.from({ length: count }, (_, i) => addDays(from, i));
+}
