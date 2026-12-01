@@ -34,9 +34,9 @@
       </div>
     </div>
 
-    <!-- Novo tomo: placa sobre a base da baia do meio -->
+    <!-- Novo tomo: a placa de latão na base da baia do meio é o botão -->
     <button type="button" class="create-plaque" @click="$emit('create-project')">
-      <span aria-hidden="true">+</span> Novo Projeto
+      <span class="plaque-text"><span aria-hidden="true">+</span> Novo Projeto</span>
     </button>
 
     <!-- Paginação quando há mais de 18 tomos -->
@@ -157,6 +157,14 @@ function bookKey(project: any) {
   /* Capas dimensionadas pela altura do palco (cqh), para acompanhar a imagem */
   container-type: size;
   --shelf-book-h: 13.6cqh;
+  /* cobre o palco todo: o mouse atravessa para os objetos da sala, e só os controles o recebem */
+  pointer-events: none;
+}
+
+.shelf-book,
+.create-plaque,
+.pager {
+  pointer-events: auto;
 }
 
 /* Telas maiores: capas um pouco maiores (limite: a altura do compartimento pintado, ~15%) */
@@ -209,26 +217,86 @@ function bookKey(project: any) {
   cursor: pointer;
 }
 
+/*
+ * Placa de latão da própria arte (cópia da placa em branco da outra baia), um pouco maior para cobrir a
+ * placa pintada do meio, cujo centro fica em x 50,15% / y 70,5% da arte. Texto gravado no metal.
+ */
 .create-plaque {
   position: absolute;
-  left: 50%;
-  top: 71%;
+  left: 50.15%;
+  top: 70.5%;
+  width: 9.4%;
+  aspect-ratio: 150 / 41;
   transform: translate(-50%, -50%);
-  padding: 0.35rem 0.9rem;
-  border-radius: 4px;
-  border: 1px solid hsl(45, 90%, 55%);
-  background: linear-gradient(180deg, hsl(43, 85%, 45%) 0%, hsl(35, 75%, 28%) 100%);
-  color: #fff;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: clamp(0.7rem, 1.1cqh, 0.95rem);
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3d1700;
+  font-family: 'IM Fell English SC', var(--font-guild-title, 'Cinzel', serif);
+  font-size: clamp(11px, 0.8cqw, 21px);
+  line-height: 1;
   white-space: nowrap;
+  cursor: pointer;
+  filter: drop-shadow(0 0.22cqw 0.2cqw rgba(30, 8, 0, 0.7));
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
 }
 
-.create-plaque:hover {
-  box-shadow: 0 4px 12px rgba(234, 179, 8, 0.4);
+.create-plaque::before,
+.create-plaque::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.create-plaque::before {
+  background: url('/imagens/library/plaque.webp') center / 100% 100% no-repeat;
+}
+
+/* reflexo que corre pelo metal, recortado no formato da placa */
+.create-plaque::after {
+  background: linear-gradient(105deg, transparent 42%, rgba(255, 246, 205, 0.75) 50%, transparent 58%)
+    100% 0 / 300% 100% no-repeat;
+  -webkit-mask: url('/imagens/library/plaque.webp') center / 100% 100% no-repeat;
+  mask: url('/imagens/library/plaque.webp') center / 100% 100% no-repeat;
+  mix-blend-mode: screen;
+  opacity: 0;
+}
+
+.plaque-text {
+  position: relative;
+  z-index: 1;
+  /* gravado: luz na borda de baixo de cada letra */
+  text-shadow:
+    0 1px 0 rgba(255, 228, 150, 0.85),
+    0 -0.5px 0 rgba(40, 10, 0, 0.45);
+}
+
+.create-plaque:hover,
+.create-plaque:focus-visible {
+  transform: translate(-50%, -58%);
+  filter: brightness(1.1) drop-shadow(0 0.45cqw 0.35cqw rgba(30, 8, 0, 0.65));
+}
+
+.create-plaque:hover::after,
+.create-plaque:focus-visible::after {
+  opacity: 1;
+  background-position: 0 0;
+  transition: background-position 0.7s ease;
+}
+
+.create-plaque:active {
+  transform: translate(-50%, -47%);
+  filter: brightness(0.96) drop-shadow(0 0.1cqw 0.1cqw rgba(30, 8, 0, 0.75));
+}
+
+.create-plaque:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 3px;
 }
 
 .pager {

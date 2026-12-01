@@ -24,6 +24,8 @@
           <!-- Palco com a proporção da imagem, ampliado para cobrir toda a tela (como o saguão) -->
           <div class="library-stage">
             <img class="library-bg" src="/imagens/Projects-expandido.webp" alt="" aria-hidden="true" />
+            <!-- Objetos que reagem ao mouse: sob a luz, para os recortes não ficarem mais claros -->
+            <LibraryProps />
             <!-- Luz viva da sala (janela, lanterna, tochas e velas): entre a imagem e as capas -->
             <LibraryLights />
             <GrimoireBayShelf
@@ -114,6 +116,7 @@ import GrimoireGridMobile from '../../components/features/projects/GrimoireGridM
 import GrimoireBookViewer from '../../components/features/projects/GrimoireBookViewer.vue';
 import BookModal from '../../components/features/projects/BookModal.vue';
 import LibraryLights from '../../components/features/projects/LibraryLights.vue';
+import LibraryProps from '../../components/features/projects/LibraryProps.vue';
 import DeleteProjectDialog from '../../components/shared/dialogs/DeleteProjectDialog.vue';
 import { useProjects } from '~/composables/features/useProjects';
 import { useProjectModal } from '~/composables/features/useProjectModal';
@@ -374,6 +377,8 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
   transform: translate(-50%, -50%);
   width: max(100vw, calc(100dvh * 16 / 9));
   aspect-ratio: 16 / 9;
+  /* os brilhos dos objetos da sala são medidos em cqw */
+  container-type: inline-size;
 }
 
 .library-bg {
