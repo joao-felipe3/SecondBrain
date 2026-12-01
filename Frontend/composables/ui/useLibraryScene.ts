@@ -88,13 +88,20 @@ export function leatherTone(color: string | undefined, fallback = '#6b3a1e'): st
  * têm a base da chama ancorada em `180/192` (= `90/96`) e eixo horizontal centrado em `64/128` (`0.5`).
  */
 const FLAME_TOP_INSET = 0.02;
-export function libraryFlameStyle(f: LibraryFlame): Record<string, string> {
+/** O mesmo posicionamento do sprite de fogo para qualquer arte (a sala do calendário usa a dela). */
+export function sceneFlameStyle(
+  f: LibraryFlame,
+  image: { readonly w: number; readonly h: number },
+): Record<string, string> {
   const top = f.top + (f.base - f.top) * FLAME_TOP_INSET;
   const h = (f.base - top) / (90 / 96);
   const w = (h * 64) / 96;
   return {
-    left: pct((f.x - w / 2) / LIBRARY_IMAGE.w),
-    top: pct(top / LIBRARY_IMAGE.h),
-    width: pct(w / LIBRARY_IMAGE.w),
+    left: pct((f.x - w / 2) / image.w),
+    top: pct(top / image.h),
+    width: pct(w / image.w),
   };
 }
+
+export const libraryFlameStyle = (f: LibraryFlame): Record<string, string> =>
+  sceneFlameStyle(f, LIBRARY_IMAGE);

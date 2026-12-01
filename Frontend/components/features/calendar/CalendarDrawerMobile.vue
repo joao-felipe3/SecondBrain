@@ -1,45 +1,50 @@
 <template>
   <transition name="drawer-slide">
     <div v-if="isOpen" class="calendar-drawer-backdrop" @click.self="$emit('close')">
-      <div class="calendar-drawer-mobile diegetic-parchment">
-        <!-- Handle de arrastar / fechar -->
+      <div
+        class="calendar-drawer-mobile diegetic-parchment"
+        role="dialog"
+        aria-modal="true"
+        :aria-label="`Missões de ${label}`"
+      >
+        <!-- Alça para fechar -->
         <div class="drawer-handle-bar" @click="$emit('close')">
           <div class="drawer-handle"></div>
         </div>
 
-        <!-- Cabeçalho do Drawer -->
         <div class="drawer-header">
           <div class="drawer-title-group">
             <span class="drawer-icon">📜</span>
-            <h3 class="drawer-title">Missões do Dia</h3>
+            <h3 class="drawer-title">Do dia</h3>
           </div>
-          <span class="drawer-date">{{ formattedDate }}</span>
+          <span class="drawer-date">{{ label }}</span>
           <button class="drawer-close-btn" @click="$emit('close')" aria-label="Fechar">✕</button>
         </div>
 
-        <!-- Lista de Tarefas -->
         <div class="drawer-body">
-          <div v-if="tasks.length === 0" class="empty-tasks-message">
-            <p>Nenhuma missão registrada para este dia.</p>
+          <div v-if="items.length === 0" class="empty-tasks-message">
+            <p>Nada marcado para este dia.</p>
           </div>
 
           <div v-else class="drawer-tasks-list">
-            <div
-              v-for="task in tasks"
-              :key="task._id || task.id"
+            <component
+              :is="isTask(item) ? 'button' : 'div'"
+              v-for="item in items"
+              :key="item.id"
               class="drawer-task-item"
-              @click="$emit('select-task', task)"
+              :type="isTask(item) ? 'button' : undefined"
+              @click="isTask(item) && $emit('select-item', item)"
             >
               <UiWaxSeal
-                :color="getSealColor(task)"
+                :color="getSealColor(item)"
                 size="sm"
-                :label="task.priority?.[0]?.toUpperCase() || 'M'"
+                :label="item.title.charAt(0).toUpperCase()"
               />
               <div class="task-info">
-                <span class="task-name">{{ task.name }}</span>
-                <span v-if="task.description" class="task-desc">{{ task.description }}</span>
+                <span class="task-name">{{ item.title }}</span>
+                <span v-if="item.projectName" class="task-desc">{{ item.projectName }}</span>
               </div>
-            </div>
+            </component>
           </div>
         </div>
       </div>
@@ -50,39 +55,32 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import UiWaxSeal from '../../ui/diegetic/UiWaxSeal.vue';
+import { longDayLabel, type CalendarItem } from '~/composables/features/calendarDays';
 
+/** Gaveta do dia no celular: as marcas de um dia, com toque na missão para abrir o cartão. */
 const props = withDefaults(
   defineProps<{
     isOpen: boolean;
-    date: Date | string;
-    tasks: any[];
+    /** dia no formato AAAA-MM-DD */
+    day: string;
+    items: CalendarItem[];
   }>(),
-  {
-    isOpen: false,
-    tasks: () => [],
-  },
+  { isOpen: false, items: () => [] },
 );
 
 defineEmits<{
   (e: 'close'): void;
-  (e: 'select-task', task: any): void;
+  (e: 'select-item', item: CalendarItem): void;
 }>();
 
-const formattedDate = computed(() => {
-  const d = new Date(props.date);
-  if (isNaN(d.getTime())) return '';
-  return d.toLocaleDateString('pt-BR', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  });
-});
+const label = computed(() => longDayLabel(props.day));
+const isTask = (item: CalendarItem) => item.kind === 'task' || item.kind === 'habit';
 
-function getSealColor(task: any): 'red' | 'blue' | 'green' | 'amber' {
-  if (task.status === 'done' || task.isConcluded) return 'green';
-  if (task.status === 'doing') return 'blue';
-  if (task.priority === 'urgent' || task.priority === 'high') return 'red';
-  return 'amber';
+function getSealColor(item: CalendarItem): 'red' | 'blue' | 'green' | 'amber' | 'gold' {
+  if (item.done) return 'green';
+  if (item.kind === 'habit') return 'amber';
+  if (item.kind !== 'task') return 'gold';
+  return item.priority === 'high' ? 'red' : item.priority === 'medium' ? 'blue' : 'gold';
 }
 </script>
 
@@ -149,7 +147,6 @@ function getSealColor(task: any): 'red' | 'blue' | 'green' | 'amber' {
   font-size: 0.85rem;
   font-weight: 600;
   color: hsl(25, 45%, 35%);
-  text-transform: capitalize;
 }
 
 .drawer-close-btn {
@@ -180,6 +177,9 @@ function getSealColor(task: any): 'red' | 'blue' | 'green' | 'amber' {
 }
 
 .drawer-task-item {
+  width: 100%;
+  font: inherit;
+  text-align: left;
   display: flex;
   align-items: center;
   gap: 0.75rem;

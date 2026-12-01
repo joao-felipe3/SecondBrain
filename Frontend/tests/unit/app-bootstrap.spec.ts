@@ -58,6 +58,7 @@ describe('useAppBootstrap', () => {
     expect(mocks.preloadImage).toHaveBeenCalledWith('/imagens/Entrada-expandida.webp');
     expect(mocks.preloadImage).toHaveBeenCalledWith('/imagens/Mural-expandido.webp');
     expect(mocks.preloadImage).toHaveBeenCalledWith('/imagens/Projects-expandido.webp');
+    expect(mocks.preloadImage).toHaveBeenCalledWith('/imagens/Calendar-expandido.webp');
     expect(mocks.loadTasks).toHaveBeenCalledTimes(1);
     expect(mocks.loadHabitsDashboard).toHaveBeenCalledTimes(1);
     expect(mocks.loadProjects).toHaveBeenCalledTimes(1);

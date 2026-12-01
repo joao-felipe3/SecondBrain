@@ -13,6 +13,7 @@ const SCENE_IMAGES = [
   '/imagens/Entrada-expandida.webp',
   '/imagens/Mural-expandido.webp',
   '/imagens/Projects-expandido.webp',
+  '/imagens/Calendar-expandido.webp',
 ] as const;
 const API_TIMEOUT_MS = 12_000;
 
