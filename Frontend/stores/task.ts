@@ -41,6 +41,7 @@ export const useTaskStore = defineStore('task', {
   state: () => ({
     tasks: [] as Task[],
     isLoading: false,
+    lastLoadedAt: 0,
     habitsDashboard: null as null | {
       totalHabits: number;
       activeHabits: number;
@@ -184,7 +185,10 @@ export const useTaskStore = defineStore('task', {
   },
 
   actions: {
-    async loadTasks() {
+    async loadTasks(force = false) {
+      if (!force && this.tasks.length > 0 && Date.now() - this.lastLoadedAt < 30_000) {
+        return;
+      }
       if (loadTasksPromise) {
         return loadTasksPromise;
       }
@@ -197,6 +201,7 @@ export const useTaskStore = defineStore('task', {
 
           if (!error) {
             this.tasks = data;
+            this.lastLoadedAt = Date.now();
           } else if (!isRequestAborted(error)) {
             console.error('Erro ao carregar tarefas:', error);
           }

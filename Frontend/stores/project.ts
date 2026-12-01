@@ -9,6 +9,7 @@ export const useProjectStore = defineStore('project', {
   state: () => ({
     projects: [] as Project[],
     isLoading: false,
+    lastLoadedAt: 0,
   }),
 
   getters: {
@@ -21,7 +22,10 @@ export const useProjectStore = defineStore('project', {
   },
 
   actions: {
-    loadProjects() {
+    loadProjects(force = false) {
+      if (!force && this.projects.length > 0 && Date.now() - this.lastLoadedAt < 30_000) {
+        return Promise.resolve();
+      }
       const currentLoad = projectLoadPromises.get(this);
       if (currentLoad) return currentLoad;
 
@@ -40,7 +44,8 @@ export const useProjectStore = defineStore('project', {
             console.error('Failed to load projects', error);
           } else {
             this.projects = Array.isArray(data) ? data : [];
-            await this.loadTaskCounts();
+            this.lastLoadedAt = Date.now();
+            void this.loadTaskCounts();
           }
         } catch (error) {
           console.error('Failed to load projects', error);

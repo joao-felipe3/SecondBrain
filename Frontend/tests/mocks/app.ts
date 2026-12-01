@@ -17,3 +17,4 @@ export const useRuntimeConfig = () => ({
 
 export const defineNuxtPlugin = (fn: any) => fn;
 export const defineNuxtComponent = (fn: any) => fn;
+export const preloadRouteComponents = vi.fn().mockResolvedValue(undefined);
