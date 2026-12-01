@@ -33,7 +33,7 @@ type GuildSplashBridge = {
 
 function getSplashBridge(): GuildSplashBridge | null {
   if (typeof window === 'undefined') return null;
-  return ((window as unknown as { __GUILD_SPLASH__?: GuildSplashBridge }).__GUILD_SPLASH__ ?? null);
+  return (window as unknown as { __GUILD_SPLASH__?: GuildSplashBridge }).__GUILD_SPLASH__ ?? null;
 }
 
 function yieldToFrame(): Promise<void> {
@@ -129,7 +129,8 @@ export function useAppBootstrap() {
           ),
           withTimeout(Promise.resolve(projectStore.loadProjects()), API_TIMEOUT_MS).finally(() => {
             bump('Organizando os grimórios...');
-            const first = (projectStore as { projects?: Array<{ _id?: string; id?: string }> }).projects?.[0];
+            const first = (projectStore as { projects?: Array<{ _id?: string; id?: string }> })
+              .projects?.[0];
             const pid = first?._id ?? first?.id;
             if (pid) {
               void import('~/composables/api')

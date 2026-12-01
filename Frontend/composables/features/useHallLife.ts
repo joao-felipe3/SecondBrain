@@ -259,15 +259,13 @@ export interface HallFallbackProfile {
   mobile24fps: boolean;
 }
 
-export function getHallFallbackProfile(
-  navigatorLike?: {
-    userAgent?: string;
-    hardwareConcurrency?: number;
-    deviceMemory?: number;
-    saveData?: boolean;
-    effectiveType?: string;
-  },
-): HallFallbackProfile {
+export function getHallFallbackProfile(navigatorLike?: {
+  userAgent?: string;
+  hardwareConcurrency?: number;
+  deviceMemory?: number;
+  saveData?: boolean;
+  effectiveType?: string;
+}): HallFallbackProfile {
   if (!navigatorLike) {
     return {
       conservative: false,
@@ -278,8 +276,7 @@ export function getHallFallbackProfile(
   }
 
   const hardwareLimit =
-    (navigatorLike.hardwareConcurrency ?? 8) <= 4 ||
-    (navigatorLike.deviceMemory ?? 8) <= 4;
+    (navigatorLike.hardwareConcurrency ?? 8) <= 4 || (navigatorLike.deviceMemory ?? 8) <= 4;
   const networkLimit =
     navigatorLike.saveData === true ||
     navigatorLike.effectiveType === 'slow-2g' ||
@@ -340,7 +337,11 @@ export function preloadImage(url: string): Promise<void> {
       resolve();
     };
     image.onload = () => {
-      if ('decode' in image) void image.decode().catch(() => undefined).finally(done);
+      if ('decode' in image)
+        void image
+          .decode()
+          .catch(() => undefined)
+          .finally(done);
       else done();
     };
     image.onerror = () => resolve();
@@ -385,7 +386,11 @@ export function preloadHallAssets(
     });
 
     const runBackground = async () => {
-      if (!getBrowserHallFallbackProfile().allowParticles || getBrowserHallFallbackProfile().conservative) return;
+      if (
+        !getBrowserHallFallbackProfile().allowParticles ||
+        getBrowserHallFallbackProfile().conservative
+      )
+        return;
       await preloadWithConcurrency(plan.background, async (url) => {
         if (cancelled) return;
         if (url.endsWith('.json')) {

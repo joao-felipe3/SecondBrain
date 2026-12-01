@@ -4,7 +4,7 @@
       v-for="(f, k) in MURAL_FLAMES"
       :key="k"
       class="flame"
-      :class="f.kind === 'candle' ? 'is-candle' : 'is-torch'"
+      :class="[f.kind === 'candle' ? 'is-candle' : 'is-torch', stateClasses(f)]"
       :style="flameStyle(f, k)"
     >
       <div class="flame-glow"></div>
@@ -17,6 +17,14 @@
 // Chamas animadas sobre as tochas e velas pintadas na arte do mural (mesmo sprite e mesma conta do
 // saguão, `GuildVfxLayer.vue`). Ficam no palco, posicionadas em frações do palco já escalado.
 import { MURAL_FLAMES, flameStageStyle, type MuralFlame } from '~/composables/ui/useTasksScene';
+import type { TorchStates } from '~/composables/ui/useMuralProps';
+
+const props = defineProps<{ torches?: TorchStates }>();
+
+function stateClasses(f: MuralFlame) {
+  const state = f.torch ? props.torches?.[f.torch] : undefined;
+  return { 'is-out': !!state?.out, 'is-stirred': !!state?.hover && !state.out };
+}
 
 function flameStyle(f: MuralFlame, k: number): Record<string, string> {
   return { ...flameStageStyle(f), '--flame-delay': `${((k * 0.37) % 1.1).toFixed(2)}s` };
@@ -38,6 +46,32 @@ function flameStyle(f: MuralFlame, k: number): Record<string, string> {
   align-items: center;
   justify-content: center;
   transform-origin: center bottom;
+  /* reacender passa um pouco do tamanho antes de assentar */
+  transition:
+    transform 0.4s cubic-bezier(0.3, 1.6, 0.5, 1),
+    opacity 0.25s ease;
+}
+
+/* mouse em cima: a chama cresce e clareia */
+.flame.is-stirred {
+  transform: scale(1.22, 1.3);
+}
+
+.flame.is-stirred .fire-sprite {
+  animation-duration: 0.7s;
+  filter: brightness(1.12);
+}
+
+.flame.is-stirred .flame-glow {
+  inset: -120%;
+}
+
+.flame.is-out {
+  opacity: 0;
+  transform: scale(0.15);
+  transition:
+    transform 0.3s ease-in,
+    opacity 0.3s ease-in;
 }
 
 .is-torch {

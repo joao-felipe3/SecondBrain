@@ -5,6 +5,20 @@ const isAmbientPlaying = ref(false);
 
 let audioCtx: AudioContext | null = null;
 
+/** Volume dos sons do Mural de Contratos (folhas, espadas e tochas), em relação aos demais. */
+export const MURAL_VOLUME = 0.55;
+let muralBus: GainNode | null = null;
+
+/** Saída comum dos sons do mural: um ganho antes do alto-falante. */
+function muralOutput(ctx: AudioContext): AudioNode {
+  if (!muralBus || muralBus.context !== ctx) {
+    muralBus = ctx.createGain();
+    muralBus.gain.value = MURAL_VOLUME;
+    muralBus.connect(ctx.destination);
+  }
+  return muralBus;
+}
+
 export function getAudioContext(): AudioContext | null {
   if (typeof window === 'undefined') return null;
   if (!audioCtx) {
@@ -502,7 +516,7 @@ export function useGuildAudio() {
       gain.gain.linearRampToValueAtTime(0.14, now + 0.3);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-      src.connect(band).connect(gain).connect(ctx.destination);
+      src.connect(band).connect(gain).connect(muralOutput(ctx));
       src.start(now);
       src.stop(now + dur + 0.05);
     });
@@ -521,7 +535,7 @@ export function useGuildAudio() {
       thumpGain.gain.setValueAtTime(0.0001, now);
       thumpGain.gain.exponentialRampToValueAtTime(0.55, now + 0.008);
       thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-      thump.connect(thumpGain).connect(ctx.destination);
+      thump.connect(thumpGain).connect(muralOutput(ctx));
       thump.start(now);
       thump.stop(now + 0.3);
 
@@ -535,7 +549,7 @@ export function useGuildAudio() {
       squishGain.gain.setValueAtTime(0.0001, now + 0.01);
       squishGain.gain.exponentialRampToValueAtTime(0.3, now + 0.03);
       squishGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-      squish.connect(low).connect(squishGain).connect(ctx.destination);
+      squish.connect(low).connect(squishGain).connect(muralOutput(ctx));
       squish.start(now + 0.01);
       squish.stop(now + 0.22);
     });
@@ -566,7 +580,7 @@ export function useGuildAudio() {
         gain.gain.setValueAtTime(0.0001, t);
         gain.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
         gain.gain.exponentialRampToValueAtTime(0.001, t + s.dur);
-        src.connect(high).connect(peak).connect(gain).connect(ctx.destination);
+        src.connect(high).connect(peak).connect(gain).connect(muralOutput(ctx));
         src.start(t);
         src.stop(t + s.dur + 0.03);
       }
@@ -590,7 +604,59 @@ export function useGuildAudio() {
       gain.gain.exponentialRampToValueAtTime(0.18, now + 0.12);
       gain.gain.linearRampToValueAtTime(0.42, now + dur * 0.85);
       gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(band).connect(gain).connect(ctx.destination);
+      src.connect(band).connect(gain).connect(muralOutput(ctx));
+      src.start(now);
+      src.stop(now + dur + 0.05);
+    });
+  }
+
+  /** espada saindo do suporte e batendo de volta (`scripts/mural-props/make_sounds.py`) */
+  function playSwordDrawSound() {
+    if (isMuted.value || typeof window === 'undefined') return;
+    const audio = new Audio('/vfx/sword-draw.wav');
+    audio.volume = 0.25 * MURAL_VOLUME;
+    audio.play()?.catch(() => {});
+  }
+
+  /** tocha apagando: sopro que abafa o fogo e um chiado curto que morre */
+  function playTorchOutSound() {
+    withRunningContext((ctx) => {
+      const now = ctx.currentTime + 0.01;
+      const dur = 0.7;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(ctx, dur, 0.012);
+      const low = ctx.createBiquadFilter();
+      low.type = 'lowpass';
+      low.frequency.setValueAtTime(3200, now);
+      low.frequency.exponentialRampToValueAtTime(240, now + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.4, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(low).connect(gain).connect(muralOutput(ctx));
+      src.start(now);
+      src.stop(now + dur + 0.05);
+    });
+  }
+
+  /** tocha acendendo: lufada que cresce, com estalos */
+  function playTorchLightSound() {
+    withRunningContext((ctx) => {
+      const now = ctx.currentTime + 0.01;
+      const dur = 0.75;
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer(ctx, dur, 0.02);
+      const band = ctx.createBiquadFilter();
+      band.type = 'bandpass';
+      band.Q.value = 0.6;
+      band.frequency.setValueAtTime(260, now);
+      band.frequency.exponentialRampToValueAtTime(1500, now + 0.3);
+      band.frequency.exponentialRampToValueAtTime(700, now + dur);
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.5, now + 0.22);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(band).connect(gain).connect(muralOutput(ctx));
       src.start(now);
       src.stop(now + dur + 0.05);
     });
@@ -668,6 +734,9 @@ export function useGuildAudio() {
     playWaxStampSound,
     playQuillScratchSound,
     playPaperTearSound,
+    playTorchOutSound,
+    playTorchLightSound,
+    playSwordDrawSound,
     toggleAmbientSound,
     startAmbientSound,
     stopAmbientSound,

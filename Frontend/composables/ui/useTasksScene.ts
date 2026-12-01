@@ -62,6 +62,8 @@ export const BOARD_COLUMNS: BoardColumn[] = ['todo', 'doing', 'done'];
 /** Chama pintada na arte, em pixels da imagem: eixo vertical, ponta e base (boca da tocha ou pavio). */
 export interface MuralFlame {
   kind: 'torch' | 'candle';
+  /** tochas que o mouse pode avivar e o clique apaga (`useMuralProps`) */
+  torch?: 'left' | 'right' | 'back';
   x: number;
   top: number;
   base: number;
@@ -69,9 +71,9 @@ export interface MuralFlame {
 
 /** Tochas e velas da arte, onde vão as chamas animadas (`page/MuralFlames.vue`). */
 export const MURAL_FLAMES: MuralFlame[] = [
-  { kind: 'torch', x: 530, top: 870, base: 1320 }, // parede esquerda
-  { kind: 'torch', x: 3590, top: 1050, base: 1470 }, // parede direita, junto ao arco
-  { kind: 'torch', x: 3710, top: 1480, base: 1660 }, // sala de registro, ao fundo
+  { kind: 'torch', torch: 'left', x: 530, top: 870, base: 1320 }, // parede esquerda
+  { kind: 'torch', torch: 'right', x: 3590, top: 1050, base: 1470 }, // parede direita, junto ao arco
+  { kind: 'torch', torch: 'back', x: 3710, top: 1480, base: 1660 }, // sala de registro, ao fundo
   { kind: 'candle', x: 1963, top: 263, base: 372 }, // prateleira, vela da esquerda
   { kind: 'candle', x: 2750, top: 234, base: 368 }, // prateleira, vela da direita
 ];

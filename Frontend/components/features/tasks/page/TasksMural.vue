@@ -19,13 +19,15 @@
         class="mural-stage"
         :class="{ 'is-zoomed': zoomed }"
       >
-        <img
-          class="mural-bg"
-          :src="backgroundUrl"
-          alt="Mural de Contratos da Guilda"
-          decoding="async"
+        <img class="mural-bg" :src="backgroundUrl" alt="Mural de Contratos da Guilda" decoding="async" />
+        <!-- objetos das laterais que reagem ao mouse (as imagens deles ficam sob as chamas) -->
+        <MuralProps
+          :torches="torches"
+          :disabled="zoomed"
+          @torch-hover="(side, hover) => (torches[side].hover = hover)"
+          @torch-toggle="(side) => (torches[side].out = !torches[side].out)"
         />
-        <MuralFlames />
+        <MuralFlames :torches="torches" />
 
         <TaskMain
           layout="scene"
@@ -214,6 +216,8 @@ import TaskMain from '../layout/Main.vue';
 import TaskSidebar from '../layout/Sidebar.vue';
 import MuralStatsLedger from '../layout/MuralStatsLedger.vue';
 import MuralFlames from './MuralFlames.vue';
+import MuralProps from './MuralProps.vue';
+import { litTorches } from '~/composables/ui/useMuralProps';
 import { summarizeTasks } from '~/composables/features/taskStats';
 import { useGuildAudio } from '~/composables/ui/useGuildAudio';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/composables/ui/useTasksScene';
@@ -246,6 +250,8 @@ const backgroundUrl = TASKS_BG_URL;
 const ledger = computed(() => summarizeTasks(allTasks.value));
 const boardVars = boardCssVars();
 const filtersOpen = ref(false);
+// tochas apagadas por um clique voltam acesas ao reabrir a tela
+const torches = ref(litTorches());
 const { isMuted, toggleMute } = useGuildAudio();
 
 // Estado local
@@ -510,7 +516,8 @@ onMounted(async () => {
   }
 
   const tasksReady = hasCachedTasks ? taskStore.loadTasks() : loadInitialTasks();
-  const projectsReady = projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
+  const projectsReady =
+    projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
   void refreshHabitsDashboard();
   void projectsReady;
 
