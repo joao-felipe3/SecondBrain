@@ -34,8 +34,8 @@
         </v-navigation-drawer>
 
         <v-main>
-            <transition name="slide-page" mode="out-in">
-                <div :key="$route.path">
+            <transition name="slide-page">
+                <div :key="$route.path" class="page-transition-shell">
                     <slot />
                 </div>
             </transition>
@@ -87,23 +87,27 @@ onBeforeUnmount(() => {
     background: linear-gradient(180deg, #5d4037 0%, #3e2723 100%) !important;
 }
 
+.page-transition-shell {
+    min-height: 100%;
+}
+
 .slide-page-enter-active, .slide-page-leave-active {
-    transition: transform 0.6s cubic-bezier(.55,0,.1,1), opacity 0.6s cubic-bezier(.55,0,.1,1);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     position: absolute;
     width: 100%;
     top: 0;
     left: 0;
 }
 .slide-page-enter-from {
-    transform: translateX(100%);
-    opacity: 0.7;
+    transform: translate3d(24px, 0, 0);
+    opacity: 0;
 }
 .slide-page-leave-to {
-    transform: translateX(-100%);
-    opacity: 0.7;
+    transform: translate3d(-24px, 0, 0);
+    opacity: 0;
 }
 .slide-page-enter-to, .slide-page-leave-from {
-    transform: translateX(0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
 }
 

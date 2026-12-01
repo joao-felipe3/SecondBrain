@@ -328,14 +328,20 @@ export function preloadHallAssetPlan(data: HallLifeData = allData): HallAssetPla
   return { essential: [...essential], background: [...background] };
 }
 
+const decodedImageCache = new Set<string>();
+
 export function preloadImage(url: string): Promise<void> {
-  if (typeof window === 'undefined') return Promise.resolve();
+  if (typeof window === 'undefined' || decodedImageCache.has(url)) return Promise.resolve();
   return new Promise((resolve) => {
     const image = new Image();
     image.decoding = 'async';
+    const done = () => {
+      decodedImageCache.add(url);
+      resolve();
+    };
     image.onload = () => {
-      if ('decode' in image) void image.decode().catch(() => undefined).finally(() => resolve());
-      else resolve();
+      if ('decode' in image) void image.decode().catch(() => undefined).finally(done);
+      else done();
     };
     image.onerror = () => resolve();
     image.src = url;

@@ -62,6 +62,7 @@ export default defineNuxtConfig({
   modules: ['@vueuse/nuxt'],
 
   app: {
+    pageTransition: { name: 'guild-fade', mode: 'out-in' },
     head: {
       link: [
         {

@@ -23,7 +23,13 @@
         <div class="library-canvas">
           <!-- Palco com a proporção da imagem, ampliado para cobrir toda a tela (como o saguão) -->
           <div class="library-stage">
-            <img class="library-bg" src="/imagens/Projects-expandido.webp" alt="" aria-hidden="true" />
+            <img
+              class="library-bg"
+              src="/imagens/Projects-expandido.webp"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            />
             <!-- Luz viva da sala (janela, lanterna, tochas e velas): entre a imagem e as capas -->
             <LibraryLights />
             <GrimoireBayShelf

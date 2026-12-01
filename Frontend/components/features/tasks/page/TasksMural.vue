@@ -19,7 +19,12 @@
         class="mural-stage"
         :class="{ 'is-zoomed': zoomed }"
       >
-        <img class="mural-bg" :src="backgroundUrl" alt="Mural de Contratos da Guilda" />
+        <img
+          class="mural-bg"
+          :src="backgroundUrl"
+          alt="Mural de Contratos da Guilda"
+          decoding="async"
+        />
         <MuralFlames />
 
         <TaskMain
@@ -203,8 +208,8 @@
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
+import { useProjectStore } from '~/stores/project';
 import useTaskHelpers from '~/composables/features/useTaskHelpers';
-import { useApiResource } from '~/composables/api';
 import TaskMain from '../layout/Main.vue';
 import TaskSidebar from '../layout/Sidebar.vue';
 import MuralStatsLedger from '../layout/MuralStatsLedger.vue';
@@ -493,15 +498,25 @@ function removeLastTask(taskId) {
   tasks.value = tasks.value.filter((task) => (task._id || task.id) !== taskId);
 }
 
-// Projetos mockados
-const projects = ref([]);
-const api = useApiResource('/projects');
+const projectStore = useProjectStore();
+const projects = computed(() => projectStore.projects);
 
 onMounted(async () => {
-  // Load tasks first as before
   newlyCreatedTask.value = null;
-  await loadInitialTasks();
-  await refreshHabitsDashboard();
+
+  const hasCachedTasks = taskStore.tasks.length > 0;
+  if (hasCachedTasks) {
+    syncFromStore();
+  }
+
+  const tasksReady = hasCachedTasks ? taskStore.loadTasks() : loadInitialTasks();
+  const projectsReady = projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
+  void refreshHabitsDashboard();
+  void projectsReady;
+
+  if (!hasCachedTasks) {
+    await tasksReady;
+  }
 
   // Deep link de tarefa (?taskId=...): localizar a tarefa correspondente em allTasks e abrir no zoom
   if (route.query.taskId) {
@@ -512,18 +527,6 @@ onMounted(async () => {
       newlyCreatedTask.value = match;
       zoomed.value = true;
     }
-  }
-
-  // Then load projects from backend
-  try {
-    const { data, error } = await api.list();
-    if (error) {
-      console.error('Failed to load projects for /task page', error);
-    } else if (data) {
-      projects.value = Array.isArray(data) ? data : [];
-    }
-  } catch (e) {
-    console.error('Unexpected error loading projects', e);
   }
 });
 
@@ -574,9 +577,9 @@ watch(selectedProjectFilter, () => {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 45%;
-  transform: scale(1.08);
-  filter: blur(14px) brightness(0.42) saturate(0.9);
+  object-position: 27.5% 47%;
+  transform: scale(1.12);
+  filter: blur(18px) brightness(0.75) saturate(0.95);
   pointer-events: none;
   user-select: none;
 }
@@ -600,6 +603,8 @@ watch(selectedProjectFilter, () => {
   object-position: 27.5% 47%;
   transform: scale(1.3);
   transform-origin: 27.5% 47%;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 3.5%, #000 96.5%, transparent 100%);
   pointer-events: none;
   user-select: none;
   z-index: 0;

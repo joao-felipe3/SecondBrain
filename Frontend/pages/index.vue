@@ -25,7 +25,7 @@
           width="5056"
           height="3392"
           fetchpriority="high"
-          decoding="async"
+          decoding="sync"
         />
 
         <!-- CANVAS DE PARTÍCULAS & VFX (LAREIRA E POEIRA DOURADA 60 FPS) -->
@@ -126,7 +126,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
+import { ref, computed, onMounted, onBeforeUnmount, onActivated, onDeactivated, nextTick } from 'vue';
 import { mobileStageLayout } from '~/composables/ui/useSceneSpace';
 import { preloadHallAssets } from '~/composables/features/useHallLife';
 import { useHallPan } from '~/composables/ui/useHallPan';
@@ -136,6 +136,8 @@ import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { prefetchSceneRoute } from '~/composables/ui/useRoutePrefetch';
+import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 
 import UiParchmentCard from '~/components/ui/diegetic/UiParchmentCard.vue';
 import GuildParticlesCanvas from '~/components/features/hall/GuildParticlesCanvas.vue';
@@ -176,7 +178,8 @@ const isStairsHovered = ref(false);
 // Estado de Hover/Ativação do Portal da Direita (Biblioteca)
 const isRightDoorHovered = ref(false);
 const hoverTooltip = ref<string | null>(null);
-const hallAssetLoading = ref(true);
+const { isReady: bootstrapReady } = useAppBootstrap();
+const hallAssetLoading = ref(!bootstrapReady.value);
 const hallAssetLoaded = ref(0);
 const hallAssetTotal = ref(1);
 let stopHallPreload: (() => void) | null = null;
@@ -258,7 +261,7 @@ function waitForCameraTransition(): Promise<void> {
     };
 
     element.addEventListener('transitionend', onTransitionEnd);
-    timeout = setTimeout(finish, 450);
+    timeout = setTimeout(finish, 260);
   });
 }
 
@@ -267,10 +270,10 @@ async function navigateThroughPortal(
   transformOrigin: string,
   destination: string,
   playTransitionSound: () => void,
-  transitionHoldMs = 0,
 ) {
   if (isNavigating.value) return;
   isNavigating.value = true;
+  prefetchSceneRoute(destination);
 
   try {
     await bringIntoView(stageX);
@@ -280,13 +283,11 @@ async function navigateThroughPortal(
     playTransitionSound();
     isTransitioning.value = true;
     await nextTick();
-    await waitForCameraTransition();
-    if (transitionHoldMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, transitionHoldMs));
-    }
+    const transitionDone = waitForCameraTransition();
+    await new Promise((resolve) => setTimeout(resolve, 90));
 
     if (isHallActive) {
-      await router.push(destination);
+      await Promise.all([transitionDone, router.push(destination)]);
     }
   } finally {
     if (isHallActive) {
@@ -302,6 +303,7 @@ async function navigateThroughPortal(
 // Eventos do Arco da Esquerda (Mural de Missões)
 function onLeftArchHover() {
   isLeftArchHovered.value = true;
+  prefetchSceneRoute('/tasks');
   if (!isNavigating.value) {
     zoomTransformOrigin.value = '16% 45%';
   }
@@ -329,6 +331,7 @@ async function handleLeftArchClick() {
 // Eventos da Escadaria Central / Mezanino (Cartografia & Calendário)
 function onStairsHover() {
   isStairsHovered.value = true;
+  prefetchSceneRoute('/calendar');
   if (!isNavigating.value) {
     zoomTransformOrigin.value = '48% 25%';
   }
@@ -355,6 +358,7 @@ async function handleStairsClick() {
 // Eventos da Porta da Direita (Biblioteca de Arquivos & Projetos)
 function onRightDoorHover() {
   isRightDoorHovered.value = true;
+  prefetchSceneRoute('/projects');
   if (!isNavigating.value) {
     zoomTransformOrigin.value = '85% 45%';
   }
@@ -370,18 +374,12 @@ async function handleRightDoorClick() {
   if (isNavigating.value) return;
 
   isRightDoorHovered.value = true;
-  await navigateThroughPortal(
-    0.85,
-    '85% 45%',
-    '/projects',
-    () => {
-      if (isMobile.value) {
-        playDoorOpenSound(500);
-      }
-      playSFX('footsteps-stone');
-    },
-    150,
-  );
+  await navigateThroughPortal(0.85, '85% 45%', '/projects', () => {
+    if (isMobile.value) {
+      playDoorOpenSound(500);
+    }
+    playSFX('footsteps-stone');
+  });
 }
 
 function openReception() {
@@ -396,16 +394,33 @@ onMounted(() => {
   } catch {
     showPanHint.value = true;
   }
+  if (bootstrapReady.value) {
+    hallAssetLoading.value = false;
+  }
   stopHallPreload = preloadHallAssets(undefined, (loaded, total) => {
     hallAssetLoaded.value = loaded;
     hallAssetTotal.value = total;
-    if (loaded >= total) {
+    if (loaded >= total || bootstrapReady.value) {
       hallAssetLoading.value = false;
     }
   });
   uiGuildStore.setActiveRoom('hall');
   taskStore.loadTasks?.();
   projectStore.loadProjects?.();
+});
+
+onActivated(() => {
+  isHallActive = true;
+  isTransitioning.value = false;
+  isNavigating.value = false;
+  isLeftArchHovered.value = false;
+  isStairsHovered.value = false;
+  isRightDoorHovered.value = false;
+  uiGuildStore.setActiveRoom('hall');
+});
+
+onDeactivated(() => {
+  isHallActive = false;
 });
 
 onBeforeUnmount(() => {
@@ -450,10 +465,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  perspective: 1200px;
-  perspective-origin: 50% 50%;
-  transform-style: preserve-3d;
-  transition: transform 0.35s cubic-bezier(0.25, 1, 0.5, 1);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
   overflow: visible;
 }
 
@@ -496,14 +508,14 @@ onBeforeUnmount(() => {
   touch-action: none;
 }
 
-/* ESTADO DE ZOOM E GIRO DE CÂMERA ESPACIAL 3D À DIREITA NO CLIQUE */
+/* ESTADO DE ZOOM GPU LEVE NO CLIQUE DO PORTAL */
 .safe-zone.is-camera-zooming {
-  transform: scale(3.2) rotateY(-12deg) rotateX(3deg) rotateZ(1.5deg) translateZ(140px);
-  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transform: scale(2.15) translate3d(0, 0, 0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .viewport.is-mobile-view .safe-zone.is-camera-zooming {
-  transform: scale(2.4) rotateY(-6deg) rotateX(2deg) translateZ(80px);
+  transform: scale(1.85) translate3d(0, 0, 0);
 }
 
 /* CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) */
@@ -532,7 +544,7 @@ onBeforeUnmount(() => {
   opacity: 0;
   pointer-events: none;
   z-index: 99;
-  transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .light-transition-overlay.is-active {
