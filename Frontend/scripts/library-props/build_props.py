@@ -155,10 +155,10 @@ def cut(art, box):
     return art[y0:y0 + h, x0:x0 + w].copy()
 
 
-def save(name, rgb, alpha):
-    OUT.mkdir(parents=True, exist_ok=True)
+def save(name, rgb, alpha, folder=OUT):
+    folder.mkdir(parents=True, exist_ok=True)
     bgra = np.dstack([rgb, alpha])
-    cv2.imwrite(str(OUT / f'{name}.webp'), bgra, [cv2.IMWRITE_WEBP_QUALITY, 92])
+    cv2.imwrite(str(folder / f'{name}.webp'), bgra, [cv2.IMWRITE_WEBP_QUALITY, 92])
 
 
 def entry(box, **extra):
