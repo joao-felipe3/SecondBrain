@@ -91,7 +91,7 @@ export class TasksWriteService {
 
     await this.resolveProject(updateTaskDto as CreateTaskDto);
 
-    this.applyDerivedFields(updateTaskDto);
+    this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
     const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto);
     const updatedTask = await this.taskModel
@@ -168,6 +168,29 @@ export class TasksWriteService {
   private async resolveProjects(tasks: CreateTaskDto[]): Promise<void> {
     for (const task of tasks) {
       await this.resolveProject(task);
+    }
+  }
+
+  /**
+   * Atualização parcial: só recalcula o que o corpo recebido de fato toca, usando a tarefa antiga para
+   * completar o resto. Sem isso, um PATCH só com `deadline` zerava prêmio e experiência e marcava risco.
+   */
+  private applyDerivedFieldsOnUpdate(dto: Partial<CreateTaskDto>, oldTask: TaskDocument | null): void {
+    this.metricsService.applyPertEstimates(dto);
+    this.metricsService.applyEvmMetrics(dto, oldTask);
+
+    const touches = (...fields: (keyof CreateTaskDto)[]) =>
+      fields.some((field) => Object.prototype.hasOwnProperty.call(dto, field));
+
+    if (touches('requirementIds', 'journeyItemIds', 'parentWbsNodeId', 'wbsPath')) {
+      this.metricsService.applyRtmRisk(dto, oldTask);
+    }
+
+    if (touches('priority', 'difficult')) {
+      const priority = Number(dto.priority ?? oldTask?.priority) || 0;
+      const difficult = Number(dto.difficult ?? oldTask?.difficult) || 0;
+      dto.prize = priority * 5 + difficult * 2;
+      dto.experience = priority * 2 + difficult * 5;
     }
   }
 

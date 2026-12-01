@@ -14,6 +14,8 @@ import { ProjectsCoreController } from './controllers/projects-core.controller';
 import { ProjectsPlanningController } from './controllers/projects-planning.controller';
 import { ProjectsWbsController } from './controllers/projects-wbs.controller';
 import { ProjectsVisualizationController } from './controllers/projects-visualization.controller';
+import { CalendarController } from './controllers/calendar.controller';
+import { CalendarWavesService } from './services/calendar';
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
 
 // Category Services
@@ -77,6 +79,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     ProjectsWbsController,
     ProjectsVisualizationController,
     WaveAndRiskController,
+    CalendarController,
   ],
   providers: [
     ProjectsService,
@@ -94,6 +97,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     LeafTasksBufferService,
     ProjectStatsService,
     StudySessionService,
+    CalendarWavesService,
     WBSService,
     MonotonyService,
     ThemeExtractionService,
