@@ -175,7 +175,7 @@
 ## 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`) 🟡 EM PROGRESSO (6/10)
 
 - [x] Criar a nova página Nuxt `pages/calendar/index.vue` e registrar na navegação panorâmica da guilda.
-- [x] Criar o componente `components/features/calendar/AstrolabeBoard.vue` para renderizar o quadro de pergaminho 7x5 mounted em madeira (`calendar-web.webp`).
+- [x] **Sala de Campanhas (01/12/2026):** nova arte `Calendar-expandido.webp` (a mesma guilda das outras salas) com o calendário no quadro (`CalendarRoom.vue`, `CalendarBoard.vue`, `CalendarWeek.vue`), agenda no rolo (`CalendarAgenda.vue`), cartão rápido da missão, reagendar arrastando e versão de celular. Marcas: tarefas, hábitos, prazos de projetos e ondas (`GET /calendar/waves`). O `AstrolabeBoard.vue` citado antes nunca existiu.
 - [x] Implementar cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`.
 - [x] Renderizar os 35 quadros de pergaminho do mês atual conectando os prazos do `taskStore`.
 - [ ] [STAND-BY: ARTÍSTICO] Spritesheet do Astrolábio / Bússola: Bússola rúnica animada girando no canto da mesa de cartografia.

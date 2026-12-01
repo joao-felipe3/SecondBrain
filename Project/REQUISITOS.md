@@ -426,18 +426,18 @@
 
 ### 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)
 
-| #   | Requisito                                                                                                   | Tipo     | Protótipo | Frontend | Backend | QA  |
-| --- | ----------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
-| 64  | Criar a rota Nuxt `pages/calendar.vue` registrada na navegação panorâmica da guilda                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 65  | Componente `AstrolabeBoard.vue` para renderizar o quadro de pergaminho 7x5 em madeira (`calendar-web.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 66  | Cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 67  | Renderizar 35 quadros de pergaminho do mês conectando os prazos do `taskStore`                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 68  | Spritesheet do Astrolábio/Bússola rúnica animada girando no canto da mesa de cartografia                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 69  | Animação de desenrolar mapa ao entrar na tela de Cartografia                                                | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 70  | Marcadores de data em miniatura de acampamento e flâmulas com física de balanço                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 71  | VFX de linhas de rota rúnicas brilhantes conectando marcos PERT                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 72  | Painel lateral em pergaminho para listar obrigações do dia selecionado                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 73  | Versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                                   | Tipo     | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
+| 64  | Criar a rota Nuxt `pages/calendar.vue` registrada na navegação panorâmica da guilda                                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 65  | Quadro de pergaminho do mês na Sala de Campanhas (`CalendarRoom.vue` e `CalendarBoard.vue`, arte `Calendar-expandido.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ⬜  |
+| 66  | Cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`                                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 67  | Grade de 42 dias do mês com tarefas, hábitos, prazos de projetos e ondas; semana por faixas                                 | Frontend |    ✅     |    ✅    |   ✅    | ⬜  |
+| 68  | Spritesheet do Astrolábio/Bússola rúnica animada girando no canto da mesa de cartografia                                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 69  | Animação de desenrolar mapa ao entrar na tela de Cartografia                                                                | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 70  | Marcadores de data em miniatura de acampamento e flâmulas com física de balanço                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 71  | VFX de linhas de rota rúnicas brilhantes conectando marcos PERT                                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 72  | Painel lateral em pergaminho para listar obrigações do dia selecionado                                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 73  | Versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 📋 7. Modais & Overlays Globais Diegéticos
 
@@ -483,11 +483,11 @@
 
 ### Planejamento Visual (Calendário/Agenda)
 
-| #   | Requisito                                                                    | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Visualizar tarefas com prazo em formato de calendário (mês/semana/dia)       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Reagendar prazo diretamente no calendário (drag & drop ou edição rápida)     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Visualizar “Hoje” e “Próximos 7 dias” como lista/agenda para execução rápida | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 1   | Visualizar tarefas com prazo em formato de calendário (mês/semana; dia no rolo da agenda) | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 2   | Reagendar prazo diretamente no calendário (arrastar ou data no cartão da missão)          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 3   | Visualizar “Hoje” e “Próximos 7 dias” como lista/agenda para execução rápida              | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ### Captura Rápida e Templates (Velocidade)
 
