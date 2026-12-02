@@ -139,6 +139,17 @@ import { askConfirm } from '~/composables/ui/useConfirm';
 import { buildAuditResolution } from '~/features/projects/composables/useConversionHelpers';
 import { buildSliceHoursPayload } from '~/features/projects/composables/useWaveHorizon';
 import type { LeafNode, ResolutionPayload } from '~/features/projects/composables/useConversionHelpers';
+import {
+  budgetAlertTypeFor,
+  buildSaveConfirmation,
+  dedupeRepeatedTasks,
+  differenceClassFor,
+  differencePct,
+  pruneByPriority,
+  roundToHalfHour,
+  summarizeTasks,
+  withTasks,
+} from '~/features/projects/composables/conversionTasks';
 import WBSTreeVisualization from '~/features/projects/components/visualization/WBSTreeVisualization.vue';
 import ConversionProgressHeader from '~/features/projects/components/dialogs/conversion/ConversionProgressHeader.vue';
 import LeafNodesList from '~/features/projects/components/dialogs/conversion/LeafNodesList.vue';
@@ -220,115 +231,13 @@ const statusText = computed(() => {
 });
 const differencePercentage = computed(() => {
   if (!currentGeneratedResult.value || !currentLeaf.value) return 0;
-  const budget = currentLeaf.value.node.estimatedHours;
-  const generated = currentGeneratedResult.value.generatedHours;
-  return budget > 0 ? ((generated - budget) / budget) * 100 : 0;
+  return differencePct(
+    currentLeaf.value.node.estimatedHours,
+    currentGeneratedResult.value.generatedHours,
+  );
 });
-const differenceClass = computed(() => {
-  const d = differencePercentage.value;
-  if (d > 50) return 'text-error font-weight-bold text-h6';
-  if (d > 20) return 'text-error font-weight-bold';
-  if (d > 10) return 'text-warning';
-  if (d < -10) return 'text-info';
-  return 'text-success';
-});
-const budgetAlertType = computed(() => {
-  const d = differencePercentage.value;
-  if (d > 50) return 'error';
-  if (d > 20) return 'warning';
-  return 'info';
-});
-
-// Task de-dupe / prune helpers
-function summarizeTasks(tasks: any[]) {
-  const pomodoros = tasks.reduce((sum, t) => sum + (t.pomodorosPlanned || 1), 0);
-  return { pomodoros, hours: pomodoros * 0.5 };
-}
-function roundToHalfHour(hours: number) {
-  return Math.max(0, Math.round(hours * 2) / 2);
-}
-function pruneByPriority(tasks: any[], targetPomodoros: number) {
-  const working = [...tasks].map((t) => ({ ...t }));
-  working.sort((a, b) => {
-    const pa = Number(a.priority) || 4;
-    const pb = Number(b.priority) || 4;
-    if (pa !== pb) return pb - pa;
-    return (Number(b.pomodorosPlanned) || 1) - (Number(a.pomodorosPlanned) || 1);
-  });
-  let total = summarizeTasks(working).pomodoros;
-  if (total <= targetPomodoros) return { tasks: working, changed: false, reason: 'Dentro do orcamento' };
-  let idx = 0;
-  while (total > targetPomodoros && working.length > 0) {
-    const task = working[idx % working.length];
-    if ((task.pomodorosPlanned || 1) > 1) {
-      task.pomodorosPlanned -= 1;
-      total -= 1;
-      idx++;
-      continue;
-    }
-    if (working.length > 1) {
-      total -= task.pomodorosPlanned || 1;
-      working.splice(idx % working.length, 1);
-    } else break;
-  }
-  return { tasks: working, changed: true, reason: 'Podado pelas menores prioridades' };
-}
-function normalizeTaskKey(name: string): string {
-  const raw = String(name || '')
-    .trim()
-    .toLowerCase();
-  const hasDuolingo = /\bduolingo\b/.test(raw);
-  if (hasDuolingo) {
-    const r = raw.match(/li[c][o]es\s*(\d+)\s*[-]\s*(\d+)/i);
-    if (r) return `duolingo:lessons:${r[1]}-${r[2]}`;
-    const u = raw.match(/unidade\s*(\d+)/i);
-    if (u) return `duolingo:unit:${u[1]}`;
-    const g = raw.match(/\b(\d+)\s*li[c][o]es\b/i);
-    if (g) return `duolingo:lessons:count:${g[1]}`;
-  }
-  return raw
-    .replace(/\(\s*\d+\s*\/\s*\d+\s*\)\s*$/g, '')
-    .trim()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9\s]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-function dedupeRepeatedTasks(tasks: any[]) {
-  const kept: any[] = [];
-  const byKey = new Map<string, any>();
-  let removed = 0;
-  const rankType = (type: any) =>
-    (({ practice: 5, produce: 4, test: 3, consolidate: 2, prepare: 1 }) as Record<string, number>)[
-      String(type || '')
-        .trim()
-        .toLowerCase()
-    ] ?? 0;
-  for (const t of tasks || []) {
-    const key = normalizeTaskKey(String(t?.name || ''));
-    if (!key) {
-      kept.push(t);
-      continue;
-    }
-    const existing = byKey.get(key);
-    if (!existing) {
-      const clone = { ...t };
-      byKey.set(key, clone);
-      kept.push(clone);
-      continue;
-    }
-    removed += 1;
-    if (Number(t?.priority ?? 4) < Number(existing?.priority ?? 4)) existing.priority = t.priority;
-    existing.pomodorosPlanned = Math.max(
-      1,
-      Math.min(6, Math.max(Number(existing?.pomodorosPlanned ?? 1), Number(t?.pomodorosPlanned ?? 1))),
-    );
-    if (rankType(t?.microTaskType) > rankType(existing?.microTaskType))
-      existing.microTaskType = t?.microTaskType;
-  }
-  return { tasks: kept, removed };
-}
+const differenceClass = computed(() => differenceClassFor(differencePercentage.value));
+const budgetAlertType = computed(() => budgetAlertTypeFor(differencePercentage.value));
 
 // Mutation helpers
 function applyRebaseline(newHours: number, reason: string) {
@@ -336,7 +245,6 @@ function applyRebaseline(newHours: number, reason: string) {
   const oldHours = Number(currentLeaf.value.node.estimatedHours || 0);
   const rounded = roundToHalfHour(newHours);
   currentLeaf.value.node.estimatedHours = rounded;
-  leafNodes.value[currentIndex.value].node.estimatedHours = rounded;
   wbsUpdates.value.push({
     nodeId: currentLeaf.value.node._id,
     sliceId: currentLeaf.value.sliceId,
@@ -346,51 +254,36 @@ function applyRebaseline(newHours: number, reason: string) {
     reason,
   });
 }
+// Guarda as missões geradas na fatia atual.
+function storeGenerated(tasks: any[], hours: number) {
+  const leaf = currentLeaf.value;
+  if (!leaf) return;
+  leaf.generatedTasks = tasks;
+  leaf.generatedHours = hours;
+}
+// Grava a lista nova de missões no resultado em revisão e na fatia atual.
+function setCurrentTasks(tasks: any[], dedupeRemoved?: number) {
+  currentGeneratedResult.value = withTasks(currentGeneratedResult.value, tasks, dedupeRemoved);
+  storeGenerated(tasks, currentGeneratedResult.value.generatedHours);
+}
 function applyDedupeOnly() {
   if (!currentGeneratedResult.value) return;
   const deduped = dedupeRepeatedTasks(currentGeneratedResult.value.tasks || []);
-  const summary = summarizeTasks(deduped.tasks);
-  currentGeneratedResult.value = {
-    ...currentGeneratedResult.value,
-    tasks: deduped.tasks,
-    generatedHours: summary.hours,
-    pomodorosGenerated: summary.pomodoros,
-    dedupeRemoved: deduped.removed,
-  };
-  leafNodes.value[currentIndex.value].generatedTasks = deduped.tasks;
-  leafNodes.value[currentIndex.value].generatedHours = summary.hours;
+  setCurrentTasks(deduped.tasks, deduped.removed);
+}
+function applySimplifyToTargetPomodoros(targetPomodoros: number) {
+  const deduped = dedupeRepeatedTasks(currentGeneratedResult.value.tasks || []);
+  const adjusted = pruneByPriority(deduped.tasks, targetPomodoros);
+  setCurrentTasks(adjusted.tasks, (currentGeneratedResult.value.dedupeRemoved || 0) + deduped.removed);
 }
 function applySimplifyToBudget() {
   if (!currentGeneratedResult.value || !currentLeaf.value) return;
-  const targetPomodoros = Math.round(Number(currentLeaf.value.node.estimatedHours || 0) * 2);
-  const deduped = dedupeRepeatedTasks(currentGeneratedResult.value.tasks || []);
-  const adjusted = pruneByPriority(deduped.tasks, targetPomodoros);
-  const summary = summarizeTasks(adjusted.tasks);
-  currentGeneratedResult.value = {
-    ...currentGeneratedResult.value,
-    tasks: adjusted.tasks,
-    generatedHours: summary.hours,
-    pomodorosGenerated: summary.pomodoros,
-    dedupeRemoved: (currentGeneratedResult.value.dedupeRemoved || 0) + deduped.removed,
-  };
-  leafNodes.value[currentIndex.value].generatedTasks = adjusted.tasks;
-  leafNodes.value[currentIndex.value].generatedHours = summary.hours;
+  applySimplifyToTargetPomodoros(Math.round(Number(currentLeaf.value.node.estimatedHours || 0) * 2));
 }
 function applySimplifyToTargetHours(targetHours: number, estimateUpdateReason?: string) {
   if (!currentGeneratedResult.value || !currentLeaf.value) return;
   const hours = Math.max(0, Number(targetHours || 0));
-  const deduped = dedupeRepeatedTasks(currentGeneratedResult.value.tasks || []);
-  const adjusted = pruneByPriority(deduped.tasks, Math.round(hours * 2));
-  const summary = summarizeTasks(adjusted.tasks);
-  currentGeneratedResult.value = {
-    ...currentGeneratedResult.value,
-    tasks: adjusted.tasks,
-    generatedHours: summary.hours,
-    pomodorosGenerated: summary.pomodoros,
-    dedupeRemoved: (currentGeneratedResult.value.dedupeRemoved || 0) + deduped.removed,
-  };
-  leafNodes.value[currentIndex.value].generatedTasks = adjusted.tasks;
-  leafNodes.value[currentIndex.value].generatedHours = summary.hours;
+  applySimplifyToTargetPomodoros(Math.round(hours * 2));
   if (estimateUpdateReason) applyRebaseline(hours, estimateUpdateReason);
 }
 
@@ -524,8 +417,7 @@ async function generateCurrentLeaf(fresh = false) {
       fresh ? { ...props.preferences, regenerateNonce: String(Date.now()) } : props.preferences,
     );
     currentGeneratedResult.value = response.data;
-    leafNodes.value[currentIndex.value].generatedTasks = response.data.tasks;
-    leafNodes.value[currentIndex.value].generatedHours = response.data.generatedHours;
+    storeGenerated(response.data.tasks, response.data.generatedHours);
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao gerar as missões:', error);
@@ -557,16 +449,7 @@ async function completeCurrentLeaf() {
       waveId: props.wave?._id,
       waveSliceId: currentLeaf.value?.sliceId,
     }));
-    const tasks = [...(current.tasks || []), ...added];
-    const summary = summarizeTasks(tasks);
-    currentGeneratedResult.value = {
-      ...current,
-      tasks,
-      generatedHours: summary.hours,
-      pomodorosGenerated: summary.pomodoros,
-    };
-    leafNodes.value[currentIndex.value].generatedTasks = tasks;
-    leafNodes.value[currentIndex.value].generatedHours = summary.hours;
+    setCurrentTasks([...(current.tasks || []), ...added]);
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao completar tasks:', error);
@@ -586,8 +469,7 @@ async function regenerateWithModel(model: string) {
   try {
     const response = await requestSliceTasks({ ...props.preferences, modelOverride: model });
     currentGeneratedResult.value = response.data;
-    leafNodes.value[currentIndex.value].generatedTasks = response.data.tasks;
-    leafNodes.value[currentIndex.value].generatedHours = response.data.generatedHours;
+    storeGenerated(response.data.tasks, response.data.generatedHours);
     void runAutoAudit();
     modelSelectionDialogOpen.value = false;
   } catch (error: any) {
@@ -635,16 +517,7 @@ async function handleSaveAll() {
   }
   const totalApprovedHours =
     accumulatedHours.value + (currentGeneratedResult.value?.generatedHours || 0);
-  const budgetExceeded = totalApprovedHours - totalBudgetHours.value;
-  const exceedPct = totalBudgetHours.value > 0 ? (budgetExceeded / totalBudgetHours.value) * 100 : 0;
-  const confirmMsg = [
-    `Orçamento da WBS: ${totalBudgetHours.value.toFixed(1)}h`,
-    `Horas aprovadas: ${totalApprovedHours.toFixed(1)}h`,
-    `Diferença: ${budgetExceeded >= 0 ? '+' : ''}${budgetExceeded.toFixed(1)}h (${exceedPct >= 0 ? '+' : ''}${exceedPct.toFixed(0)}%)`,
-    exceedPct > 20 ? '\nAtenção: o orçamento foi bastante ultrapassado.' : '',
-  ]
-    .join('\n')
-    .trim();
+  const confirmMsg = buildSaveConfirmation(totalBudgetHours.value, totalApprovedHours);
   const ok = await askConfirm({
     title: `Salvar ${tasksToSaveCount.value} ${tasksToSaveCount.value === 1 ? 'missão' : 'missões'}?`,
     message: confirmMsg,
