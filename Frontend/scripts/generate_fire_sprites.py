@@ -23,12 +23,9 @@ Y_BASE_SS = 180.0 * SS  # 90/96 of height -> exact torch cup / candle wick ancho
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = REPO_ROOT / "Frontend"
 
-# o app só carrega as cópias de assets/img (o Vite as empacota); a de 8 quadros não tem uso e fica no arquivo morto
+# o app só carrega as cópias de assets/img (o Vite as empacota)
 TORCH_OUTPUTS = [
     FRONTEND_DIR / "assets" / "img" / "fire-spritesheet-16.png",
-]
-TORCH_8_OUTPUTS = [
-    FRONTEND_DIR / "art-source" / "archive" / "fire-spritesheet.png",
 ]
 CANDLE_OUTPUTS = [
     FRONTEND_DIR / "assets" / "img" / "candle-spritesheet-16.png",
@@ -334,11 +331,9 @@ def main() -> None:
     candle_frames = [render_candle_frame(i, x, u, margin) for i in range(N_FRAMES)]
 
     torch_sheet = build_sheet(torch_frames)
-    torch_sheet_8 = build_sheet(torch_frames[0::2])
     candle_sheet = build_sheet(candle_frames)
 
     save_outputs(torch_sheet, TORCH_OUTPUTS)
-    save_outputs(torch_sheet_8, TORCH_8_OUTPUTS)
     save_outputs(candle_sheet, CANDLE_OUTPUTS)
 
     if args.preview is not None:
