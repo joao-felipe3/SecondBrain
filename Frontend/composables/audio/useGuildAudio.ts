@@ -1,5 +1,5 @@
 import { ref } from 'vue';
-import { SPIN, spinTickTimes } from '~/composables/scene/useArmillary';
+import { SPIN, spinTickTimes } from '~/features/calendar/composables/useArmillary';
 
 const isMuted = ref(false);
 const isAmbientPlaying = ref(false);

@@ -1,11 +1,11 @@
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { STAMP_MS, useCalendar } from '~/composables/features/useCalendar';
+import { STAMP_MS, useCalendar } from '~/features/calendar/composables/useCalendar';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useNotices, clearNotices } from '~/composables/ui/useNotice';
-import { dayToDeadline } from '~/composables/features/calendarDays';
+import { dayToDeadline } from '~/features/calendar/composables/calendarDays';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 

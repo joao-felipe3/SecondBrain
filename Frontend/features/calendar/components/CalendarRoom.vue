@@ -114,9 +114,9 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
-import { useCalendar, type CalendarView } from '~/composables/features/useCalendar';
-import { useCalendarDrag } from '~/composables/features/useCalendarDrag';
-import type { CalendarItem, DayKey } from '~/composables/features/calendarDays';
+import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
+import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
+import type { CalendarItem, DayKey } from '~/features/calendar/composables/calendarDays';
 import {
   CALENDAR_BG_URL,
   CALENDAR_PARCHMENT_URL,
@@ -124,14 +124,14 @@ import {
   PARCHMENT_SLICE,
   isCompactCalendar,
   rectStyle,
-} from '~/composables/scene/useCalendarScene';
-import CalendarFlames from './CalendarFlames.vue';
-import CalendarProps from './CalendarProps.vue';
-import CalendarBoard from './CalendarBoard.vue';
-import CalendarWeek from './CalendarWeek.vue';
-import CalendarAgenda from './CalendarAgenda.vue';
-import CalendarMobile from './CalendarMobile.vue';
-import CalendarTaskCard from './CalendarTaskCard.vue';
+} from '~/features/calendar/composables/useCalendarScene';
+import CalendarFlames from '~/features/calendar/components/CalendarFlames.vue';
+import CalendarProps from '~/features/calendar/components/CalendarProps.vue';
+import CalendarBoard from '~/features/calendar/components/CalendarBoard.vue';
+import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
+import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
+import CalendarMobile from '~/features/calendar/components/CalendarMobile.vue';
+import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
 
 const VIEWS: Array<{ id: CalendarView; label: string }> = [
   { id: 'month', label: 'Mês' },

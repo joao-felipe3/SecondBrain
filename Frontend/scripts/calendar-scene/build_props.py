@@ -4,7 +4,7 @@ Uso (na pasta Frontend):  python scripts/calendar-scene/build_props.py [--previe
 
 Entrada:  public/imagens/Calendar-expandido.webp   (3840 px de largura; gerada por build_calendar.py)
 Saídas:   public/imagens/calendar/*.webp           recortes com transparência
-          assets/data/calendar-sprites.json      caixas e geometria, em px da arte de 3840
+          features/calendar/data/calendar-sprites.json      caixas e geometria, em px da arte de 3840
 """
 
 import json
@@ -25,7 +25,7 @@ from build_mural import fill_rows  # noqa: E402
 
 ART = ROOT / 'public' / 'imagens' / 'Calendar-expandido.webp'
 OUT = ROOT / 'public' / 'imagens' / 'calendar'
-DATA = ROOT / 'assets' / 'data' / 'calendar-sprites.json'
+DATA = ROOT / 'features' / 'calendar' / 'data' / 'calendar-sprites.json'
 
 
 def ellipse_points(cx, cy, rx, ry, steps=40):

@@ -2,7 +2,7 @@
 // HTML5): funciona igual com mouse, caneta e toque, e é fácil de testar. O arrasto só começa depois de
 // alguns pixels de movimento, para um clique simples continuar abrindo o cartão da missão.
 import { getCurrentInstance, markRaw, onBeforeUnmount, ref } from 'vue';
-import type { DayKey } from './calendarDays';
+import type { DayKey } from '~/features/calendar/composables/calendarDays';
 
 const THRESHOLD_PX = 5;
 

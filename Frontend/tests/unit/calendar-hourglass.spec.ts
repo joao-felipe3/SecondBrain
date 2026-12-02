@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
-import CalendarHourglass from '~/components/features/calendar/CalendarHourglass.vue';
+import CalendarHourglass from '~/features/calendar/components/CalendarHourglass.vue';
 
 const sounds = vi.hoisted(() => ({ playHourglassFlipSound: vi.fn() }));
 vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => sounds }));

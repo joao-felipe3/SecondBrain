@@ -1,6 +1,6 @@
 // Esfera armilar (astrolábio) da Sala de Campanhas em 3D: geometria, câmera e movimento, sem WebGL aqui.
 // Tudo em px da arte (3840 de largura), com o centro da esfera na origem; Y cresce para CIMA no modelo
-// (a tela inverte no `project`). Quem desenha é `components/features/calendar/CalendarSphere.vue`.
+// (a tela inverte no `project`). Quem desenha é `features/calendar/components/CalendarSphere.vue`.
 
 export type Mat4 = Float32Array;
 

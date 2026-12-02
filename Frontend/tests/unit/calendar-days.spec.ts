@@ -18,7 +18,7 @@ import {
   waveItems,
   weekTitle,
   type CalendarWave,
-} from '~/composables/features/calendarDays';
+} from '~/features/calendar/composables/calendarDays';
 
 describe('dias do calendário', () => {
   it('conta dias e meses sem depender do fuso', () => {

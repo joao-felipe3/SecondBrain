@@ -1,6 +1,6 @@
 // Linhas de rota do quadro do mês: para cada projeto, liga em ordem de data os marcos que aparecem na
 // grade (começo e fim das ondas e o prazo final). Contas puras: sem DOM, em coordenadas de grade.
-import type { CalendarCell, CalendarItem, DayKey } from './calendarDays';
+import type { CalendarCell, CalendarItem, DayKey } from '~/features/calendar/composables/calendarDays';
 
 export const GRID_COLUMNS = 7;
 export const GRID_ROWS = 6;

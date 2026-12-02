@@ -12,7 +12,7 @@ import {
   spinSpeed,
   spinTickTimes,
   transformPoint,
-} from '~/composables/scene/useArmillary';
+} from '~/features/calendar/composables/useArmillary';
 
 describe('matrizes', () => {
   it('rotacionar 360° em Y devolve o mesmo ponto', () => {

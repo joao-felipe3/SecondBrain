@@ -1,14 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { buildMonthGrid, type CalendarItem } from '~/composables/features/calendarDays';
+import { buildMonthGrid, type CalendarItem } from '~/features/calendar/composables/calendarDays';
 import {
   GRID_COLUMNS,
   GRID_ROWS,
   MAX_ROUTES,
   buildRoutes,
   routePath,
-} from '~/composables/features/calendarRoutes';
-import CalendarRoutes from '~/components/features/calendar/CalendarRoutes.vue';
+} from '~/features/calendar/composables/calendarRoutes';
+import CalendarRoutes from '~/features/calendar/components/CalendarRoutes.vue';
 
 // dezembro de 2026 começa numa terça: a grade vai de 29/11 a 9/1
 const cells = buildMonthGrid('2026-12-16', '2026-12-16');

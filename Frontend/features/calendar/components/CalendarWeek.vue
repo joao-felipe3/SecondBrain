@@ -42,9 +42,9 @@
 </template>
 
 <script setup lang="ts">
-import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/composables/features/calendarDays';
-import type { CalendarDrag } from '~/composables/features/useCalendarDrag';
-import type { useCalendar } from '~/composables/features/useCalendar';
+import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
+import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
+import type { useCalendar } from '~/features/calendar/composables/useCalendar';
 
 type Calendar = ReturnType<typeof useCalendar>;
 

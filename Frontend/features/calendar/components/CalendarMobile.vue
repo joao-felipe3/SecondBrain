@@ -67,10 +67,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
-import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/composables/features/calendarDays';
-import type { useCalendar } from '~/composables/features/useCalendar';
-import { CALENDAR_BG_URL } from '~/composables/scene/useCalendarScene';
-import CalendarDrawerMobile from './CalendarDrawerMobile.vue';
+import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
+import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { CALENDAR_BG_URL } from '~/features/calendar/composables/useCalendarScene';
+import CalendarDrawerMobile from '~/features/calendar/components/CalendarDrawerMobile.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
 

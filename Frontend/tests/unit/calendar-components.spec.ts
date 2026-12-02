@@ -4,14 +4,14 @@ import { mount, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import { useCalendar } from '~/composables/features/useCalendar';
-import { useCalendarDrag } from '~/composables/features/useCalendarDrag';
-import { dayToDeadline } from '~/composables/features/calendarDays';
-import CalendarBoard from '~/components/features/calendar/CalendarBoard.vue';
-import CalendarWeek from '~/components/features/calendar/CalendarWeek.vue';
-import CalendarAgenda from '~/components/features/calendar/CalendarAgenda.vue';
-import CalendarTaskCard from '~/components/features/calendar/CalendarTaskCard.vue';
-import CalendarRoom from '~/components/features/calendar/CalendarRoom.vue';
+import { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
+import { dayToDeadline } from '~/features/calendar/composables/calendarDays';
+import CalendarBoard from '~/features/calendar/components/CalendarBoard.vue';
+import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
+import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
+import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
+import CalendarRoom from '~/features/calendar/components/CalendarRoom.vue';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 /** preenchido logo abaixo: os mocks de módulo sobem para o topo e só leem isto quando são chamados */

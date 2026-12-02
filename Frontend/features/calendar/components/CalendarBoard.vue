@@ -76,10 +76,10 @@ import {
   longDayLabel,
   type CalendarCell,
   type CalendarItem,
-} from '~/composables/features/calendarDays';
-import type { CalendarDrag } from '~/composables/features/useCalendarDrag';
-import type { useCalendar } from '~/composables/features/useCalendar';
-import CalendarRoutes from './CalendarRoutes.vue';
+} from '~/features/calendar/composables/calendarDays';
+import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
+import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import CalendarRoutes from '~/features/calendar/components/CalendarRoutes.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
 

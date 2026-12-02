@@ -8,7 +8,7 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { artBoxStyle } from '~/composables/scene/useCalendarScene';
+import { artBoxStyle } from '~/features/calendar/composables/useCalendarScene';
 import {
   ARMILLARY,
   buildArmillary,
@@ -21,8 +21,8 @@ import {
   type ArmillaryPart,
   type Mat4,
   REST_ANGLE,
-} from '~/composables/scene/useArmillary';
-import sprites from '~/assets/data/calendar-sprites.json';
+} from '~/features/calendar/composables/useArmillary';
+import sprites from '~/features/calendar/data/calendar-sprites.json';
 
 const emit = defineEmits<{ (e: 'ready'): void; (e: 'unavailable'): void; (e: 'end'): void }>();
 

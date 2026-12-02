@@ -3,16 +3,16 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
 import { defineComponent, h, onMounted } from 'vue';
-import { SPIN } from '~/composables/scene/useArmillary';
-import CalendarProps from '~/components/features/calendar/CalendarProps.vue';
-import sprites from '~/assets/data/calendar-sprites.json';
+import { SPIN } from '~/features/calendar/composables/useArmillary';
+import CalendarProps from '~/features/calendar/components/CalendarProps.vue';
+import sprites from '~/features/calendar/data/calendar-sprites.json';
 import {
   CALENDAR_IMAGE,
   CALENDAR_RECTS,
   artBoxStyle,
   artCqw,
   calendarSpriteUrl,
-} from '~/composables/scene/useCalendarScene';
+} from '~/features/calendar/composables/useCalendarScene';
 
 const sounds = vi.hoisted(() => ({ playHourglassFlipSound: vi.fn(), playSphereSpinSound: vi.fn() }));
 vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => sounds }));

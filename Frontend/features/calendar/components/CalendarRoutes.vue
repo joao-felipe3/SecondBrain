@@ -48,8 +48,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import type { useCalendar } from '~/composables/features/useCalendar';
-import { buildRoutes, routePath } from '~/composables/features/calendarRoutes';
+import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { buildRoutes, routePath } from '~/features/calendar/composables/calendarRoutes';
 
 type Calendar = ReturnType<typeof useCalendar>;
 

@@ -25,7 +25,7 @@ import {
   type CalendarItem,
   type CalendarWave,
   type DayKey,
-} from '~/composables/features/calendarDays';
+} from '~/features/calendar/composables/calendarDays';
 
 /** quanto tempo o selo fica com a classe de carimbo (a animação dura um pouco menos) */
 export const STAMP_MS = 900;

@@ -56,11 +56,15 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
-import { artBoxStyle, artCqw, calendarSpriteUrl } from '~/composables/scene/useCalendarScene';
-import { SPIN } from '~/composables/scene/useArmillary';
-import sprites from '~/assets/data/calendar-sprites.json';
-import CalendarHourglass from './CalendarHourglass.vue';
-import CalendarSphere from './CalendarSphere.vue';
+import {
+  artBoxStyle,
+  artCqw,
+  calendarSpriteUrl,
+} from '~/features/calendar/composables/useCalendarScene';
+import { SPIN } from '~/features/calendar/composables/useArmillary';
+import sprites from '~/features/calendar/data/calendar-sprites.json';
+import CalendarHourglass from '~/features/calendar/components/CalendarHourglass.vue';
+import CalendarSphere from '~/features/calendar/components/CalendarSphere.vue';
 
 const { playSphereSpinSound } = useGuildAudio();
 

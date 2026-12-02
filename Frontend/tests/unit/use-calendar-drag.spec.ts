@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCalendarDrag } from '~/composables/features/useCalendarDrag';
+import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
 
 // o jsdom não tem PointerEvent: o evento de mouse leva o `pointerType` que o composable lê
 const pointer = (type: string, x: number, y: number, init: Partial<PointerEventInit> = {}) =>

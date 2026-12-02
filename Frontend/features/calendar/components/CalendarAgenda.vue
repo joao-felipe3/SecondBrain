@@ -54,10 +54,10 @@
 </template>
 
 <script setup lang="ts">
-import type { CalendarItem } from '~/composables/features/calendarDays';
-import type { CalendarDrag } from '~/composables/features/useCalendarDrag';
-import type { useCalendar } from '~/composables/features/useCalendar';
-import AgendaNote from './AgendaNote.vue';
+import type { CalendarItem } from '~/features/calendar/composables/calendarDays';
+import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
+import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import AgendaNote from '~/features/calendar/components/AgendaNote.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
 

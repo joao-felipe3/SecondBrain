@@ -18,14 +18,14 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
-import { artBoxStyle, calendarSpriteUrl } from '~/composables/scene/useCalendarScene';
+import { artBoxStyle, calendarSpriteUrl } from '~/features/calendar/composables/useCalendarScene';
 import {
   createSand,
   type Geometry,
   type SandSim,
   type SandView,
-} from '~/composables/scene/useHourglassSand';
-import sprites from '~/assets/data/calendar-sprites.json';
+} from '~/features/calendar/composables/useHourglassSand';
+import sprites from '~/features/calendar/data/calendar-sprites.json';
 
 const { playHourglassFlipSound } = useGuildAudio();
 

@@ -12,7 +12,7 @@ import {
   isCompactCalendar,
   rectStyle,
   type SceneRect,
-} from '~/composables/scene/useCalendarScene';
+} from '~/features/calendar/composables/useCalendarScene';
 import { libraryFlameStyle, LIBRARY_FLAMES } from '~/composables/scene/useLibraryScene';
 
 const inside = (inner: SceneRect, outer: SceneRect) =>

@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import type { CalendarItem } from '~/composables/features/calendarDays';
+import type { CalendarItem } from '~/features/calendar/composables/calendarDays';
 
 const props = defineProps<{ item: CalendarItem; tilt: number; stamped?: boolean }>();
 const emit = defineEmits<{ (e: 'open'): void }>();

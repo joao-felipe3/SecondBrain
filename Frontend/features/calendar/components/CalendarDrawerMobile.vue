@@ -54,8 +54,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import UiWaxSeal from '../../ui/diegetic/UiWaxSeal.vue';
-import { longDayLabel, type CalendarItem } from '~/composables/features/calendarDays';
+import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
+import { longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
 
 /** Gaveta do dia no celular: as marcas de um dia, com toque na missão para abrir o cartão. */
 const props = withDefaults(
