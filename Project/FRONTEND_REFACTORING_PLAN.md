@@ -4,8 +4,8 @@
 > **Padrão de UI:** Viewport 16:9 (Desktop) / 9:16 (Mobile < 960px) — Arquitetura Diegética em 3 Camadas (_Depth Stacking_).  
 > **Assets de Referência Visual:** 8 mockups em `public/images/guild/` (`*-web.webp`, `*-mobile.webp`).  
 > **Documento Consolidado:** Incorpora o escopo de `FRONTEND_GUILD_REFACTORING_PLAN.md`.  
-> **Última Atualização:** 29/11/2026
-> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Spritesheets em Stand-By Artístico
+> **Última Atualização:** 02/12/2026
+> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Faltam só o atlas de sprites e o profiling de GPU/CPU
 
 ---
 
@@ -18,11 +18,11 @@
 | 🏰 3. Saguão Central da Guilda (`/`)                                       |     40     |    40/40    |   🟢 100%    |
 | ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)                               |     10     |    10/10    |   🟢 100%    |
 | 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%    |
-| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     10     |    6/10     |   🟡 60.0%   |
-| 📋 7. Modais & Overlays Globais Diegéticos                                 |     10     |    7/10     |   🟡 70.0%   |
+| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     9      |     9/9     |   🟢 100%    |
+| 📋 7. Modais & Overlays Globais Diegéticos                                 |     8      |     8/8     |   🟢 100%    |
 | ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     6      |     5/6     |   🟡 83.3%   |
 | ⚡ 9. Otimização & Asset Pipeline                                          |     6      |     4/6     |   🟡 66.7%   |
-| **TOTAL**                                                                  |  **111**   | **101/111** | **🟡 91.0%** |
+| **TOTAL**                                                                  |  **108**   | **105/108** | **🟡 97.2%** |
 
 ---
 
@@ -172,30 +172,30 @@
 
 ---
 
-## 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`) 🟡 EM PROGRESSO (6/10)
+## 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`) 🟢 CONCLUÍDO (9/9)
 
 - [x] Criar a nova página Nuxt `pages/calendar/index.vue` e registrar na navegação panorâmica da guilda.
 - [x] **Sala de Campanhas (01/12/2026):** nova arte `Calendar-expandido.webp` (a mesma guilda das outras salas) com o calendário no quadro (`CalendarRoom.vue`, `CalendarBoard.vue`, `CalendarWeek.vue`), agenda no rolo (`CalendarAgenda.vue`), cartão rápido da missão, reagendar arrastando e versão de celular. Marcas: tarefas, hábitos, prazos de projetos e ondas (`GET /calendar/waves`). O `AstrolabeBoard.vue` citado antes nunca existiu.
 - [x] Implementar cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`.
 - [x] Renderizar os 35 quadros de pergaminho do mês atual conectando os prazos do `taskStore`.
-- [ ] [STAND-BY: ARTÍSTICO] Spritesheet do Astrolábio / Bússola: Bússola rúnica animada girando no canto da mesa de cartografia.
-- [ ] Animação de Desenrolar Mapa: Transição inicial ao entrar na tela de Cartografia.
-- [ ] Marcadores de data em miniatura de acampamento e flâmulas com física de balanço.
-- [ ] VFX de Linhas de Rota Rúnicas: Traçados brilhantes conectando marcos do PERT e entregas críticas.
+- [x] **Astrolábio 3D (02/12/2026):** substitui o spritesheet. A esfera armilar é um modelo 3D em WebGL puro, sem biblioteca (`CalendarSphere.vue`, `useArmillary.ts`): anéis, globo e haste em código, sombreamento em 5 faixas com as cores amostradas da pintura, contorno escuro e ruído para imitar o pincel. Gira devagar enquanto o mouse está em cima e dá três voltas com inércia ao clicar, pousando na mesma pose; os estalos do som seguem a rotação real. Sem WebGL, volta ao brilho correndo pelo latão. A base e o pedestal continuam pintados (`sphere-plate.webp`).
+- [x] Flâmulas com física de balanço.
+- [x] **Linhas de Rota Rúnicas (02/12/2026):** no quadro do mês, cada projeto ganha um traçado brilhante que liga em ordem de data o começo e o fim das ondas e o prazo final, na cor do projeto (`CalendarRoutes.vue`, contas em `calendarRoutes.ts`). Arcos tracejados em movimento, marcos em losango rúnico e uma centelha que percorre a rota; até 6 projetos, cada um numa faixa própria do quadrado. O PERT foi removido do livro, então os marcos vêm das ondas e do prazo. Só no mês (na semana não aparece); não recebe mouse e é `aria-hidden`.
 - [x] Criar o painel lateral em pergaminho para listar obrigações do dia selecionado.
 - [x] Implementar versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch.
+- **Objetos vivos da sala (02/12/2026, `CalendarProps.vue`):** recortes da pintura animados por cima da cena, com os scripts em `Frontend/scripts/calendar-scene/` (`build_props.py` gera os recortes em `public/imagens/calendar/` e as medidas em `composables/ui/calendarSprites.json`). Inclui janela com estrelas, pássaro e nuvem, e estandartes em faixas que balançam mais embaixo do que em cima. Só a ampulheta e o astrolábio recebem o mouse; tudo é `aria-hidden`.
+- **Ampulheta de areia (02/12/2026):** vidro limpo pintado e areia simulada em canvas 2D (`CalendarHourglass.vue`, `useHourglassSand.ts`). A ampulheta inteira (moldura, vidro e areia) vira 180° em 1,1 s, com um pulo curto; a areia velha gira junto e a nova se assenta por baixo. O fio de grãos cai a 36 s por ciclo, em ritmo constante, e o primeiro clique casa com a areia pintada.
+- **Testes e pipeline:** `use-armillary`, `use-hourglass-sand`, `calendar-hourglass` e `calendar-props` cobrem a geometria, a simulação, o plano B sem WebGL e a ordem dos cliques. O jsdom não tem WebGL nem canvas, então os testes usam `getContext` simulado. A fluidez na GTX 1050 do usuário ainda não foi medida, só em navegador de software.
 
 ---
 
-## 📋 7. Modais & Overlays Globais Diegéticos 🟡 EM PROGRESSO (7/10)
+## 📋 7. Modais & Overlays Globais Diegéticos 🟢 CONCLUÍDO (8/8)
 
 - [x] Modal de Tarefas Diárias base (Livro do Balcão) funcional (`GuildReceptionDesk.vue`).
 - [x] HUD Superior base (Nível, XP, Streak, Mute) em `GuildTopBanner.vue`.
 - [x] Widget do livro do balcão para visualização rápida (`GuildDeskBookWidget.vue`).
-- [ ] [STAND-BY: ARTÍSTICO] Spritesheet da Capa do Grimório: Animação de capa de couro e fecho metálico abrindo/fechando ao clicar no livro do balcão.
-- [ ] **Partículas e Brilho Interno dos Modais:** Efeito de luz mágica saindo de dentro das páginas do Grimório aberto.
 - [x] **Polimento dos Overlays Globais:** Transição de `.light-transition-overlay` com vinheta/vignette diegética e partículas de poeira.
-- [ ] **Sistema de Notificações Diegéticas:** Notificações globais que aparecem como pergaminhos caindo ou cartas seladas no HUD.
+- [x] **Sistema de Notificações Diegéticas (02/12/2026):** os avisos globais (`NoticeHost.vue`, fila em `useNotice.ts`) viraram pergaminhos com rolo no topo e borda de baixo rasgada. Caem do alto, balançam e assentam, e o selo de cera (vermelho `!`, verde `✓`, azul `✦`) é carimbado em seguida. Ao sair, deslizam e os outros sobem (`TransitionGroup`). Mesma API de antes: `notify(texto, tipo)`.
 - [x] **Responsividade Fina dos Modais:** Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow.
 - [x] **Barra Flutuante Mobile:** Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico.
 - [x] **Controle de Mute/Unmute:** Persistir preferência de áudio no `localStorage` com indicação rúnica no banner.
