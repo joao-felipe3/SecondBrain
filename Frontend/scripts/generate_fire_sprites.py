@@ -23,18 +23,15 @@ Y_BASE_SS = 180.0 * SS  # 90/96 of height -> exact torch cup / candle wick ancho
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FRONTEND_DIR = REPO_ROOT / "Frontend"
 
+# o app só carrega as cópias de assets/img (o Vite as empacota); a de 8 quadros não tem uso e fica no arquivo morto
 TORCH_OUTPUTS = [
     FRONTEND_DIR / "assets" / "img" / "fire-spritesheet-16.png",
-    FRONTEND_DIR / "public" / "images" / "guild" / "fire-spritesheet-16.png",
-    FRONTEND_DIR / "public" / "vfx" / "fire-spritesheet-16.png",
 ]
 TORCH_8_OUTPUTS = [
-    FRONTEND_DIR / "public" / "images" / "guild" / "fire-spritesheet.png",
-    FRONTEND_DIR / "public" / "vfx" / "fire-spritesheet.png",
+    FRONTEND_DIR / "art-source" / "archive" / "fire-spritesheet.png",
 ]
 CANDLE_OUTPUTS = [
     FRONTEND_DIR / "assets" / "img" / "candle-spritesheet-16.png",
-    FRONTEND_DIR / "public" / "vfx" / "candle-spritesheet-16.png",
 ]
 
 

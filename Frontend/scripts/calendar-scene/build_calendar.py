@@ -2,7 +2,7 @@
 
 Uso (na pasta Frontend):  python scripts/calendar-scene/build_calendar.py [--preview PASTA]
 
-Entrada:  public/imagens/Calendar-expandido.png   (arte final, 5504x3072; fica fora do Git)
+Entrada:  art-source/scenes/Calendar-expandido.png   (arte final, 5504x3072; fica fora do Git)
 Saídas:   public/imagens/Calendar-expandido.webp  (3840 px de largura: o que a tela carrega)
           public/imagens/calendar/parchment.webp  (o pergaminho do quadro, com transparência, para o
                                                     código esticá-lo sem estragar cantos e pregos)
@@ -17,7 +17,7 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
-PNG = ROOT / 'public' / 'imagens' / 'Calendar-expandido.png'
+PNG = ROOT / 'art-source' / 'scenes' / 'Calendar-expandido.png'
 WEBP = ROOT / 'public' / 'imagens' / 'Calendar-expandido.webp'
 OUT = ROOT / 'public' / 'imagens' / 'calendar'
 WIDTH = 3840

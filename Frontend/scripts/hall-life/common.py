@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]  # raiz do monorepo
 FRONTEND = ROOT / "Frontend"
 
-SCENE = FRONTEND / "public" / "imagens" / "Entrada-expandida.png"
+SCENE = FRONTEND / "art-source" / "scenes" / "Entrada-expandida.png"
 MANIFEST = HERE / "vignettes.json"
 
 WORK = HERE / "work"  # tudo aqui e regeneravel (ignorado no git)
