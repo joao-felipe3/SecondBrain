@@ -444,7 +444,6 @@ async function initializeLeafNodes() {
     currentIndex.value = 0;
     approvedTasks.value = [];
     accumulatedHours.value = 0;
-    console.log(`Fatias a detalhar: ${leafNodes.value.length}`);
     if (leafNodes.value.length === 0) {
       notify('Esta onda não tem fatias pendentes de detalhamento.');
       isOpen.value = false;
@@ -527,7 +526,6 @@ async function generateCurrentLeaf(fresh = false) {
     currentGeneratedResult.value = response.data;
     leafNodes.value[currentIndex.value].generatedTasks = response.data.tasks;
     leafNodes.value[currentIndex.value].generatedHours = response.data.generatedHours;
-    console.log(`Tasks geradas:${response.data.tasks.length} para "${currentLeaf.value.node.name}"`);
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao gerar as missões:', error);
@@ -590,7 +588,6 @@ async function regenerateWithModel(model: string) {
     currentGeneratedResult.value = response.data;
     leafNodes.value[currentIndex.value].generatedTasks = response.data.tasks;
     leafNodes.value[currentIndex.value].generatedHours = response.data.generatedHours;
-    console.log(`Tasks geradas com ${model}: ${response.data.tasks.length}`);
     void runAutoAudit();
     modelSelectionDialogOpen.value = false;
   } catch (error: any) {
@@ -675,9 +672,6 @@ async function handleSaveAll() {
       },
     });
 
-    console.log(
-      `Tasks salvas: ${bulkResp?.data?.insertedCount ?? finalTasks.length} | deps auto: ${bulkResp?.data?.autoDependenciesCreatedOrUpdated ?? 0}`,
-    );
     // Vincula as tarefas salvas às fatias da onda e aplica os re-baselines feitos na revisão.
     const sliceHours = buildSliceHoursPayload(wbsUpdates.value);
     await $api.post(`/projects/${projectId}/waves/${props.wave?._id}/commit-tasks`, { sliceHours });
