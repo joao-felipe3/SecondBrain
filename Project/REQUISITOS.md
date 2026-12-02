@@ -441,18 +441,18 @@
 
 ### 📋 7. Modais & Overlays Globais Diegéticos
 
-| #   | Requisito                                                                                   | Tipo     | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
-| 74  | Modal de Tarefas Diárias base no livro do balcão (`GuildReceptionDesk.vue`)                 | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 75  | HUD Superior base com Nível, XP, Streak e Mute (`GuildTopBanner.vue`)                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 76  | Widget do livro do balcão para visualização rápida (`GuildDeskBookWidget.vue`)              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 77  | Spritesheet da capa do Grimório abrindo/fechando ao clicar no livro do balcão               | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 78  | Partículas e brilho interno de luz mágica saindo de dentro das páginas do Grimório aberto   | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 79  | Polimento de `.light-transition-overlay` com vinheta diegética e controle de framerate      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 80  | Notificações diegéticas estilo pergaminho caindo ou carta selada no HUD                     | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 81  | Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 82  | Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 83  | Persistir preferência de áudio Mute/Unmute no `localStorage` com indicação rúnica no banner | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                  | Tipo     | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
+| 74  | Modal de Tarefas Diárias base no livro do balcão (`GuildReceptionDesk.vue`)                                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 75  | HUD Superior base com Nível, XP, Streak e Mute (`GuildTopBanner.vue`)                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 76  | Widget do livro do balcão para visualização rápida (`GuildDeskBookWidget.vue`)                             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 77  | Spritesheet da capa do Grimório abrindo/fechando ao clicar no livro do balcão                              | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 78  | ~~Partículas e brilho interno de luz mágica saindo de dentro das páginas do Grimório aberto~~ (descartado) | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 79  | Polimento de `.light-transition-overlay` com vinheta diegética e controle de framerate                     | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 80  | Notificações diegéticas estilo pergaminho caindo ou carta selada no HUD                                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 81  | Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow                                   | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 82  | Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 83  | Persistir preferência de áudio Mute/Unmute no `localStorage` com indicação rúnica no banner                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### ⚙️ 8. Pinia Stores & Data Mapping RPG
 
