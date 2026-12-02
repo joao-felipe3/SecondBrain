@@ -20,9 +20,9 @@
 | 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%    |
 | 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     9      |     9/9     |   🟢 100%    |
 | 📋 7. Modais & Overlays Globais Diegéticos                                 |     8      |     8/8     |   🟢 100%    |
-| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     6      |     5/6     |   🟡 83.3%   |
-| ⚡ 9. Otimização & Asset Pipeline                                          |     6      |     4/6     |   🟡 66.7%   |
-| **TOTAL**                                                                  |  **108**   | **105/108** | **🟡 97.2%** |
+| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     5      |     5/5     |   🟢 100%    |
+| ⚡ 9. Otimização & Asset Pipeline                                          |     7      |     6/7     |   🟡 85.7%   |
+| **TOTAL**                                                                  |  **108**   | **107/108** | **🟡 99.1%** |
 
 ---
 
@@ -61,7 +61,7 @@
 ### 3.1. Cenário Base & Camadas Estáticas
 
 - [x] Carregar imagem base limpa otimizada (`entrada-bg-clean.webp`).
-- [x] Posicionar a imagem do overlay da cadeira (`/vfx/chair.png`) em `z-index: 5` sobre o vão da biblioteca.
+- [x] Posicionar a imagem do overlay da cadeira (`/vfx/chair.webp`) em `z-index: 5` sobre o vão da biblioteca.
 
 ### 3.2. Camada de VFX & Iluminação Viva (`z-index: 2`)
 
@@ -83,7 +83,7 @@
 
 - [x] **Porta da Direita (Biblioteca & Arquivos -> `/projects`):**
   - [x] Implementar Sprite Sheet de 9 frames da porta abrindo (`GuildLibraryPortal.vue`).
-  - [x] Configurar transição de sprite no `:hover` com `SPRITE_FRAMES` (passando por trás do `chair.png`).
+  - [x] Configurar transição de sprite no `:hover` com `SPRITE_FRAMES` (passando por trás do `chair.webp`).
   - [x] Integrar áudio de ranger de porta no hover e fecho ao sair (`playDoorOpenSound` / `playDoorCloseSound`).
   - [x] Disparar animação de Camera Zoom (`scale(2.8)`, origin: `88% 50%`) + transição de rota ao clicar.
   - [x] Efeito de vazamento de luz dourada entre as frestas da porta da biblioteca ao entreabrir.
@@ -199,6 +199,7 @@
 - [x] **Responsividade Fina dos Modais:** Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow.
 - [x] **Barra Flutuante Mobile:** Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico.
 - [x] **Controle de Mute/Unmute:** Persistir preferência de áudio no `localStorage` com indicação rúnica no banner.
+- **Navegação global entre salas (02/12/2026):** de qualquer sala (mural, biblioteca, calendário) dá para ir direto a outra, sem passar pelo saguão (`components/layout/GuildRoomNav.vue`, salas e atalhos em `composables/ui/useRoomNav.ts`, montada em `app.vue`). No desktop é uma tábua de madeira no canto superior esquerdo com as quatro salas (a atual em dourado; o nome aparece ao passar o mouse ou focar) e atalhos `Alt+1..4`. Em telas estreitas vira um botão redondo no canto de baixo que abre a lista para cima, sem cobrir as barras de baixo. Toca os passos na pedra ao trocar. Substitui os três botões "Retornar ao Saguão" (`CalendarRoom`, `TasksMural`, `pages/projects`); os ícones de voltar dos diários de celular continuam. Fica escondida no saguão, que tem os portais.
 
 ---
 
@@ -259,11 +260,14 @@
 
 ---
 
-## ⚡ 10. Otimização & Asset Pipeline 🟡 EM PROGRESSO (4/6)
+## ⚡ 10. Otimização & Asset Pipeline 🟡 EM PROGRESSO (6/7)
 
 - [x] Converter todas as imagens estáticas de fundo para o formato `.webp`.
 - [x] Comprimir Sprite Sheets em PNG 8-bit sem perda de transparência.
 - [x] Aplicar `will-change: transform, filter, background-position` em elementos com animação contínua.
 - [x] Realizar pré-carregamento (_preload_) das imagens e sons das telas principais no carregamento do app.
-- [ ] **Atlas de Spritesheets (Sprite Packer):** Agrupar múltiplos sprites em atlas unificados para reduzir requisições HTTP.
+- ~~**Atlas de Spritesheets (Sprite Packer)**~~ _(02/12/2026, descartado)_: a premissa não vale mais. O app tem só 4 arquivos de sprite (chama, vela, porta e cadeira), reaproveitados em várias salas e com cache do navegador, então um atlas não reduziria requisições de forma perceptível e exigiria refazer a conta de quadros de 5 componentes.
+- [x] **Poda da arte fonte no build (02/12/2026):** `public/` guardava ~197 MB de PNGs de mockups e cenas grandes que nenhum código carrega (só os `.webp`), e o Nitro os copiava para o servidor. Um hook de `compiled` em `nuxt.config.ts` (`build/prunePublic.ts`) apaga da saída do build os PNGs de `images/guild/`, `imagens-geradas/` e direto de `imagens/`, mais atalhos `.lnk`: `.output/public` foi de 220 MB para 21 MB. Os arquivos continuam no repositório para os scripts de `scripts/`; em desenvolvimento nada é podado.
+- [x] **Sprites da porta e da cadeira em WebP (02/12/2026):** `door-spritesheet` de 2,9 MB para 1,5 MB e `chair` de 251 KB para 76 KB, sem perda (lossless, mesmas dimensões). Removidas 3 cópias de sprites de chama/vela em `public/vfx/` que ninguém usava (o app usa as de `assets/img/`).
 - [ ] **Profiling de Performance GPU/CPU:** Testes no Chrome DevTools Performance Monitor garantindo 60 FPS estáveis em telas mobile.
+  - Precisa de aparelho real: abrir o DevTools no celular (ou emular um modelo fraco com `CPU 4x slowdown`), gravar 10 s em cada sala e ver se o astrolábio 3D e a ampulheta do calendário, as chamas e as marionetes do saguão se mantêm em 60 FPS. Só medi em navegador de software, que não representa a GPU do usuário.

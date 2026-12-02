@@ -354,7 +354,7 @@
 | #   | Requisito                                                                                                             | Tipo     | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
 | 21  | Carregar imagem base limpa otimizada (`entrada-bg-clean.webp`)                                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 22  | Posicionar a imagem do overlay da cadeira (`/vfx/chair.png`) em `z-index: 5` sobre o vão da biblioteca                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 22  | Posicionar a imagem do overlay da cadeira (`/vfx/chair.webp`) em `z-index: 5` sobre o vão da biblioteca               | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 23  | Spritesheet das labaredas das tochas em loop (`GuildVfxLayer.vue`)                                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 24  | Dessincronização de brilhos com `radial-gradient` + `mix-blend-mode: color-dodge` com `animation-delay` em cada tocha | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 25  | Lareira ao fundo: animação de pulso do fogo + emissão de fagulhas em loop (`GuildParticlesCanvas.vue`)                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
@@ -367,7 +367,7 @@
 | 32  | Camera Zoom (`scale(2.8)`, `11% 50%`) + SFX de passos na pedra ao clicar no Arco de Missões                           | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 33  | Spritesheet de névoa rúnica/portal mágico ativando no hover do Arco de Missões                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 34  | Sprite Sheet de 9 frames da porta da biblioteca abrindo (`GuildLibraryPortal.vue`)                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 35  | Transição de sprite no `:hover` passando por trás de `chair.png`                                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 35  | Transição de sprite no `:hover` passando por trás de `chair.webp`                                                     | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 36  | Áudio de ranger de porta no hover e fecho ao sair (`playDoorOpenSound` / `playDoorCloseSound`)                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 37  | Camera Zoom (`scale(2.8)`, `88% 50%`) + transição de rota ao clicar na Porta da Direita                               | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 38  | Efeito de vazamento de luz dourada entre as frestas da porta da biblioteca ao entreabrir                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |

@@ -22,12 +22,12 @@ Adotar a **Arquitetura Diegética em 3 Camadas (_Depth Stacking Architecture_)**
 2. **Camada 2: Interatividade & Hotspots Diegéticos (Portais & Props)**:
    - Hitboxes invisíveis mapeadas por SVG Paths e CSS posicionados sobre o cenário.
    - Spritesheets interativos (ex: `GuildLibraryPortal.vue` abrindo a porta em 9 frames no hover).
-   - Overlay estático da cadeira (`chair.png`) em `z-index: 5` para efeito de profundidade real.
+   - Overlay estático da cadeira (`chair.webp`) em `z-index: 5` para efeito de profundidade real.
    - Disparo de _Camera Zoom_ e áudios via Web Audio API síntese (`useGuildAudio.ts`).
 
 3. **Camada 3: Screen Space HUD Ancorado (Interface Física do Usuário)**:
    - `guild-hud-layer` ancorada com `pointer-events: none` contendo os elementos de controle.
-   - Banner de boas-vindas/mute (`GuildTopBanner.vue`), Grimório de Registro (`GuildReceptionDesk.vue`) e Diário de Campo Mobile (`GuildMobileJournal.vue`).
+   - Banner de boas-vindas/mute (`GuildTopBanner.vue`), Folha de Registro do balcão (`GuildReceptionDesk.vue`) e Diário de Campo Mobile (`GuildMobileJournal.vue`).
 
 ## Drivers (por que essa escolha atende aos requisitos)
 
@@ -43,10 +43,7 @@ Adotar a **Arquitetura Diegética em 3 Camadas (_Depth Stacking Architecture_)**
 ```html
 <div class="viewport" :class="{ 'is-mobile-view': isMobile }">
   <!-- Camada de Transição de Luz -->
-  <div
-    class="light-transition-overlay"
-    :class="{ 'is-active': isTransitioning }"
-  ></div>
+  <div class="light-transition-overlay" :class="{ 'is-active': isTransitioning }"></div>
 
   <!-- Container World Space (16:9) -->
   <div class="safe-zone" :style="{ transformOrigin: zoomTransformOrigin }">

@@ -85,7 +85,7 @@ graph LR
 ### 2. Arquitetura Diegética de UI em 3 Camadas (`Frontend`)
 
 - **Camada 1 (Cenário Panorâmico)**: Imagem base ultra-otimizada WebP (`entrada-bg-clean.webp`) com elementos de iluminação GPU (`GuildVfxLayer.vue`) e sistema de partículas (`GuildParticlesCanvas.vue`).
-- **Camada 2 (Mundo Interativo & Hotspots)**: Elementos diegéticos com hitboxes SVG (`GuildArchPortal.vue`), portas com animação por spritesheet de 9 frames (`GuildLibraryPortal.vue`) e overlay de profundidade (`chair.png` em `z-index: 5`).
+- **Camada 2 (Mundo Interativo & Hotspots)**: Elementos diegéticos com hitboxes SVG (`GuildArchPortal.vue`), portas com animação por spritesheet de 9 frames (`GuildLibraryPortal.vue`) e overlay de profundidade (`chair.webp` em `z-index: 5`).
 - **Camada 3 (HUD & Modals Ancorados)**: Interface ancorada com `pointer-events: none` (`GuildTopBanner.vue`, `GuildMobileJournal.vue`) e modais integrados (`BookModal.vue` e `GuildReceptionDesk.vue`).
 
 ### 3. Engine de Consulta Semântica e Graph RAG (`AiWikiModule`)
