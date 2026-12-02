@@ -9,6 +9,7 @@
         decoding="async"
         draggable="false"
       />
+      <CalendarProps />
       <CalendarFlames />
 
       <!-- placa pendurada: mês (ou semana) mostrado, com as setas -->
@@ -35,20 +36,25 @@
         aria-hidden="true"
       />
       <div class="grid-area" :style="rectStyle(CALENDAR_RECTS.grid)">
-        <CalendarBoard
-          v-if="calendar.view.value === 'month'"
-          :calendar="calendar"
-          :drag="drag"
-          @select="calendar.select"
-          @open="openItem"
-        />
-        <CalendarWeek
-          v-else
-          :calendar="calendar"
-          :drag="drag"
-          @select="calendar.select"
-          @open="openItem"
-        />
+        <!-- a folha que sai vira para cima (próximo) ou a nova cai de cima (anterior) -->
+        <Transition :name="flip">
+          <CalendarBoard
+            v-if="calendar.view.value === 'month'"
+            :key="`month-${calendar.cursor.value}`"
+            :calendar="calendar"
+            :drag="drag"
+            @select="calendar.select"
+            @open="openItem"
+          />
+          <CalendarWeek
+            v-else
+            :key="`week-${calendar.cursor.value}`"
+            :calendar="calendar"
+            :drag="drag"
+            @select="calendar.select"
+            @open="openItem"
+          />
+        </Transition>
       </div>
 
       <!-- placas de latão nas tábuas do quadro -->
@@ -130,6 +136,7 @@ import {
   rectStyle,
 } from '~/composables/ui/useCalendarScene';
 import CalendarFlames from './CalendarFlames.vue';
+import CalendarProps from './CalendarProps.vue';
 import CalendarBoard from './CalendarBoard.vue';
 import CalendarWeek from './CalendarWeek.vue';
 import CalendarAgenda from './CalendarAgenda.vue';
@@ -162,17 +169,23 @@ async function move(taskId: string, day: DayKey) {
 const drag = useCalendarDrag((taskId, day) => void move(taskId, day));
 
 // ---- navegação ----
+/** 'page-next': a folha de agora vira e sai; 'page-prev': a folha anterior cai por cima */
+const flip = ref<'page-next' | 'page-prev'>('page-next');
+
 function go(direction: 'previous' | 'next') {
   playPaperFlipSound();
+  flip.value = direction === 'next' ? 'page-next' : 'page-prev';
   calendar[direction]();
 }
 function goToday() {
   playPaperFlipSound();
+  flip.value = 'page-next';
   calendar.goToday();
 }
 function changeView(view: CalendarView) {
   if (view === calendar.view.value) return;
   playPaperFlipSound();
+  flip.value = 'page-next';
   calendar.setView(view);
 }
 function goBack() {
@@ -347,6 +360,46 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
 
 .grid-area {
   position: absolute;
+  /* profundidade do giro da folha */
+  perspective: 1800px;
+}
+
+/*
+ * Virar a página: a folha gira em torno da borda de cima, como num calendário de parede. Ela ganha
+ * um fundo de papel logo no início (sem ele só as células girariam, soltas no ar) e some depois dos
+ * 90°, quando o verso fica escondido.
+ */
+.grid-area :deep(.page-next-leave-active),
+.grid-area :deep(.page-prev-enter-active) {
+  z-index: 3;
+  transform-origin: 50% 0;
+  backface-visibility: hidden;
+  border-radius: 0.4cqw;
+  will-change: transform;
+}
+
+.grid-area :deep(.page-next-leave-active) {
+  animation: pageTurnOut 0.6s cubic-bezier(0.55, 0, 0.7, 0.4) both;
+}
+
+.grid-area :deep(.page-prev-enter-active) {
+  animation: pageTurnOut 0.6s cubic-bezier(0.3, 0.6, 0.45, 1) reverse both;
+}
+
+@keyframes pageTurnOut {
+  0% {
+    transform: rotateX(0deg);
+    background-color: rgba(246, 176, 96, 0);
+    box-shadow: 0 0 0 rgba(30, 8, 0, 0);
+  }
+  14% {
+    background-color: rgba(246, 176, 96, 0.97);
+  }
+  100% {
+    transform: rotateX(-102deg);
+    background-color: rgba(246, 176, 96, 0.97);
+    box-shadow: 0 1.4cqw 2.4cqw rgba(30, 8, 0, 0.55);
+  }
 }
 
 /* ---------- placas de latão (as mesmas do botão "Novo Projeto" da biblioteca) ---------- */

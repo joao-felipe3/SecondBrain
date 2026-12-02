@@ -42,7 +42,7 @@
             :key="item.id"
             type="button"
             class="pip"
-            :class="pipClass(item)"
+            :class="[pipClass(item), { 'is-stamped': calendar.stamped.value.includes(item.id) }]"
             :title="item.title"
             :aria-label="item.title"
             @pointerdown="startDrag($event, item)"
@@ -243,6 +243,53 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   display: flex;
   align-items: center;
   gap: 0.22cqw;
+}
+
+/* carimbo: o selo cai de cima, bate com um quique e solta um anel de impacto */
+.pip.is-stamped {
+  animation: stampDown 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.pip.is-stamped::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid rgba(142, 20, 8, 0.85);
+  animation: stampRing 0.7s ease-out both;
+  pointer-events: none;
+}
+
+@keyframes stampDown {
+  0% {
+    transform: translateY(-1.4cqw) scale(2.3);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(0.8, 0.7);
+  }
+  70% {
+    transform: scale(1.12, 1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes stampRing {
+  0%,
+  40% {
+    opacity: 0;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
 }
 
 /* selo de cera: prioridade alta (vermelho), média (azul), baixa (dourado); feita (verde); hábito (losango) */

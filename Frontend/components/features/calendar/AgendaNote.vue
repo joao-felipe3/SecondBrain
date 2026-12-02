@@ -5,7 +5,7 @@
     :class="[
       `kind-${item.kind}`,
       item.done ? 'is-done' : `is-${item.priority ?? 'low'}`,
-      { 'is-habit': item.kind === 'habit', 'is-plain': !clickable },
+      { 'is-habit': item.kind === 'habit', 'is-plain': !clickable, 'is-stamped': stamped },
     ]"
     :style="{ '--mark': item.color || '#8e1408', '--tilt': tilt % 2 === 0 ? '-0.5deg' : '0.45deg' }"
     :type="clickable ? 'button' : undefined"
@@ -24,7 +24,7 @@
 import { computed } from 'vue';
 import type { CalendarItem } from '~/composables/features/calendarDays';
 
-const props = defineProps<{ item: CalendarItem; tilt: number }>();
+const props = defineProps<{ item: CalendarItem; tilt: number; stamped?: boolean }>();
 const emit = defineEmits<{ (e: 'open'): void }>();
 
 /** só missões e hábitos abrem o cartão; prazos de projeto e ondas apenas informam */
@@ -130,6 +130,27 @@ button.note:focus-visible {
   --wax: #0f6ba8;
   --wax-light: #5aa9d8;
   --wax-dark: #06395c;
+}
+
+.note.is-stamped .seal {
+  animation: stampDown 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes stampDown {
+  0% {
+    transform: translateY(-1.2cqw) scale(2.6);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(0.8, 0.7);
+  }
+  70% {
+    transform: scale(1.15, 1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .note.is-done {

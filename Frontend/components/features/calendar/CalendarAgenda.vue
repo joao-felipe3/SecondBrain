@@ -23,6 +23,7 @@
             <AgendaNote
               :item="item"
               :tilt="index"
+              :stamped="calendar.stamped.value.includes(item.id)"
               @pointerdown="startDrag($event, item)"
               @open="onOpen(item)"
             />
@@ -39,6 +40,7 @@
               <AgendaNote
                 :item="item"
                 :tilt="index"
+                :stamped="calendar.stamped.value.includes(item.id)"
                 @pointerdown="startDrag($event, item)"
                 @open="onOpen(item)"
               />

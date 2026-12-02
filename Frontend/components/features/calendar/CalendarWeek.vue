@@ -24,7 +24,7 @@
           <button
             type="button"
             class="chip"
-            :class="chipClass(item)"
+            :class="[chipClass(item), { 'is-stamped': calendar.stamped.value.includes(item.id) }]"
             :style="{ '--mark': item.color || '#8e1408' }"
             :title="item.title"
             :disabled="isPlain(item)"
@@ -254,6 +254,27 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
   border-left-color: var(--mark);
   background: rgba(255, 246, 220, 0.55);
   font-style: italic;
+}
+
+.chip.is-stamped .chip-icon {
+  animation: stampDown 0.7s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+@keyframes stampDown {
+  0% {
+    transform: translateY(-1.2cqw) scale(2.6);
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0) scale(0.8, 0.7);
+  }
+  70% {
+    transform: scale(1.15, 1.1);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .chip-icon {

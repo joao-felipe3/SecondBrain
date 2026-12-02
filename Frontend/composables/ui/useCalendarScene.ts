@@ -49,6 +49,26 @@ export function isCompactCalendar(width: number, height: number): boolean {
   return width < 960 || height > width;
 }
 
+/** Posição e tamanho (em % do palco) de uma caixa em px da arte de 3840 (recortes dos objetos). */
+export function artBoxStyle(box: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}): Record<string, string> {
+  return rectStyle({
+    x: box.x / CALENDAR_IMAGE.w,
+    y: box.y / CALENDAR_IMAGE.h,
+    w: box.w / CALENDAR_IMAGE.w,
+    h: box.h / CALENDAR_IMAGE.h,
+  });
+}
+
+/** Mesma medida, em cqw (largura do palco), para tamanhos e deslocamentos de partículas e ondulações. */
+export const artCqw = (px: number): string => `${+((px / CALENDAR_IMAGE.w) * 100).toFixed(4)}cqw`;
+
+export const calendarSpriteUrl = (name: string): string => `/imagens/calendar/${name}.webp`;
+
 const pct = (v: number) => `${+(v * 100).toFixed(4)}%`;
 
 /** Posição absoluta (em % do palco) de um retângulo da arte. */

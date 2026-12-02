@@ -27,6 +27,9 @@ import {
   type DayKey,
 } from '~/composables/features/calendarDays';
 
+/** quanto tempo o selo fica com a classe de carimbo (a animação dura um pouco menos) */
+export const STAMP_MS = 900;
+
 export type CalendarView = 'month' | 'week';
 export type AgendaTab = 'day' | 'week';
 
@@ -41,6 +44,8 @@ export function useCalendar() {
   const selected = ref<DayKey>(todayKey.value);
   const agendaTab = ref<AgendaTab>('day');
   const waves = ref<CalendarWave[]>([]);
+  /** ids de missões cujo selo acabou de ser carimbado (movidas ou concluídas): a tela anima por ~0,9 s */
+  const stamped = ref<string[]>([]);
 
   const cells = computed(() =>
     view.value === 'month'
@@ -114,6 +119,11 @@ export function useCalendar() {
     await Promise.all([taskStore.loadTasks?.(), projectStore.loadProjects?.(), loadWaves()]);
   }
 
+  function stamp(id: string) {
+    stamped.value = [...stamped.value.filter((x) => x !== id), id];
+    setTimeout(() => (stamped.value = stamped.value.filter((x) => x !== id)), STAMP_MS);
+  }
+
   // ---- ações sobre tarefas ----
   const taskById = (id: string) =>
     (taskStore.tasks ?? []).find((t: any) => String(t._id ?? t.id) === id);
@@ -139,6 +149,7 @@ export function useCalendar() {
       return false;
     }
     notify(`Prazo movido para ${longDayLabel(toDay).toLowerCase()}.`, 'success');
+    stamp(taskId);
     return true;
   }
 
@@ -148,6 +159,7 @@ export function useCalendar() {
       notify('Não foi possível concluir a missão.', 'error');
       return false;
     }
+    stamp(taskId);
     return true;
   }
 
@@ -158,6 +170,7 @@ export function useCalendar() {
     cursor,
     selected,
     agendaTab,
+    stamped,
     cells,
     title,
     items,

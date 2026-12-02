@@ -1,7 +1,7 @@
 import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { useCalendar } from '~/composables/features/useCalendar';
+import { STAMP_MS, useCalendar } from '~/composables/features/useCalendar';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useNotices, clearNotices } from '~/composables/ui/useNotice';
@@ -160,6 +160,25 @@ describe('useCalendar', () => {
       expect(calendar.itemsOf('2026-12-22').map((i) => i.id)).toEqual(['t1']);
       expect(calendar.itemsOf('2026-12-16')).toEqual([]);
       expect(useNotices().notices.value.at(-1)!.type).toBe('success');
+    });
+
+    it('o selo fica carimbado por um instante depois de mover ou concluir, e só quando deu certo', async () => {
+      api.patch.mockResolvedValue({
+        data: { ...task(), deadline: dayToDeadline('2026-12-22') },
+        error: null,
+      });
+      const calendar = setup([task()]);
+
+      await calendar.reschedule('t1', '2026-12-22');
+      expect(calendar.stamped.value).toEqual(['t1']);
+      vi.advanceTimersByTime(STAMP_MS);
+      expect(calendar.stamped.value).toEqual([]);
+
+      api.patch.mockResolvedValue({ data: null, error: new Error('500') });
+      const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await calendar.reschedule('t1', '2026-12-25');
+      expect(calendar.stamped.value).toEqual([]);
+      error.mockRestore();
     });
 
     it('volta ao prazo antigo e avisa do erro quando o servidor recusa', async () => {
