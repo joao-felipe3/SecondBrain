@@ -1,11 +1,5 @@
 <template>
   <div class="projects-page-viewport diegetic-stone-wall">
-    <!-- Retorno ao saguão ancorado na cena (sem barra de navegação, como as demais telas diegéticas) -->
-    <NuxtLink to="/" class="diegetic-btn-back projects-back" title="Retornar ao Saguão">
-      <span class="btn-icon">🏛️</span>
-      <span class="btn-text">Retornar ao Saguão</span>
-    </NuxtLink>
-
     <!-- CONTEÚDO PRINCIPAL (DESKTOP E MOBILE) -->
     <main class="projects-main-content">
       <!-- Versão Mobile: Grade de Grimórios Direta -->
@@ -398,13 +392,6 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
 }
 
 /* Retorno ao saguão: canto superior esquerdo, sobre a cena */
-.projects-back {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 6;
-}
-
 .drawer-toggle {
   /* Logo abaixo do botão de retorno, no canto superior esquerdo */
   position: fixed;

@@ -50,11 +50,6 @@
         />
 
         <!-- HUD ancorado no palco -->
-        <NuxtLink to="/" class="diegetic-btn-back mural-back" title="Retornar ao Saguão">
-          <span class="btn-icon">🏛️</span>
-          <span class="btn-text">Retornar ao Saguão</span>
-        </NuxtLink>
-
         <header class="mural-sign">
           <span class="sign-rope rope-left" aria-hidden="true"></span>
           <span class="sign-rope rope-right" aria-hidden="true"></span>
@@ -632,15 +627,6 @@ watch(selectedProjectFilter, () => {
 }
 
 /* voltar ao saguão: canto superior esquerdo do palco */
-.mural-back {
-  position: absolute;
-  left: 1.4cqw;
-  top: 2cqh;
-  z-index: 6;
-  font-size: clamp(11px, 0.8cqw, 16px);
-  text-decoration: none;
-}
-
 /* placa pendurada com o nome do salão, acima das placas rúnicas do quadro */
 .mural-sign {
   position: absolute;

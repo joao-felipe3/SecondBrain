@@ -89,16 +89,6 @@
       @back="goBack"
     />
 
-    <NuxtLink
-      v-if="layoutMode === 'scene'"
-      to="/"
-      class="diegetic-btn-back back"
-      title="Retornar ao Saguão"
-    >
-      <span class="btn-icon">🏛️</span>
-      <span class="btn-text">Retornar ao Saguão</span>
-    </NuxtLink>
-
     <!-- missão sendo arrastada -->
     <div
       v-if="drag.dragging.value"
@@ -488,14 +478,6 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
 /* ---------- rolo ---------- */
 .agenda-area {
   position: absolute;
-}
-
-.back {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 6;
-  text-decoration: none;
 }
 
 /* missão arrastada: um bilhete preso ao ponteiro */

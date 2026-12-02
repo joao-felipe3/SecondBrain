@@ -1,0 +1,151 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { mount, type VueWrapper } from '@vue/test-utils';
+import { reactive } from 'vue';
+import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
+import { GUILD_ROOMS, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
+
+const route = reactive({ path: '/calendar' });
+const push = vi.hoisted(() => vi.fn());
+const sound = vi.hoisted(() => vi.fn());
+
+vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push }) }));
+vi.mock('~/composables/ui/useGuildAudio', () => ({
+  useGuildAudio: () => ({ playFootstepsStoneSound: sound }),
+}));
+
+const key = (k: string, extra: Partial<KeyboardEventInit> = {}) =>
+  new KeyboardEvent('keydown', { key: k, altKey: true, cancelable: true, ...extra });
+
+describe('salas da guilda', () => {
+  it('reconhece a sala de cada endereço, inclusive a rota antiga e a barra no fim', () => {
+    expect(roomOf('/')!.id).toBe('hall');
+    expect(roomOf('/tasks')!.id).toBe('tasks');
+    expect(roomOf('/Task')!.id).toBe('tasks');
+    expect(roomOf('/projects/')!.id).toBe('projects');
+    expect(roomOf('/calendar')!.id).toBe('calendar');
+    expect(roomOf('/outra-coisa')).toBeNull();
+  });
+
+  it('Alt+1..4 escolhem a sala pela ordem; outras combinações não', () => {
+    expect(roomOfShortcut(key('1'))!.id).toBe('hall');
+    expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
+    expect(roomOfShortcut(key('5'))).toBeNull();
+    expect(roomOfShortcut(key('a'))).toBeNull();
+    expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
+    expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
+    expect(roomOfShortcut(key('2', { shiftKey: true }))).toBeNull();
+  });
+});
+
+describe('GuildRoomNav', () => {
+  let wrapper: VueWrapper | null = null;
+  const mountNav = () => {
+    wrapper = mount(GuildRoomNav, {
+      attachTo: document.body,
+      global: {
+        stubs: { NuxtLink: { template: '<a :href="to" @click.prevent><slot /></a>', props: ['to'] } },
+      },
+    });
+    return wrapper;
+  };
+
+  beforeEach(() => {
+    route.path = '/calendar';
+    push.mockReset();
+    sound.mockReset();
+  });
+  afterEach(() => {
+    wrapper?.unmount();
+    wrapper = null;
+  });
+
+  it('em cada sala mostra as quatro salas e marca a atual', () => {
+    const nav = mountNav();
+    const links = nav.findAll('.room-link');
+
+    expect(links).toHaveLength(GUILD_ROOMS.length);
+    expect(links.map((l) => l.attributes('href'))).toEqual(['/', '/tasks', '/projects', '/calendar']);
+    expect(links.map((l) => l.classes().includes('is-current'))).toEqual([false, false, false, true]);
+    expect(links[3]!.attributes('aria-current')).toBe('page');
+    expect(links[0]!.attributes('aria-current')).toBeUndefined();
+    expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
+  });
+
+  it('some no saguão (que tem os portais) e em telas fora das salas', async () => {
+    route.path = '/';
+    const nav = mountNav();
+    expect(nav.find('.room-nav').exists()).toBe(false);
+
+    route.path = '/qualquer';
+    await nav.vm.$nextTick();
+    expect(nav.find('.room-nav').exists()).toBe(false);
+  });
+
+  it('clicar numa outra sala toca os passos; clicar na atual não', async () => {
+    const nav = mountNav();
+    const links = nav.findAll('.room-link');
+
+    await links[3]!.trigger('click');
+    expect(sound).not.toHaveBeenCalled();
+    await links[1]!.trigger('click');
+    expect(sound).toHaveBeenCalledTimes(1);
+  });
+
+  it('Alt+número navega para a sala; para a mesma sala não faz nada', () => {
+    mountNav();
+
+    const toTasks = key('2');
+    document.dispatchEvent(toTasks);
+    expect(push).toHaveBeenCalledWith('/tasks');
+    expect(toTasks.defaultPrevented).toBe(true);
+
+    push.mockClear();
+    document.dispatchEvent(key('4')); // já está na sala de campanhas
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it('em tela estreita vira um botão com a sala atual, que abre a lista e fecha ao escolher', async () => {
+    const listeners: Array<() => void> = [];
+    const mq = {
+      matches: true,
+      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
+      removeEventListener: vi.fn(),
+    };
+    vi.stubGlobal('matchMedia', () => mq);
+    try {
+      const nav = mountNav();
+      await nav.vm.$nextTick();
+
+      expect(nav.find('.room-nav').classes()).toContain('is-compact');
+      const toggle = nav.find('.room-toggle');
+      expect(toggle.text()).toBe('🗺️');
+      expect(nav.find('.room-links').isVisible()).toBe(false);
+
+      await toggle.trigger('click');
+      expect(toggle.attributes('aria-expanded')).toBe('true');
+      expect(nav.find('.room-links').isVisible()).toBe(true);
+
+      await nav.findAll('.room-link')[1]!.trigger('click');
+      expect(nav.find('.room-links').isVisible()).toBe(false);
+      expect(sound).toHaveBeenCalledTimes(1);
+
+      // a tela volta a ser larga: some o botão e a barra aparece inteira
+      mq.matches = false;
+      listeners.forEach((fn) => fn());
+      await nav.vm.$nextTick();
+      expect(nav.find('.room-toggle').exists()).toBe(false);
+      expect(nav.find('.room-links').isVisible()).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('para de ouvir o teclado quando sai da tela', () => {
+    mountNav();
+    wrapper!.unmount();
+    wrapper = null;
+
+    document.dispatchEvent(key('2'));
+    expect(push).not.toHaveBeenCalled();
+  });
+});

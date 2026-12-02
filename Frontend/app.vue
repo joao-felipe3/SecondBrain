@@ -4,6 +4,7 @@
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
+      <GuildRoomNav />
       <NoticeHost />
       <ConfirmHost />
     </ClientOnly>
@@ -14,6 +15,7 @@
 import { onMounted } from 'vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
+import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 
 onMounted(() => {
