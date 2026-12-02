@@ -22,7 +22,7 @@ import {
 } from '~/composables/ui/useTasksScene';
 import { matchesTaskFilters, priorityBucket } from '~/composables/features/taskFilters';
 import { summarizeTasks, formatPomodoroTime } from '~/composables/features/taskStats';
-import { getCardAccents, isTaskLate } from '~/components/features/tasks/kanban/cardAccents';
+import { getCardAccents, isTaskLate } from '~/composables/features/cardAccents';
 
 // o Vitest roda com cwd = Frontend (no jsdom o import.meta.url não é um caminho de arquivo)
 const root = (p: string) => resolve(process.cwd(), p);

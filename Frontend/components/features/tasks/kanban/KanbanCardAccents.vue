@@ -22,7 +22,7 @@
 import { computed } from 'vue';
 import UiHourglass from '~/components/ui/diegetic/UiHourglass.vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
-import { getCardAccents, type AccentColumn } from './cardAccents';
+import { getCardAccents, type AccentColumn } from '~/composables/features/cardAccents';
 
 const props = defineProps<{
   task: any;

@@ -196,7 +196,7 @@
 import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
-import { GoalsSection } from '../sections';
+import GoalsSection from '../sections/GoalsSection.vue';
 import StudySessionDialog from '../dialogs/StudySessionDialog.vue';
 import {
   currentWaveText,
