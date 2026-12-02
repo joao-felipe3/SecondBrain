@@ -432,8 +432,8 @@
 | 65  | Quadro de pergaminho do mês na Sala de Campanhas (`CalendarRoom.vue` e `CalendarBoard.vue`, arte `Calendar-expandido.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ⬜  |
 | 66  | Cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`                                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 | 67  | Grade de 42 dias do mês com tarefas, hábitos, prazos de projetos e ondas; semana por faixas                                 | Frontend |    ✅     |    ✅    |   ✅    | ⬜  |
-| 68  | Spritesheet do Astrolábio/Bússola rúnica animada girando no canto da mesa de cartografia                                    | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 69  | Animação de desenrolar mapa ao entrar na tela de Cartografia                                                                | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 68  | Astrolábio de latão em 3D (WebGL): gira devagar no hover e com inércia ao clicar; ampulheta que vira com areia simulada     | Frontend |    ✅     |    🟡    |    —    | ⬜  |
+| 69  | Virar a folha do mês/semana como página e selos carimbando (o desenrolar na entrada ficou para depois)                      | Frontend |    ✅     |    🟡    |    —    | ⬜  |
 | 70  | Marcadores de data em miniatura de acampamento e flâmulas com física de balanço                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 71  | VFX de linhas de rota rúnicas brilhantes conectando marcos PERT                                                             | Frontend |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 72  | Painel lateral em pergaminho para listar obrigações do dia selecionado                                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
