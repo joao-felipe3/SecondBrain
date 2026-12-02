@@ -19,10 +19,10 @@ import {
   SCENE_PAPER_LAYOUT,
   PAPER_SIZE,
   SCENE_PAPER_BLEED,
-} from '~/composables/scene/useTasksScene';
+} from '~/features/tasks/composables/useTasksScene';
 import { matchesTaskFilters, priorityBucket } from '~/composables/features/taskFilters';
-import { summarizeTasks, formatPomodoroTime } from '~/composables/features/taskStats';
-import { getCardAccents, isTaskLate } from '~/composables/features/cardAccents';
+import { summarizeTasks, formatPomodoroTime } from '~/features/tasks/composables/taskStats';
+import { getCardAccents, isTaskLate } from '~/features/tasks/composables/cardAccents';
 
 // o Vitest roda com cwd = Frontend (no jsdom o import.meta.url não é um caminho de arquivo)
 const root = (p: string) => resolve(process.cwd(), p);
@@ -111,7 +111,7 @@ describe('useTasksScene: geometria do quadro pintado', () => {
   });
 
   it('o CSS de .mural-bg espelha TASKS_STAGE_MODE', () => {
-    const vue = readFileSync(root('components/features/tasks/page/TasksMural.vue'), 'utf-8');
+    const vue = readFileSync(root('features/tasks/components/page/TasksMural.vue'), 'utf-8');
     const block = vue.slice(vue.indexOf('.mural-bg {'), vue.indexOf('}', vue.indexOf('.mural-bg {')));
     const pct = (v: number) => `${+(v * 100).toFixed(3)}%`;
     const pos = `${pct(TASKS_STAGE_MODE.posX)} ${pct(TASKS_STAGE_MODE.posY)}`;

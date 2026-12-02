@@ -76,7 +76,7 @@ Adotar a **Arquitetura Diegética em 3 Camadas (_Depth Stacking Architecture_)**
 - **Composables**:
   - [Frontend/composables/audio/useGuildAudio.ts](../../Frontend/composables/audio/useGuildAudio.ts)
   - [Frontend/composables/ui/useResponsive.ts](../../Frontend/composables/ui/useResponsive.ts)
-  - [Frontend/composables/ui/useZoomAnimation.ts](../../Frontend/composables/ui/useZoomAnimation.ts)
+  - [Frontend/features/tasks/composables/useZoomAnimation.ts](../../Frontend/features/tasks/composables/useZoomAnimation.ts)
 
 ## Consequências
 

@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTaskActions } from '~/composables/features/useTaskActions';
+import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
 
 const taskStoreMock = vi.hoisted(() => ({
   deleteTask: vi.fn(),

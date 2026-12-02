@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { setActivePinia, createPinia } from 'pinia';
-import HabitPreview from '~/components/features/tasks/board/HabitPreview.vue';
-import Paper from '~/components/features/tasks/board/Paper.vue';
+import HabitPreview from '~/features/tasks/components/board/HabitPreview.vue';
+import Paper from '~/features/tasks/components/board/Paper.vue';
 
 describe('Component Snapshots - Sprint 5 Habits', () => {
   beforeEach(() => {

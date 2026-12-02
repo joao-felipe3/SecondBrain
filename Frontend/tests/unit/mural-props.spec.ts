@@ -2,21 +2,21 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import MuralProps from '~/components/features/tasks/page/MuralProps.vue';
-import MuralFlames from '~/components/features/tasks/page/MuralFlames.vue';
+import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
+import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
 import {
   MURAL_SPRITES,
   TORCH_SHAPES,
   litTorches,
   muralSpriteUrl,
-} from '~/composables/scene/useMuralProps';
+} from '~/features/tasks/composables/useMuralProps';
 import { shapeBox, type LibraryPoint } from '~/composables/scene/useLibraryProps';
 import {
   BOARD_COLUMNS,
   BOARD_RECTS,
   SCENE_PAPER_BLEED,
   tasksStageRect,
-} from '~/composables/scene/useTasksScene';
+} from '~/features/tasks/composables/useTasksScene';
 
 const sounds = {
   playSwordDrawSound: vi.fn(),
@@ -57,7 +57,7 @@ describe('geometria dos objetos do mural', () => {
     // a primeira espada começa fora do palco 16:9 (aparece em janelas mais largas que isso)
     expect(tasksStageRect(first!.sword).x).toBeLessThan(0);
     const component = readFileSync(
-      resolve(process.cwd(), 'components/features/tasks/page/MuralProps.vue'),
+      resolve(process.cwd(), 'features/tasks/components/page/MuralProps.vue'),
       'utf-8',
     );
     // a regra do contêiner (não a de `.mural-props` combinada com outro seletor)
