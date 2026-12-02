@@ -161,9 +161,14 @@ import {
 } from '~/features/tasks/composables/useTasksScene';
 import { useTaskStore } from '~/stores/task';
 import { useUiGuildStore } from '~/stores/uiGuild';
-
-type KanbanColumnStatus = 'todo' | 'doing' | 'done';
-type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
+import {
+  getCardJitterStyle,
+  getEffectiveStatus,
+  getTaskId,
+  isDoneVisible,
+  type KanbanColumnStatus,
+} from '~/features/tasks/composables/kanbanRules';
+import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 
 interface Props {
   tasks: Task[];
@@ -220,8 +225,7 @@ const renderedColumns = computed(() =>
   props.layout === 'journal' ? columns.filter((c) => c.status === activeColumn.value) : columns,
 );
 
-const { playParchmentDragSound, playWaxStampSound, playQuillScratchSound, playPaperTearSound } =
-  useGuildAudio();
+const { playWaxStampSound, playQuillScratchSound, playPaperTearSound } = useGuildAudio();
 
 const zoomState = useZoomState();
 const { zoomedTask, zoomed, create } = zoomState;
@@ -315,11 +319,6 @@ function handleNavigateContext(payload: any) {
 
 const isLocked = computed(() => !!zoomed.value);
 
-function getTaskId(task: Pick<Task, '_id' | 'id'> | null | undefined): string | null {
-  const id = task?._id || task?.id;
-  return id ? String(id) : null;
-}
-
 /**
  * Handlers para hábitos completados dentro do Kanban
  * (sem abrir zoom - ação rápida)
@@ -360,28 +359,6 @@ function showSnack(message: string) {
   snackbarOpen.value = true;
 }
 
-const getEffectiveStatus = (task: any): KanbanColumnStatus => {
-  if (task?.isConcluded) return 'done';
-
-  const status: TaskStatus | undefined = task?.status;
-  if (status === 'done') return 'done';
-  if (status === 'doing') return 'doing';
-  if (status === 'review') return 'doing';
-  if (status === 'todo') return 'todo';
-  return 'todo';
-};
-
-function isDoneVisible(task: any): boolean {
-  const updatedAt = task?.statusUpdatedAt || task?.updatedAt || task?.createdAt;
-  if (!updatedAt) return true;
-
-  const updatedMs = new Date(updatedAt).getTime();
-  if (!Number.isFinite(updatedMs)) return true;
-
-  const oneDayMs = 24 * 60 * 60 * 1000;
-  return Date.now() - updatedMs <= oneDayMs;
-}
-
 // Filter tasks based on props filters (projeto, tipo, prioridade 1..4 -> baixa/média/alta)
 const filteredTasks = computed(() =>
   (props.tasks || []).filter((task: any) =>
@@ -410,24 +387,6 @@ const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
 
   return grouped;
 });
-
-function getCardJitterStyle(idx: number) {
-  // Deterministic “messy stack” offsets (stable between renders).
-  const xPattern = [0, -8, 8, 2, -6, 3];
-  const yPattern = [0, 10, -2, -12, 1, -14];
-  const rPattern = [0, -0.6, 0.4, -0.35, 0.55, -0.25];
-
-  const jx = xPattern[idx % xPattern.length];
-  const jy = yPattern[idx % yPattern.length];
-  const jr = rPattern[idx % rPattern.length];
-
-  return {
-    '--jx': `${jx}px`,
-    '--jy': `${jy}px`,
-    '--jr': `${jr}deg`,
-    zIndex: String(200 + idx),
-  } as any;
-}
 
 // --- Lazy rendering / infinite scroll per column ---
 const INITIAL_BATCH = 8;
@@ -595,168 +554,21 @@ watch(
   },
 );
 
-const draggingTaskId = ref<string | null>(null);
-const draggingFromStatus = ref<KanbanColumnStatus | null>(null);
-const movingTaskId = ref<string | null>(null);
-
-function getMoveBlockReason(task: any, toStatus: KanbanColumnStatus) {
-  const isHabit =
-    task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
-
-  // Mirror backend rule: concluded tasks must stay in 'done'.
-  if (task?.isConcluded && toStatus !== 'done') {
-    return 'Tarefa concluída não pode ser movida para fora de "Concluído".';
-  }
-
-  // Mirror backend rule: moving to done uses conclude flow.
-  // Habits do not require checklist completion to be concluded.
-  if (toStatus === 'done' && !isHabit) {
-    const checklist = task?.checklist;
-    if (Array.isArray(checklist) && checklist.length > 0) {
-      // Checklist can be stored as `string[]` (legacy) or objects with { completed }.
-      // Treat strings (and malformed entries) as incomplete items.
-      let completed = 0;
-      let total = 0;
-
-      for (const entry of checklist) {
-        total += 1;
-        if (entry && typeof entry === 'object' && 'completed' in entry) {
-          if (Boolean((entry as any).completed)) completed += 1;
-        }
-      }
-
-      if (completed < total) {
-        const pct = Math.round((completed / total) * 100);
-        return `Checklist incompleto: ${completed}/${total} (${pct}%). Complete todos os itens antes de concluir.`;
-      }
-    }
-  }
-
-  return null;
-}
-
-/** clone do papel usado como imagem do arrasto; sai no dragend */
-let dragPreviewEl: HTMLElement | null = null;
-
-function onDragStart(e: DragEvent, task: any, fromStatus: KanbanColumnStatus) {
-  if (isLocked.value) {
-    e.preventDefault();
-    return;
-  }
-
-  if (task?.isConcluded) {
-    e.preventDefault();
-    showSnack('Tarefa já concluída não pode ser movida.');
-    return;
-  }
-
-  const taskId = getTaskId(task);
-  if (!taskId) {
-    e.preventDefault();
-    showSnack('Não foi possível mover a tarefa: identificador ausente.');
-    return;
-  }
-
-  draggingTaskId.value = taskId;
-  draggingFromStatus.value = fromStatus;
-  playParchmentDragSound();
-
-  const handleEl = e.target instanceof HTMLElement ? e.target : null;
-  const wrapper = handleEl?.closest?.('.kanban-card-wrapper') as HTMLElement | null;
-  const scaleEl = (wrapper?.querySelector?.('.kanban-card-scale') as HTMLElement | null) ?? null;
-
-  if (e.dataTransfer) {
-    e.dataTransfer.effectAllowed = 'move';
-    try {
-      e.dataTransfer.dropEffect = 'move';
-    } catch {
-      // ignore
-    }
-    e.dataTransfer.setData('text/plain', taskId);
-
-    // HTML5 DnD drag images are a one-time snapshot on dragstart.
-    // Create an offscreen clone with tilt + shadow so the "hand" feels like grabbing the sheet,
-    // without rotating the source card that stays in the column.
-    if (scaleEl instanceof HTMLElement) {
-      const preview = scaleEl.cloneNode(true) as HTMLElement;
-      preview.classList.add('kanban-drag-preview');
-      preview.style.position = 'absolute';
-      preview.style.top = '-10000px';
-      preview.style.left = '-10000px';
-      preview.style.pointerEvents = 'none';
-
-      document.body.appendChild(preview);
-      // o navegador pode capturar a imagem do arrasto depois do dragstart (Edge): o clone só sai no dragend
-      dragPreviewEl?.remove();
-      dragPreviewEl = preview;
-
-      const r = scaleEl.getBoundingClientRect();
-      const offsetX = Math.max(0, Math.min(r.width / 2, 140));
-      const offsetY = Math.max(0, Math.min(r.height / 3, 110));
-      try {
-        e.dataTransfer.setDragImage(preview, offsetX, offsetY);
-      } catch {
-        // ignore if browser refuses custom drag image
-      }
-    }
-  }
-}
-
-function onDragEnd() {
-  dragPreviewEl?.remove();
-  dragPreviewEl = null;
-  draggingTaskId.value = null;
-  draggingFromStatus.value = null;
-  dragOverStatus.value = null;
-}
-
-// coluna sob o cursor durante o arrasto (realce do painel)
-const dragOverStatus = ref<KanbanColumnStatus | null>(null);
-
-function onDragLeaveColumn(e: DragEvent, status: KanbanColumnStatus) {
-  const section = e.currentTarget as HTMLElement | null;
-  const to = e.relatedTarget as Node | null;
-  if (section && to && section.contains(to)) return;
-  if (dragOverStatus.value === status) dragOverStatus.value = null;
-}
-
-function onDragOverColumn(e: DragEvent, status: KanbanColumnStatus) {
-  if (isLocked.value) return;
-  if (draggingTaskId.value) dragOverStatus.value = status;
-  if (e.dataTransfer) {
-    try {
-      e.dataTransfer.dropEffect = 'move';
-    } catch {
-      // ignore
-    }
-  }
-}
-
-async function onDropOnColumn(e: DragEvent, toStatus: KanbanColumnStatus) {
-  if (isLocked.value) return;
-
-  const taskId = e.dataTransfer?.getData('text/plain') || draggingTaskId.value;
-  if (!taskId) return;
-
-  const task = (props.tasks || []).find((t: any) => getTaskId(t) === taskId);
-  if (!task) return;
-
-  const blockReason = getMoveBlockReason(task, toStatus);
-  if (blockReason) {
-    showSnack(blockReason);
-    onDragEnd();
-    return;
-  }
-
-  const fromStatus = draggingFromStatus.value ?? getEffectiveStatus(task);
-
-  // Use store to move task status (calls backend API)
-  const taskStore = useTaskStore();
-  movingTaskId.value = taskId;
-  const { success, error } = await taskStore.setTaskStatus(taskId, toStatus);
-  movingTaskId.value = null;
-
-  if (success) {
+// Arrastar e soltar: as regras ficam em kanbanRules e o estado e os eventos em useKanbanDrag
+const {
+  draggingTaskId,
+  movingTaskId,
+  dragOverStatus,
+  onDragStart,
+  onDragEnd,
+  onDragLeaveColumn,
+  onDragOverColumn,
+  onDropOnColumn,
+} = useKanbanDrag({
+  isLocked,
+  getTasks: () => props.tasks || [],
+  showSnack,
+  onMoved: ({ task, taskId, fromStatus, toStatus }) => {
     // If moving to 'done', trigger completion feedback modal
     if (toStatus === 'done') {
       playWaxStampSound();
@@ -769,15 +581,8 @@ async function onDropOnColumn(e: DragEvent, toStatus: KanbanColumnStatus) {
       fromStatus,
       toStatus,
     });
-  } else {
-    showSnack(String(error || 'Não foi possível mover a tarefa.'));
-    console.error('Erro ao mover tarefa:', error);
-    // Optionally: emit error event for parent to display toast
-    // emit('task-move-failed', { taskId, toStatus, error })
-  }
-
-  onDragEnd();
-}
+  },
+});
 
 function handleFeedbackConfirmed(feedbackData: any) {
   // Close modal
