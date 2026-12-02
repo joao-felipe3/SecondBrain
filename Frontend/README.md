@@ -1,75 +1,68 @@
-# Nuxt Minimal Starter
+# SecondBrain — Frontend
 
-Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
+Aplicativo Nuxt 4 (Vue 3, Vuetify, Pinia) de planejamento de estudos e tarefas, apresentado como uma **guilda
+pintada**: cada tela é uma sala ilustrada, com a interface projetada sobre a arte (um mural de missões, uma
+biblioteca de projetos, uma sala de campanhas com o calendário).
 
-## Setup
+Planejamento, requisitos e decisões ficam em [`../Project/`](../Project): o estado do trabalho está em
+`FRONTEND_REFACTORING_PLAN.md`, os requisitos em `REQUISITOS.md` e as decisões em `adr/`.
 
-Make sure to install dependencies:
+## Como rodar
 
 ```bash
-# npm
 npm install
-
-# pnpm
-pnpm install
-
-# yarn
-yarn install
-
-# bun
-bun install
+npm run dev          # servidor de desenvolvimento
+npm run test:unit    # testes (Vitest)
+npm run build        # build de produção
+npm run preview      # serve o build
+npm run analyze      # build com o relatório do bundle (stats.html)
 ```
 
-## Development Server
+- O Nuxt e o backend usam a **porta 3000** por padrão. Rode um dos dois em outra porta, por exemplo
+  `npx nuxt dev --port 3005`.
+- O endereço da API vem de `NUXT_PUBLIC_API_BASE` (padrão `http://localhost:3000`) e o proxy de `/api/**` de
+  `NITRO_API_PROXY`. O `.env` não vai para o Git.
+- **Windows:** rode os testes a partir de um terminal cuja pasta atual comece com a letra do drive em
+  **maiúscula** (`C:\...`). Com `c:\...` minúsculo todos os testes falham.
 
-Start the development server on `http://localhost:3000`:
+## Estrutura
 
-```bash
-# npm
-npm run dev
+| Pasta                                                        | O que tem                                                                                                                                          |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pages/`                                                     | rotas, só wrappers finos: `/` (saguão), `/tasks`, `/projects`, `/calendar` (`/task` é apelido de `/tasks`)                                         |
+| `components/features/`                                       | um diretório por sala: `hall`, `tasks`, `projects`, `calendar`                                                                                     |
+| `components/ui/`, `components/shared/`, `components/layout/` | peças reaproveitadas (pergaminho, selo de cera, campos, barra de salas)                                                                            |
+| `composables/`                                               | lógica sem tela: `features/` (regras de negócio e datas), `ui/` (interação), `scene/` (geometria e dados de cada sala), `audio/`, `api/`, `utils/` |
+| `stores/`, `models/`                                         | estado global (Pinia) e tipos                                                                                                                      |
+| `assets/`                                                    | CSS global, sprites de chama e vela (`img/`), dados das cenas (`data/`)                                                                            |
+| `public/`                                                    | só o que o servidor entrega: `imagens/` (cenas e recortes em `.webp`), `vfx/` (sons e vinhetas), `svg/`                                            |
+| `art-source/`                                                | **fontes da arte** (PNGs grandes), fora de `public/`; veja o README da pasta                                                                       |
+| `scripts/`                                                   | geradores em Python por sala (`hall-life`, `calendar-scene`, `mural-props`, `library-props`)                                                       |
+| `build/`                                                     | utilitários do build (`prunePublic.ts`)                                                                                                            |
+| `server/`                                                    | plugin do Nitro com a tela de carregamento                                                                                                         |
+| `tests/unit/`                                                | testes; o Vitest só inclui essa pasta                                                                                                              |
 
-# pnpm
-pnpm dev
+## Convenções
 
-# yarn
-yarn dev
+- **Testes** vão em `tests/unit/*.spec.ts`. Um spec fora dessa pasta não roda.
+- **Lógica fora do componente:** regras, datas e geometria ficam em `composables/` como funções puras com
+  teste; o componente só desenha.
+- **Importe por caminho** (`~/composables/...`, `~/components/...`). Não há arquivos `index.ts` que reexportem
+  pastas, e o Nuxt não deve ser tratado como se eles existissem.
+- **Ícones:** os templates escrevem `mdi-nome`, mas o app carrega só os desenhos SVG listados em
+  `composables/ui/mdiIcons.ts`. Ao usar um ícone novo, importe-o de `@mdi/js` e acrescente-o à tabela
+  (o teste `mdi-icons.spec.ts` falha se faltar).
+- **Vuetify** é importado por componente (o `vite-plugin-vuetify` cuida disso); não registre tudo no plugin.
 
-# bun
-bun run dev
-```
+## Pipeline de arte
 
-## Production
+A arte das salas é gerada e retocada fora do app e entra como `.webp` em `public/imagens/`:
 
-Build the application for production:
+1. as fontes em PNG ficam em `art-source/` (cenas grandes e mockups);
+2. os scripts de `scripts/<sala>/` recortam objetos, geram vinhetas e escrevem os `.webp` e os dados
+   (`assets/data/*.json`);
+3. no build, `build/prunePublic.ts` tira de `public/` qualquer PNG grande ou atalho que tenha ido parar lá
+   por engano, para não irem ao servidor.
 
-```bash
-# npm
-npm run build
-
-# pnpm
-pnpm build
-
-# yarn
-yarn build
-
-# bun
-bun run build
-```
-
-Locally preview production build:
-
-```bash
-# npm
-npm run preview
-
-# pnpm
-pnpm preview
-
-# yarn
-yarn preview
-
-# bun
-bun run preview
-```
-
-Check out the [deployment documentation](https://nuxt.com/docs/getting-started/deployment) for more information.
+Cada pasta de `scripts/` explica o fluxo no próprio README ou no cabeçalho dos scripts
+(`scripts/hall-life/README.md` é o mais completo).
