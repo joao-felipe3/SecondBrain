@@ -22,7 +22,7 @@
 
     <!-- CAMADA 3: Overlay da Cadeira (Fica por cima da porta) -->
     <img
-      src="/vfx/chair.png"
+      src="/vfx/chair.webp"
       class="chair-overlay"
       alt="Cadeira"
       width="334"
@@ -153,7 +153,7 @@ const spriteStyleFull = computed(() => {
   const scaledOffsetY = frame.offsetY * scale;
 
   return {
-    backgroundImage: "url('/vfx/door-spritesheet.png')",
+    backgroundImage: "url('/vfx/door-spritesheet.webp')",
     backgroundSize: `${scaledTotalW}px ${scaledTotalH}px`,
     backgroundPosition: `-${scaledOffsetX}px ${scaledOffsetY}px`,
     backgroundRepeat: 'no-repeat',
