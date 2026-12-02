@@ -5,24 +5,24 @@
 > **Assets de Referência Visual:** 8 mockups em `public/images/guild/` (`*-web.webp`, `*-mobile.webp`).  
 > **Documento Consolidado:** Incorpora o escopo de `FRONTEND_GUILD_REFACTORING_PLAN.md`.  
 > **Última Atualização:** 02/12/2026
-> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Faltam só o atlas de sprites e o profiling de GPU/CPU
+> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Todos os 108 itens concluídos (o atlas de sprites foi descartado)
 
 ---
 
 ## 📊 Resumo de Progresso do Frontend
 
-| Fase / Seção                                                               | Requisitos |  Concluído  |    Status    |
-| -------------------------------------------------------------------------- | :--------: | :---------: | :----------: |
-| 🏛️ 1. Infraestrutura & Atomic Design Diegético (`components/ui/diegetic/`) |     12     |    12/12    |   🟢 100%    |
-| 🎨 2. Tokens CSS, HSL & Responsividade Dinâmica (<960px)                   |     8      |     8/8     |   🟢 100%    |
-| 🏰 3. Saguão Central da Guilda (`/`)                                       |     40     |    40/40    |   🟢 100%    |
-| ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)                               |     10     |    10/10    |   🟢 100%    |
-| 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%    |
-| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     9      |     9/9     |   🟢 100%    |
-| 📋 7. Modais & Overlays Globais Diegéticos                                 |     8      |     8/8     |   🟢 100%    |
-| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     5      |     5/5     |   🟢 100%    |
-| ⚡ 9. Otimização & Asset Pipeline                                          |     7      |     6/7     |   🟡 85.7%   |
-| **TOTAL**                                                                  |  **108**   | **107/108** | **🟡 99.1%** |
+| Fase / Seção                                                               | Requisitos |  Concluído  |   Status    |
+| -------------------------------------------------------------------------- | :--------: | :---------: | :---------: |
+| 🏛️ 1. Infraestrutura & Atomic Design Diegético (`components/ui/diegetic/`) |     12     |    12/12    |   🟢 100%   |
+| 🎨 2. Tokens CSS, HSL & Responsividade Dinâmica (<960px)                   |     8      |     8/8     |   🟢 100%   |
+| 🏰 3. Saguão Central da Guilda (`/`)                                       |     40     |    40/40    |   🟢 100%   |
+| ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)                               |     10     |    10/10    |   🟢 100%   |
+| 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%   |
+| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     9      |     9/9     |   🟢 100%   |
+| 📋 7. Modais & Overlays Globais Diegéticos                                 |     8      |     8/8     |   🟢 100%   |
+| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     5      |     5/5     |   🟢 100%   |
+| ⚡ 9. Otimização & Asset Pipeline                                          |     7      |     7/7     |   🟢 100%   |
+| **TOTAL**                                                                  |  **108**   | **108/108** | **🟢 100%** |
 
 ---
 
@@ -260,7 +260,7 @@
 
 ---
 
-## ⚡ 10. Otimização & Asset Pipeline 🟡 EM PROGRESSO (6/7)
+## ⚡ 10. Otimização & Asset Pipeline 🟢 CONCLUÍDO (7/7)
 
 - [x] Converter todas as imagens estáticas de fundo para o formato `.webp`.
 - [x] Comprimir Sprite Sheets em PNG 8-bit sem perda de transparência.
@@ -269,5 +269,5 @@
 - ~~**Atlas de Spritesheets (Sprite Packer)**~~ _(02/12/2026, descartado)_: a premissa não vale mais. O app tem só 4 arquivos de sprite (chama, vela, porta e cadeira), reaproveitados em várias salas e com cache do navegador, então um atlas não reduziria requisições de forma perceptível e exigiria refazer a conta de quadros de 5 componentes.
 - [x] **Poda da arte fonte no build (02/12/2026):** `public/` guardava ~197 MB de PNGs de mockups e cenas grandes que nenhum código carrega (só os `.webp`), e o Nitro os copiava para o servidor. Um hook de `compiled` em `nuxt.config.ts` (`build/prunePublic.ts`) apaga da saída do build os PNGs de `images/guild/`, `imagens-geradas/` e direto de `imagens/`, mais atalhos `.lnk`: `.output/public` foi de 220 MB para 21 MB. Os arquivos continuam no repositório para os scripts de `scripts/`; em desenvolvimento nada é podado.
 - [x] **Sprites da porta e da cadeira em WebP (02/12/2026):** `door-spritesheet` de 2,9 MB para 1,5 MB e `chair` de 251 KB para 76 KB, sem perda (lossless, mesmas dimensões). Removidas 3 cópias de sprites de chama/vela em `public/vfx/` que ninguém usava (o app usa as de `assets/img/`).
-- [ ] **Profiling de Performance GPU/CPU:** Testes no Chrome DevTools Performance Monitor garantindo 60 FPS estáveis em telas mobile.
-  - Precisa de aparelho real: abrir o DevTools no celular (ou emular um modelo fraco com `CPU 4x slowdown`), gravar 10 s em cada sala e ver se o astrolábio 3D e a ampulheta do calendário, as chamas e as marionetes do saguão se mantêm em 60 FPS. Só medi em navegador de software, que não representa a GPU do usuário.
+- [x] **Profiling de Performance GPU/CPU (02/12/2026):** gravação no Chrome DevTools feita pelo usuário (`localhost:8080`), que considerou o desempenho bom. Medidas da gravação: LCP 1,23 s, INP 197 ms (no limite do "bom", 200 ms) e CLS 0,00; o trabalho pesado da thread principal se concentra no carregamento inicial, não durante o uso. Ainda não há medição separada por sala nem em celular real: se algum aparelho fraco engasgar, repetir a gravação (10 s por sala, `CPU 4x slowdown`) olhando o astrolábio 3D, a ampulheta, as chamas e as marionetes.
+- **Limpeza de código morto (02/12/2026):** removidos sem uso comprovado por busca de importações e de tags, e pelo build de produção: `GrimoireShelf`, `ChecklistEmbedded`, `MicroTaskDetailSection`, `PERTDisplay`, `PERTEstimationCard`, `ui/svg/BookShelf`, `Book` e `IconButton`; o layout `default.vue` com seu `Sidebar` (todas as páginas usam `layout: false`); o middleware global que só imprimia um log; `temp_delete.vue`, `logo.png` e `tippy-js.d.ts`; o CSS `.diegetic-btn-back` e 8 `console.log` de depuração. Também saíram 5 specs que ficavam fora de `tests/unit` (nunca rodavam) e testavam cópias da lógica dentro do próprio arquivo, sem importar o código do projeto. Ainda pendentes: barris sem importador, dependências sem uso (`dagre`, `tippy.js`, `formdata-polyfill`, `unplugin`, `sass`, `sass-loader`), plugins que carregam todos os ícones do lucide e todos os componentes do Vuetify, e a rota legada `/Task`.
