@@ -64,6 +64,8 @@
           />
         </span>
       </div>
+
+      <CalendarRoutes :calendar="calendar" />
     </div>
   </div>
 </template>
@@ -77,6 +79,7 @@ import {
 } from '~/composables/features/calendarDays';
 import type { CalendarDrag } from '~/composables/features/useCalendarDrag';
 import type { useCalendar } from '~/composables/features/useCalendar';
+import CalendarRoutes from './CalendarRoutes.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
 
@@ -161,6 +164,7 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
 }
 
 .days {
+  position: relative;
   flex: 1 1 auto;
   min-height: 0;
   grid-template-rows: repeat(6, 1fr);
