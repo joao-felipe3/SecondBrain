@@ -404,26 +404,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
-import { useNuxtApp } from '#app';
-import { notify } from '~/composables/ui/useNotice';
-import { useAnswerSuggestion } from '~/features/projects/composables/useAnswerSuggestion';
 import {
-  summarizeSmartReality,
-  type SmartRealityFields,
-} from '~/features/projects/composables/useSmartReality';
+  useProjectPlanner,
+  type SmartObjective,
+} from '~/features/projects/composables/useProjectPlanner';
 
-interface SmartObjective extends SmartRealityFields {
-  specific: string;
-  measurable: string;
-  achievable: string;
-  relevant: string;
-  temporal: string;
-  weeklyHours?: number;
-  summary: string;
-  risks: string[];
-}
-
+// o compilador do Vue só resolve tipos importados por caminho relativo: a forma das props fica aqui (igual a PlannerProps)
 interface Props {
   modelValue: boolean;
   projectId: string;
@@ -443,513 +429,46 @@ interface Emits {
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
 
-const phase = ref(1);
-const loading = ref(false);
-const loadingMessage = ref('');
-
-// Fase 1: Perguntas
-const questions = ref<string[]>([]);
-const answers = ref<string[]>([]);
-const conversationId = ref('');
-const currentQuestionIndex = ref(0);
-const currentAnswer = ref('');
-const answerEdited = ref(false);
-// Sugestão da IA: só quando o usuário pede (não há chamada automática)
-const aiFilled = ref(false);
-const pendingSuggestion = ref('');
-const nuxtApp = useNuxtApp() as any;
+// O planejamento (fases, chamadas ao servidor, avisos e fechamento) fica em useProjectPlanner; aqui só se desenha.
 const {
+  phase,
+  loading,
+  loadingMessage,
+  questions,
+  currentQuestionIndex,
+  currentAnswer,
+  answerEdited,
+  aiFilled,
+  pendingSuggestion,
   suggesting,
-  errorMessage: suggestionError,
-  requestSuggestion,
-  clearError: clearSuggestionError,
-} = useAnswerSuggestion((url, body) => nuxtApp.$api.post(url, body));
-
-// Fase 2: Objetivo SMART (antes era Fase 3)
-const smartObjective = ref<SmartObjective | null>(null);
-// Esforço que a meta exige × prazo (calculado no backend ao gerar o SMART)
-const smartReality = computed(() => summarizeSmartReality(smartObjective.value));
-
-// Fase 3: WBS
-interface WBSNodeUI {
-  name: string;
-  description?: string;
-  level: number;
-  estimatedHours: number;
-  children?: WBSNodeUI[];
-}
-interface WBSValidation {
-  valid: boolean;
-  violations: { nodeName?: string; hours?: number; reason?: string }[];
-}
-interface WBSBudgetValidation {
-  budgetHours: number;
-  totalLeafHours: number;
-  overBudget: boolean;
-  underBudget?: boolean;
-  deltaHours: number;
-  utilizationPct: number;
-  weeklyHours?: number;
-  weeksAvailable?: number;
-}
-const wbsNodes = ref<WBSNodeUI[]>([]);
-const wbsValidation = ref<WBSValidation | null>(null);
-const budgetValidation = ref<WBSBudgetValidation | null>(null);
-const resolvingBudget = ref(false);
-const showError = ref(false);
-const errorMessage = ref('');
-
-function setError(message: string) {
-  errorMessage.value = message;
-  showError.value = true;
-}
-
-function clearError() {
-  errorMessage.value = '';
-  showError.value = false;
-}
-
-// Carrega perguntas automaticamente quando o dialog abre
-watch(
-  () => props.modelValue,
-  (newValue) => {
-    if (newValue && phase.value === 1 && questions.value.length === 0) {
-      generateQuestions();
-    }
-  },
-);
-
-// Ao mudar de pergunta, restaura a resposta salva e limpa o estado da sugestão
-watch(currentQuestionIndex, (newIndex) => {
-  if (newIndex >= 0 && newIndex < questions.value.length) {
-    currentAnswer.value = answers.value[newIndex] || '';
-    answerEdited.value = !!answers.value[newIndex];
-    aiFilled.value = false;
-    pendingSuggestion.value = '';
-    clearSuggestionError();
-  }
-});
-
-const isOpen = computed({
-  get: () => props.modelValue,
-  set: (value) => emit('update:modelValue', value),
-});
-
-const phaseTitle = computed(() => {
-  switch (phase.value) {
-    case 1:
-      return 'Refinamento (Catchball)';
-    case 2:
-      return 'Objetivo SMART';
-    case 3:
-      return 'WBS (Work Breakdown Structure)';
-    default:
-      return '';
-  }
-});
-
-const canProceed = computed(() => {
-  if (phase.value === 1) return currentAnswer.value.trim().length > 0;
-  return false;
-});
-
-async function nextQuestion() {
-  // Salva resposta atual
-  answers.value[currentQuestionIndex.value] = currentAnswer.value;
-
-  // Avança para próxima pergunta
-  if (currentQuestionIndex.value < questions.value.length - 1) {
-    currentQuestionIndex.value++;
-  }
-}
-
-async function previousQuestion() {
-  // Salva resposta atual
-  answers.value[currentQuestionIndex.value] = currentAnswer.value;
-
-  // Volta para pergunta anterior
-  if (currentQuestionIndex.value > 0) {
-    currentQuestionIndex.value--;
-  }
-}
-
-async function finishQuestions() {
-  // Salva última resposta
-  answers.value[currentQuestionIndex.value] = currentAnswer.value;
-
-  // Gera objetivo SMART
-  await generateSmartObjective();
-}
-
-function onAnswerInput() {
-  answerEdited.value = true;
-}
-
-// Nome, descrição e objetivos: a IA usa isso mesmo se o servidor perdeu a conversa
-function projectContextText(): string {
-  const lines = [`Nome: ${props.projectName}`, `Descrição: ${props.projectDescription}`];
-  if (props.shortTermGoal) lines.push(`Curto prazo: ${props.shortTermGoal}`);
-  if (props.midTermGoal) lines.push(`Médio prazo: ${props.midTermGoal}`);
-  if (props.longTermGoal) lines.push(`Longo prazo: ${props.longTermGoal}`);
-  return lines.join('\n');
-}
-
-/**
- * Pede uma sugestão de resposta à IA para a pergunta atual.
- * Resposta vazia: a sugestão entra direto no campo (editável).
- * Já há texto: a sugestão aparece à parte e o usuário escolhe se substitui.
- */
-async function suggestWithAi() {
-  const index = currentQuestionIndex.value;
-  pendingSuggestion.value = '';
-
-  const text = await requestSuggestion({
-    projectId: props.projectId,
-    conversationId: conversationId.value,
-    questionIndex: index,
-    question: questions.value[index],
-    previousAnswers: answers.value.filter((_, i) => i < index),
-    projectContext: projectContextText(),
-  });
-
-  // O usuário pode ter trocado de pergunta enquanto a IA respondia
-  if (!text || index !== currentQuestionIndex.value) return;
-
-  if (!currentAnswer.value.trim()) {
-    currentAnswer.value = text;
-    aiFilled.value = true;
-    answerEdited.value = false;
-  } else {
-    pendingSuggestion.value = text;
-  }
-}
-
-function usePendingSuggestion() {
-  currentAnswer.value = pendingSuggestion.value;
-  pendingSuggestion.value = '';
-  aiFilled.value = true;
-  answerEdited.value = false;
-}
-
-async function nextPhase() {
-  if (phase.value === 1) {
-    await generateSmartObjective();
-  }
-}
-
-function previousPhase() {
-  if (phase.value > 1) {
-    phase.value--;
-  }
-}
-
-async function generateQuestions() {
-  // Validate projectId before making any API calls
-  if (
-    !props.projectId ||
-    String(props.projectId).trim() === 'undefined' ||
-    String(props.projectId).trim() === ''
-  ) {
-    setError('❌ Erro: Project ID não definido. Salve o projeto antes de usar o planejador com IA.');
-    return;
-  }
-
-  clearError();
-
-  loading.value = true;
-  loadingMessage.value = 'Gerando perguntas estratégicas...';
-
-  try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.projectId}/plan-with-ai`, {
-      projectName: props.projectName,
-      projectDescription: props.projectDescription,
-      shortTermGoal: props.shortTermGoal,
-      midTermGoal: props.midTermGoal,
-      longTermGoal: props.longTermGoal,
-    });
-
-    questions.value = response.data.questions;
-    conversationId.value = response.data.conversationId;
-    answers.value = new Array(questions.value.length).fill('');
-    currentQuestionIndex.value = 0;
-  } catch (error) {
-    console.error('Erro ao gerar perguntas:', error);
-    notify('Erro ao gerar perguntas. Tente novamente.', 'error');
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function generateSmartObjective() {
-  // Validate projectId before making any API calls
-  if (
-    !props.projectId ||
-    String(props.projectId).trim() === 'undefined' ||
-    String(props.projectId).trim() === ''
-  ) {
-    setError('❌ Erro: Project ID não definido. Salve o projeto antes de continuar.');
-    return;
-  }
-
-  clearError();
-
-  loading.value = true;
-  loadingMessage.value = 'Estimando o esforço real da meta e gerando o objetivo SMART...';
-
-  try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.projectId}/refine-objective`, {
-      conversationId: conversationId.value,
-      answers: answers.value,
-    });
-
-    smartObjective.value = response.data.smart;
-    if (!smartObjective.value?.weeklyHours || smartObjective.value.weeklyHours <= 0) {
-      setError('Informe horas semanais no SMART antes de gerar WBS. Replaneje se necessário.');
-    }
-    phase.value = 2;
-  } catch (error) {
-    console.error('Erro ao gerar objetivo SMART:', error);
-    notify('Erro ao gerar objetivo SMART. Tente novamente.', 'error');
-  } finally {
-    loading.value = false;
-  }
-}
-
-function isValidHours(hours: number): boolean {
-  return hours >= 8 && hours <= 80;
-}
-
-function countLeaves(nodes: WBSNodeUI[]): number {
-  let count = 0;
-  for (const node of nodes) {
-    if (!node.children || node.children.length === 0) {
-      count++;
-    } else {
-      count += countLeaves(node.children);
-    }
-  }
-  return count;
-}
-
-function sumHours(nodes: WBSNodeUI[]): number {
-  let total = 0;
-  for (const node of nodes) {
-    if (!node.children || node.children.length === 0) {
-      total += node.estimatedHours || 0;
-    } else {
-      total += sumHours(node.children);
-    }
-  }
-  return total;
-}
-
-const totalLeafCount = computed(() => countLeaves(wbsNodes.value));
-const totalEstimatedHours = computed(() => sumHours(wbsNodes.value));
-
-async function generateWBS() {
-  if (!smartObjective.value) return;
-
-  if (!props.projectId || String(props.projectId).trim() === 'undefined') {
-    setError('❌ Erro: Project ID não definido. Salve o projeto antes de gerar WBS.');
-    return;
-  }
-
-  const weeklyHours = Number(smartObjective.value.weeklyHours);
-  if (!Number.isFinite(weeklyHours) || weeklyHours <= 0) {
-    setError('Defina horas semanais no SMART antes de gerar WBS.');
-    return;
-  }
-
-  clearError();
-
-  loading.value = true;
-  loadingMessage.value = 'Gerando WBS a partir do objetivo SMART...';
-
-  try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.projectId}/generate-wbs`, {
-      specific: smartObjective.value.specific,
-      measurable: smartObjective.value.measurable,
-      achievable: smartObjective.value.achievable,
-      relevant: smartObjective.value.relevant,
-      temporal: smartObjective.value.temporal,
-      weeklyHours,
-    });
-
-    const responseData = response.data || {};
-    const nodes =
-      responseData.nodes || responseData.wbs || (Array.isArray(responseData) ? responseData : []);
-
-    if (!Array.isArray(nodes)) {
-      throw new Error('Resposta inválida da geração WBS');
-    }
-
-    wbsNodes.value = nodes;
-    wbsValidation.value = responseData.validation || null;
-    budgetValidation.value = responseData.budgetValidation || null;
-    phase.value = 3;
-
-    // Validate
-    if (!wbsValidation.value) {
-      try {
-        const valResponse = await $api.post(`/projects/${props.projectId}/wbs/validate`, {
-          nodes: wbsNodes.value,
-        });
-        wbsValidation.value = valResponse.data;
-      } catch {
-        wbsValidation.value = null;
-      }
-    }
-  } catch (error) {
-    console.error('Erro ao gerar WBS:', error);
-    notify('Erro ao gerar WBS. Tente novamente.', 'error');
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function convertAndClose() {
-  if (!props.projectId || String(props.projectId).trim() === 'undefined') {
-    setError('❌ Erro: Project ID não definido. Salve o projeto antes de planejar as ondas.');
-    return;
-  }
-
-  if (budgetValidation.value?.overBudget) {
-    setError('Resolva o estouro de budget da WBS antes de planejar as ondas.');
-    return;
-  }
-
-  clearError();
-
-  loading.value = true;
-  loadingMessage.value = 'Planejando ondas a partir da WBS...';
-
-  try {
-    const { $api } = useNuxtApp() as any;
-    // Save WBS first
-    await $api.post(`/projects/${props.projectId}/save-wbs`, {
-      nodes: wbsNodes.value,
-    });
-    // Rolling Wave: distribui os pacotes em ondas; as micro-tarefas são detalhadas onda a onda.
-    await $api.post(`/projects/${props.projectId}/generate-waves`, { waveLengthDays: 28 });
-
-    // Emit SMART objective if generated
-    if (smartObjective.value) {
-      emit('objective-generated', smartObjective.value);
-    }
-    emit('wbs-generated');
-    handleClose();
-  } catch (error) {
-    console.error('Erro ao planejar ondas:', error);
-    notify('Erro ao planejar as ondas. Tente novamente.', 'error');
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function saveWBSAndClose() {
-  if (!props.projectId || String(props.projectId).trim() === 'undefined') {
-    setError('❌ Erro: Project ID não definido. Salve o projeto antes de salvar WBS.');
-    return;
-  }
-
-  if (budgetValidation.value?.overBudget) {
-    setError('Resolva o estouro de budget da WBS antes de salvar.');
-    return;
-  }
-
-  clearError();
-
-  loading.value = true;
-  loadingMessage.value = 'Salvando WBS...';
-
-  try {
-    const { $api } = useNuxtApp() as any;
-    await $api.post(`/projects/${props.projectId}/save-wbs`, {
-      nodes: wbsNodes.value,
-    });
-
-    if (smartObjective.value) {
-      emit('objective-generated', smartObjective.value);
-    }
-    emit('wbs-generated');
-    handleClose();
-  } catch (error) {
-    console.error('Erro ao salvar WBS:', error);
-    notify('Erro ao salvar WBS. Tente novamente.', 'error');
-  } finally {
-    loading.value = false;
-  }
-}
-
-function saveAndClose() {
-  if (smartObjective.value) {
-    emit('objective-generated', smartObjective.value);
-  }
-  handleClose();
-}
-
-async function resolveBudget(strategy: 'normalize' | 'reject') {
-  if (!props.projectId || !budgetValidation.value) return;
-
-  resolvingBudget.value = true;
-  try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.projectId}/wbs/resolve-budget`, {
-      nodes: wbsNodes.value,
-      budgetHours: budgetValidation.value.budgetHours,
-      strategy,
-    });
-
-    const data = response.data || {};
-    if (strategy === 'reject') {
-      wbsNodes.value = [];
-      wbsValidation.value = null;
-      budgetValidation.value = null;
-      phase.value = 2;
-      setError('WBS rejeitada por excesso de budget. Ajuste/replaneje o SMART e gere novamente.');
-      return;
-    }
-
-    if (Array.isArray(data.nodes)) {
-      wbsNodes.value = data.nodes;
-    }
-    wbsValidation.value = data.validation || wbsValidation.value;
-    budgetValidation.value = data.budgetValidation || budgetValidation.value;
-
-    if (!budgetValidation.value?.overBudget) {
-      clearError();
-    }
-  } catch (error) {
-    console.error('Erro ao resolver budget da WBS:', error);
-    setError('Não foi possível resolver o budget da WBS. Tente novamente.');
-  } finally {
-    resolvingBudget.value = false;
-  }
-}
-
-function handleClose() {
-  // Reset
-  phase.value = 1;
-  questions.value = [];
-  answers.value = [];
-  conversationId.value = '';
-  smartObjective.value = null;
-  wbsNodes.value = [];
-  wbsValidation.value = null;
-  currentQuestionIndex.value = 0;
-  currentAnswer.value = '';
-  answerEdited.value = false;
-  aiFilled.value = false;
-  pendingSuggestion.value = '';
-  clearSuggestionError();
-  budgetValidation.value = null;
-  resolvingBudget.value = false;
-  clearError();
-  isOpen.value = false;
-}
+  suggestionError,
+  clearSuggestionError,
+  onAnswerInput,
+  suggestWithAi,
+  usePendingSuggestion,
+  previousQuestion,
+  nextQuestion,
+  finishQuestions,
+  smartObjective,
+  smartReality,
+  wbsNodes,
+  wbsValidation,
+  budgetValidation,
+  resolvingBudget,
+  showError,
+  errorMessage,
+  isOpen,
+  phaseTitle,
+  totalLeafCount,
+  totalEstimatedHours,
+  isValidHours,
+  generateWBS,
+  convertAndClose,
+  saveWBSAndClose,
+  saveAndClose,
+  resolveBudget,
+  handleClose,
+} = useProjectPlanner(props, emit);
 </script>
 
 <style scoped>
