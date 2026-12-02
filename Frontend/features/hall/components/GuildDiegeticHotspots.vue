@@ -47,8 +47,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import GuildLibraryPortal from '~/components/features/hall/GuildLibraryPortal.vue';
-import GuildStaircasePennant from '~/components/features/hall/GuildStaircasePennant.vue';
+import GuildLibraryPortal from '~/features/hall/components/GuildLibraryPortal.vue';
+import GuildStaircasePennant from '~/features/hall/components/GuildStaircasePennant.vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 const props = defineProps<{

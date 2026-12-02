@@ -67,12 +67,12 @@ Adotar a **Arquitetura Diegética em 3 Camadas (_Depth Stacking Architecture_)**
 
 - **Página Principal do Saguão**: [Frontend/pages/index.vue](../../Frontend/pages/index.vue)
 - **Componentes do Saguão**:
-  - [Frontend/components/features/hall/GuildVfxLayer.vue](../../Frontend/components/features/hall/GuildVfxLayer.vue)
-  - [Frontend/components/features/hall/GuildParticlesCanvas.vue](../../Frontend/components/features/hall/GuildParticlesCanvas.vue)
-  - [Frontend/components/features/hall/GuildLibraryPortal.vue](../../Frontend/components/features/hall/GuildLibraryPortal.vue)
-  - [Frontend/components/features/hall/GuildArchPortal.vue](../../Frontend/components/features/hall/GuildArchPortal.vue)
-  - [Frontend/components/features/hall/GuildDiegeticHotspots.vue](../../Frontend/components/features/hall/GuildDiegeticHotspots.vue)
-  - [Frontend/components/features/hall/GuildReceptionDesk.vue](../../Frontend/components/features/hall/GuildReceptionDesk.vue)
+  - [Frontend/features/hall/components/GuildVfxLayer.vue](../../Frontend/features/hall/components/GuildVfxLayer.vue)
+  - [Frontend/features/hall/components/GuildParticlesCanvas.vue](../../Frontend/features/hall/components/GuildParticlesCanvas.vue)
+  - [Frontend/features/hall/components/GuildLibraryPortal.vue](../../Frontend/features/hall/components/GuildLibraryPortal.vue)
+  - [Frontend/features/hall/components/GuildArchPortal.vue](../../Frontend/features/hall/components/GuildArchPortal.vue)
+  - [Frontend/features/hall/components/GuildDiegeticHotspots.vue](../../Frontend/features/hall/components/GuildDiegeticHotspots.vue)
+  - [Frontend/features/hall/components/GuildReceptionDesk.vue](../../Frontend/features/hall/components/GuildReceptionDesk.vue)
 - **Composables**:
   - [Frontend/composables/audio/useGuildAudio.ts](../../Frontend/composables/audio/useGuildAudio.ts)
   - [Frontend/composables/ui/useResponsive.ts](../../Frontend/composables/ui/useResponsive.ts)

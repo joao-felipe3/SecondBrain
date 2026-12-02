@@ -6,7 +6,7 @@ manuais) ou, na falta, work/extract/<id>/.
 
 Saidas:
   Frontend/public/vfx/hall-life/<id>/<frame>.webp  (qualidade 92, alpha sem perda)
-  Frontend/assets/data/hall-life.json               (retangulo em px da imagem, frames, tempos, luz, tooltip)
+  Frontend/features/hall/data/hall-life.json               (retangulo em px da imagem, frames, tempos, luz, tooltip)
   work/composite.png                                (cena + frame A de todas as vinhetas exportadas)
 
   python Frontend/scripts/hall-life/export.py --only dwarf-crate

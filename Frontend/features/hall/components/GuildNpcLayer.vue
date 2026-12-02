@@ -61,15 +61,15 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
-import GuildPuppetCanvas from './GuildPuppetCanvas.vue';
+import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import {
   useHallLife,
   puppetReady,
   puppetFailed,
   getBrowserHallFallbackProfile,
   type HallLifeLayer,
-} from '~/composables/features/useHallLife';
-import { useHallMusic } from '~/composables/audio/useHallMusic';
+} from '~/features/hall/composables/useHallLife';
+import { useHallMusic } from '~/features/hall/composables/useHallMusic';
 
 const props = withDefaults(defineProps<{ layer?: HallLifeLayer }>(), { layer: 'base' });
 

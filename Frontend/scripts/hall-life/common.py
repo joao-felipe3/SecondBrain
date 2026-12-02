@@ -30,7 +30,7 @@ PREVIEWS = WORK / "previews"
 PS_DIR = WORK / "photoshop"
 
 PUBLIC_OUT = FRONTEND / "public" / "vfx" / "hall-life"
-DATA_OUT = FRONTEND / "assets" / "data" / "hall-life.json"
+DATA_OUT = FRONTEND / "features" / "hall" / "data" / "hall-life.json"
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 

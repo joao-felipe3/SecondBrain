@@ -14,7 +14,7 @@
  * mesmo estado de frame (agendador compartilhado), então trocam juntas.
  */
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
-import hallLifeData from '~/assets/data/hall-life.json';
+import hallLifeData from '~/features/hall/data/hall-life.json';
 import { imageRectToPercentStyle, type Rect } from '~/composables/scene/useSceneSpace';
 
 export interface HallLifeFrame {

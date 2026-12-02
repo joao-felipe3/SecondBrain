@@ -7,7 +7,7 @@ import { ref, onMounted, onBeforeUnmount } from 'vue';
 import {
   getBrowserHallFallbackProfile,
   getHallParticleLimits,
-} from '~/composables/features/useHallLife';
+} from '~/features/hall/composables/useHallLife';
 
 const canvasRef = ref<HTMLCanvasElement | null>(null);
 let animId: number | null = null;
@@ -361,7 +361,8 @@ function startLoop() {
     reducedMotion ||
     lowBattery ||
     getBrowserHallFallbackProfile().conservative
-  ) return;
+  )
+    return;
   running = true;
   animId = requestAnimationFrame(render);
 }

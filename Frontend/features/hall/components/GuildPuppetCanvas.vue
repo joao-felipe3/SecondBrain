@@ -19,10 +19,10 @@ import {
   type PuppetAnim,
   type PuppetCue,
   type PuppetState,
-} from '~/composables/scene/puppet';
-import { getHallPuppetDpr } from '~/composables/features/useHallLife';
-import { getBrowserHallFallbackProfile } from '~/composables/features/useHallLife';
-import { hallFrameScheduler } from '~/composables/scene/useHallFrameScheduler';
+} from '~/features/hall/composables/puppet';
+import { getHallPuppetDpr } from '~/features/hall/composables/useHallLife';
+import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
+import { hallFrameScheduler } from '~/features/hall/composables/useHallFrameScheduler';
 
 const props = defineProps<{ src: string }>();
 const emit = defineEmits<{

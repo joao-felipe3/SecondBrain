@@ -14,7 +14,7 @@
  */
 import { watch } from 'vue';
 import { getAudioContext, useGuildAudio } from '~/composables/audio/useGuildAudio';
-import type { PuppetCue } from '~/composables/scene/puppet';
+import type { PuppetCue } from '~/features/hall/composables/puppet';
 
 const NOTE_INDEX: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 

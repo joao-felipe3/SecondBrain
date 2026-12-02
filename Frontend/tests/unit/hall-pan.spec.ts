@@ -1,7 +1,7 @@
 import { defineComponent, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { describe, it, expect, vi } from 'vitest';
-import { clampPan, rubberBand, stepInertia, useHallPan } from '~/composables/scene/useHallPan';
+import { clampPan, rubberBand, stepInertia, useHallPan } from '~/features/hall/composables/useHallPan';
 
 describe('useHallPan', () => {
   it('prende a câmera aos limites', () => {

@@ -4,7 +4,7 @@ import {
   preloadHallAssetPlan,
   preloadImage,
   preloadWithConcurrency,
-} from '~/composables/features/useHallLife';
+} from '~/features/hall/composables/useHallLife';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 

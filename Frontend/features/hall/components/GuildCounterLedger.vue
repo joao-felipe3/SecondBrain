@@ -58,8 +58,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { quadMatrix3d, quadToPx, type Quad } from '~/composables/scene/useQuadTransform';
-import { useDailyMissions } from '~/composables/features/useDailyMissions';
+import { quadMatrix3d, quadToPx, type Quad } from '~/features/hall/composables/useQuadTransform';
+import { useDailyMissions } from '~/features/hall/composables/useDailyMissions';
 
 const emit = defineEmits<{
   (e: 'updateTooltip', msg: string | null): void;

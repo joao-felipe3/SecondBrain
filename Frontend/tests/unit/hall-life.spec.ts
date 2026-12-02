@@ -15,8 +15,11 @@ import {
   preloadWithConcurrency,
   type HallLifeData,
   type HallLifeFrame,
-} from '~/composables/features/useHallLife';
-import { createHallFrameScheduler, hallFrameInterval } from '~/composables/scene/useHallFrameScheduler';
+} from '~/features/hall/composables/useHallLife';
+import {
+  createHallFrameScheduler,
+  hallFrameInterval,
+} from '~/features/hall/composables/useHallFrameScheduler';
 
 const frames: HallLifeFrame[] = [
   { name: 'a', src: '/a.webp', hold: [3000, 6000] },

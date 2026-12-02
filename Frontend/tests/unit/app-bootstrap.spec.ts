@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   loadProjects: vi.fn().mockResolvedValue(undefined),
 }));
 
-vi.mock('~/composables/features/useHallLife', () => ({
+vi.mock('~/features/hall/composables/useHallLife', () => ({
   preloadHallAssetPlan: () => ({ essential: ['/vfx/hall-life/test/a.webp'], background: [] }),
   preloadImage: mocks.preloadImage,
   preloadWithConcurrency: async (urls: string[], loader: (u: string) => Promise<void>) => {

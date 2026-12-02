@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
-import GuildVfxLayer from '~/components/features/hall/GuildVfxLayer.vue';
+import GuildVfxLayer from '~/features/hall/components/GuildVfxLayer.vue';
 
 const root = (p: string) => resolve(process.cwd(), p);
 
@@ -15,7 +15,7 @@ describe('GuildVfxLayer: animação das chamas do Saguão', () => {
   });
 
   it('usa 16 quadros (jump-none) e não congela chamas com prefers-reduced-motion', () => {
-    const vue = readFileSync(root('components/features/hall/GuildVfxLayer.vue'), 'utf-8');
+    const vue = readFileSync(root('features/hall/components/GuildVfxLayer.vue'), 'utf-8');
     expect(vue).toContain('steps(16, jump-none)');
     expect(vue).not.toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
   });
