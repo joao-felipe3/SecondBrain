@@ -377,23 +377,23 @@
 
 ### ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)
 
-| #   | Requisito                                                                                                            | Tipo     | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
-| 42  | Refatorar `pages/Task/index.vue` e `KanbanBoard.vue` para moldura pintada e cena responsiva (`Mural-expandido.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 43  | Divisão em 3 colunas rúnicas (`todo`, `doing`, `done`) sobre os painéis da cena                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 44  | Coluna "A Fazer" com pergaminhos (selo de cera removido a pedido em 22/11/2026)                                      | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 45  | Coluna "Em Andamento" com ampulheta de progresso de Pomodoro (selo removido em 22/11/2026)                           | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 46  | Coluna "Concluídas" com medalhas e carimbo "CUMPRIDO" (selo verde removido em 22/11/2026)                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 47  | Sinalização de tarefas atrasadas pelo texto "LATE!" (adaga `UiIronDagger.vue` removida em 22/11/2026)                | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 50  | Drag and Drop 3D Tilt com inclinação sutil e SFX de textura de papel/rascunho                                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 51  | Abas superiores rústicas no `FieldJournalMobile.vue` para navegação mobile                                           | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 96  | Zoom da folha com véu escuro e palco ampliado até o cartão aberto (23/11/2026)                                       | Frontend |    ✅     |    ✅    |    —    | ⬜  |
-| 97  | Chamas animadas (sprite do saguão) sobre as tochas e velas do mural (23/11/2026)                                     | Frontend |    ✅     |    ✅    |    —    | ⬜  |
-| 98  | Folha ampliada proporcional à altura da tela, com abertura sem salto (23/11/2026)                                    | Frontend |    ✅     |    ✅    |    —    | ⬜  |
-| 99  | Abas de edição com fonte 1.2x e formulário ocupando a folha (23/11/2026)                                             | Frontend |    ✅     |    ✅    |    —    | ⬜  |
-| 100 | Botão "Novo Contrato" em tábua de madeira com aro de latão, no estilo do quadro (23/11/2026)                         | Frontend |    ✅     |    ✅    |    —    | ⬜  |
-| 52  | SFX dedicados: pena de ganso (edição), martelo de cera (conclusão) e papel rasgando (exclusão)                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 53  | Botão de retorno ao saguão integrado à UI ancorada                                                                   | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                             | Tipo     | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
+| 42  | Refatorar `pages/tasks/index.vue` e `KanbanBoard.vue` para moldura pintada e cena responsiva (`Mural-expandido.webp`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 43  | Divisão em 3 colunas rúnicas (`todo`, `doing`, `done`) sobre os painéis da cena                                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 44  | Coluna "A Fazer" com pergaminhos (selo de cera removido a pedido em 22/11/2026)                                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 45  | Coluna "Em Andamento" com ampulheta de progresso de Pomodoro (selo removido em 22/11/2026)                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 46  | Coluna "Concluídas" com medalhas e carimbo "CUMPRIDO" (selo verde removido em 22/11/2026)                             | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 47  | Sinalização de tarefas atrasadas pelo texto "LATE!" (adaga `UiIronDagger.vue` removida em 22/11/2026)                 | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 50  | Drag and Drop 3D Tilt com inclinação sutil e SFX de textura de papel/rascunho                                         | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 51  | Abas superiores rústicas no `FieldJournalMobile.vue` para navegação mobile                                            | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 96  | Zoom da folha com véu escuro e palco ampliado até o cartão aberto (23/11/2026)                                        | Frontend |    ✅     |    ✅    |    —    | ⬜  |
+| 97  | Chamas animadas (sprite do saguão) sobre as tochas e velas do mural (23/11/2026)                                      | Frontend |    ✅     |    ✅    |    —    | ⬜  |
+| 98  | Folha ampliada proporcional à altura da tela, com abertura sem salto (23/11/2026)                                     | Frontend |    ✅     |    ✅    |    —    | ⬜  |
+| 99  | Abas de edição com fonte 1.2x e formulário ocupando a folha (23/11/2026)                                              | Frontend |    ✅     |    ✅    |    —    | ⬜  |
+| 100 | Botão "Novo Contrato" em tábua de madeira com aro de latão, no estilo do quadro (23/11/2026)                          | Frontend |    ✅     |    ✅    |    —    | ⬜  |
+| 52  | SFX dedicados: pena de ganso (edição), martelo de cera (conclusão) e papel rasgando (exclusão)                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 53  | Botão de retorno ao saguão integrado à UI ancorada                                                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 📜 5. Sala de Arquivos & Grimórios (`/projects`)
 
@@ -456,13 +456,13 @@
 
 ### ⚙️ 8. Pinia Stores & Data Mapping RPG
 
-| #   | Requisito                                                                                                             | Tipo     | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
-| 84  | Store `stores/uiGuild.ts` (`activeRoom`, `mobileTaskTab`, `selectedCalendarDate`, `isGrimoireOpen`, `cameraPosition`) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 85  | Store `stores/task.ts` com getters de tarefas por status e data                                                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 86  | Store `stores/project.ts` com metadados visuais (`leatherColor`, `emblemIcon`, `runicCategory`)                       | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 87  | Mapear livro de registro com métricas acumuladas (XP, missões ativas, hábitos do dia)                                 | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
-| 89  | Suporte a navegação por Deep Links diegéticos (`/projects?projectId=...` e `/Task?taskId=...`)                        | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                                          | Tipo     | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------- | -------- | :-------: | :------: | :-----: | :-: |
+| 84  | Store `stores/uiGuild.ts` (`activeRoom`, `mobileTaskTab`, `selectedCalendarDate`, `isGrimoireOpen`, `cameraPosition`)              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 85  | Store `stores/task.ts` com getters de tarefas por status e data                                                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 86  | Store `stores/project.ts` com metadados visuais (`leatherColor`, `emblemIcon`, `runicCategory`)                                    | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 87  | Mapear livro de registro com métricas acumuladas (XP, missões ativas, hábitos do dia)                                              | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
+| 89  | Suporte a navegação por Deep Links diegéticos (`/projects?projectId=...` e `/tasks?taskId=...`, e `/Task?taskId=...` como apelido) | Frontend |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### ⚡ 9. Otimização & Asset Pipeline
 
