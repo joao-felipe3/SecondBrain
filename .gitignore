@@ -151,3 +151,7 @@ graphify-out/*
 /Entrada-expandida.psd
 Frontend/scripts/hall-life/work/
 __pycache__/
+
+# Artes temporárias de expansão e atalhos do Windows
+Frontend/art-source/**/*-expandido.png
+*.lnk
