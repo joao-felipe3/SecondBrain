@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
-import WBSTreeNode from '~/components/features/projects/sections/WBSTreeNode.vue';
+import WBSTreeNode from '~/features/projects/components/sections/WBSTreeNode.vue';
 
 const invalidLeaf = { _id: 'n1', name: 'Pacote grande', estimatedHours: 120, level: 1, children: [] };
 const validLeaf = { _id: 'n2', name: 'Pacote ok', estimatedHours: 20, level: 1, children: [] };

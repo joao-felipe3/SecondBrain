@@ -9,12 +9,12 @@ import {
   yearTicks,
   type ScheduleWave,
   type WaveSchedule,
-} from '~/composables/features/useWaveSchedule';
+} from '~/features/projects/composables/useWaveSchedule';
 
 const api = { get: vi.fn() };
 vi.mock('~/composables/api', () => ({ useApi: (url: string) => ({ get: () => api.get(url) }) }));
 
-import WaveSchedulePage from '~/components/features/projects/pages/WaveSchedulePage.vue';
+import WaveSchedulePage from '~/features/projects/components/pages/WaveSchedulePage.vue';
 
 const iso = (d: string) => `${d}T12:00:00.000Z`;
 const wave = (

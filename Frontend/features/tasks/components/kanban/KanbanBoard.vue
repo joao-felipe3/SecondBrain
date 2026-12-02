@@ -151,7 +151,7 @@ import { getProjectColors } from '~/composables/utils/useColor';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
 import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
-import { matchesTaskFilters } from '~/composables/features/taskFilters';
+import { matchesTaskFilters } from '~/composables/utils/taskFilters';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   paperLayoutForWidth,

@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { answerConfirm, askConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import DeleteProjectDialog from '~/components/shared/dialogs/DeleteProjectDialog.vue';
-import GoalsSection from '~/components/features/projects/sections/GoalsSection.vue';
+import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 
 describe('Confirmação do app', () => {
   it('espera a resposta e fecha', async () => {

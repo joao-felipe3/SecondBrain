@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { scopeBadge, scopeSummary, type JourneyScope } from '~/composables/features/useJourneyScope';
+import {
+  scopeBadge,
+  scopeSummary,
+  type JourneyScope,
+} from '~/features/projects/composables/useJourneyScope';
 
 const api = { get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() };
 vi.mock('~/composables/api', () => ({
@@ -12,7 +16,7 @@ vi.mock('~/composables/api', () => ({
   }),
 }));
 
-import RTMMatrix from '~/components/features/projects/sections/RTMMatrix.vue';
+import RTMMatrix from '~/features/projects/components/sections/RTMMatrix.vue';
 import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 
 const scope = (over: Partial<JourneyScope>): JourneyScope => ({

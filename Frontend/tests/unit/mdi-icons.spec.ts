@@ -6,7 +6,7 @@ import { createVuetify } from 'vuetify';
 import { VBtn, VIcon } from 'vuetify/components';
 import { aliases } from 'vuetify/iconsets/mdi-svg';
 import { MDI_ICONS, mdiIconSet, mdiPath } from '~/composables/ui/mdiIcons';
-import { useConversionHelpers } from '~/composables/features/useConversionHelpers';
+import { useConversionHelpers } from '~/features/projects/composables/useConversionHelpers';
 
 /** todos os .vue e .ts de uma pasta, em profundidade */
 function sources(dir: string): string[] {
@@ -20,7 +20,7 @@ function sources(dir: string): string[] {
 describe('tabela de ícones SVG', () => {
   it('tem todos os `mdi-nome` escritos nas telas e nos composables', () => {
     const used = new Set<string>();
-    for (const dir of ['components', 'pages', 'composables']) {
+    for (const dir of ['components', 'features', 'pages', 'composables']) {
       for (const file of sources(join(process.cwd(), dir))) {
         // o arquivo da própria tabela cita os nomes sem o prefixo; fora dele, o prefixo `mdi-` marca o uso
         if (file.endsWith('mdiIcons.ts')) continue;

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
-import RTMPage from '~/components/features/projects/pages/RTMPage.vue';
+import RTMPage from '~/features/projects/components/pages/RTMPage.vue';
 
 const stubs = {
   RTMMatrix: { props: ['projectId'], template: '<div class="rtm-stub">{{ projectId }}</div>' },

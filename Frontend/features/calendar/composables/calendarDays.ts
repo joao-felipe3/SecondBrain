@@ -1,7 +1,7 @@
 // Calendário da guilda: contas puras de dias, grade do mês, semana e marcas de cada dia.
 // Um "dia" é sempre o texto AAAA-MM-DD (dia de calendário), nunca um instante: assim o mesmo prazo cai
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
-import { priorityBucket } from '~/composables/features/taskFilters';
+import { priorityBucket } from '~/composables/utils/taskFilters';
 
 export type DayKey = string;
 

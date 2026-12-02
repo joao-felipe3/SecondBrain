@@ -20,7 +20,7 @@ import {
   PAPER_SIZE,
   SCENE_PAPER_BLEED,
 } from '~/features/tasks/composables/useTasksScene';
-import { matchesTaskFilters, priorityBucket } from '~/composables/features/taskFilters';
+import { matchesTaskFilters, priorityBucket } from '~/composables/utils/taskFilters';
 import { summarizeTasks, formatPomodoroTime } from '~/features/tasks/composables/taskStats';
 import { getCardAccents, isTaskLate } from '~/features/tasks/composables/cardAccents';
 

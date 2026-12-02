@@ -7,8 +7,8 @@ import {
   horizonWaveIds,
   nextWaveToDetail,
   waveProgress,
-} from '~/composables/features/useWaveHorizon';
-import ProjectWavesTimeline from '~/components/features/projects/sections/ProjectWavesTimeline.vue';
+} from '~/features/projects/composables/useWaveHorizon';
+import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 const slice = (over: any = {}) => ({

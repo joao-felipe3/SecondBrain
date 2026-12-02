@@ -1,12 +1,16 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { buildAttention } from '~/composables/features/useProjectToday';
-import { chapterIndex } from '~/composables/features/useGrimoireBook';
-import { durationError, durationText, todayInput } from '~/composables/features/useStudySession';
+import { buildAttention } from '~/features/projects/composables/useProjectToday';
+import { chapterIndex } from '~/features/projects/composables/useGrimoireBook';
+import {
+  durationError,
+  durationText,
+  todayInput,
+} from '~/features/projects/composables/useStudySession';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
-import type { PaceForecast } from '~/composables/features/usePace';
-import type { RiskBoard } from '~/composables/features/useRisks';
-import type { JourneyBalance } from '~/composables/features/useJourneyBalance';
+import type { PaceForecast } from '~/features/projects/composables/usePace';
+import type { RiskBoard } from '~/features/projects/composables/useRisks';
+import type { JourneyBalance } from '~/features/projects/composables/useJourneyBalance';
 
 const calls: Array<{ method: string; url: string; body?: any }> = [];
 const responses = new Map<string, unknown>();
@@ -19,13 +23,13 @@ vi.mock('~/composables/api', () => ({
     return { get: reply('GET'), post: reply('POST'), patch: reply('PATCH'), remove: reply('DELETE') };
   },
 }));
-vi.mock('~/components/features/projects/dialogs/ProjectPlannerDialog.vue', () => ({
+vi.mock('~/features/projects/components/dialogs/ProjectPlannerDialog.vue', () => ({
   default: { name: 'PlannerStub', template: '<div />' },
 }));
 
-import GeneralInfoPage from '~/components/features/projects/pages/GeneralInfoPage.vue';
-import SmartObjectivesPage from '~/components/features/projects/pages/SmartObjectivesPage.vue';
-import StudySessionDialog from '~/components/features/projects/dialogs/StudySessionDialog.vue';
+import GeneralInfoPage from '~/features/projects/components/pages/GeneralInfoPage.vue';
+import SmartObjectivesPage from '~/features/projects/components/pages/SmartObjectivesPage.vue';
+import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 
 const forecast = (over: Partial<PaceForecast> = {}): PaceForecast => ({

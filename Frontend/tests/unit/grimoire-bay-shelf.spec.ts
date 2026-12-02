@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
-import GrimoireBayShelf from '~/components/features/projects/GrimoireBayShelf.vue';
+import GrimoireBayShelf from '~/features/projects/components/GrimoireBayShelf.vue';
 
 const makeProjects = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ _id: `p${i + 1}`, name: `Tomo ${i + 1}`, taskCount: 0 }));

@@ -27,26 +27,29 @@ npm run analyze      # build com o relatório do bundle (stats.html)
 
 ## Estrutura
 
-| Pasta                                                        | O que tem                                                                                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `pages/`                                                     | rotas, só wrappers finos: `/` (saguão), `/tasks`, `/projects`, `/calendar` (`/task` é apelido de `/tasks`)                                         |
-| `components/features/`                                       | um diretório por sala: `hall`, `tasks`, `projects`, `calendar`                                                                                     |
-| `components/ui/`, `components/shared/`, `components/layout/` | peças reaproveitadas (pergaminho, selo de cera, campos, barra de salas)                                                                            |
-| `composables/`                                               | lógica sem tela: `features/` (regras de negócio e datas), `ui/` (interação), `scene/` (geometria e dados de cada sala), `audio/`, `api/`, `utils/` |
-| `stores/`, `models/`                                         | estado global (Pinia) e tipos                                                                                                                      |
-| `assets/`                                                    | CSS global, sprites de chama e vela (`img/`), dados das cenas (`data/`)                                                                            |
-| `public/`                                                    | só o que o servidor entrega: `imagens/` (cenas e recortes em `.webp`), `vfx/` (sons e vinhetas), `svg/`                                            |
-| `art-source/`                                                | **fontes da arte** (PNGs grandes), fora de `public/`; veja o README da pasta                                                                       |
-| `scripts/`                                                   | geradores em Python por sala (`hall-life`, `calendar-scene`, `mural-props`, `library-props`)                                                       |
-| `build/`                                                     | utilitários do build (`prunePublic.ts`)                                                                                                            |
-| `server/`                                                    | plugin do Nitro com a tela de carregamento                                                                                                         |
-| `tests/unit/`                                                | testes; o Vitest só inclui essa pasta                                                                                                              |
+| Pasta                                                        | O que tem                                                                                                                                                                             |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pages/`                                                     | rotas, só wrappers finos: `/` (saguão), `/tasks`, `/projects`, `/calendar` (`/task` é apelido de `/tasks`)                                                                            |
+| `features/`                                                  | **um diretório por sala** (`hall`, `tasks`, `projects`, `calendar`), cada um com `components/`, `composables/` e, quando há, `data/` (JSON gerado pelos scripts da sala)              |
+| `components/ui/`, `components/shared/`, `components/layout/` | peças reaproveitadas entre salas (pergaminho, selo de cera, campos, barra de salas)                                                                                                   |
+| `composables/`                                               | só o que **mais de uma sala usa**: `api/`, `audio/` (`useGuildAudio`), `scene/` (geometria de cena e props compartilhados), `ui/` (avisos, confirmação, ícones, navegação) e `utils/` |
+| `stores/`, `models/`                                         | estado global (Pinia) e tipos                                                                                                                                                         |
+| `assets/`                                                    | CSS global e sprites de chama e vela (`img/`), dados compartilhados (`data/`)                                                                                                         |
+| `public/`                                                    | só o que o servidor entrega: `imagens/` (cenas e recortes em `.webp`), `vfx/` (sons e vinhetas), `svg/`                                                                               |
+| `art-source/`                                                | **fontes da arte** (PNGs grandes), fora de `public/`; veja o README da pasta                                                                                                          |
+| `scripts/`                                                   | geradores em Python por sala (`hall-life`, `calendar-scene`, `mural-props`, `library-props`)                                                                                          |
+| `build/`                                                     | utilitários do build (`prunePublic.ts`)                                                                                                                                               |
+| `server/`                                                    | plugin do Nitro com a tela de carregamento                                                                                                                                            |
+| `tests/unit/`                                                | testes; o Vitest só inclui essa pasta                                                                                                                                                 |
+
+**Onde pôr código novo:** se só uma sala usa, vai para `features/<sala>/`; se duas ou mais usam, para `components/` ou
+`composables/`. O Tailwind lê `components/`, `features/` e `pages/` (veja `tailwind.config.js`).
 
 ## Convenções
 
 - **Testes** vão em `tests/unit/*.spec.ts`. Um spec fora dessa pasta não roda.
-- **Lógica fora do componente:** regras, datas e geometria ficam em `composables/` como funções puras com
-  teste; o componente só desenha.
+- **Lógica fora do componente:** regras, datas e geometria ficam em `composables/` (ou em `features/<sala>/composables/`)
+  como funções puras com teste; o componente só desenha.
 - **Importe por caminho** (`~/composables/...`, `~/components/...`). Não há arquivos `index.ts` que reexportem
   pastas, e o Nuxt não deve ser tratado como se eles existissem.
 - **Ícones:** os templates escrevem `mdi-nome`, mas o app carrega só os desenhos SVG listados em

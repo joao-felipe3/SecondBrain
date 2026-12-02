@@ -3,7 +3,7 @@ import {
   unlockedPageIndex,
   creationLockReason,
   CREATION_LOCK_MESSAGES,
-} from '~/composables/features/useProjectCreationGate';
+} from '~/features/projects/composables/useProjectCreationGate';
 
 const base = { lastIndex: 9 };
 

@@ -53,7 +53,7 @@ import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
 import TaskBoard from '~/features/tasks/components/board/Board.vue';
 import TaskKanbanBoard from '~/features/tasks/components/kanban/KanbanBoard.vue';
 import { useTaskStore } from '~/stores/task';
-import { matchesTaskFilters } from '~/composables/features/taskFilters';
+import { matchesTaskFilters } from '~/composables/utils/taskFilters';
 
 const props = defineProps({
   tasks: { type: Array, default: () => [] },
@@ -88,7 +88,7 @@ const handleShowMoreClick = () => {
   showAllTasks.value = true;
 };
 
-// Apply filters to tasks (projeto, tipo e prioridade: ver composables/features/taskFilters.ts)
+// Apply filters to tasks (projeto, tipo e prioridade: ver composables/utils/taskFilters.ts)
 const filteredTasks = computed(() =>
   (props.allTasks || []).filter((task) => {
     // Hide recurring templates (recurringRule + isRecurringInstance=false).

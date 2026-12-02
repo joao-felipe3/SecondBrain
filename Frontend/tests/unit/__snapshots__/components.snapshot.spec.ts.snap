@@ -8,7 +8,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
   <!--v-if-->
   <!-- Mini-stats: aderência % -->
   <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">85%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip"> ⏭️ </button></div>
+  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
 </div>"
 `;
 
@@ -20,7 +20,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
   <!--v-if-->
   <!-- Mini-stats: aderência % -->
   <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">100%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip"> ⏭️ </button></div>
+  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
 </div>"
 `;
 
@@ -32,7 +32,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
   <!--v-if-->
   <!-- Mini-stats: aderência % -->
   <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">0%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip"> ⏭️ </button></div>
+  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
 </div>"
 `;
 
@@ -44,7 +44,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
   <!--v-if-->
   <!-- Mini-stats: aderência % -->
   <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">78%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip"> ⏭️ </button></div>
+  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
 </div>"
 `;
 

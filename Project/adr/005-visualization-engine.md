@@ -48,9 +48,9 @@ Adotar uma abordagem híbrida com bibliotecas especializadas:
   - [Backend/src/projects/services/visualization/pert-diagram.service.ts](../../Backend/src/projects/services/visualization/pert-diagram.service.ts)
   - [Backend/src/projects/services/visualization/projects-x-matrix.service.ts](../../Backend/src/projects/services/visualization/projects-x-matrix.service.ts)
 - **Componentes Frontend**:
-  - Diagrama PERT: `Frontend/components/features/projects/visualization/PertDiagram.vue`
-  - Gráfico de Gantt: `Frontend/components/features/projects/visualization/GanttChart.vue`
-  - Visualização X-Matrix: `Frontend/components/features/projects/visualization/XMatrixSnapshot.vue`
+  - Diagrama PERT: `Frontend/features/projects/components/visualization/PertDiagram.vue`
+  - Gráfico de Gantt: `Frontend/features/projects/components/visualization/GanttChart.vue`
+  - Visualização X-Matrix: `Frontend/features/projects/components/visualization/XMatrixSnapshot.vue`
 
 ## Consequências
 

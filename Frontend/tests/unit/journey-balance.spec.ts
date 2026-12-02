@@ -5,9 +5,9 @@ import {
   stripCells,
   waveSpan,
   type JourneyBalance,
-} from '~/composables/features/useJourneyBalance';
-import JourneyBalancePanel from '~/components/features/projects/sections/JourneyBalancePanel.vue';
-import RTMPage from '~/components/features/projects/pages/RTMPage.vue';
+} from '~/features/projects/composables/useJourneyBalance';
+import JourneyBalancePanel from '~/features/projects/components/sections/JourneyBalancePanel.vue';
+import RTMPage from '~/features/projects/components/pages/RTMPage.vue';
 
 const balance: JourneyBalance = {
   currentWave: 2,

@@ -7,7 +7,7 @@ const api = {
 };
 vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
 
-import InteractiveConversionDialog from '~/components/features/projects/dialogs/InteractiveConversionDialog.vue';
+import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 

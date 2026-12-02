@@ -8,12 +8,12 @@ import {
   visibleNodes,
   type DependencyMap,
   type MapNode,
-} from '~/composables/features/useDependencyMap';
+} from '~/features/projects/composables/useDependencyMap';
 
 const api = { get: vi.fn() };
 vi.mock('~/composables/api', () => ({ useApi: (url: string) => ({ get: () => api.get(url) }) }));
 
-import DependencyMapPage from '~/components/features/projects/pages/DependencyMapPage.vue';
+import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 
 const node = (id: string, over: Partial<MapNode> = {}): MapNode => ({
   id,

@@ -7,7 +7,7 @@ import {
   leatherTone,
   libraryFlameStyle,
 } from '~/composables/scene/useLibraryScene';
-import LibraryLights from '~/components/features/projects/LibraryLights.vue';
+import LibraryLights from '~/features/projects/components/LibraryLights.vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 
 describe('sala da biblioteca', () => {

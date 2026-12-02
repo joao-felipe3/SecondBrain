@@ -5,7 +5,7 @@ import {
   spreadPreviewLines,
   type BalanceAlert,
   type SpreadSummary,
-} from '~/composables/features/useJourneyBalance';
+} from '~/features/projects/composables/useJourneyBalance';
 
 const calls: Array<{ url: string; body: any }> = [];
 const replies = new Map<string, unknown>();
@@ -22,8 +22,8 @@ vi.mock('~/composables/api', () => ({
   }),
 }));
 
-import JourneyFixDialog from '~/components/features/projects/dialogs/JourneyFixDialog.vue';
-import JourneyBalancePanel from '~/components/features/projects/sections/JourneyBalancePanel.vue';
+import JourneyFixDialog from '~/features/projects/components/dialogs/JourneyFixDialog.vue';
+import JourneyBalancePanel from '~/features/projects/components/sections/JourneyBalancePanel.vue';
 
 const summary = (over: Partial<SpreadSummary> = {}): SpreadSummary => ({
   changed: true,

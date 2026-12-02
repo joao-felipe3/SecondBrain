@@ -8,7 +8,7 @@ import {
   sortByWeight,
   type Risk,
   type RiskBoard,
-} from '~/composables/features/useRisks';
+} from '~/features/projects/composables/useRisks';
 
 const calls: Array<{ method: string; url: string; body?: any }> = [];
 const responses = new Map<string, unknown>();
@@ -22,8 +22,8 @@ vi.mock('~/composables/api', () => ({
   },
 }));
 
-import RiskPage from '~/components/features/projects/pages/RiskPage.vue';
-import RiskResponseDialog from '~/components/features/projects/dialogs/RiskResponseDialog.vue';
+import RiskPage from '~/features/projects/components/pages/RiskPage.vue';
+import RiskResponseDialog from '~/features/projects/components/dialogs/RiskResponseDialog.vue';
 
 const risk = (over: Partial<Risk> = {}): Risk => ({
   _id: 'r1',
