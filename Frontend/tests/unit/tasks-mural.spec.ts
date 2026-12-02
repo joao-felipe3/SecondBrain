@@ -111,8 +111,9 @@ describe('useTasksScene: geometria do quadro pintado', () => {
   });
 
   it('o CSS de .mural-bg espelha TASKS_STAGE_MODE', () => {
-    const vue = readFileSync(root('features/tasks/components/page/TasksMural.vue'), 'utf-8');
-    const block = vue.slice(vue.indexOf('.mural-bg {'), vue.indexOf('}', vue.indexOf('.mural-bg {')));
+    // o CSS do mural fica no arquivo ao lado do componente
+    const css = readFileSync(root('features/tasks/components/page/TasksMural.css'), 'utf-8');
+    const block = css.slice(css.indexOf('.mural-bg {'), css.indexOf('}', css.indexOf('.mural-bg {')));
     const pct = (v: number) => `${+(v * 100).toFixed(3)}%`;
     const pos = `${pct(TASKS_STAGE_MODE.posX)} ${pct(TASKS_STAGE_MODE.posY)}`;
     expect(block).toContain(`object-position: ${pos}`);
