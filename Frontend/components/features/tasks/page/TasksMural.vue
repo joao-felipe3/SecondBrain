@@ -1,5 +1,5 @@
 <!--
-  Mural de Contratos da Guilda (/tasks e /Task). As duas rotas são wrappers finos com
+  Mural de Contratos da Guilda (/tasks; /task e /Task são apelidos da mesma página). A página é um wrapper fino com
   `definePageMeta({ layout: false })`; aqui fica a tela: cena pintada no desktop, diário no mobile.
 -->
 <template>

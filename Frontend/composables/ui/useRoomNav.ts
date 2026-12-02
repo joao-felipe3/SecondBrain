@@ -13,7 +13,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   { id: 'calendar', path: '/calendar', label: 'Sala de Campanhas', icon: '🗺️' },
 ];
 
-/** Sala de um endereço (aceita a rota antiga `/Task`, maiúsculas e barra no fim); nulo para telas fora das salas. */
+/** Sala de um endereço (aceita o apelido antigo `/task`, maiúsculas e barra no fim); nulo para telas fora das salas. */
 export function roomOf(path: string): GuildRoomLink | null {
   const clean = path.toLowerCase().replace(/\/+$/, '') || '/';
   const normalized = clean === '/task' ? '/tasks' : clean;

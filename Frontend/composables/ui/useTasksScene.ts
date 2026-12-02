@@ -1,7 +1,7 @@
 /**
  * Espaço da cena do Mural de Contratos (`/tasks`).
  *
- * O fundo `.mural-bg` em `pages/Task/index.vue` é um `<img>` com `object-fit: cover` dentro de um
+ * O fundo `.mural-bg` em `TasksMural.vue` é um `<img>` com `object-fit: cover` dentro de um
  * palco 16:9, ampliado por `transform: scale()` em torno de `object-position`. A geometria é a mesma
  * do saguão (`useSceneSpace.ts`), então as funções de lá são reaproveitadas com a imagem do mural.
  *
