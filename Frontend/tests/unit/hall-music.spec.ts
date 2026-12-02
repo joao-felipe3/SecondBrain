@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { cuesBetween, evalPose, type Puppet, type PuppetMusic } from '~/composables/ui/puppet';
-import { noteFreq, pluckSamples } from '~/composables/ui/useHallMusic';
+import { cuesBetween, evalPose, type Puppet, type PuppetMusic } from '~/composables/scene/puppet';
+import { noteFreq, pluckSamples } from '~/composables/audio/useHallMusic';
 
 const music: PuppetMusic = {
   bpm: 60, // 1 tempo = 60 quadros a 60 fps

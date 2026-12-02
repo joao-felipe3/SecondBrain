@@ -45,7 +45,10 @@
             v-for="(task, idx) in visibleTasksByStatus[col.status]"
             :key="getTaskId(task)"
             class="kanban-card-wrapper"
-            :class="{ dragging: draggingTaskId === getTaskId(task), moving: movingTaskId === getTaskId(task) }"
+            :class="{
+              dragging: draggingTaskId === getTaskId(task),
+              moving: movingTaskId === getTaskId(task),
+            }"
             :data-task-id="getTaskId(task)"
             :style="getCardJitterStyle(idx)"
             @click="openTask($event, task)"
@@ -149,13 +152,13 @@ import { useZoomState } from '~/composables/ui/useZoomState';
 import { useZoomController } from '~/composables/ui/useZoomController';
 import { useTaskActions } from '~/composables/features/useTaskActions';
 import { matchesTaskFilters } from '~/composables/features/taskFilters';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   paperLayoutForWidth,
   PAPER_SIZE,
   JOURNAL_PAPER_LAYOUT,
   SCENE_PAPER_LAYOUT,
-} from '~/composables/ui/useTasksScene';
+} from '~/composables/scene/useTasksScene';
 import { useTaskStore } from '~/stores/task';
 import { useUiGuildStore } from '~/stores/uiGuild';
 

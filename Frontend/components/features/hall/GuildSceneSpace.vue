@@ -21,7 +21,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useRoute } from 'vue-router';
-import { HALL_STAGE_MODES, sceneSpaceStyle } from '~/composables/ui/useSceneSpace';
+import { HALL_STAGE_MODES, sceneSpaceStyle } from '~/composables/scene/useSceneSpace';
 
 const props = defineProps<{
   /** mobile/retrato usa outra imagem de fundo: o scene space desktop não se aplica */

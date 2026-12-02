@@ -71,7 +71,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import UiGrimoireBook from '../../ui/diegetic/UiGrimoireBook.vue';
-import { bayArchClipPath } from '~/composables/ui/useLibraryScene';
+import { bayArchClipPath } from '~/composables/scene/useLibraryScene';
 
 // Os livros ficam atrás do arco entalhado de cada baia: o que passa da abertura é escondido
 const ARCH_CLIP = bayArchClipPath();

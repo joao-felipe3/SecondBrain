@@ -6,9 +6,9 @@ Este diretório contém a implementação da página de Tasks, incluindo Kanban 
 
 ## Mural de Contratos (layout de 18/11/2026)
 
-A tela fica em `page/TasksMural.vue`; `pages/Task/index.vue` e `pages/tasks/index.vue` são wrappers com
+A tela fica em `page/TasksMural.vue`; `pages/tasks/index.vue` (com `/task` como apelido) é um wrapper com
 `definePageMeta({ layout: false })` (cena em tela cheia, como o saguão). Dois layouts, decididos no cliente
-por `isCompactMural()` (`composables/ui/useTasksScene.ts`):
+por `isCompactMural()` (`composables/scene/useTasksScene.ts`):
 
 - **`scene`** (desktop e tablet deitado): palco 16:9 (`.mural-stage`, `container-type: size`) com a arte
   `public/imagens/Mural-expandido.webp` (arte 4:3 regerada em 20/11/2026) em `cover` + `scale(1.3)` com
@@ -24,14 +24,14 @@ por `isCompactMural()` (`composables/ui/useTasksScene.ts`):
 - **`journal`** (retrato, largura < 640 ou altura < 560): `FieldJournalMobile` com abas de madeira ligadas a
   `uiGuild.mobileTaskTab`, uma coluna por vez, gaveta de filtros/lembretes e prancha inferior.
 
-Peças novas: `kanban/KanbanCardAccents.vue` + `kanban/cardAccents.ts` (selo por coluna, adaga em atrasadas,
+Peças novas: `kanban/KanbanCardAccents.vue` + `composables/features/cardAccents.ts` (selo por coluna, adaga em atrasadas,
 ampulheta de pomodoro, medalha e carimbo "CUMPRIDO"), `layout/MuralStatsLedger.vue` (livro-caixa com as
 contas do antigo `StatsCard`), `composables/features/taskFilters.ts` (filtro único; prioridade 1..4 →
 baixa/média/alta) e SFX sintetizados em `useGuildAudio` (pergaminho, cera, pena, papel rasgando).
 
 Cuidados: o overlay do zoom vai para o `<body>` (`<Teleport>`); a página sincroniza `allTasks` com a store
 quando a lista muda (adiado com `setTimeout(0)` para não desmontar quem ainda vai emitir, ex.: `HabitPreview`)
-e ao fechar o zoom. Os `*.spec.ts` desta pasta não rodam: o Vitest só inclui `tests/unit/**`.
+e ao fechar o zoom. Os testes ficam em `tests/unit/` (o Vitest só inclui essa pasta).
 
 ## Directory Structure
 

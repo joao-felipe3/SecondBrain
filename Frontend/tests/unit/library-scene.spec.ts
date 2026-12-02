@@ -6,7 +6,7 @@ import {
   bayArchClipPath,
   leatherTone,
   libraryFlameStyle,
-} from '~/composables/ui/useLibraryScene';
+} from '~/composables/scene/useLibraryScene';
 import LibraryLights from '~/components/features/projects/LibraryLights.vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 

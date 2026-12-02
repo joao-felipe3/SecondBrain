@@ -69,7 +69,7 @@ import {
   getBrowserHallFallbackProfile,
   type HallLifeLayer,
 } from '~/composables/features/useHallLife';
-import { useHallMusic } from '~/composables/ui/useHallMusic';
+import { useHallMusic } from '~/composables/audio/useHallMusic';
 
 const props = withDefaults(defineProps<{ layer?: HallLifeLayer }>(), { layer: 'base' });
 

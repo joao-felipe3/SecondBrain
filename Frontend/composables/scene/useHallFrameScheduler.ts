@@ -12,18 +12,12 @@ export function createHallFrameScheduler(options?: {
 }) {
   const compact =
     options?.compact ??
-    (() =>
-      typeof window !== 'undefined'
-        ? window.matchMedia('(max-width: 960px)').matches
-        : false);
-  const hidden =
-    options?.hidden ?? (() => (typeof document !== 'undefined' ? document.hidden : false));
+    (() => (typeof window !== 'undefined' ? window.matchMedia('(max-width: 960px)').matches : false));
+  const hidden = options?.hidden ?? (() => (typeof document !== 'undefined' ? document.hidden : false));
   const raf =
     options?.raf ??
     ((callback: FrameRequestCallback) =>
-      typeof requestAnimationFrame !== 'undefined'
-        ? requestAnimationFrame(callback)
-        : 0);
+      typeof requestAnimationFrame !== 'undefined' ? requestAnimationFrame(callback) : 0);
   const cancelRaf =
     options?.cancelRaf ??
     ((handle: number) => {

@@ -138,7 +138,7 @@ em tempo real a 60 fps, sem quadros pré-renderizados (Gloin: ~300 KB contra 1,4
 - Saída em `work/rive/<id>/`: `puppet.json` + imagens (o que o site usa) e um `.rml` equivalente.
 - `--site` copia para `public/vfx/hall-life/<id>/puppet/` e grava `puppet` no `hall-life.json`
   (o `export.py` preserva essa chave). Para voltar aos quadros, apague a chave.
-- No site: `GuildPuppetCanvas.vue` (WebGL2 com mipmaps) + `composables/ui/puppet.ts` (ossos,
+- No site: `GuildPuppetCanvas.vue` (WebGL2 com mipmaps) + `composables/scene/puppet.ts` (ossos,
   keyframes, skinning — testado em `tests/unit/puppet.spec.ts`). `?puppetT=b@1.2` congela o gesto b
   em 1,2 s para inspeção.
 - **Prévia no Rive (opcional, gratuita, sem login):** `~/.rive/bin/rive work/rive/<id>` abre uma
@@ -170,9 +170,9 @@ Rode pelo **PowerShell** (o terminal Bash do agente não abre aplicativos com ja
 ## No frontend
 
 - `components/features/hall/GuildSceneSpace.vue` — contêiner que coincide com a imagem renderizada (mesmo cover, posição e escala do `.master-bg`). Filhos usam frações da imagem.
-- `composables/ui/useSceneSpace.ts` — a geometria em funções puras (`sceneSpaceStyle`, `imageToStageRect`). Se o CSS do `.master-bg` mudar, atualize `HALL_STAGE_MODES`.
-- `components/features/hall/GuildPuppetCanvas.vue` + `composables/ui/puppet.ts` — o player das marionetes (WebGL2, desenha num buffer e reduz ao tamanho real da tela com média de área: nítido mesmo com `transform: scale`). Trechos sorteados por peso, estado entre trechos (`vars`) e notas de música (`music`) no relógio da animação. `?puppetT=<gesto>@<s>` congela um instante; `?puppet_<var>=n` começa com um estado.
-- `composables/ui/useHallMusic.ts` — o alaúde do bardo (Karplus-Strong, sem arquivos de áudio), ligado ao primeiro gesto do usuário e ao mudo do saguão.
+- `composables/scene/useSceneSpace.ts` — a geometria em funções puras (`sceneSpaceStyle`, `imageToStageRect`). Se o CSS do `.master-bg` mudar, atualize `HALL_STAGE_MODES`.
+- `components/features/hall/GuildPuppetCanvas.vue` + `composables/scene/puppet.ts` — o player das marionetes (WebGL2, desenha num buffer e reduz ao tamanho real da tela com média de área: nítido mesmo com `transform: scale`). Trechos sorteados por peso, estado entre trechos (`vars`) e notas de música (`music`) no relógio da animação. `?puppetT=<gesto>@<s>` congela um instante; `?puppet_<var>=n` começa com um estado.
+- `composables/audio/useHallMusic.ts` — o alaúde do bardo (Karplus-Strong, sem arquivos de áudio), ligado ao primeiro gesto do usuário e ao mudo do saguão.
 - `components/features/hall/GuildNpcLayer.vue` + `composables/features/useHallLife.ts` — empilha os frames, troca com crossfade de 220 ms em tempos sorteados por frame (`hold`), pulsa o brilho no ritmo das tochas/lareira (`light`), pausa com a aba oculta e respeita `prefers-reduced-motion`.
 
 ## Pasta `work/`

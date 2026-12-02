@@ -69,7 +69,7 @@
 import { ref } from 'vue';
 import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/composables/features/calendarDays';
 import type { useCalendar } from '~/composables/features/useCalendar';
-import { CALENDAR_BG_URL } from '~/composables/ui/useCalendarScene';
+import { CALENDAR_BG_URL } from '~/composables/scene/useCalendarScene';
 import CalendarDrawerMobile from './CalendarDrawerMobile.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;

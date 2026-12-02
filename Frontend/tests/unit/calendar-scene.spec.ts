@@ -12,8 +12,8 @@ import {
   isCompactCalendar,
   rectStyle,
   type SceneRect,
-} from '~/composables/ui/useCalendarScene';
-import { libraryFlameStyle, LIBRARY_FLAMES } from '~/composables/ui/useLibraryScene';
+} from '~/composables/scene/useCalendarScene';
+import { libraryFlameStyle, LIBRARY_FLAMES } from '~/composables/scene/useLibraryScene';
 
 const inside = (inner: SceneRect, outer: SceneRect) =>
   inner.x >= outer.x &&

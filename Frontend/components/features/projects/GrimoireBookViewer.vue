@@ -163,8 +163,8 @@ import {
   useGrimoireBook,
 } from '~/composables/features/useGrimoireBook';
 import type { Project } from '~/models/Project';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
-import { leatherTone } from '~/composables/ui/useLibraryScene';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { leatherTone } from '~/composables/scene/useLibraryScene';
 
 const TOTAL_CHAPTERS = GRIMOIRE_CHAPTERS.length;
 

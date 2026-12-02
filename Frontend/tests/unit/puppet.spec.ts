@@ -15,7 +15,7 @@ import {
   type Mat2D,
   type Puppet,
   type PuppetAnim,
-} from '~/composables/ui/puppet';
+} from '~/composables/scene/puppet';
 
 const close = (a: number[], b: number[], tol = 1e-6) =>
   a.forEach((x, i) => expect(Math.abs(x - b[i]!)).toBeLessThan(tol));

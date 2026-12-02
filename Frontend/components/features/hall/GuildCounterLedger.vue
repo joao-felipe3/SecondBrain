@@ -58,7 +58,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
-import { quadMatrix3d, quadToPx, type Quad } from '~/composables/ui/useQuadTransform';
+import { quadMatrix3d, quadToPx, type Quad } from '~/composables/scene/useQuadTransform';
 import { useDailyMissions } from '~/composables/features/useDailyMissions';
 
 const emit = defineEmits<{

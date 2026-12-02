@@ -1,6 +1,6 @@
 import { computed } from 'vue';
 import { useTaskStore } from '~/stores/task';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import type { Task } from '~/models/Task';
 
 /** Missões do dia do saguão: as 3 tarefas pendentes mais urgentes, marcáveis direto na folha. */

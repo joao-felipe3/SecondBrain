@@ -9,7 +9,7 @@ const push = vi.hoisted(() => vi.fn());
 const sound = vi.hoisted(() => vi.fn());
 
 vi.mock('vue-router', () => ({ useRoute: () => route, useRouter: () => ({ push }) }));
-vi.mock('~/composables/ui/useGuildAudio', () => ({
+vi.mock('~/composables/audio/useGuildAudio', () => ({
   useGuildAudio: () => ({ playFootstepsStoneSound: sound }),
 }));
 

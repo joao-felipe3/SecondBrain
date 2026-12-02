@@ -127,15 +127,15 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, onActivated, onDeactivated, nextTick } from 'vue';
-import { mobileStageLayout } from '~/composables/ui/useSceneSpace';
+import { mobileStageLayout } from '~/composables/scene/useSceneSpace';
 import { preloadHallAssets } from '~/composables/features/useHallLife';
-import { useHallPan } from '~/composables/ui/useHallPan';
+import { useHallPan } from '~/composables/scene/useHallPan';
 import { useRouter } from 'vue-router';
 import { useResponsive } from '~/composables/ui/useResponsive';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { prefetchSceneRoute } from '~/composables/ui/useRoutePrefetch';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 

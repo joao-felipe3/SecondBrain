@@ -113,7 +113,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/composables/features/useCalendar';
 import { useCalendarDrag } from '~/composables/features/useCalendarDrag';
 import type { CalendarItem, DayKey } from '~/composables/features/calendarDays';
@@ -124,7 +124,7 @@ import {
   PARCHMENT_SLICE,
   isCompactCalendar,
   rectStyle,
-} from '~/composables/ui/useCalendarScene';
+} from '~/composables/scene/useCalendarScene';
 import CalendarFlames from './CalendarFlames.vue';
 import CalendarProps from './CalendarProps.vue';
 import CalendarBoard from './CalendarBoard.vue';

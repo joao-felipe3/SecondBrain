@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import sprites from '~/composables/ui/calendarSprites.json';
-import { FLIP_SECONDS, FLOW_SECONDS, createSand, halfWidths } from '~/composables/ui/useHourglassSand';
+import sprites from '~/assets/data/calendar-sprites.json';
+import {
+  FLIP_SECONDS,
+  FLOW_SECONDS,
+  createSand,
+  halfWidths,
+} from '~/composables/scene/useHourglassSand';
 
 const hg = sprites.hourglass;
 const shape = {

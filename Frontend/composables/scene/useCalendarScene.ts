@@ -1,7 +1,7 @@
 // Geometria da Sala de Campanhas (/calendar). O palco tem exatamente a proporção da arte
 // `Calendar-expandido.webp` (3840×2143), então frações da imagem = frações do palco.
 // Medidas feitas na arte com grade de 1%; refaça-as se a imagem for trocada.
-import { sceneFlameStyle, type LibraryFlame } from './useLibraryScene';
+import { sceneFlameStyle, type LibraryFlame } from '~/composables/scene/useLibraryScene';
 
 export const CALENDAR_IMAGE = { w: 3840, h: 2143 } as const;
 export const CALENDAR_BG_URL = '/imagens/Calendar-expandido.webp';

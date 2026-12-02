@@ -1,8 +1,8 @@
 // Objetos pintados da sala da biblioteca que reagem ao passar o mouse (`projects/LibraryProps.vue`).
 // Todas as medidas em px da arte `Projects-expandido.webp` (2560×1440).
 // A ordem da lista é a ordem de empilhamento: quem vem depois fica na frente.
-import sprites from './librarySprites.json';
-import { LIBRARY_IMAGE } from './useLibraryScene';
+import sprites from '~/assets/data/library-sprites.json';
+import { LIBRARY_IMAGE } from '~/composables/scene/useLibraryScene';
 
 export type LibraryPoint = [number, number];
 

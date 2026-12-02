@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { projectPoint, quadMatrix3d, quadToPx, type Quad } from '~/composables/ui/useQuadTransform';
+import { projectPoint, quadMatrix3d, quadToPx, type Quad } from '~/composables/scene/useQuadTransform';
 
 const close = (p: readonly number[], q: readonly number[]) => {
   expect(p[0]).toBeCloseTo(q[0]!, 4);

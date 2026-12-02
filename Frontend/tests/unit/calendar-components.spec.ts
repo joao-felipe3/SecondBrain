@@ -37,7 +37,7 @@ vi.mock('~/composables/api/useTasksApi', () => ({
   }),
 }));
 vi.mock('vue-router', () => ({ useRouter: () => router }));
-vi.mock('~/composables/ui/useGuildAudio', () => ({
+vi.mock('~/composables/audio/useGuildAudio', () => ({
   useGuildAudio: () => ({ playPaperFlipSound: vi.fn(), playWaxStampSound: vi.fn() }),
 }));
 

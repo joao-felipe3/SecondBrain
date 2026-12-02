@@ -15,7 +15,7 @@
 </template>
 
 <script setup lang="ts">
-import { CALENDAR_FLAMES, calendarFlameStyle } from '~/composables/ui/useCalendarScene';
+import { CALENDAR_FLAMES, calendarFlameStyle } from '~/composables/scene/useCalendarScene';
 </script>
 
 <style scoped>

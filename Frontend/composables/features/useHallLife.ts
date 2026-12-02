@@ -15,7 +15,7 @@
  */
 import { ref, reactive, computed, onMounted, onBeforeUnmount } from 'vue';
 import hallLifeData from '~/assets/data/hall-life.json';
-import { imageRectToPercentStyle, type Rect } from '~/composables/ui/useSceneSpace';
+import { imageRectToPercentStyle, type Rect } from '~/composables/scene/useSceneSpace';
 
 export interface HallLifeFrame {
   name: string;

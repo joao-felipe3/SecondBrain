@@ -49,7 +49,7 @@
 import { ref, computed } from 'vue';
 import GuildLibraryPortal from '~/components/features/hall/GuildLibraryPortal.vue';
 import GuildStaircasePennant from '~/components/features/hall/GuildStaircasePennant.vue';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 const props = defineProps<{
   isMobile: boolean;

@@ -212,10 +212,10 @@ import TaskSidebar from '../layout/Sidebar.vue';
 import MuralStatsLedger from '../layout/MuralStatsLedger.vue';
 import MuralFlames from './MuralFlames.vue';
 import MuralProps from './MuralProps.vue';
-import { litTorches } from '~/composables/ui/useMuralProps';
+import { litTorches } from '~/composables/scene/useMuralProps';
 import { summarizeTasks } from '~/composables/features/taskStats';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
-import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/composables/ui/useTasksScene';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/composables/scene/useTasksScene';
 import { zoomedPaperSize } from '~/composables/ui/useZoomAnimation';
 
 // Route
@@ -587,7 +587,7 @@ watch(selectedProjectFilter, () => {
 }
 
 /* ============ PALCO 16:9 (cena) ============
-   Geometria espelhada em composables/ui/useTasksScene.ts (TASKS_STAGE_MODE). */
+   Geometria espelhada em composables/scene/useTasksScene.ts (TASKS_STAGE_MODE). */
 .mural-stage {
   position: relative;
   z-index: 1;

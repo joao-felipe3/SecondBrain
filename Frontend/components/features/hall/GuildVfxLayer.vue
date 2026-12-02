@@ -124,7 +124,7 @@
 <script setup lang="ts">
 // Camada de efeitos visuais (tochas, lustres, velas + lareira e fagulhas 2D).
 // Mesmas posições no desktop e no mobile: o mobile é uma câmera sobre o mesmo palco.
-import { HALL_STAGE_MODES, imageToStageRect } from '~/composables/ui/useSceneSpace';
+import { HALL_STAGE_MODES, imageToStageRect } from '~/composables/scene/useSceneSpace';
 
 withDefaults(
   defineProps<{

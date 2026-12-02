@@ -13,8 +13,8 @@ import {
   shapeBox,
   shapeClip,
   spriteUrl,
-} from '~/composables/ui/useLibraryProps';
-import { LIBRARY_IMAGE } from '~/composables/ui/useLibraryScene';
+} from '~/composables/scene/useLibraryProps';
+import { LIBRARY_IMAGE } from '~/composables/scene/useLibraryScene';
 import LibraryProps from '~/components/features/projects/LibraryProps.vue';
 
 // Baias da estante (x 19,5% a 80,8%, y 22,5% a 54,3% da arte): ali ficam os tomos clicáveis

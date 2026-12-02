@@ -16,8 +16,8 @@
 <script setup lang="ts">
 // Chamas animadas sobre as tochas e velas pintadas na arte do mural (mesmo sprite e mesma conta do
 // saguão, `GuildVfxLayer.vue`). Ficam no palco, posicionadas em frações do palco já escalado.
-import { MURAL_FLAMES, flameStageStyle, type MuralFlame } from '~/composables/ui/useTasksScene';
-import type { TorchStates } from '~/composables/ui/useMuralProps';
+import { MURAL_FLAMES, flameStageStyle, type MuralFlame } from '~/composables/scene/useTasksScene';
+import type { TorchStates } from '~/composables/scene/useMuralProps';
 
 const props = defineProps<{ torches?: TorchStates }>();
 

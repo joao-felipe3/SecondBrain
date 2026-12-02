@@ -76,13 +76,13 @@
 
 <script setup lang="ts">
 import { reactive } from 'vue';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   boxStyle,
   shapeClip,
   type LibraryBox,
   type LibraryPoint,
-} from '~/composables/ui/useLibraryProps';
+} from '~/composables/scene/useLibraryProps';
 import {
   MURAL_SPRITES,
   SWORD_LIFT,
@@ -93,8 +93,8 @@ import {
   muralSpriteUrl,
   type TorchSide,
   type TorchStates,
-} from '~/composables/ui/useMuralProps';
-import { tasksStageStyle } from '~/composables/ui/useTasksScene';
+} from '~/composables/scene/useMuralProps';
+import { tasksStageStyle } from '~/composables/scene/useTasksScene';
 
 const props = defineProps<{
   torches: TorchStates;

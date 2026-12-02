@@ -40,7 +40,11 @@
 </template>
 
 <script setup lang="ts">
-import { LIBRARY_FLAMES, libraryFlameStyle, type LibraryFlame } from '~/composables/ui/useLibraryScene';
+import {
+  LIBRARY_FLAMES,
+  libraryFlameStyle,
+  type LibraryFlame,
+} from '~/composables/scene/useLibraryScene';
 
 function flameStyle(f: LibraryFlame, k: number): Record<string, string> {
   return { ...libraryFlameStyle(f), '--flame-delay': `${((k * 0.37) % 1.1).toFixed(2)}s` };

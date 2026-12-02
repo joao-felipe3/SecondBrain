@@ -4,21 +4,26 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import MuralProps from '~/components/features/tasks/page/MuralProps.vue';
 import MuralFlames from '~/components/features/tasks/page/MuralFlames.vue';
-import { MURAL_SPRITES, TORCH_SHAPES, litTorches, muralSpriteUrl } from '~/composables/ui/useMuralProps';
-import { shapeBox, type LibraryPoint } from '~/composables/ui/useLibraryProps';
+import {
+  MURAL_SPRITES,
+  TORCH_SHAPES,
+  litTorches,
+  muralSpriteUrl,
+} from '~/composables/scene/useMuralProps';
+import { shapeBox, type LibraryPoint } from '~/composables/scene/useLibraryProps';
 import {
   BOARD_COLUMNS,
   BOARD_RECTS,
   SCENE_PAPER_BLEED,
   tasksStageRect,
-} from '~/composables/ui/useTasksScene';
+} from '~/composables/scene/useTasksScene';
 
 const sounds = {
   playSwordDrawSound: vi.fn(),
   playTorchOutSound: vi.fn(),
   playTorchLightSound: vi.fn(),
 };
-vi.mock('~/composables/ui/useGuildAudio', () => ({ useGuildAudio: () => sounds }));
+vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => sounds }));
 
 beforeEach(() => vi.clearAllMocks());
 

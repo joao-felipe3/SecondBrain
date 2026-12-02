@@ -174,7 +174,7 @@ import {
   shapeClip,
   spriteUrl,
   type LibraryPropEffect,
-} from '~/composables/ui/useLibraryProps';
+} from '~/composables/scene/useLibraryProps';
 
 const SPRITES = LIBRARY_SPRITES;
 const WHEEL = SPRITES.wheel;

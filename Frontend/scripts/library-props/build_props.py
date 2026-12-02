@@ -7,7 +7,7 @@ Tudo sai da arte, menos o interior do baú aberto, recortado de art/chest-open.w
 
 Saídas:
   public/imagens/library/*.webp          recortes com transparência
-  composables/ui/librarySprites.json     caixa de cada recorte, em px da arte 2560x1440
+  assets/data/library-sprites.json     caixa de cada recorte, em px da arte 2560x1440
 
 Os recortes só aparecem com o mouse em cima do objeto; em repouso vale a arte original.
 A exceção é a roda, sempre redesenhada para tirar a peça dourada de uma das fatias.
@@ -25,7 +25,7 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / 'public' / 'imagens' / 'Projects-expandido.webp'
 OUT = ROOT / 'public' / 'imagens' / 'library'
-DATA = ROOT / 'composables' / 'ui' / 'librarySprites.json'
+DATA = ROOT / 'assets' / 'data' / 'library-sprites.json'
 SS = 4  # superamostragem das bordas
 
 

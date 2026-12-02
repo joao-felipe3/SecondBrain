@@ -74,7 +74,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { leatherTone } from '~/composables/ui/useLibraryScene';
+import { leatherTone } from '~/composables/scene/useLibraryScene';
 
 const props = withDefaults(
   defineProps<{

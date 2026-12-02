@@ -1,8 +1,8 @@
 // Objetos do Mural de Contratos que reagem ao mouse (`tasks/page/MuralProps.vue`).
 // Medidas em px da arte `Mural-expandido.webp`; no palco valem as contas de `useTasksScene`.
-import sprites from './muralSprites.json';
-import { shapeBox, shapeClip, type LibraryPoint } from './useLibraryProps';
-import { tasksStageRect, tasksStageStyle } from './useTasksScene';
+import sprites from '~/assets/data/mural-sprites.json';
+import { shapeBox, shapeClip, type LibraryPoint } from '~/composables/scene/useLibraryProps';
+import { tasksStageRect, tasksStageStyle } from '~/composables/scene/useTasksScene';
 
 /** as duas tochas grandes e a pequena da sala do fundo, que é desenhada por cima da direita */
 export type TorchSide = 'left' | 'right' | 'back';

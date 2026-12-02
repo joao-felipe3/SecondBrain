@@ -40,7 +40,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { GUILD_ROOMS, roomOf, roomOfShortcut, type GuildRoomLink } from '~/composables/ui/useRoomNav';
 
 const route = useRoute();

@@ -19,7 +19,7 @@ import {
   SCENE_PAPER_LAYOUT,
   PAPER_SIZE,
   SCENE_PAPER_BLEED,
-} from '~/composables/ui/useTasksScene';
+} from '~/composables/scene/useTasksScene';
 import { matchesTaskFilters, priorityBucket } from '~/composables/features/taskFilters';
 import { summarizeTasks, formatPomodoroTime } from '~/composables/features/taskStats';
 import { getCardAccents, isTaskLate } from '~/composables/features/cardAccents';

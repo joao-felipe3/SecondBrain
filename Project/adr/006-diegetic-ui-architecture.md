@@ -74,7 +74,7 @@ Adotar a **Arquitetura Diegética em 3 Camadas (_Depth Stacking Architecture_)**
   - [Frontend/components/features/hall/GuildDiegeticHotspots.vue](../../Frontend/components/features/hall/GuildDiegeticHotspots.vue)
   - [Frontend/components/features/hall/GuildReceptionDesk.vue](../../Frontend/components/features/hall/GuildReceptionDesk.vue)
 - **Composables**:
-  - [Frontend/composables/ui/useGuildAudio.ts](../../Frontend/composables/ui/useGuildAudio.ts)
+  - [Frontend/composables/audio/useGuildAudio.ts](../../Frontend/composables/audio/useGuildAudio.ts)
   - [Frontend/composables/ui/useResponsive.ts](../../Frontend/composables/ui/useResponsive.ts)
   - [Frontend/composables/ui/useZoomAnimation.ts](../../Frontend/composables/ui/useZoomAnimation.ts)
 

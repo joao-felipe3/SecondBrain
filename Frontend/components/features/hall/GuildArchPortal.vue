@@ -109,7 +109,7 @@
 
 <script setup lang="ts">
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 const props = defineProps<{
   isMobile: boolean;

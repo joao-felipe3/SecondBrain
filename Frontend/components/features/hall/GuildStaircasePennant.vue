@@ -8,12 +8,7 @@
   >
     <!-- FLÂMULA MEDIEVAL ILUSTRADA INTEGRADA À ARTE DO CENÁRIO -->
     <div class="pennant-cloth-container">
-      <svg
-        class="pennant-svg"
-        viewBox="0 0 160 270"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-      >
+      <svg class="pennant-svg" viewBox="0 0 160 270" fill="none" xmlns="http://www.w3.org/2000/svg">
         <defs>
           <!-- Gradiente da Madeira da Haste (Carvalho Natural) -->
           <linearGradient id="rod-wood-grad" x1="0%" y1="0%" x2="100%" y2="0%">
@@ -23,13 +18,7 @@
           </linearGradient>
 
           <!-- Gradiente do Tecido: Terracota Nobre Rústico (Mais Quente e Iluminado na Base/Direita) -->
-          <linearGradient
-            id="pennant-fabric-grad"
-            x1="15%"
-            y1="10%"
-            x2="100%"
-            y2="90%"
-          >
+          <linearGradient id="pennant-fabric-grad" x1="15%" y1="10%" x2="100%" y2="90%">
             <stop offset="0%" stop-color="#731912" />
             <stop offset="35%" stop-color="#872218" />
             <stop offset="70%" stop-color="#9a2a1d" />
@@ -37,13 +26,7 @@
           </linearGradient>
 
           <!-- Gradiente da Borda: Ouro Nobre Medieval (Levemente Mais Claro) -->
-          <linearGradient
-            id="gold-trim-grad"
-            x1="10%"
-            y1="10%"
-            x2="100%"
-            y2="90%"
-          >
+          <linearGradient id="gold-trim-grad" x1="10%" y1="10%" x2="100%" y2="90%">
             <stop offset="0%" stop-color="#854d0e" />
             <stop offset="35%" stop-color="#b45309" />
             <stop offset="70%" stop-color="#d97706" />
@@ -51,13 +34,7 @@
           </linearGradient>
 
           <!-- Iluminação Pulsante da Lareira: Incidente de Baixo-Direita (Lareira no Térreo) -->
-          <linearGradient
-            id="fireplace-flicker-grad"
-            x1="100%"
-            y1="100%"
-            x2="20%"
-            y2="15%"
-          >
+          <linearGradient id="fireplace-flicker-grad" x1="100%" y1="100%" x2="20%" y2="15%">
             <stop offset="0%" stop-color="#f97316" stop-opacity="0.42" />
             <stop offset="35%" stop-color="#ea580c" stop-opacity="0.22" />
             <stop offset="75%" stop-color="#9a3412" stop-opacity="0.05" />
@@ -65,13 +42,7 @@
           </linearGradient>
 
           <!-- Dobras Cel-Shading Suaves e Discretas -->
-          <linearGradient
-            id="fabric-folds-ambient"
-            x1="0%"
-            y1="0%"
-            x2="100%"
-            y2="0%"
-          >
+          <linearGradient id="fabric-folds-ambient" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="#2a0602" stop-opacity="0.45" />
             <stop offset="25%" stop-color="#2a0602" stop-opacity="0.1" />
             <stop offset="50%" stop-color="#2a0602" stop-opacity="0.35" />
@@ -80,13 +51,7 @@
           </linearGradient>
 
           <!-- Gradiente de Brilho Suave de Shimmer no Hover -->
-          <linearGradient
-            id="shimmer-light-grad"
-            x1="0%"
-            y1="0%"
-            x2="100%"
-            y2="0%"
-          >
+          <linearGradient id="shimmer-light-grad" x1="0%" y1="0%" x2="100%" y2="0%">
             <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
             <stop offset="25%" stop-color="#fed7aa" stop-opacity="0.08" />
             <stop offset="50%" stop-color="#fef08a" stop-opacity="0.22" />
@@ -123,52 +88,15 @@
             stroke-opacity="0.4"
             stroke-width="1"
           />
-          <line
-            x1="14"
-            y1="19"
-            x2="146"
-            y2="19"
-            stroke="#1c0a02"
-            stroke-width="1.2"
-          />
+          <line x1="14" y1="19" x2="146" y2="19" stroke="#1c0a02" stroke-width="1.2" />
 
           <!-- Ponteira Esquerda (Finial com anel dourado) -->
-          <ellipse
-            cx="8"
-            cy="17.5"
-            rx="5"
-            ry="7"
-            fill="#b45309"
-            stroke="#26140c"
-            stroke-width="1.8"
-          />
-          <circle
-            cx="5"
-            cy="17.5"
-            r="3"
-            fill="#4a2007"
-            stroke="#26140c"
-            stroke-width="1.5"
-          />
+          <ellipse cx="8" cy="17.5" rx="5" ry="7" fill="#b45309" stroke="#26140c" stroke-width="1.8" />
+          <circle cx="5" cy="17.5" r="3" fill="#4a2007" stroke="#26140c" stroke-width="1.5" />
 
           <!-- Ponteira Direita (Finial em latão dourado quente) -->
-          <ellipse
-            cx="152"
-            cy="17.5"
-            rx="5"
-            ry="7"
-            fill="#eab308"
-            stroke="#26140c"
-            stroke-width="1.8"
-          />
-          <circle
-            cx="155"
-            cy="17.5"
-            r="3"
-            fill="#78350f"
-            stroke="#26140c"
-            stroke-width="1.5"
-          />
+          <ellipse cx="152" cy="17.5" rx="5" ry="7" fill="#eab308" stroke="#26140c" stroke-width="1.8" />
+          <circle cx="155" cy="17.5" r="3" fill="#78350f" stroke="#26140c" stroke-width="1.5" />
         </g>
 
         <!-- 2. ALÇAS / TIRAS DE COURO QUE ENVOLVEM A HASTE (4 STRAPS) -->
@@ -184,14 +112,7 @@
             stroke="#26140c"
             stroke-width="1.8"
           />
-          <circle
-            cx="31.5"
-            cy="27"
-            r="1.5"
-            fill="#eab308"
-            stroke="#26140c"
-            stroke-width="1"
-          />
+          <circle cx="31.5" cy="27" r="1.5" fill="#eab308" stroke="#26140c" stroke-width="1" />
 
           <!-- Alça 2 -->
           <rect
@@ -204,14 +125,7 @@
             stroke="#26140c"
             stroke-width="1.8"
           />
-          <circle
-            cx="63.5"
-            cy="27"
-            r="1.5"
-            fill="#eab308"
-            stroke="#26140c"
-            stroke-width="1"
-          />
+          <circle cx="63.5" cy="27" r="1.5" fill="#eab308" stroke="#26140c" stroke-width="1" />
 
           <!-- Alça 3 -->
           <rect
@@ -224,14 +138,7 @@
             stroke="#26140c"
             stroke-width="1.8"
           />
-          <circle
-            cx="95.5"
-            cy="27"
-            r="1.5"
-            fill="#eab308"
-            stroke="#26140c"
-            stroke-width="1"
-          />
+          <circle cx="95.5" cy="27" r="1.5" fill="#eab308" stroke="#26140c" stroke-width="1" />
 
           <!-- Alça 4 -->
           <rect
@@ -244,14 +151,7 @@
             stroke="#26140c"
             stroke-width="1.8"
           />
-          <circle
-            cx="127.5"
-            cy="27"
-            r="1.5"
-            fill="#eab308"
-            stroke="#26140c"
-            stroke-width="1"
-          />
+          <circle cx="127.5" cy="27" r="1.5" fill="#eab308" stroke="#26140c" stroke-width="1" />
         </g>
 
         <!-- 3. CORPO PRINCIPAL DO ESTANDARTE (MOLDURA DOURADA NOBRE) -->
@@ -302,32 +202,11 @@
         <!-- 6. BRASÃO CENTRAL ILUSTRADO: ASTROLÁBIO & CARTOGRAFIA DA GUILDA -->
         <g class="pennant-crest">
           <!-- Círculo Celestial Externo com Traço Ilustrado -->
-          <circle
-            cx="80"
-            cy="104"
-            r="33"
-            fill="none"
-            stroke="#26140c"
-            stroke-width="3"
-          />
-          <circle
-            cx="80"
-            cy="104"
-            r="33"
-            fill="none"
-            stroke="url(#gold-trim-grad)"
-            stroke-width="1.8"
-          />
+          <circle cx="80" cy="104" r="33" fill="none" stroke="#26140c" stroke-width="3" />
+          <circle cx="80" cy="104" r="33" fill="none" stroke="url(#gold-trim-grad)" stroke-width="1.8" />
 
           <!-- Anel Interno Rúnico -->
-          <circle
-            cx="80"
-            cy="104"
-            r="26"
-            fill="none"
-            stroke="#26140c"
-            stroke-width="1.8"
-          />
+          <circle cx="80" cy="104" r="26" fill="none" stroke="#26140c" stroke-width="1.8" />
           <circle
             cx="80"
             cy="104"
@@ -403,14 +282,7 @@
             stroke="#26140c"
             stroke-width="1.6"
           />
-          <circle
-            cx="80"
-            cy="104"
-            r="4.2"
-            fill="#540a17"
-            stroke="#26140c"
-            stroke-width="1.2"
-          />
+          <circle cx="80" cy="104" r="4.2" fill="#540a17" stroke="#26140c" stroke-width="1.2" />
           <circle cx="81.2" cy="103" r="1.8" fill="#fbbf24" />
         </g>
 
@@ -455,22 +327,8 @@
             stroke-linejoin="round"
           />
           <!-- Fios da borla -->
-          <line
-            x1="76"
-            y1="258"
-            x2="74"
-            y2="267"
-            stroke="#92400e"
-            stroke-width="1"
-          />
-          <line
-            x1="84"
-            y1="258"
-            x2="86"
-            y2="267"
-            stroke="#92400e"
-            stroke-width="1"
-          />
+          <line x1="76" y1="258" x2="74" y2="267" stroke="#92400e" stroke-width="1" />
+          <line x1="84" y1="258" x2="86" y2="267" stroke="#92400e" stroke-width="1" />
         </g>
 
         <!-- 9. CAMADA DE SHIMMER SEDOSO NO HOVER (RECORTADA NO FORMATO DO TECIDO) -->
@@ -502,7 +360,7 @@
 </template>
 
 <script setup lang="ts">
-import { useGuildAudio } from "~/composables/ui/useGuildAudio";
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 defineProps<{
   isHovered?: boolean;
@@ -510,16 +368,16 @@ defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "click"): void;
-  (e: "hover"): void;
-  (e: "leave"): void;
+  (e: 'click'): void;
+  (e: 'hover'): void;
+  (e: 'leave'): void;
 }>();
 
 const { playPennantFlutterSound } = useGuildAudio();
 
 function onMouseEnter() {
   playPennantFlutterSound();
-  emit("hover");
+  emit('hover');
 }
 </script>
 
@@ -633,8 +491,7 @@ function onMouseEnter() {
 
 .staircase-pennant-wrapper:hover .pennant-crest,
 .staircase-pennant-wrapper.is-hovered .pennant-crest {
-  filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.5))
-    drop-shadow(0 0 18px rgba(234, 179, 8, 0.28));
+  filter: drop-shadow(0 0 8px rgba(254, 240, 138, 0.5)) drop-shadow(0 0 18px rgba(234, 179, 8, 0.28));
 }
 
 /* EFEITO DE VARREDURA DE LUZ NO TECIDO NO HOVER (SEDOSO E MACIO) */

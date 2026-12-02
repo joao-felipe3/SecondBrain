@@ -131,7 +131,7 @@ onBeforeUnmount(() => {
 }
 
 /* ultrawide (.master-bg com scale 2.3): a cabeça do Gloin cai em ~72.7% da altura do palco
-   (calculado com imageToStageRect em composables/ui/useSceneSpace.ts) */
+   (calculado com imageToStageRect em composables/scene/useSceneSpace.ts) */
 @media (min-aspect-ratio: 2.4/1) {
   .npc-hotspot-container {
     top: 68.5%;

@@ -12,7 +12,7 @@
  *
  * Se o CSS de `.mural-bg` mudar, atualize `TASKS_STAGE_MODE` aqui (e o spec).
  */
-import { imageToStageRect, type Rect, type StageMode } from './useSceneSpace';
+import { imageToStageRect, type Rect, type StageMode } from '~/composables/scene/useSceneSpace';
 
 /**
  * `public/imagens/Mural-expandido.webp`: arte regerada pelo usuário (20/11/2026, 4:3), convertida do PNG

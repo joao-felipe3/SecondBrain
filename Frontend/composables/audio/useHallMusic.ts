@@ -13,8 +13,8 @@
  * Respeita o mudo do saguão (`useGuildAudio().isMuted`).
  */
 import { watch } from 'vue';
-import { getAudioContext, useGuildAudio } from './useGuildAudio';
-import type { PuppetCue } from './puppet';
+import { getAudioContext, useGuildAudio } from '~/composables/audio/useGuildAudio';
+import type { PuppetCue } from '~/composables/scene/puppet';
 
 const NOTE_INDEX: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
