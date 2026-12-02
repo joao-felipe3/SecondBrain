@@ -20,7 +20,7 @@ export default defineNuxtConfig({
     '~/assets/css/tokens.css',
     '~/assets/css/diegetic-containers.css',
     '~/assets/css/tailwind.css',
-    '~/assets/main.scss',
+    '~/assets/main.css',
     '~/assets/styles/custom-input.css',
   ],
 
