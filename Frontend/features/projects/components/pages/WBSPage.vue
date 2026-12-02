@@ -217,11 +217,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue';
+import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import type { WBSNode } from '~/features/projects/components/sections/WBSTreeView.vue';
+import { countLeaves, sumHours } from '~/features/projects/composables/planningTree';
+import {
+  addChildNode,
+  moveNode,
+  parseSuggestion,
+  removeNode,
+  replaceChildren,
+  updateNodeField,
+  validateWbsNodes,
+  type WbsValidation,
+} from '~/features/projects/composables/wbsEditing';
 import { useNuxtApp } from '#app';
 import { notify } from '~/composables/ui/useNotice';
 
@@ -232,10 +243,10 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['wbs-updated', 'update-field']);
+defineEmits(['wbs-updated', 'update-field']);
 
 const wbsNodes = ref<WBSNode[]>([]);
-const validation = ref<{ valid: boolean; violations: any[] } | null>(null);
+const validation = ref<WbsValidation | null>(null);
 const generating = ref(false);
 const savingWBS = ref(false);
 const decompositionSuggestion = ref('');
@@ -244,36 +255,17 @@ const suggestionTargetNode = ref<WBSNode | null>(null);
 const conversionResult = ref('');
 
 const hasWBS = computed(() => wbsNodes.value.length > 0);
+const totalLeafNodes = computed(() => countLeaves(wbsNodes.value));
+const totalHours = computed(() => sumHours(wbsNodes.value));
 
-const totalLeafNodes = computed(() => {
-  let count = 0;
-  const traverse = (nodes: WBSNode[]) => {
-    for (const node of nodes) {
-      if (!node.children || node.children.length === 0) {
-        count++;
-      } else {
-        traverse(node.children);
-      }
-    }
-  };
-  traverse(wbsNodes.value);
-  return count;
-});
-
-const totalHours = computed(() => {
-  let total = 0;
-  const traverse = (nodes: WBSNode[]) => {
-    for (const node of nodes) {
-      if (!node.children || node.children.length === 0) {
-        total += node.estimatedHours || 0;
-      } else {
-        traverse(node.children);
-      }
-    }
-  };
-  traverse(wbsNodes.value);
-  return total;
-});
+const revalidate = () => {
+  validation.value = validateWbsNodes(wbsNodes.value);
+};
+// Força a árvore a redesenhar depois de uma edição feita no próprio objeto.
+const refresh = () => {
+  revalidate();
+  wbsNodes.value = JSON.parse(JSON.stringify(wbsNodes.value));
+};
 
 // Load saved WBS when project changes
 watch(
@@ -295,9 +287,7 @@ async function loadWBS() {
     if (response.data.nodes && response.data.nodes.length > 0) {
       // Criar uma cópia profunda para evitar mutações inesperadas
       wbsNodes.value = JSON.parse(JSON.stringify(response.data.nodes));
-
-      // Revalidar após carregar para garantir consistência
-      validateWBS();
+      revalidate();
     }
   } catch (error) {
     // No WBS saved yet, that's fine
@@ -375,28 +365,11 @@ async function saveWBSBeforePlanning(): Promise<boolean> {
   }
 }
 
-const themePreview = computed(() => {
-  if (!wbsNodes.value.length) return [];
-  const groups = new Map<string, { theme: string; count: number; hours: number }>();
-
-  const traverse = (nodes: WBSNode[], ancestors: string[] = []) => {
-    for (const node of nodes) {
-      const nextAncestors = [...ancestors, node.name];
-      if (!node.children || node.children.length === 0) {
-        const theme = nextAncestors[0] || 'Sem tema';
-        const entry = groups.get(theme) || { theme, count: 0, hours: 0 };
-        entry.count += 1;
-        entry.hours += node.estimatedHours || 0;
-        groups.set(theme, entry);
-      } else {
-        traverse(node.children, nextAncestors);
-      }
-    }
-  };
-
-  traverse(wbsNodes.value);
-  return Array.from(groups.values()).sort((a, b) => b.hours - a.hours);
-});
+function clearSuggestion() {
+  decompositionSuggestion.value = '';
+  parsedSuggestion.value = null;
+  suggestionTargetNode.value = null;
+}
 
 async function handleSuggestDecomposition(node: WBSNode) {
   if (!props.project?._id) return;
@@ -415,291 +388,45 @@ async function handleSuggestDecomposition(node: WBSNode) {
 
     decompositionSuggestion.value = response.data.suggestion;
     suggestionTargetNode.value = node;
-
-    // Tentar parsear JSON da sugestão
-    try {
-      const jsonMatch = response.data.suggestion.match(/```json\s*([\s\S]*?)```/);
-      if (jsonMatch) {
-        parsedSuggestion.value = JSON.parse(jsonMatch[1]);
-      }
-    } catch (e) {
-      console.error('Erro ao parsear sugestão JSON:', e);
-    }
+    parsedSuggestion.value = parseSuggestion(response.data.suggestion);
   } catch (error) {
     console.error('Erro ao gerar sugestão:', error);
     decompositionSuggestion.value = 'Erro ao gerar sugestão de decomposição.';
   }
 }
 
-function validateWBS() {
-  const violations: any[] = [];
-
-  const checkNode = (node: WBSNode, path: string[] = []) => {
-    const currentPath = [...path, node.name];
-    const isLeaf = !node.children || node.children.length === 0;
-
-    if (isLeaf) {
-      if (node.estimatedHours < 8) {
-        violations.push({
-          path: currentPath.join(' > '),
-          reason: `Muito pequeno: ${node.estimatedHours}h (mínimo 8h)`,
-        });
-      } else if (node.estimatedHours > 80) {
-        violations.push({
-          path: currentPath.join(' > '),
-          reason: `Muito grande: ${node.estimatedHours}h (máximo 80h)`,
-        });
-      }
-    }
-
-    if (node.children && node.children.length > 0) {
-      node.children.forEach((child) => checkNode(child, currentPath));
-    }
-  };
-
-  wbsNodes.value.forEach((node) => checkNode(node));
-
-  validation.value = {
-    valid: violations.length === 0,
-    violations,
-  };
-}
-
 async function applySuggestion() {
   if (!parsedSuggestion.value || !suggestionTargetNode.value) return;
 
-  // Ajustar o level dos children sugeridos para parent.level + 1
-  const targetLevel = suggestionTargetNode.value.level;
-  const adjustedChildren = parsedSuggestion.value.map((child) => ({
-    ...child,
-    level: targetLevel + 1,
-  }));
-
-  // Encontrar e substituir o nó alvo pelos filhos sugeridos
-  const replaceNode = (nodes: WBSNode[]): WBSNode[] => {
-    return nodes.map((node) => {
-      if (node === suggestionTargetNode.value) {
-        return {
-          ...node,
-          children: adjustedChildren,
-        };
-      }
-      if (node.children && node.children.length > 0) {
-        return {
-          ...node,
-          children: replaceNode(node.children),
-        };
-      }
-      return node;
-    });
-  };
-
-  wbsNodes.value = replaceNode(wbsNodes.value);
-
-  // Revalidar a WBS após aplicar a sugestão
-  validateWBS();
-
-  // Limpar sugestão após aplicar
-  decompositionSuggestion.value = '';
-  parsedSuggestion.value = null;
-  suggestionTargetNode.value = null;
+  wbsNodes.value = replaceChildren(wbsNodes.value, suggestionTargetNode.value, parsedSuggestion.value);
+  revalidate();
+  clearSuggestion();
 
   // Auto-save after applying suggestion
   if (await saveWBS()) notify('Sugestão aplicada e salva.', 'success');
 }
 
-function dismissSuggestion() {
-  decompositionSuggestion.value = '';
-  parsedSuggestion.value = null;
-  suggestionTargetNode.value = null;
-}
+const dismissSuggestion = clearSuggestion;
 
 // Node editing handlers
 function handleUpdateNode(payload: { nodeId?: string; field: string; value: any }) {
-  const findAndUpdate = (nodes: WBSNode[]): boolean => {
-    for (const node of nodes) {
-      if (node._id === payload.nodeId) {
-        (node as any)[payload.field] = payload.value;
-        return true;
-      }
-      if (node.children && findAndUpdate(node.children)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  if (findAndUpdate(wbsNodes.value)) {
-    validateWBS();
-    // Trigger re-render
-    wbsNodes.value = JSON.parse(JSON.stringify(wbsNodes.value));
-  }
+  if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) refresh();
 }
 
 function handleDeleteNode(nodeId?: string) {
-  const deleteNode = (nodes: WBSNode[]): WBSNode[] => {
-    return nodes.filter((node) => {
-      if (node._id === nodeId) {
-        return false;
-      }
-      if (node.children && node.children.length > 0) {
-        node.children = deleteNode(node.children);
-      }
-      return true;
-    });
-  };
-
-  wbsNodes.value = deleteNode(wbsNodes.value);
-  validateWBS();
+  wbsNodes.value = removeNode(wbsNodes.value, nodeId);
+  revalidate();
 }
 
 function handleAddChild(parentNodeId?: string) {
-  const newChild: WBSNode = {
-    _id: `temp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-    name: 'Novo pacote',
-    description: '',
-    level: 1,
-    estimatedHours: 20,
-  };
-
-  const findAndAddChild = (nodes: WBSNode[]): boolean => {
-    for (const node of nodes) {
-      if (node._id === parentNodeId) {
-        if (!node.children) {
-          node.children = [];
-        }
-        const parentLevel = node.level || 0;
-        newChild.level = parentLevel + 1;
-        node.children.push(newChild);
-        return true;
-      }
-      if (node.children && findAndAddChild(node.children)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  if (findAndAddChild(wbsNodes.value)) {
-    validateWBS();
-    // Trigger re-render
-    wbsNodes.value = JSON.parse(JSON.stringify(wbsNodes.value));
-  }
+  if (addChildNode(wbsNodes.value, parentNodeId)) refresh();
 }
 
 function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
-  const { sourceId, targetId } = payload;
-  if (!sourceId || !targetId) return;
-
-  // Find nodes and their parents
-  interface NodeInfo {
-    node: WBSNode | null;
-    parent: WBSNode | null;
-    index: number;
-  }
-
-  const findNodeAndParent = (
-    nodes: WBSNode[] | undefined,
-    nodeId?: string,
-    parent: WBSNode | null = null,
-  ): NodeInfo => {
-    // Accept undefined to avoid TS "object is possibly 'undefined'" when
-    // calling with `node.children`. Guard early for undefined.
-    if (!nodes || nodes.length === 0) {
-      return { node: null, parent: null, index: -1 };
-    }
-
-    for (let i = 0; i < nodes.length; i++) {
-      if (nodes[i]._id === nodeId) {
-        return { node: nodes[i], parent, index: i };
-      }
-      const childList = nodes[i].children;
-      if (childList && childList.length > 0) {
-        const result = findNodeAndParent(childList, nodeId, nodes[i]);
-        if (result.node) return result;
-      }
-    }
-    return { node: null, parent: null, index: -1 };
-  };
-
-  const sourceInfo = findNodeAndParent(wbsNodes.value, sourceId);
-  const targetInfo = findNodeAndParent(wbsNodes.value, targetId);
-
-  if (!sourceInfo.node || !targetInfo.node) return;
-
-  // Check if they are siblings (same parent)
-  const areSiblings = sourceInfo.parent === targetInfo.parent;
-
-  if (areSiblings && sourceInfo.parent) {
-    // Reorder siblings
-    const siblings = sourceInfo.parent.children || [];
-    if (sourceInfo.index !== -1) {
-      // Remove source from its current position
-      siblings.splice(sourceInfo.index, 1);
-      // Insert before target
-      const newTargetIndex = siblings.findIndex((n) => n._id === targetId);
-      if (newTargetIndex !== -1) {
-        siblings.splice(newTargetIndex, 0, sourceInfo.node);
-      } else {
-        siblings.push(sourceInfo.node);
-      }
-    }
-  } else if (areSiblings && !sourceInfo.parent) {
-    // Reorder root level nodes
-    const newTargetIndex = wbsNodes.value.findIndex((n) => n._id === targetId);
-    if (sourceInfo.index !== -1 && newTargetIndex !== -1) {
-      const [removed] = wbsNodes.value.splice(sourceInfo.index, 1);
-      wbsNodes.value.splice(newTargetIndex, 0, removed);
-    }
-  } else {
-    // Move source as child of target
-    let sourceNode: WBSNode | null = null;
-
-    // Extract source node
-    const extractSource = (nodes: WBSNode[]): WBSNode[] => {
-      return nodes.filter((node) => {
-        if (node._id === sourceId) {
-          sourceNode = node;
-          return false;
-        }
-        if (node.children && node.children.length > 0) {
-          node.children = extractSource(node.children);
-        }
-        return true;
-      });
-    };
-
-    wbsNodes.value = extractSource(wbsNodes.value);
-
-    if (!sourceNode) return;
-
-    // Add source as child of target
-    const addToTarget = (nodes: WBSNode[]): boolean => {
-      for (const node of nodes) {
-        if (node._id === targetId) {
-          if (!node.children) {
-            node.children = [];
-          }
-          const targetLevel = node.level || 0;
-          sourceNode!.level = targetLevel + 1;
-          node.children.push(sourceNode!);
-          return true;
-        }
-        if (node.children && addToTarget(node.children)) {
-          return true;
-        }
-      }
-      return false;
-    };
-
-    if (!addToTarget(wbsNodes.value)) {
-      return;
-    }
-  }
-
-  validateWBS();
-  // Trigger re-render
-  wbsNodes.value = JSON.parse(JSON.stringify(wbsNodes.value));
+  const moved = moveNode(wbsNodes.value, payload.sourceId, payload.targetId);
+  if (!moved) return;
+  wbsNodes.value = moved;
+  revalidate();
 }
 </script>
 
