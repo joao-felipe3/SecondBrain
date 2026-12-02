@@ -383,7 +383,7 @@ async function handleRightDoorClick() {
 }
 
 function openReception() {
-  // abrir o Grimório pela folha do balcão: som de papel, não de porta
+  // abrir a folha de registro pelo balcão: som de papel, não de porta
   playSFX('paper');
   uiGuildStore.openReceptionModal();
 }

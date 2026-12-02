@@ -11,7 +11,7 @@
       :style="{ width: `${SHEET_W}px`, height: `${SHEET_H}px`, transform: matrix }"
       role="button"
       tabindex="0"
-      aria-label="Missões do dia: abrir o Grimório da Guilda"
+      aria-label="Missões do dia: abrir o registro da guilda"
       @click="emit('open')"
       @keydown.enter.prevent="emit('open')"
       @mouseenter="emit('updateTooltip', TOOLTIP)"
@@ -66,7 +66,7 @@ const emit = defineEmits<{
   (e: 'open'): void;
 }>();
 
-const TOOLTIP = '📖 Missões do dia: clique para abrir o Grimório da Guilda';
+const TOOLTIP = '📖 Missões do dia: clique para abrir o registro da guilda';
 
 /** cantos da folha na imagem 5056x3392 (topo-esq, topo-dir, base-dir, base-esq), da vinheta counter-ledger */
 const IMAGE_W = 5056;
