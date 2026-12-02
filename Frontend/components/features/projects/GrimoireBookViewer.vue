@@ -45,6 +45,7 @@
               aria-hidden="true"
               :style="{ backgroundPosition: spriteFramePosition, animation: 'none' }"
             ></div>
+            <BookMagic />
             <div class="carousel" :style="{ '--slides': TOTAL_CHAPTERS }">
               <div ref="contentEl" class="carousel-item active">
                 <!-- Estado vazio: projeto sem planejamento -->
@@ -145,6 +146,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, watch, type Component } from 'vue';
+import BookMagic from './BookMagic.vue';
 import GeneralInfoPage from './pages/GeneralInfoPage.vue';
 import SmartObjectivesPage from './pages/SmartObjectivesPage.vue';
 import WBSPage from './pages/WBSPage.vue';
@@ -219,6 +221,7 @@ let returnFocusEl: HTMLElement | null = null;
 // frente enquanto cresce, a capa abre pela lombada, algumas folhas viram em sequência e um brilho
 // dourado passa antes de o livro real aparecer no mesmo lugar.
 const OPEN_LEAVES = 3;
+
 const T = {
   fly: 520,
   coverAt: 440,
@@ -708,6 +711,7 @@ onBeforeUnmount(() => {
 }
 
 .grimoire-viewer .book {
+  position: relative;
   height: 100%;
   width: 100%;
 }

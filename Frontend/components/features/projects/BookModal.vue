@@ -38,6 +38,7 @@
         <v-col class="d-flex justify-center">
           <v-sheet class="book" elevation="2" color="transparent">
             <v-sheet class="sprite" elevation="0" color="transparent"></v-sheet>
+            <BookMagic />
             <div ref="carouselEl" class="carousel" :style="{ '--slides': `${TOTAL_SLIDES}` }">
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 0 }]"
@@ -170,6 +171,7 @@
 <script setup lang="ts">
 import { X } from 'lucide-vue-next';
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, toRef } from 'vue';
+import BookMagic from './BookMagic.vue';
 import GeneralInfoPage from './pages/GeneralInfoPage.vue';
 import SmartObjectivesPage from './pages/SmartObjectivesPage.vue';
 import WBSPage from './pages/WBSPage.vue';
