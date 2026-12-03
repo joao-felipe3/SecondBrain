@@ -3,14 +3,12 @@ name: Documentation & Diagrams Render
 on:
   push:
     paths:
-      - "docs/**.mmd"
-      - "docs/**.md"
-      - "Project/**.md"
+      - 'Project/**.mmd'
+      - 'Project/**.md'
   pull_request:
     paths:
-      - "docs/**.mmd"
-      - "docs/**.md"
-      - "Project/**.md"
+      - 'Project/**.mmd'
+      - 'Project/**.md'
 
 jobs:
   render-mermaid:
@@ -24,12 +22,12 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20.x"
+          node-version: '20.x'
 
       - name: 🧜 Render Mermaid Diagrams
         run: |
           shopt -s globstar nullglob
-          files=(docs/**/*.mmd)
+          files=(Project/**/*.mmd)
           if [ ${#files[@]} -gt 0 ]; then
             for file in "${files[@]}"; do
               echo "Rendering $file..."

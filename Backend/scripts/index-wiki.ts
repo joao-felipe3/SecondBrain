@@ -154,7 +154,6 @@ async function main() {
   console.log('🚀 Starting Knowledge Graph & Vector Indexing...');
 
   const mdFiles = getFilesRecursively(path.join(ROOT_DIR, 'Project'), ['.md'])
-    .concat(getFilesRecursively(path.join(ROOT_DIR, 'docs'), ['.md']))
     .concat(getFilesRecursively(path.join(ROOT_DIR, 'Backend/llm-wiki'), ['.md']))
     .concat(getFilesRecursively(path.join(ROOT_DIR, 'Backend/src'), ['.md']));
 

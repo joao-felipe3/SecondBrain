@@ -143,9 +143,8 @@ GEMINI.md
 skills-lock.json
 .aider*
 
-# Graphify: o grafo é gerado a partir do código (`graphify update .`); só o script é versionado
-graphify-out/*
-!graphify-out/improve_graph_views.py
+# Graphify: o grafo é gerado a partir do código (`graphify update .`); nada dele é versionado
+graphify-out/
 
 # Arte do Saguão: PSDs grandes e arquivos intermediários do pipeline hall-life (regeneráveis)
 /Entrada-expandida.psd

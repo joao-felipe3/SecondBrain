@@ -6,10 +6,9 @@ on:
       - main
       - develop
     paths:
-      - "docs/**"
-      - "Project/**"
-      - "Backend/src/**/README.md"
-      - "Backend/scripts/index-wiki.ts"
+      - 'Project/**'
+      - 'Backend/src/**/README.md'
+      - 'Backend/scripts/index-wiki.ts'
 
 jobs:
   index-wiki:
@@ -26,8 +25,8 @@ jobs:
       - name: 📦 Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "20.x"
-          cache: "npm"
+          node-version: '20.x'
+          cache: 'npm'
           cache-dependency-path: Backend/package-lock.json
 
       - name: 📚 Install dependencies

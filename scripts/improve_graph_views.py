@@ -2,7 +2,8 @@ import json
 import os
 import math
 
-GRAPH_DIR = os.path.dirname(os.path.abspath(__file__))
+# O script mora em scripts/; o grafo gerado fica em graphify-out/ na raiz do repositório.
+GRAPH_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "graphify-out")
 GRAPH_JSON = os.path.join(GRAPH_DIR, "graph.json")
 GRAPH_3D_HTML = os.path.join(GRAPH_DIR, "graph_3d.html")
 
