@@ -141,3 +141,9 @@
 - **Não feito:** o passo "em andamento parado" (o app não guarda há quanto tempo a tarefa está parada) e "encerrar pendências" (só replanejar).
 - **Como reverter:** remover `<WeeklyReviewDialog />` do `app.vue` e o botão do `DayPlanDialog`.
 - **Impacto se estiver errado:** a tecla R pode conflitar com algum atalho que eu não conheça (Ctrl+R e Cmd+R não são tocados).
+
+## Revisão da D-03 (calendário com filtros próprios)
+
+O calendário ganhou filtros de projeto, status, prioridade e dificuldade, independentes dos do mural
+(`features/calendar/composables/useCalendarFilters.ts`). O projeto escolhido limita também os prazos de projeto e
+as ondas. A versão de celular (`CalendarMobile`) ainda não tem o controle.
