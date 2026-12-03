@@ -101,3 +101,11 @@
 - **Não feito:** o alerta "ao iniciar um pomodoro numa tarefa fora de Em Andamento" do plano ficou para o item 13.
 - **Como reverter:** retirar `getWipLimit` do `useKanbanDrag` na `KanbanBoard.vue`.
 - **Impacto se estiver errado:** quem arrasta várias tarefas seguidas recebe uma pergunta por arrasto.
+
+### D-12 · Onda B · itens 13, 19 e 20 — pomodoro, troca de tarefa e sprint de 2 minutos
+
+- **Pergunta:** como medir o tempo, onde guardar e como não perder sessões.
+- **Escolhi:** o tempo vem **do relógio** (`Date.now`), nunca de contagem de ticks: a aba em segundo plano e o computador dormindo não desviam a conta. A máquina de estados é pura (`pomodoroMachine.ts`); `usePomodoro` guarda o estado no `localStorage` (recarregar continua a sessão, e uma sessão que acabou com a página fechada é completada ao abrir). Ciclo: foco, pausa curta, pausa longa a cada 4 focos completos; um foco completo já começa a pausa. Cada sessão encerrada vai ao servidor (`/pomodoro/sessions/:userId`); se o servidor falhar, **fica numa fila guardada e é reenviada** (ao abrir e a cada nova sessão). Só o foco completo soma um pomodoro à tarefa (`increment-pomodoro`). Trocar a tarefa no meio de um foco encerra a atual como **não completa com a razão** (urgência real, bloqueio, energia caiu, interrupção externa) e começa outra. O sprint de 2 minutos é uma sessão própria (`kind: 'sprint'`), não conta como pomodoro.
+- **Não feito:** o sprint **não cria o passo de ≤2 min no checklist** da tarefa (o plano pedia); ele só cronometra 2:00 na tarefa. Também não toca som ao terminar (usa a notificação).
+- **Como reverter:** remover o `PomodoroWidget` do `app.vue`; o Backend de sessões pode ficar.
+- **Impacto se estiver errado:** o contador diário de pomodoros de uma tarefa pode divergir se o `increment-pomodoro` falhar (a sessão fica registrada, mas o contador não sobe).
