@@ -492,17 +492,17 @@ onBeforeUnmount(() => {
 
 .focus-desc {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: 1.35rem;
   font-style: italic;
-  color: hsl(36, 40%, 70%);
+  color: hsl(38, 50%, 82%);
 }
 
 .focus-steps {
   margin: 0.2rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 1.2rem;
-  color: hsl(38, 55%, 78%);
+  font-size: 1.3rem;
+  color: hsl(40, 65%, 88%);
 }
 
 .focus-steps li::before {
@@ -519,5 +519,32 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.6rem;
+}
+
+/* na tela escura os botões do painel (creme, texto herdado) ficavam sem leitura: aqui são de madeira escura */
+.focus-actions .pw-btn {
+  height: 44px;
+  padding: 0 1.3rem;
+  border: 1.5px solid hsl(30, 45%, 45%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, hsl(26, 38%, 30%), hsl(20, 42%, 18%));
+  color: hsl(40, 75%, 90%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.25rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.focus-actions .pw-btn:hover {
+  background: linear-gradient(180deg, hsl(28, 42%, 38%), hsl(22, 45%, 24%));
+}
+
+.focus-actions .pw-btn--main {
+  border-color: rgba(36, 16, 2, 0.6);
+  background: linear-gradient(180deg, #8f2a1b, #5a130b);
+  color: #f8e3b4;
+}
+
+.focus-actions .pw-btn--main:hover {
+  background: linear-gradient(180deg, #a63523, #6b1a10);
 }
 </style>
