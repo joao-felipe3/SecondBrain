@@ -48,10 +48,11 @@ const accents = computed(() => getCardAccents(props.task, props.column));
   display: inline-flex;
 }
 
-/* canto inferior esquerdo: livre na coluna "Em Andamento" (a medalha só aparece em Cumpridas) */
+/* o canto inferior esquerdo é do botão de esforço da folha (escudo com seta): a ampulheta fica à direita, na
+   linha das estrelas, que tem espaço livre. A medalha só aparece em Cumpridas, onde o botão não conflita. */
 .accent-hourglass {
-  left: 10px;
-  bottom: 10px;
+  right: 10px;
+  bottom: 44px;
   filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
 }
 
