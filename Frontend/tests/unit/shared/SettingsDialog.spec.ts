@@ -45,7 +45,6 @@ describe('SettingsDialog.vue', () => {
   it('should initialize local settings from fetched settings', async () => {
     const mockSettings = {
       silenceNotifications: true,
-      darkMode: false,
       soundEnabled: false,
       notificationTimeBeforeDueMinutes: 30,
     };
@@ -109,7 +108,6 @@ describe('SettingsDialog.vue', () => {
   it('should emit settings-updated event on save', async () => {
     const mockSettings = {
       silenceNotifications: true,
-      darkMode: false,
       soundEnabled: false,
       notificationTimeBeforeDueMinutes: 30,
     };
@@ -151,5 +149,15 @@ describe('SettingsDialog.vue', () => {
     wrapper.vm.localSettings.notificationTimeBeforeDueMinutes = -10;
     // Should be clamped to 0 or handled by backend validation
     expect(wrapper.vm.localSettings.notificationTimeBeforeDueMinutes).toBeLessThanOrEqual(1440);
+  });
+});
+
+describe('SettingsDialog.vue sem modo escuro', () => {
+  it('não oferece modo escuro', () => {
+    const w = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    });
+    expect((w.vm as any).localSettings).not.toHaveProperty('darkMode');
   });
 });

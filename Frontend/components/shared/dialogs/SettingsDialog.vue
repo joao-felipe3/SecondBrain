@@ -185,18 +185,6 @@
           </div>
         </section>
 
-        <section class="cfg-section">
-          <h3 class="cfg-heading">Aparência</h3>
-          <v-checkbox
-            v-model="localSettings.darkMode"
-            label="Modo escuro"
-            hint="Ativa o tema escuro da aplicação"
-            persistent-hint
-            :color="ACCENT"
-            @update:model-value="onSettingsChange"
-          />
-        </section>
-
         <template #footer>
           <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
           <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
@@ -245,7 +233,6 @@ const dialog = ref(false);
 const saving = ref(false);
 const localSettings = reactive({
   silenceNotifications: false,
-  darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
   quickAddAiMaxPerDay: 30,

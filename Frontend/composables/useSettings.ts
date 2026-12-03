@@ -7,7 +7,6 @@ import type { SavedView } from './utils/savedViews';
 
 export interface Settings {
   silenceNotifications: boolean;
-  darkMode: boolean;
   soundEnabled: boolean;
   notificationTimeBeforeDueMinutes: number;
   /** Máximo de tarefas em "Em Andamento"; 0 desliga o limite. */
@@ -35,7 +34,6 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   silenceNotifications: false,
-  darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
   wipLimit: 3,
