@@ -1,15 +1,6 @@
 <template>
   <!-- camada sobre a folha (160x200 antes da escala do cartão); não captura cliques -->
   <div class="card-accents" :class="`accents-${column}`" aria-hidden="true">
-    <span v-if="accents.hourglass" class="accent-hourglass">
-      <UiHourglass
-        size="md"
-        :progress="accents.hourglass.progress"
-        :active="accents.hourglass.active"
-        :label="`Pomodoros: ${task?.pomodorosDid || 0}/${task?.pomodorosPlanned || 0}`"
-      />
-    </span>
-
     <span v-if="accents.medal" class="accent-medal">
       <UiRibbonMedal color="green" size="sm" />
     </span>
@@ -20,7 +11,6 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import UiHourglass from '~/components/ui/diegetic/UiHourglass.vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import { getCardAccents, type AccentColumn } from '~/features/tasks/composables/cardAccents';
 
@@ -48,14 +38,7 @@ const accents = computed(() => getCardAccents(props.task, props.column));
   display: inline-flex;
 }
 
-/* o canto inferior esquerdo é do botão de esforço da folha (escudo com seta): a ampulheta fica à direita, na
-   linha das estrelas, que tem espaço livre. A medalha só aparece em Cumpridas, onde o botão não conflita. */
-.accent-hourglass {
-  right: 10px;
-  bottom: 44px;
-  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, 0.35));
-}
-
+/* canto inferior esquerdo; a medalha só aparece em Cumpridas */
 .accent-medal {
   left: 8px;
   bottom: 6px;

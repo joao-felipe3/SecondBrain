@@ -225,19 +225,6 @@ describe('acentos das folhas', () => {
     expect(isTaskLate({ late: true, status: 'done' }, now)).toBe(false);
   });
 
-  it('ampulheta só em andamento com pomodoros planejados', () => {
-    expect(getCardAccents({ pomodorosPlanned: 4, pomodorosDid: 1 }, 'doing', now).hourglass).toEqual({
-      progress: 25,
-      active: true,
-    });
-    expect(getCardAccents({ pomodorosPlanned: 2, pomodorosDid: 2 }, 'doing', now).hourglass).toEqual({
-      progress: 100,
-      active: false,
-    });
-    expect(getCardAccents({ pomodorosPlanned: 4 }, 'todo', now).hourglass).toBeNull();
-    expect(getCardAccents({}, 'doing', now).hourglass).toBeNull();
-  });
-
   it('cumpridas ganham medalha e carimbo CUMPRIDO', () => {
     const a = getCardAccents({ isConcluded: true }, 'done', now);
     expect(a.medal).toBe(true);
