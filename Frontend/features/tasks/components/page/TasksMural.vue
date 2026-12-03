@@ -75,32 +75,40 @@
           </div>
         </header>
 
-        <button v-if="!zoomed" type="button" class="mural-plan-toggle" @click="openDayPlan">
-          📜 Hoje <kbd class="search-kbd">h</kbd>
-        </button>
-        <button v-if="!zoomed" type="button" class="mural-quick-toggle" @click="openQuickAdd">
-          ✒️ Rápida <kbd class="search-kbd">n</kbd>
-        </button>
-        <button v-if="!zoomed" type="button" class="mural-search-toggle" @click="openSearch">
-          🔎 Buscar <kbd class="search-kbd">/</kbd>
-        </button>
-
-        <!-- filtros + sinos ficam na gaveta: as laterais do palco são do quadro -->
-        <button
-          v-if="!zoomed"
-          type="button"
-          class="mural-filter-toggle"
-          :class="{ 'has-active': activeFilterCount > 0 }"
-          @click="filtersOpen = true"
-        >
-          🔍 Filtros<span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span
-          ><span
-            v-if="habitsDueTodayCount"
-            class="bell-dot"
-            :title="`${habitsDueTodayCount} hábitos hoje`"
-            >🔔</span
+        <!-- ferramentas do mural: uma ripa de madeira pendurada, com os atalhos gravados -->
+        <nav v-if="!zoomed" class="mural-tools" aria-label="Ferramentas do mural">
+          <button
+            type="button"
+            class="tool-btn tool-filters"
+            :class="{ 'has-active': activeFilterCount > 0 }"
+            @click="filtersOpen = true"
           >
-        </button>
+            <span class="tool-ico" aria-hidden="true">🔍</span>
+            <span class="tool-label">Filtros</span>
+            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
+            <span
+              v-if="habitsDueTodayCount"
+              class="bell-dot"
+              :title="`${habitsDueTodayCount} hábitos hoje`"
+              >🔔</span
+            >
+          </button>
+          <button type="button" class="tool-btn tool-search" @click="openSearch">
+            <span class="tool-ico" aria-hidden="true">🔎</span>
+            <span class="tool-label">Buscar</span>
+            <kbd class="search-kbd">/</kbd>
+          </button>
+          <button type="button" class="tool-btn tool-quick" @click="openQuickAdd">
+            <span class="tool-ico" aria-hidden="true">✒️</span>
+            <span class="tool-label">Rápida</span>
+            <kbd class="search-kbd">n</kbd>
+          </button>
+          <button type="button" class="tool-btn tool-plan" @click="openDayPlan">
+            <span class="tool-ico" aria-hidden="true">📜</span>
+            <span class="tool-label">Hoje</span>
+            <kbd class="search-kbd">h</kbd>
+          </button>
+        </nav>
       </div>
 
       <!-- ======== MOBILE / COMPACTO: diário de campo com abas de madeira ======== -->

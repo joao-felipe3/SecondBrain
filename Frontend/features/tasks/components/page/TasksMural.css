@@ -198,39 +198,6 @@
   cursor: pointer;
 }
 
-.mural-filter-toggle {
-  position: absolute;
-  z-index: 6;
-  right: 1.4cqw;
-  top: 2cqh;
-  font-size: clamp(11px, 0.85cqw, 16px);
-}
-
-/* mesma plaquinha de madeira, logo abaixo dos filtros */
-.mural-plan-toggle {
-  position: absolute;
-  z-index: 6;
-  right: 1.4cqw;
-  top: 18.8cqh;
-  font-size: clamp(11px, 0.85cqw, 16px);
-}
-
-.mural-quick-toggle {
-  position: absolute;
-  z-index: 6;
-  right: 1.4cqw;
-  top: 13.2cqh;
-  font-size: clamp(11px, 0.85cqw, 16px);
-}
-
-.mural-search-toggle {
-  position: absolute;
-  z-index: 6;
-  right: 1.4cqw;
-  top: 7.6cqh;
-  font-size: clamp(11px, 0.85cqw, 16px);
-}
-
 .search-kbd {
   padding: 0 0.4em;
   border-radius: 4px;
@@ -241,10 +208,6 @@
 }
 
 /* botões de madeira (filtros no palco estreito e na prancha mobile) */
-.mural-filter-toggle,
-.mural-search-toggle,
-.mural-quick-toggle,
-.mural-plan-toggle,
 .plank-btn {
   display: inline-flex;
   align-items: center;
@@ -264,16 +227,114 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.mural-filter-toggle:hover,
-.mural-search-toggle:hover,
-.mural-quick-toggle:hover,
-.mural-plan-toggle:hover,
 .plank-btn:hover {
   background: linear-gradient(180deg, hsl(28, 40%, 32%) 0%, hsl(22, 45%, 20%) 100%);
 }
 
 .has-active {
   border-color: hsl(42, 80%, 58%);
+}
+
+/* ============ FERRAMENTAS DO MURAL (palco largo) ============ */
+.mural-tools {
+  position: absolute;
+  z-index: 6;
+  top: 2cqh;
+  right: 1.4cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  width: 11.5em;
+  font-size: clamp(13px, 1.05cqw, 21px);
+}
+
+/* uma ripa de carvalho com veios e o ícone num medalhão de latão */
+.tool-btn {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.45em 0.8em 0.45em 0.5em;
+  border-radius: 6px;
+  border: 2px solid hsl(24, 45%, 12%);
+  background:
+    repeating-linear-gradient(
+      92deg,
+      rgba(0, 0, 0, 0) 0 7px,
+      rgba(0, 0, 0, 0.11) 7px 8px,
+      rgba(255, 220, 170, 0.05) 8px 12px
+    ),
+    linear-gradient(180deg, hsl(27, 42%, 33%) 0%, hsl(22, 44%, 22%) 55%, hsl(19, 46%, 17%) 100%);
+  color: hsl(40, 70%, 88%);
+  font-family: var(--font-guild-title, serif);
+  font-size: 1em;
+  letter-spacing: 0.04em;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 220, 170, 0.28),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 0.3em 0.7em rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool-btn:hover {
+  transform: translateX(-0.25em);
+}
+
+.tool-btn:active {
+  transform: translateX(-0.1em) translateY(1px);
+}
+
+.tool-ico {
+  display: grid;
+  place-items: center;
+  width: 1.9em;
+  height: 1.9em;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 28%,
+    hsl(44, 70%, 66%) 0%,
+    hsl(36, 62%, 42%) 62%,
+    hsl(30, 55%, 26%) 100%
+  );
+  border: 1.5px solid hsl(28, 50%, 16%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 240, 190, 0.6),
+    0 1px 2px rgba(0, 0, 0, 0.55);
+  font-size: 0.95em;
+  text-shadow: none;
+}
+
+.tool-label {
+  text-align: left;
+}
+
+/* a tecla de atalho, gravada numa plaquinha */
+.tool-btn .search-kbd {
+  min-width: 1.5em;
+  padding: 0.05em 0.35em;
+  text-align: center;
+  border: 1px solid hsl(30, 40%, 12%);
+  border-radius: 4px;
+  background: linear-gradient(180deg, hsl(32, 28%, 20%), hsl(26, 30%, 12%));
+  color: hsl(38, 55%, 72%);
+  font-family: var(--font-guild-body, sans-serif);
+  font-size: 0.72em;
+  opacity: 1;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.tool-btn .filter-dot {
+  grid-column: 3;
+}
+
+.tool-btn .bell-dot {
+  position: absolute;
+  top: -0.5em;
+  left: -0.4em;
 }
 
 .filter-dot {
