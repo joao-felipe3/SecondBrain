@@ -30,6 +30,8 @@
     "profile:autocannon": "autocannon -c 10 -d 10 http://localhost:3000/api"
   },
   "overrides": {
+    "cross-spawn": "^7.1.2",
+    "terser": "^5.51.4",
     "ip-address": "^10.5.1",
     "fast-uri": ">=4.2.3",
     "js-yaml": "^5.4.1",
