@@ -37,6 +37,16 @@ function isRequestAborted(error: any) {
 
 const taskKey = (task: Partial<Task>) => String(task?._id ?? task?.id ?? '');
 
+/**
+ * A API de tarefas devolve o identificador como `id`; a tela usa `_id` (editar, mover, excluir). Sem `_id`, a
+ * edição virava uma criação e duplicava a tarefa. Aqui as duas formas ficam sempre preenchidas.
+ */
+function withBothIds<T extends Partial<Task>>(task: T): T {
+  if (!task || typeof task !== 'object') return task;
+  const id = task._id ?? task.id;
+  return id ? { ...task, _id: String(id), id: String(id) } : task;
+}
+
 /** Mantém a primeira ocorrência de cada id; tarefas sem id passam como estão. */
 function dedupeById<T extends Partial<Task>>(list: T[]): T[] {
   const seen = new Set<string>();
@@ -200,7 +210,8 @@ export const useTaskStore = defineStore('task', {
 
   actions: {
     /** Entra na lista pelo id: se a tarefa já está lá (a lista carregada chegou antes), só é atualizada. */
-    upsertTask(task: Task) {
+    upsertTask(rawTask: Task) {
+      const task = withBothIds(rawTask);
       const key = taskKey(task);
       const index = key ? this.tasks.findIndex((t) => taskKey(t) === key) : -1;
       if (index >= 0) this.tasks[index] = task;
@@ -225,7 +236,7 @@ export const useTaskStore = defineStore('task', {
           if (!error) {
             // o que foi criado enquanto a lista vinha (a resposta é anterior a isso) não pode sumir, e o que
             // já veio na lista não pode entrar duas vezes
-            const incoming = dedupeById(Array.isArray(data) ? data : []);
+            const incoming = dedupeById((Array.isArray(data) ? data : []).map(withBothIds));
             const incomingIds = new Set(incoming.map(taskKey));
             const createdMeanwhile = this.tasks.filter(
               (t) => !knownBeforeLoad.has(taskKey(t)) && !incomingIds.has(taskKey(t)),
@@ -398,8 +409,9 @@ export const useTaskStore = defineStore('task', {
 
       if (!error && data) {
         // troca todas as cópias do mesmo id (uma lista com a tarefa repetida não deixa uma delas velha)
-        this.tasks = this.tasks.map((t) => (t._id === id ? data : t));
-        return data;
+        const saved = withBothIds(data);
+        this.tasks = this.tasks.map((t) => (taskKey(t) === String(id) ? saved : t));
+        return saved;
       } else {
         console.error('Erro ao atualizar tarefa:', error);
         return null;

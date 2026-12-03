@@ -83,4 +83,32 @@ describe('Task Store - sem tarefas repetidas', () => {
     store.upsertTask(task('c'));
     expect(store.tasks.map((t) => `${t._id}:${t.name}`)).toEqual(['a:nova', 'c:Lavar a louça']);
   });
+
+  it('a API devolve só `id`: a lista fica com `_id` e `id`, e editar troca a tarefa certa', async () => {
+    const store = useTaskStore();
+    api.list.mockResolvedValue({
+      data: [
+        { id: 'a', name: 'velha' },
+        { id: 'b', name: 'outra' },
+      ],
+      error: null,
+    });
+    await store.loadTasks(true);
+    expect(store.tasks.map((t) => [t._id, t.id])).toEqual([
+      ['a', 'a'],
+      ['b', 'b'],
+    ]);
+
+    api.patch.mockResolvedValue({ data: { id: 'a', name: 'nova' }, error: null });
+    await store.updateTask('a', { name: 'nova' });
+    expect(store.tasks.map((t) => t.name)).toEqual(['nova', 'outra']);
+    expect(store.tasks[0]!._id).toBe('a');
+  });
+
+  it('criar com resposta só com `id` também deixa `_id`', async () => {
+    const store = useTaskStore();
+    api.post.mockResolvedValue({ data: { id: 'n', name: 'nova' }, error: null });
+    await store.createTask({ name: 'nova' });
+    expect(store.tasks[0]).toMatchObject({ _id: 'n', id: 'n' });
+  });
 });

@@ -12,7 +12,9 @@ export function useTaskActions(params: {
   const taskStore = useTaskStore();
 
   async function handleEdit(task: Task) {
-    const { _id, ...data } = task;
+    // a API pode devolver só `id`: sem olhar para ele, editar uma tarefa existente virava criar uma nova
+    const { _id: rawId, id: legacyId, ...data } = task as Task & { id?: string };
+    const _id = rawId ?? legacyId;
     const isCreate = create.value || !_id;
 
     if (isCreate) {
