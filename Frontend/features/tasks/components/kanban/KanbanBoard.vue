@@ -28,7 +28,20 @@
         <!-- no layout em cena o cabeçalho é escrito sobre a placa rúnica pintada -->
         <header class="kanban-column-header">
           <span class="kanban-title">{{ col.label }}</span>
-          <span class="kanban-count">{{ tasksByStatus[col.status].length }}</span>
+          <span
+            class="kanban-count"
+            :class="{
+              'is-over': col.status === 'doing' && wipLimit > 0 && tasksByStatus.doing.length > wipLimit,
+            }"
+            :title="
+              col.status === 'doing' && wipLimit > 0 ? `Limite de andamento: ${wipLimit}` : undefined
+            "
+            >{{
+              col.status === 'doing'
+                ? wipCounterLabel(tasksByStatus.doing.length, wipLimit)
+                : tasksByStatus[col.status].length
+            }}</span
+          >
         </header>
 
         <div
@@ -167,9 +180,11 @@ import {
   getEffectiveStatus,
   getTaskId,
   isDoneVisible,
+  wipCounterLabel,
   type KanbanColumnStatus,
 } from '~/features/tasks/composables/kanbanRules';
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
+import { useSettings } from '~/composables/useSettings';
 
 interface Props {
   tasks: Task[];
@@ -530,7 +545,12 @@ function columnBodyStyle(status: KanbanColumnStatus) {
   return style;
 }
 
+// Limite de tarefas em andamento (configurações; 0 desliga)
+const { effective: appSettings, ensureSettings } = useSettings();
+const wipLimit = computed(() => appSettings.value.wipLimit);
+
 onMounted(() => {
+  void ensureSettings();
   clampVisibleCounts();
   setupObservers();
   observeColumnSizes();
@@ -576,6 +596,7 @@ const {
   isLocked,
   getTasks: () => props.tasks || [],
   showSnack,
+  getWipLimit: () => wipLimit.value,
   onMoved: ({ task, taskId, fromStatus, toStatus }) => {
     // If moving to 'done', trigger completion feedback modal
     if (toStatus === 'done') {

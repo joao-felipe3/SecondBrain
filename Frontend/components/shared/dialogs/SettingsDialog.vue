@@ -67,6 +67,24 @@
 
         <div class="settings-section">
           <label class="text-body2 text-medium-emphasis">
+            Limite de missões em andamento:
+            <strong>{{ localSettings.wipLimit === 0 ? 'sem limite' : localSettings.wipLimit }}</strong>
+          </label>
+          <v-slider
+            v-model="localSettings.wipLimit"
+            :min="0"
+            :max="10"
+            :step="1"
+            class="mt-2"
+            hint="O mural avisa quando você abre mais uma além do limite. Com 0, não avisa."
+            persistent-hint
+          />
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
+          <label class="text-body2 text-medium-emphasis">
             IA no Quick Add:
             <strong>{{
               localSettings.quickAddAiMaxPerDay === 0
@@ -128,6 +146,7 @@ const localSettings = reactive({
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
   quickAddAiMaxPerDay: 30,
+  wipLimit: 3,
 });
 
 const isSilenced = ref(false);

@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
 import {
+  countDoing,
   getCardJitterStyle,
   getEffectiveStatus,
   getMoveBlockReason,
   getTaskId,
+  getWipWarning,
   isDoneVisible,
+  isHabitTask,
+  wipCounterLabel,
 } from '~/features/tasks/composables/kanbanRules';
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 
@@ -129,5 +133,62 @@ describe('useKanbanDrag: realce da coluna', () => {
     drag.onDragOverColumn(over, 'done');
     drag.onDragLeaveColumn({ currentTarget: section, relatedTarget: outside } as any, 'todo');
     expect(drag.dragOverStatus.value).toBe('done');
+  });
+});
+
+describe('limite de andamento', () => {
+  const doing = (id: string, extra: Record<string, unknown> = {}) => ({
+    _id: id,
+    status: 'doing',
+    ...extra,
+  });
+  const todo = (id: string, extra: Record<string, unknown> = {}) => ({
+    _id: id,
+    status: 'todo',
+    ...extra,
+  });
+
+  it('isHabitTask reconhece hábito pelo tipo, pela série ou pela regra de recorrência', () => {
+    expect(isHabitTask({ microTaskType: 'habit' })).toBe(true);
+    expect(isHabitTask({ parentRecurringId: 'x' })).toBe(true);
+    expect(isHabitTask({ recurringRule: { frequency: 'daily' } })).toBe(true);
+    expect(isHabitTask({ microTaskType: 'task' })).toBe(false);
+    expect(isHabitTask(null)).toBe(false);
+  });
+
+  it('countDoing conta só as em andamento (revisão inclusive), sem hábitos nem concluídas, e ignora a tarefa dada', () => {
+    const a = doing('a');
+    const tasks = [
+      a,
+      doing('b'),
+      { _id: 'r', status: 'review' },
+      doing('h', { microTaskType: 'habit' }),
+      doing('x', { isConcluded: true }),
+      todo('t'),
+    ];
+    expect(countDoing(tasks)).toBe(3);
+    expect(countDoing(tasks, a)).toBe(2);
+  });
+
+  it('getWipWarning avisa só ao chegar no limite, em Em Andamento, para tarefa que não está lá nem é hábito', () => {
+    const tasks = [doing('a'), doing('b'), todo('c')];
+    const warning = getWipWarning(tasks, tasks[2], 'doing', 2)!;
+    expect(warning).toContain('Você já tem 2 missões em andamento (o limite é 2)');
+    expect(getWipWarning(tasks, tasks[2], 'doing', 3)).toBeNull(); // ainda cabe
+    expect(getWipWarning(tasks, tasks[2], 'doing', 0)).toBeNull(); // limite desligado
+    expect(getWipWarning(tasks, tasks[2], 'done', 2)).toBeNull(); // outra coluna
+    expect(getWipWarning(tasks, tasks[0], 'doing', 1)).toBeNull(); // já está em andamento
+    expect(getWipWarning(tasks, todo('h', { microTaskType: 'habit' }), 'doing', 1)).toBeNull();
+  });
+
+  it('o texto usa singular com uma missão', () => {
+    const tasks = [doing('a'), todo('c')];
+    expect(getWipWarning(tasks, tasks[1], 'doing', 1)).toContain('1 missão em andamento');
+  });
+
+  it('wipCounterLabel mostra "n/limite" com limite e só "n" sem limite', () => {
+    expect(wipCounterLabel(2, 3)).toBe('2/3');
+    expect(wipCounterLabel(2, 0)).toBe('2');
+    expect(wipCounterLabel(0, 3)).toBe('0/3');
   });
 });

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { mount, type VueWrapper, flushPromises } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h, nextTick } from 'vue';
 import { resetExtraTaskFilters, useTaskFilterState } from '~/composables/utils/useTaskFilterState';
@@ -22,6 +22,21 @@ const audio = vi.hoisted(() => ({
 const zoom = vi.hoisted(() => ({ zoomIntoTask: vi.fn(), zoomOutTask: vi.fn() }));
 const actions = vi.hoisted(() => ({ handleEdit: vi.fn(), handleDelete: vi.fn() }));
 
+const wip = vi.hoisted(() => ({ limit: { value: 0 } as { value: number } }));
+const confirm = vi.hoisted(() => ({ askConfirm: vi.fn() }));
+vi.mock('~/composables/useSettings', () => ({
+  useSettings: () => ({
+    effective: {
+      value: {
+        get wipLimit() {
+          return wip.limit.value;
+        },
+      },
+    },
+    ensureSettings: vi.fn(),
+  }),
+}));
+vi.mock('~/composables/ui/useConfirm', () => confirm);
 vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => audio }));
 vi.mock('~/features/tasks/composables/useZoomController', () => ({ useZoomController: () => zoom }));
 vi.mock('~/features/tasks/composables/useTaskActions', () => ({ useTaskActions: () => actions }));
@@ -160,6 +175,8 @@ function fireDrag(el: Element, type: string, dataTransfer: unknown = {}) {
 const handleOf = (w: VueWrapper, id: string) => w.find(`[data-task-id="${id}"] .kanban-drag-handle`);
 
 beforeEach(() => {
+  wip.limit.value = 0;
+  confirm.askConfirm.mockReset().mockResolvedValue(true);
   setActivePinia(createPinia());
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(NOW);
@@ -327,6 +344,94 @@ describe('KanbanBoard: filtros novos e ordenação', () => {
     });
     expect(cardIds(w, 'todo')).toEqual(['b']);
     expect(cardIds(w, 'doing')).toEqual([]);
+  });
+});
+
+describe('KanbanBoard: limite de andamento', () => {
+  const doing = (id: string, extra: Record<string, unknown> = {}) =>
+    task(id, { status: 'doing', ...extra });
+  const setStatus = () =>
+    vi.spyOn(useTaskStore(), 'setTaskStatus').mockResolvedValue({ success: true } as any);
+  const counts = (w: VueWrapper) => w.findAll('.kanban-count').map((c) => c.text());
+
+  it('sem limite, o contador da coluna é só o número', () => {
+    const w = mountBoard({ tasks: [doing('a'), doing('b')] });
+    expect(counts(w)).toEqual(['0', '2', '0']);
+    expect(w.find('.kanban-count.is-over').exists()).toBe(false);
+  });
+
+  it('com limite, a coluna Em Andamento mostra "2/3", e passa a marcar quando excede', () => {
+    wip.limit.value = 3;
+    const w = mountBoard({ tasks: [doing('a'), doing('b')] });
+    expect(counts(w)).toEqual(['0', '2/3', '0']);
+    expect(w.findAll('.kanban-count')[1]!.attributes('title')).toBe('Limite de andamento: 3');
+    expect(w.find('.kanban-count.is-over').exists()).toBe(false);
+
+    const over = mountBoard({ tasks: [doing('a'), doing('b'), doing('c'), doing('d')] });
+    expect(over.find('.kanban-count.is-over').text()).toBe('4/3');
+  });
+
+  it('mover para Em Andamento acima do limite pergunta antes; "mover mesmo assim" move', async () => {
+    wip.limit.value = 2;
+    const spy = setStatus();
+    const w = mountBoard({ tasks: [doing('a'), doing('b'), task('c')] });
+    await drop(w, 'doing', 'c');
+    await flushPromises();
+    expect(confirm.askConfirm).toHaveBeenCalledTimes(1);
+    expect(confirm.askConfirm.mock.calls[0]![0]).toMatchObject({
+      title: 'Limite de andamento',
+      confirmText: 'Mover mesmo assim',
+      cancelText: 'Deixar onde está',
+    });
+    expect(confirm.askConfirm.mock.calls[0]![0].message).toContain(
+      '2 missões em andamento (o limite é 2)',
+    );
+    expect(spy).toHaveBeenCalledWith('c', 'doing');
+  });
+
+  it('se a pessoa recusar, a tarefa fica onde estava', async () => {
+    wip.limit.value = 2;
+    confirm.askConfirm.mockResolvedValue(false);
+    const spy = setStatus();
+    const w = mountBoard({ tasks: [doing('a'), doing('b'), task('c')] });
+    await drop(w, 'doing', 'c');
+    await flushPromises();
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('abaixo do limite, sem limite, tarefa que já está em andamento e hábito não perguntam', async () => {
+    const spy = setStatus();
+    // abaixo do limite
+    wip.limit.value = 3;
+    let w = mountBoard({ tasks: [doing('a'), task('c')] });
+    await drop(w, 'doing', 'c');
+    await flushPromises();
+    // sem limite
+    wip.limit.value = 0;
+    w.unmount();
+    w = mountBoard({ tasks: [doing('a'), doing('b'), task('c')] });
+    await drop(w, 'doing', 'c');
+    await flushPromises();
+    // hábito, mesmo no limite
+    wip.limit.value = 1;
+    w.unmount();
+    w = mountBoard({ tasks: [doing('a'), task('h', { microTaskType: 'habit' })] });
+    await drop(w, 'doing', 'h');
+    await flushPromises();
+    expect(confirm.askConfirm).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(3);
+  });
+
+  it('soltar de volta na própria coluna Em Andamento não pergunta; mover para outra coluna também não', async () => {
+    wip.limit.value = 1;
+    const spy = setStatus();
+    const w = mountBoard({ tasks: [doing('a'), doing('b'), task('c')] });
+    await drop(w, 'doing', 'a');
+    await flushPromises();
+    await drop(w, 'done', 'c');
+    await flushPromises();
+    expect(confirm.askConfirm).not.toHaveBeenCalled();
+    expect(spy).toHaveBeenCalledTimes(2);
   });
 });
 

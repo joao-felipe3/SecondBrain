@@ -88,3 +88,36 @@ export function getCardJitterStyle(idx: number) {
     zIndex: String(200 + idx),
   } as any;
 }
+
+/** Hábito (ou ocorrência de rotina): não conta para o limite de andamento e pode ir para "Em Andamento" sempre. */
+export const isHabitTask = (task: any): boolean =>
+  task?.microTaskType === 'habit' || Boolean(task?.parentRecurringId) || Boolean(task?.recurringRule);
+
+/** Quantas tarefas (que não são hábitos) estão em "Em Andamento", sem contar `ignore`. */
+export function countDoing(tasks: any[], ignore?: any): number {
+  return tasks.filter(
+    (t) => t !== ignore && !isHabitTask(t) && !t?.isConcluded && getEffectiveStatus(t) === 'doing',
+  ).length;
+}
+
+/**
+ * Limite de andamento (suave): ao mover para "Em Andamento" uma tarefa que ainda não está lá, se já há `limit` ou mais
+ * tarefas em andamento, devolve o aviso a mostrar (a pessoa pode mover mesmo assim). `limit` 0 desliga o limite.
+ */
+export function getWipWarning(
+  tasks: any[],
+  task: any,
+  toStatus: KanbanColumnStatus,
+  limit: number,
+): string | null {
+  if (!(limit > 0) || toStatus !== 'doing') return null;
+  if (isHabitTask(task) || getEffectiveStatus(task) === 'doing') return null;
+  const doing = countDoing(tasks, task);
+  if (doing < limit) return null;
+  return `Você já tem ${doing} ${doing === 1 ? 'missão' : 'missões'} em andamento (o limite é ${limit}). Terminar o que está aberto costuma render mais que abrir outra.`;
+}
+
+/** Texto do contador da coluna "Em Andamento": "2/3" com limite ligado, só "2" sem limite. */
+export function wipCounterLabel(count: number, limit: number): string {
+  return limit > 0 ? `${count}/${limit}` : String(count);
+}

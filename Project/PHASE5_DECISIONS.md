@@ -93,3 +93,11 @@
 - **Não feito:** botão "Salvar como modelo" no `TaskForm`, tela para renomear (o Backend já renomeia) e apagar modelos, modelos de hábito e de projeto.
 - **Como reverter:** remover o bloco de modelos do `QuickAddDialog.vue`; o módulo do Backend pode ficar.
 - **Impacto se estiver errado:** quem quiser apagar um modelo ainda não tem botão (só pela API).
+
+### D-11 · Onda B · item 12 — limite de WIP
+
+- **Pergunta:** o que conta como "em andamento", se hábito entra e como avisar.
+- **Escolhi:** conta cada tarefa em "Em Andamento" (revisão inclusive), **sem hábitos e sem concluídas**. Aviso **suave**: ao mover para Em Andamento uma tarefa que não está lá, se já há `wipLimit` ou mais, pergunta (pergaminho de confirmação) com "Mover mesmo assim" / "Deixar onde está". Hábitos nunca perguntam. Contador da coluna vira "2/3" com limite ligado (e ganha a classe `is-over` quando excede); limite 0 desliga tudo. Controle na tela de configurações (0 a 10). Só o arrastar pergunta (é o único jeito de mover de coluna no quadro).
+- **Não feito:** o alerta "ao iniciar um pomodoro numa tarefa fora de Em Andamento" do plano ficou para o item 13.
+- **Como reverter:** retirar `getWipLimit` do `useKanbanDrag` na `KanbanBoard.vue`.
+- **Impacto se estiver errado:** quem arrasta várias tarefas seguidas recebe uma pergunta por arrasto.
