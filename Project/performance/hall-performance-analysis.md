@@ -24,21 +24,21 @@ O estado atual ja possui:
 
 ## Metricas observadas
 
-| Item | Resultado observado |
-|---|---|
-| Fundo principal WebP | 1,73 MB |
-| Fundo principal PNG | 27,59 MB |
-| Pasta `hall-life` | 194 arquivos |
-| WebP em `hall-life` | 187 arquivos, aproximadamente 2,11 MB |
-| Total de WebP/PNG/JSON em `hall-life` | Aproximadamente 3,82 MB |
-| Vinhetas no manifesto | 14 |
-| Frames chave | 14 |
-| Frames intermediarios | 11 |
-| Marionetes WebGL | 7 |
-| Vinhetas em primeiro plano | 2 |
-| Particulas configuradas | 45 fagulhas + 85 poeiras |
-| FPS visual configurado para marionetes | 30 |
-| FPS visual configurado para particulas | 30 |
+| Item                                   | Resultado observado                   |
+| -------------------------------------- | ------------------------------------- |
+| Fundo principal WebP                   | 1,73 MB                               |
+| Fundo principal PNG                    | 27,59 MB                              |
+| Pasta `hall-life`                      | 194 arquivos                          |
+| WebP em `hall-life`                    | 187 arquivos, aproximadamente 2,11 MB |
+| Total de WebP/PNG/JSON em `hall-life`  | Aproximadamente 3,82 MB               |
+| Vinhetas no manifesto                  | 14                                    |
+| Frames chave                           | 14                                    |
+| Frames intermediarios                  | 11                                    |
+| Marionetes WebGL                       | 7                                     |
+| Vinhetas em primeiro plano             | 2                                     |
+| Particulas configuradas                | 45 fagulhas + 85 poeiras              |
+| FPS visual configurado para marionetes | 30                                    |
+| FPS visual configurado para particulas | 30                                    |
 
 Os tamanhos medidos sao otimistas em relacao ao custo real no navegador, pois
 decodificacao de imagens, texturas WebGL, buffers, framebuffer e layers
@@ -225,16 +225,16 @@ o numero de elementos ativos.
 
 ## Metricas de aceite sugeridas
 
-| Metrica | Desktop | Mobile |
-|---|---|---|
-| FPS em idle | >= 58 | >= 45 |
-| FPS durante arraste | >= 55 | >= 45 |
-| Long tasks | nenhuma acima de 50 ms | nenhuma acima de 80 ms |
-| Contextos WebGL | <= 7, preferencialmente <= 4 | <= 3 visiveis |
-| Marionetes renderizadas | 30 FPS | 24 FPS |
-| Particulas | 30 FPS ou desativadas | desativadas em baixo desempenho |
-| Time to image | <= 1,5 s | <= 2,5 s |
-| DPR das marionetes | <= 1,5 | <= 1,25 |
+| Metrica                 | Desktop                      | Mobile                          |
+| ----------------------- | ---------------------------- | ------------------------------- |
+| FPS em idle             | >= 58                        | >= 45                           |
+| FPS durante arraste     | >= 55                        | >= 45                           |
+| Long tasks              | nenhuma acima de 50 ms       | nenhuma acima de 80 ms          |
+| Contextos WebGL         | <= 7, preferencialmente <= 4 | <= 3 visiveis                   |
+| Marionetes renderizadas | 30 FPS                       | 24 FPS                          |
+| Particulas              | 30 FPS ou desativadas        | desativadas em baixo desempenho |
+| Time to image           | <= 1,5 s                     | <= 2,5 s                        |
+| DPR das marionetes      | <= 1,5                       | <= 1,25                         |
 
 ## Instrumentacao de validacao
 
@@ -300,17 +300,17 @@ plano e a falta de perfis separados para desktop e mobile.
 
 ### Comparacao antes/depois
 
-| Indicador | Antes | Fase 1 | Ganho controlado |
-|---|---:|---:|---:|
-| Particulas mobile | 130 | 70 | 46,2% menos particulas |
-| Fagulhas mobile | 45 | 25 | 44,4% menos |
-| Poeiras mobile | 85 | 45 | 47,1% menos |
-| DPR marionete mobile | ate 2 | ate 1,25 | ate 37,5% menos resolucao linear |
-| DPR marionete desktop | ate 2 | ate 1,75 | ate 12,5% menos resolucao linear |
-| Loop de particulas oculto | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
+| Indicador                           |           Antes |    Fase 1 |                           Ganho controlado |
+| ----------------------------------- | --------------: | --------: | -----------------------------------------: |
+| Particulas mobile                   |             130 |        70 |                     46,2% menos particulas |
+| Fagulhas mobile                     |              45 |        25 |                                44,4% menos |
+| Poeiras mobile                      |              85 |        45 |                                47,1% menos |
+| DPR marionete mobile                |           ate 2 |  ate 1,25 |           ate 37,5% menos resolucao linear |
+| DPR marionete desktop               |           ate 2 |  ate 1,75 |           ate 12,5% menos resolucao linear |
+| Loop de particulas oculto           | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
 | Loop de particulas fora da viewport | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
-| Loop de marionete oculto | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
-| Loop de marionete fora da viewport | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
+| Loop de marionete oculto            | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
+| Loop de marionete fora da viewport  | ativo em espera | cancelado | 100% dos callbacks cancelados nesse estado |
 
 Os ganhos acima sao medidas do volume de trabalho removido. Eles nao representam
 FPS medido no navegador, pois o conector CDP nao conseguiu abrir a tela para
@@ -355,13 +355,13 @@ coleta automatizada.
 
 ### Comparacao antes/depois
 
-| Indicador | Antes | Fase 2 | Ganho controlado |
-|---|---:|---:|---:|
-| Marionetes montadas no inicio | 7 | so as proximas | ate 100% menos instancias fora da proximidade |
-| Fetch de JSON das marionetes no inicio | ate 7 | sob demanda | ate 7 downloads removidos da carga inicial |
-| Contextos WebGL criados no inicio | ate 7 | somente proximas | reducao proporcional aos NPCs fora da viewport |
-| Recurso WebGL fora da proximidade | mantido | desmontado | contexto, FBO e texturas liberados |
-| Imagem de repouso fora do WebGL | reserva existente | reserva mantida | sem alterar o fundo da vinheta |
+| Indicador                              |             Antes |           Fase 2 |                               Ganho controlado |
+| -------------------------------------- | ----------------: | ---------------: | ---------------------------------------------: |
+| Marionetes montadas no inicio          |                 7 |   so as proximas |  ate 100% menos instancias fora da proximidade |
+| Fetch de JSON das marionetes no inicio |             ate 7 |      sob demanda |     ate 7 downloads removidos da carga inicial |
+| Contextos WebGL criados no inicio      |             ate 7 | somente proximas | reducao proporcional aos NPCs fora da viewport |
+| Recurso WebGL fora da proximidade      |           mantido |       desmontado |             contexto, FBO e texturas liberados |
+| Imagem de repouso fora do WebGL        | reserva existente |  reserva mantida |                 sem alterar o fundo da vinheta |
 
 O numero exato de marionetes proximas depende do tamanho da tela, panorama
 mobile e posicao da camera. Portanto, os ganhos acima sao limites estruturais,
@@ -390,11 +390,11 @@ nao uma promessa fixa de FPS.
 
 ### Comparacao antes/depois
 
-| Indicador | Antes | Fase 3 | Ganho |
-|---|---:|---:|---:|
-| Loops RAF das marionetes | ate 7 loops independentes | 1 loop compartilhado | ate 85,7% menos loops |
-| Marionetes no mobile | 30 FPS | 24 FPS | ate 20% menos callbacks visuais |
-| Callback quando nenhuma marionete ativa | loops possiveis por instancia | loop cancelado | zero callbacks de marionetes |
+| Indicador                               |                         Antes |               Fase 3 |                           Ganho |
+| --------------------------------------- | ----------------------------: | -------------------: | ------------------------------: |
+| Loops RAF das marionetes                |     ate 7 loops independentes | 1 loop compartilhado |           ate 85,7% menos loops |
+| Marionetes no mobile                    |                        30 FPS |               24 FPS | ate 20% menos callbacks visuais |
+| Callback quando nenhuma marionete ativa | loops possiveis por instancia |       loop cancelado |    zero callbacks de marionetes |
 
 Os valores sao ganhos estruturais; FPS real ainda depende de hardware e precisa
 ser medido no Chrome DevTools.
@@ -422,13 +422,13 @@ ser medido no Chrome DevTools.
 
 ### Comparacao antes/depois
 
-| Perfil | Antes | Fase 4 |
-|---|---|---|
-| Hardware limitado | particulas e marionetes completas | particulas desativadas; repouso estatico mantido |
-| Save Data / 2G | download completo das vinhetas | sem preload intermediario e sem marionetes |
-| Bateria <=20% sem carga | particulas completas | particulas desativadas |
-| Movimento reduzido | CSS reduzido; canvas ainda podia iniciar | canvas de particulas desativado |
-| Sem WebGL | tentativa de contexto e fallback por falha | fallback estatico ja preservado pela vinheta |
+| Perfil                  | Antes                                      | Fase 4                                           |
+| ----------------------- | ------------------------------------------ | ------------------------------------------------ |
+| Hardware limitado       | particulas e marionetes completas          | particulas desativadas; repouso estatico mantido |
+| Save Data / 2G          | download completo das vinhetas             | sem preload intermediario e sem marionetes       |
+| Bateria <=20% sem carga | particulas completas                       | particulas desativadas                           |
+| Movimento reduzido      | CSS reduzido; canvas ainda podia iniciar   | canvas de particulas desativado                  |
+| Sem WebGL               | tentativa de contexto e fallback por falha | fallback estatico ja preservado pela vinheta     |
 
 APIs como `navigator.deviceMemory`, `navigator.connection` e
 `navigator.getBattery()` dependem do navegador e podem nao estar disponiveis.
@@ -877,16 +877,16 @@ LCP identificado foi `img.chair-overlay`; o INP foi rotulado como interacao
 
 Medicao enviada pelo usuario em `npm run preview`:
 
-| Metrica | Valor / breakdown |
-|---|---|
-| LCP | 4,57 s |
-| TTFB | 115 ms |
-| Atraso de descoberta do recurso | 563 ms |
-| Duracao de carregamento do recurso | 285 ms |
-| Atraso de renderizacao do elemento | 3.603 ms |
-| CLS | 0,00 |
-| INP | 368 ms |
-| Atraso de entrada / processamento / apresentacao | 2 / 171 / 203 ms |
+| Metrica                                          | Valor / breakdown |
+| ------------------------------------------------ | ----------------- |
+| LCP                                              | 4,57 s            |
+| TTFB                                             | 115 ms            |
+| Atraso de descoberta do recurso                  | 563 ms            |
+| Duracao de carregamento do recurso               | 285 ms            |
+| Atraso de renderizacao do elemento               | 3.603 ms          |
+| CLS                                              | 0,00              |
+| INP                                              | 368 ms            |
+| Atraso de entrada / processamento / apresentacao | 2 / 171 / 203 ms  |
 
 O atraso de renderizacao representa aproximadamente 79% do LCP decomposto
 (4.566 ms); o download do recurso representa cerca de 6%. Assim, priorizar ou
