@@ -178,6 +178,8 @@ const emit = defineEmits<{ close: [] }>();
 .scroll-footer {
   flex: none;
   display: flex;
+  align-items: center;
   justify-content: center;
+  gap: 1.6rem;
 }
 </style>
