@@ -484,7 +484,7 @@
 
 /* a gaveta é o rolo de pergaminho (ScrollPanel) colado na direita, sem moldura própria */
 .filter-drawer {
-  width: min(620px, 96vw);
+  width: min(700px, 96vw);
   height: 100%;
   box-sizing: border-box;
   padding: calc(10px + env(safe-area-inset-top, 0px)) 4px calc(10px + env(safe-area-inset-bottom, 0px));

@@ -2,7 +2,7 @@
   <!-- Plano do dia: o que fazer primeiro, o que está em risco e como encaixar blocos. A tecla H abre -->
   <v-dialog
     :model-value="isOpen"
-    max-width="760"
+    max-width="900"
     content-class="dayplan-dialog-content"
     scrim="rgba(8, 4, 2, 0.6)"
     @update:model-value="onToggle"

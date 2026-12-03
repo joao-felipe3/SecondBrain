@@ -1,7 +1,7 @@
 <template>
   <v-dialog
     v-model="dialog"
-    max-width="760px"
+    max-width="820px"
     content-class="settings-dialog-content"
     scrim="rgba(8, 4, 2, 0.6)"
     @update:model-value="onDialogChange"

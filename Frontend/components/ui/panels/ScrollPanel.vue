@@ -93,7 +93,8 @@ const emit = defineEmits<{ close: [] }>();
   gap: 0.6rem;
   min-height: 0;
   margin: -10px 14px;
-  padding: 24px 26px;
+  /* as bordas da folha são irregulares: a margem interna mantém o conteúdo dentro delas */
+  padding: 28px clamp(34px, 6%, 52px) 26px;
 }
 
 .scroll-paper::before {
@@ -169,7 +170,7 @@ const emit = defineEmits<{ close: [] }>();
 .scroll-body {
   flex: 1;
   min-height: 0;
-  padding: 4px 6px 12px 2px;
+  padding: 4px 10px 12px 6px;
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(74, 36, 8, 0.5) transparent;
