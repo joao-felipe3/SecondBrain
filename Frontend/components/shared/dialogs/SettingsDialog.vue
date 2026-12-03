@@ -1,7 +1,7 @@
 <template>
   <v-dialog
     v-model="dialog"
-    max-width="580px"
+    max-width="760px"
     content-class="settings-dialog-content"
     scrim="rgba(8, 4, 2, 0.6)"
     @update:model-value="onDialogChange"
@@ -340,7 +340,7 @@ const saveSettings = async () => {
   gap: 0.6rem;
   margin: 0 0 0.3rem;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
+  font-size: 1.7rem;
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -353,18 +353,18 @@ const saveSettings = async () => {
 }
 
 .cfg-field {
-  margin: 0.4rem 0 0.6rem;
+  margin: 0.5rem 0 0.8rem;
 }
 
 .cfg-label {
   display: block;
-  font-size: 1.1rem;
+  font-size: 1.4rem;
   color: var(--ink);
 }
 
 .cfg-note {
   margin: 0.4rem 0 0.2rem;
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -372,14 +372,14 @@ const saveSettings = async () => {
 .cfg-section :deep(.v-label),
 .cfg-section :deep(.v-selection-control .v-label) {
   font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.15rem;
+  font-size: 1.45rem;
   opacity: 1;
   color: var(--ink);
 }
 
 .cfg-section :deep(.v-messages__message) {
   font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1rem;
+  font-size: 1.2rem;
   font-style: italic;
   color: var(--ink-soft);
 }
@@ -392,7 +392,7 @@ const saveSettings = async () => {
   border: 0;
   background: none;
   font: inherit;
-  font-size: 1.15rem;
+  font-size: 1.4rem;
   color: var(--ink-soft);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -412,7 +412,7 @@ const saveSettings = async () => {
     linear-gradient(180deg, #8f2a1b, #5a130b);
   clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
+  font-size: 1.45rem;
   color: #f8e3b4;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   cursor: pointer;

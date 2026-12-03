@@ -456,7 +456,7 @@ function clearFilters() {
 .view-name {
   flex: 1;
   min-width: 0;
-  height: 40px;
+  height: 48px;
   padding: 0 0.7rem;
   border-radius: 10px;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
@@ -466,7 +466,7 @@ function clearFilters() {
 
 .view-btn {
   flex: none;
-  height: 40px;
+  height: 48px;
   padding: 0 0.8rem;
   border-radius: 10px;
   border: 1px solid hsl(30, 45%, 40%);
@@ -570,7 +570,7 @@ function clearFilters() {
   gap: 0.6rem;
   margin: 0.2rem 0 0;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.25rem;
+  font-size: 1.5rem;
   font-weight: 400;
   color: var(--ink-soft);
 }
@@ -591,7 +591,7 @@ function clearFilters() {
 .filters-container.is-plain .filter-label {
   margin-bottom: 0.15rem;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1rem;
+  font-size: 1.25rem;
   font-weight: 400;
   letter-spacing: 0.03em;
   text-transform: none;
@@ -617,7 +617,7 @@ function clearFilters() {
 .filters-container.is-plain :deep(.filter-select .v-select__selection-text),
 .filters-container.is-plain :deep(.filter-select input) {
   font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
   color: var(--ink);
 }
 
@@ -632,7 +632,7 @@ function clearFilters() {
   background: var(--field-bg);
   color: var(--ink);
   font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.1rem;
+  font-size: 1.3rem;
 }
 
 .filters-container.is-plain .view-name::placeholder {
@@ -654,7 +654,7 @@ function clearFilters() {
   background: linear-gradient(180deg, #8f2a1b, #5a130b);
   color: #f8e3b4;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.05rem;
+  font-size: 1.25rem;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
@@ -682,7 +682,7 @@ function clearFilters() {
     linear-gradient(180deg, #8f2a1b, #5a130b);
   clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
+  font-size: 1.45rem;
   color: #f8e3b4;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   cursor: pointer;
