@@ -60,10 +60,12 @@ export function useCalendar() {
   // filtros próprios do calendário (não são os do mural)
   const calendarFilters = useCalendarFilters();
   const projectsList = computed(() => projectStore.projects ?? []);
+  // o Cotidiano não tem prazo de verdade: só os projetos com meta viram marca no calendário
+  const goalProjectsList = computed(() => projectsList.value.filter((p) => p.kind !== 'routine'));
 
   const items = computed<CalendarItem[]>(() => [
     ...taskItems(calendarFilters.filterTasks(taskStore.tasks ?? [], todayKey.value), projectsList.value),
-    ...projectDeadlineItems(projectsList.value).filter((item) =>
+    ...projectDeadlineItems(goalProjectsList.value).filter((item) =>
       calendarFilters.matchesProject(item.projectId),
     ),
     ...waveItems(waves.value).filter((item) => calendarFilters.matchesProject(item.projectId)),

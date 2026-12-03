@@ -140,7 +140,7 @@ const todoTasksCount = computed(
   () => taskStore.tasks.filter((t) => t.status === 'todo' || t.status === 'pending').length,
 );
 
-const totalProjectsCount = computed(() => projectStore.projects.length);
+const totalProjectsCount = computed(() => projectStore.goalProjects.length);
 
 const totalXp = computed(() => completedTasksCount.value * 100);
 

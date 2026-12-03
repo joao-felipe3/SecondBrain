@@ -38,6 +38,14 @@ export class ProjectsCoreController {
     return this.projectsService.findAll();
   }
 
+  @Post('routine')
+  @ApiOperation({
+    summary: 'Get (creating it if needed) the default project for everyday tasks without a deadline',
+  })
+  ensureRoutine() {
+    return this.projectsService.ensureRoutineProject();
+  }
+
   @Post('recalculate-all-stats')
   @ApiOperation({ summary: 'Recalculate stats for all projects' })
   @ApiResponse({

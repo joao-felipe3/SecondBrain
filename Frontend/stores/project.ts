@@ -19,6 +19,12 @@ export const useProjectStore = defineStore('project', {
       state.projects.find((p: Project) => (p._id ?? p.id) === id),
 
     projectCount: (state) => state.projects.length,
+
+    /** Os projetos com meta e prazo: o que a Biblioteca, o calendário e o saguão mostram. */
+    goalProjects: (state) => state.projects.filter((p: Project) => p.kind !== 'routine'),
+
+    /** O projeto padrão das tarefas avulsas (lavar a louça), quando já foi criado. */
+    routineProject: (state) => state.projects.find((p: Project) => p.kind === 'routine'),
   },
 
   actions: {
@@ -113,6 +119,19 @@ export const useProjectStore = defineStore('project', {
         console.error('Error updating project:', error);
         return null;
       }
+    },
+
+    /** Garante o projeto Cotidiano (criado no servidor na primeira vez) e o devolve. */
+    async ensureRoutineProject(): Promise<Project | undefined> {
+      if (this.routineProject) return this.routineProject;
+      const { post } = useApi('/projects/routine');
+      const { data, error } = await post({});
+      if (error || !data) {
+        console.error('Failed to ensure the routine project', error);
+        return undefined;
+      }
+      this.addOrUpdateProject(data as Project);
+      return data as Project;
     },
 
     addOrUpdateProject(project: Project) {

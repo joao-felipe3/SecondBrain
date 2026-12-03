@@ -1,3 +1,11 @@
+/**
+ * Projeto de uma tarefa nova: o filtrado no mural; sem filtro, o Cotidiano (tarefas avulsas como "lavar a
+ * louça", que não pertencem a um projeto com prazo).
+ */
+export function pickDefaultProject(filterId?: string | null, routineId?: string | null): string | null {
+  return filterId || routineId || null;
+}
+
 export default function useTaskHelpers() {
   function createNewTask() {
     return {

@@ -149,4 +149,33 @@ describe('ProjectsService', () => {
       expect(mockProjectStatsService.recalculateProjectStats).toHaveBeenCalled();
     });
   });
+
+  describe('projeto Cotidiano (tarefas avulsas)', () => {
+    it('cria o projeto padrão uma única vez (upsert por kind) sem prazo de verdade', async () => {
+      const routine = { _id: validProjId, kind: 'routine', name: 'Cotidiano' };
+      mockProjectModel.findOneAndUpdate = jest
+        .fn()
+        .mockReturnValue({ exec: jest.fn().mockResolvedValue(routine) });
+
+      const result = await service.ensureRoutineProject();
+
+      expect(result).toBe(routine);
+      const [filter, update, options] = mockProjectModel.findOneAndUpdate.mock.calls[0];
+      expect(filter).toEqual({ kind: 'routine' });
+      expect(options).toMatchObject({ upsert: true, new: true });
+      expect(update.$setOnInsert).toMatchObject({ kind: 'routine', name: 'Cotidiano', plannedHours: 0 });
+      // o prazo fica a ~100 anos: nunca aparece como atrasado nem entra nas contas de ritmo
+      const years = (update.$setOnInsert.deadline.getTime() - Date.now()) / (365 * 24 * 3600 * 1000);
+      expect(years).toBeGreaterThan(90);
+    });
+
+    it('não deixa apagar o projeto Cotidiano', async () => {
+      mockProjectModel.findById = jest.fn().mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: validProjId, kind: 'routine' }),
+      });
+      await expect(service.removeWithOptions(validProjId, true)).rejects.toThrow(BadRequestException);
+      expect(mockProjectModel.findByIdAndDelete).not.toHaveBeenCalled();
+      expect(mockTaskModel.deleteMany).not.toHaveBeenCalled();
+    });
+  });
 });

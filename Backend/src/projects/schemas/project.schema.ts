@@ -29,6 +29,8 @@ export interface ProjectDocument extends Document {
   longTermGoal: string;
   smartObjective?: SmartObjective;
   status: string;
+  /** `routine`: o projeto padrão das tarefas do dia a dia, sem prazo, ondas nem WBS. */
+  kind?: 'goal' | 'routine';
   progressPercentage: number;
   experience: number;
   reward: number;
@@ -77,6 +79,7 @@ export const ProjectSchema = new Schema<ProjectDocument>({
     required: false,
   },
   status: { type: String, required: true },
+  kind: { type: String, enum: ['goal', 'routine'], default: 'goal' },
   progressPercentage: { type: Number, required: true, default: 0 },
   experience: { type: Number, required: true },
   reward: { type: Number, required: true },

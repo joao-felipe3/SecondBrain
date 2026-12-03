@@ -246,7 +246,7 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import useTaskHelpers from '~/features/tasks/composables/useTaskHelpers';
+import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
 import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
 import AlertsMenu from '~/components/shared/AlertsMenu.vue';
@@ -475,6 +475,8 @@ const { createNewTask } = useTaskHelpers();
 
 function handleTaskCreated() {
   const task = createNewTask();
+  // a tarefa nova nasce no projeto filtrado ou, sem filtro, no Cotidiano (tarefas avulsas, sem prazo de projeto)
+  task.project = pickDefaultProject(selectedProjectFilter.value, projectStore.routineProject?._id);
   tasks.value.push(task);
   newlyCreatedTask.value = task;
   void refreshHabitsDashboard();
@@ -499,7 +501,8 @@ onMounted(async () => {
   const projectsReady =
     projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
   void refreshHabitsDashboard();
-  void projectsReady;
+  // o Cotidiano é criado na primeira vez; depois de carregar a lista, para não duplicar a busca
+  void Promise.resolve(projectsReady).then(() => projectStore.ensureRoutineProject());
 
   if (!hasCachedTasks) {
     await tasksReady;
@@ -536,7 +539,11 @@ watch(
 );
 
 // A tarefa rápida cai no projeto filtrado quando a frase não cita um
-watch(selectedProjectFilter, (id) => setQuickAddDefaultProject(id), { immediate: true });
+watch(
+  () => selectedProjectFilter.value || projectStore.routineProject?._id,
+  (id) => setQuickAddDefaultProject(id),
+  { immediate: true },
+);
 
 watch(selectedProjectFilter, () => {
   void refreshHabitsDashboard();
