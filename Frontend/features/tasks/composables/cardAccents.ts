@@ -8,6 +8,9 @@
  * Não existe estado de "Pomodoro rodando" no front: a ampulheta fica "ativa" enquanto a tarefa está
  * em andamento e ainda faltam pomodoros (`pomodorosDid < pomodorosPlanned`).
  */
+
+import { dayKey } from '~/composables/utils/dayKeys';
+import { isOverdue } from '~/composables/utils/taskDates';
 export type AccentColumn = 'todo' | 'doing' | 'done';
 
 export interface CardAccents {
@@ -27,12 +30,7 @@ const SEAL_BY_COLUMN: Record<AccentColumn, CardAccents['seal']> = {
 export function isTaskLate(task: any, now: Date = new Date()): boolean {
   if (!task || task.isConcluded || task.status === 'done') return false;
   if (task.late === true) return true;
-  if (!task.deadline) return false;
-  const deadline = new Date(task.deadline);
-  if (Number.isNaN(deadline.getTime())) return false;
-  const startOfToday = new Date(now);
-  startOfToday.setHours(0, 0, 0, 0);
-  return deadline.getTime() < startOfToday.getTime();
+  return isOverdue(task, dayKey(now));
 }
 
 export function getCardAccents(task: any, column: AccentColumn, now: Date = new Date()): CardAccents {

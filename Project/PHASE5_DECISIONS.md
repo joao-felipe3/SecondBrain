@@ -13,3 +13,18 @@
 - **Visões salvas:** `savedViews` nas configurações do Backend (até 20, nome até 40).
 
 ## Decisões tomadas durante a execução
+
+### D-01 · Onda A · A.0 — onde moram as funções de dia
+
+- **Pergunta:** `calendarDays.ts` já tinha `dayKey`, `deadlineDay` etc.; o mural não deveria depender da sala do calendário.
+- **Escolhi:** mover esses ajudantes para `composables/utils/dayKeys.ts` e reexportá-los de `calendarDays.ts` (nenhum import existente mudou); `taskDates.ts` fica em `composables/utils/`.
+- **Alternativas:** `taskDates.ts` dentro de `features/calendar/` (acopla o mural ao calendário).
+- **Como reverter:** devolver as funções ao `calendarDays.ts` e apagar o reexport.
+- **Impacto se estiver errado:** só organização de pastas.
+
+### D-02 · Onda A · A.0 — `isTaskLate` do mural
+
+- **Pergunta:** o `isTaskLate` comparava instantes e marcava como atrasado, no próprio dia do prazo, quem tinha prazo em meia-noite UTC (formato da IA e das ondas).
+- **Escolhi:** passar a usar `isOverdue` (dia local); isso **corrige** o comportamento (commit da A.0). Um mutante de arredondamento (`floor` no lugar de `round` em `daysUntilDue`) é equivalente no fuso do Brasil (sem horário de verão) e ficou sem teste.
+- **Como reverter:** voltar a comparação de instantes em `cardAccents.ts`.
+- **Impacto se estiver errado:** a adaga de "atrasada" aparece um dia antes ou depois em prazos de meia-noite UTC.

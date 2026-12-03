@@ -1,0 +1,49 @@
+// Prazos de tarefa por dia. A tarefa tem só data (sem horário), então "quando vence" é sempre o fim do dia local do
+// prazo. Tudo que usa prazo (lembretes, risco, pontuação do dia, filtros) deve passar por aqui, nunca comparar
+// instantes ou datas em UTC. O "hoje" é sempre um argumento (um `DayKey`), para os testes e para o `date` que o
+// cliente manda aos endpoints. Quando houver horário (Fase 9), muda-se `dueMoment`.
+import { addDays, dayToDate, deadlineDay, type DayKey } from '~/composables/utils/dayKeys';
+
+/** Dia (local) do prazo da tarefa, ou `null` sem prazo ou com prazo inválido. */
+export function taskDayKey(task: any): DayKey | null {
+  return deadlineDay(task?.deadline);
+}
+
+/** Fim do dia local do prazo (23:59:59.999), ou `null` sem prazo. */
+export function dueMoment(task: any): Date | null {
+  const day = taskDayKey(task);
+  if (!day) return null;
+  const date = dayToDate(day);
+  date.setHours(23, 59, 59, 999);
+  return date;
+}
+
+/** Dias de calendário entre `today` e o prazo: 0 = vence hoje, 1 = amanhã, -1 = venceu ontem. `null` sem prazo. */
+export function daysUntilDue(task: any, today: DayKey): number | null {
+  const day = taskDayKey(task);
+  if (!day) return null;
+  // meio-dia local nos dois lados: a diferença é um número inteiro de dias mesmo na virada do horário de verão
+  return Math.round((dayToDate(day).getTime() - dayToDate(today).getTime()) / 86_400_000);
+}
+
+export function isTaskDone(task: any): boolean {
+  return Boolean(task?.isConcluded) || task?.status === 'done';
+}
+
+/** Atrasada: o dia do prazo já passou (o próprio dia do prazo ainda não conta) e a tarefa não foi concluída. */
+export function isOverdue(task: any, today: DayKey): boolean {
+  if (!task || isTaskDone(task)) return false;
+  const days = daysUntilDue(task, today);
+  return days !== null && days < 0;
+}
+
+/** O prazo cai nos próximos `days` dias, contando hoje (days = 1 → só hoje; 7 → hoje e os 6 seguintes). */
+export function dueWithin(task: any, today: DayKey, days: number): boolean {
+  const left = daysUntilDue(task, today);
+  return left !== null && left >= 0 && left < days;
+}
+
+/** Último dia da janela `[today, today + days)`. */
+export function windowEnd(today: DayKey, days: number): DayKey {
+  return addDays(today, Math.max(0, days - 1));
+}
