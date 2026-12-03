@@ -152,6 +152,28 @@ describe('projeto', () => {
     expect(parse('estudar #ingles', TODAY, []).projectId).toBeNull();
   });
 
+  it('uma palavra do meio do nome também vale, se só um projeto a tem ("#chines" → "Aprender Chinês")', () => {
+    const projects: QuickAddProject[] = [
+      { _id: 'cot', name: 'Cotidiano' },
+      { _id: 'apr', name: 'Aprender Chinês' },
+      { _id: 'ing', name: 'Aprender Inglês' },
+    ];
+    const r = parse('estudar tons #chines amanhã', TODAY, projects);
+    expect(r.projectId).toBe('apr');
+    expect(r.name).toBe('estudar tons');
+    expect(parse('lavar a louça #cotidiano', TODAY, projects).projectId).toBe('cot');
+    // "aprender" está em dois projetos: ambíguo, não escolhe
+    expect(parse('estudar #aprender', TODAY, projects).projectId).toBeNull();
+  });
+
+  it('quem começa pela palavra ganha de quem só a tem no meio', () => {
+    const projects: QuickAddProject[] = [
+      { _id: 'a', name: 'Chinês' },
+      { _id: 'b', name: 'Aprender Chinês' },
+    ];
+    expect(parse('estudar #chines', TODAY, projects).projectId).toBe('a');
+  });
+
   it('entre dois nomes onde um é começo do outro, vale o mais longo', () => {
     const nested: QuickAddProject[] = [
       { _id: 'curto', name: 'Chinês' },

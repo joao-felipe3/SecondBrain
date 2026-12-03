@@ -187,12 +187,17 @@ function findProject(norm: string, projects: QuickAddProject[]): (Match & { id: 
     );
     if (full) return { start: hash.index!, end: hash.index! + 1 + full.name.length, id: full.id };
 
-    // só a primeira palavra ("#chines"): vale se um único projeto começa por ela
+    // só uma palavra ("#chines"): vale se um único projeto começa por ela; senão, se um único projeto tem
+    // uma palavra que começa por ela ("Aprender Chinês" para "#chines")
     const word = /^[^\s#!]+/.exec(rest)?.[0];
     if (word) {
-      const candidates = entries.filter((p) => p.name.startsWith(word));
-      if (candidates.length === 1)
-        return { start: hash.index!, end: hash.index! + 1 + word.length, id: candidates[0]!.id };
+      const end = hash.index! + 1 + word.length;
+      const byStart = entries.filter((p) => p.name.startsWith(word));
+      if (byStart.length === 1) return { start: hash.index!, end, id: byStart[0]!.id };
+      if (byStart.length === 0) {
+        const byWord = entries.filter((p) => p.name.split(' ').some((w) => w.startsWith(word)));
+        if (byWord.length === 1) return { start: hash.index!, end, id: byWord[0]!.id };
+      }
     }
   }
   return null;
