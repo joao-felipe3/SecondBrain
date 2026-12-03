@@ -2,7 +2,7 @@
 
 > **Criado em:** 03/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (22 itens; os 3 do calendário já estão feitos, restam **19**)
-> **Estado:** nada começado. Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
+> **Estado:** Onda 0 concluída; próxima, a Onda A. Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
 
@@ -31,18 +31,20 @@
 
 **Lacunas reais:** não há Quick Add, busca, modelos, limite de WIP, registro de sessões, pontuação do dia, revisão semanal nem detecção de inatividade.
 
-## 3. Onda 0 — Fundação (antes da Onda A)
+## 3. Onda 0 — Fundação (concluída em 03/12/2026)
 
-Só o que mais de uma onda usa. Pequena, mas evita retrabalho.
+Só o que mais de uma onda usa. Os controles novos da tela de configurações **entram junto com cada onda**, para não mostrar opções sem efeito.
 
-- [ ] **Configurações estendidas** (Backend `settings` + `useSettings.ts`): `wipLimit` (padrão 3), `pomodoroFocusMin` (25), `pomodoroShortBreakMin` (5), `pomodoroLongBreakMin` (15), `idleMinutes` (padrão 30), `dailyCapacityMinutes`, `lastWeeklyReviewAt`, `savedViews[]`, `notifyDeadline` e `notifyIdle` (booleanos).
-- [ ] **Tela de configurações** (`SettingsDialog.vue`) com esses campos; migrar `useSettings.ts` para TypeScript tipado.
-- [ ] **Origem do `userId`:** confirmar como o app obtém o usuário hoje (as rotas `/settings/:userId` pedem um); definir uma fonte única.
-- [ ] **Composable `useNotify`** que junta `Notification` do navegador + `NoticeHost`, respeitando `silenceNotifications` (extrair do código de hábitos do `TasksMural.vue`).
-- [ ] Testes: DTO e serviço de settings (Jest), `useSettings` e `useNotify` (Vitest).
-- [ ] Fechar a onda: suíte e build, PR.
+- [x] **Configurações estendidas no Backend** (`settings`): `wipLimit` (3; 0 desliga), `pomodoroFocusMin` (25), `pomodoroShortBreakMin` (5), `pomodoroLongBreakMin` (15), `idleMinutes` (30), `dailyCapacityMinutes` (240), `notifyDeadline` (ligado), `notifyIdle` (desligado), `lastWeeklyReviewAt`. Padrões e faixas em `settings.defaults.ts`; fora da faixa o serviço arredonda e limita; tipo errado é ignorado; DTO valida.
+- [x] **`useSettings` tipado e compartilhado** (`composables/useSettings.ts`): um estado para o app inteiro, `effective` (o que veio do servidor completado com os padrões, então contas antigas já têm todos os campos), `ensureSettings()` que busca uma vez só e `userId` opcional.
+- [x] **`userId` com fonte única** (`composables/utils/userId.ts`): `localStorage.userId` ou `default-user`; o `Sidebar` passou a usá-la.
+- [x] **Notificação do navegador** (`composables/ui/browserNotify.ts`): `notifyUser` (navegador, com plano B no aviso em pergaminho), `showBrowserNotification`, `requestNotificationPermission` e `createDailyLog` (não avisar duas vezes no mesmo dia).
+- [x] **Lembretes de hábito do mural** passaram a usar esse módulo (`features/tasks/composables/habitReminders.ts`) e agora **respeitam "Silenciar notificações"** das configurações, que antes só valia para uma chave local dos hábitos. O dia do registro passou a ser o **dia local** (antes era o dia em UTC, que virava às 21h no fuso do Brasil).
+- [x] Testes: Backend (Jest) para serviço, limites e DTO; Frontend (Vitest) para `useSettings`, `browserNotify`, `userId` e `habitReminders`. Validados por quebras propositais.
+- [ ] **Adiado para a Onda A:** `savedViews[]` (a forma depende dos filtros definidos lá).
+- [ ] **Adiado para cada onda:** os controles na tela de configurações (WIP e Pomodoro na B, capacidade na C, avisos e inatividade na D).
 
-**Esforço:** pequeno.
+**Esforço:** pequeno. **Fechar a onda:** suíte, build, PR.
 
 ## 4. Onda A — Capturar e achar (itens 4 a 9)
 
@@ -202,8 +204,8 @@ Não é uma onda: é critério de pronto de cada item de interface.
 
 ## 10. Perguntas em aberto
 
-- [ ] **`userId`:** de onde vem hoje? (afeta settings, modelos e visões salvas)
-- [ ] **Prazo com hora:** a tarefa tem só data ou data e hora? Muda lembretes, blocos e replanejamento.
+- [x] **`userId`:** não há login. O id vem de `localStorage.userId` ou `default-user` (agora em `getUserId()`). Se um dia houver autenticação, é o único lugar a trocar.
+- [x] **Prazo com hora:** a tarefa tem **só data** (o seletor cria a data à meia-noite local). Consequências para as ondas C e D: o lembrete de prazo dispara por dia (antes do dia do prazo ou no próprio dia, em horário configurável) em vez de "X minutos antes"; os blocos sugeridos são por dia, não por horário. Hoje a configuração `notificationTimeBeforeDueMinutes` não tem como funcionar com prazo sem hora.
 - [ ] **Onde moram** a revisão semanal e a busca: livro na sala de campanhas, balcão do saguão, ou aba no mural?
 - [ ] **Busca no servidor:** só se o volume de tarefas pedir; decidir após medir na Onda A.
 - [ ] **Modelos:** compartilhados entre projetos ou por projeto?
