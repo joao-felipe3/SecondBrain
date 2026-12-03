@@ -50,6 +50,77 @@
         />
       </div>
 
+      <div class="filter-group">
+        <label class="filter-label">Status</label>
+        <v-select
+          v-model="extra.statusFilter"
+          :items="statusItems"
+          item-title="title"
+          item-value="value"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          color="primary"
+          class="filter-select"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">Dificuldade</label>
+        <v-select
+          v-model="extra.difficultyFilter"
+          :items="difficultyItems"
+          item-title="title"
+          item-value="value"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          color="primary"
+          class="filter-select"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">Prazo</label>
+        <v-select
+          v-model="extra.dueFilter"
+          :items="dueItems"
+          item-title="title"
+          item-value="value"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          color="primary"
+          class="filter-select"
+        />
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label">Ordenar por</label>
+        <div class="sort-row">
+          <v-select
+            v-model="extra.sortKey"
+            :items="sortItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+          <button
+            type="button"
+            class="sort-direction"
+            :disabled="!extra.sortKey"
+            :aria-label="extra.sortDirection === 'asc' ? 'Ordem crescente' : 'Ordem decrescente'"
+            @click="extra.sortDirection = extra.sortDirection === 'asc' ? 'desc' : 'asc'"
+          >
+            {{ extra.sortDirection === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
+      </div>
+
       <div class="buttons-row">
         <SvgButton
           label="Limpar"
@@ -68,6 +139,7 @@
 import { computed, ref, watch } from 'vue';
 import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import SvgButton from '~/components/ui/svg/Button.vue';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 
 interface Props {
   projects: any[];
@@ -103,6 +175,36 @@ const wrapperAttrs = computed(() =>
 );
 
 const emit = defineEmits<Emits>();
+
+// Filtros novos e ordenação: estado compartilhado (o quadro lê o mesmo valor)
+const { state: extra, reset: resetExtra } = useTaskFilterState();
+const statusItems = [
+  { title: 'Todos', value: '' },
+  { title: 'A fazer', value: 'todo' },
+  { title: 'Em andamento', value: 'doing' },
+  { title: 'Em revisão', value: 'review' },
+  { title: 'Concluída', value: 'done' },
+];
+const difficultyItems = [
+  { title: 'Todas', value: '' },
+  { title: 'Fácil', value: 'easy' },
+  { title: 'Média', value: 'medium' },
+  { title: 'Difícil', value: 'hard' },
+];
+const dueItems = [
+  { title: 'Qualquer', value: '' },
+  { title: 'Atrasadas', value: 'overdue' },
+  { title: 'Vencem hoje', value: 'today' },
+  { title: 'Próximos 7 dias', value: 'week' },
+  { title: 'Sem prazo', value: 'none' },
+];
+const sortItems = [
+  { title: 'Sem ordem própria', value: '' },
+  { title: 'Prazo', value: 'deadline' },
+  { title: 'Prioridade', value: 'priority' },
+  { title: 'Dificuldade', value: 'difficulty' },
+  { title: 'Criação', value: 'created' },
+];
 
 const localProjectFilter = ref(props.projectFilter);
 const localTypeFilter = ref(props.typeFilter);
@@ -157,6 +259,7 @@ function clearFilters() {
   localProjectFilter.value = '';
   localTypeFilter.value = '';
   localPriorityFilter.value = '';
+  resetExtra();
   emitChanges();
 }
 </script>
@@ -217,6 +320,28 @@ function clearFilters() {
 
 .filter-select {
   width: 100%;
+}
+
+.sort-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sort-direction {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
+  background: rgba(var(--v-theme-surface), 0.95);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.sort-direction:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
 
 :deep(.filter-select .v-field) {

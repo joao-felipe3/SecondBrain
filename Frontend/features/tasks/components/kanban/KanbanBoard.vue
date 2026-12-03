@@ -151,7 +151,8 @@ import { getProjectColors } from '~/composables/utils/useColor';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
 import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
-import { matchesTaskFilters } from '~/composables/utils/taskFilters';
+import { matchesTaskFilters, sortTasks } from '~/composables/utils/taskFilters';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   paperLayoutForWidth,
@@ -360,15 +361,19 @@ function showSnack(message: string) {
 }
 
 // Filter tasks based on props filters (projeto, tipo, prioridade 1..4 -> baixa/média/alta)
-const filteredTasks = computed(() =>
-  (props.tasks || []).filter((task: any) =>
+const { extraFilters, sort: extraSort } = useTaskFilterState();
+const filteredTasks = computed(() => {
+  const filtered = (props.tasks || []).filter((task: any) =>
     matchesTaskFilters(task, {
       projectFilter: props.projectFilter,
       typeFilter: props.typeFilter,
       priorityFilter: props.priorityFilter,
+      ...extraFilters.value,
     }),
-  ),
-);
+  );
+  // Sem ordem escolhida, vale a ordem de antes; escolhida, vale em todas as colunas
+  return extraSort.value.key ? sortTasks(filtered, extraSort.value) : filtered;
+});
 
 const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
   const grouped: Record<KanbanColumnStatus, Task[]> = {
@@ -423,10 +428,13 @@ function clampVisibleCounts() {
   const maxDoing = tasksByStatus.value.doing.length;
   const maxDone = tasksByStatus.value.done.length;
 
+  // Nunca abaixo do lote inicial: se a lista encolher (filtro) e voltar a crescer (filtro limpo), os primeiros
+  // itens voltam sem esperar o observador de rolagem.
+  const clamp = (count: number, max: number) => Math.max(INITIAL_BATCH, Math.min(count, max));
   visibleCountByStatus.value = {
-    todo: Math.min(visibleCountByStatus.value.todo, maxTodo),
-    doing: Math.min(visibleCountByStatus.value.doing, maxDoing),
-    done: Math.min(visibleCountByStatus.value.done, maxDone),
+    todo: clamp(visibleCountByStatus.value.todo, maxTodo),
+    doing: clamp(visibleCountByStatus.value.doing, maxDoing),
+    done: clamp(visibleCountByStatus.value.done, maxDone),
   };
 }
 

@@ -28,3 +28,18 @@
 - **Escolhi:** passar a usar `isOverdue` (dia local); isso **corrige** o comportamento (commit da A.0). Um mutante de arredondamento (`floor` no lugar de `round` em `daysUntilDue`) é equivalente no fuso do Brasil (sem horário de verão) e ficou sem teste.
 - **Como reverter:** voltar a comparação de instantes em `cardAccents.ts`.
 - **Impacto se estiver errado:** a adaga de "atrasada" aparece um dia antes ou depois em prazos de meia-noite UTC.
+
+### D-03 · Onda A · item 8 — filtros no calendário e ordenação com arrastar
+
+- **Pergunta:** o plano diz "mesma lógica na agenda do calendário". Os filtros novos são um estado compartilhado do mural; aplicá-los no calendário filtraria a agenda sem nenhum controle visível lá.
+- **Escolhi:** os filtros e a ordenação valem **só no mural** (colunas do quadro e contador). O calendário não os usa por enquanto.
+- **Alternativas:** painel de filtros também no calendário; ou compartilhar o estado e mostrar um aviso "filtrado" na agenda.
+- **Como reverter / completar:** ler `useTaskFilterState()` em `useCalendar` e mostrar um indicador de filtro ativo.
+- **Impacto se estiver errado:** a agenda mostra tudo mesmo com filtro ligado no mural.
+- **Ordenação × arrastar:** com uma ordenação escolhida ela vale em todas as colunas; arrastar continua mudando só o status. Sem ordenação, vale a ordem de antes.
+
+### D-04 · Onda A · item 8 — defeito da renderização preguiçosa do quadro (corrigido)
+
+- **Achado:** `clampVisibleCounts` encolhia o contador de cartões visíveis até o tamanho da lista filtrada; ao limpar o filtro, só o observador de rolagem traria o resto de volta (no teste, o quadro ficava com 1 cartão de 3).
+- **Escolhi:** o contador nunca cai abaixo do lote inicial (8). Coberto pelo teste "o quadro acompanha as mudanças do painel ao vivo".
+- **Como reverter:** voltar `clamp` para `Math.min(count, max)`.

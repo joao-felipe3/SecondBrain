@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h, nextTick } from 'vue';
+import { resetExtraTaskFilters, useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import KanbanBoard from '~/features/tasks/components/kanban/KanbanBoard.vue';
 import {
   PAPER_SIZE,
@@ -241,6 +242,91 @@ describe('KanbanBoard: colunas e filtros', () => {
     expect(wrappers[1]!.attributes('style')).toContain('--jy: 10px');
     expect(wrappers[1]!.attributes('style')).toContain('z-index: 201');
     expect(column(w, 'todo').find('.accents-stub').attributes('data-column')).toBe('todo');
+  });
+});
+
+describe('KanbanBoard: filtros novos e ordenação', () => {
+  beforeEach(() => resetExtraTaskFilters());
+  afterEach(() => resetExtraTaskFilters());
+
+  it('filtra por status: só as missões daquele status aparecem', () => {
+    const { state } = useTaskFilterState();
+    state.statusFilter = 'doing';
+    const w = mountBoard({
+      tasks: [task('a'), task('b', { status: 'doing' }), task('c', { status: 'doing' })],
+    });
+    expect(cardIds(w, 'todo')).toEqual([]);
+    expect(cardIds(w, 'doing')).toEqual(['b', 'c']);
+  });
+
+  const DATED = () => [
+    task('velha', { deadline: '2026-12-01T12:00:00.000Z', difficult: 4 }),
+    task('hoje', { deadline: '2026-12-02T12:00:00.000Z', difficult: 4 }),
+    task('semprazo', { difficult: 1 }),
+  ];
+
+  it('filtra por prazo: só as atrasadas ("hoje" é 2/12/2026, pelo relógio simulado)', () => {
+    useTaskFilterState().state.dueFilter = 'overdue';
+    expect(cardIds(mountBoard({ tasks: DATED() }), 'todo')).toEqual(['velha']);
+  });
+
+  it('filtra por dificuldade', () => {
+    useTaskFilterState().state.difficultyFilter = 'hard';
+    expect(cardIds(mountBoard({ tasks: DATED() }), 'todo')).toEqual(['velha', 'hoje']);
+  });
+
+  it('o quadro acompanha as mudanças do painel ao vivo, sem recarregar', async () => {
+    const { state } = useTaskFilterState();
+    const w = mountBoard({ tasks: DATED() });
+    expect(cardIds(w, 'todo')).toEqual(['velha', 'hoje', 'semprazo']);
+    state.difficultyFilter = 'hard';
+    await w.vm.$nextTick();
+    expect(cardIds(w, 'todo')).toEqual(['velha', 'hoje']);
+    state.dueFilter = 'overdue';
+    await w.vm.$nextTick();
+    expect(cardIds(w, 'todo')).toEqual(['velha']);
+    state.difficultyFilter = '';
+    state.dueFilter = '';
+    await w.vm.$nextTick();
+    expect(cardIds(w, 'todo')).toEqual(['velha', 'hoje', 'semprazo']);
+  });
+
+  it('ordena todas as colunas pela chave escolhida; sem chave, vale a ordem de antes', async () => {
+    const tasks = [
+      task('baixa', { priority: 1 }),
+      task('alta', { priority: 4 }),
+      task('media', { priority: 2 }),
+      task('andando-alta', { status: 'doing', priority: 4 }),
+      task('andando-baixa', { status: 'doing', priority: 1 }),
+    ];
+    const w = mountBoard({ tasks });
+    expect(cardIds(w, 'todo')).toEqual(['baixa', 'alta', 'media']);
+
+    const { state } = useTaskFilterState();
+    state.sortKey = 'priority';
+    state.sortDirection = 'desc';
+    await w.vm.$nextTick();
+    expect(cardIds(w, 'todo')).toEqual(['alta', 'media', 'baixa']);
+    expect(cardIds(w, 'doing')).toEqual(['andando-alta', 'andando-baixa']);
+
+    state.sortKey = '';
+    await w.vm.$nextTick();
+    expect(cardIds(w, 'todo')).toEqual(['baixa', 'alta', 'media']);
+  });
+
+  it('os filtros novos somam com os antigos', () => {
+    const { state } = useTaskFilterState();
+    state.statusFilter = 'todo';
+    const w = mountBoard({
+      projectFilter: 'p2',
+      tasks: [
+        task('a', { project: 'p1' }),
+        task('b', { project: 'p2' }),
+        task('c', { project: 'p2', status: 'doing' }),
+      ],
+    });
+    expect(cardIds(w, 'todo')).toEqual(['b']);
+    expect(cardIds(w, 'doing')).toEqual([]);
   });
 });
 

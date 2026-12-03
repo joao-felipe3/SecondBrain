@@ -216,6 +216,7 @@ import { litTorches } from '~/features/tasks/composables/useMuralProps';
 import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
@@ -267,10 +268,11 @@ const allTasks = ref([]); // All tasks including completed ones
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
+const { activeExtraCount } = useTaskFilterState();
 const activeFilterCount = computed(
   () =>
     [selectedProjectFilter.value, selectedTypeFilter.value, selectedPriorityFilter.value].filter(Boolean)
-      .length,
+      .length + activeExtraCount.value,
 );
 
 const habitsDueToday = computed(() => {
