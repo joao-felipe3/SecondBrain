@@ -5,6 +5,7 @@ import { TasksModule } from './tasks/tasks.module';
 import { ProjectsModule } from './projects/projects.module';
 import { SettingsModule } from './settings/settings.module';
 import { TemplatesModule } from './templates/templates.module';
+import { PomodoroModule } from './pomodoro/pomodoro.module';
 import { AIModule } from './ai/ai.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import * as Joi from 'joi';
@@ -48,6 +49,7 @@ import * as Joi from 'joi';
     ProjectsModule,
     SettingsModule,
     TemplatesModule,
+    PomodoroModule,
     AIModule,
   ],
 })
