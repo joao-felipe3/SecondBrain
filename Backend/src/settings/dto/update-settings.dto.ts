@@ -56,6 +56,14 @@ export class UpdateSettingsDto {
   quickAddAiMaxPerDay?: number;
 
   @IsOptional()
+  @IsInt()
+  deadlineReminderHour?: number;
+
+  @IsOptional()
+  @IsInt()
+  deadlineReminderLeadDays?: number;
+
+  @IsOptional()
   @IsBoolean()
   notifyDeadline?: boolean;
 

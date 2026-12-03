@@ -11,6 +11,7 @@
       <QuickAddDialog />
       <PomodoroWidget />
       <DayPlanDialog />
+      <ReminderHost />
     </ClientOnly>
   </div>
 </template>
@@ -23,6 +24,7 @@ import SearchPalette from '~/components/shared/SearchPalette.vue';
 import QuickAddDialog from '~/components/shared/QuickAddDialog.vue';
 import PomodoroWidget from '~/components/shared/PomodoroWidget.vue';
 import DayPlanDialog from '~/components/shared/DayPlanDialog.vue';
+import ReminderHost from '~/components/shared/ReminderHost.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';

@@ -21,6 +21,10 @@ export interface Settings {
   dailyCapacityMinutes: number;
   /** Chamadas de IA por dia no Quick Add; 0 desliga a IA. */
   quickAddAiMaxPerDay: number;
+  /** Hora (0 a 23) a partir da qual o lembrete de prazo aparece. */
+  deadlineReminderHour: number;
+  /** 0 = no dia do prazo; 1 = na véspera. */
+  deadlineReminderLeadDays: number;
   notifyDeadline: boolean;
   notifyIdle: boolean;
   /** Data ISO da última revisão semanal. */
@@ -41,6 +45,8 @@ export const DEFAULT_SETTINGS: Settings = {
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
+  deadlineReminderHour: 9,
+  deadlineReminderLeadDays: 0,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null,

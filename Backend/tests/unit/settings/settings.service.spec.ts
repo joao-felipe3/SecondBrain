@@ -214,6 +214,8 @@ describe('SettingsService', () => {
         idleMinutes: 30,
         dailyCapacityMinutes: 240,
         quickAddAiMaxPerDay: 30,
+        deadlineReminderHour: 9,
+        deadlineReminderLeadDays: 0,
         notifyDeadline: true,
         notifyIdle: false,
         lastWeeklyReviewAt: null,
@@ -243,6 +245,23 @@ describe('SettingsService', () => {
       expect(clampSetting('quickAddAiMaxPerDay', 0)).toBe(0);
       expect(clampSetting('quickAddAiMaxPerDay', -3)).toBe(0);
       expect(clampSetting('quickAddAiMaxPerDay', 501)).toBe(500);
+    });
+
+    it('should keep the reminder hour in 0 to 23 and the lead days in 0 or 1', () => {
+      expect([
+        clampSetting('deadlineReminderHour', -1),
+        clampSetting('deadlineReminderHour', 0),
+      ]).toEqual([0, 0]);
+      expect([
+        clampSetting('deadlineReminderHour', 23),
+        clampSetting('deadlineReminderHour', 24),
+      ]).toEqual([23, 23]);
+      expect([
+        clampSetting('deadlineReminderLeadDays', 0),
+        clampSetting('deadlineReminderLeadDays', 1),
+      ]).toEqual([0, 1]);
+      expect(clampSetting('deadlineReminderLeadDays', 2)).toBe(1);
+      expect(clampSetting('deadlineReminderLeadDays', -1)).toBe(0);
     });
 
     it('should accept 0 for the WIP limit (it turns the limit off)', () => {

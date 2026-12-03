@@ -125,3 +125,11 @@
 - **Não feito:** endpoint no Backend, alertas de risco em `/alerts`, "Explicar com IA", e a alternância do "hoje minimalista" nas configurações.
 - **Como reverter:** remover `<DayPlanDialog />` do `app.vue` e o botão do mural.
 - **Impacto se estiver errado:** os pesos podem pedir ajuste fino na prática (estão em `PLAN_WEIGHTS` e têm testes de tabela); o botão "Hoje" do mural (`top: 18.8cqh`) **não foi visto na tela** e pode ficar sobreposto.
+
+### D-15 · Onda D · itens 15 e 16 — lembretes de prazo e de inatividade
+
+- **Pergunta:** como lembrar do prazo sem hora e quando considerar a pessoa "parada".
+- **Escolhi:** lembrete de prazo **por dia**: a partir de `deadlineReminderHour` (padrão 9h), no dia do prazo ou, com `deadlineReminderLeadDays` = 1, na véspera; **uma vez por tarefa e prazo** (registro no `localStorage`, que vira o dia sozinho); só tarefas abertas; respeita "Silenciar" e `notifyDeadline`; notificação do navegador quando há permissão, senão aviso em pergaminho. Inatividade: sem toque no mouse, teclado, rolagem ou tela por `idleMinutes` (padrão 30, 5 a 120), com **uma missão em andamento** e **nenhum pomodoro rodando**, e só `notifyIdle` ligado (padrão **desligado**, por ser intrusivo); avisa uma vez por período parado. Tudo roda com o app aberto (`ReminderHost`, conferindo a cada minuto) e os controles ficam na tela de configurações, com o botão de permissão do navegador.
+- **Não feito:** lembretes com o app fechado (exigiria push e service worker, fora do combinado); o `notificationTimeBeforeDueMinutes` antigo continua sem efeito (a tarefa não tem horário).
+- **Como reverter:** remover `<ReminderHost />` do `app.vue`.
+- **Impacto se estiver errado:** quem deixa o app aberto o dia todo recebe o aviso do prazo uma vez, na primeira conferência depois da hora; sem permissão do navegador, o aviso é o pergaminho no canto da tela.

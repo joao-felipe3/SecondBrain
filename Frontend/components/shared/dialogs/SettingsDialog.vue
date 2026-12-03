@@ -66,6 +66,74 @@
         <v-divider class="my-4" />
 
         <div class="settings-section">
+          <v-checkbox
+            v-model="localSettings.notifyDeadline"
+            label="Lembrar dos prazos"
+            description="Avisa com o app aberto, uma vez por tarefa"
+            :disabled="localSettings.silenceNotifications"
+          />
+          <div v-if="localSettings.notifyDeadline && !localSettings.silenceNotifications" class="mt-2">
+            <label class="text-body2 text-medium-emphasis">
+              Avisar a partir das
+              <strong>{{ localSettings.deadlineReminderHour }}h</strong>
+              <span v-if="localSettings.deadlineReminderLeadDays === 1"> da véspera do prazo</span>
+              <span v-else> do dia do prazo</span>
+            </label>
+            <v-slider
+              v-model="localSettings.deadlineReminderHour"
+              :min="0"
+              :max="23"
+              :step="1"
+              class="mt-2"
+            />
+            <v-checkbox
+              :model-value="localSettings.deadlineReminderLeadDays === 1"
+              label="Avisar na véspera, não no dia"
+              @update:model-value="localSettings.deadlineReminderLeadDays = $event ? 1 : 0"
+            />
+          </div>
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
+          <v-checkbox
+            v-model="localSettings.notifyIdle"
+            label="Sugerir voltar ao foco quando eu parar"
+            description="Só com uma missão em andamento e sem pomodoro rodando"
+            :disabled="localSettings.silenceNotifications"
+          />
+          <div v-if="localSettings.notifyIdle && !localSettings.silenceNotifications" class="mt-2">
+            <label class="text-body2 text-medium-emphasis">
+              Depois de <strong>{{ localSettings.idleMinutes }}</strong> minutos parado
+            </label>
+            <v-slider v-model="localSettings.idleMinutes" :min="5" :max="120" :step="5" class="mt-2" />
+          </div>
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
+          <p class="text-body2 text-medium-emphasis mb-2">
+            Notificações do navegador:
+            <strong>{{ permissionLabel }}</strong>
+          </p>
+          <button
+            v-if="permission === 'default'"
+            type="button"
+            class="permission-btn"
+            @click="askPermission"
+          >
+            Permitir notificações do navegador
+          </button>
+          <p class="text-caption text-medium-emphasis mt-1">
+            Os avisos só aparecem com o app aberto. Sem permissão, eles saem em pergaminho dentro do app.
+          </p>
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
           <label class="text-body2 text-medium-emphasis">
             Capacidade de trabalho por dia:
             <strong>{{ Math.floor(localSettings.dailyCapacityMinutes / 30) }} pomodoros</strong>
@@ -144,8 +212,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue';
+import { ref, reactive, computed, watch, onMounted } from 'vue';
 import { useSettings } from '~/composables/useSettings';
+import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
 const props = defineProps({
   userId: {
@@ -157,6 +226,20 @@ const props = defineProps({
 const emit = defineEmits(['settings-updated']);
 
 const { settings, fetchSettings, updateSettings } = useSettings();
+const permission = ref(notificationSupport());
+const permissionLabel = computed(
+  () =>
+    ({
+      granted: 'permitidas',
+      denied: 'bloqueadas no navegador',
+      default: 'ainda não pedidas',
+      unsupported: 'sem suporte',
+    })[permission.value],
+);
+const askPermission = async () => {
+  permission.value = await requestNotificationPermission();
+};
+
 const dialog = ref(false);
 const saving = ref(false);
 const localSettings = reactive({
@@ -167,6 +250,11 @@ const localSettings = reactive({
   quickAddAiMaxPerDay: 30,
   wipLimit: 3,
   dailyCapacityMinutes: 240,
+  notifyDeadline: true,
+  notifyIdle: false,
+  deadlineReminderHour: 9,
+  deadlineReminderLeadDays: 0,
+  idleMinutes: 30,
 });
 
 const isSilenced = ref(false);

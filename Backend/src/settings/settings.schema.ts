@@ -43,6 +43,12 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
   quickAddAiMaxPerDay: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
+  deadlineReminderHour: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
+  deadlineReminderLeadDays: number;
+
   @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
   notifyDeadline: boolean;
 
