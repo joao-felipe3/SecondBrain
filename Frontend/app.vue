@@ -4,11 +4,12 @@
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
-      <GuildRoomNav />
+      <GuildRoomNav v-if="!isFocusMode" />
       <NoticeHost />
       <ConfirmHost />
       <SearchPalette />
       <QuickAddDialog />
+      <PomodoroWidget />
     </ClientOnly>
   </div>
 </template>
@@ -19,8 +20,12 @@ import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
 import QuickAddDialog from '~/components/shared/QuickAddDialog.vue';
+import PomodoroWidget from '~/components/shared/PomodoroWidget.vue';
+import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
+
+const { isFocusMode } = useFocusMode();
 
 onMounted(() => {
   void useAppBootstrap().runBootstrap();

@@ -109,3 +109,11 @@
 - **Não feito:** o sprint **não cria o passo de ≤2 min no checklist** da tarefa (o plano pedia); ele só cronometra 2:00 na tarefa. Também não toca som ao terminar (usa a notificação).
 - **Como reverter:** remover o `PomodoroWidget` do `app.vue`; o Backend de sessões pode ficar.
 - **Impacto se estiver errado:** o contador diário de pomodoros de uma tarefa pode divergir se o `increment-pomodoro` falhar (a sessão fica registrada, mas o contador não sobe).
+
+### D-13 · Onda B · itens 13 e 14 — painel do pomodoro e modo foco
+
+- **Pergunta:** onde mora o cronômetro (o plano pedia "seleção da tarefa ativa no cartão em Em Andamento" e a ampulheta) e como é o modo foco.
+- **Escolhi:** um **painel flutuante global** (`PomodoroWidget`, montado no `app.vue`, canto inferior esquerdo, botão "⏳ Foco" que mostra a contagem quando roda) com seleção da tarefa (as em andamento primeiro), Iniciar foco, "Começar em 2 minutos", Pausar/Retomar, Parar/Pular pausa, troca de tarefa com razão e "Modo foco". O modo foco é **uma tela escura por cima de tudo** (só o tipo da sessão, o relógio, a tarefa e uma barra de progresso); a navegação entre salas some e **Esc** sai; ele sai sozinho quando a sessão acaba. A contagem regressiva vai no título da aba. Aviso em pergaminho ao iniciar numa missão que não está em Em Andamento (era o alerta que faltava do item 12).
+- **Não feito:** a ampulheta como cronômetro (reaproveitar `UiHourglass`/areia), o botão no cartão do quadro, o som de fim (usa a notificação do navegador, ou o aviso do app) e o estado em `uiGuild.ts` (o modo foco usa um estado próprio, `useFocusMode`).
+- **Como reverter:** remover `<PomodoroWidget />` do `app.vue`.
+- **Impacto se estiver errado:** o botão flutuante (`left: 14px; bottom: 14px`) pode ficar sobre algo nas cenas; **não foi visto na tela**.

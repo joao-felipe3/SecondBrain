@@ -1,0 +1,301 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import PomodoroWidget from '~/components/shared/PomodoroWidget.vue';
+import { resetPomodoroState } from '~/composables/usePomodoro';
+import { resetSettingsState } from '~/composables/useSettings';
+import { exitFocusMode, handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
+import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { useTaskStore } from '~/stores/task';
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+
+const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
+let wrapper: VueWrapper | null = null;
+let increment: ReturnType<typeof vi.fn>;
+
+const mountWidget = async () => {
+  wrapper = mount(PomodoroWidget, { attachTo: document.body });
+  await flushPromises();
+  return wrapper;
+};
+const openPanel = async () => {
+  await wrapper!.find('.pw-toggle').trigger('click');
+};
+const choose = async (label: string, value: string) => {
+  const select = wrapper!.find<HTMLSelectElement>(`[aria-label="${label}"]`);
+  select.element.value = value;
+  await select.trigger('change');
+};
+const click = async (text: string) => {
+  await wrapper!
+    .findAll('button')
+    .find((b) => b.text().startsWith(text))!
+    .trigger('click');
+  await flushPromises();
+};
+const sessions = () => http.post.mock.calls.map(([, body]) => body);
+
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(T0);
+  setActivePinia(createPinia());
+  increment = vi.fn().mockResolvedValue({});
+  const store = useTaskStore();
+  store.incrementPomodoro = increment as any;
+  store.tasks = [
+    { _id: 'a', name: 'Aberta', status: 'todo' },
+    { _id: 'b', name: 'Andando', status: 'doing' },
+    { _id: 'c', name: 'Pronta', status: 'done' },
+    { _id: 'd', name: 'Concluída', isConcluded: true },
+    { _id: 'e', name: 'Outra andando', status: 'doing' },
+  ] as any;
+  resetPomodoroState();
+  resetSettingsState();
+  exitFocusMode();
+  window.localStorage.clear();
+  http.post.mockReset().mockResolvedValue({});
+  clearNotices();
+  document.title = 'SecondBrain';
+});
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+  exitFocusMode();
+  resetPomodoroState();
+  vi.useRealTimers();
+  document.body.innerHTML = '';
+});
+
+describe('PomodoroWidget: começar', () => {
+  it('parado, mostra só o botão "Foco"; aberto, lista as missões abertas com as em andamento primeiro', async () => {
+    await mountWidget();
+    expect(wrapper!.find('.pw-toggle').text()).toContain('Foco');
+    expect(wrapper!.find('.pw-panel').exists()).toBe(false);
+    await openPanel();
+    expect(wrapper!.findAll('[aria-label="Tarefa"] option').map((o) => o.text())).toEqual([
+      'Escolha uma missão…',
+      'Andando',
+      'Outra andando',
+      'Aberta',
+    ]);
+  });
+
+  it('os botões ficam desligados sem tarefa escolhida', async () => {
+    await mountWidget();
+    await openPanel();
+    const buttons = wrapper!.findAll('.pw-actions .pw-btn');
+    expect(buttons.map((b) => b.attributes('disabled') !== undefined)).toEqual([true, true]);
+  });
+
+  it('iniciar o foco põe o relógio para rodar no botão e no painel', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco (25 min)');
+    expect(wrapper!.find('.pw-toggle').text()).toContain('25:00');
+    expect(wrapper!.find('.pw-toggle').classes()).toContain('is-running');
+    expect(wrapper!.find('.pw-kind').text()).toBe('Foco');
+    expect(wrapper!.find('.pw-task').text()).toBe('Andando');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(wrapper!.find('.pw-clock').text()).toBe('24:55');
+  });
+
+  it('avisa (em pergaminho) quando a missão escolhida não está em andamento, mas deixa começar', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'a');
+    await click('Iniciar foco');
+    expect(wrapper!.find('.pw-kind').text()).toBe('Foco');
+    expect(useNotices().notices.value.map((n) => n.text)).toEqual([
+      'Esta missão não está em "Em Andamento". Mova-a no mural para manter o quadro em dia.',
+    ]);
+  });
+
+  it('uma missão que já está em andamento não gera aviso', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    expect(useNotices().notices.value).toEqual([]);
+  });
+
+  it('"Começar em 2 minutos" inicia um sprint de 2:00', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Começar em 2 minutos');
+    expect(wrapper!.find('.pw-kind').text()).toBe('Sprint de 2 minutos');
+    expect(wrapper!.find('.pw-clock').text()).toBe('2:00');
+  });
+
+  it('o título da aba mostra a contagem e volta ao normal quando para', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    expect(document.title).toBe('25:00 · SecondBrain');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(document.title).toBe('24:59 · SecondBrain');
+    await click('Parar');
+    expect(document.title).toBe('SecondBrain');
+  });
+});
+
+describe('PomodoroWidget: durante a sessão', () => {
+  const startOn = async (id = 'b') => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', id);
+    await click('Iniciar foco');
+  };
+
+  it('Pausar e Retomar', async () => {
+    await startOn();
+    await vi.advanceTimersByTimeAsync(60_000);
+    await click('Pausar');
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    expect(wrapper!.find('.pw-clock').text()).toBe('24:00');
+    await click('Retomar');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(wrapper!.find('.pw-clock').text()).toBe('23:59');
+  });
+
+  it('Parar registra a sessão como não completa e volta a pedir a tarefa', async () => {
+    await startOn();
+    await vi.advanceTimersByTimeAsync(10 * 60_000);
+    await click('Parar');
+    expect(sessions()[0]).toMatchObject({
+      kind: 'focus',
+      taskId: 'b',
+      actualSeconds: 600,
+      completed: false,
+    });
+    expect(increment).not.toHaveBeenCalled();
+    expect(wrapper!.find('[aria-label="Tarefa"]').exists()).toBe(true);
+  });
+
+  it('ao completar, soma o pomodoro e passa para a pausa (sem botão de trocar tarefa nem de modo foco)', async () => {
+    await startOn();
+    await vi.advanceTimersByTimeAsync(25 * 60_000);
+    expect(increment).toHaveBeenCalledWith('b');
+    expect(wrapper!.find('.pw-kind').text()).toBe('Pausa curta');
+    expect(wrapper!.find('[aria-label="Nova tarefa"]').exists()).toBe(false);
+    expect(wrapper!.findAll('button').some((b) => b.text() === 'Modo foco')).toBe(false);
+    expect(wrapper!.findAll('button').some((b) => b.text() === 'Pular pausa')).toBe(true);
+  });
+
+  it('trocar de tarefa exige a razão e registra a sessão anterior com ela', async () => {
+    await startOn('b');
+    await vi.advanceTimersByTimeAsync(5 * 60_000);
+    await choose('Nova tarefa', 'e');
+    const swap = () => wrapper!.findAll('button').find((b) => b.text() === 'Trocar')!;
+    expect(swap().attributes('disabled')).toBeDefined(); // falta a razão
+    await choose('Razão da troca', 'energy-dropped');
+    expect(swap().attributes('disabled')).toBeUndefined();
+    await swap().trigger('click');
+    await flushPromises();
+    expect(sessions()[0]).toMatchObject({
+      taskId: 'b',
+      completed: false,
+      switchReason: 'energy-dropped',
+    });
+    expect(wrapper!.find('.pw-task').text()).toBe('Outra andando');
+    expect(wrapper!.find('.pw-clock').text()).toBe('25:00');
+  });
+
+  it('a lista para trocar não repete a tarefa que já está em foco', async () => {
+    await startOn('b');
+    expect(wrapper!.findAll('[aria-label="Nova tarefa"] option').map((o) => o.text())).toEqual([
+      'Escolha outra missão…',
+      'Outra andando',
+      'Aberta',
+    ]);
+  });
+});
+
+describe('PomodoroWidget: modo foco', () => {
+  it('"Modo foco" cobre a tela com a tarefa e o relógio; Esc sai', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await click('Modo foco');
+
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    expect(wrapper!.find('.pw-root').exists()).toBe(false);
+    expect(wrapper!.find('.focus-clock').text()).toBe('25:00');
+    expect(wrapper!.find('.focus-task').text()).toBe('Andando');
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    await flushPromises();
+    expect(useFocusMode().isFocusMode.value).toBe(false);
+    expect(wrapper!.find('.focus-screen').exists()).toBe(false);
+    expect(wrapper!.find('.pw-toggle').classes()).toContain('is-running'); // a sessão segue rodando
+  });
+
+  it('na tela de foco dá para pausar, parar e sair pelo botão', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await click('Modo foco');
+    await click('Pausar');
+    expect(wrapper!.findAll('.focus-actions button').map((b) => b.text())).toEqual([
+      'Retomar',
+      'Parar',
+      'Sair do foco (Esc)',
+    ]);
+    await click('Sair do foco');
+    expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+
+  it('parar a sessão no modo foco também sai dele', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await click('Modo foco');
+    await click('Parar');
+    expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+
+  it('depois de desmontar o componente, o Esc deixa de ser tratado', async () => {
+    await mountWidget();
+    wrapper!.unmount();
+    wrapper = null;
+    useFocusMode().enter();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+  });
+
+  it('Esc só age dentro do modo foco', () => {
+    const idle = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    expect(handleFocusEscape(idle)).toBe(false);
+    useFocusMode().enter();
+    expect(handleFocusEscape(new KeyboardEvent('keydown', { key: 'a', cancelable: true }))).toBe(false);
+    const handled = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    handled.preventDefault();
+    expect(handleFocusEscape(handled)).toBe(false);
+    const esc = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    expect(handleFocusEscape(esc)).toBe(true);
+    expect(esc.defaultPrevented).toBe(true);
+    expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+});
+
+describe('PomodoroWidget: recarregar', () => {
+  it('uma sessão guardada continua depois de remontar o componente', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await vi.advanceTimersByTimeAsync(60_000);
+    wrapper!.unmount();
+    resetPomodoroState(); // como numa página nova: só o localStorage sobrou
+    await mountWidget();
+    expect(wrapper!.find('.pw-toggle').text()).toContain('24:00');
+  });
+});

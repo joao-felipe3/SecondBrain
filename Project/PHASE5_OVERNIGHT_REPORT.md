@@ -20,6 +20,20 @@ Ao fechar: Frontend **86 arquivos, 881 testes**, `nuxt build` ok; Backend **138 
 | 6 Modelos                      | 🟡 parcial        | Backend completo; no Frontend só dentro do Quick Add (D-10)                                                             |
 | Quick Add etapa 4              | ⏭️ não feita      | como combinado no roteiro                                                                                               |
 
+## Onda B — Executar (`feat/phase5-wave-b`, a partir da A) ✅ implementada
+
+Ao fechar: Frontend **89 arquivos, 953 testes**, `nuxt build` ok; Backend **139 suítes, 1.237 testes**, `tsc` ok.
+
+| Item                    | Situação   | Observação                                                              |
+| ----------------------- | ---------- | ----------------------------------------------------------------------- |
+| 12 Limite de WIP        | ✅ feito   | aviso suave ao arrastar; contador "2/3"; hábitos não contam (D-11)      |
+| 13 Pomodoro e sessões   | ✅ feito   | Backend `/pomodoro/sessions`; relógio pela hora; fila de reenvio (D-12) |
+| 14 Modo foco            | ✅ feito   | tela escura só com a tarefa e o relógio; Esc sai (D-13)                 |
+| 19 Razão de troca       | ✅ feito   | gravada na sessão (D-12)                                                |
+| 20 Começar em 2 minutos | 🟡 parcial | cronometra 2:00 na tarefa; **não cria o passo no checklist** (D-12)     |
+
+Um defeito real foi achado e corrigido durante o teste: o `syncTimer` testava o id do timer por "verdadeiro/falso" (poderia criar intervalos duplicados); agora compara com `null`.
+
 ## Próximas ondas
 
 (ver abaixo conforme forem sendo feitas)

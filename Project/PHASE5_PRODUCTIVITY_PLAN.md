@@ -145,36 +145,36 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 13 — Pomodoro com tarefa ativa e registro de sessões
 
-- [ ] Backend: coleção `PomodoroSession` (`taskId`, `startedAt`, `endedAt`, `plannedMin`, `actualMin`, `kind` foco/pausa, `completed`, `switchReason?`) e rotas `POST /pomodoro/sessions`, `GET /pomodoro/sessions?from&to&taskId`. Ao completar um foco, incrementar `pomodorosDid` (reaproveita `increment-pomodoro`).
-- [ ] `usePomodoro`: máquina de estados (foco, pausa curta, pausa longa a cada 4); **tempo calculado por relógio (`Date.now`), não por contagem de ticks**, para sobreviver a aba em segundo plano; estado salvo em `localStorage` para sobreviver a recarregar.
-- [ ] UI: a ampulheta como cronômetro (reaproveita `UiHourglass` / areia), seleção da tarefa ativa no cartão em "Em Andamento", botões iniciar, pausar, pular, finalizar; som de fim (módulo de áudio do mural).
-- [ ] Testes: máquina de estados (virada de pausa longa, pausa e retomada, relógio adiantado), persistência, componente.
+- [x] Backend: coleção `PomodoroSession` (`taskId`, `startedAt`, `endedAt`, `plannedMin`, `actualMin`, `kind` foco/pausa, `completed`, `switchReason?`) e rotas `POST /pomodoro/sessions`, `GET /pomodoro/sessions?from&to&taskId`. Ao completar um foco, incrementar `pomodorosDid` (reaproveita `increment-pomodoro`).
+- [x] `usePomodoro`: máquina de estados (foco, pausa curta, pausa longa a cada 4); **tempo calculado por relógio (`Date.now`), não por contagem de ticks**, para sobreviver a aba em segundo plano; estado salvo em `localStorage` para sobreviver a recarregar.
+- [ ] UI: a ampulheta como cronômetro (reaproveita `UiHourglass` / areia), seleção da tarefa ativa no cartão em "Em Andamento", botões iniciar, pausar, pular, finalizar; som de fim (módulo de áudio do mural). _(feito como um painel flutuante com relógio e barra de progresso; sem a ampulheta, sem o seletor no cartão e sem som (D-12, D-13))_
+- [x] Testes: máquina de estados (virada de pausa longa, pausa e retomada, relógio adiantado), persistência, componente.
 
 ### Item 14 — Modo foco
 
-- [ ] Estado `focusMode` em `uiGuild.ts`; esconde o HUD e a navegação de salas, escurece a cena e deixa só a tarefa ativa e a ampulheta; `Esc` sai.
-- [ ] Contagem regressiva no título da aba.
-- [ ] Testes: entrar e sair, bloqueio da navegação global durante o foco (e liberação ao terminar).
+- [ ] Estado `focusMode` em `uiGuild.ts`; esconde o HUD e a navegação de salas, escurece a cena e deixa só a tarefa ativa e a ampulheta; `Esc` sai. _(feito como tela escura própria e estado em `useFocusMode`, não em `uiGuild` (D-13))_
+- [x] Contagem regressiva no título da aba.
+- [x] Testes: entrar e sair, bloqueio da navegação global durante o foco (e liberação ao terminar).
 
 ### Item 12 — Limite de WIP
 
-- [ ] Regra em `kanbanRules.ts` (`getMoveBlockReason`-like, mas **suave**): ao mover para "Em Andamento" acima de `wipLimit`, mostrar aviso em pergaminho com "mover mesmo assim"; contador "2/3" no cabeçalho da coluna.
-- [ ] Alerta também ao iniciar um pomodoro numa tarefa fora de "Em Andamento".
-- [ ] Testes: limite exato, limite 0 (desligado), tarefa já em andamento, hábitos.
+- [x] Regra em `kanbanRules.ts` (`getMoveBlockReason`-like, mas **suave**): ao mover para "Em Andamento" acima de `wipLimit`, mostrar aviso em pergaminho com "mover mesmo assim"; contador "2/3" no cabeçalho da coluna.
+- [x] Alerta também ao iniciar um pomodoro numa tarefa fora de "Em Andamento".
+- [x] Testes: limite exato, limite 0 (desligado), tarefa já em andamento, hábitos.
 
 ### Item 19 — Razão de troca de tarefa ativa
 
-- [ ] Ao trocar a tarefa ativa com sessão em andamento, pedir razão (urgência real, bloqueio, energia caiu, interrupção externa); gravar em `switchReason` na sessão.
-- [ ] Testes: troca sem sessão (não pergunta), troca com sessão, cancelar a troca.
+- [x] Ao trocar a tarefa ativa com sessão em andamento, pedir razão (urgência real, bloqueio, energia caiu, interrupção externa); gravar em `switchReason` na sessão.
+- [x] Testes: troca sem sessão (não pergunta), troca com sessão, cancelar a troca.
 
 ### Item 20 — "Começar em 2 minutos"
 
-- [ ] Botão no cartão: cria um passo de ≤2 min no checklist (usa o 1º item pendente, ou um texto padrão editável) e inicia um timer de 2:00 pelo mesmo `usePomodoro` (`kind: 'sprint'`); ao fim, oferece continuar para um pomodoro inteiro.
-- [ ] Testes: sem checklist, com checklist, sprint não conta como pomodoro.
+- [ ] Botão no cartão: cria um passo de ≤2 min no checklist (usa o 1º item pendente, ou um texto padrão editável) e inicia um timer de 2:00 pelo mesmo `usePomodoro` (`kind: 'sprint'`); ao fim, oferece continuar para um pomodoro inteiro. _(o sprint só cronometra 2:00; não cria o passo no checklist (D-12))_
+- [x] Testes: sem checklist, com checklist, sprint não conta como pomodoro.
 
 **Esforço:** médio a grande (o registro de sessões é a peça nova; o resto é UI sobre ele).
 
-**Fechar a onda:** suíte, build, teste manual do cronômetro com a aba em segundo plano, atualizar `REQUISITOS.md` (itens 12, 13, 14, 19, 20), PR.
+**Fechar a onda:** suíte, build, teste manual do cronômetro com a aba em segundo plano, atualizar `REQUISITOS.md` (itens 12, 13, 14, 19, 20), PR. _(03/12/2026: feito na `feat/phase5-wave-b`; falta o PR, o teste manual do cronômetro e o QA visual.)_
 
 ## 6. Onda C — Decidir (itens 10, 11, 21, 22)
 

@@ -7,25 +7,25 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso      |
-| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | -------------- |
-| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%        |
-| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%        |
-| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%        |
-| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%        |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%        |
-| Fase 5 - Produtividade Avançada                     | 22    | 9/22        | 9/22     | 5/22     | 0/22     | 🟡 9/22 feitos |
-| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%          |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%          |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%          |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%          |
-| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%          |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%          |
-| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%          |
-| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%          |
-| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%          |
-| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%          |
-| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%          |
+| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso       |
+| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | --------------- |
+| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%         |
+| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%         |
+| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%         |
+| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%         |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%         |
+| Fase 5 - Produtividade Avançada                     | 22    | 14/22       | 14/22    | 7/22     | 0/22     | 🟡 14/22 feitos |
+| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%           |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%           |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%           |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%           |
+| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%           |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%           |
+| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%           |
+| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%           |
+| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%           |
+| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%           |
+| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%           |
 
 ---
 
@@ -521,18 +521,18 @@
 
 ### Priorização e Planejamento Assistidos (Inteligência)
 
-| #   | Requisito                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 10  | Gerar sugestão de “Top tarefas do dia” considerando prazos, urgência e esforço        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Identificar tarefas em risco (prazo próximo/atrasadas) e sugerir replanejamento       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Aplicar limite de WIP (trabalho em progresso) com alerta quando exceder o foco do dia | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 10  | Gerar sugestão de “Top tarefas do dia” considerando prazos, urgência e esforço                                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Identificar tarefas em risco (prazo próximo/atrasadas) e sugerir replanejamento                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Limite de tarefas em andamento (WIP) com aviso suave ao exceder ("mover mesmo assim"), contador "2/3" na coluna e controle nas configurações; hábitos não contam | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ### Foco e Execução
 
-| #   | Requisito                                                                   | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | Pomodoro embutido com seleção de tarefa ativa e registro simples de sessões | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | “Modo foco” (reduzir distrações na UI) durante sessão de execução           | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                               | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 13  | Pomodoro embutido: escolher a tarefa, foco, pausa curta e longa, relógio pela hora (aba em segundo plano e recarregar não desviam), sessões registradas no servidor com fila de reenvio | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 14  | Modo foco: tela escura só com a tarefa e o relógio, sem a navegação entre salas; Esc sai; contagem regressiva no título da aba                                                          | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ### Notificações e Rotinas
 
@@ -550,12 +550,12 @@
 
 ### Novos requisitos propostos (cognição e produtividade)
 
-| #   | Requisito                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 19  | Ao trocar a tarefa ativa, exigir “razão de troca” (dropdown: urgência real, bloqueio, energia caiu, interrupção externa) e registrar como dado de metacognição/analytics | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Botão “Começar em 2 minutos”: criar automaticamente um micro-passinho (≤2 min) e iniciar um timer curto para reduzir fricção de início                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | “Modo hoje minimalista”: limitar a lista “Hoje” a no máximo 7 itens, com overflow colapsado                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Ao abrir a agenda do dia, sugerir automaticamente 1–3 blocos de execução (timebox) baseado em energia/carga (sem auto-agendar rígido)                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 19  | Ao trocar a tarefa em foco no meio de uma sessão, pedir a razão (urgência real, bloqueio, energia caiu, interrupção externa) e gravá-la na sessão | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 20  | Botão "Começar em 2 minutos": sprint de 2:00 na tarefa, fora da conta de pomodoros (ainda não cria o passo no checklist)                          | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 21  | “Modo hoje minimalista”: limitar a lista “Hoje” a no máximo 7 itens, com overflow colapsado                                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 22  | Ao abrir a agenda do dia, sugerir automaticamente 1–3 blocos de execução (timebox) baseado em energia/carga (sem auto-agendar rígido)             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ---
 
