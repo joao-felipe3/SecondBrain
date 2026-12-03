@@ -12,6 +12,7 @@ import {
 import { clearNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { resetTemplatesState } from '~/composables/useTemplates';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -91,6 +92,8 @@ beforeEach(() => {
   projects.loadProjects = vi.fn().mockResolvedValue(undefined) as any;
   projects.projects = [{ _id: 'p1', name: 'Chinês HSK 4' }] as any;
   http.post.mockReset();
+  http.get.mockReset().mockResolvedValue([]);
+  resetTemplatesState();
   clearNotices();
   closeQuickAdd();
   setQuickAddDefaultProject(null);
@@ -280,5 +283,110 @@ describe('QuickAddDialog: atalho', () => {
     wrapper = null;
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n', cancelable: true }));
     expect(useQuickAddDialog().isOpen.value).toBe(false);
+  });
+});
+
+describe('QuickAddDialog: modelos', () => {
+  const templates = [
+    {
+      _id: 't1',
+      name: 'Aula de chinês',
+      kind: 'task',
+      fields: {
+        name: 'Aula de chinês',
+        priority: 3,
+        difficulty: 2,
+        pomodorosPlanned: 4,
+        projectId: 'p1',
+        checklist: ['Revisar tons'],
+      },
+    },
+  ];
+  const picker = () => wrapper!.find<HTMLSelectElement>('[aria-label="Usar modelo"]');
+
+  it('sem modelos, não mostra a lista; com modelos, mostra os de tarefa', async () => {
+    mountDialog();
+    await open();
+    expect(picker().exists()).toBe(false);
+    wrapper!.unmount();
+    closeQuickAdd();
+
+    http.get.mockResolvedValue([
+      ...templates,
+      { ...templates[0], _id: 'h', name: 'Hábito', kind: 'habit' },
+    ]);
+    resetTemplatesState();
+    mountDialog();
+    await open();
+    expect(
+      picker()
+        .findAll('option')
+        .map((o) => o.text()),
+    ).toEqual(['Usar um modelo…', 'Aula de chinês']);
+  });
+
+  it('escolher um modelo abre o rascunho com os campos dele, sem marcar nada como da IA', async () => {
+    http.get.mockResolvedValue(templates);
+    mountDialog();
+    await open();
+    (picker().element as HTMLSelectElement).value = 't1';
+    await picker().trigger('change');
+    await flushPromises();
+    const value = (label: string) =>
+      (wrapper!.find(`[aria-label="${label}"]`).element as HTMLInputElement).value;
+    expect([value('Nome'), value('Prioridade'), value('Pomodoros'), value('Projeto')]).toEqual([
+      'Aula de chinês',
+      '3',
+      '4',
+      'p1',
+    ]);
+    expect(wrapper!.findAll('.qa-field.is-ai')).toHaveLength(1); // só o bloco de passos sugeridos
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it('Salvar como modelo guarda o rascunho com o nome dado e avisa', async () => {
+    http.post.mockResolvedValueOnce(answer());
+    mountDialog();
+    await open();
+    await type('ligar para o banco semana que vem');
+    await submitForm();
+    http.post.mockResolvedValueOnce({ _id: 'n1', name: 'Banco', kind: 'task', fields: {} });
+    await wrapper!.find('[aria-label="Nome do modelo"]').setValue('Banco');
+    await clickButton('Salvar como modelo');
+    const [url, body] = http.post.mock.calls.at(-1)!;
+    expect(url).toBe('/templates/default-user');
+    expect(body).toMatchObject({
+      name: 'Banco',
+      kind: 'task',
+      fields: { name: 'Ligar para o banco', priority: 3, pomodorosPlanned: 2, projectId: 'p1' },
+    });
+    expect(wrapper!.findAll('.qa-note').at(-1)!.text()).toBe('Modelo salvo.');
+    expect((wrapper!.find('[aria-label="Nome do modelo"]').element as HTMLInputElement).value).toBe('');
+  });
+
+  it('mostra o erro do servidor ao salvar um modelo repetido', async () => {
+    http.post.mockResolvedValueOnce(answer());
+    mountDialog();
+    await open();
+    await type('ligar para o banco semana que vem');
+    await submitForm();
+    http.post.mockRejectedValueOnce({ data: { message: 'Já existe um modelo com esse nome.' } });
+    await wrapper!.find('[aria-label="Nome do modelo"]').setValue('Banco');
+    await clickButton('Salvar como modelo');
+    expect(wrapper!.findAll('.qa-note').at(-1)!.text()).toBe('Já existe um modelo com esse nome.');
+  });
+
+  it('com o nome da tarefa apagado, não salva o modelo', async () => {
+    http.post.mockResolvedValueOnce(answer());
+    mountDialog();
+    await open();
+    await type('ligar para o banco semana que vem');
+    await submitForm();
+    await wrapper!.find('[aria-label="Nome"]').setValue('  ');
+    await clickButton('Salvar como modelo');
+    expect(wrapper!.findAll('.qa-note').at(-1)!.text()).toBe(
+      'Dê um nome à tarefa antes de salvar o modelo.',
+    );
+    expect(http.post).toHaveBeenCalledTimes(1);
   });
 });

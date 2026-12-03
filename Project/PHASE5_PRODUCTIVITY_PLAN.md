@@ -69,29 +69,29 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### A.0 — Datas do prazo (primeiro, porque tudo usa o prazo)
 
-- [ ] `taskDates.ts` com `taskDayKey(task)`, `dueMoment(task)` (fim do dia local), `daysUntilDue(task, hoje)` e `isOverdue(task, hoje)`; o "hoje" é sempre um argumento, para os testes e para o `date` dos endpoints.
-- [ ] Trocar as comparações de data soltas (filtros, `calendarDays.ts`, mural) por essas funções; mapear com busca antes de mexer.
-- [ ] Testes: prazo à meia-noite local (03:00Z no Brasil) continua no mesmo dia local; virada de mês e de ano; "hoje" no último minuto do dia; tarefa sem prazo.
-- [ ] Regra para endpoints novos: recebem `date` (YYYY-MM-DD local) e nunca calculam "hoje" no servidor.
+- [x] `taskDates.ts` com `taskDayKey(task)`, `dueMoment(task)` (fim do dia local), `daysUntilDue(task, hoje)` e `isOverdue(task, hoje)`; o "hoje" é sempre um argumento, para os testes e para o `date` dos endpoints.
+- [x] Trocar as comparações de data soltas (filtros, `calendarDays.ts`, mural) por essas funções; mapear com busca antes de mexer.
+- [x] Testes: prazo à meia-noite local (03:00Z no Brasil) continua no mesmo dia local; virada de mês e de ano; "hoje" no último minuto do dia; tarefa sem prazo.
+- [x] Regra para endpoints novos: recebem `date` (YYYY-MM-DD local) e nunca calculam "hoje" no servidor.
 
 ### Item 8 — Filtros e ordenação (base das outras)
 
-- [ ] Estender `taskFilters.ts`: status, dificuldade, projeto, faixa de prazo; ordenação por prazo, prioridade, dificuldade e criação.
-- [ ] Painel de filtros no mural (`Main.vue` / `KanbanBoard.vue`) no estilo de guilda; mesma lógica na agenda do calendário.
-- [ ] Testes: `matchesTaskFilters` e a ordenação (casos de borda: sem prazo, prioridade ausente); componente do painel.
+- [x] Estender `taskFilters.ts`: status, dificuldade, projeto, faixa de prazo; ordenação por prazo, prioridade, dificuldade e criação.
+- [ ] Painel de filtros no mural (`Main.vue` / `KanbanBoard.vue`) no estilo de guilda; mesma lógica na agenda do calendário. _(feito no mural; a agenda do calendário não usa os filtros (D-03))_
+- [x] Testes: `matchesTaskFilters` e a ordenação (casos de borda: sem prazo, prioridade ausente); componente do painel.
 
 ### Item 7 — Busca em tarefas e projetos
 
-- [ ] `useSearch` (cliente): normaliza acento e caixa, pontua nome acima de descrição, junta `taskStore` + `projectStore`. Como o store já tem todas as tarefas, **a primeira versão é no cliente**.
-- [ ] UI: caixa de busca no mural e atalho global (`/` ou `Ctrl+K`) com lista de resultados que abre a tarefa ou o projeto.
-- [ ] Backend (opcional, só se a lista crescer): `GET /tasks/search?q=` com índice de texto do Mongo (sem sensibilidade a acento). Decidir após medir.
-- [ ] Testes: normalização, ordem dos resultados, resultado vazio, atalho.
+- [x] `useSearch` (cliente): normaliza acento e caixa, pontua nome acima de descrição, junta `taskStore` + `projectStore`. Como o store já tem todas as tarefas, **a primeira versão é no cliente**.
+- [x] UI: caixa de busca no mural e atalho global (`/` ou `Ctrl+K`) com lista de resultados que abre a tarefa ou o projeto.
+- [ ] Backend (opcional, só se a lista crescer): `GET /tasks/search?q=` com índice de texto do Mongo (sem sensibilidade a acento). Decidir após medir. _(não feito de propósito: a busca é só no cliente (D-05))_
+- [x] Testes: normalização, ordem dos resultados, resultado vazio, atalho.
 
 ### Item 9 — Visões salvas
 
-- [ ] Guardar `savedViews[]` nas configurações (filtros + ordenação + nome); visões de fábrica: "Hoje", "Esta semana", "Backlog".
-- [ ] UI: seletor de visões no painel de filtros; salvar, renomear e apagar.
-- [ ] Testes: serialização dos filtros, visões de fábrica não apagáveis.
+- [x] Guardar `savedViews[]` nas configurações (filtros + ordenação + nome); visões de fábrica: "Hoje", "Esta semana", "Backlog".
+- [x] UI: seletor de visões no painel de filtros; salvar, renomear e apagar.
+- [x] Testes: serialização dos filtros, visões de fábrica não apagáveis.
 
 ### Itens 4 e 5 — Quick Add com regras e IA
 
@@ -102,42 +102,42 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 **Etapa 1 — regras locais (também serve de plano B)**
 
-- [ ] `parseQuickAdd(texto, hoje)`, pt-BR: datas ("hoje", "amanhã", "sexta", "dia 15", "15/12", "em 3 dias"), prioridade ("!alta", "!1"), projeto ("#nome"), esforço ("2p", "30min"). Devolve os campos e o que foi reconhecido, para destacar na tela. Usa as funções do A.0.
-- [ ] Padrões do item 4: prazo hoje, 1 pomodoro, prioridade média, projeto atual do filtro.
-- [ ] Testes: tabela grande de frases (virada de mês e ano, dia da semana igual a hoje, texto sem nada reconhecível, só espaços).
+- [x] `parseQuickAdd(texto, hoje)`, pt-BR: datas ("hoje", "amanhã", "sexta", "dia 15", "15/12", "em 3 dias"), prioridade ("!alta", "!1"), projeto ("#nome"), esforço ("2p", "30min"). Devolve os campos e o que foi reconhecido, para destacar na tela. Usa as funções do A.0.
+- [x] Padrões do item 4: prazo hoje, 1 pomodoro, prioridade média, projeto atual do filtro.
+- [x] Testes: tabela grande de frases (virada de mês e ano, dia da semana igual a hoje, texto sem nada reconhecível, só espaços).
 
 **Etapa 2 — IA no Backend**
 
-- [ ] `POST /tasks/quick-add/parse`: recebe `text`, `today` (dia local do cliente), a lista de projetos (`id`, `name`), os padrões e o resultado das regras locais. Devolve `draft` (`name`, `deadline` como dia, `priority`, `difficulty`, `pomodorosPlanned`, `project`, `checklist?`, `recurrence?`) mais `confidence` e `reasons`.
-- [ ] `quick-add-ai.service.ts` em `ai/services/tasks/`, sobre `GeminiExecutorService.generateContent` em modo JSON: modelo padrão gratuito, temperatura baixa (≈0,1), poucos tokens de saída (≈400). O prompt leva a data de hoje, o dia da semana, os projetos e os campos permitidos.
-- [ ] **Validar a saída como dado não confiável**: esquema; prioridade e dificuldade dentro da faixa; data válida; projeto só se estiver na lista enviada (senão `null`); campos desconhecidos descartados; JSON cortado ou quebrado cai no plano B.
-- [ ] **Custo sob controle (créditos finitos):** só ao confirmar ou por pedido, nunca a cada tecla; o modo padrão é "automático" (usa a IA só quando as regras deixaram campo vazio ou houve ambiguidade); contador diário (`quickAddAiMaxPerDay`, padrão 30, configurável); cache do mesmo texto no mesmo dia; **erro de limite ou de crédito (402) não é contornado**: volta às regras locais com o aviso "IA indisponível, usei as regras".
-- [ ] Testes: executor sempre simulado (em teste ele lança erro); resposta válida, JSON quebrado ou cortado, projeto inventado, data impossível, prioridade fora da faixa, campo extra, limite diário atingido, falha do Gemini.
+- [x] `POST /tasks/quick-add/parse`: recebe `text`, `today` (dia local do cliente), a lista de projetos (`id`, `name`), os padrões e o resultado das regras locais. Devolve `draft` (`name`, `deadline` como dia, `priority`, `difficulty`, `pomodorosPlanned`, `project`, `checklist?`, `recurrence?`) mais `confidence` e `reasons`.
+- [x] `quick-add-ai.service.ts` em `ai/services/tasks/`, sobre `GeminiExecutorService.generateContent` em modo JSON: modelo padrão gratuito, temperatura baixa (≈0,1), poucos tokens de saída (≈400). O prompt leva a data de hoje, o dia da semana, os projetos e os campos permitidos.
+- [x] **Validar a saída como dado não confiável**: esquema; prioridade e dificuldade dentro da faixa; data válida; projeto só se estiver na lista enviada (senão `null`); campos desconhecidos descartados; JSON cortado ou quebrado cai no plano B.
+- [x] **Custo sob controle (créditos finitos):** só ao confirmar ou por pedido, nunca a cada tecla; o modo padrão é "automático" (usa a IA só quando as regras deixaram campo vazio ou houve ambiguidade); contador diário (`quickAddAiMaxPerDay`, padrão 30, configurável); cache do mesmo texto no mesmo dia; **erro de limite ou de crédito (402) não é contornado**: volta às regras locais com o aviso "IA indisponível, usei as regras".
+- [x] Testes: executor sempre simulado (em teste ele lança erro); resposta válida, JSON quebrado ou cortado, projeto inventado, data impossível, prioridade fora da faixa, campo extra, limite diário atingido, falha do Gemini.
 
 **Etapa 3 — interface**
 
-- [ ] Campo de uma linha no mural e no cartão rápido do calendário: prévia das regras enquanto digita; Enter confirma; botão ✨ (e atalho) pede a IA; o cartão de rascunho mostra os campos propostos, destaca o que a IA preencheu e deixa editar antes de criar.
-- [ ] Atalho global para abrir o Quick Add de qualquer sala.
-- [ ] Estados: pensando, IA indisponível (usou as regras), rascunho pronto, erro ao criar.
-- [ ] Testes de componente: digitar e ver a prévia, Enter só com regras, pedir a IA, editar o rascunho, falha da IA, falha ao criar.
+- [x] Campo de uma linha no mural e no cartão rápido do calendário: prévia das regras enquanto digita; Enter confirma; botão ✨ (e atalho) pede a IA; o cartão de rascunho mostra os campos propostos, destaca o que a IA preencheu e deixa editar antes de criar.
+- [x] Atalho global para abrir o Quick Add de qualquer sala.
+- [x] Estados: pensando, IA indisponível (usou as regras), rascunho pronto, erro ao criar.
+- [x] Testes de componente: digitar e ver a prévia, Enter só com regras, pedir a IA, editar o rascunho, falha da IA, falha ao criar.
 
 **Etapa 4 — extras da IA (depois que o núcleo estiver estável)**
 
-- [ ] Quebrar a tarefa em passos curtos no checklist (reaproveita a estimativa de `micro/suggest-estimates` quando fizer sentido).
-- [ ] Reconhecer recorrência ("toda segunda") e criar como hábito, usando `habit/create`.
-- [ ] **Várias tarefas numa linha** ("comprar pão e ligar para o banco amanhã"): mostrar vários rascunhos para confirmar um a um.
+- [ ] Quebrar a tarefa em passos curtos no checklist (reaproveita a estimativa de `micro/suggest-estimates` quando fizer sentido). _(etapa 4 não feita, como combinado no roteiro)_
+- [ ] Reconhecer recorrência ("toda segunda") e criar como hábito, usando `habit/create`. _(etapa 4 não feita)_
+- [ ] **Várias tarefas numa linha** ("comprar pão e ligar para o banco amanhã"): mostrar vários rascunhos para confirmar um a um. _(etapa 4 não feita)_
 
 **Verificação com a IA de verdade:** poucas chamadas (até 5), no modelo gratuito, só com a sua aprovação, olhando as respostas antes de repetir. Os testes automáticos nunca chamam o Gemini.
 
 ### Item 6 — Modelos
 
-- [ ] Backend: entidade `Template` (tarefa, projeto ou hábito: campos padrão + checklist), CRUD em `tasks`.
-- [ ] UI: "Salvar como modelo" no `TaskForm` e "Usar modelo" no Quick Add e no novo contrato; modelos de hábito reaproveitam `habit/create`.
-- [ ] Testes: Jest do CRUD; aplicar um modelo gera a tarefa com checklist.
+- [x] Backend: entidade `Template` (tarefa, projeto ou hábito: campos padrão + checklist), CRUD em `tasks`.
+- [ ] UI: "Salvar como modelo" no `TaskForm` e "Usar modelo" no Quick Add e no novo contrato; modelos de hábito reaproveitam `habit/create`. _(feito só no diálogo do Quick Add; falta o botão no `TaskForm` e os modelos de hábito (D-10))_
+- [x] Testes: Jest do CRUD; aplicar um modelo gera a tarefa com checklist.
 
 **Esforço:** médio a grande. A maior parte é o Quick Add com IA (etapas 2 e 3) e a busca; o A.0 vem primeiro e é pequeno.
 
-**Fechar a onda:** suíte, build, quebras propositais no parser e nos filtros, atualizar `REQUISITOS.md` (itens 4 a 9), PR.
+**Fechar a onda:** suíte, build, quebras propositais no parser e nos filtros, atualizar `REQUISITOS.md` (itens 4 a 9), PR. _(03/12/2026: feito na `feat/phase5-wave-a`; falta o PR e o QA visual.)_
 
 ## 5. Onda B — Executar (itens 12, 13, 14, 19, 20)
 

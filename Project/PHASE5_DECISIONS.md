@@ -85,3 +85,11 @@
 - **Alternativas:** campo fixo dentro do mural e do calendário (exige mexer no layout das cenas, que eu não consigo ver à noite).
 - **Como reverter:** remover `<QuickAddDialog />` do `app.vue` e o botão do `TasksMural.vue`.
 - **Impacto se estiver errado:** o botão do mural (`top: 13.2cqh`, logo abaixo de "Buscar") pode ficar sobreposto a algo na cena; **não foi visto na tela**. A tecla N pode conflitar com algum atalho que eu não conheça.
+
+### D-10 · Onda A · item 6 — modelos
+
+- **Pergunta:** onde o usuário salva e usa modelos, e de que tipo.
+- **Escolhi:** modelos **globais de tarefa** (`kind: 'task'`; o Backend aceita também hábito e projeto, mas a interface não os usa). Backend: módulo próprio (`/templates/:userId`: listar, criar, renomear, apagar; até 50 por usuário; nome de 1 a 60 caracteres, único sem ligar para a caixa; só os campos conhecidos, em faixa). Frontend: dentro do diálogo do Quick Add, "Usar um modelo…" abre o rascunho com os campos dele (o que foi digitado vale mais) e, no rascunho, "Salvar como modelo". O modelo guarda nome, prioridade, dificuldade, pomodoros, projeto e checklist, **sem o prazo**.
+- **Não feito:** botão "Salvar como modelo" no `TaskForm`, tela para renomear (o Backend já renomeia) e apagar modelos, modelos de hábito e de projeto.
+- **Como reverter:** remover o bloco de modelos do `QuickAddDialog.vue`; o módulo do Backend pode ficar.
+- **Impacto se estiver errado:** quem quiser apagar um modelo ainda não tem botão (só pela API).

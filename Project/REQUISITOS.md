@@ -1,31 +1,31 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 02/12/2026
+> **Última atualização:** 03/12/2026
 > **Status do Projeto:** Fase 0 (MVP) + Fase 1 + Fase 2 + Fase 3 + Fase 4 100% Completas
 
 ---
 
 ## 📊 Resumo do Progresso
 
-| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso |
-| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | --------- |
-| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%   |
-| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%   |
-| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%   |
-| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
-| Fase 5 - Produtividade Avançada                     | 22    | 0/22        | 0/22     | 0/22     | 0/22     | ⬜ 0%     |
-| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%     |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
-| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%     |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%     |
-| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%     |
-| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%     |
-| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%     |
+| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso      |
+| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | -------------- |
+| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%        |
+| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%        |
+| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%        |
+| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%        |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%        |
+| Fase 5 - Produtividade Avançada                     | 22    | 9/22        | 9/22     | 5/22     | 0/22     | 🟡 9/22 feitos |
+| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%          |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%          |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%          |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%          |
+| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%          |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%          |
+| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%          |
+| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%          |
+| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%          |
+| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%          |
+| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%          |
 
 ---
 
@@ -505,19 +505,19 @@
 
 ### Captura Rápida e Templates (Velocidade)
 
-| #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 4   | Criar tarefa em 1 linha (Quick Add) com preenchimento automático de campos padrão        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Interpretar texto do Quick Add (ex.: data “amanhã”, prioridade “alta”) e sugerir valores | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Templates de tarefas/projetos/hábitos (campos e subtarefas padrão) para repetir rotinas  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 4   | Criar tarefa em 1 linha (Quick Add): tecla N abre um diálogo de qualquer sala; Enter cria com os padrões (prazo hoje, 1 pomodoro, prioridade média, projeto do filtro)                                    | Não Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 5   | Interpretar o texto do Quick Add (data, prioridade, projeto, esforço) com regras locais e, quando preciso ou pedido, com IA que devolve um rascunho para conferir (limite diário configurável, 0 desliga) | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 6   | Modelos de tarefa (campos e checklist padrão): salvar e usar no Quick Add; o botão no formulário de tarefa e os modelos de projeto e de hábito ainda não                                                  | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Busca, Filtros e Organização
 
-| #   | Requisito                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 7   | Busca full-text em tarefas e projetos (nome e descrição)                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Filtros e ordenação por prazo, prioridade, status, dificuldade e projeto                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | “Visões salvas” (filtros favoritos) para rotinas (ex.: “Hoje”, “Esta semana”, “Backlog”) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 7   | Busca em tarefas e projetos (nome e descrição), no cliente: tecla / ou Ctrl+K de qualquer sala e botão no mural       | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 8   | Filtros e ordenação no mural por prazo, prioridade, status, dificuldade e projeto (ainda não na agenda do calendário) | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 9   | Visões salvas (Hoje, Esta semana, Backlog e as do usuário, até 20) no painel de filtros                               | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Priorização e Planejamento Assistidos (Inteligência)
 

@@ -334,3 +334,96 @@ describe('useQuickAdd: com IA', () => {
     expect(api.text.value).toBe('ligar semana que vem');
   });
 });
+
+describe('useQuickAdd: modelos', () => {
+  const template = {
+    name: 'Aula de chinês',
+    priority: 3,
+    difficulty: 2,
+    pomodorosPlanned: 4,
+    projectId: 'p2',
+    checklist: ['Revisar tons', 'Fazer exercícios'],
+  };
+
+  it('abre o rascunho com os campos do modelo, sem IA e sem criar nada', () => {
+    const api = setup('p1');
+    api.applyTemplate(template);
+    expect(api.phase.value).toBe('draft');
+    expect(api.draft.value).toMatchObject({
+      name: 'Aula de chinês',
+      deadline: TODAY,
+      priority: 3,
+      pomodoros: 4,
+      projectId: 'p2',
+      difficulty: 2,
+      checklist: ['Revisar tons', 'Fazer exercícios'],
+      aiFields: [],
+      aiNote: '',
+    });
+    expect(http.post).not.toHaveBeenCalled();
+    expect(createTask).not.toHaveBeenCalled();
+  });
+
+  it('o que foi digitado vale mais que o modelo (nome, prazo, prioridade, esforço e projeto)', () => {
+    const api = setup();
+    api.text.value = 'Capítulo 3 amanhã !baixa 1p #chines hsk 4';
+    api.applyTemplate(template);
+    expect(api.draft.value).toMatchObject({
+      name: 'Capítulo 3',
+      deadline: '2026-12-04',
+      priority: 1,
+      pomodoros: 1,
+      projectId: 'p1',
+    });
+  });
+
+  it('projeto do modelo que não existe mais cai no projeto do filtro; sem campos, vale o padrão', () => {
+    const api = setup('p1');
+    api.applyTemplate({
+      ...template,
+      projectId: 'sumiu',
+      priority: null,
+      pomodorosPlanned: null,
+      difficulty: null,
+    });
+    expect(api.draft.value).toMatchObject({ projectId: 'p1', priority: 2, pomodoros: 1, difficulty: 1 });
+  });
+
+  it('o checklist do rascunho é uma cópia: editar não mexe no modelo', () => {
+    const api = setup();
+    api.applyTemplate(template);
+    api.draft.value!.checklist.push('Novo');
+    expect(template.checklist).toEqual(['Revisar tons', 'Fazer exercícios']);
+  });
+
+  it('criar a partir do modelo manda o checklist e os campos do modelo', async () => {
+    const api = setup();
+    api.applyTemplate(template);
+    expect(await api.confirm()).toBe(true);
+    expect(createTask.mock.calls[0]![0]).toMatchObject({
+      name: 'Aula de chinês',
+      priority: 3,
+      pomodorosPlanned: 4,
+      difficult: 2,
+      project: 'p2',
+      checklist: ['Revisar tons', 'Fazer exercícios'],
+    });
+  });
+
+  it('draftAsTemplate guarda os campos do rascunho (sem o prazo) e recusa nome vazio', () => {
+    const api = setup();
+    expect(api.draftAsTemplate()).toBeNull();
+    api.applyTemplate(template);
+    expect(api.draftAsTemplate()).toEqual(template);
+    api.draft.value!.name = '  Novo nome ';
+    Object.assign(api.draft.value!, { priority: 9, difficulty: 0, pomodoros: 99 });
+    expect(api.draftAsTemplate()).toMatchObject({
+      name: 'Novo nome',
+      priority: 4,
+      difficulty: 1,
+      pomodorosPlanned: 12,
+    });
+    api.draft.value!.name = '   ';
+    expect(api.draftAsTemplate()).toBeNull();
+  });
+});

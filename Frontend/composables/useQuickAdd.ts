@@ -15,6 +15,7 @@ import {
   type QuickAddProject,
 } from '~/composables/utils/quickAddParser';
 import { normalizeText } from '~/composables/utils/search';
+import type { TemplateFields } from '~/composables/useTemplates';
 
 export type QuickAddPhase = 'idle' | 'thinking' | 'draft' | 'creating';
 export type DraftField =
@@ -245,6 +246,45 @@ export function useQuickAdd(options: {
     return false;
   }
 
+  /**
+   * Abre o rascunho a partir de um modelo. O que foi digitado vale mais: nome, prazo, prioridade, esforço e projeto
+   * escritos na frase passam por cima dos do modelo.
+   */
+  function applyTemplate(fields: TemplateFields) {
+    const from = parsed.value;
+    const known = new Set(options.getProjects().map((p) => String(p._id)));
+    const templateProject = fields.projectId && known.has(fields.projectId) ? fields.projectId : null;
+    draft.value = {
+      name: from.name || fields.name,
+      deadline: from.deadline ?? today(),
+      priority: from.priority ?? fields.priority ?? QUICK_ADD_DEFAULTS.priority,
+      pomodoros: from.pomodoros ?? fields.pomodorosPlanned ?? QUICK_ADD_DEFAULTS.pomodoros,
+      projectId: from.projectId ?? templateProject ?? defaultProject(),
+      difficulty: fields.difficulty ?? 1,
+      checklist: [...fields.checklist],
+      aiFields: [],
+      confidence: null,
+      reasons: [],
+      aiNote: '',
+    };
+    error.value = '';
+    phase.value = 'draft';
+  }
+
+  /** Os campos do rascunho como um modelo (sem o prazo: o modelo não repete a data). */
+  function draftAsTemplate(): TemplateFields | null {
+    const current = draft.value;
+    if (!current || !current.name.trim()) return null;
+    return {
+      name: current.name.trim(),
+      priority: clampInt(current.priority, 1, 4),
+      difficulty: clampInt(current.difficulty, 1, 4),
+      pomodorosPlanned: clampInt(current.pomodoros, 1, 12),
+      projectId: current.projectId,
+      checklist: [...current.checklist],
+    };
+  }
+
   const confirm = async () => (draft.value ? create(draft.value) : false);
 
   function cancelDraft() {
@@ -260,5 +300,18 @@ export function useQuickAdd(options: {
     phase.value = 'idle';
   }
 
-  return { text, phase, draft, error, parsed, canSubmit, submit, confirm, cancelDraft, reset };
+  return {
+    text,
+    phase,
+    draft,
+    error,
+    parsed,
+    canSubmit,
+    submit,
+    confirm,
+    cancelDraft,
+    reset,
+    applyTemplate,
+    draftAsTemplate,
+  };
 }

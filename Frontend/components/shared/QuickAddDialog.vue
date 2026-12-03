@@ -31,6 +31,20 @@
           </button>
         </div>
 
+        <div v-if="taskTemplates.length" class="qa-templates">
+          <select
+            class="qa-input qa-input--box"
+            aria-label="Usar modelo"
+            :value="''"
+            @change="onPickTemplate(($event.target as HTMLSelectElement).value)"
+          >
+            <option value="">Usar um modelo…</option>
+            <option v-for="template in taskTemplates" :key="template._id" :value="template._id">
+              {{ template.name }}
+            </option>
+          </select>
+        </div>
+
         <ul v-if="parsed.recognized.length" class="qa-chips" aria-label="O que foi reconhecido">
           <li
             v-for="item in parsed.recognized"
@@ -123,6 +137,20 @@
           <li v-for="reason in draft.reasons" :key="reason">{{ reason }}</li>
         </ul>
 
+        <div class="qa-save-template">
+          <input
+            v-model="templateName"
+            class="qa-input qa-input--box"
+            type="text"
+            :maxlength="MAX_TEMPLATE_NAME"
+            placeholder="Nome do modelo"
+            aria-label="Nome do modelo"
+            @keydown.enter.prevent="onSaveTemplate"
+          />
+          <button type="button" class="qa-btn" @click="onSaveTemplate">Salvar como modelo</button>
+        </div>
+        <p v-if="templateMessage" class="qa-note" role="status">{{ templateMessage }}</p>
+
         <p v-if="error" class="qa-error" role="alert">{{ error }}</p>
 
         <div class="qa-actions">
@@ -140,6 +168,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useProjectStore } from '~/stores/project';
 import { useQuickAdd, type DraftField } from '~/composables/useQuickAdd';
+import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
 import {
   closeQuickAdd,
   handleQuickAddShortcut,
@@ -150,11 +179,27 @@ const projectStore = useProjectStore();
 const { isOpen, defaultProjectId } = useQuickAddDialog();
 const projects = computed(() => projectStore.projects as Array<{ _id: string; name: string }>);
 
-const { text, phase, draft, error, parsed, canSubmit, submit, confirm, cancelDraft, reset } =
-  useQuickAdd({
-    getProjects: () => projects.value,
-    getDefaultProjectId: () => defaultProjectId.value,
-  });
+const {
+  text,
+  phase,
+  draft,
+  error,
+  parsed,
+  canSubmit,
+  submit,
+  confirm,
+  cancelDraft,
+  reset,
+  applyTemplate,
+  draftAsTemplate,
+} = useQuickAdd({
+  getProjects: () => projects.value,
+  getDefaultProjectId: () => defaultProjectId.value,
+});
+
+const { taskTemplates, ensureLoaded, save } = useTemplates();
+const templateName = ref('');
+const templateMessage = ref('');
 
 const inputRef = ref<HTMLInputElement | null>(null);
 const isAi = (field: DraftField) => draft.value?.aiFields.includes(field) ?? false;
@@ -163,16 +208,35 @@ const close = () => closeQuickAdd();
 watch(isOpen, async (open) => {
   if (open) {
     void projectStore.loadProjects();
+    void ensureLoaded();
     await nextTick();
     inputRef.value?.focus();
   } else {
     reset();
+    templateName.value = '';
+    templateMessage.value = '';
   }
 });
 
 const onToggle = (open: boolean) => {
   if (!open) close();
 };
+
+function onPickTemplate(id: string) {
+  const template = taskTemplates.value.find((t) => t._id === id);
+  if (template) applyTemplate(template.fields);
+}
+
+async function onSaveTemplate() {
+  const fields = draftAsTemplate();
+  if (!fields) {
+    templateMessage.value = 'Dê um nome à tarefa antes de salvar o modelo.';
+    return;
+  }
+  const failure = await save(templateName.value, fields);
+  templateMessage.value = failure ?? 'Modelo salvo.';
+  if (!failure) templateName.value = '';
+}
 
 async function onSubmit(forceAi: boolean) {
   if (await submit(forceAi)) close();
@@ -311,6 +375,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
 
 .qa-reasons {
   color: hsl(30, 30%, 38%);
+}
+
+.qa-templates,
+.qa-save-template {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
 }
 
 .qa-actions {
