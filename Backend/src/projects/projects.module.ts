@@ -1,3 +1,4 @@
+import { TaskDependency, TaskDependencySchema } from '../tasks/schemas/task-dependency.schema';
 import { Module } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
@@ -70,7 +71,6 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: TaskDependency.name, schema: TaskDependencySchema },
 ]);
 
-import { TaskDependency, TaskDependencySchema } from '../tasks/schemas/task-dependency.schema';
 import { TaskEventsListener } from './listeners/task-events.listener';
 
 @Module({
