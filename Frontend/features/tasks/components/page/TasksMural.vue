@@ -83,7 +83,7 @@
             :class="{ 'has-active': activeFilterCount > 0 }"
             @click="filtersOpen = true"
           >
-            <span class="tool-ico" aria-hidden="true">🔍</span>
+            <span class="tool-ico" aria-hidden="true">🎚️</span>
             <span class="tool-label">Filtros</span>
             <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
             <span
@@ -179,7 +179,7 @@
             :class="{ 'has-active': activeFilterCount > 0 }"
             @click="filtersOpen = true"
           >
-            <span aria-hidden="true">🔍</span> Filtros
+            <span aria-hidden="true">🎚️</span> Filtros
             <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
             <span
               v-if="habitsDueTodayCount"
