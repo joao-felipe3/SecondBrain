@@ -107,6 +107,7 @@ import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import { computed, onMounted } from 'vue';
 import { VCol } from 'vuetify/components';
 import { useAlertsStore } from '~/stores/alerts';
+import { getUserId } from '~/composables/utils/userId';
 import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
 
 const props = defineProps({
@@ -134,12 +135,7 @@ const alertsStore = useAlertsStore();
 const alerts = computed(() => alertsStore.alerts);
 const unreadCount = computed(() => alertsStore.unreadCount);
 
-const userId = computed(() => {
-  if (typeof window !== 'undefined') {
-    return localStorage.getItem('userId') || 'default-user';
-  }
-  return 'default-user';
-});
+const userId = computed(() => getUserId());
 
 function formatDate(value) {
   if (!value) return '';

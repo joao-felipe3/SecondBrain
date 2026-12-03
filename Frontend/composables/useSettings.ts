@@ -1,61 +1,118 @@
-import { ref, computed } from "vue";
-import { useApiFetch } from "./useApiFetch";
+// Configurações do usuário (`/settings/:userId`). O estado é único para o app inteiro: quem chama `useSettings()`
+// vê o mesmo objeto, e `ensureSettings()` busca uma vez só. Os padrões espelham `Backend/src/settings/settings.defaults.ts`.
+import { computed, ref } from 'vue';
+import { useApiFetch } from './useApiFetch';
+import { getUserId } from './utils/userId';
+
+export interface Settings {
+  silenceNotifications: boolean;
+  darkMode: boolean;
+  soundEnabled: boolean;
+  notificationTimeBeforeDueMinutes: number;
+  /** Máximo de tarefas em "Em Andamento"; 0 desliga o limite. */
+  wipLimit: number;
+  pomodoroFocusMin: number;
+  pomodoroShortBreakMin: number;
+  pomodoroLongBreakMin: number;
+  /** Minutos sem atividade antes de sugerir a retomada. */
+  idleMinutes: number;
+  /** Minutos de trabalho que cabem num dia. */
+  dailyCapacityMinutes: number;
+  notifyDeadline: boolean;
+  notifyIdle: boolean;
+  /** Data ISO da última revisão semanal. */
+  lastWeeklyReviewAt: string | null;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  silenceNotifications: false,
+  darkMode: false,
+  soundEnabled: true,
+  notificationTimeBeforeDueMinutes: 10,
+  wipLimit: 3,
+  pomodoroFocusMin: 25,
+  pomodoroShortBreakMin: 5,
+  pomodoroLongBreakMin: 15,
+  idleMinutes: 30,
+  dailyCapacityMinutes: 240,
+  notifyDeadline: true,
+  notifyIdle: false,
+  lastWeeklyReviewAt: null,
+};
+
+const settings = ref<Partial<Settings> | null>(null);
+const loading = ref(false);
+let inflight: Promise<void> | null = null;
+
+/** Volta ao estado de antes de carregar (usado nos testes). */
+export function resetSettingsState() {
+  settings.value = null;
+  loading.value = false;
+  inflight = null;
+}
 
 export const useSettings = () => {
   const { get, patch, post } = useApiFetch();
-  const settings = ref(null);
-  const loading = ref(false);
+
+  /** O que o servidor mandou, completado com os padrões: sempre tem todos os campos. */
+  const effective = computed<Settings>(() => ({ ...DEFAULT_SETTINGS, ...(settings.value ?? {}) }));
 
   const silenceNotifications = computed({
-    get: () => settings.value?.silenceNotifications ?? false,
-    set: async (value) => {
-      if (settings.value) {
-        settings.value.silenceNotifications = value;
-      }
+    get: () => effective.value.silenceNotifications,
+    set: (value: boolean) => {
+      if (settings.value) settings.value.silenceNotifications = value;
     },
   });
 
-  const fetchSettings = async (userId) => {
+  const fetchSettings = async (userId: string = getUserId()) => {
     loading.value = true;
     try {
-      const response = await get(`/settings/${userId}`);
-      settings.value = response;
+      settings.value = await get<Settings>(`/settings/${userId}`);
     } catch (error) {
-      console.error("Failed to fetch settings:", error);
+      console.error('Failed to fetch settings:', error);
     } finally {
       loading.value = false;
     }
   };
 
-  const updateSettings = async (userId, updateDto) => {
+  /** Busca na primeira vez e reaproveita depois; chamadas ao mesmo tempo dividem a mesma requisição. */
+  const ensureSettings = (userId: string = getUserId()) => {
+    if (settings.value) return Promise.resolve();
+    inflight ??= fetchSettings(userId).finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  };
+
+  const updateSettings = async (userId: string = getUserId(), updateDto: Partial<Settings>) => {
     try {
-      const response = await patch(`/settings/${userId}`, updateDto);
+      const response = await patch<Settings>(`/settings/${userId}`, updateDto);
       settings.value = response;
       return response;
     } catch (error) {
-      console.error("Failed to update settings:", error);
+      console.error('Failed to update settings:', error);
       throw error;
     }
   };
 
-  const toggleSilenceNotifications = async (userId) => {
+  const toggleSilenceNotifications = async (userId: string = getUserId()) => {
     try {
-      const response = await post(
-        `/settings/${userId}/toggle-silence-notifications`,
-      );
+      const response = await post<Settings>(`/settings/${userId}/toggle-silence-notifications`);
       settings.value = response;
       return response;
     } catch (error) {
-      console.error("Failed to toggle silence notifications:", error);
+      console.error('Failed to toggle silence notifications:', error);
       throw error;
     }
   };
 
   return {
     settings,
+    effective,
     loading,
     silenceNotifications,
     fetchSettings,
+    ensureSettings,
     updateSettings,
     toggleSilenceNotifications,
   };
