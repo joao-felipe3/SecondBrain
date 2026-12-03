@@ -2,6 +2,39 @@
   <!-- `wood`: painel de madeira da Sidebar antiga; `plain`: só os campos, para a prancha/gaveta do mural -->
   <component :is="variant === 'plain' ? 'div' : WoodPanel" v-bind="wrapperAttrs">
     <div class="filters-container" :class="{ 'is-plain': variant === 'plain' }">
+      <div class="filter-group views-group">
+        <label class="filter-label">Visões</label>
+        <v-select
+          v-model="selectedViewId"
+          :items="viewItems"
+          item-title="title"
+          item-value="value"
+          density="comfortable"
+          variant="outlined"
+          hide-details
+          color="primary"
+          class="filter-select"
+          @update:model-value="applySelectedView"
+        />
+        <div class="view-row">
+          <input
+            v-model="viewName"
+            class="view-name"
+            type="text"
+            :maxlength="MAX_VIEW_NAME"
+            placeholder="Nome da visão"
+            aria-label="Nome da visão"
+            @keydown.enter.prevent="saveView"
+          />
+          <button type="button" class="view-btn" @click="saveView">Salvar</button>
+        </div>
+        <div v-if="selectedUserView" class="view-row">
+          <button type="button" class="view-btn" @click="renameView">Renomear</button>
+          <button type="button" class="view-btn is-danger" @click="removeView">Apagar</button>
+        </div>
+        <p v-if="viewMessage" class="view-message" role="status">{{ viewMessage }}</p>
+      </div>
+
       <div class="filter-group">
         <label class="filter-label">Projeto</label>
         <v-select
@@ -136,10 +169,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import SvgButton from '~/components/ui/svg/Button.vue';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { useSavedViews } from '~/composables/useSavedViews';
+import { MAX_VIEW_NAME, expandFilters, isFactoryView } from '~/composables/utils/savedViews';
+import type { SortDirection, TaskSortKey } from '~/composables/utils/taskFilters';
 
 interface Props {
   projects: any[];
@@ -255,6 +291,82 @@ function emitChanges() {
   emit('update:priorityFilter', localPriorityFilter.value);
 }
 
+// Visões salvas: as de fábrica mais as do usuário (nas configurações)
+const { userViews, allViews, ensureSettings, saveCurrent, rename, remove } = useSavedViews();
+const selectedViewId = ref('');
+const viewName = ref('');
+const viewMessage = ref('');
+
+const viewItems = computed(() => [
+  { title: 'Nenhuma', value: '' },
+  ...allViews.value.map((view) => ({
+    title: isFactoryView(view.id) ? `★ ${view.name}` : view.name,
+    value: view.id,
+  })),
+]);
+const selectedUserView = computed(
+  () => userViews.value.find((view) => view.id === selectedViewId.value) ?? null,
+);
+
+const currentFilters = () => ({
+  projectFilter: localProjectFilter.value,
+  typeFilter: localTypeFilter.value,
+  priorityFilter: localPriorityFilter.value,
+  statusFilter: extra.statusFilter,
+  difficultyFilter: extra.difficultyFilter,
+  dueFilter: extra.dueFilter,
+});
+const currentSort = () => ({ key: extra.sortKey, direction: extra.sortDirection });
+
+function applySelectedView() {
+  viewMessage.value = '';
+  const view = allViews.value.find((v) => v.id === selectedViewId.value);
+  if (!view) return;
+  const filters = expandFilters(view.filters);
+  localProjectFilter.value = filters.projectFilter;
+  localTypeFilter.value = filters.typeFilter;
+  localPriorityFilter.value = filters.priorityFilter;
+  extra.statusFilter = filters.statusFilter as typeof extra.statusFilter;
+  extra.difficultyFilter = filters.difficultyFilter as typeof extra.difficultyFilter;
+  extra.dueFilter = filters.dueFilter as typeof extra.dueFilter;
+  extra.sortKey = view.sort.key as TaskSortKey;
+  extra.sortDirection = view.sort.direction as SortDirection;
+  viewName.value = isFactoryView(view.id) ? '' : view.name;
+  emitChanges();
+}
+
+async function saveView() {
+  const error = await saveCurrent(viewName.value, currentFilters(), currentSort());
+  if (error) {
+    viewMessage.value = error;
+    return;
+  }
+  const saved = userViews.value.find((view) => view.name === viewName.value.trim());
+  selectedViewId.value = saved?.id ?? '';
+  viewMessage.value = 'Visão salva.';
+}
+
+async function renameView() {
+  const error = await rename(selectedViewId.value, viewName.value);
+  viewMessage.value = error ?? 'Visão renomeada.';
+}
+
+async function removeView() {
+  const id = selectedViewId.value;
+  const error = await remove(id);
+  if (error) {
+    viewMessage.value = error;
+    return;
+  }
+  if (!userViews.value.some((view) => view.id === id)) {
+    selectedViewId.value = '';
+    viewName.value = '';
+    viewMessage.value = 'Visão apagada.';
+  }
+}
+
+onMounted(() => void ensureSettings());
+
 function clearFilters() {
   localProjectFilter.value = '';
   localTypeFilter.value = '';
@@ -320,6 +432,45 @@ function clearFilters() {
 
 .filter-select {
   width: 100%;
+}
+
+.view-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.view-name {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
+  background: rgba(var(--v-theme-surface), 0.95);
+  font-size: 0.9rem;
+}
+
+.view-btn {
+  flex: none;
+  height: 40px;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+  border: 1px solid hsl(30, 45%, 40%);
+  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
+  color: hsl(38, 65%, 86%);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.view-btn.is-danger {
+  border-color: hsl(355, 60%, 40%);
+}
+
+.view-message {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: hsl(38, 65%, 86%);
 }
 
 .sort-row {

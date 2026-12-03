@@ -3,6 +3,7 @@
 import { computed, ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
+import type { SavedView } from './utils/savedViews';
 
 export interface Settings {
   silenceNotifications: boolean;
@@ -22,6 +23,8 @@ export interface Settings {
   notifyIdle: boolean;
   /** Data ISO da última revisão semanal. */
   lastWeeklyReviewAt: string | null;
+  /** Visões salvas do mural (as de fábrica ficam no cliente). */
+  savedViews: SavedView[];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -38,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null,
+  savedViews: [],
 };
 
 const settings = ref<Partial<Settings> | null>(null);

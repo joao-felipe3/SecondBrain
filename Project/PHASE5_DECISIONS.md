@@ -52,3 +52,11 @@
 - **Como reverter:** tirar `<SearchPalette />` do `app.vue` e o botão do mural.
 - **Impacto se estiver errado:** a ordem dos resultados pode precisar de ajuste fino; a posição do botão no mural (`top: 7.6cqh`) não foi vista na tela.
 - **Nota:** o `+5` dos projetos em `search.ts` é um mutante equivalente (em empate o projeto já vem antes, por ser inserido primeiro).
+
+### D-06 · Onda A · item 9 — visões salvas
+
+- **Pergunta:** forma e lugar das visões.
+- **Escolhi:** as três de fábrica (Hoje = vencem hoje; Esta semana = próximos 7 dias; Backlog = sem prazo e a fazer) ficam no cliente e não se alteram. As do usuário vão para `savedViews` nas configurações do Backend (lista inteira trocada a cada gravação; até 20; nome de 1 a 40 caracteres, sem repetir, sem ligar para a caixa; o servidor descarta o que não tiver o formato esperado). Interface no painel de filtros (selecionar, salvar, renomear, apagar com confirmação). Selecionar uma visão **troca** todos os filtros e a ordenação (não soma com o que estava ligado).
+- **Alternativas:** guardar no `localStorage`; visões que somam aos filtros atuais.
+- **Como reverter:** remover o grupo "Visões" do `FiltersPanel.vue`; o campo no Backend pode ficar.
+- **Impacto se estiver errado:** o usuário pode esperar que a visão "some" aos filtros em vez de substituí-los. A aparência do grupo "Visões" no painel (que é estreito) não foi vista na tela.
