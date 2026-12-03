@@ -35,6 +35,20 @@ function isRequestAborted(error: any) {
   );
 }
 
+const taskKey = (task: Partial<Task>) => String(task?._id ?? task?.id ?? '');
+
+/** Mantém a primeira ocorrência de cada id; tarefas sem id passam como estão. */
+function dedupeById<T extends Partial<Task>>(list: T[]): T[] {
+  const seen = new Set<string>();
+  return list.filter((task) => {
+    const key = taskKey(task);
+    if (!key) return true;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 let loadTasksPromise: Promise<void> | null = null;
 
 export const useTaskStore = defineStore('task', {
@@ -185,6 +199,14 @@ export const useTaskStore = defineStore('task', {
   },
 
   actions: {
+    /** Entra na lista pelo id: se a tarefa já está lá (a lista carregada chegou antes), só é atualizada. */
+    upsertTask(task: Task) {
+      const key = taskKey(task);
+      const index = key ? this.tasks.findIndex((t) => taskKey(t) === key) : -1;
+      if (index >= 0) this.tasks[index] = task;
+      else this.tasks.push(task);
+    },
+
     async loadTasks(force = false) {
       if (!force && this.tasks.length > 0 && Date.now() - this.lastLoadedAt < 30_000) {
         return;
@@ -194,13 +216,21 @@ export const useTaskStore = defineStore('task', {
       }
 
       this.isLoading = true;
+      const knownBeforeLoad = new Set(this.tasks.map(taskKey));
       loadTasksPromise = (async () => {
         try {
           const tasksApi = useTasksApi();
           const { data, error } = await tasksApi.list();
 
           if (!error) {
-            this.tasks = data;
+            // o que foi criado enquanto a lista vinha (a resposta é anterior a isso) não pode sumir, e o que
+            // já veio na lista não pode entrar duas vezes
+            const incoming = dedupeById(Array.isArray(data) ? data : []);
+            const incomingIds = new Set(incoming.map(taskKey));
+            const createdMeanwhile = this.tasks.filter(
+              (t) => !knownBeforeLoad.has(taskKey(t)) && !incomingIds.has(taskKey(t)),
+            );
+            this.tasks = [...incoming, ...createdMeanwhile];
             this.lastLoadedAt = Date.now();
           } else if (!isRequestAborted(error)) {
             console.error('Erro ao carregar tarefas:', error);
@@ -249,7 +279,7 @@ export const useTaskStore = defineStore('task', {
       const { data, error } = await post(payload);
 
       if (!error && data) {
-        this.tasks.push(data);
+        this.upsertTask(data);
         return data;
       } else {
         console.error('Erro ao criar tarefa:', error);
@@ -269,7 +299,7 @@ export const useTaskStore = defineStore('task', {
       const { data, error } = await post(payload);
 
       if (!error && data) {
-        this.tasks.push(data);
+        this.upsertTask(data);
         return data;
       }
 
@@ -300,7 +330,7 @@ export const useTaskStore = defineStore('task', {
       const { data, error } = await post(cleaned);
 
       if (!error && data) {
-        this.tasks.push(data);
+        this.upsertTask(data);
         return data;
       }
 
@@ -367,10 +397,8 @@ export const useTaskStore = defineStore('task', {
       const { data, error } = await patch(updatedData);
 
       if (!error && data) {
-        const index = this.tasks.findIndex((t) => t._id === id);
-        if (index !== -1) {
-          this.tasks[index] = data;
-        }
+        // troca todas as cópias do mesmo id (uma lista com a tarefa repetida não deixa uma delas velha)
+        this.tasks = this.tasks.map((t) => (t._id === id ? data : t));
         return data;
       } else {
         console.error('Erro ao atualizar tarefa:', error);
@@ -550,7 +578,7 @@ export const useTaskStore = defineStore('task', {
 
       if (!error && nextOccurrence) {
         // Adicionar próxima ocorrência à lista de tasks
-        this.tasks.push(nextOccurrence);
+        this.upsertTask(nextOccurrence);
 
         // Atualizar aderência no dashboard se existir
         if (this.habitsDashboard?.habits) {

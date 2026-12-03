@@ -4,7 +4,7 @@
 // para a IA.
 import { addDays, dayKey, dayToDate, dayToDeadline, type DayKey } from '~/composables/utils/dayKeys';
 
-export type QuickAddField = 'deadline' | 'priority' | 'project' | 'effort';
+export type QuickAddField = 'deadline' | 'priority' | 'project' | 'effort' | 'checklist';
 
 export interface QuickAddRecognized {
   field: QuickAddField;
@@ -22,6 +22,8 @@ export interface QuickAddParsed {
   priority: number | null;
   projectId: string | null;
   pomodoros: number | null;
+  /** Passos escritos com `+passo` no fim da frase. */
+  checklist: string[];
   recognized: QuickAddRecognized[];
 }
 
@@ -31,6 +33,8 @@ export interface QuickAddProject {
 }
 
 export const MAX_QUICK_POMODOROS = 12;
+export const MAX_QUICK_CHECKLIST = 10;
+const MAX_CHECKLIST_ITEM = 80;
 const MINUTES_PER_POMODORO = 30;
 
 /** Valores usados quando a frase não diz nada (item 4). */
@@ -235,12 +239,43 @@ function findEffort(norm: string): (Match & { pomodoros: number }) | null {
   return null;
 }
 
+const META_TOKEN = /^(?:!(?:alta|media|baixa|urgente|[1-4])|#\S+)$/i;
+
+/**
+ * Passos do checklist: tudo a partir do primeiro `+passo`, cada `+` abre um passo ("lavar a louça +guardar os
+ * pratos +limpar a pia"). `!alta` e `#projeto` escritos depois dos passos voltam para a frase.
+ */
+export function splitChecklist(text: string): { sentence: string; items: string[]; section: string } {
+  const start = /(?<![^\s])\+(?=\S)/.exec(text);
+  if (!start) return { sentence: text, items: [], section: '' };
+
+  const section = text.slice(start.index);
+  const items: string[][] = [];
+  const meta: string[] = [];
+  for (const token of section.split(/\s+/).filter(Boolean)) {
+    if (token.startsWith('+') && token.length > 1) items.push([token.slice(1)]);
+    else if (META_TOKEN.test(token.normalize('NFD').replace(/[̀-ͯ]/g, ''))) meta.push(token);
+    else if (items.length) items[items.length - 1]!.push(token);
+  }
+  const unique: string[] = [];
+  for (const words of items) {
+    const item = words.join(' ').trim().slice(0, MAX_CHECKLIST_ITEM);
+    if (item && !unique.includes(item)) unique.push(item);
+  }
+  return {
+    sentence: `${text.slice(0, start.index)} ${meta.join(' ')}`.trim(),
+    items: unique.slice(0, MAX_QUICK_CHECKLIST),
+    section: section.trim(),
+  };
+}
+
 export function parseQuickAdd(
   text: string,
   today: DayKey,
   projects: QuickAddProject[] = [],
 ): QuickAddParsed {
-  const original = String(text ?? '');
+  const { sentence, items: checklist, section } = splitChecklist(String(text ?? ''));
+  const original = sentence;
   const { text: norm, map } = normalizeWithMap(original);
 
   const recognized: QuickAddRecognized[] = [];
@@ -284,6 +319,12 @@ export function parseQuickAdd(
     .trim();
 
   recognized.sort((a, b) => original.indexOf(a.text) - original.indexOf(b.text));
+  if (checklist.length)
+    recognized.push({
+      field: 'checklist',
+      text: section,
+      label: `Checklist: ${checklist.length} ${checklist.length === 1 ? 'passo' : 'passos'}`,
+    });
 
   return {
     name,
@@ -291,6 +332,7 @@ export function parseQuickAdd(
     priority: priority?.value ?? null,
     projectId: project?.id ?? null,
     pomodoros: effort?.pomodoros ?? null,
+    checklist,
     recognized,
   };
 }
@@ -308,6 +350,7 @@ export function buildQuickTask(parsed: QuickAddParsed, defaults: QuickAddDefault
     deadline: dayToDeadline(parsed.deadline ?? defaults.today),
     priority: parsed.priority ?? QUICK_ADD_DEFAULTS.priority,
     pomodorosPlanned: parsed.pomodoros ?? QUICK_ADD_DEFAULTS.pomodoros,
+    ...(parsed.checklist.length ? { checklist: parsed.checklist } : {}),
     ...((parsed.projectId ?? defaults.projectId)
       ? { project: (parsed.projectId ?? defaults.projectId) as string }
       : {}),
