@@ -360,9 +360,8 @@ onBeforeUnmount(() => {
 }
 @media (min-width: 1400px) and (min-height: 800px) {
   .sheet-content > * {
+    /* o zoom já converte as porcentagens: largura e altura continuam 100% do espaço da folha */
     zoom: var(--form-zoom, 1);
-    width: calc(100% / var(--form-zoom, 1));
-    min-height: calc(100% / var(--form-zoom, 1));
   }
 }
 
