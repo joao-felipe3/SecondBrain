@@ -7,6 +7,7 @@
       <GuildRoomNav />
       <NoticeHost />
       <ConfirmHost />
+      <SearchPalette />
     </ClientOnly>
   </div>
 </template>
@@ -15,6 +16,7 @@
 import { onMounted } from 'vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
+import SearchPalette from '~/components/shared/SearchPalette.vue';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 

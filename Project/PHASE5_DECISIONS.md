@@ -43,3 +43,12 @@
 - **Achado:** `clampVisibleCounts` encolhia o contador de cartões visíveis até o tamanho da lista filtrada; ao limpar o filtro, só o observador de rolagem traria o resto de volta (no teste, o quadro ficava com 1 cartão de 3).
 - **Escolhi:** o contador nunca cai abaixo do lote inicial (8). Coberto pelo teste "o quadro acompanha as mudanças do painel ao vivo".
 - **Como reverter:** voltar `clamp` para `Math.min(count, max)`.
+
+### D-05 · Onda A · item 7 — busca (pontuação, atalho e onde mora)
+
+- **Pergunta:** como pontuar e onde abrir a busca.
+- **Escolhi:** busca só no cliente (`composables/utils/search.ts`): ignora acento e caixa, exige todas as palavras (no nome ou na descrição), nome vale mais que descrição, concluídas valem menos, projetos um pouco mais; até 12 resultados. Abre com `/` (fora de campos de texto) ou Ctrl/Cmd+K, de qualquer sala (montada em `app.vue`), e por um botão "Buscar" no mural (plaquinha abaixo de "Filtros"). Escolher abre pelo endereço (`/tasks?taskId=` e `/projects?projectId=`), que as páginas já entendem.
+- **Alternativas:** busca no servidor com índice de texto; campo de busca sempre visível no mural.
+- **Como reverter:** tirar `<SearchPalette />` do `app.vue` e o botão do mural.
+- **Impacto se estiver errado:** a ordem dos resultados pode precisar de ajuste fino; a posição do botão no mural (`top: 7.6cqh`) não foi vista na tela.
+- **Nota:** o `+5` dos projetos em `search.ts` é um mutante equivalente (em empate o projeto já vem antes, por ser inserido primeiro).

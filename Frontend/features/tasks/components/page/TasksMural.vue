@@ -75,6 +75,10 @@
           </div>
         </header>
 
+        <button v-if="!zoomed" type="button" class="mural-search-toggle" @click="openSearch">
+          🔎 Buscar <kbd class="search-kbd">/</kbd>
+        </button>
+
         <!-- filtros + sinos ficam na gaveta: as laterais do palco são do quadro -->
         <button
           v-if="!zoomed"
@@ -149,6 +153,9 @@
           <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
             <span aria-hidden="true">✒️</span> Novo Contrato
           </button>
+          <button type="button" class="plank-btn plank-search" @click="openSearch">
+            <span aria-hidden="true">🔎</span> Buscar
+          </button>
           <button
             type="button"
             class="plank-btn plank-filters"
@@ -217,6 +224,7 @@ import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { openSearch } from '~/composables/ui/useSearchPalette';
 import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';

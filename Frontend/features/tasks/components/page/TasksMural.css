@@ -206,8 +206,27 @@
   font-size: clamp(11px, 0.85cqw, 16px);
 }
 
+/* mesma plaquinha de madeira, logo abaixo dos filtros */
+.mural-search-toggle {
+  position: absolute;
+  z-index: 6;
+  right: 1.4cqw;
+  top: 7.6cqh;
+  font-size: clamp(11px, 0.85cqw, 16px);
+}
+
+.search-kbd {
+  padding: 0 0.4em;
+  border-radius: 4px;
+  border: 1px solid hsl(30, 45%, 55%);
+  font-family: inherit;
+  font-size: 0.85em;
+  opacity: 0.85;
+}
+
 /* botões de madeira (filtros no palco estreito e na prancha mobile) */
 .mural-filter-toggle,
+.mural-search-toggle,
 .plank-btn {
   display: inline-flex;
   align-items: center;
@@ -228,6 +247,7 @@
 }
 
 .mural-filter-toggle:hover,
+.mural-search-toggle:hover,
 .plank-btn:hover {
   background: linear-gradient(180deg, hsl(28, 40%, 32%) 0%, hsl(22, 45%, 20%) 100%);
 }
