@@ -1,12 +1,35 @@
 <template>
-  <!-- Modo foco: tela escura só com a tarefa e o relógio -->
+  <!-- Modo foco: tela só com o relógio e a missão, num salão à luz de vela -->
   <div v-if="isFocusMode" class="focus-screen" role="dialog" aria-label="Modo foco">
     <p class="focus-kind">{{ kindLabel }}</p>
-    <p class="focus-clock" aria-live="off">{{ display }}</p>
-    <p v-if="activeTaskName" class="focus-task">{{ activeTaskName }}</p>
+
+    <div class="focus-ring">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-track" cx="100" cy="100" r="92" />
+        <circle
+          class="ring-progress"
+          cx="100"
+          cy="100"
+          r="92"
+          :stroke-dasharray="RING_LENGTH"
+          :stroke-dashoffset="RING_LENGTH * (1 - progress)"
+        />
+      </svg>
+      <p class="focus-clock" aria-live="off">{{ display }}</p>
+    </div>
+
+    <div v-if="activeTask" class="focus-quest">
+      <p class="focus-task">{{ activeTask.name }}</p>
+      <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
+      <ul v-if="pendingSteps.length" class="focus-steps" aria-label="Próximos passos">
+        <li v-for="step in pendingSteps" :key="step">{{ step }}</li>
+      </ul>
+    </div>
+
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
     </div>
+
     <div class="focus-actions">
       <button v-if="isRunning" type="button" class="pw-btn" @click="pause">Pausar</button>
       <button v-else-if="isPaused" type="button" class="pw-btn" @click="resume">Retomar</button>
@@ -158,6 +181,21 @@ const candidates = computed(() =>
   ),
 );
 const switchCandidates = computed(() => candidates.value.filter((t) => t._id !== state.value.taskId));
+
+const RING_LENGTH = 2 * Math.PI * 92;
+const activeTask = computed<any>(
+  () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId) ?? null,
+);
+/** Até três passos do checklist que faltam, para saber o que fazer agora. */
+const pendingSteps = computed<string[]>(() => {
+  const list = activeTask.value?.checklist;
+  if (!Array.isArray(list)) return [];
+  return list
+    .filter((item: any) => typeof item === 'string' || !item?.completed)
+    .map((item: any) => String(typeof item === 'string' ? item : (item?.item ?? '')))
+    .filter(Boolean)
+    .slice(0, 3);
+});
 
 const activeTaskName = computed(
   () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId)?.name ?? '',
@@ -367,7 +405,7 @@ onBeforeUnmount(() => {
   border-top: 1px solid hsl(30, 40%, 70%);
 }
 
-/* modo foco */
+/* modo foco: um salão escuro à luz de vela, só com o relógio e a missão */
 .focus-screen {
   position: fixed;
   inset: 0;
@@ -376,31 +414,100 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 1.2rem;
   padding: 2rem;
-  background: rgba(10, 6, 4, 0.97);
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(120, 62, 18, 0.35) 0%, rgba(10, 6, 4, 0) 62%),
+    rgba(10, 6, 4, 0.97);
   color: hsl(38, 65%, 86%);
+  font-family: 'IM Fell English', Georgia, serif;
 }
 
 .focus-kind {
   margin: 0;
-  letter-spacing: 0.2em;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
-  font-size: 0.9rem;
-  opacity: 0.8;
+  font-size: 1.2rem;
+  color: hsl(42, 70%, 66%);
+}
+
+/* o relógio dentro de um anel que se enche com o tempo */
+.focus-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(440px, 78vw, 52vh);
+  aspect-ratio: 1;
+}
+
+.focus-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track,
+.ring-progress {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring-track {
+  stroke: hsla(30, 45%, 40%, 0.28);
+}
+
+.ring-progress {
+  stroke: hsl(42, 80%, 54%);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s linear;
+  filter: drop-shadow(0 0 6px rgba(230, 170, 60, 0.55));
 }
 
 .focus-clock {
   margin: 0;
-  font-size: clamp(4rem, 18vw, 10rem);
+  font-size: clamp(3.2rem, 11vw, 6.4rem);
   font-family: var(--font-guild-title, serif);
   font-variant-numeric: tabular-nums;
 }
 
+.focus-quest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: min(640px, 90vw);
+  text-align: center;
+}
+
 .focus-task {
   margin: 0;
-  font-size: 1.3rem;
-  text-align: center;
+  font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+  line-height: 1.15;
+  color: hsl(40, 75%, 90%);
+}
+
+.focus-desc {
+  margin: 0;
+  font-size: 1.25rem;
+  font-style: italic;
+  color: hsl(36, 40%, 70%);
+}
+
+.focus-steps {
+  margin: 0.2rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 1.2rem;
+  color: hsl(38, 55%, 78%);
+}
+
+.focus-steps li::before {
+  content: '✦ ';
+  color: hsl(42, 70%, 60%);
 }
 
 .focus-bar {
