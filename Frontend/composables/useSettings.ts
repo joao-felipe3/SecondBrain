@@ -19,6 +19,8 @@ export interface Settings {
   idleMinutes: number;
   /** Minutos de trabalho que cabem num dia. */
   dailyCapacityMinutes: number;
+  /** Chamadas de IA por dia no Quick Add; 0 desliga a IA. */
+  quickAddAiMaxPerDay: number;
   notifyDeadline: boolean;
   notifyIdle: boolean;
   /** Data ISO da última revisão semanal. */
@@ -38,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   pomodoroLongBreakMin: 15,
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
+  quickAddAiMaxPerDay: 30,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null,

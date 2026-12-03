@@ -10,16 +10,8 @@
           @click="openDialog"
           class="notification-btn"
         >
-          <v-icon
-            v-if="!isSilenced"
-            size="small"
-            class="bell-icon"
-          >mdi-bell</v-icon>
-          <v-icon
-            v-else
-            size="small"
-            class="bell-icon-muted"
-          >mdi-bell-off</v-icon>
+          <v-icon v-if="!isSilenced" size="small" class="bell-icon">mdi-bell</v-icon>
+          <v-icon v-else size="small" class="bell-icon-muted">mdi-bell-off</v-icon>
         </v-btn>
       </slot>
     </template>
@@ -74,6 +66,28 @@
         <v-divider class="my-4" />
 
         <div class="settings-section">
+          <label class="text-body2 text-medium-emphasis">
+            IA no Quick Add:
+            <strong>{{
+              localSettings.quickAddAiMaxPerDay === 0
+                ? 'desligada'
+                : `até ${localSettings.quickAddAiMaxPerDay} chamadas por dia`
+            }}</strong>
+          </label>
+          <v-slider
+            v-model="localSettings.quickAddAiMaxPerDay"
+            :min="0"
+            :max="100"
+            :step="5"
+            class="mt-2"
+            hint="Cada chamada usa créditos do Gemini. Com 0, o Quick Add usa só as regras locais."
+            persistent-hint
+          />
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
           <v-checkbox
             v-model="localSettings.darkMode"
             label="Modo escuro"
@@ -85,87 +99,77 @@
 
       <v-card-actions class="pa-4">
         <v-spacer />
-        <v-btn
-          variant="tonal"
-          @click="dialog = false"
-        >
-          Fechar
-        </v-btn>
-        <v-btn
-          color="primary"
-          @click="saveSettings"
-          :loading="saving"
-        >
-          Salvar
-        </v-btn>
+        <v-btn variant="tonal" @click="dialog = false"> Fechar </v-btn>
+        <v-btn color="primary" @click="saveSettings" :loading="saving"> Salvar </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue'
-import { useSettings } from '~/composables/useSettings'
+import { ref, reactive, watch, onMounted } from 'vue';
+import { useSettings } from '~/composables/useSettings';
 
 const props = defineProps({
   userId: {
     type: String,
     required: true,
   },
-})
+});
 
-const emit = defineEmits(['settings-updated'])
+const emit = defineEmits(['settings-updated']);
 
-const { settings, fetchSettings, updateSettings } = useSettings()
-const dialog = ref(false)
-const saving = ref(false)
+const { settings, fetchSettings, updateSettings } = useSettings();
+const dialog = ref(false);
+const saving = ref(false);
 const localSettings = reactive({
   silenceNotifications: false,
   darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
-})
+  quickAddAiMaxPerDay: 30,
+});
 
-const isSilenced = ref(false)
+const isSilenced = ref(false);
 
 onMounted(async () => {
-  await fetchSettings(props.userId)
+  await fetchSettings(props.userId);
   if (settings.value) {
-    Object.assign(localSettings, settings.value)
-    isSilenced.value = settings.value.silenceNotifications
+    Object.assign(localSettings, settings.value);
+    isSilenced.value = settings.value.silenceNotifications;
   }
-})
+});
 
 const openDialog = () => {
-  dialog.value = true
-}
+  dialog.value = true;
+};
 
 const onDialogChange = (value) => {
   if (!value) {
-    dialog.value = false
+    dialog.value = false;
   }
-}
+};
 
 const onSettingsChange = () => {
   // Validar dependências
   if (localSettings.silenceNotifications) {
-    localSettings.soundEnabled = false
+    localSettings.soundEnabled = false;
   }
-}
+};
 
 const saveSettings = async () => {
-  saving.value = true
+  saving.value = true;
   try {
-    const updated = await updateSettings(props.userId, localSettings)
-    isSilenced.value = updated.silenceNotifications
-    emit('settings-updated', updated)
-    dialog.value = false
+    const updated = await updateSettings(props.userId, localSettings);
+    isSilenced.value = updated.silenceNotifications;
+    emit('settings-updated', updated);
+    dialog.value = false;
   } catch (error) {
-    console.error('Erro ao salvar configurações:', error)
+    console.error('Erro ao salvar configurações:', error);
   } finally {
-    saving.value = false
+    saving.value = false;
   }
-}
+};
 </script>
 
 <style scoped>

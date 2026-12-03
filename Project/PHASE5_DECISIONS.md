@@ -77,3 +77,11 @@
 - **Alternativas:** guardar o contador no banco (sobrevive a reinício do servidor); aceitar prazos passados; modelo mais forte.
 - **Como reverter:** retirar `QuickAddController` do `TasksModule` e o `QuickAddAiService` do `AiTasksModule`.
 - **Impacto se estiver errado:** o contador diário zera quando o servidor reinicia (o limite vale por processo); nenhuma chamada real ao Gemini foi feita nesta noite (os testes simulam o executor), então o **prompt nunca foi visto em resposta real**: testar com poucas frases na manhã.
+
+### D-09 · Onda A · itens 4 e 5 (etapa 3) — interface do Quick Add
+
+- **Pergunta:** o plano pedia "campo de uma linha no mural e no cartão rápido do calendário" e um atalho global.
+- **Escolhi:** **um diálogo global** (`QuickAddDialog`, montado no `app.vue`), aberto pela tecla **N** de qualquer sala (fora de campos de texto) e por um botão "✒️ Rápida" no mural (desktop e prancha mobile). O calendário não tem botão próprio, só o atalho. Dentro: o campo com a prévia das regras (etiquetas do que foi reconhecido), Enter cria, **Ctrl+Enter ou ✨ pedem a IA**, e o rascunho da IA vem num formulário editável com os campos preenchidos pela IA com filete dourado. Sem IA, o aviso "… usei as regras". **Modo automático**: a IA só é chamada ao dar Enter quando a frase tem algo que as regras não entendem ("semana que vem", "toda segunda", "depois da prova", "até o dia 20", `#projeto` não achado) ou tem 6 palavras ou mais sem nada reconhecido; frases simples criam direto com as regras. A tarefa rápida cai no projeto filtrado no mural quando a frase não cita um. Controle do limite diário na tela de configurações (0 a 100; 0 desliga a IA).
+- **Alternativas:** campo fixo dentro do mural e do calendário (exige mexer no layout das cenas, que eu não consigo ver à noite).
+- **Como reverter:** remover `<QuickAddDialog />` do `app.vue` e o botão do `TasksMural.vue`.
+- **Impacto se estiver errado:** o botão do mural (`top: 13.2cqh`, logo abaixo de "Buscar") pode ficar sobreposto a algo na cena; **não foi visto na tela**. A tecla N pode conflitar com algum atalho que eu não conheça.

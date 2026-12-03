@@ -75,6 +75,9 @@
           </div>
         </header>
 
+        <button v-if="!zoomed" type="button" class="mural-quick-toggle" @click="openQuickAdd">
+          ✒️ Rápida <kbd class="search-kbd">n</kbd>
+        </button>
         <button v-if="!zoomed" type="button" class="mural-search-toggle" @click="openSearch">
           🔎 Buscar <kbd class="search-kbd">/</kbd>
         </button>
@@ -153,6 +156,9 @@
           <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
             <span aria-hidden="true">✒️</span> Novo Contrato
           </button>
+          <button type="button" class="plank-btn plank-quick" @click="openQuickAdd">
+            <span aria-hidden="true">✒️</span> Rápida
+          </button>
           <button type="button" class="plank-btn plank-search" @click="openSearch">
             <span aria-hidden="true">🔎</span> Buscar
           </button>
@@ -225,6 +231,7 @@ import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { openSearch } from '~/composables/ui/useSearchPalette';
+import { openQuickAdd, setQuickAddDefaultProject } from '~/composables/ui/useQuickAddDialog';
 import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
@@ -501,6 +508,9 @@ watch(
     }
   },
 );
+
+// A tarefa rápida cai no projeto filtrado quando a frase não cita um
+watch(selectedProjectFilter, (id) => setQuickAddDefaultProject(id), { immediate: true });
 
 watch(selectedProjectFilter, () => {
   void refreshHabitsDashboard();
