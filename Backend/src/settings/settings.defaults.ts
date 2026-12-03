@@ -34,4 +34,34 @@ export const SETTINGS_DEFAULTS = {
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null as Date | null,
+  savedViews: [] as SavedView[],
 };
+
+/** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */
+export const SAVED_VIEWS_LIMITS = {
+  maxViews: 20,
+  maxNameLength: 40,
+  maxIdLength: 64,
+  maxFilterLength: 64,
+} as const;
+
+export const SAVED_VIEW_FILTER_KEYS = [
+  'projectFilter',
+  'typeFilter',
+  'priorityFilter',
+  'statusFilter',
+  'difficultyFilter',
+  'dueFilter',
+] as const;
+export const SAVED_VIEW_SORT_KEYS = ['', 'deadline', 'priority', 'difficulty', 'created'] as const;
+export const SAVED_VIEW_SORT_DIRECTIONS = ['asc', 'desc'] as const;
+
+export interface SavedView {
+  id: string;
+  name: string;
+  filters: Partial<Record<(typeof SAVED_VIEW_FILTER_KEYS)[number], string>>;
+  sort: {
+    key: (typeof SAVED_VIEW_SORT_KEYS)[number];
+    direction: (typeof SAVED_VIEW_SORT_DIRECTIONS)[number];
+  };
+}

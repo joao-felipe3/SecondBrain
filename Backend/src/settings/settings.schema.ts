@@ -1,5 +1,5 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
-import { SETTINGS_DEFAULTS } from './settings.defaults';
+import { SETTINGS_DEFAULTS, type SavedView } from './settings.defaults';
 import { Document } from 'mongoose';
 
 @Schema({ collection: 'settings', timestamps: true })
@@ -48,6 +48,10 @@ export class Settings extends Document {
 
   @Prop({ type: Date, default: null })
   lastWeeklyReviewAt: Date | null;
+
+  /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
+  @Prop({ type: [Object], default: [] })
+  savedViews: SavedView[];
 
   createdAt?: Date;
   updatedAt?: Date;

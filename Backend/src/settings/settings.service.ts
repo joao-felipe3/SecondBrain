@@ -5,8 +5,13 @@ import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
   PRODUCTIVITY_LIMITS,
+  SAVED_VIEWS_LIMITS,
+  SAVED_VIEW_FILTER_KEYS,
+  SAVED_VIEW_SORT_DIRECTIONS,
+  SAVED_VIEW_SORT_KEYS,
   SETTINGS_DEFAULTS,
   type ProductivityNumericKey,
+  type SavedView,
 } from './settings.defaults';
 
 const PRODUCTIVITY_NUMERIC_KEYS = Object.keys(PRODUCTIVITY_LIMITS) as ProductivityNumericKey[];
@@ -16,6 +21,49 @@ export function clampSetting(key: ProductivityNumericKey, value: unknown): numbe
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
   const { min, max } = PRODUCTIVITY_LIMITS[key];
   return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/**
+ * Deixa só visões bem formadas: nome (1 a 40 caracteres, sem repetir), id, filtros conhecidos e ordenação válida.
+ * Itens que não servem são descartados em silêncio, e a lista é cortada em 20.
+ */
+export function sanitizeSavedViews(input: unknown): SavedView[] {
+  if (!Array.isArray(input)) return [];
+  const seenIds = new Set<string>();
+  const seenNames = new Set<string>();
+  const views: SavedView[] = [];
+
+  for (const raw of input) {
+    if (views.length >= SAVED_VIEWS_LIMITS.maxViews) break;
+    if (!raw || typeof raw !== 'object') continue;
+    const item = raw as Record<string, any>;
+
+    const name = typeof item.name === 'string' ? item.name.trim() : '';
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    if (!name || name.length > SAVED_VIEWS_LIMITS.maxNameLength) continue;
+    if (!id || id.length > SAVED_VIEWS_LIMITS.maxIdLength) continue;
+    if (seenIds.has(id) || seenNames.has(name.toLowerCase())) continue;
+
+    const filters: SavedView['filters'] = {};
+    for (const key of SAVED_VIEW_FILTER_KEYS) {
+      const value = item.filters?.[key];
+      if (typeof value === 'string' && value && value.length <= SAVED_VIEWS_LIMITS.maxFilterLength) {
+        filters[key] = value;
+      }
+    }
+
+    const sortKey = (SAVED_VIEW_SORT_KEYS as readonly string[]).includes(item.sort?.key)
+      ? item.sort.key
+      : '';
+    const direction = (SAVED_VIEW_SORT_DIRECTIONS as readonly string[]).includes(item.sort?.direction)
+      ? item.sort.direction
+      : 'asc';
+
+    seenIds.add(id);
+    seenNames.add(name.toLowerCase());
+    views.push({ id, name, filters, sort: { key: sortKey, direction } });
+  }
+  return views;
 }
 
 @Injectable()
@@ -53,6 +101,9 @@ export class SettingsService {
     }
     if (typeof updateDto?.notifyIdle === 'boolean') {
       sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
+    }
+    if (Array.isArray(updateDto?.savedViews)) {
+      sanitizedUpdate.savedViews = sanitizeSavedViews(updateDto.savedViews);
     }
     if (updateDto?.lastWeeklyReviewAt === null) {
       sanitizedUpdate.lastWeeklyReviewAt = null;

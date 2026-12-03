@@ -45,4 +45,13 @@ describe('UpdateSettingsDto', () => {
       await errorsOf({ notifyDeadline: 'true', notifyIdle: 1, lastWeeklyReviewAt: 'ontem' }),
     ).toEqual(['lastWeeklyReviewAt', 'notifyDeadline', 'notifyIdle']);
   });
+
+  it('should accept a list of up to 20 saved views and reject more, or a non list', async () => {
+    expect(await errorsOf({ savedViews: [] })).toEqual([]);
+    expect(await errorsOf({ savedViews: Array.from({ length: 20 }, () => ({})) })).toEqual([]);
+    expect(await errorsOf({ savedViews: Array.from({ length: 21 }, () => ({})) })).toEqual([
+      'savedViews',
+    ]);
+    expect(await errorsOf({ savedViews: 'x' })).toEqual(['savedViews']);
+  });
 });
