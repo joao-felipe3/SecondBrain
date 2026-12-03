@@ -285,16 +285,23 @@ onBeforeUnmount(() => {
 .pw-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 38px;
-  padding: 0 0.9rem;
+  gap: 0.45rem;
+  height: 42px;
+  padding: 0 1rem;
   border-radius: 999px;
-  border: 1.5px solid hsl(30, 45%, 40%);
-  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
-  color: hsl(38, 65%, 86%);
-  font-family: var(--font-guild-title, serif);
+  border: 1.5px solid hsl(25, 30%, 35%);
+  background: linear-gradient(180deg, hsl(24, 35%, 24%), hsl(20, 40%, 14%));
+  color: hsl(40, 75%, 88%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.pw-toggle:hover {
+  background: linear-gradient(180deg, hsl(28, 40%, 30%), hsl(22, 44%, 18%));
 }
 
 .pw-toggle.is-running {
@@ -305,30 +312,47 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
+/* o painel é um papel escrito à tinta, como a lista de alertas e os registros dos tomos */
 .pw-panel {
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
   order: -1;
-  width: min(320px, calc(100vw - 28px));
+  width: min(360px, calc(100vw - 28px));
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.9rem;
-  border-radius: 12px;
-  background: hsl(38, 45%, 92%);
-  color: #3d2814;
-  border: 2px solid hsl(30, 45%, 40%);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  gap: 0.8rem;
+  padding: 1.1rem 1.3rem 1.2rem;
+  border: 2px solid rgba(36, 16, 2, 0.5);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  color: var(--ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
 }
 
-.pw-kind,
+.pw-kind {
+  margin: 0;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
 .pw-task {
   margin: 0;
-  font-size: 0.85rem;
-  color: hsl(30, 30%, 38%);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
 }
 
 .pw-clock {
   margin: 0;
-  font-size: 2.4rem;
+  font-size: 3.2rem;
+  line-height: 1;
   font-family: var(--font-guild-title, serif);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -342,6 +366,12 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.pw-bar {
+  height: 8px;
+  border: 1px solid rgba(36, 16, 2, 0.35);
+  background: rgba(36, 16, 2, 0.12);
+}
+
 .pw-bar > span,
 .focus-bar > span {
   display: block;
@@ -350,59 +380,95 @@ onBeforeUnmount(() => {
   transition: width 0.9s linear;
 }
 
+.pw-bar > span {
+  background: linear-gradient(180deg, #b8431f, #8e1408);
+}
+
 .pw-field {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  gap: 0.25rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
 }
 
 .pw-input {
-  padding: 0.4rem 0.5rem;
-  border-radius: 8px;
-  border: 1px solid hsl(30, 40%, 60%);
-  background: hsl(38, 60%, 96%);
-  font-size: 0.9rem;
+  padding: 0.5rem 0.65rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+.pw-input:focus {
+  border-color: var(--seal-red);
+  outline: none;
 }
 
 .pw-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
+/* botão do papel: etiqueta de tinta; o principal é a faixa vermelha de pontas recortadas */
 .pw-btn {
-  height: 36px;
-  padding: 0 0.8rem;
-  border-radius: 10px;
-  border: 1px solid hsl(30, 45%, 40%);
-  background: hsl(38, 50%, 85%);
-  color: inherit;
+  flex: 1 1 auto;
+  height: 40px;
+  padding: 0 1rem;
+  border: 2px solid rgba(36, 16, 2, 0.45);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  color: var(--ink);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
   cursor: pointer;
 }
 
+.pw-btn:hover:not(:disabled) {
+  border-color: var(--seal-red);
+  background: #fff6da;
+}
+
 .pw-btn--main {
-  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
-  color: hsl(38, 65%, 86%);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.pw-btn--main:hover:not(:disabled) {
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #a63523, #6b1a10);
+  filter: brightness(1.1);
 }
 
 .pw-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
 .pw-note {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 1.05rem;
+  font-style: italic;
 }
 
 .pw-switch {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid hsl(30, 40%, 70%);
+  gap: 0.6rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid rgba(36, 16, 2, 0.25);
 }
 
 /* modo foco: um salão escuro à luz de vela, só com o relógio e a missão */
@@ -523,6 +589,7 @@ onBeforeUnmount(() => {
 
 /* na tela escura os botões do painel (creme, texto herdado) ficavam sem leitura: aqui são de madeira escura */
 .focus-actions .pw-btn {
+  flex: 0 0 auto;
   height: 44px;
   padding: 0 1.3rem;
   border: 1.5px solid hsl(30, 45%, 45%);
