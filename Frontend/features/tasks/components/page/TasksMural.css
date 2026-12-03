@@ -207,6 +207,14 @@
 }
 
 /* mesma plaquinha de madeira, logo abaixo dos filtros */
+.mural-plan-toggle {
+  position: absolute;
+  z-index: 6;
+  right: 1.4cqw;
+  top: 18.8cqh;
+  font-size: clamp(11px, 0.85cqw, 16px);
+}
+
 .mural-quick-toggle {
   position: absolute;
   z-index: 6;
@@ -236,6 +244,7 @@
 .mural-filter-toggle,
 .mural-search-toggle,
 .mural-quick-toggle,
+.mural-plan-toggle,
 .plank-btn {
   display: inline-flex;
   align-items: center;
@@ -258,6 +267,7 @@
 .mural-filter-toggle:hover,
 .mural-search-toggle:hover,
 .mural-quick-toggle:hover,
+.mural-plan-toggle:hover,
 .plank-btn:hover {
   background: linear-gradient(180deg, hsl(28, 40%, 32%) 0%, hsl(22, 45%, 20%) 100%);
 }

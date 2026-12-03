@@ -14,7 +14,7 @@
 | Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%         |
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%         |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%         |
-| Fase 5 - Produtividade Avançada                     | 22    | 14/22       | 14/22    | 7/22     | 0/22     | 🟡 14/22 feitos |
+| Fase 5 - Produtividade Avançada                     | 22    | 18/22       | 18/22    | 7/22     | 0/22     | 🟡 18/22 feitos |
 | Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%           |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%           |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%           |
@@ -523,8 +523,8 @@
 
 | #   | Requisito                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 10  | Gerar sugestão de “Top tarefas do dia” considerando prazos, urgência e esforço                                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Identificar tarefas em risco (prazo próximo/atrasadas) e sugerir replanejamento                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | "Top tarefas do dia" por regras (prazo, atraso, prioridade, andamento, esforço) com a razão de cada uma, no diálogo Plano do dia (tecla H)                       | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 11  | Tarefas em risco (atrasadas ou que vencem hoje/amanhã sem começar) com dia sugerido para replanejar, que acha o primeiro dia com capacidade                      | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 | 12  | Limite de tarefas em andamento (WIP) com aviso suave ao exceder ("mover mesmo assim"), contador "2/3" na coluna e controle nas configurações; hábitos não contam | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ### Foco e Execução
@@ -554,8 +554,8 @@
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
 | 19  | Ao trocar a tarefa em foco no meio de uma sessão, pedir a razão (urgência real, bloqueio, energia caiu, interrupção externa) e gravá-la na sessão | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 20  | Botão "Começar em 2 minutos": sprint de 2:00 na tarefa, fora da conta de pomodoros (ainda não cria o passo no checklist)                          | Funcional |    ✅     |    ✅    |    —    | ⬜  |
-| 21  | “Modo hoje minimalista”: limitar a lista “Hoje” a no máximo 7 itens, com overflow colapsado                                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Ao abrir a agenda do dia, sugerir automaticamente 1–3 blocos de execução (timebox) baseado em energia/carga (sem auto-agendar rígido)             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | "Hoje minimalista": a lista Hoje mostra no máximo 7 itens, com "mais N" recolhido (sem opção para desligar)                                       | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 22  | De 1 a 3 blocos de execução sugeridos para hoje, em pomodoros, pela capacidade diária configurável (sem horário); "Iniciar" começa o foco         | Funcional |    ✅     |    ✅    |    —    | ⬜  |
 
 ---
 

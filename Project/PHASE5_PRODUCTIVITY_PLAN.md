@@ -182,32 +182,32 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 10 — Top tarefas do dia
 
-- [ ] Backend: `GET /tasks/day-plan?date=` com serviço puro `scoreTask(task, now)`: atraso, proximidade do prazo, prioridade, esforço restante (`pomodorosPlanned − pomodorosDid`), onda atual do projeto, dependências bloqueadas penalizam. Devolve as N melhores **com a razão de cada pontuação** (campos legíveis).
-- [ ] UI: bloco "Para hoje" no rolo da agenda do calendário e no topo do mural.
-- [ ] Opcional: botão "Explicar com IA" que manda só as N tarefas ao Gemini (um clique, nunca automático).
-- [ ] Testes: pesos (atrasada > prazo hoje > prazo amanhã), empate estável, sem tarefas, tarefa bloqueada por dependência.
+- [ ] Backend: `GET /tasks/day-plan?date=` com serviço puro `scoreTask(task, now)`: atraso, proximidade do prazo, prioridade, esforço restante (`pomodorosPlanned − pomodorosDid`), onda atual do projeto, dependências bloqueadas penalizam. Devolve as N melhores **com a razão de cada pontuação** (campos legíveis). _(feito no cliente (D-14), sem endpoint)_
+- [x] UI: bloco "Para hoje" no rolo da agenda do calendário e no topo do mural.
+- [ ] Opcional: botão "Explicar com IA" que manda só as N tarefas ao Gemini (um clique, nunca automático). _(não feito, como combinado no roteiro)_
+- [x] Testes: pesos (atrasada > prazo hoje > prazo amanhã), empate estável, sem tarefas, tarefa bloqueada por dependência.
 
 ### Item 21 — "Modo hoje minimalista"
 
-- [ ] Limitar a lista "Hoje" a 7 itens com "mais N" recolhido; alternância nas configurações.
-- [ ] Testes: 6, 7 e 8 itens; recolher e expandir.
+- [ ] Limitar a lista "Hoje" a 7 itens com "mais N" recolhido; alternância nas configurações. _(feito o limite de 7 com "mais N"; sem a alternância nas configurações)_
+- [x] Testes: 6, 7 e 8 itens; recolher e expandir.
 
 ### Item 11 — Tarefas em risco e replanejamento
 
-- [ ] Estender `services/monitoring` (que já gera alertas): em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**, pelas funções do A.0); gera alerta em `/alerts`.
-- [ ] Sugestão de replanejamento: próximos dias com capacidade livre (usa `dailyCapacityMinutes` e o que já está agendado); aplicar chama o reagendar do calendário (item 2).
-- [ ] UI: selo de risco no cartão e ação "Replanejar" com a data sugerida.
-- [ ] Testes: limiares, dias sem capacidade, fim de semana, idempotência do alerta (não duplicar).
+- [ ] Estender `services/monitoring` (que já gera alertas): em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**, pelas funções do A.0); gera alerta em `/alerts`. _(feito no cliente, sem alertas em `/alerts` (D-14))_
+- [x] Sugestão de replanejamento: próximos dias com capacidade livre (usa `dailyCapacityMinutes` e o que já está agendado); aplicar chama o reagendar do calendário (item 2).
+- [x] UI: selo de risco no cartão e ação "Replanejar" com a data sugerida.
+- [x] Testes: limiares, dias sem capacidade, fim de semana, idempotência do alerta (não duplicar).
 
 ### Item 22 — Blocos de execução sugeridos (1 a 3)
 
-- [ ] Sobre a pontuação do item 10 e a capacidade do dia, propor de 1 a 3 blocos (tarefa + duração em **pomodoros do dia**, sem horário); são **sugestões**, não agendamentos; aceitar um bloco inicia o pomodoro (Onda B).
-- [ ] Energia: por ora, só a capacidade configurada (a energia biológica é da Fase 14).
-- [ ] Testes: capacidade menor que a menor tarefa, dia cheio, nenhuma tarefa.
+- [x] Sobre a pontuação do item 10 e a capacidade do dia, propor de 1 a 3 blocos (tarefa + duração em **pomodoros do dia**, sem horário); são **sugestões**, não agendamentos; aceitar um bloco inicia o pomodoro (Onda B).
+- [x] Energia: por ora, só a capacidade configurada (a energia biológica é da Fase 14).
+- [x] Testes: capacidade menor que a menor tarefa, dia cheio, nenhuma tarefa.
 
 **Esforço:** médio. O risco está em calibrar os pesos; deixá-los num único objeto de configuração e cobri-los com testes de tabela.
 
-**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 10, 11, 21, 22), PR.
+**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 10, 11, 21, 22), PR. _(03/12/2026: feito na `feat/phase5-wave-c`; falta o PR e o QA visual.)_
 
 ## 7. Onda D — Lembrar e rever (itens 15, 16, 17)
 

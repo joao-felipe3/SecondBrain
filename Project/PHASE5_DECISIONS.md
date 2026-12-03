@@ -117,3 +117,11 @@
 - **Não feito:** a ampulheta como cronômetro (reaproveitar `UiHourglass`/areia), o botão no cartão do quadro, o som de fim (usa a notificação do navegador, ou o aviso do app) e o estado em `uiGuild.ts` (o modo foco usa um estado próprio, `useFocusMode`).
 - **Como reverter:** remover `<PomodoroWidget />` do `app.vue`.
 - **Impacto se estiver errado:** o botão flutuante (`left: 14px; bottom: 14px`) pode ficar sobre algo nas cenas; **não foi visto na tela**.
+
+### D-14 · Onda C · itens 10, 11, 21 e 22 — plano do dia no cliente
+
+- **Pergunta:** o plano pedia um endpoint `GET /tasks/day-plan` e alertas em `/alerts`; vale mexer no Backend?
+- **Escolhi:** tudo como **funções puras no Frontend** (`dayPlan.ts`), porque o store já tem todas as tarefas e a conta é por dia local (que o cliente conhece). Pesos num objeto só (`PLAN_WEIGHTS`): atrasada 100 + 5 por dia (teto 30), vence hoje 80, amanhã 50, em até 3 dias 30, em até 7 dias 15, +12 por nível de prioridade, +20 em andamento, +8 se faltam até 2 pomodoros. O Top do dia só inclui quem tem **prazo em até 7 dias (ou atrasada) ou já está em andamento**. Em risco: atrasadas, ou que vencem hoje ou amanhã e **ainda não começaram**; o dia sugerido para replanejar é o primeiro, a partir de hoje (ou do dia seguinte ao prazo), em que a tarefa cabe na capacidade diária (padrão 240 min = 8 pomodoros, 30 min cada); "Replanejar" grava o prazo novo. Blocos: até 3 tarefas do Top, na ordem, enchendo a capacidade em pomodoros restantes. Interface: diálogo global (tecla H, botão "Hoje" no mural). Não usa IA.
+- **Não feito:** endpoint no Backend, alertas de risco em `/alerts`, "Explicar com IA", e a alternância do "hoje minimalista" nas configurações.
+- **Como reverter:** remover `<DayPlanDialog />` do `app.vue` e o botão do mural.
+- **Impacto se estiver errado:** os pesos podem pedir ajuste fino na prática (estão em `PLAN_WEIGHTS` e têm testes de tabela); o botão "Hoje" do mural (`top: 18.8cqh`) **não foi visto na tela** e pode ficar sobreposto.

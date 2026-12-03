@@ -10,6 +10,7 @@
       <SearchPalette />
       <QuickAddDialog />
       <PomodoroWidget />
+      <DayPlanDialog />
     </ClientOnly>
   </div>
 </template>
@@ -21,6 +22,7 @@ import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
 import QuickAddDialog from '~/components/shared/QuickAddDialog.vue';
 import PomodoroWidget from '~/components/shared/PomodoroWidget.vue';
+import DayPlanDialog from '~/components/shared/DayPlanDialog.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';

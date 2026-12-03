@@ -67,6 +67,25 @@
 
         <div class="settings-section">
           <label class="text-body2 text-medium-emphasis">
+            Capacidade de trabalho por dia:
+            <strong>{{ Math.floor(localSettings.dailyCapacityMinutes / 30) }} pomodoros</strong>
+            ({{ localSettings.dailyCapacityMinutes / 60 }} h)
+          </label>
+          <v-slider
+            v-model="localSettings.dailyCapacityMinutes"
+            :min="30"
+            :max="720"
+            :step="30"
+            class="mt-2"
+            hint="Usada no plano do dia para sugerir blocos e achar um dia livre ao replanejar."
+            persistent-hint
+          />
+        </div>
+
+        <v-divider class="my-4" />
+
+        <div class="settings-section">
+          <label class="text-body2 text-medium-emphasis">
             Limite de missões em andamento:
             <strong>{{ localSettings.wipLimit === 0 ? 'sem limite' : localSettings.wipLimit }}</strong>
           </label>
@@ -147,6 +166,7 @@ const localSettings = reactive({
   notificationTimeBeforeDueMinutes: 10,
   quickAddAiMaxPerDay: 30,
   wipLimit: 3,
+  dailyCapacityMinutes: 240,
 });
 
 const isSilenced = ref(false);

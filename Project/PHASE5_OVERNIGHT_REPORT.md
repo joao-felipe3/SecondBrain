@@ -34,6 +34,19 @@ Ao fechar: Frontend **89 arquivos, 953 testes**, `nuxt build` ok; Backend **139 
 
 Um defeito real foi achado e corrigido durante o teste: o `syncTimer` testava o id do timer por "verdadeiro/falso" (poderia criar intervalos duplicados); agora compara com `null`.
 
+## Onda C — Decidir (`feat/phase5-wave-c`, a partir da B) ✅ implementada
+
+Ao fechar: Frontend **91 arquivos, 992 testes**, `nuxt build` ok (Backend sem mudanças nesta onda: 139 suítes, 1.237 testes).
+
+| Item                | Situação | Observação                                                              |
+| ------------------- | -------- | ----------------------------------------------------------------------- |
+| 10 Top do dia       | ✅ feito | regras, com a razão de cada tarefa; **no cliente**, sem endpoint (D-14) |
+| 11 Tarefas em risco | ✅ feito | dia sugerido por capacidade; sem alertas em `/alerts` (D-14)            |
+| 21 Hoje minimalista | ✅ feito | limite de 7; sem opção de desligar                                      |
+| 22 Blocos sugeridos | ✅ feito | em pomodoros por dia, sem horário; "Iniciar" começa o foco              |
+
+Tudo no diálogo **Plano do dia** (tecla **H** ou botão "Hoje" no mural). Controle da capacidade diária na tela de configurações.
+
 ## Próximas ondas
 
 (ver abaixo conforme forem sendo feitas)

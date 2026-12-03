@@ -75,6 +75,9 @@
           </div>
         </header>
 
+        <button v-if="!zoomed" type="button" class="mural-plan-toggle" @click="openDayPlan">
+          📜 Hoje <kbd class="search-kbd">h</kbd>
+        </button>
         <button v-if="!zoomed" type="button" class="mural-quick-toggle" @click="openQuickAdd">
           ✒️ Rápida <kbd class="search-kbd">n</kbd>
         </button>
@@ -156,6 +159,9 @@
           <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
             <span aria-hidden="true">✒️</span> Novo Contrato
           </button>
+          <button type="button" class="plank-btn plank-plan" @click="openDayPlan">
+            <span aria-hidden="true">📜</span> Hoje
+          </button>
           <button type="button" class="plank-btn plank-quick" @click="openQuickAdd">
             <span aria-hidden="true">✒️</span> Rápida
           </button>
@@ -232,6 +238,7 @@ import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { openSearch } from '~/composables/ui/useSearchPalette';
 import { openQuickAdd, setQuickAddDefaultProject } from '~/composables/ui/useQuickAddDialog';
+import { openDayPlan } from '~/composables/ui/useDayPlanDialog';
 import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
