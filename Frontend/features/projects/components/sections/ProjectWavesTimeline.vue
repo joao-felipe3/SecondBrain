@@ -307,6 +307,16 @@
         </v-btn>
         <v-spacer />
         <v-btn
+          v-if="canRegenerateWave(selectedWave)"
+          variant="flat"
+          class="guild-btn guild-btn--wood regenerate-wave"
+          prepend-icon="mdi-refresh"
+          :loading="regeneratingWave"
+          @click="regenerateWave(selectedWave)"
+        >
+          Regenerar tarefas
+        </v-btn>
+        <v-btn
           v-if="pendingSlicesCount(selectedWave) > 0"
           variant="flat"
           class="guild-btn guild-btn--gold"
@@ -479,6 +489,41 @@ const openDetailDialog = (wave: ProjectWave) => {
   detailWave.value = wave;
   showWaveDialog.value = false;
   showDetailDialog.value = true;
+};
+
+/** Só as ondas do horizonte que já têm fatias detalhadas podem ser refeitas. */
+const canRegenerateWave = (wave: ProjectWave | null) =>
+  !!wave &&
+  horizonWaveIds.value.includes(wave._id) &&
+  (wave.slices || []).some((slice) => slice.status === 'detailed');
+
+const regeneratingWave = ref(false);
+const regenerateWave = async (wave: ProjectWave) => {
+  const ok = await askConfirm({
+    title: `Regenerar as tarefas da onda ${wave.waveNumber}?`,
+    message:
+      'As tarefas que ainda não foram feitas nem começadas serão apagadas e geradas de novo, com prazos ' +
+      'distribuídos ao longo da onda. O que já foi concluído ou iniciado fica.',
+    confirmText: 'Regenerar',
+    danger: true,
+  });
+  if (!ok) return;
+  regeneratingWave.value = true;
+  try {
+    const response = await $fetch<{ message: string }>(
+      `/api/projects/${props.projectId}/waves/${wave._id}/reset-detail`,
+      { method: 'POST' },
+    );
+    await refreshProjectData();
+    notify(response.message);
+    const fresh = waves.value.find((w) => w._id === wave._id);
+    if (fresh && pendingSlicesCount(fresh) > 0) openDetailDialog(fresh);
+  } catch (error) {
+    console.error('Erro ao regenerar a onda:', error);
+    notify('Não foi possível regenerar as tarefas da onda.', 'error');
+  } finally {
+    regeneratingWave.value = false;
+  }
 };
 
 const onDetailComplete = async () => {

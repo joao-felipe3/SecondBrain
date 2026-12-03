@@ -67,8 +67,10 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
+  { name: TaskDependency.name, schema: TaskDependencySchema },
 ]);
 
+import { TaskDependency, TaskDependencySchema } from '../tasks/schemas/task-dependency.schema';
 import { TaskEventsListener } from './listeners/task-events.listener';
 
 @Module({
