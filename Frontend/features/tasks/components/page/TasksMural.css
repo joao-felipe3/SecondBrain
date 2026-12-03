@@ -492,63 +492,12 @@
   justify-content: flex-end;
 }
 
+/* a gaveta é o rolo de pergaminho (ScrollPanel) colado na direita, sem moldura própria */
 .filter-drawer {
-  width: min(460px, 92vw);
+  width: min(500px, 96vw);
   height: 100%;
-  overflow-y: auto;
   box-sizing: border-box;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  color: var(--guild-parchment-ink, #3b2414);
-  background: radial-gradient(
-    ellipse at 40% 20%,
-    var(--guild-parchment-base, #f4e4bc) 0%,
-    var(--guild-parchment-dark, #d8bc82) 100%
-  );
-  border-left: 6px solid hsl(22, 42%, 22%);
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
-}
-
-/* cabeçalho: faixa de madeira com o título em dourado, como as placas do palco */
-.drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 -16px 16px;
-  padding: 0.7rem 16px;
-  background:
-    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0) 0 7px, rgba(0, 0, 0, 0.1) 7px 8px),
-    linear-gradient(180deg, hsl(27, 42%, 30%) 0%, hsl(20, 44%, 17%) 100%);
-  border-bottom: 2px solid hsl(24, 45%, 12%);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35);
-}
-
-.drawer-head h2 {
-  margin: 0;
-  font-family: var(--font-guild-title, serif);
-  font-size: 1.4rem;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-  color: hsl(42, 75%, 72%);
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-}
-
-.drawer-close {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1.5px solid hsl(24, 45%, 12%);
-  background: radial-gradient(circle at 35% 28%, hsl(44, 70%, 66%), hsl(34, 60%, 38%));
-  color: hsl(25, 55%, 14%);
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 240, 190, 0.6),
-    0 1px 3px rgba(0, 0, 0, 0.5);
-}
-
-.drawer-close:hover {
-  filter: brightness(1.1);
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 4px calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 .drawer-enter-active,

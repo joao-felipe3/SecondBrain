@@ -194,30 +194,21 @@
       <!-- gaveta de filtros e lembretes (mobile e telas sem espaço para o pergaminho lateral) -->
       <transition name="drawer">
         <div v-if="filtersOpen" class="filter-drawer-scrim" @click.self="filtersOpen = false">
-          <aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtros e lembretes">
-            <header class="drawer-head">
-              <h2>Filtros & Lembretes</h2>
-              <button
-                type="button"
-                class="drawer-close"
-                aria-label="Fechar"
-                @click="filtersOpen = false"
-              >
-                ✕
-              </button>
-            </header>
-            <TaskSidebar
-              variant="board"
-              :projects="projects"
-              :project-filter="selectedProjectFilter"
-              :type-filter="selectedTypeFilter"
-              :priority-filter="selectedPriorityFilter"
-              :due-today-count="habitsDueTodayCount"
-              @update:projectFilter="selectedProjectFilter = $event"
-              @update:typeFilter="selectedTypeFilter = $event"
-              @update:priorityFilter="selectedPriorityFilter = $event"
-              @request-habit-notifications="enableHabitNotifications"
-            />
+          <aside class="filter-drawer" aria-label="Filtros e lembretes">
+            <ScrollPanel title="Filtros" subtitle="e lembretes do mural" @close="filtersOpen = false">
+              <TaskSidebar
+                variant="board"
+                :projects="projects"
+                :project-filter="selectedProjectFilter"
+                :type-filter="selectedTypeFilter"
+                :priority-filter="selectedPriorityFilter"
+                :due-today-count="habitsDueTodayCount"
+                @update:projectFilter="selectedProjectFilter = $event"
+                @update:typeFilter="selectedTypeFilter = $event"
+                @update:priorityFilter="selectedPriorityFilter = $event"
+                @request-habit-notifications="enableHabitNotifications"
+              />
+            </ScrollPanel>
           </aside>
         </div>
       </transition>
@@ -232,6 +223,7 @@ import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import useTaskHelpers from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
+import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';

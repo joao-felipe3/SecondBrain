@@ -159,7 +159,16 @@
       </div>
 
       <div class="buttons-row">
+        <button
+          v-if="variant === 'plain'"
+          type="button"
+          class="clear-btn clear-ribbon"
+          @click="clearFilters"
+        >
+          ✦ Limpar filtros ✦
+        </button>
         <SvgButton
+          v-else
           label="Limpar"
           @click="clearFilters"
           :width="variant === 'plain' ? 150 : 200"
@@ -544,94 +553,150 @@ function clearFilters() {
   letter-spacing: 0.5px;
 }
 
-/* ---- gaveta do mural: pergaminho com campos da cor do papel, rótulos em marrom e seções ---- */
+/* ---- no rolo de pergaminho: campos escritos à tinta, como na Lista de Tomos ---- */
 .filters-container.is-plain {
-  --ink: var(--guild-wood-dark, #2b1810);
-  --paper-field: hsl(40, 55%, 91%);
-  --field-border: hsl(30, 35%, 52%);
-  gap: 0.9rem;
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
+  --field-bg: rgba(255, 247, 222, 0.62);
+  --field-border: rgba(36, 16, 2, 0.4);
+  gap: 0.8rem;
+  font-family: 'IM Fell English', Georgia, serif;
 }
 
 .filter-section {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0.2rem 0 0.1rem;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.05rem;
+  margin: 0.2rem 0 0;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.25rem;
   font-weight: 400;
-  letter-spacing: 0.06em;
-  color: hsl(22, 50%, 24%);
+  color: var(--ink-soft);
 }
 
 .filter-section::after {
   content: '';
   flex: 1;
   height: 2px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, hsl(36, 60%, 46%), transparent);
+  background: linear-gradient(90deg, var(--ink-soft), transparent);
 }
 
 .filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.8rem 0.9rem;
+  gap: 0.7rem 0.9rem;
 }
 
 .filters-container.is-plain .filter-label {
-  margin-bottom: 0.2rem;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  color: hsl(22, 45%, 28%);
+  margin-bottom: 0.15rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--ink-soft);
 }
 
 .filters-container.is-plain :deep(.filter-select .v-field) {
-  background: var(--paper-field);
-  box-shadow: inset 0 1px 3px rgba(92, 58, 30, 0.25);
+  border-radius: 7px 11px 8px 10px;
+  background: var(--field-bg);
+  box-shadow: none;
 }
 
 .filters-container.is-plain :deep(.filter-select .v-field__outline) {
   color: var(--field-border);
+  --v-field-border-width: 2px;
 }
 
+.filters-container.is-plain :deep(.filter-select .v-field:hover .v-field__outline),
 .filters-container.is-plain :deep(.filter-select .v-field--focused .v-field__outline) {
-  color: hsl(36, 70%, 40%);
+  color: var(--seal-red);
 }
 
 .filters-container.is-plain :deep(.filter-select .v-select__selection-text),
 .filters-container.is-plain :deep(.filter-select input) {
-  font-size: 15px;
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.1rem;
   color: var(--ink);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field__append-inner .v-icon) {
+  color: var(--ink-soft);
 }
 
 .filters-container.is-plain .view-name,
 .filters-container.is-plain .sort-direction {
-  border-color: var(--field-border);
-  background: var(--paper-field);
+  border: 2px solid var(--field-border);
+  border-radius: 7px 11px 8px 10px;
+  background: var(--field-bg);
   color: var(--ink);
-  box-shadow: inset 0 1px 3px rgba(92, 58, 30, 0.25);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.1rem;
 }
 
 .filters-container.is-plain .view-name::placeholder {
-  color: hsl(28, 25%, 45%);
+  font-style: italic;
+  color: var(--ink-soft);
 }
 
+.filters-container.is-plain .view-name:focus,
+.filters-container.is-plain .sort-direction:not(:disabled):hover {
+  border-color: var(--seal-red);
+  outline: none;
+}
+
+/* botões pequenos: selo de cera vermelho-escuro, como as faixas da Lista de Tomos */
 .filters-container.is-plain .view-btn {
   min-width: 4.5rem;
-  font-family: var(--font-guild-title, serif);
-  font-size: 0.95rem;
+  border: 2px solid rgba(36, 16, 2, 0.55);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #8f2a1b, #5a130b);
+  color: #f8e3b4;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.05rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }
 
 .filters-container.is-plain .view-btn:hover {
-  background: linear-gradient(180deg, hsl(28, 40%, 32%), hsl(22, 45%, 20%));
+  filter: brightness(1.15);
 }
 
 .filters-container.is-plain .view-message {
-  color: hsl(22, 45%, 28%);
+  color: var(--ink-soft);
+  font-style: italic;
 }
 
-.filters-container.is-plain .sort-direction:not(:disabled):hover {
-  background: hsl(38, 60%, 84%);
+.filters-container.is-plain .buttons-row {
+  justify-content: center;
+  margin-left: 0;
+  border-top: 0;
+}
+
+/* faixa vermelha com pontas recortadas, igual ao "Novo projeto" */
+.clear-ribbon {
+  padding: 0.6rem 1.6rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.clear-ribbon:hover {
+  filter: brightness(1.15);
+}
+
+.clear-ribbon:focus-visible {
+  filter: brightness(1.2);
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 /* celular estreito: um filtro por linha */
