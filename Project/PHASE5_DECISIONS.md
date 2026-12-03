@@ -60,3 +60,12 @@
 - **Alternativas:** guardar no `localStorage`; visões que somam aos filtros atuais.
 - **Como reverter:** remover o grupo "Visões" do `FiltersPanel.vue`; o campo no Backend pode ficar.
 - **Impacto se estiver errado:** o usuário pode esperar que a visão "some" aos filtros em vez de substituí-los. A aparência do grupo "Visões" no painel (que é estreito) não foi vista na tela.
+
+### D-07 · Onda A · itens 4 e 5 (etapa 1) — o que o interpretador local entende
+
+- **Pergunta:** convenções do `parseQuickAdd` onde a frase é ambígua.
+- **Escolhi:** prioridade `!baixa`=1, `!media`=2, `!alta`=3, `!urgente`=4, ou `!1` a `!4`; esforço em pomodoros de 30 min (`2p`, `3 pomodoros`, `45min`, `1,5h`), no mínimo 1 e no máximo 12, e "às 15h" é horário (não esforço); dia da semana sozinho = o próximo (no próprio dia da semana de hoje, a semana que vem); "dia N" = o próximo dia N; `dd/mm` = neste ano, ou no próximo se já passou; só a primeira data da frase vale; `29/02` só é reconhecido se houver um ano bissexto neste ano ou no próximo; "segunda", "quarta" etc. seguidos de parte, vez, etapa, aula, lição, fase... são ordinais e não datas; `#projeto` por nome sem acento (nome completo, ou a primeira palavra se for única).
+- **Fica para a IA:** "semana que vem", "fim de semana", "depois da prova", recorrência ("toda segunda"), nomes de projeto aproximados.
+- **Alternativas:** `!alta`=4; "segunda" sempre significando a segunda desta semana.
+- **Como reverter:** ajustar `PRIORITY_WORDS` e `findDate` em `quickAddParser.ts` (cada regra tem teste).
+- **Impacto se estiver errado:** um prazo ou uma prioridade lida de forma diferente do que a pessoa quis (sempre aparece na prévia antes de criar).
