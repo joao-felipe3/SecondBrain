@@ -35,99 +35,103 @@
         <p v-if="viewMessage" class="view-message" role="status">{{ viewMessage }}</p>
       </div>
 
-      <div class="filter-group">
-        <label class="filter-label">Projeto</label>
-        <v-select
-          v-model="localProjectFilter"
-          :items="projectItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="emitChanges"
-        />
+      <h3 v-if="variant === 'plain'" class="filter-section">Filtrar</h3>
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label class="filter-label">Projeto</label>
+          <v-select
+            v-model="localProjectFilter"
+            :items="projectItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Tipo</label>
+          <v-select
+            v-model="localTypeFilter"
+            :items="typeItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Prioridade</label>
+          <v-select
+            v-model="localPriorityFilter"
+            :items="priorityItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Status</label>
+          <v-select
+            v-model="extra.statusFilter"
+            :items="statusItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Dificuldade</label>
+          <v-select
+            v-model="extra.difficultyFilter"
+            :items="difficultyItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Prazo</label>
+          <v-select
+            v-model="extra.dueFilter"
+            :items="dueItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
       </div>
 
-      <div class="filter-group">
-        <label class="filter-label">Tipo</label>
-        <v-select
-          v-model="localTypeFilter"
-          :items="typeItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="emitChanges"
-        />
-      </div>
-
-      <div class="filter-group">
-        <label class="filter-label">Prioridade</label>
-        <v-select
-          v-model="localPriorityFilter"
-          :items="priorityItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="emitChanges"
-        />
-      </div>
-
-      <div class="filter-group">
-        <label class="filter-label">Status</label>
-        <v-select
-          v-model="extra.statusFilter"
-          :items="statusItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-        />
-      </div>
-
-      <div class="filter-group">
-        <label class="filter-label">Dificuldade</label>
-        <v-select
-          v-model="extra.difficultyFilter"
-          :items="difficultyItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-        />
-      </div>
-
-      <div class="filter-group">
-        <label class="filter-label">Prazo</label>
-        <v-select
-          v-model="extra.dueFilter"
-          :items="dueItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-        />
-      </div>
-
+      <h3 v-if="variant === 'plain'" class="filter-section">Ordem</h3>
       <div class="filter-group">
         <label class="filter-label">Ordenar por</label>
         <div class="sort-row">
@@ -538,5 +542,102 @@ function clearFilters() {
 .clear-btn {
   font-family: 'Irish Grover', cursive;
   letter-spacing: 0.5px;
+}
+
+/* ---- gaveta do mural: pergaminho com campos da cor do papel, rótulos em marrom e seções ---- */
+.filters-container.is-plain {
+  --ink: var(--guild-wood-dark, #2b1810);
+  --paper-field: hsl(40, 55%, 91%);
+  --field-border: hsl(30, 35%, 52%);
+  gap: 0.9rem;
+}
+
+.filter-section {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.2rem 0 0.1rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.05rem;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  color: hsl(22, 50%, 24%);
+}
+
+.filter-section::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, hsl(36, 60%, 46%), transparent);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem 0.9rem;
+}
+
+.filters-container.is-plain .filter-label {
+  margin-bottom: 0.2rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: hsl(22, 45%, 28%);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field) {
+  background: var(--paper-field);
+  box-shadow: inset 0 1px 3px rgba(92, 58, 30, 0.25);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field__outline) {
+  color: var(--field-border);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field--focused .v-field__outline) {
+  color: hsl(36, 70%, 40%);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-select__selection-text),
+.filters-container.is-plain :deep(.filter-select input) {
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.filters-container.is-plain .view-name,
+.filters-container.is-plain .sort-direction {
+  border-color: var(--field-border);
+  background: var(--paper-field);
+  color: var(--ink);
+  box-shadow: inset 0 1px 3px rgba(92, 58, 30, 0.25);
+}
+
+.filters-container.is-plain .view-name::placeholder {
+  color: hsl(28, 25%, 45%);
+}
+
+.filters-container.is-plain .view-btn {
+  min-width: 4.5rem;
+  font-family: var(--font-guild-title, serif);
+  font-size: 0.95rem;
+}
+
+.filters-container.is-plain .view-btn:hover {
+  background: linear-gradient(180deg, hsl(28, 40%, 32%), hsl(22, 45%, 20%));
+}
+
+.filters-container.is-plain .view-message {
+  color: hsl(22, 45%, 28%);
+}
+
+.filters-container.is-plain .sort-direction:not(:disabled):hover {
+  background: hsl(38, 60%, 84%);
+}
+
+/* celular estreito: um filtro por linha */
+@media (max-width: 420px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>
