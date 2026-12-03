@@ -1,22 +1,20 @@
 <template>
   <!-- Plano do dia: o que fazer primeiro, o que está em risco e como encaixar blocos. A tecla H abre -->
-  <v-dialog :model-value="isOpen" max-width="680" scrollable @update:model-value="onToggle">
-    <v-card v-if="isOpen" class="dp-card" role="dialog" aria-label="Plano do dia">
-      <div class="dp-head">
-        <h2 class="dp-title">📜 Plano do dia</h2>
-        <div class="dp-head-actions">
-          <button type="button" class="dp-btn" @click="goToReview">Revisão semanal</button>
-          <button type="button" class="dp-close" aria-label="Fechar" @click="close">✕</button>
-        </div>
-      </div>
-
-      <div class="dp-body">
+  <v-dialog
+    :model-value="isOpen"
+    max-width="760"
+    content-class="dayplan-dialog-content"
+    scrim="rgba(8, 4, 2, 0.6)"
+    @update:model-value="onToggle"
+  >
+    <div v-if="isOpen" class="dp-scroll">
+      <ScrollPanel title="Plano do Dia" :subtitle="subtitle" @close="close">
         <p v-if="isEmpty" class="dp-empty">
           Nada pede pressa hoje. Aproveite para adiantar o que quiser.
         </p>
 
         <section v-if="blocks.length" class="dp-section" aria-label="Blocos sugeridos">
-          <h3>Blocos sugeridos</h3>
+          <h3><span class="dp-seal" aria-hidden="true">⚔</span> Blocos sugeridos</h3>
           <p class="dp-note">
             Sugestões para hoje ({{ capacityPomodoros }} pomodoros de capacidade); nada é agendado.
           </p>
@@ -39,7 +37,7 @@
         </section>
 
         <section v-if="top.length" class="dp-section" aria-label="Para hoje">
-          <h3>Para hoje</h3>
+          <h3><span class="dp-seal" aria-hidden="true">✦</span> Para hoje</h3>
           <ul class="dp-list">
             <li v-for="item in top" :key="item.task._id" class="dp-item">
               <span class="dp-name">{{ item.task.name }}</span>
@@ -49,9 +47,9 @@
         </section>
 
         <section v-if="risks.length" class="dp-section" aria-label="Em risco">
-          <h3>Em risco</h3>
+          <h3><span class="dp-seal dp-seal--risk" aria-hidden="true">!</span> Em risco</h3>
           <ul class="dp-list">
-            <li v-for="risk in risks" :key="risk.task._id" class="dp-item">
+            <li v-for="risk in risks" :key="risk.task._id" class="dp-item dp-item--risk">
               <span class="dp-name">{{ risk.task.name }}</span>
               <span class="dp-chip dp-chip--risk">{{ risk.reason }}</span>
               <button type="button" class="dp-btn" @click="reschedule(risk)">
@@ -62,7 +60,7 @@
         </section>
 
         <section v-if="today.shown.length" class="dp-section" aria-label="Hoje">
-          <h3>Hoje</h3>
+          <h3><span class="dp-seal" aria-hidden="true">☼</span> Hoje</h3>
           <ul class="dp-list">
             <li v-for="item in visibleToday" :key="item.task._id" class="dp-item">
               <span class="dp-name">{{ item.task.name }}</span>
@@ -72,13 +70,18 @@
             {{ showAll ? 'Mostrar menos' : `mais ${today.hidden.length}` }}
           </button>
         </section>
-      </div>
-    </v-card>
+
+        <template #footer>
+          <button type="button" class="dp-link" @click="goToReview">Revisão semanal</button>
+        </template>
+      </ScrollPanel>
+    </div>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import { useTaskStore } from '~/stores/task';
 import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
@@ -121,6 +124,13 @@ const visibleToday = computed(() =>
 );
 const isEmpty = computed(() => !top.value.length && !risks.value.length && !today.value.shown.length);
 
+const subtitle = computed(() => {
+  const [y, m, d] = now.value.split('-').map(Number);
+  const date = new Date(y!, m! - 1, d!, 12);
+  const text = date.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return text;
+});
+
 const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
 
 watch(isOpen, (open) => {
@@ -159,114 +169,166 @@ onMounted(() => window.addEventListener('keydown', handleDayPlanShortcut));
 onBeforeUnmount(() => window.removeEventListener('keydown', handleDayPlanShortcut));
 </script>
 
+<style>
+/* o diálogo é teleportado: o tamanho da folha vem de uma regra sem escopo */
+.dayplan-dialog-content {
+  height: min(92vh, 900px);
+  overflow: visible !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+</style>
+
 <style scoped>
-.dp-card {
-  background: hsl(38, 45%, 92%);
-  color: #3d2814;
+.dp-scroll {
+  height: 100%;
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
+  font-family: 'IM Fell English', Georgia, serif;
 }
 
-.dp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.8rem 1rem;
-  border-bottom: 2px solid hsl(30, 40%, 70%);
+.dp-section {
+  margin-bottom: 1rem;
 }
 
-.dp-title {
-  margin: 0;
-  font-family: var(--font-guild-title, serif);
-  font-size: 1.15rem;
-}
-
-.dp-head-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.dp-close {
-  border: 0;
-  background: transparent;
-  font-size: 1.1rem;
-  cursor: pointer;
-  color: inherit;
-}
-
-.dp-body {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1rem;
-  overflow-y: auto;
-}
-
+/* título de seção com um selo de cera e um filete de tinta */
 .dp-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
   margin: 0 0 0.35rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.dp-section h3::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ink-soft), transparent);
+}
+
+.dp-seal {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.7rem;
+  height: 1.7rem;
+  border-radius: 47% 53% 45% 55% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
+  box-shadow:
+    inset 0 0 0 2px rgba(70, 8, 4, 0.45),
+    0 2px 4px rgba(40, 12, 4, 0.5);
+  font-family: Georgia, serif;
   font-size: 0.95rem;
-  font-family: var(--font-guild-title, serif);
+  color: #f6d9a8;
+}
+
+.dp-seal--risk {
+  background: radial-gradient(circle at 36% 30%, #e0902a, #a85a10 55%, #5c2d06);
 }
 
 .dp-note,
 .dp-empty {
-  margin: 0 0 0.4rem;
-  font-size: 0.82rem;
-  color: hsl(30, 30%, 38%);
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.dp-empty {
+  text-align: center;
+  font-size: 1.4rem;
 }
 
 .dp-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
+/* cada registro escrito à tinta, como na Lista de Tomos */
 .dp-item {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  padding: 0.35rem 0.5rem;
-  border-radius: 8px;
-  background: hsl(38, 60%, 96%);
-  border: 1px solid hsl(30, 40%, 75%);
+  gap: 0.45rem 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+}
+
+.dp-item--risk {
+  border-color: rgba(142, 20, 8, 0.6);
 }
 
 .dp-name {
-  flex: 1 1 12rem;
-  font-weight: 600;
+  flex: 1 1 14rem;
+  font-size: 1.35rem;
+  line-height: 1.2;
+  color: var(--ink);
 }
 
 .dp-chip {
-  padding: 0.05rem 0.5rem;
+  padding: 0.05rem 0.6rem;
+  border: 1.5px solid rgba(36, 16, 2, 0.45);
   border-radius: 999px;
-  background: hsl(38, 60%, 82%);
-  border: 1px solid hsl(30, 45%, 55%);
-  font-size: 0.75rem;
+  background: rgba(214, 178, 110, 0.4);
+  font-size: 1.05rem;
+  color: var(--ink-soft);
 }
 
 .dp-chip--risk {
-  background: hsl(355, 70%, 90%);
-  border-color: hsl(355, 50%, 50%);
+  border-color: rgba(142, 20, 8, 0.6);
+  background: rgba(190, 70, 50, 0.22);
+  color: #6c0f06;
 }
 
-.dp-btn,
-.dp-more {
-  height: 30px;
-  padding: 0 0.7rem;
-  border-radius: 8px;
-  border: 1px solid hsl(30, 45%, 40%);
-  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
-  color: hsl(38, 65%, 86%);
+/* botões: faixa vermelha de pontas recortadas, como o "Novo projeto" */
+.dp-btn {
+  padding: 0.3rem 1.2rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   cursor: pointer;
-  font-size: 0.8rem;
 }
 
-.dp-more {
-  margin-top: 0.35rem;
-  background: hsl(38, 50%, 85%);
-  color: inherit;
+.dp-btn:hover {
+  filter: brightness(1.15);
+}
+
+.dp-more,
+.dp-link {
+  margin-top: 0.4rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.3rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.dp-more:hover,
+.dp-link:hover {
+  color: var(--seal-red);
+}
+
+.dp-link {
+  margin-top: 0;
 }
 </style>

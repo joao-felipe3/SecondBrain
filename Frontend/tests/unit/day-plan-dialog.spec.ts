@@ -204,7 +204,7 @@ describe('DayPlanDialog', () => {
 
   it('o botão de fechar e o Esc fecham', async () => {
     await mountDialog([task('a', TODAY)]);
-    await wrapper!.find('.dp-close').trigger('click');
+    await wrapper!.find('.scroll-close').trigger('click');
     expect(useDayPlanDialog().isOpen.value).toBe(false);
     openDayPlan();
     await flushPromises();
