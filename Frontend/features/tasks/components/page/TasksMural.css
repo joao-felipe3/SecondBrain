@@ -236,118 +236,103 @@
 }
 
 /* ============ FERRAMENTAS DO MURAL (palco largo) ============ */
+/* mesma tábua da barra de salas: botões de ícone; o nome (e a tecla) aparece ao passar o mouse */
 .mural-tools {
   position: absolute;
   z-index: 6;
   top: 2cqh;
   right: 1.4cqw;
   display: flex;
-  flex-direction: column;
-  gap: 0.7em;
-  width: 11.5em;
-  font-size: clamp(13px, 1.05cqw, 21px);
+  gap: 0.25em;
+  padding: 0.25em;
+  border: 1px solid hsl(25, 30%, 35%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, hsl(24, 35%, 24%) 0%, hsl(20, 40%, 14%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: clamp(14px, 1.15cqw, 22px);
 }
 
-/* uma ripa de carvalho com veios e o ícone num medalhão de latão */
 .tool-btn {
   position: relative;
-  display: grid;
-  grid-template-columns: auto 1fr auto;
+  display: inline-flex;
   align-items: center;
-  gap: 0.55em;
-  padding: 0.45em 0.8em 0.45em 0.5em;
-  border-radius: 6px;
-  border: 2px solid hsl(24, 45%, 12%);
-  background:
-    repeating-linear-gradient(
-      92deg,
-      rgba(0, 0, 0, 0) 0 7px,
-      rgba(0, 0, 0, 0.11) 7px 8px,
-      rgba(255, 220, 170, 0.05) 8px 12px
-    ),
-    linear-gradient(180deg, hsl(27, 42%, 33%) 0%, hsl(22, 44%, 22%) 55%, hsl(19, 46%, 17%) 100%);
-  color: hsl(40, 70%, 88%);
-  font-family: var(--font-guild-title, serif);
-  font-size: 1em;
-  letter-spacing: 0.04em;
-  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 220, 170, 0.28),
-    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
-    0 0.3em 0.7em rgba(0, 0, 0, 0.6);
+  min-height: 2.1em;
+  padding: 0 0.55em;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: hsl(38, 55%, 85%);
+  font-family: inherit;
+  font-size: 0.82em;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: transform 0.15s ease;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-.tool-btn:hover {
-  transform: translateX(-0.25em);
-}
-
-.tool-btn:active {
-  transform: translateX(-0.1em) translateY(1px);
-}
-
 .tool-ico {
-  display: grid;
-  place-items: center;
-  width: 1.9em;
-  height: 1.9em;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 28%,
-    hsl(44, 70%, 66%) 0%,
-    hsl(36, 62%, 42%) 62%,
-    hsl(30, 55%, 26%) 100%
-  );
-  border: 1.5px solid hsl(28, 50%, 16%);
-  box-shadow:
-    inset 0 1px 1px rgba(255, 240, 190, 0.6),
-    0 1px 2px rgba(0, 0, 0, 0.55);
-  font-size: 0.95em;
-  text-shadow: none;
+  font-size: 1.35em;
+  line-height: 1;
 }
 
 .tool-label {
-  text-align: left;
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.25s ease,
+    margin 0.25s ease,
+    opacity 0.2s ease;
 }
 
-/* a tecla de atalho, gravada numa plaquinha */
-.tool-btn .search-kbd {
-  min-width: 1.5em;
-  padding: 0.05em 0.35em;
-  text-align: center;
-  border: 1px solid hsl(30, 40%, 12%);
-  border-radius: 4px;
-  background: linear-gradient(180deg, hsl(32, 28%, 20%), hsl(26, 30%, 12%));
-  color: hsl(38, 55%, 72%);
-  font-family: var(--font-guild-body, sans-serif);
-  font-size: 0.72em;
+.tool-btn:hover .tool-label,
+.tool-btn:focus-visible .tool-label {
+  max-width: 11em;
+  margin-left: 0.45em;
   opacity: 1;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.tool-btn:hover,
+.tool-btn:focus-visible {
+  background: hsl(28, 40%, 32%);
+  color: #fff;
+}
+
+.tool-btn:focus-visible {
+  outline: 2px solid hsl(42, 85%, 58%);
+  outline-offset: 1px;
+}
+
+/* filtros ligados: o botão fica dourado, como a sala atual na barra de salas */
+.tool-btn.has-active {
+  background: linear-gradient(180deg, hsl(42, 70%, 52%), hsl(36, 65%, 38%));
+  color: hsl(25, 55%, 12%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.tool-btn .search-kbd {
+  margin-left: 0.3em;
+  padding: 0 0.35em;
+  border-color: hsl(30, 40%, 55%);
+  font-family: var(--font-guild-body, sans-serif);
+  font-size: 0.8em;
 }
 
 .tool-btn .filter-dot {
-  grid-column: 3;
+  margin-left: 0.4em;
 }
 
 .tool-btn .bell-dot {
   position: absolute;
-  top: -0.5em;
-  left: -0.4em;
-}
-
-.filter-dot {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.3em;
-  height: 1.3em;
-  padding: 0 0.25em;
-  border-radius: 999px;
-  background: hsl(0, 65%, 40%);
-  color: #fff;
-  font-family: var(--font-guild-body, sans-serif);
-  font-size: 0.75em;
+  top: -0.55em;
+  left: -0.3em;
 }
 
 /* ============ DIÁRIO (mobile / compacto) ============ */

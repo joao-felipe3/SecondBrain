@@ -95,18 +95,15 @@
           </button>
           <button type="button" class="tool-btn tool-search" @click="openSearch">
             <span class="tool-ico" aria-hidden="true">🔎</span>
-            <span class="tool-label">Buscar</span>
-            <kbd class="search-kbd">/</kbd>
+            <span class="tool-label">Buscar <kbd class="search-kbd">/</kbd></span>
           </button>
           <button type="button" class="tool-btn tool-quick" @click="openQuickAdd">
             <span class="tool-ico" aria-hidden="true">✒️</span>
-            <span class="tool-label">Rápida</span>
-            <kbd class="search-kbd">n</kbd>
+            <span class="tool-label">Rápida <kbd class="search-kbd">n</kbd></span>
           </button>
           <button type="button" class="tool-btn tool-plan" @click="openDayPlan">
             <span class="tool-ico" aria-hidden="true">📜</span>
-            <span class="tool-label">Hoje</span>
-            <kbd class="search-kbd">h</kbd>
+            <span class="tool-label">Hoje <kbd class="search-kbd">h</kbd></span>
           </button>
         </nav>
       </div>
