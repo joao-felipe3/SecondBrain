@@ -47,6 +47,13 @@ describe('useRoutePrefetch', () => {
       src: '/imagens/Projects-expandido.webp',
       decoding: 'async',
     });
+
+    prefetchSceneRoute('/calendar');
+    expect(preloadRouteComponents).toHaveBeenCalledWith('/calendar');
+    expect(createdImages[2]).toMatchObject({
+      src: '/imagens/Calendar-expandido.webp',
+      decoding: 'async',
+    });
   });
 
   it('respeita economia de dados (saveData) do navegador', () => {

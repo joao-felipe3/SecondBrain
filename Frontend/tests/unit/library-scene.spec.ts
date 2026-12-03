@@ -6,8 +6,8 @@ import {
   bayArchClipPath,
   leatherTone,
   libraryFlameStyle,
-} from '~/composables/ui/useLibraryScene';
-import LibraryLights from '~/components/features/projects/LibraryLights.vue';
+} from '~/composables/scene/useLibraryScene';
+import LibraryLights from '~/features/projects/components/LibraryLights.vue';
 import UiGrimoireBook from '~/components/ui/diegetic/UiGrimoireBook.vue';
 
 describe('sala da biblioteca', () => {

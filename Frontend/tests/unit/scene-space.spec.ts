@@ -8,7 +8,7 @@ import {
   imageRectToPercentStyle,
   mobileStageLayout,
   MOBILE_FRAME,
-} from '~/composables/ui/useSceneSpace';
+} from '~/composables/scene/useSceneSpace';
 
 const close = (a: number, b: number, eps = 1e-4) => expect(Math.abs(a - b)).toBeLessThan(eps);
 

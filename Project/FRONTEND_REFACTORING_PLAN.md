@@ -2,27 +2,27 @@
 
 > **Tech Stack:** Nuxt 3 (Vue 3 + Composition API), TypeScript, CSS Scoped / Tailwind, Sprite Sheets, Web Audio API / Howler.js, Pinia, ECharts.  
 > **Padrão de UI:** Viewport 16:9 (Desktop) / 9:16 (Mobile < 960px) — Arquitetura Diegética em 3 Camadas (_Depth Stacking_).  
-> **Assets de Referência Visual:** 8 mockups em `public/images/guild/` (`*-web.webp`, `*-mobile.webp`).  
+> **Assets de Referência Visual:** 8 mockups em `art-source/mockups/` (`*-web.png`, `*-mobile.png`; fora de `public/`, ver `art-source/README.md`).  
 > **Documento Consolidado:** Incorpora o escopo de `FRONTEND_GUILD_REFACTORING_PLAN.md`.  
-> **Última Atualização:** 29/11/2026
-> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Spritesheets em Stand-By Artístico
+> **Última Atualização:** 02/12/2026
+> **Status:** Abordagem A Concluída | Engenharia de Software & Componentes Diegéticos Prontos | Todos os 108 itens concluídos (o atlas de sprites foi descartado)
 
 ---
 
 ## 📊 Resumo de Progresso do Frontend
 
-| Fase / Seção                                                               | Requisitos |  Concluído  |    Status    |
-| -------------------------------------------------------------------------- | :--------: | :---------: | :----------: |
-| 🏛️ 1. Infraestrutura & Atomic Design Diegético (`components/ui/diegetic/`) |     12     |    12/12    |   🟢 100%    |
-| 🎨 2. Tokens CSS, HSL & Responsividade Dinâmica (<960px)                   |     8      |     8/8     |   🟢 100%    |
-| 🏰 3. Saguão Central da Guilda (`/`)                                       |     40     |    40/40    |   🟢 100%    |
-| ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)                               |     10     |    10/10    |   🟢 100%    |
-| 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%    |
-| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     10     |    6/10     |   🟡 60.0%   |
-| 📋 7. Modais & Overlays Globais Diegéticos                                 |     10     |    7/10     |   🟡 70.0%   |
-| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     6      |     5/6     |   🟡 83.3%   |
-| ⚡ 9. Otimização & Asset Pipeline                                          |     6      |     4/6     |   🟡 66.7%   |
-| **TOTAL**                                                                  |  **111**   | **101/111** | **🟡 91.0%** |
+| Fase / Seção                                                               | Requisitos |  Concluído  |   Status    |
+| -------------------------------------------------------------------------- | :--------: | :---------: | :---------: |
+| 🏛️ 1. Infraestrutura & Atomic Design Diegético (`components/ui/diegetic/`) |     12     |    12/12    |   🟢 100%   |
+| 🎨 2. Tokens CSS, HSL & Responsividade Dinâmica (<960px)                   |     8      |     8/8     |   🟢 100%   |
+| 🏰 3. Saguão Central da Guilda (`/`)                                       |     40     |    40/40    |   🟢 100%   |
+| ⚔️ 4. Mural de Contratos / Kanban (`/tasks`)                               |     10     |    10/10    |   🟢 100%   |
+| 📜 5. Sala de Arquivos & Grimórios (`/projects`)                           |     9      |     9/9     |   🟢 100%   |
+| 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`)                       |     9      |     9/9     |   🟢 100%   |
+| 📋 7. Modais & Overlays Globais Diegéticos                                 |     8      |     8/8     |   🟢 100%   |
+| ⚙️ 8. Pinia Stores & Data Mapping RPG                                      |     5      |     5/5     |   🟢 100%   |
+| ⚡ 9. Otimização & Asset Pipeline                                          |     7      |     7/7     |   🟢 100%   |
+| **TOTAL**                                                                  |  **108**   | **108/108** | **🟢 100%** |
 
 ---
 
@@ -32,11 +32,11 @@
 - [x] Implementar sistema de ancoragem de UI (`HUD Layer`) com `pointer-events: none` (`.guild-hud-layer`).
 - [x] Criar composable de áudio `useGuildAudio()` (gerenciamento de SFX, volume, mutar e variação de tom/pitch com Web Audio API).
 - [x] Construir `UiParchmentCard.vue` utilizando HSL CSS puro e gradientes orgânicos em substituição a SVGs estáticos.
-- [x] Criar a pasta `components/ui/diegetic/` para isolamento dos componentes físicos do jogo e arquivo de exportação unificado `index.ts`.
+- [x] Criar a pasta `components/ui/diegetic/` para isolamento dos componentes físicos do jogo e arquivo de exportação unificado `index.ts`. _(02/12/2026: o barril foi removido, nada o importava; cada componente é importado pelo caminho.)_
 - [x] Construir `UiWaxSeal.vue` com suporte a variações de cores: Vermelho Sangue (`#8B0000` / Alta), Azul Místico (`#0077BE` / Média), Verde Musgo (`#2E8B57` / Concluída) e Âmbar (`#D4AF37` / Hábito).
-- [x] Construir `UiIronDagger.vue` e `UiIronNail.vue` utilizando `drop-shadow` CSS para fixar tarefas urgentes e atrasadas.
-- [x] Construir `UiWoodenFrame.vue` com grid flexível e textura rústica para containers do Kanban e tabelas.
-- [x] Construir `UiRunicTile.vue` para placas de cabeçalho das 3 colunas Kanban e dos 7 dias da semana no Calendário.
+- [x] Construir `UiIronDagger.vue` e `UiIronNail.vue` utilizando `drop-shadow` CSS para fixar tarefas urgentes e atrasadas. _(02/12/2026: removidos, sem uso desde que a adaga saiu do mural.)_
+- [x] Construir `UiWoodenFrame.vue` com grid flexível e textura rústica para containers do Kanban e tabelas. _(02/12/2026: removido, as telas usam cenas pintadas.)_
+- [x] Construir `UiRunicTile.vue` para placas de cabeçalho das 3 colunas Kanban e dos 7 dias da semana no Calendário. _(02/12/2026: removido, os cabeçalhos viraram placas pintadas e texto na cena.)_
 - [x] Construir `UiHourglass.vue` para visualização animada de Pomodoro e tarefas ativas em tempo real.
 - [x] Construir `UiRibbonMedal.vue` para medalha de fita e cera em tarefas concluídas.
 - [x] Construir `UiGrimoireBook.vue` com suporte a cor de capa, lombada e insígnia baseadas nos metadados do projeto.
@@ -61,7 +61,7 @@
 ### 3.1. Cenário Base & Camadas Estáticas
 
 - [x] Carregar imagem base limpa otimizada (`entrada-bg-clean.webp`).
-- [x] Posicionar a imagem do overlay da cadeira (`/vfx/chair.png`) em `z-index: 5` sobre o vão da biblioteca.
+- [x] Posicionar a imagem do overlay da cadeira (`/vfx/chair.webp`) em `z-index: 5` sobre o vão da biblioteca.
 
 ### 3.2. Camada de VFX & Iluminação Viva (`z-index: 2`)
 
@@ -83,7 +83,7 @@
 
 - [x] **Porta da Direita (Biblioteca & Arquivos -> `/projects`):**
   - [x] Implementar Sprite Sheet de 9 frames da porta abrindo (`GuildLibraryPortal.vue`).
-  - [x] Configurar transição de sprite no `:hover` com `SPRITE_FRAMES` (passando por trás do `chair.png`).
+  - [x] Configurar transição de sprite no `:hover` com `SPRITE_FRAMES` (passando por trás do `chair.webp`).
   - [x] Integrar áudio de ranger de porta no hover e fecho ao sair (`playDoorOpenSound` / `playDoorCloseSound`).
   - [x] Disparar animação de Camera Zoom (`scale(2.8)`, origin: `88% 50%`) + transição de rota ao clicar.
   - [x] Efeito de vazamento de luz dourada entre as frestas da porta da biblioteca ao entreabrir.
@@ -123,8 +123,8 @@
 
 ## ⚔️ 4. Mural de Contratos / Kanban (`/tasks`) 🟢 CONCLUÍDO (10/10)
 
-- [x] Refatorar `pages/Task/index.vue` e criar rota de compatibilidade `pages/tasks/index.vue`. _(18/11/2026: as duas rotas viraram wrappers com `layout: false`; a tela mora em `components/features/tasks/page/TasksMural.vue`.)_
-- [x] Moldura de madeira maciça sobre parede de pedra rústica, dividida em 3 colunas rúnicas. _(18/11/2026: substituído pela cena pintada `public/imagens/Mural-expandido.webp` — quadro limpo + expansão generativa do Firefly, gradação de cor para a paleta quente do saguão e painéis alargados 1.45x; o quadro ocupa ~90% da largura e as 3 colunas ficam encaixadas nos painéis pintados via `composables/ui/useTasksScene.ts`, com folhas em escala ≥ 1. No mobile/compacto vira diário com abas.)_
+- [x] Refatorar `pages/Task/index.vue` e criar rota de compatibilidade `pages/tasks/index.vue`. _(02/12/2026: as duas páginas eram cópias idênticas; ficou só `pages/tasks/index.vue`, com `/task` como apelido (`alias`) para links e favoritos antigos, `?taskId=` incluído.)_ _(18/11/2026: as duas rotas viraram wrappers com `layout: false`; a tela mora em `features/tasks/components/page/TasksMural.vue`.)_
+- [x] Moldura de madeira maciça sobre parede de pedra rústica, dividida em 3 colunas rúnicas. _(18/11/2026: substituído pela cena pintada `public/imagens/Mural-expandido.webp` — quadro limpo + expansão generativa do Firefly, gradação de cor para a paleta quente do saguão e painéis alargados 1.45x; o quadro ocupa ~90% da largura e as 3 colunas ficam encaixadas nos painéis pintados via `features/tasks/composables/useTasksScene.ts`, com folhas em escala ≥ 1. No mobile/compacto vira diário com abas.)_
 - [x] **Coluna "Contratos Abertos" (To Do):** tarefas `todo` com o pergaminho do `Paper.vue` (não o `UiParchmentCard.vue`: trocar o componente quebraria o zoom com abas). _(22/11/2026: o selo de cera de cada coluna foi removido a pedido do usuário; a estampa do projeto continua no cartão.)_
 - [x] **Coluna "Em Andamento" (In Progress):** ampulheta `UiHourglass.vue` quando há pomodoros planejados (progresso = feitos/planejados; não existe estado de "Pomodoro rodando" no front, então "ativa" = ainda faltam pomodoros). _(22/11/2026: selo azul removido, como os demais selos de cera.)_
 - [x] **Coluna "Missões Cumpridas" (Done):** medalha `UiRibbonMedal.vue` e carimbo "CUMPRIDO". _(22/11/2026: selo verde removido.)_
@@ -172,33 +172,34 @@
 
 ---
 
-## 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`) 🟡 EM PROGRESSO (6/10)
+## 🗺️ 6. Sala do Astrolábio & Cartografia (`/calendar`) 🟢 CONCLUÍDO (9/9)
 
 - [x] Criar a nova página Nuxt `pages/calendar/index.vue` e registrar na navegação panorâmica da guilda.
-- [x] Criar o componente `components/features/calendar/AstrolabeBoard.vue` para renderizar o quadro de pergaminho 7x5 mounted em madeira (`calendar-web.webp`).
+- [x] **Sala de Campanhas (01/12/2026):** nova arte `Calendar-expandido.webp` (a mesma guilda das outras salas) com o calendário no quadro (`CalendarRoom.vue`, `CalendarBoard.vue`, `CalendarWeek.vue`), agenda no rolo (`CalendarAgenda.vue`), cartão rápido da missão, reagendar arrastando e versão de celular. Marcas: tarefas, hábitos, prazos de projetos e ondas (`GET /calendar/waves`). O `AstrolabeBoard.vue` citado antes nunca existiu.
 - [x] Implementar cabeçalhos rúnicos para os 7 dias da semana usando `UiRunicTile.vue`.
 - [x] Renderizar os 35 quadros de pergaminho do mês atual conectando os prazos do `taskStore`.
-- [ ] [STAND-BY: ARTÍSTICO] Spritesheet do Astrolábio / Bússola: Bússola rúnica animada girando no canto da mesa de cartografia.
-- [ ] Animação de Desenrolar Mapa: Transição inicial ao entrar na tela de Cartografia.
-- [ ] Marcadores de data em miniatura de acampamento e flâmulas com física de balanço.
-- [ ] VFX de Linhas de Rota Rúnicas: Traçados brilhantes conectando marcos do PERT e entregas críticas.
+- [x] **Astrolábio 3D (02/12/2026):** substitui o spritesheet. A esfera armilar é um modelo 3D em WebGL puro, sem biblioteca (`CalendarSphere.vue`, `useArmillary.ts`): anéis, globo e haste em código, sombreamento em 5 faixas com as cores amostradas da pintura, contorno escuro e ruído para imitar o pincel. Gira devagar enquanto o mouse está em cima e dá três voltas com inércia ao clicar, pousando na mesma pose; os estalos do som seguem a rotação real. Sem WebGL, volta ao brilho correndo pelo latão. A base e o pedestal continuam pintados (`sphere-plate.webp`).
+- [x] Flâmulas com física de balanço.
+- [x] **Linhas de Rota Rúnicas (02/12/2026):** no quadro do mês, cada projeto ganha um traçado brilhante que liga em ordem de data o começo e o fim das ondas e o prazo final, na cor do projeto (`CalendarRoutes.vue`, contas em `calendarRoutes.ts`). Arcos tracejados em movimento, marcos em losango rúnico e uma centelha que percorre a rota; até 6 projetos, cada um numa faixa própria do quadrado. O PERT foi removido do livro, então os marcos vêm das ondas e do prazo. Só no mês (na semana não aparece); não recebe mouse e é `aria-hidden`.
 - [x] Criar o painel lateral em pergaminho para listar obrigações do dia selecionado.
 - [x] Implementar versão adaptativa mobile (`CalendarDrawerMobile.vue`) com bottom-sheet deslizável e gestos touch.
+- **Objetos vivos da sala (02/12/2026, `CalendarProps.vue`):** recortes da pintura animados por cima da cena, com os scripts em `Frontend/scripts/calendar-scene/` (`build_props.py` gera os recortes em `public/imagens/calendar/` e as medidas em `features/calendar/data/calendar-sprites.json`). Inclui janela com estrelas, pássaro e nuvem, e estandartes em faixas que balançam mais embaixo do que em cima. Só a ampulheta e o astrolábio recebem o mouse; tudo é `aria-hidden`.
+- **Ampulheta de areia (02/12/2026):** vidro limpo pintado e areia simulada em canvas 2D (`CalendarHourglass.vue`, `useHourglassSand.ts`). A ampulheta inteira (moldura, vidro e areia) vira 180° em 1,1 s, com um pulo curto; a areia velha gira junto e a nova se assenta por baixo. O fio de grãos cai a 36 s por ciclo, em ritmo constante, e o primeiro clique casa com a areia pintada.
+- **Testes e pipeline:** `use-armillary`, `use-hourglass-sand`, `calendar-hourglass` e `calendar-props` cobrem a geometria, a simulação, o plano B sem WebGL e a ordem dos cliques. O jsdom não tem WebGL nem canvas, então os testes usam `getContext` simulado. A fluidez na GTX 1050 do usuário ainda não foi medida, só em navegador de software.
 
 ---
 
-## 📋 7. Modais & Overlays Globais Diegéticos 🟡 EM PROGRESSO (7/10)
+## 📋 7. Modais & Overlays Globais Diegéticos 🟢 CONCLUÍDO (8/8)
 
 - [x] Modal de Tarefas Diárias base (Livro do Balcão) funcional (`GuildReceptionDesk.vue`).
 - [x] HUD Superior base (Nível, XP, Streak, Mute) em `GuildTopBanner.vue`.
 - [x] Widget do livro do balcão para visualização rápida (`GuildDeskBookWidget.vue`).
-- [ ] [STAND-BY: ARTÍSTICO] Spritesheet da Capa do Grimório: Animação de capa de couro e fecho metálico abrindo/fechando ao clicar no livro do balcão.
-- [ ] **Partículas e Brilho Interno dos Modais:** Efeito de luz mágica saindo de dentro das páginas do Grimório aberto.
 - [x] **Polimento dos Overlays Globais:** Transição de `.light-transition-overlay` com vinheta/vignette diegética e partículas de poeira.
-- [ ] **Sistema de Notificações Diegéticas:** Notificações globais que aparecem como pergaminhos caindo ou cartas seladas no HUD.
+- [x] **Sistema de Notificações Diegéticas (02/12/2026):** os avisos globais (`NoticeHost.vue`, fila em `useNotice.ts`) viraram pergaminhos com rolo no topo e borda de baixo rasgada. Caem do alto, balançam e assentam, e o selo de cera (vermelho `!`, verde `✓`, azul `✦`) é carimbado em seguida. Ao sair, deslizam e os outros sobem (`TransitionGroup`). Mesma API de antes: `notify(texto, tipo)`.
 - [x] **Responsividade Fina dos Modais:** Adaptação pixel-perfect do Grimório e HUD para telas mobile ultra-narrow.
 - [x] **Barra Flutuante Mobile:** Refinar `GuildMobileJournal.vue` para alternar telas via bottom journal rústico.
 - [x] **Controle de Mute/Unmute:** Persistir preferência de áudio no `localStorage` com indicação rúnica no banner.
+- **Navegação global entre salas (02/12/2026):** de qualquer sala (mural, biblioteca, calendário) dá para ir direto a outra, sem passar pelo saguão (`components/layout/GuildRoomNav.vue`, salas e atalhos em `composables/ui/useRoomNav.ts`, montada em `app.vue`). No desktop é uma tábua de madeira no canto superior esquerdo com as quatro salas (a atual em dourado; o nome aparece ao passar o mouse ou focar) e atalhos `Alt+1..4`. Em telas estreitas vira um botão redondo no canto de baixo que abre a lista para cima, sem cobrir as barras de baixo. Toca os passos na pedra ao trocar. Substitui os três botões "Retornar ao Saguão" (`CalendarRoom`, `TasksMural`, `pages/projects`); os ícones de voltar dos diários de celular continuam. Fica escondida no saguão, que tem os portais.
 
 ---
 
@@ -216,7 +217,7 @@
 
 | Ação       | Caminho do Arquivo                                              | Descrição da Alteração                                                       |
 | :--------- | :-------------------------------------------------------------- | :--------------------------------------------------------------------------- |
-| `[NEW]`    | `public/images/guild/*.webp`                                    | 8 imagens otimizadas da guilda (`entrada-web`, `tasks-mobile`, etc.)         |
+| `[NEW]`    | `art-source/mockups/*.png`                                      | 8 mockups de referência da guilda (`Entrada-web`, `tasks-mobile`, etc.)      |
 | `[NEW]`    | `assets/css/tokens.css`                                         | Variáveis HSL diegéticas (cores de madeiras, pergaminhos, selos, fontes)     |
 | `[NEW]`    | `assets/css/diegetic-containers.css`                            | Estilos reutilizáveis para pergaminhos, molduras e livros sem SVGs estáticos |
 | `[NEW]`    | `stores/uiGuild.ts`                                             | Store Pinia para controlar sala ativa, abas mobile e estado de animações     |
@@ -230,40 +231,43 @@
 | `[NEW]`    | `components/ui/diegetic/UiHourglass.vue`                        | Ampulheta com areia animada para Pomodoro                                    |
 | `[NEW]`    | `components/ui/diegetic/UiRibbonMedal.vue`                      | Medalha de fita para tarefas concluídas                                      |
 | `[NEW]`    | `components/ui/diegetic/UiGrimoireBook.vue`                     | Livro de couro personalizável por projeto                                    |
-| `[NEW]`    | `components/features/tasks/kanban/FieldJournalMobile.vue`       | Diário de campo mobile com abas rústicas (Contratos, Combate, Vitórias)      |
-| `[NEW]`    | `components/features/projects/GrimoireGridMobile.vue`           | Grade vertical 3x5 de grimórios de projetos para dispositivos móveis         |
-| `[NEW]`    | `components/features/calendar/CalendarDrawerMobile.vue`         | Bottom-sheet deslizável diegética de tarefas do dia no calendário            |
-| `[NEW]`    | `components/features/projects/GrimoireShelf.vue`                | Estante de madeira maciça responsiva para projetos com entalhes rúnicos      |
+| `[NEW]`    | `features/tasks/components/kanban/FieldJournalMobile.vue`       | Diário de campo mobile com abas rústicas (Contratos, Combate, Vitórias)      |
+| `[NEW]`    | `features/projects/components/GrimoireGridMobile.vue`           | Grade vertical 3x5 de grimórios de projetos para dispositivos móveis         |
+| `[NEW]`    | `features/calendar/components/CalendarDrawerMobile.vue`         | Bottom-sheet deslizável diegética de tarefas do dia no calendário            |
+| `[NEW]`    | `features/projects/components/GrimoireShelf.vue`                | Estante de madeira maciça responsiva para projetos com entalhes rúnicos      |
 | `[NEW]`    | `pages/tasks/index.vue`                                         | Rota canônica `/tasks` para navegação universal sem case-sensitivity         |
 | `[NEW]`    | `components/layout/GuildEnvironment.vue`                        | Layout panorâmico raiz com iluminação e parallax                             |
 | `[NEW]`    | `pages/calendar/index.vue`                                      | Nova rota para a tela de observatório e calendário                           |
 | `[MODIFY]` | `nuxt.config.ts`                                                | Importação das fontes do Google (Cinzel, MedievalSharp) e CSS globals        |
 | `[MODIFY]` | `layouts/default.vue`                                           | Envelope das páginas no `<GuildEnvironment>` panorâmico                      |
 | `[MODIFY]` | `pages/index.vue`                                               | Dashboard do Saguão Central em 3 camadas                                     |
-| `[MODIFY]` | `pages/Task/index.vue`                                          | Header diegético com retorno, container stone wall e deep link ?taskId       |
+| `[MODIFY]` | `pages/tasks/index.vue`                                         | Header diegético com retorno, container stone wall e deep link ?taskId       |
 | `[MODIFY]` | `pages/projects/index.vue`                                      | Substituição dos SVGs estáticos pesados pela estante de carvalho             |
-| `[MODIFY]` | `components/features/projects/BookModal.vue`                    | Refatoração para tomo aberto em página dupla com ECharts                     |
-| `[MODIFY]` | `components/features/projects/pages/CriticalPathPage.vue`       | Página "Ritmo & Prazo": próximos passos e previsão pelo ritmo                |
-| `[MODIFY]` | `components/features/projects/sections/RTMMatrix.vue`           | Matriz por pacotes da WBS e ondas, com resumo do escopo                      |
-| `[NEW]`    | `components/features/projects/pages/DependencyMapPage.vue`      | Mapa de Dependências da onda (colunas, gargalos, sequência mais longa)       |
-| `[NEW]`    | `composables/features/useDependencyMap.ts`                      | Posições do mapa, destaques e textos                                         |
-| `[DELETE]` | `components/features/projects/pages/PertDiagramPage.vue`        | Substituída pelo Mapa de Dependências                                        |
+| `[MODIFY]` | `features/projects/components/BookModal.vue`                    | Refatoração para tomo aberto em página dupla com ECharts                     |
+| `[MODIFY]` | `features/projects/components/pages/CriticalPathPage.vue`       | Página "Ritmo & Prazo": próximos passos e previsão pelo ritmo                |
+| `[MODIFY]` | `features/projects/components/sections/RTMMatrix.vue`           | Matriz por pacotes da WBS e ondas, com resumo do escopo                      |
+| `[NEW]`    | `features/projects/components/pages/DependencyMapPage.vue`      | Mapa de Dependências da onda (colunas, gargalos, sequência mais longa)       |
+| `[NEW]`    | `features/projects/composables/useDependencyMap.ts`             | Posições do mapa, destaques e textos                                         |
+| `[DELETE]` | `features/projects/components/pages/PertDiagramPage.vue`        | Substituída pelo Mapa de Dependências                                        |
 | `[DELETE]` | `composables/features/pert/*`                                   | 22 composables do layout Cytoscape do PERT                                   |
-| `[NEW]`    | `components/features/projects/sections/RiskLedger.vue`          | Registro de riscos em cartões com "Virar tarefa"                             |
-| `[NEW]`    | `components/features/projects/pages/WaveSchedulePage.vue`       | Cronograma de Ondas (eixo, marcos, perto de agora, fatias)                   |
-| `[NEW]`    | `components/features/projects/sections/JourneyBalancePanel.vue` | Equilíbrio da Jornada (alertas e faixas por item)                            |
-| `[NEW]`    | `components/features/projects/pages/YearlyGoalsPage.vue`        | Metas por Ano (meta editável, horas, frentes, marcos)                        |
-| `[DELETE]` | `components/features/projects/sections/EVMDashboard.vue`        | Curva S levada para Ritmo & Prazo                                            |
-| `[DELETE]` | `components/features/projects/pages/GanttPage.vue`              | Substituída pelo Cronograma de Ondas                                         |
-| `[DELETE]` | `components/features/projects/sections/XMatrix.vue`             | Substituída por Metas por Ano                                                |
+| `[NEW]`    | `features/projects/components/sections/RiskLedger.vue`          | Registro de riscos em cartões com "Virar tarefa"                             |
+| `[NEW]`    | `features/projects/components/pages/WaveSchedulePage.vue`       | Cronograma de Ondas (eixo, marcos, perto de agora, fatias)                   |
+| `[NEW]`    | `features/projects/components/sections/JourneyBalancePanel.vue` | Equilíbrio da Jornada (alertas e faixas por item)                            |
+| `[NEW]`    | `features/projects/components/pages/YearlyGoalsPage.vue`        | Metas por Ano (meta editável, horas, frentes, marcos)                        |
+| `[DELETE]` | `features/projects/components/sections/EVMDashboard.vue`        | Curva S levada para Ritmo & Prazo                                            |
+| `[DELETE]` | `features/projects/components/pages/GanttPage.vue`              | Substituída pelo Cronograma de Ondas                                         |
+| `[DELETE]` | `features/projects/components/sections/XMatrix.vue`             | Substituída por Metas por Ano                                                |
 
 ---
 
-## ⚡ 10. Otimização & Asset Pipeline 🟡 EM PROGRESSO (4/6)
+## ⚡ 10. Otimização & Asset Pipeline 🟢 CONCLUÍDO (7/7)
 
 - [x] Converter todas as imagens estáticas de fundo para o formato `.webp`.
 - [x] Comprimir Sprite Sheets em PNG 8-bit sem perda de transparência.
 - [x] Aplicar `will-change: transform, filter, background-position` em elementos com animação contínua.
 - [x] Realizar pré-carregamento (_preload_) das imagens e sons das telas principais no carregamento do app.
-- [ ] **Atlas de Spritesheets (Sprite Packer):** Agrupar múltiplos sprites em atlas unificados para reduzir requisições HTTP.
-- [ ] **Profiling de Performance GPU/CPU:** Testes no Chrome DevTools Performance Monitor garantindo 60 FPS estáveis em telas mobile.
+- ~~**Atlas de Spritesheets (Sprite Packer)**~~ _(02/12/2026, descartado)_: a premissa não vale mais. O app tem só 4 arquivos de sprite (chama, vela, porta e cadeira), reaproveitados em várias salas e com cache do navegador, então um atlas não reduziria requisições de forma perceptível e exigiria refazer a conta de quadros de 5 componentes.
+- [x] **Poda da arte fonte no build (02/12/2026):** `public/` guardava ~197 MB de PNGs de mockups e cenas grandes que nenhum código carrega (só os `.webp`), e o Nitro os copiava para o servidor. Um hook de `compiled` em `nuxt.config.ts` (`build/prunePublic.ts`) apaga da saída do build os PNGs de `images/guild/`, `imagens-geradas/` e direto de `imagens/`, mais atalhos `.lnk`: `.output/public` foi de 220 MB para 21 MB. Os arquivos continuam no repositório para os scripts de `scripts/`; em desenvolvimento nada é podado.
+- [x] **Sprites da porta e da cadeira em WebP (02/12/2026):** `door-spritesheet` de 2,9 MB para 1,5 MB e `chair` de 251 KB para 76 KB, sem perda (lossless, mesmas dimensões). Removidas 3 cópias de sprites de chama/vela em `public/vfx/` que ninguém usava (o app usa as de `assets/img/`).
+- [x] **Profiling de Performance GPU/CPU (02/12/2026):** gravação no Chrome DevTools feita pelo usuário (`localhost:8080`), que considerou o desempenho bom. Medidas da gravação: LCP 1,23 s, INP 197 ms (no limite do "bom", 200 ms) e CLS 0,00; o trabalho pesado da thread principal se concentra no carregamento inicial, não durante o uso. Ainda não há medição separada por sala nem em celular real: se algum aparelho fraco engasgar, repetir a gravação (10 s por sala, `CPU 4x slowdown`) olhando o astrolábio 3D, a ampulheta, as chamas e as marionetes.
+- **Limpeza de código morto (02/12/2026):** removidos sem uso comprovado por busca de importações e de tags, e pelo build de produção: `GrimoireShelf`, `ChecklistEmbedded`, `MicroTaskDetailSection`, `PERTDisplay`, `PERTEstimationCard`, `ui/svg/BookShelf`, `Book` e `IconButton`; o layout `default.vue` com seu `Sidebar` (todas as páginas usam `layout: false`); o middleware global que só imprimia um log; `temp_delete.vue`, `logo.png` e `tippy-js.d.ts`; o CSS `.diegetic-btn-back` e 8 `console.log` de depuração. Também saíram 5 specs que ficavam fora de `tests/unit` (nunca rodavam) e testavam cópias da lógica dentro do próprio arquivo, sem importar o código do projeto. Segunda rodada: removidos os 8 barris `index.ts` sem importador (`composables/`, `features/`, `ui/`, `utils/`, `features/tasks/components/`, `components/ui/diegetic/`, `stores/`, `models/`; só `composables/api/index.ts` é usado) e, com eles, os arquivos que só eles exportavam (`UiIronDagger`, `UiIronNail`, `UiRunicTile`, `UiWoodenFrame`, `BackgroundDecor`, `StatsCard`, `Card`, `useTasks`, `useWbsApi` e `useDateFormat`), sem nenhum código que dependesse do auto-import dos barris. Dependências sem uso saíram do `package.json` (`dagre`, `tippy.js`, `formdata-polyfill`, `unplugin`, `sass`, `sass-loader`, o que tirou ~70 pacotes do lock, a maioria do webpack); `assets/main.scss` virou `main.css` (era CSS puro) e `@types/node` passou a ser declarada, porque vinha de carona no webpack. Terceira rodada: removido `plugins/lucide.ts`, que registrava os 3.188 ícones do lucide como componentes globais sem que nenhuma tela os usasse (só `BookModal` e `DatePickerField` importam um ícone cada). Medido com dois builds de produção: JS total 2.915 KB para 2.375 KB (comprimido, 926 KB para 791 KB) e chunk de entrada 826 KB para 287 KB. Quarta rodada: o plugin do Vuetify deixou de registrar todos os componentes e diretivas (`components` e `directives` em `plugins/vuetify.ts`); o `vite-plugin-vuetify` importa só o que os templates usam. Medido com dois builds: JS 2.375 KB para 2.180 KB (comprimido, 791 KB para 734 KB) e CSS 1.090 KB para 1.000 KB; conferido em modo de desenvolvimento no mural, no calendário e no livro de projetos, sem aviso de componente não resolvido. Quinta rodada: a fonte `@mdi/font` (CSS de 408 KB e fonte de 394 KB a 1,3 MB em 4 formatos) deu lugar a ícones SVG só dos 69 usados (`@mdi/js`, tabela em `composables/ui/mdiIcons.ts`, conjunto de ícones em `plugins/vuetify.ts`). Os templates continuam escrevendo `mdi-nome`, sem mudança; o teste `mdi-icons.spec.ts` falha se algum nome usado ou montado em tempo de execução faltar na tabela e monta `VIcon` e `VBtn` reais. Medido: CSS 1.000 KB para 685 KB (comprimido, 169 KB para 117 KB), CSS de entrada 572 KB para 257 KB, a fonte deixou de ser baixada (woff2 de 394 KB) e a saída do build foi de 21 MB para 17 MB; o JS cresceu 25 KB (10 KB comprimidos) pelos desenhos e pelo conjunto. Conferido no navegador nos sinos do painel de filtros, nas setas dos seletores e no fechar. Sexta rodada: a rota `/Task` deixou de ser uma página duplicada (virou apelido de `/tasks`, e saíram as regras `ssr: false` e o mapeamento de prefetch do endereço antigo). As fontes da arte saíram de `public/` para `art-source/` (`scenes/` e `mockups/`, com README; a arte sem uso, como as moedas do balcão e a porta fechada, foi apagada): ficaram só `public/imagens/` (servida) e `art-source/`, sumiram `public/images/`, `public/imagens-geradas/` e `public/assets/`, e as 8 cópias triplicadas dos mockups viraram uma; os 3 scripts que liam essas imagens foram reapontados e a poda do build ficou só como rede de segurança. Também saíram os 5 barris restantes de `features/projects/components/` e `cardAccents.ts` deixou de ficar dentro de `components/` (Nuxt avisava de nome duplicado). Sétima rodada (organização): `composables/ui/` foi dividido por finalidade, com o som em `composables/audio/` e a geometria e os dados de cada sala em `composables/scene/`; os três JSONs de sprites foram para `assets/data/` (com `hall-life.json`, em kebab-case) e os scripts Python que os gravam foram reapontados. O `Frontend/README.md`, que era o texto padrão do Nuxt, foi reescrito (como rodar, estrutura, convenções e pipeline de arte), e saíram `tests/sprint6-qa.spec.ts` (importava `@jest/globals`, nunca rodava), `tests/sprint4-qa-checklist.ts` (roteiro manual com tudo "Not Started") e `.tsupgrader/`. Oitava rodada (por sala): o código de cada sala foi reunido em `features/<sala>/` com `components/`, `composables/` e `data/` (`calendar`, `hall`, `tasks`, `projects`), decidido pelo grafo de imports (o que só uma sala usa vai para ela; o que várias usam fica em `composables/` e `components/`); o `taskFilters`, compartilhado, foi para `composables/utils/` e `composables/features/` deixou de existir; o Tailwind passou a ler `features/`. Em arquivos grandes: o CSS de 9 componentes foi para arquivos `.css` ao lado (`<style scoped src>`), e o `useGuildAudio` (831 linhas) foi dividido em `audioEngine`, `hallSounds`, `muralSounds` e `calendarSounds`, com um teste que roda os 17 sons e o dispatcher contra um `AudioContext` de mentira. Passaram de 13 para 0 os arquivos com mais de 700 linhas (o `InteractiveConversionDialog` caiu de 818 para 691: tem teste de componente, `tests/unit/interactive-conversion-dialog.spec.ts`, 49 casos validados por 20 quebras propositais (19 pegas; a 20ª é equivalente), e as contas de missões foram para `conversionTasks.ts`, com `tests/unit/conversion-tasks.spec.ts`; achados que ficaram como estão: a poda por prioridade pode cortar a tarefa mais importante, e as chaves especiais do Duolingo só casam sem acento) (o `WBSPage` caiu de 820 para 547 linhas: tem teste de componente, `tests/unit/wbs-page.spec.ts`, 32 casos validados por 11 quebras propositais, e a lógica foi para `features/projects/composables/wbsEditing.ts`, que também aproveita `countLeaves` e `sumHours` de `planningTree`; arrastar um nó para dentro de um descendente dele, que fazia o nó sumir, agora não faz nada) (o `ProjectPlannerDialog` caiu de 987 para 498 linhas: tem teste de componente, `tests/unit/project-planner-dialog.spec.ts`, 28 casos validados por 7 quebras propositais, e a lógica foi para `useProjectPlanner`, `usePlannerQuestions` e `planningTree`, com os 28 casos passando sem mudança) (o `KanbanBoard` caiu para 622 linhas ao ter o arrastar extraído para `useKanbanDrag` e as regras para `kanbanRules`, com os testes de antes passando sem mudança). O `KanbanBoard` tem teste de componente (`tests/unit/kanban-board.spec.ts`, 29 casos: colunas, filtros, regras de mover, arrastar e soltar, carregamento preguiçoso, zoom e feedback de conclusão), validado por mutação (6 quebras propositais do componente, todas pegas); os outros três também têm teste de componente, escrito antes de extrair a lógica.

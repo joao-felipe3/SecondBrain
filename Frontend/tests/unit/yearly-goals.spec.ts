@@ -6,7 +6,7 @@ import {
   missingGoals,
   wavesText,
   type YearPlan,
-} from '~/composables/features/useYearlyPlan';
+} from '~/features/projects/composables/useYearlyPlan';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 const calls: Array<{ method: string; url: string; body?: unknown }> = [];
@@ -31,7 +31,7 @@ vi.mock('~/composables/api', () => ({
   }),
 }));
 
-import YearlyGoalsPage from '~/components/features/projects/pages/YearlyGoalsPage.vue';
+import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
 
 const year = (over: Partial<YearPlan> = {}): YearPlan => ({
   year: 2026,

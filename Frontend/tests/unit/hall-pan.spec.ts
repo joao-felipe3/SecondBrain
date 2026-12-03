@@ -1,7 +1,7 @@
 import { defineComponent, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import { describe, it, expect, vi } from 'vitest';
-import { clampPan, rubberBand, stepInertia, useHallPan } from '~/composables/ui/useHallPan';
+import { clampPan, rubberBand, stepInertia, useHallPan } from '~/features/hall/composables/useHallPan';
 
 describe('useHallPan', () => {
   it('prende a câmera aos limites', () => {
@@ -41,7 +41,10 @@ describe('useHallPan', () => {
   });
 
   it('resolve o deslocamento interrompido por uma mudança de limites', async () => {
-    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    );
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
 
     const bounds = ref({ min: 0, max: 100, start: 0 });

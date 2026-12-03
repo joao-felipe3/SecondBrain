@@ -13,9 +13,9 @@ import {
   shapeBox,
   shapeClip,
   spriteUrl,
-} from '~/composables/ui/useLibraryProps';
-import { LIBRARY_IMAGE } from '~/composables/ui/useLibraryScene';
-import LibraryProps from '~/components/features/projects/LibraryProps.vue';
+} from '~/composables/scene/useLibraryProps';
+import { LIBRARY_IMAGE } from '~/composables/scene/useLibraryScene';
+import LibraryProps from '~/features/projects/components/LibraryProps.vue';
 
 // Baias da estante (x 19,5% a 80,8%, y 22,5% a 54,3% da arte): ali ficam os tomos clicáveis
 const BAYS = { left: 0.195, right: 0.808, top: 0.225, bottom: 0.543 };

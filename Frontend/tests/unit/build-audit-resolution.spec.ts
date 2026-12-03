@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildAuditResolution } from '~/composables/features/useConversionHelpers';
+import { buildAuditResolution } from '~/features/projects/composables/useConversionHelpers';
 
 describe('buildAuditResolution', () => {
   it('retorna null sem auditoria', () => {

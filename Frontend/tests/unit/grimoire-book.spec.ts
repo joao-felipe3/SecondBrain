@@ -7,22 +7,22 @@ import {
   grimoireKeyAction,
   hasProjectPlanning,
   useGrimoireBook,
-} from '~/composables/features/useGrimoireBook';
+} from '~/features/projects/composables/useGrimoireBook';
 
 // Páginas de planejamento fazem chamadas à API: no teste viram stubs simples.
-vi.mock('~/components/features/projects/pages/GeneralInfoPage.vue', () => ({ default: stub('geral') }));
-vi.mock('~/components/features/projects/pages/SmartObjectivesPage.vue', () => ({
+vi.mock('~/features/projects/components/pages/GeneralInfoPage.vue', () => ({ default: stub('geral') }));
+vi.mock('~/features/projects/components/pages/SmartObjectivesPage.vue', () => ({
   default: stub('smart'),
 }));
-vi.mock('~/components/features/projects/pages/WBSPage.vue', () => ({ default: stub('eap') }));
-vi.mock('~/components/features/projects/pages/CriticalPathPage.vue', () => ({
+vi.mock('~/features/projects/components/pages/WBSPage.vue', () => ({ default: stub('eap') }));
+vi.mock('~/features/projects/components/pages/CriticalPathPage.vue', () => ({
   default: stub('caminho'),
 }));
-vi.mock('~/components/features/projects/pages/RTMPage.vue', () => ({ default: stub('rtm') }));
-vi.mock('~/components/features/projects/pages/RiskPage.vue', () => ({ default: stub('riscos') }));
-vi.mock('~/components/features/projects/pages/WaveSchedulePage.vue', () => ({ default: stub('gantt') }));
-vi.mock('~/components/features/projects/pages/DependencyMapPage.vue', () => ({ default: stub('pert') }));
-vi.mock('~/components/features/projects/pages/YearlyGoalsPage.vue', () => ({
+vi.mock('~/features/projects/components/pages/RTMPage.vue', () => ({ default: stub('rtm') }));
+vi.mock('~/features/projects/components/pages/RiskPage.vue', () => ({ default: stub('riscos') }));
+vi.mock('~/features/projects/components/pages/WaveSchedulePage.vue', () => ({ default: stub('gantt') }));
+vi.mock('~/features/projects/components/pages/DependencyMapPage.vue', () => ({ default: stub('pert') }));
+vi.mock('~/features/projects/components/pages/YearlyGoalsPage.vue', () => ({
   default: stub('x-matrix'),
 }));
 
@@ -35,7 +35,7 @@ function stub(label: string) {
 
 // Import após os mocks para que o componente use os stubs
 const { default: GrimoireBookViewer } =
-  await import('~/components/features/projects/GrimoireBookViewer.vue');
+  await import('~/features/projects/components/GrimoireBookViewer.vue');
 
 const plannedProject = {
   _id: 'p1',

@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   useAnswerSuggestion,
   friendlySuggestionError,
-} from '~/composables/features/useAnswerSuggestion';
+} from '~/features/projects/composables/useAnswerSuggestion';
 
 const request = {
   projectId: 'p1',

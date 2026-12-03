@@ -8,7 +8,7 @@ Uso (na pasta Frontend):  python scripts/mural-props/build_mural.py [--preview P
 
 Saídas:
   public/imagens/mural/*.webp          recortes com transparência
-  composables/ui/muralSprites.json     caixa de cada recorte, em px da arte 4800x3584
+  features/tasks/data/mural-sprites.json     caixa de cada recorte, em px da arte 4800x3584
 """
 
 import json
@@ -26,7 +26,7 @@ from build_props import SS, bbox, crop_map, cut, entry, poly_mask, save  # noqa:
 
 ART = ROOT / 'public' / 'imagens' / 'Mural-expandido.webp'
 OUT = ROOT / 'public' / 'imagens' / 'mural'
-DATA = ROOT / 'composables' / 'ui' / 'muralSprites.json'
+DATA = ROOT / 'features' / 'tasks' / 'data' / 'mural-sprites.json'
 
 # ---------- Parede e suporte vazios ----------
 EMPTY_PLATE = (60, 1400, 880, 1564)

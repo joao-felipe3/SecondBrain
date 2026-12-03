@@ -8,6 +8,8 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     include: ['tests/unit/**/*.spec.ts'],
+    // o Vuetify importa .css dentro dos componentes: precisa passar pelo Vite para os testes montarem VBtn/VIcon
+    server: { deps: { inline: ['vuetify'] } },
   },
   resolve: {
     alias: {

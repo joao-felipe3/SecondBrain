@@ -8,8 +8,8 @@ import { preloadRouteComponents } from '#imports';
 
 const SCENE_BG_BY_ROUTE: Record<string, string> = {
   '/tasks': '/imagens/Mural-expandido.webp',
-  '/task': '/imagens/Mural-expandido.webp',
   '/projects': '/imagens/Projects-expandido.webp',
+  '/calendar': '/imagens/Calendar-expandido.webp',
 };
 
 const prefetchedRoutes = new Set<string>();

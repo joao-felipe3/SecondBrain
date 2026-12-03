@@ -8,12 +8,12 @@ import {
   slackText,
   statusMeta,
   type PaceForecast,
-} from '~/composables/features/usePace';
+} from '~/features/projects/composables/usePace';
 
 const api = { get: vi.fn() };
 vi.mock('~/composables/api', () => ({ useApi: (url: string) => ({ get: () => api.get(url) }) }));
 
-import CriticalPathPage from '~/components/features/projects/pages/CriticalPathPage.vue';
+import CriticalPathPage from '~/features/projects/components/pages/CriticalPathPage.vue';
 
 const forecast = (over: Partial<PaceForecast> = {}): PaceForecast => ({
   totalHours: 400,

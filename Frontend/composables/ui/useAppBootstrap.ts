@@ -4,7 +4,7 @@ import {
   preloadHallAssetPlan,
   preloadImage,
   preloadWithConcurrency,
-} from '~/composables/features/useHallLife';
+} from '~/features/hall/composables/useHallLife';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 
@@ -13,6 +13,7 @@ const SCENE_IMAGES = [
   '/imagens/Entrada-expandida.webp',
   '/imagens/Mural-expandido.webp',
   '/imagens/Projects-expandido.webp',
+  '/imagens/Calendar-expandido.webp',
 ] as const;
 const API_TIMEOUT_MS = 12_000;
 

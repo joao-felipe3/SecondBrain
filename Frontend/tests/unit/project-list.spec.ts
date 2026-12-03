@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { buildProjectList, progressText, toListItem } from '~/composables/features/useProjectList';
-import ProjectPanel from '~/components/features/projects/ProjectPanel.vue';
+import {
+  buildProjectList,
+  progressText,
+  toListItem,
+} from '~/features/projects/composables/useProjectList';
+import ProjectPanel from '~/features/projects/components/ProjectPanel.vue';
 import type { Project } from '~/models/Project';
 
 const now = new Date(2026, 10, 30, 12, 0);

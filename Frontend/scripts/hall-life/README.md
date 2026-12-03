@@ -20,7 +20,7 @@ vignettes.json
    ├─ quality_gate.py           costura, salto de cor, deriva, espessura do traço + folha de revisão
    ├─ run_photoshop.py build    (opcional) monta work/photoshop/Hall-Life.psd para retoque manual
    ├─ run_photoshop.py export   (opcional) exporta de volta do PSD, sem perda
-   └─ export.py                 WebP em public/vfx/hall-life/, assets/data/hall-life.json, composição
+   └─ export.py                 WebP em public/vfx/hall-life/, features/hall/data/hall-life.json, composição
 ```
 
 Exemplo completo de uma vinheta:
@@ -45,7 +45,7 @@ Requisitos: Python com `pillow`, `numpy` e `opencv-python-headless`. A chave vem
 | Um gesto grande com um membro (Gloin bebendo)                               | Marionete de gestos (`rig.py` → `rive_rig.py`)                         | "Marionete" e "Marionete em tempo real" |
 | Movimento contínuo e vários gestos sorteados (bardo, recepcionista, mural)  | Marionete em loop (`loop_rig.py`)                                      | "Marionete em loop"                     |
 
-Todos terminam em `public/vfx/hall-life/<id>/` e `assets/data/hall-life.json`. Os dois tipos de marionete rodam
+Todos terminam em `public/vfx/hall-life/<id>/` e `features/hall/data/hall-life.json`. Os dois tipos de marionete rodam
 no site com o mesmo player (`GuildPuppetCanvas.vue`).
 
 ## Regras que evitam a colagem
@@ -138,7 +138,7 @@ em tempo real a 60 fps, sem quadros pré-renderizados (Gloin: ~300 KB contra 1,4
 - Saída em `work/rive/<id>/`: `puppet.json` + imagens (o que o site usa) e um `.rml` equivalente.
 - `--site` copia para `public/vfx/hall-life/<id>/puppet/` e grava `puppet` no `hall-life.json`
   (o `export.py` preserva essa chave). Para voltar aos quadros, apague a chave.
-- No site: `GuildPuppetCanvas.vue` (WebGL2 com mipmaps) + `composables/ui/puppet.ts` (ossos,
+- No site: `GuildPuppetCanvas.vue` (WebGL2 com mipmaps) + `features/hall/composables/puppet.ts` (ossos,
   keyframes, skinning — testado em `tests/unit/puppet.spec.ts`). `?puppetT=b@1.2` congela o gesto b
   em 1,2 s para inspeção.
 - **Prévia no Rive (opcional, gratuita, sem login):** `~/.rive/bin/rive work/rive/<id>` abre uma
@@ -169,11 +169,11 @@ Rode pelo **PowerShell** (o terminal Bash do agente não abre aplicativos com ja
 
 ## No frontend
 
-- `components/features/hall/GuildSceneSpace.vue` — contêiner que coincide com a imagem renderizada (mesmo cover, posição e escala do `.master-bg`). Filhos usam frações da imagem.
-- `composables/ui/useSceneSpace.ts` — a geometria em funções puras (`sceneSpaceStyle`, `imageToStageRect`). Se o CSS do `.master-bg` mudar, atualize `HALL_STAGE_MODES`.
-- `components/features/hall/GuildPuppetCanvas.vue` + `composables/ui/puppet.ts` — o player das marionetes (WebGL2, desenha num buffer e reduz ao tamanho real da tela com média de área: nítido mesmo com `transform: scale`). Trechos sorteados por peso, estado entre trechos (`vars`) e notas de música (`music`) no relógio da animação. `?puppetT=<gesto>@<s>` congela um instante; `?puppet_<var>=n` começa com um estado.
-- `composables/ui/useHallMusic.ts` — o alaúde do bardo (Karplus-Strong, sem arquivos de áudio), ligado ao primeiro gesto do usuário e ao mudo do saguão.
-- `components/features/hall/GuildNpcLayer.vue` + `composables/features/useHallLife.ts` — empilha os frames, troca com crossfade de 220 ms em tempos sorteados por frame (`hold`), pulsa o brilho no ritmo das tochas/lareira (`light`), pausa com a aba oculta e respeita `prefers-reduced-motion`.
+- `features/hall/components/GuildSceneSpace.vue` — contêiner que coincide com a imagem renderizada (mesmo cover, posição e escala do `.master-bg`). Filhos usam frações da imagem.
+- `composables/scene/useSceneSpace.ts` — a geometria em funções puras (`sceneSpaceStyle`, `imageToStageRect`). Se o CSS do `.master-bg` mudar, atualize `HALL_STAGE_MODES`.
+- `features/hall/components/GuildPuppetCanvas.vue` + `features/hall/composables/puppet.ts` — o player das marionetes (WebGL2, desenha num buffer e reduz ao tamanho real da tela com média de área: nítido mesmo com `transform: scale`). Trechos sorteados por peso, estado entre trechos (`vars`) e notas de música (`music`) no relógio da animação. `?puppetT=<gesto>@<s>` congela um instante; `?puppet_<var>=n` começa com um estado.
+- `features/hall/composables/useHallMusic.ts` — o alaúde do bardo (Karplus-Strong, sem arquivos de áudio), ligado ao primeiro gesto do usuário e ao mudo do saguão.
+- `features/hall/components/GuildNpcLayer.vue` + `features/hall/composables/useHallLife.ts` — empilha os frames, troca com crossfade de 220 ms em tempos sorteados por frame (`hold`), pulsa o brilho no ritmo das tochas/lareira (`light`), pausa com a aba oculta e respeita `prefers-reduced-motion`.
 
 ## Pasta `work/`
 
@@ -228,7 +228,7 @@ eles (`vars`, `weightBy`). O docstring de `loop_rig.py` lista todas as opções.
 6. **Gerar e instalar.** `python loop_rig.py --only <id> --site` monta `work/rive/<id>/puppet.json` + imagens,
    copia para `public/vfx/hall-life/<id>/puppet/` e liga no `hall-life.json`.
 7. **Deixar só o repouso.** `python export.py --only <id>`: o site passa a guardar só o frame A. O `--site` e o
-   `export.py` reformatam o JSON: rode `npx prettier --write assets/data/hall-life.json` antes de commitar.
+   `export.py` reformatam o JSON: rode `npx prettier --write features/hall/data/hall-life.json` antes de commitar.
 8. **Conferir.**
    - `npx vitest run` (testes em `tests/unit/puppet.spec.ts`; no Windows, de um terminal com `C:\` maiúsculo);
    - no navegador, `/?puppetT=<gesto>@<segundos>` congela o gesto naquele instante (`virar@3.5`, `orc_aponta@2.1`),

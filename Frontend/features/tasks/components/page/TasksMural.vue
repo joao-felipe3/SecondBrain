@@ -1,0 +1,558 @@
+<!--
+  Mural de Contratos da Guilda (/tasks; /task e /Task são apelidos da mesma página). A página é um wrapper fino com
+  `definePageMeta({ layout: false })`; aqui fica a tela: cena pintada no desktop, diário no mobile.
+-->
+<template>
+  <v-app class="mural-app">
+    <div
+      class="mural-viewport"
+      :class="{ 'is-compact': layoutMode === 'journal', 'is-scene': layoutMode === 'scene' }"
+      :style="boardVars"
+    >
+      <!-- fundo desfocado: cobre as sobras em telas mais largas que a arte (ultrawide 32:9) -->
+      <img class="mural-backdrop" :src="backgroundUrl" alt="" aria-hidden="true" />
+
+      <!-- ======== DESKTOP / TABLET DEITADO: quadro pintado com o kanban encaixado ======== -->
+      <div
+        v-if="layoutMode === 'scene'"
+        ref="stageRef"
+        class="mural-stage"
+        :class="{ 'is-zoomed': zoomed }"
+      >
+        <img class="mural-bg" :src="backgroundUrl" alt="Mural de Contratos da Guilda" decoding="async" />
+        <!-- objetos das laterais que reagem ao mouse (as imagens deles ficam sob as chamas) -->
+        <MuralProps
+          :torches="torches"
+          :disabled="zoomed"
+          @torch-hover="(side, hover) => (torches[side].hover = hover)"
+          @torch-toggle="(side) => (torches[side].out = !torches[side].out)"
+        />
+        <MuralFlames :torches="torches" />
+
+        <TaskMain
+          layout="scene"
+          :tasks="tasks"
+          :allTasks="allTasks"
+          :projects="projects"
+          :project-filter="selectedProjectFilter"
+          :type-filter="selectedTypeFilter"
+          :priority-filter="selectedPriorityFilter"
+          :view-mode="viewMode"
+          :zoomed="zoomed"
+          :initialZoomedTask="newlyCreatedTask"
+          :isMobile="false"
+          :create-button-width="createButtonWidth"
+          @zoom-in="onZoomStart"
+          @zoom-out="onZoomEnd"
+          @remove-last-task="removeLastTask"
+          @task-moved="handleTaskMoved"
+          @task-created="handleTaskCreated"
+        />
+
+        <!-- HUD ancorado no palco -->
+        <header class="mural-sign">
+          <span class="sign-rope rope-left" aria-hidden="true"></span>
+          <span class="sign-rope rope-right" aria-hidden="true"></span>
+          <div class="sign-board">
+            <span class="sign-icon" aria-hidden="true">⚔️</span>
+            <div class="sign-text">
+              <h1 class="sign-title">Mural de Contratos</h1>
+              <!-- livro-caixa: mesmas contas do antigo StatsCard -->
+              <span class="sign-subtitle sign-ledger">
+                📜 {{ ledger.pending.count }} a cumprir · {{ ledger.pending.time }}
+                <span class="ledger-sep" aria-hidden="true">✦</span>
+                🏆 {{ ledger.completed.count }} cumpridas · {{ ledger.completed.time }}
+              </span>
+            </div>
+            <button
+              type="button"
+              class="sign-sound"
+              :title="isMuted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'"
+              @click="toggleMute"
+            >
+              {{ isMuted ? '🔇' : '🔊' }}
+            </button>
+          </div>
+        </header>
+
+        <!-- filtros + sinos ficam na gaveta: as laterais do palco são do quadro -->
+        <button
+          v-if="!zoomed"
+          type="button"
+          class="mural-filter-toggle"
+          :class="{ 'has-active': activeFilterCount > 0 }"
+          @click="filtersOpen = true"
+        >
+          🔍 Filtros<span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span
+          ><span
+            v-if="habitsDueTodayCount"
+            class="bell-dot"
+            :title="`${habitsDueTodayCount} hábitos hoje`"
+            >🔔</span
+          >
+        </button>
+      </div>
+
+      <!-- ======== MOBILE / COMPACTO: diário de campo com abas de madeira ======== -->
+      <div v-else-if="layoutMode === 'journal'" class="mural-journal">
+        <header class="journal-sign">
+          <NuxtLink
+            to="/"
+            class="journal-back"
+            title="Retornar ao Saguão"
+            aria-label="Retornar ao Saguão"
+            >🏛️</NuxtLink
+          >
+          <div class="sign-board">
+            <span class="sign-rope rope-left" aria-hidden="true"></span>
+            <span class="sign-rope rope-right" aria-hidden="true"></span>
+            <div class="sign-text">
+              <h1 class="sign-title">Mural de Contratos</h1>
+              <span class="sign-subtitle">{{ allTasks.length }} missões</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="journal-sound"
+            :title="isMuted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'"
+            @click="toggleMute"
+          >
+            {{ isMuted ? '🔇' : '🔊' }}
+          </button>
+        </header>
+
+        <MuralStatsLedger inline class="journal-ledger" :tasks="allTasks" />
+
+        <div class="journal-board">
+          <TaskMain
+            layout="journal"
+            :tasks="tasks"
+            :allTasks="allTasks"
+            :projects="projects"
+            :project-filter="selectedProjectFilter"
+            :type-filter="selectedTypeFilter"
+            :priority-filter="selectedPriorityFilter"
+            :view-mode="viewMode"
+            :zoomed="zoomed"
+            :initialZoomedTask="newlyCreatedTask"
+            :isMobile="true"
+            @zoom-in="onZoomStart"
+            @zoom-out="onZoomEnd"
+            @remove-last-task="removeLastTask"
+            @task-moved="handleTaskMoved"
+            @task-created="handleTaskCreated"
+          />
+        </div>
+
+        <!-- prancha inferior: novo contrato + filtros/lembretes -->
+        <nav v-if="!zoomed" class="journal-plank" aria-label="Ações do mural">
+          <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
+            <span aria-hidden="true">✒️</span> Novo Contrato
+          </button>
+          <button
+            type="button"
+            class="plank-btn plank-filters"
+            :class="{ 'has-active': activeFilterCount > 0 }"
+            @click="filtersOpen = true"
+          >
+            <span aria-hidden="true">🔍</span> Filtros
+            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
+            <span
+              v-if="habitsDueTodayCount"
+              class="bell-dot"
+              :title="`${habitsDueTodayCount} hábitos hoje`"
+              >🔔</span
+            >
+          </button>
+        </nav>
+      </div>
+
+      <!-- gaveta de filtros e lembretes (mobile e telas sem espaço para o pergaminho lateral) -->
+      <transition name="drawer">
+        <div v-if="filtersOpen" class="filter-drawer-scrim" @click.self="filtersOpen = false">
+          <aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtros e lembretes">
+            <header class="drawer-head">
+              <h2>Filtros & Lembretes</h2>
+              <button
+                type="button"
+                class="drawer-close"
+                aria-label="Fechar"
+                @click="filtersOpen = false"
+              >
+                ✕
+              </button>
+            </header>
+            <TaskSidebar
+              variant="board"
+              :projects="projects"
+              :project-filter="selectedProjectFilter"
+              :type-filter="selectedTypeFilter"
+              :priority-filter="selectedPriorityFilter"
+              :due-today-count="habitsDueTodayCount"
+              @update:projectFilter="selectedProjectFilter = $event"
+              @update:typeFilter="selectedTypeFilter = $event"
+              @update:priorityFilter="selectedPriorityFilter = $event"
+              @request-habit-notifications="enableHabitNotifications"
+            />
+          </aside>
+        </div>
+      </transition>
+    </div>
+  </v-app>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
+import { useRoute } from 'vue-router';
+import { useTaskStore } from '~/stores/task';
+import { useProjectStore } from '~/stores/project';
+import useTaskHelpers from '~/features/tasks/composables/useTaskHelpers';
+import TaskMain from '~/features/tasks/components/layout/Main.vue';
+import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
+import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
+import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
+import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
+import { litTorches } from '~/features/tasks/composables/useMuralProps';
+import { summarizeTasks } from '~/features/tasks/composables/taskStats';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
+import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
+
+// Route
+const route = useRoute();
+
+// Responsive: `scene` = quadro pintado (desktop/tablet deitado); `journal` = diário com abas.
+// Só é decidido no cliente (null no SSR) para o HTML do servidor não divergir do da hidratação.
+const layoutMode = ref<'scene' | 'journal' | null>(null);
+const isMobile = computed(() => layoutMode.value === 'journal');
+const viewportW = ref(1920);
+const viewportH = ref(1080);
+const viewMode = ref('kanban');
+
+function checkMobile() {
+  viewportW.value = window.innerWidth;
+  viewportH.value = window.innerHeight;
+  layoutMode.value = isCompactMural(viewportW.value, viewportH.value) ? 'journal' : 'scene';
+}
+
+// palco 16:9 (mesma conta do CSS de .mural-stage)
+const stageWidth = computed(() => Math.min(viewportW.value, (viewportH.value * 16) / 9));
+const createButtonWidth = computed(() =>
+  Math.round(Math.min(320, Math.max(180, stageWidth.value * 0.15))),
+);
+
+const backgroundUrl = TASKS_BG_URL;
+const ledger = computed(() => summarizeTasks(allTasks.value));
+const boardVars = boardCssVars();
+const filtersOpen = ref(false);
+// tochas apagadas por um clique voltam acesas ao reabrir a tela
+const torches = ref(litTorches());
+const { isMuted, toggleMute } = useGuildAudio();
+
+// Estado local
+const zoomed = ref(false);
+const activeIcon = ref('goal');
+const newlyCreatedTask = ref(null); // Garante que o Board nunca inicie com zoom
+const silenceHabitNotifications = ref(false);
+const notificationPermission = ref('default');
+const habitNotificationStateKey = 'secondbrain:habit-notifications:sent';
+const habitSilenceStateKey = 'secondbrain:habit-notifications:silenced';
+
+// Store
+const taskStore = useTaskStore();
+const tasks = ref([]);
+const allTasks = ref([]); // All tasks including completed ones
+const selectedProjectFilter = ref('');
+const selectedTypeFilter = ref('');
+const selectedPriorityFilter = ref('');
+const activeFilterCount = computed(
+  () =>
+    [selectedProjectFilter.value, selectedTypeFilter.value, selectedPriorityFilter.value].filter(Boolean)
+      .length,
+);
+
+const habitsDueToday = computed(() => {
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+
+  return taskStore.tasks.filter((task) => {
+    if (task?.microTaskType !== 'habit') return false;
+    if (task?.isConcluded || task?.status === 'done') return false;
+    if (!task?.deadline) return false;
+
+    const deadline = new Date(task.deadline);
+    if (Number.isNaN(deadline.getTime())) return false;
+    deadline.setHours(0, 0, 0, 0);
+
+    return deadline.getTime() === startOfToday.getTime();
+  });
+});
+
+const habitsDueTodayCount = computed(() => {
+  return taskStore.habitsDashboard?.dueTodayCount ?? habitsDueToday.value.length;
+});
+
+function loadHabitNotificationPreferences() {
+  if (typeof window === 'undefined') return;
+
+  silenceHabitNotifications.value = window.localStorage.getItem(habitSilenceStateKey) === 'true';
+
+  if ('Notification' in window) {
+    notificationPermission.value = Notification.permission;
+  }
+}
+
+watch(silenceHabitNotifications, (value) => {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(habitSilenceStateKey, String(value));
+
+  if (!value) {
+    sendHabitBrowserNotifications();
+  }
+});
+
+function readHabitNotificationLog() {
+  if (typeof window === 'undefined') {
+    return { date: '', ids: [] as string[] };
+  }
+
+  try {
+    const raw = window.localStorage.getItem(habitNotificationStateKey);
+    if (!raw) return { date: '', ids: [] as string[] };
+    const parsed = JSON.parse(raw);
+    return {
+      date: String(parsed?.date || ''),
+      ids: Array.isArray(parsed?.ids) ? parsed.ids.map((id: any) => String(id)) : [],
+    };
+  } catch {
+    return { date: '', ids: [] as string[] };
+  }
+}
+
+function saveHabitNotificationLog(state: { date: string; ids: string[] }) {
+  if (typeof window === 'undefined') return;
+  window.localStorage.setItem(habitNotificationStateKey, JSON.stringify(state));
+}
+
+function getTodayKey() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function canSendBrowserNotifications() {
+  if (typeof window === 'undefined') return false;
+  if (!('Notification' in window)) return false;
+  return Notification.permission === 'granted' && !silenceHabitNotifications.value;
+}
+
+function sendHabitBrowserNotifications() {
+  if (!canSendBrowserNotifications()) return;
+
+  const dueHabits = habitsDueToday.value;
+  if (!dueHabits.length) return;
+
+  const todayKey = getTodayKey();
+  const state = readHabitNotificationLog();
+  const nextState = state.date === todayKey ? { ...state } : { date: todayKey, ids: [] as string[] };
+  let changed = false;
+
+  for (const habit of dueHabits) {
+    const habitId = String(habit._id || '');
+    if (!habitId || nextState.ids.includes(habitId)) continue;
+
+    try {
+      new Notification('Lembrete de hábito', {
+        body: `${habit.name || 'Hábito'} vence hoje.`,
+        tag: `habit-${habitId}-${todayKey}`,
+      });
+      nextState.ids.push(habitId);
+      changed = true;
+    } catch (error) {
+      console.error('Falha ao criar notificação do hábito:', error);
+    }
+  }
+
+  if (changed) {
+    saveHabitNotificationLog(nextState);
+  }
+}
+
+async function refreshHabitsDashboard() {
+  await taskStore.loadHabitsDashboard(selectedProjectFilter.value || undefined);
+  sendHabitBrowserNotifications();
+}
+
+async function enableHabitNotifications() {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+
+  const permission = await Notification.requestPermission();
+  notificationPermission.value = permission;
+  if (permission === 'granted') {
+    sendHabitBrowserNotifications();
+  }
+}
+
+onMounted(() => {
+  newlyCreatedTask.value = null; // Garante que o Board nunca inicie com zoom
+  loadHabitNotificationPreferences();
+  checkMobile();
+  window.addEventListener('resize', checkMobile);
+});
+
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkMobile);
+});
+
+async function loadInitialTasks() {
+  await taskStore.loadTasks();
+  // Copy arrays to ensure Vue updates even when Pinia mutates items in-place.
+  allTasks.value = taskStore.tasks.slice(); // Keep all tasks
+  tasks.value = taskStore.tasks
+    .slice()
+    .filter((task) => task.isConcluded !== true)
+    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+}
+
+// Cópias locais da store (o kanban recebe `allTasks`). Antes só eram refeitas no carregamento e
+// depois de um arrasto: contrato criado/excluído/editado e o auto-refresh de 10 s não chegavam ao
+// quadro até recarregar a página.
+function syncFromStore() {
+  allTasks.value = taskStore.tasks.slice();
+  tasks.value = taskStore.tasks
+    .slice()
+    .filter((task) => task.isConcluded !== true)
+    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+}
+
+function handleTaskMoved() {
+  // Kanban updates the store; resync local refs so props passed down update immediately.
+  syncFromStore();
+  void refreshHabitsDashboard();
+}
+
+// Lista trocada (auto-refresh) ou com outro tamanho (criar/excluir/próxima ocorrência de hábito).
+// Durante o zoom não: a folha aberta não deve mudar por baixo da edição (sincroniza ao fechar).
+// Adiado para uma macrotarefa: quem disparou a mudança (ex.: HabitPreview, que emite
+// `complete-habit` depois do await) ainda está montado quando emite; se o cartão trocasse de
+// coluna antes, o Vue descartaria o emit e o aviso "Hábito completado" sumiria.
+let syncTimer: ReturnType<typeof setTimeout> | null = null;
+watch(
+  () => [taskStore.tasks, taskStore.tasks.length],
+  () => {
+    if (syncTimer) clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      syncTimer = null;
+      if (!zoomed.value) syncFromStore();
+    }, 0);
+  },
+);
+onBeforeUnmount(() => {
+  if (syncTimer) clearTimeout(syncTimer);
+});
+
+// Manipulação de zoom
+// Zoom da cena: o palco escala e desloca para que a folha aberta fique no centro da tela (sem mostrar a borda
+// do palco). O deslocamento é calculado antes de o Vue aplicar a classe, então o palco ainda está sem transform.
+const stageRef = ref<HTMLElement | null>(null);
+// o palco amplia na mesma proporção que o papel: 1.75 quando o papel era 3.25x o cartão (520 px de altura)
+const STAGE_PER_PAPER = 1.75 / 2;
+function onZoomStart(paperRect?: DOMRect | null) {
+  zoomed.value = true;
+  const stage = stageRef.value;
+  if (!stage || !paperRect) return;
+  const frame = stage.parentElement?.getBoundingClientRect();
+  if (!frame) return;
+  // quanto o papel ampliado é maior que o cartão na tela (a altura é a referência)
+  const paperGain = zoomedPaperSize().h / paperRect.height;
+  const ZOOM_SCALE = Math.max(1.4, Math.min(3, paperGain * STAGE_PER_PAPER));
+  stage.style.setProperty('--zoom-s', ZOOM_SCALE.toFixed(3));
+  const cx = frame.left + frame.width / 2;
+  const cy = frame.top + frame.height / 2;
+  const px = paperRect.left + paperRect.width / 2;
+  const py = paperRect.top + paperRect.height / 2;
+  // o ponto da folha, depois do scale em torno do centro, vai para o centro: t = -s * (P - C)
+  // limitado para não mostrar a borda do palco (com s, o palco cobre o quadro de -(s-1)/2 a +(s-1)/2)
+  const maxX = ((ZOOM_SCALE - 1) * stage.offsetWidth) / 2;
+  const maxY = ((ZOOM_SCALE - 1) * stage.offsetHeight) / 2;
+  const tx = Math.max(-maxX, Math.min(maxX, -ZOOM_SCALE * (px - cx)));
+  const ty = Math.max(-maxY, Math.min(maxY, -ZOOM_SCALE * (py - cy)));
+  stage.style.setProperty('--zoom-tx', `${tx.toFixed(1)}px`);
+  stage.style.setProperty('--zoom-ty', `${ty.toFixed(1)}px`);
+}
+const onZoomEnd = () => {
+  zoomed.value = false;
+  newlyCreatedTask.value = null;
+  // edições feitas na folha aberta (e o que chegou durante o zoom) aparecem no quadro ao fechar
+  syncFromStore();
+};
+
+// Helpers
+const { createNewTask } = useTaskHelpers();
+
+function handleTaskCreated() {
+  const task = createNewTask();
+  tasks.value.push(task);
+  newlyCreatedTask.value = task;
+  void refreshHabitsDashboard();
+}
+
+function removeLastTask(taskId) {
+  tasks.value = tasks.value.filter((task) => (task._id || task.id) !== taskId);
+}
+
+const projectStore = useProjectStore();
+const projects = computed(() => projectStore.projects);
+
+onMounted(async () => {
+  newlyCreatedTask.value = null;
+
+  const hasCachedTasks = taskStore.tasks.length > 0;
+  if (hasCachedTasks) {
+    syncFromStore();
+  }
+
+  const tasksReady = hasCachedTasks ? taskStore.loadTasks() : loadInitialTasks();
+  const projectsReady =
+    projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
+  void refreshHabitsDashboard();
+  void projectsReady;
+
+  if (!hasCachedTasks) {
+    await tasksReady;
+  }
+
+  // Deep link de tarefa (?taskId=...): localizar a tarefa correspondente em allTasks e abrir no zoom
+  if (route.query.taskId) {
+    const targetId = String(route.query.taskId);
+    const taskList = allTasks.value.length > 0 ? allTasks.value : taskStore.tasks;
+    const match = taskList.find((t: any) => String(t._id || t.id) === targetId);
+    if (match) {
+      newlyCreatedTask.value = match;
+      zoomed.value = true;
+    }
+  }
+});
+
+watch(
+  () => route.query.taskId,
+  (newTaskId) => {
+    if (newTaskId) {
+      const targetId = String(newTaskId);
+      const taskList = allTasks.value.length > 0 ? allTasks.value : taskStore.tasks;
+      const match = taskList.find((t: any) => String(t._id || t.id) === targetId);
+      if (match) {
+        newlyCreatedTask.value = match;
+        zoomed.value = true;
+      }
+    } else if (zoomed.value) {
+      zoomed.value = false;
+      newlyCreatedTask.value = null;
+    }
+  },
+);
+
+watch(selectedProjectFilter, () => {
+  void refreshHabitsDashboard();
+});
+</script>
+
+<style scoped src="./TasksMural.css"></style>

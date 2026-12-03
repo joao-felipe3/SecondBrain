@@ -2,6 +2,7 @@
 export default {
   content: [
     './components/**/*.{vue,js}',
+    './features/**/*.{vue,js}',
     './layouts/**/*.vue',
     './pages/**/*.vue',
     './plugins/**/*.{js,ts}',

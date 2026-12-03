@@ -4,6 +4,7 @@
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
+      <GuildRoomNav />
       <NoticeHost />
       <ConfirmHost />
     </ClientOnly>
@@ -14,6 +15,7 @@
 import { onMounted } from 'vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
+import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 
 onMounted(() => {
@@ -22,11 +24,11 @@ onMounted(() => {
 </script>
 
 <style>
+/* Fundo escuro e quente das salas: aparece no intervalo da troca de página (a que sai já sumiu e a nova ainda
+   não carregou a arte), então não pode ser claro nem uma imagem diferente das cenas. */
+html,
 body {
-  background-image: url('/assets/img/background.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
+  background-color: #1a0f0a;
 }
 
 html,

@@ -15,11 +15,11 @@ import {
   preloadWithConcurrency,
   type HallLifeData,
   type HallLifeFrame,
-} from '~/composables/features/useHallLife';
+} from '~/features/hall/composables/useHallLife';
 import {
   createHallFrameScheduler,
   hallFrameInterval,
-} from '~/composables/ui/useHallFrameScheduler';
+} from '~/features/hall/composables/useHallFrameScheduler';
 
 const frames: HallLifeFrame[] = [
   { name: 'a', src: '/a.webp', hold: [3000, 6000] },
@@ -31,15 +31,12 @@ describe('useHallLife', () => {
   it('limita o preload a duas cargas simultaneas por padrao', async () => {
     let active = 0;
     let peak = 0;
-    await preloadWithConcurrency(
-      ['/a.webp', '/b.webp', '/c.webp', '/d.webp'],
-      async () => {
-        active += 1;
-        peak = Math.max(peak, active);
-        await new Promise((resolve) => setTimeout(resolve, 5));
-        active -= 1;
-      },
-    );
+    await preloadWithConcurrency(['/a.webp', '/b.webp', '/c.webp', '/d.webp'], async () => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      active -= 1;
+    });
     expect(peak).toBe(2);
   });
 

@@ -34,12 +34,12 @@ Adotar a combinação de **Pinia Stores para Estado Reativo de Domínio** e **Vu
 ### Store Diegético (`stores/uiGuild.ts`)
 
 ```typescript
-export const useUiGuildStore = defineStore("uiGuild", () => {
-  const activeRoom = ref<"hall" | "tasks" | "projects" | "calendar">("hall");
+export const useUiGuildStore = defineStore('uiGuild', () => {
+  const activeRoom = ref<'hall' | 'tasks' | 'projects' | 'calendar'>('hall');
   const isMuted = ref(false);
   const isReceptionOpen = ref(false);
 
-  function setRoom(room: "hall" | "tasks" | "projects" | "calendar") {
+  function setRoom(room: 'hall' | 'tasks' | 'projects' | 'calendar') {
     activeRoom.value = room;
   }
 
@@ -58,9 +58,9 @@ export const useUiGuildStore = defineStore("uiGuild", () => {
   - `Frontend/stores/project.ts`
   - `Frontend/stores/uiGuild.ts`
 - **Composables de UI**:
-  - [Frontend/composables/ui/useGuildAudio.ts](../../Frontend/composables/ui/useGuildAudio.ts)
+  - [Frontend/composables/audio/useGuildAudio.ts](../../Frontend/composables/audio/useGuildAudio.ts)
   - [Frontend/composables/ui/useResponsive.ts](../../Frontend/composables/ui/useResponsive.ts)
-  - [Frontend/composables/ui/useZoomAnimation.ts](../../Frontend/composables/ui/useZoomAnimation.ts)
+  - [Frontend/features/tasks/composables/useZoomAnimation.ts](../../Frontend/features/tasks/composables/useZoomAnimation.ts)
 
 ## Consequências
 

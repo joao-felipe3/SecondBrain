@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { summarizeSmartReality } from '~/composables/features/useSmartReality';
+import { summarizeSmartReality } from '~/features/projects/composables/useSmartReality';
 
 describe('summarizeSmartReality', () => {
   it('explica o ajuste quando o prazo pedido não comportava o esforço', () => {

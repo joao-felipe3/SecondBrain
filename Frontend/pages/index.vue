@@ -127,30 +127,30 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount, onActivated, onDeactivated, nextTick } from 'vue';
-import { mobileStageLayout } from '~/composables/ui/useSceneSpace';
-import { preloadHallAssets } from '~/composables/features/useHallLife';
-import { useHallPan } from '~/composables/ui/useHallPan';
+import { mobileStageLayout } from '~/composables/scene/useSceneSpace';
+import { preloadHallAssets } from '~/features/hall/composables/useHallLife';
+import { useHallPan } from '~/features/hall/composables/useHallPan';
 import { useRouter } from 'vue-router';
 import { useResponsive } from '~/composables/ui/useResponsive';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import { useGuildAudio } from '~/composables/ui/useGuildAudio';
+import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { prefetchSceneRoute } from '~/composables/ui/useRoutePrefetch';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 
 import UiParchmentCard from '~/components/ui/diegetic/UiParchmentCard.vue';
-import GuildParticlesCanvas from '~/components/features/hall/GuildParticlesCanvas.vue';
-import GuildVfxLayer from '~/components/features/hall/GuildVfxLayer.vue';
-import GuildSceneSpace from '~/components/features/hall/GuildSceneSpace.vue';
-import GuildNpcLayer from '~/components/features/hall/GuildNpcLayer.vue';
-import GuildCounterLedger from '~/components/features/hall/GuildCounterLedger.vue';
-import GuildNpcSpeechBubble from '~/components/features/hall/GuildNpcSpeechBubble.vue';
-import GuildArchPortal from '~/components/features/hall/GuildArchPortal.vue';
-import GuildDiegeticHotspots from '~/components/features/hall/GuildDiegeticHotspots.vue';
-import GuildTopBanner from '~/components/features/hall/GuildTopBanner.vue';
-import GuildMobileJournal from '~/components/features/hall/GuildMobileJournal.vue';
-import GuildReceptionDesk from '~/components/features/hall/GuildReceptionDesk.vue';
+import GuildParticlesCanvas from '~/features/hall/components/GuildParticlesCanvas.vue';
+import GuildVfxLayer from '~/features/hall/components/GuildVfxLayer.vue';
+import GuildSceneSpace from '~/features/hall/components/GuildSceneSpace.vue';
+import GuildNpcLayer from '~/features/hall/components/GuildNpcLayer.vue';
+import GuildCounterLedger from '~/features/hall/components/GuildCounterLedger.vue';
+import GuildNpcSpeechBubble from '~/features/hall/components/GuildNpcSpeechBubble.vue';
+import GuildArchPortal from '~/features/hall/components/GuildArchPortal.vue';
+import GuildDiegeticHotspots from '~/features/hall/components/GuildDiegeticHotspots.vue';
+import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
+import GuildMobileJournal from '~/features/hall/components/GuildMobileJournal.vue';
+import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 
 definePageMeta({
   layout: false,
@@ -383,7 +383,7 @@ async function handleRightDoorClick() {
 }
 
 function openReception() {
-  // abrir o Grimório pela folha do balcão: som de papel, não de porta
+  // abrir a folha de registro pelo balcão: som de papel, não de porta
   playSFX('paper');
   uiGuildStore.openReceptionModal();
 }

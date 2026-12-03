@@ -2,6 +2,7 @@
 import { resolve } from 'path';
 import vuetify from 'vite-plugin-vuetify';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { prunePublicDir } from './build/prunePublic';
 
 export default defineNuxtConfig({
   compatibilityDate: '2024-11-01',
@@ -19,7 +20,7 @@ export default defineNuxtConfig({
     '~/assets/css/tokens.css',
     '~/assets/css/diegetic-containers.css',
     '~/assets/css/tailwind.css',
-    '~/assets/main.scss',
+    '~/assets/main.css',
     '~/assets/styles/custom-input.css',
   ],
 
@@ -89,10 +90,17 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    hooks: {
+      // as fontes da arte (PNGs grandes de `public/`) ficam no repositório, mas não vão para o servidor
+      compiled(nitro) {
+        if (nitro.options.dev) return;
+        const { removed, bytes } = prunePublicDir(nitro.options.output.publicDir);
+        console.log(
+          `[build] public podada: ${removed} arquivos de arte fonte, ${(bytes / 1048576).toFixed(1)} MB`,
+        );
+      },
+    },
     routeRules: {
-      // Disable SSR for task page to prevent hydration mismatches
-      '/task': { ssr: false },
-      '/task/**': { ssr: false },
       // Proxiar todas as rotas `/api/**` para o backend em localhost:3000
       '/api/**': {
         proxy: process.env.NITRO_API_PROXY || 'http://localhost:3000/**',

@@ -22,7 +22,7 @@ Adotar uma arquitetura de **Graph RAG (Retrieval-Augmented Generation baseado em
 ## Drivers (por que essa escolha atende aos requisitos)
 
 - **Respostas Relacionais e Rastreáveis**: O modelo recebe tanto os trechos de texto relevantes quanto o mapa de dependências (subgrafo), retornando respostas explicativas com referências exatas de arquivos.
-- **Indexação Automatizada no CI**: Workflow GitHub Action `wiki-index.yml` que reindexa arquivos modificados em cada push para `docs/**` e `Project/**`.
+- **Indexação Automatizada no CI**: Workflow GitHub Action `wiki-index.yml` que reindexa arquivos modificados em cada push para `Project/**`.
 - **Prevenção de Vazamento de Segredos**: Lista rigorosa de exclusão (`node_modules`, `.env`, arquivos de log) no pipeline de indexação.
 
 ## Detalhes de Aplicação no SecondBrain

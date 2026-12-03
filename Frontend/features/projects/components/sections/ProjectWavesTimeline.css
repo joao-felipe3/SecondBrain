@@ -1,0 +1,733 @@
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 0.85rem;
+  flex-wrap: wrap;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+.header-actions :deep(.v-btn) {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.section-eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  line-height: 1;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.section-title {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.header-meta {
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-top: 0.3rem;
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.timeline-shell {
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 16px;
+  padding: 0.7rem 0.8rem 0.8rem;
+  background:
+    radial-gradient(circle at top left, rgba(59, 130, 246, 0.1), transparent 38%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(248, 250, 252, 0.96));
+}
+
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+  width: 100%;
+}
+
+.timeline-row {
+  --wave-column-gap: 0.55rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: var(--wave-column-gap);
+}
+
+.timeline-row--compact {
+  --wave-column-gap: 0.3rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+/* linhas de uma faixa aberta: recuadas sob a faixa, com um fio à esquerda */
+.timeline-row--in-band {
+  margin-left: 0.6rem;
+  padding-left: 0.4rem;
+  border-left: 2px solid rgba(59, 130, 246, 0.25);
+}
+
+/* ---------- Faixa de trimestre (ondas distantes recolhidas) ---------- */
+.wave-band {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  margin: 0.15rem 0;
+  padding: 0.3rem 0.55rem;
+  overflow: hidden;
+  border: 1px solid rgba(59, 130, 246, 0.18);
+  border-radius: 10px;
+  background: rgba(239, 246, 255, 0.7);
+  color: #1e3a8a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.wave-band:hover,
+.wave-band:focus-visible {
+  background: rgba(219, 234, 254, 0.9);
+  border-color: rgba(59, 130, 246, 0.4);
+}
+
+.wave-band:focus-visible {
+  outline: 2px solid #3b82f6;
+  outline-offset: 1px;
+}
+
+.wave-band-chevron {
+  flex: none;
+  transition: transform 0.15s ease;
+}
+
+.wave-band--open .wave-band-chevron {
+  transform: rotate(90deg);
+}
+
+.wave-band-title {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.wave-band-subtitle {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.7rem;
+  color: #475569;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* mar de ondinhas ao fundo, à direita: lembra a série de ondas recolhida */
+.wave-band-sea {
+  flex: 1 1 auto;
+  align-self: stretch;
+  min-width: 2rem;
+  opacity: 0.55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='12' viewBox='0 0 28 12'%3E%3Cpath d='M0 9 C5 9 7 3 12 3 C16 3 17 7 15.5 8 C14.5 8.6 13.8 7.4 14.6 7 M15.5 8 C19 10 23 9 28 9' fill='none' stroke='%233b82f6' stroke-width='1.2' stroke-linecap='round'/%3E%3C/svg%3E")
+    right center / 28px 12px repeat-x;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 40%);
+  mask-image: linear-gradient(90deg, transparent, #000 40%);
+}
+
+.wave-item {
+  cursor: pointer;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
+  min-width: 0;
+}
+
+.wave-surface {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.28rem;
+  height: 100%;
+  padding: 0.35rem 0.25rem 0.2rem;
+  border-radius: 12px;
+}
+
+.wave-item:hover {
+  transform: translateY(-2px);
+}
+
+.wave-item.wave-status-planned {
+  color: #1976d2;
+}
+
+.wave-item.wave-status-active {
+  color: #2e7d32;
+}
+
+.wave-item.wave-status-completed {
+  color: #1565c0;
+}
+
+.wave-item.wave-current {
+  transform: translateY(-1px);
+}
+
+.wave-item.wave-future {
+  opacity: 0.8;
+  filter: saturate(0.82);
+}
+
+.wave-item.wave-compact {
+  opacity: 0.6;
+  filter: saturate(0.65);
+}
+
+.wave-item.wave-no-tasks:not(.wave-current) {
+  opacity: 0.68;
+  filter: saturate(0.65);
+}
+
+.wave-item.wave-compact.wave-no-tasks {
+  opacity: 0.45;
+  filter: saturate(0.5);
+}
+
+.wave-marker-wrap {
+  position: relative;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 26px;
+}
+
+.wave-connector {
+  position: absolute;
+  inset: 50% -0.55rem auto;
+  height: 2px;
+  transform: translateY(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 184, 0.24),
+    rgba(148, 163, 184, 0.52),
+    rgba(148, 163, 184, 0.24)
+  );
+}
+
+.wave-connector-wave {
+  position: absolute;
+  z-index: 0;
+  top: 50%;
+  left: 50%;
+  width: calc(100% + var(--wave-column-gap));
+  height: 24px;
+  overflow: visible;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.wave-connector-wave path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* água sob a onda: azul translúcido que some para baixo (sem gradiente com id, que quebra com SVGs repetidos) */
+.wave-connector-wave .wave-water {
+  fill: rgba(96, 165, 250, 0.2);
+  stroke: none;
+}
+
+/* interior do tubo, mais escuro: dá profundidade ao caracol */
+.wave-connector-wave .wave-barrel {
+  fill: rgba(37, 99, 235, 0.22);
+  stroke: none;
+}
+
+.wave-connector-wave .wave-outline {
+  stroke: #2563eb;
+  stroke-width: 1.9;
+}
+
+/* linhas de fluxo dentro do tubo e nas costas da onda */
+.wave-connector-wave .wave-flow {
+  stroke: rgba(37, 99, 235, 0.55);
+  stroke-width: 0.8;
+}
+
+.wave-connector-wave .wave-surface-line {
+  stroke: rgba(37, 99, 235, 0.7);
+  stroke-width: 1.2;
+}
+
+/* espuma na crista e respingos na frente do lábio */
+.wave-connector-wave .wave-foam {
+  stroke: rgba(255, 255, 255, 0.95);
+  stroke-width: 1.1;
+}
+
+.wave-connector-wave .wave-spray {
+  stroke: rgba(59, 130, 246, 0.8);
+  stroke-width: 1.4;
+}
+
+/* ondas alternadas menores, como uma série chegando à praia (nunca de cabeça para baixo) */
+.timeline-row--compact .wave-item:nth-child(even) .wave-connector-wave {
+  transform: translateY(-50%) scaleY(0.78);
+  transform-origin: 50% 75%;
+}
+
+.timeline-row .wave-item:last-child .wave-connector-wave {
+  display: none;
+}
+
+.wave-item:first-child .wave-connector {
+  left: 50%;
+}
+
+.wave-item:last-child .wave-connector {
+  right: 50%;
+}
+
+.wave-marker {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #eff6ff;
+  border: 2px solid currentColor;
+  color: #1976d2;
+}
+
+.wave-status-active .wave-marker {
+  background: #ecfdf3;
+  color: #388e3c;
+}
+
+.wave-status-completed .wave-marker {
+  background: #eff6ff;
+  color: #1565c0;
+}
+
+.wave-item.wave-has-tasks .wave-marker {
+  background: #1976d2;
+  color: #fff;
+}
+
+.wave-item.wave-no-tasks .wave-marker {
+  background: #f1f5f9;
+}
+
+.wave-item.wave-compact .wave-surface {
+  gap: 0.22rem;
+  padding: 0.2rem 0.15rem 0.1rem;
+}
+
+.wave-item.wave-compact .wave-marker-wrap {
+  min-height: 21px;
+}
+
+.wave-item.wave-compact .wave-marker {
+  width: 22px;
+  height: 22px;
+}
+
+.wave-label {
+  min-width: 0;
+  text-align: center;
+}
+
+.wave-title {
+  font-weight: 600;
+  font-size: 0.7rem;
+  line-height: 1.1;
+  margin: 0 0 0.08rem;
+  color: #0f172a;
+}
+
+.wave-item.wave-compact .wave-title {
+  font-size: 0.62rem;
+}
+
+.wave-subtitle {
+  font-size: 0.56rem;
+  color: #64748b;
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wave-footer {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  margin-top: 0.08rem;
+  flex-wrap: wrap;
+}
+
+.wave-tasks-count {
+  font-size: 0.56rem;
+  color: #475569;
+  background: rgba(15, 23, 42, 0.05);
+  padding: 0.16rem 0.38rem;
+  border-radius: 999px;
+}
+
+.wave-item.wave-compact .wave-tasks-count {
+  font-size: 0.56rem;
+  padding: 0.12rem 0.28rem;
+}
+
+.wave-status-chip {
+  max-width: 84px;
+}
+
+.wave-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.tooltip-title {
+  font-weight: 700;
+  color: #e2e8f0;
+}
+
+.tooltip-line {
+  font-size: 0.8rem;
+  color: #cbd5e1;
+}
+
+.tooltip-description {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  color: #f8fafc;
+}
+
+.timeline-legend {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+  margin-top: 0.45rem;
+  padding-inline: 0.1rem;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.74rem;
+  color: #64748b;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  box-sizing: border-box;
+}
+
+.legend-dot.planned {
+  background: #64b5f6;
+}
+
+.legend-dot.active {
+  background: #4caf50;
+}
+
+.legend-dot.completed {
+  background: #90caf9;
+}
+
+.legend-dot.has-tasks {
+  background: #1976d2;
+  border: 1px solid #1976d2;
+}
+
+.legend-dot.no-tasks {
+  background: #f1f5f9;
+  border: 1px solid #64748b;
+}
+
+.granularity-info {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(33, 150, 243, 0.08);
+  border-left: 3px solid #2196f3;
+  border-radius: 4px;
+  font-size: 0.85rem;
+}
+
+.status-planned {
+  background-color: rgba(100, 181, 246, 0.2) !important;
+  color: #1976d2 !important;
+}
+
+.status-active {
+  background-color: rgba(76, 175, 80, 0.2) !important;
+  color: #388e3c !important;
+}
+
+.status-completed {
+  background-color: rgba(144, 202, 249, 0.2) !important;
+  color: #1565c0 !important;
+}
+
+.v-card.wave-dialog-card {
+  border: 3px solid var(--guild-wood-mid);
+  border-radius: 10px !important;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    hsl(40, 70%, 92%) 0%,
+    hsl(36, 50%, 82%) 100%
+  ) !important;
+  color: var(--guild-parchment-ink);
+  box-shadow:
+    inset 0 0 0 1px hsl(40, 60%, 55%),
+    0 18px 48px rgba(20, 10, 4, 0.6) !important;
+}
+
+.wave-card-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  background: linear-gradient(180deg, hsl(24, 38%, 26%) 0%, hsl(20, 42%, 15%) 100%);
+  border-bottom: 3px solid hsl(38, 60%, 42%);
+}
+
+.wave-card-seal {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  border-radius: 50%;
+  font-size: 1rem;
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.35), transparent 55%), var(--guild-wax-blue);
+  box-shadow:
+    inset 0 -2px 4px rgba(0, 0, 0, 0.4),
+    0 2px 4px rgba(0, 0, 0, 0.5);
+}
+
+.wave-card-title {
+  margin: 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.25rem;
+  font-weight: 400;
+  color: hsl(40, 75%, 88%);
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.7);
+}
+
+/* status como fita de cera */
+.wave-card-status {
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.75rem;
+  color: hsl(40, 80%, 94%);
+  background: var(--guild-wax-blue);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+.wave-card-status.is-active {
+  background: var(--guild-wax-green);
+}
+
+.wave-card-status.is-completed {
+  background: var(--guild-wax-gold);
+  color: hsl(30, 60%, 12%);
+}
+
+.wave-card-close {
+  color: hsl(38, 45%, 80%) !important;
+}
+
+.wave-card-body {
+  padding: 1rem 1.1rem 0.5rem !important;
+}
+
+.wave-card-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.wave-card-facts > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.fact-label {
+  font-size: 0.68rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: hsl(25, 25%, 42%);
+}
+
+.fact-value {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.05rem;
+}
+
+.wave-card-focus {
+  margin-bottom: 0.9rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px dashed rgba(110, 70, 30, 0.45);
+  border-left: 4px solid var(--guild-wax-gold);
+  border-radius: 4px;
+  background: rgba(255, 252, 240, 0.65);
+}
+
+.wave-card-focus p {
+  margin: 0.15rem 0 0;
+  font-size: 0.88rem;
+}
+
+.wave-card-section {
+  margin-bottom: 0.8rem;
+}
+
+.wave-card-section-title {
+  margin: 0 0 0.4rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid rgba(110, 70, 30, 0.3);
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.95rem;
+  font-weight: 400;
+}
+
+.wave-card-slices {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.slice-item,
+.wave-task-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.2rem;
+}
+
+.slice-item + .slice-item,
+.wave-task-row + .wave-task-row {
+  border-top: 1px dashed rgba(110, 70, 30, 0.25);
+}
+
+.slice-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.slice-name {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.slice-goal {
+  font-size: 0.78rem;
+  color: hsl(25, 25%, 38%);
+}
+
+.slice-hours {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  border: 1px solid rgba(110, 70, 30, 0.4);
+  border-radius: 999px;
+  font-size: 0.72rem;
+}
+
+.slice-status {
+  flex: none;
+  padding: 0.05rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  background: rgba(110, 70, 30, 0.12);
+}
+
+.slice-status.is-detailed {
+  color: hsl(140, 70%, 95%);
+  background: var(--guild-wax-green);
+}
+
+.wave-card-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: hsl(25, 25%, 42%);
+}
+
+/* motivo do bloqueio: bilhete com cadeado */
+.wave-card-lock {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 4px solid var(--guild-iron-light);
+  border-radius: 4px;
+  background: rgba(60, 50, 40, 0.08);
+  font-size: 0.8rem;
+}
+
+.wave-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.7rem 1rem;
+  background: linear-gradient(180deg, hsl(36, 45%, 78%) 0%, hsl(32, 40%, 70%) 100%);
+  border-top: 2px solid hsl(28, 35%, 40%);
+}
+
+@media (max-width: 700px) {
+  .header-actions {
+    gap: 0.35rem;
+  }
+
+  .header-actions :deep(.v-btn) {
+    padding-inline: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .timeline-shell {
+    padding: 0.65rem 0.7rem 0.75rem;
+  }
+
+  .header-meta {
+    gap: 0.45rem;
+    font-size: 0.68rem;
+  }
+}

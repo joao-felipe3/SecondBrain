@@ -1,11 +1,5 @@
 <template>
   <div class="projects-page-viewport diegetic-stone-wall">
-    <!-- Retorno ao saguão ancorado na cena (sem barra de navegação, como as demais telas diegéticas) -->
-    <NuxtLink to="/" class="diegetic-btn-back projects-back" title="Retornar ao Saguão">
-      <span class="btn-icon">🏛️</span>
-      <span class="btn-text">Retornar ao Saguão</span>
-    </NuxtLink>
-
     <!-- CONTEÚDO PRINCIPAL (DESKTOP E MOBILE) -->
     <main class="projects-main-content">
       <!-- Versão Mobile: Grade de Grimórios Direta -->
@@ -116,17 +110,17 @@ import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue'
 // Tela em tela cheia, sem o layout padrão (navegação lateral e cabeçalho)
 definePageMeta({ layout: false });
 import { useRoute } from '#imports';
-import ProjectPanel from '../../components/features/projects/ProjectPanel.vue';
-import GrimoireBayShelf from '../../components/features/projects/GrimoireBayShelf.vue';
-import GrimoireGridMobile from '../../components/features/projects/GrimoireGridMobile.vue';
-import GrimoireBookViewer from '../../components/features/projects/GrimoireBookViewer.vue';
-import BookModal from '../../components/features/projects/BookModal.vue';
-import LibraryLights from '../../components/features/projects/LibraryLights.vue';
-import LibraryProps from '../../components/features/projects/LibraryProps.vue';
+import ProjectPanel from '~/features/projects/components/ProjectPanel.vue';
+import GrimoireBayShelf from '~/features/projects/components/GrimoireBayShelf.vue';
+import GrimoireGridMobile from '~/features/projects/components/GrimoireGridMobile.vue';
+import GrimoireBookViewer from '~/features/projects/components/GrimoireBookViewer.vue';
+import BookModal from '~/features/projects/components/BookModal.vue';
+import LibraryLights from '~/features/projects/components/LibraryLights.vue';
+import LibraryProps from '~/features/projects/components/LibraryProps.vue';
 import DeleteProjectDialog from '../../components/shared/dialogs/DeleteProjectDialog.vue';
-import { useProjects } from '~/composables/features/useProjects';
-import { useProjectModal } from '~/composables/features/useProjectModal';
-import { useProjectDelete } from '~/composables/features/useProjectDelete';
+import { useProjects } from '~/features/projects/composables/useProjects';
+import { useProjectModal } from '~/features/projects/composables/useProjectModal';
+import { useProjectDelete } from '~/features/projects/composables/useProjectDelete';
 import type { Project } from '~/models/Project';
 
 // Responsive
@@ -398,13 +392,6 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
 }
 
 /* Retorno ao saguão: canto superior esquerdo, sobre a cena */
-.projects-back {
-  position: fixed;
-  top: 16px;
-  left: 16px;
-  z-index: 6;
-}
-
 .drawer-toggle {
   /* Logo abaixo do botão de retorno, no canto superior esquerdo */
   position: fixed;

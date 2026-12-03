@@ -4,7 +4,7 @@ import {
   type LayoutBand,
   type LayoutItem,
   type LayoutWave,
-} from '~/composables/features/useWaveTimelineLayout';
+} from '~/features/projects/composables/useWaveTimelineLayout';
 
 // Ondas de 28 dias a partir de 27/11/2026, com 26h de fatias cada
 const makeWaves = (count: number): LayoutWave[] =>

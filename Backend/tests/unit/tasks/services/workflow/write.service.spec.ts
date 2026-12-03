@@ -199,6 +199,53 @@ describe('TasksWriteService', () => {
     });
   });
 
+  describe('update: campos derivados em atualização parcial', () => {
+    const oldTask = {
+      _id: validTaskId,
+      project: validProjectId,
+      priority: 3,
+      difficult: 2,
+      requirementIds: ['r1'],
+    };
+
+    beforeEach(() => {
+      mockTaskModel.findById.mockReturnValue({ exec: jest.fn().mockResolvedValue(oldTask) });
+      mockTaskModel.findByIdAndUpdate.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ ...oldTask }),
+      });
+    });
+
+    const savedPayload = () => mockTaskModel.findByIdAndUpdate.mock.calls[0][1].$set;
+
+    it('mudar só o prazo não mexe em prêmio, experiência nem risco', async () => {
+      await service.update(validTaskId, { deadline: new Date('2027-01-10T15:00:00.000Z') });
+
+      expect(Object.keys(savedPayload())).toEqual(['deadline']);
+      expect(mockMetricsService.applyRtmRisk).not.toHaveBeenCalled();
+    });
+
+    it('mudar a prioridade recalcula prêmio e experiência com a dificuldade antiga', async () => {
+      await service.update(validTaskId, { priority: 4 });
+
+      expect(savedPayload()).toMatchObject({ prize: 4 * 5 + 2 * 2, experience: 4 * 2 + 2 * 5 });
+    });
+
+    it('mudar os vínculos reavalia o risco levando em conta a tarefa antiga', async () => {
+      await service.update(validTaskId, { journeyItemIds: ['j1'] });
+
+      expect(mockMetricsService.applyRtmRisk).toHaveBeenCalledWith(
+        expect.objectContaining({ journeyItemIds: ['j1'] }),
+        oldTask,
+      );
+    });
+
+    it('as métricas de valor agregado enxergam a tarefa antiga', async () => {
+      await service.update(validTaskId, { deadline: new Date('2027-01-10T15:00:00.000Z') });
+
+      expect(mockMetricsService.applyEvmMetrics).toHaveBeenCalledWith(expect.any(Object), oldTask);
+    });
+  });
+
   describe('remove', () => {
     it('deve rejeitar ID invalido', async () => {
       await expect(service.remove('invalid-id')).rejects.toThrow(BadRequestException);

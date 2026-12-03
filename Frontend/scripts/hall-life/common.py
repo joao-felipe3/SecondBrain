@@ -17,7 +17,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]  # raiz do monorepo
 FRONTEND = ROOT / "Frontend"
 
-SCENE = FRONTEND / "public" / "imagens" / "Entrada-expandida.png"
+SCENE = FRONTEND / "art-source" / "scenes" / "Entrada-expandida.png"
 MANIFEST = HERE / "vignettes.json"
 
 WORK = HERE / "work"  # tudo aqui e regeneravel (ignorado no git)
@@ -30,7 +30,7 @@ PREVIEWS = WORK / "previews"
 PS_DIR = WORK / "photoshop"
 
 PUBLIC_OUT = FRONTEND / "public" / "vfx" / "hall-life"
-DATA_OUT = FRONTEND / "assets" / "data" / "hall-life.json"
+DATA_OUT = FRONTEND / "features" / "hall" / "data" / "hall-life.json"
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 

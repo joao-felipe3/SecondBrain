@@ -1,0 +1,193 @@
+// Estado da tela de calendário: visão (mês ou semana), dia mostrado e escolhido, marcas de cada dia
+// (tarefas, hábitos, prazos de projetos e ondas) e o reagendamento por arrastar.
+import { computed, markRaw, ref, watch } from 'vue';
+import { useTaskStore } from '~/stores/task';
+import { useProjectStore } from '~/stores/project';
+import { useApi } from '~/composables/api/useApi';
+import { notify } from '~/composables/ui/useNotice';
+import {
+  addDays,
+  agendaDays,
+  buildMonthGrid,
+  buildWeek,
+  dayKey,
+  dayToDeadline,
+  deadlineDay,
+  groupByDay,
+  longDayLabel,
+  monthTitle,
+  projectDeadlineItems,
+  shiftMonth,
+  taskItems,
+  visibleRange,
+  waveItems,
+  weekTitle,
+  type CalendarItem,
+  type CalendarWave,
+  type DayKey,
+} from '~/features/calendar/composables/calendarDays';
+
+/** quanto tempo o selo fica com a classe de carimbo (a animação dura um pouco menos) */
+export const STAMP_MS = 900;
+
+export type CalendarView = 'month' | 'week';
+export type AgendaTab = 'day' | 'week';
+
+export function useCalendar() {
+  const taskStore = useTaskStore();
+  const projectStore = useProjectStore();
+
+  const todayKey = ref<DayKey>(dayKey(new Date()));
+  const view = ref<CalendarView>('month');
+  /** um dia qualquer do mês (ou da semana) mostrado */
+  const cursor = ref<DayKey>(todayKey.value);
+  const selected = ref<DayKey>(todayKey.value);
+  const agendaTab = ref<AgendaTab>('day');
+  const waves = ref<CalendarWave[]>([]);
+  /** ids de missões cujo selo acabou de ser carimbado (movidas ou concluídas): a tela anima por ~0,9 s */
+  const stamped = ref<string[]>([]);
+
+  const cells = computed(() =>
+    view.value === 'month'
+      ? buildMonthGrid(cursor.value, todayKey.value)
+      : buildWeek(cursor.value, todayKey.value),
+  );
+  const title = computed(() =>
+    view.value === 'month' ? monthTitle(cursor.value) : weekTitle(cells.value),
+  );
+
+  const items = computed<CalendarItem[]>(() => [
+    ...taskItems(taskStore.tasks ?? [], projectStore.projects ?? []),
+    ...projectDeadlineItems(projectStore.projects ?? []),
+    ...waveItems(waves.value),
+  ]);
+  const byDay = computed(() => groupByDay(items.value));
+  const itemsOf = (key: DayKey): CalendarItem[] => byDay.value.get(key) ?? [];
+
+  const selectedItems = computed(() => itemsOf(selected.value));
+  const selectedLabel = computed(() => longDayLabel(selected.value));
+  /** hoje e os próximos 7 dias, só os que têm algo */
+  const upcoming = computed(() =>
+    agendaDays(todayKey.value)
+      .map((day) => ({ day, label: longDayLabel(day), items: itemsOf(day) }))
+      .filter((group) => group.items.length > 0),
+  );
+
+  // ---- navegação ----
+  function previous() {
+    cursor.value = view.value === 'month' ? shiftMonth(cursor.value, -1) : addDays(cursor.value, -7);
+  }
+  function next() {
+    cursor.value = view.value === 'month' ? shiftMonth(cursor.value, 1) : addDays(cursor.value, 7);
+  }
+  function goToday() {
+    todayKey.value = dayKey(new Date());
+    cursor.value = todayKey.value;
+    selected.value = todayKey.value;
+  }
+  function select(key: DayKey) {
+    selected.value = key;
+    // clicar num dia vizinho do mês leva a grade para o mês dele
+    if (view.value === 'month' && !cells.value.find((c) => c.key === key)?.inMonth) {
+      cursor.value = key;
+    }
+  }
+  function setView(next: CalendarView) {
+    if (next === view.value) return;
+    view.value = next;
+    // a semana mostrada é a do dia escolhido; ao voltar ao mês, ele é o mês do dia escolhido
+    cursor.value = selected.value;
+  }
+
+  // ---- ondas (todas as de um período, numa chamada só) ----
+  let waveRequest = 0;
+  async function loadWaves() {
+    const { from, to } = visibleRange(cursor.value, view.value, todayKey.value);
+    const request = ++waveRequest;
+    const { data, error } = await useApi(`/calendar/waves?from=${from}&to=${to}`).get();
+    // uma resposta atrasada de um mês anterior não pode sobrescrever a atual
+    if (request !== waveRequest) return;
+    if (error) {
+      console.error('Falha ao carregar as ondas do calendário', error);
+      return;
+    }
+    waves.value = Array.isArray(data) ? data : [];
+  }
+  watch([cursor, view], () => void loadWaves());
+
+  async function load() {
+    await Promise.all([taskStore.loadTasks?.(), projectStore.loadProjects?.(), loadWaves()]);
+  }
+
+  function stamp(id: string) {
+    stamped.value = [...stamped.value.filter((x) => x !== id), id];
+    setTimeout(() => (stamped.value = stamped.value.filter((x) => x !== id)), STAMP_MS);
+  }
+
+  // ---- ações sobre tarefas ----
+  const taskById = (id: string) =>
+    (taskStore.tasks ?? []).find((t: any) => String(t._id ?? t.id) === id);
+
+  /** Muda o prazo de uma tarefa para outro dia, com volta atrás se o servidor recusar. */
+  async function reschedule(taskId: string, toDay: DayKey): Promise<boolean> {
+    const task = taskById(taskId);
+    if (!task) return false;
+    if (task.isConcluded === true || task.status === 'done') {
+      notify('Missões concluídas não mudam de prazo.', 'info');
+      return false;
+    }
+    if (deadlineDay(task.deadline) === toDay) return false;
+
+    const previousDeadline = task.deadline;
+    const deadline = dayToDeadline(toDay);
+    task.deadline = deadline;
+    const saved = await taskStore.updateTask(taskId, { deadline } as any);
+    if (!saved) {
+      const current = taskById(taskId);
+      if (current) current.deadline = previousDeadline;
+      notify('Não foi possível mudar o prazo da missão. Tente de novo.', 'error');
+      return false;
+    }
+    notify(`Prazo movido para ${longDayLabel(toDay).toLowerCase()}.`, 'success');
+    stamp(taskId);
+    return true;
+  }
+
+  async function conclude(taskId: string): Promise<boolean> {
+    const done = await taskStore.concludeTask(taskId);
+    if (!done) {
+      notify('Não foi possível concluir a missão.', 'error');
+      return false;
+    }
+    stamp(taskId);
+    return true;
+  }
+
+  // markRaw: quem recebe este objeto como prop usa `.value` nas refs; um `reactive` por cima as desembrulharia
+  return markRaw({
+    todayKey,
+    view,
+    cursor,
+    selected,
+    agendaTab,
+    stamped,
+    cells,
+    title,
+    items,
+    itemsOf,
+    selectedItems,
+    selectedLabel,
+    upcoming,
+    waves,
+    previous,
+    next,
+    goToday,
+    select,
+    setView,
+    load,
+    loadWaves,
+    reschedule,
+    conclude,
+    taskById,
+  });
+}
