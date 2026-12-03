@@ -342,6 +342,30 @@ onBeforeUnmount(() => {
   }
 }
 
+/* Telas grandes: o conteúdo da folha cresce (fonte e campos) para usar o espaço, sem mudar o papel. */
+@media (min-width: 1400px) and (min-height: 800px) {
+  .pergaminho-folha {
+    --form-zoom: 1.15;
+  }
+}
+@media (min-width: 1800px) and (min-height: 900px) {
+  .pergaminho-folha {
+    --form-zoom: 1.3;
+  }
+}
+@media (min-width: 2200px) and (min-height: 1000px) {
+  .pergaminho-folha {
+    --form-zoom: 1.45;
+  }
+}
+@media (min-width: 1400px) and (min-height: 800px) {
+  .sheet-content > * {
+    zoom: var(--form-zoom, 1);
+    width: calc(100% / var(--form-zoom, 1));
+    min-height: calc(100% / var(--form-zoom, 1));
+  }
+}
+
 .pergaminho-folha:not(.active) .sheet-content {
   opacity: 0;
   pointer-events: none;
