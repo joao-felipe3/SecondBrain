@@ -229,7 +229,10 @@ describe('useReminders: inatividade', () => {
 
   it('ao começar, já confere o prazo do dia na hora', () => {
     vi.setSystemTime(new Date(2026, 11, 3, 10, 0));
-    useSettings().settings.value = { notifyDeadline: true } as any;
+    useSettings().settings.value = {
+      notifyDeadline: true,
+      lastWeeklyReviewAt: new Date().toISOString(),
+    } as any;
     store.tasks = [
       { _id: 'p', name: 'Prova', status: 'todo', deadline: dayToDeadline('2026-12-03') },
     ] as any;

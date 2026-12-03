@@ -14,7 +14,7 @@
 | Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%         |
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%         |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%         |
-| Fase 5 - Produtividade Avançada                     | 22    | 18/22       | 18/22    | 7/22     | 0/22     | 🟡 18/22 feitos |
+| Fase 5 - Produtividade Avançada                     | 22    | 21/22       | 21/22    | 9/22     | 0/22     | 🟡 21/22 feitos |
 | Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%           |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%           |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%           |
@@ -536,11 +536,11 @@
 
 ### Notificações e Rotinas
 
-| #   | Requisito                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Notificações para tarefas próximas do prazo (configurável)                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Detectar inatividade prolongada e sugerir retomada do foco (configurável)                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Rotina de revisão semanal: checklist de revisão (limpar backlog, reagendar, encerrar pendências) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 15  | Lembretes de prazo por dia (a partir de uma hora configurável, no dia ou na véspera), uma vez por tarefa, com notificação do navegador ou aviso do app; configurável | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 16  | Detectar inatividade (sem toque por N minutos, com missão em andamento e sem pomodoro) e sugerir voltar ao foco; configurável e desligado por padrão                 | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 17  | Revisão semanal em três passos (replanejar atrasadas, datar as sem prazo, ver a próxima semana), com lembrete depois de 7 dias; tecla R                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Requisitos Não Funcionais (Fase 5)
 

@@ -2,7 +2,7 @@
 
 > **Criado em:** 03/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (22 itens; os 3 do calendário já estão feitos, restam **19**)
-> **Estado:** Onda 0 concluída; próxima, a Onda A. Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
+> **Estado:** Ondas 0, A, B, C e D implementadas em branches empilhadas, ainda sem PR; falta o QA visual e o item 18 (celular). Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
 
@@ -215,28 +215,28 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 15 — Notificações de prazo
 
-- [ ] Configurações novas, com os controles na tela: `deadlineReminderHour` (0 a 23, padrão 9) e `deadlineReminderLeadDays` (0 = no dia do prazo, 1 = na véspera). `notificationTimeBeforeDueMinutes` fica como legado, sem efeito (a tarefa não tem horário).
-- [ ] `useDeadlineReminders`: ao abrir o app e a cada poucos minutos, a partir de `deadlineReminderHour`, procura tarefas cujo dia local do prazo é o dia do aviso (`taskDayKey`); dispara `notifyUser` (Notification + pergaminho); **dedupe** por tarefa e prazo com `createDailyLog`.
-- [ ] Pedir a permissão do navegador num momento claro (botão nas configurações), com texto de que só avisa com o app aberto.
-- [ ] Respeitar `silenceNotifications` e `notifyDeadline`.
-- [ ] Testes: relógio simulado, antes e depois da hora do aviso, véspera e dia do prazo, dedupe, permissão negada (cai no aviso do app), silenciado, tarefa sem prazo.
+- [x] Configurações novas, com os controles na tela: `deadlineReminderHour` (0 a 23, padrão 9) e `deadlineReminderLeadDays` (0 = no dia do prazo, 1 = na véspera). `notificationTimeBeforeDueMinutes` fica como legado, sem efeito (a tarefa não tem horário).
+- [x] `useDeadlineReminders`: ao abrir o app e a cada poucos minutos, a partir de `deadlineReminderHour`, procura tarefas cujo dia local do prazo é o dia do aviso (`taskDayKey`); dispara `notifyUser` (Notification + pergaminho); **dedupe** por tarefa e prazo com `createDailyLog`.
+- [x] Pedir a permissão do navegador num momento claro (botão nas configurações), com texto de que só avisa com o app aberto.
+- [x] Respeitar `silenceNotifications` e `notifyDeadline`.
+- [x] Testes: relógio simulado, antes e depois da hora do aviso, véspera e dia do prazo, dedupe, permissão negada (cai no aviso do app), silenciado, tarefa sem prazo.
 
 ### Item 16 — Inatividade
 
-- [ ] `useIdleNudge` com `useIdle` (`@vueuse`): após `idleMinutes` sem atividade e com tarefa em "Em Andamento", sugerir a retomada ("Voltar para X?"); some ao voltar.
-- [ ] Respeitar `notifyIdle` e não disparar durante um pomodoro ou pausa.
-- [ ] Testes: limiar, durante pomodoro, configuração desligada.
+- [x] `useIdleNudge` com `useIdle` (`@vueuse`): após `idleMinutes` sem atividade e com tarefa em "Em Andamento", sugerir a retomada ("Voltar para X?"); some ao voltar.
+- [x] Respeitar `notifyIdle` e não disparar durante um pomodoro ou pausa.
+- [x] Testes: limiar, durante pomodoro, configuração desligada.
 
 ### Item 17 — Revisão semanal
 
-- [ ] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
-- [ ] Lembrete quando passam 7 dias da última revisão.
-- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário).
-- [ ] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
+- [x] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
+- [x] Lembrete quando passam 7 dias da última revisão.
+- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário). _(feito como diálogo global (tecla R e botão no Plano do dia), D-16)_
+- [x] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
 
 **Esforço:** médio.
 
-**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR.
+**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR. _(03/12/2026: feita na `feat/phase5-wave-d`; falta o PR e o QA visual.)_
 
 ## 8. Item 18 — Móvel e desktop (vale para todas as ondas)
 

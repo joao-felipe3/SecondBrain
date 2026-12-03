@@ -89,6 +89,17 @@ describe('SettingsDialog.vue', () => {
     expect(wrapper.vm.localSettings.quickAddAiMaxPerDay).toBe(0);
   });
 
+  it('should start the reminder settings with their defaults and let the permission be asked', async () => {
+    expect(wrapper.vm.localSettings).toMatchObject({
+      notifyDeadline: true,
+      notifyIdle: false,
+      deadlineReminderHour: 9,
+      deadlineReminderLeadDays: 0,
+      idleMinutes: 30,
+    });
+    expect(['default', 'granted', 'denied', 'unsupported']).toContain(wrapper.vm.permission);
+  });
+
   it('should disable sound when silencing notifications', async () => {
     wrapper.vm.localSettings.silenceNotifications = true;
     wrapper.vm.onSettingsChange();

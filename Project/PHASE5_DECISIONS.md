@@ -133,3 +133,11 @@
 - **Não feito:** lembretes com o app fechado (exigiria push e service worker, fora do combinado); o `notificationTimeBeforeDueMinutes` antigo continua sem efeito (a tarefa não tem horário).
 - **Como reverter:** remover `<ReminderHost />` do `app.vue`.
 - **Impacto se estiver errado:** quem deixa o app aberto o dia todo recebe o aviso do prazo uma vez, na primeira conferência depois da hora; sem permissão do navegador, o aviso é o pergaminho no canto da tela.
+
+### D-16 · Onda D · item 17 — revisão semanal
+
+- **Pergunta:** onde mora a revisão e o que ela cobre (o plano deixou em aberto).
+- **Escolhi:** um **diálogo global** (tecla **R**, ou o botão "Revisão semanal" no Plano do dia). Três passos: (1) atrasadas, com "Replanejar para dd/mm" (primeiro dia com capacidade, a partir de hoje); (2) sem prazo, com "Datar para dd/mm" (a partir de amanhã; até 15, o resto vira "e mais N"); (3) prévia da próxima semana (vence de amanhã a 7 dias). "Concluir revisão" grava `lastWeeklyReviewAt` nas configurações. Depois de 7 dias da última (ou nunca), o app lembra **uma vez por dia** (notificação ou aviso do app), respeitando "Silenciar".
+- **Não feito:** o passo "em andamento parado" (o app não guarda há quanto tempo a tarefa está parada) e "encerrar pendências" (só replanejar).
+- **Como reverter:** remover `<WeeklyReviewDialog />` do `app.vue` e o botão do `DayPlanDialog`.
+- **Impacto se estiver errado:** a tecla R pode conflitar com algum atalho que eu não conheça (Ctrl+R e Cmd+R não são tocados).

@@ -6,9 +6,11 @@ import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
 import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
 import { dueReminders, idleDue } from '~/composables/utils/reminders';
+import { reviewDue } from '~/composables/utils/weeklyReview';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
 
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
+export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
 const CHECK_EVERY_MS = 60_000;
 const ACTIVITY_THROTTLE_MS = 5_000;
 const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
@@ -83,9 +85,26 @@ export function useReminders() {
     nudged = false;
   }
 
+  /** Passados 7 dias da última revisão semanal, lembra uma vez por dia de fazê-la (tecla R). */
+  function checkWeeklyReview(now: Date = new Date()): boolean {
+    const s = effective.value;
+    if (s.silenceNotifications || !reviewDue(s.lastWeeklyReviewAt, now)) return false;
+    const log = createDailyLog(REVIEW_LOG_KEY, () => now);
+    if (log.has('due')) return false;
+    notifyUser({
+      title: 'Revisão semanal',
+      body: 'Já faz mais de uma semana. Aperte R para revisar as tarefas.',
+      tag: 'weekly-review',
+      fallbackType: 'info',
+    });
+    log.add('due');
+    return true;
+  }
+
   function tick() {
     checkDeadlines();
     checkIdle();
+    checkWeeklyReview();
   }
 
   const onActivity = () => markActivity();
@@ -105,5 +124,5 @@ export function useReminders() {
     for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity);
   }
 
-  return { checkDeadlines, checkIdle, markActivity, tick, start, stop };
+  return { checkDeadlines, checkIdle, checkWeeklyReview, markActivity, tick, start, stop };
 }

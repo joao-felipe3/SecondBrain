@@ -4,7 +4,10 @@
     <v-card v-if="isOpen" class="dp-card" role="dialog" aria-label="Plano do dia">
       <div class="dp-head">
         <h2 class="dp-title">📜 Plano do dia</h2>
-        <button type="button" class="dp-close" aria-label="Fechar" @click="close">✕</button>
+        <div class="dp-head-actions">
+          <button type="button" class="dp-btn" @click="goToReview">Revisão semanal</button>
+          <button type="button" class="dp-close" aria-label="Fechar" @click="close">✕</button>
+        </div>
       </div>
 
       <div class="dp-body">
@@ -85,6 +88,7 @@ import {
   handleDayPlanShortcut,
   useDayPlanDialog,
 } from '~/composables/ui/useDayPlanDialog';
+import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
 import {
@@ -128,6 +132,10 @@ watch(isOpen, (open) => {
 });
 
 const close = () => closeDayPlan();
+const goToReview = () => {
+  close();
+  openWeeklyReview();
+};
 const onToggle = (open: boolean) => {
   if (!open) close();
 };
@@ -169,6 +177,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleDayPlanShortcu
   margin: 0;
   font-family: var(--font-guild-title, serif);
   font-size: 1.15rem;
+}
+
+.dp-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .dp-close {
