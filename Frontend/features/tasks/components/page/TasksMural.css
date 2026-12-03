@@ -329,12 +329,6 @@
   margin-left: 0.4em;
 }
 
-.tool-btn .bell-dot {
-  position: absolute;
-  top: -0.55em;
-  left: -0.3em;
-}
-
 /* ============ DIÁRIO (mobile / compacto) ============ */
 .is-compact .mural-backdrop {
   object-position: 50% 42%;
@@ -453,10 +447,6 @@
     hsl(40, 75%, 92%) 0%,
     var(--guild-parchment-dark, #d8bc82) 100%
   );
-}
-
-.bell-dot {
-  font-size: 0.8em;
 }
 
 .ledger-sep {
