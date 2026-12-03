@@ -16,6 +16,8 @@ export const PRODUCTIVITY_LIMITS = {
   idleMinutes: { min: 1, max: 240 },
   /** Minutos de trabalho que cabem num dia (base dos blocos e do replanejamento). */
   dailyCapacityMinutes: { min: 30, max: 1440 },
+  /** Chamadas de IA por dia no Quick Add (os créditos são finitos); 0 desliga a IA e deixa só as regras locais. */
+  quickAddAiMaxPerDay: { min: 0, max: 500 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -31,6 +33,7 @@ export const SETTINGS_DEFAULTS = {
   pomodoroLongBreakMin: 15,
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
+  quickAddAiMaxPerDay: 30,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null as Date | null,

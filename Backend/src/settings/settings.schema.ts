@@ -40,6 +40,9 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.dailyCapacityMinutes })
   dailyCapacityMinutes: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
+  quickAddAiMaxPerDay: number;
+
   @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
   notifyDeadline: boolean;
 

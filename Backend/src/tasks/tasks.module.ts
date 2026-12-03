@@ -1,3 +1,5 @@
+import { QuickAddController } from './controllers/quick-add.controller';
+import { SettingsModule } from '../settings/settings.module';
 import { Module } from '@nestjs/common';
 import { TasksService } from './tasks.service';
 import { ChecklistService } from './services/intelligence';
@@ -65,9 +67,10 @@ const mongooseFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [mongooseFeature],
+  imports: [mongooseFeature, SettingsModule],
   controllers: [
     TasksController,
+    QuickAddController,
     CPMController,
     BufferController,
     RTMController,

@@ -33,10 +33,10 @@ export function sanitizeSavedViews(input: unknown): SavedView[] {
   const seenNames = new Set<string>();
   const views: SavedView[] = [];
 
-  for (const raw of input) {
+  for (const raw of input as unknown[]) {
     if (views.length >= SAVED_VIEWS_LIMITS.maxViews) break;
     if (!raw || typeof raw !== 'object') continue;
-    const item = raw as Record<string, any>;
+    const item = raw as { id?: unknown; name?: unknown; filters?: unknown; sort?: unknown };
 
     const name = typeof item.name === 'string' ? item.name.trim() : '';
     const id = typeof item.id === 'string' ? item.id.trim() : '';
@@ -44,20 +44,24 @@ export function sanitizeSavedViews(input: unknown): SavedView[] {
     if (!id || id.length > SAVED_VIEWS_LIMITS.maxIdLength) continue;
     if (seenIds.has(id) || seenNames.has(name.toLowerCase())) continue;
 
+    const rawFilters = (item.filters && typeof item.filters === 'object' ? item.filters : {}) as Record<
+      string,
+      unknown
+    >;
     const filters: SavedView['filters'] = {};
     for (const key of SAVED_VIEW_FILTER_KEYS) {
-      const value = item.filters?.[key];
+      const value = rawFilters[key];
       if (typeof value === 'string' && value && value.length <= SAVED_VIEWS_LIMITS.maxFilterLength) {
         filters[key] = value;
       }
     }
 
-    const sortKey = (SAVED_VIEW_SORT_KEYS as readonly string[]).includes(item.sort?.key)
-      ? item.sort.key
-      : '';
-    const direction = (SAVED_VIEW_SORT_DIRECTIONS as readonly string[]).includes(item.sort?.direction)
-      ? item.sort.direction
-      : 'asc';
+    const rawSort = (item.sort && typeof item.sort === 'object' ? item.sort : {}) as {
+      key?: unknown;
+      direction?: unknown;
+    };
+    const sortKey = SAVED_VIEW_SORT_KEYS.find((key) => key === rawSort.key) ?? '';
+    const direction = SAVED_VIEW_SORT_DIRECTIONS.find((dir) => dir === rawSort.direction) ?? 'asc';
 
     seenIds.add(id);
     seenNames.add(name.toLowerCase());

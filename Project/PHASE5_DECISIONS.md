@@ -69,3 +69,11 @@
 - **Alternativas:** `!alta`=4; "segunda" sempre significando a segunda desta semana.
 - **Como reverter:** ajustar `PRIORITY_WORDS` e `findDate` em `quickAddParser.ts` (cada regra tem teste).
 - **Impacto se estiver errado:** um prazo ou uma prioridade lida de forma diferente do que a pessoa quis (sempre aparece na prévia antes de criar).
+
+### D-08 · Onda A · itens 4 e 5 (etapa 2) — IA do Quick Add no Backend
+
+- **Pergunta:** como chamar o Gemini sem gastar crédito à toa e sem arriscar a tarefa.
+- **Escolhi:** `POST /tasks/quick-add/parse` devolve sempre HTTP 200: `{ available: true, draft, confidence, reasons, cached }` ou `{ available: false, reason }` (`daily-limit`, `credits`, `rate-limit`, `ai-error`), e o cliente segue com as regras locais. Modelo padrão do executor (o gratuito `gemma-4-31b-it`), modo JSON, ≈400 tokens, temperatura 0,1. **Nunca repete nem contorna** erro de crédito (402). Limite diário por usuário em memória do servidor (`quickAddAiMaxPerDay`, padrão 30, faixa 0 a 500; **0 desliga a IA**), contado pelo dia local que o cliente manda; cache de 24 h por usuário, dia, texto e lista de projetos (até 200 entradas). A saída da IA é tratada como dado não confiável: só campos conhecidos, números inteiros na faixa, data válida e **não anterior a hoje**, projeto só se estiver na lista enviada (aceita o nome também). A IA devolve um rascunho; **nada é criado no servidor**.
+- **Alternativas:** guardar o contador no banco (sobrevive a reinício do servidor); aceitar prazos passados; modelo mais forte.
+- **Como reverter:** retirar `QuickAddController` do `TasksModule` e o `QuickAddAiService` do `AiTasksModule`.
+- **Impacto se estiver errado:** o contador diário zera quando o servidor reinicia (o limite vale por processo); nenhuma chamada real ao Gemini foi feita nesta noite (os testes simulam o executor), então o **prompt nunca foi visto em resposta real**: testar com poucas frases na manhã.

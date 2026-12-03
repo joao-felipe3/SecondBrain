@@ -213,6 +213,7 @@ describe('SettingsService', () => {
         pomodoroLongBreakMin: 15,
         idleMinutes: 30,
         dailyCapacityMinutes: 240,
+        quickAddAiMaxPerDay: 30,
         notifyDeadline: true,
         notifyIdle: false,
         lastWeeklyReviewAt: null,
@@ -236,6 +237,12 @@ describe('SettingsService', () => {
       expect(clampSetting('pomodoroFocusMin', 999)).toBe(120);
       expect(clampSetting('dailyCapacityMinutes', 10)).toBe(30);
       expect(clampSetting('idleMinutes', 241)).toBe(240);
+    });
+
+    it('should accept 0 for the Quick Add AI limit (it turns the AI off) and cap it at 500', () => {
+      expect(clampSetting('quickAddAiMaxPerDay', 0)).toBe(0);
+      expect(clampSetting('quickAddAiMaxPerDay', -3)).toBe(0);
+      expect(clampSetting('quickAddAiMaxPerDay', 501)).toBe(500);
     });
 
     it('should accept 0 for the WIP limit (it turns the limit off)', () => {

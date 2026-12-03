@@ -52,6 +52,10 @@ export class UpdateSettingsDto {
   dailyCapacityMinutes?: number;
 
   @IsOptional()
+  @IsInt()
+  quickAddAiMaxPerDay?: number;
+
+  @IsOptional()
   @IsBoolean()
   notifyDeadline?: boolean;
 
