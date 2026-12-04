@@ -4,6 +4,11 @@ import { Model } from 'mongoose';
 import { TaskDocument } from '../../../tasks/schemas/task.schema';
 import { TaskDependency, TaskDependencyDocument } from '../../../tasks/schemas/task-dependency.schema';
 import { AlertsService } from '../../../tasks/services/monitoring';
+import {
+  DayPlanExplainAiService,
+  type ExplainResult,
+} from '../../../ai/services/tasks/day-plan-explain-ai.service';
+import { SettingsService } from '../../../settings/settings.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
 import {
@@ -12,6 +17,7 @@ import {
   PlanTask,
   WaveRole,
   buildDayPlan,
+  MINUTES_PER_POMODORO,
   deadlineDayKey,
   diffDays,
 } from './day-plan.util';
@@ -61,11 +67,37 @@ export class DayPlanService {
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(TaskDependency.name) private readonly dependencyModel: Model<TaskDependencyDocument>,
     private readonly alerts: AlertsService,
+    private readonly explainAi: DayPlanExplainAiService,
+    private readonly settings: SettingsService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
     const { tasks, context } = await this.load(query);
     return buildDayPlan(tasks, context);
+  }
+
+  /**
+   * "Explicar com IA": a IA conta, em linguagem simples, por que as tarefas do plano estão nessa ordem (a ordem é das
+   * regras). Só roda sob demanda, só recebe nomes e razões, e respeita o interruptor de IA das configurações.
+   */
+  async explain(query: DayPlanQueryDto): Promise<ExplainResult> {
+    const plan = await this.getPlan(query);
+    const userId = query.userId?.trim() || 'default-user';
+    const settings = await this.settings.getSettings(userId).catch(() => null);
+    const aiEnabled = (settings?.quickAddAiMaxPerDay ?? 30) > 0;
+    return this.explainAi.explain(
+      {
+        userId,
+        today: query.date,
+        capacityPomodoros: Math.floor(plan.capacityMinutes / MINUTES_PER_POMODORO),
+        tasks: plan.top.map((item) => ({
+          id: item.task.id,
+          name: item.task.name,
+          reasons: item.reasons,
+        })),
+      },
+      aiEnabled,
+    );
   }
 
   /** Um alerta por tarefa em risco e por dia (rodar de novo no mesmo dia não duplica). Devolve quantos criou. */

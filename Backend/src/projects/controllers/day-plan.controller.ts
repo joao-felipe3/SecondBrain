@@ -19,6 +19,17 @@ export class DayPlanController {
     return this.dayPlan.getPlan(query);
   }
 
+  @Post('explain')
+  @ApiOperation({
+    summary: 'Explica com IA a ordem do plano do dia (sob demanda; só envia nomes e razões)',
+    description:
+      'Responde `available: false` com o motivo (limite diário, crédito, erro) quando a IA não pode ser usada; ' +
+      'o plano continua valendo.',
+  })
+  explain(@Query() query: DayPlanQueryDto) {
+    return this.dayPlan.explain(query);
+  }
+
   @Post('alerts')
   @ApiOperation({
     summary:

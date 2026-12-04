@@ -21,12 +21,20 @@
 
     <section v-if="plan.top.length" class="section" aria-label="Para o dia">
       <h3 class="heading">Para fazer primeiro</h3>
+      <p v-if="explanation?.summary" class="note">✨ {{ explanation.summary }}</p>
+      <p v-if="explainNote" class="note" role="status">{{ explainNote }}</p>
       <ul class="cards">
         <li v-for="item in plan.top" :key="item.task._id" class="card">
           <span class="name">{{ item.task.name }}</span>
           <span v-for="reason in item.reasons" :key="reason" class="chip">{{ reason }}</span>
+          <span v-if="explanation?.whyById[item.task._id]" class="why">
+            {{ explanation.whyById[item.task._id] }}
+          </span>
         </li>
       </ul>
+      <button type="button" class="more" :disabled="explaining" @click="explain">
+        {{ explaining ? 'Pensando…' : '✨ Explicar com IA' }}
+      </button>
     </section>
 
     <section v-if="plan.risks.length" class="section" aria-label="Em risco">
@@ -70,7 +78,7 @@ const props = defineProps<{ day: string }>();
 
 const taskStore = useTaskStore();
 const pomodoro = usePomodoro();
-const { plan } = useDayPlan(toRef(props, 'day'));
+const { plan, explanation, explainNote, explaining, explain } = useDayPlan(toRef(props, 'day'));
 
 const showAll = ref(false);
 const visibleToday = computed(() =>
@@ -185,6 +193,18 @@ async function reschedule(risk: RiskItem) {
 
 .action:hover {
   filter: brightness(1.15);
+}
+
+.why {
+  flex: 1 1 100%;
+  font-size: max(9px, 0.66cqw);
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.more:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .more {

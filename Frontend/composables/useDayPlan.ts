@@ -30,6 +30,15 @@ export interface DayPlanView {
 }
 
 const RELOAD_DELAY_MS = 500;
+/** O que dizer quando a IA não pôde explicar; o plano das regras continua valendo. */
+const EXPLAIN_NOTES: Record<string, string> = {
+  'no-tasks': 'Não há tarefas no plano para explicar.',
+  'daily-limit':
+    'O limite de explicações da IA de hoje acabou (ou a IA está desligada nas configurações).',
+  credits: 'A IA está sem crédito agora. O plano das regras continua valendo.',
+  'rate-limit': 'A IA está ocupada. Tente de novo daqui a pouco.',
+  'ai-error': 'A IA não respondeu agora. O plano das regras continua valendo.',
+};
 /** "Hoje curto" desligado: a lista inteira. */
 const TODAY_UNLIMITED = 500;
 /** Dias em que os alertas de risco já foram pedidos nesta sessão (o servidor também não duplica). */
@@ -91,22 +100,26 @@ export function useDayPlan(date: Ref<string>) {
       : local.value,
   );
 
+  /** Os parâmetros do plano: o dia e o fuso do cliente e o que vem das configurações. */
+  const queryParams = () =>
+    new URLSearchParams({
+      date: date.value,
+      capacityMinutes: String(capacity.value),
+      tzOffsetMinutes: String(new Date().getTimezoneOffset()),
+      userId: getUserId(),
+      todayMax: String(todayMax.value),
+      weightDeadline: String(effective.value.planWeightDeadline),
+      weightPriority: String(effective.value.planWeightPriority),
+      weightWave: String(effective.value.planWeightWave),
+      weightDependencies: String(effective.value.planWeightDependencies),
+    });
+
   let requestId = 0;
   async function load() {
     const id = ++requestId;
     loading.value = true;
     try {
-      const params = new URLSearchParams({
-        date: date.value,
-        capacityMinutes: String(capacity.value),
-        tzOffsetMinutes: String(new Date().getTimezoneOffset()),
-        userId: getUserId(),
-        todayMax: String(todayMax.value),
-        weightDeadline: String(effective.value.planWeightDeadline),
-        weightPriority: String(effective.value.planWeightPriority),
-        weightWave: String(effective.value.planWeightWave),
-        weightDependencies: String(effective.value.planWeightDependencies),
-      });
+      const params = queryParams();
       const asked = todayMax.value;
       const { data, error } = await useApi(`/day-plan?${params}`).get();
       if (id !== requestId) return; // chegou outra data ou outra mudança no meio
@@ -135,6 +148,45 @@ export function useDayPlan(date: Ref<string>) {
     const { data, error } = await useApi(`/day-plan/alerts?${params}`).post({});
     if (!error && data?.created > 0) void useAlertsStore().loadAlerts();
   }
+
+  // ---- "Explicar com IA": sob demanda, só para o plano que está na tela
+  const explanation = ref<{ summary: string; whyById: Record<string, string> } | null>(null);
+  const explainNote = ref('');
+  const explaining = ref(false);
+
+  async function explain() {
+    if (explaining.value || !plan.value.top.length) return;
+    explaining.value = true;
+    explainNote.value = '';
+    try {
+      const { data, error } = await useApi(`/day-plan/explain?${queryParams()}`).post({});
+      if (!error && data?.available) {
+        explanation.value = {
+          summary: String(data.summary ?? ''),
+          whyById: Object.fromEntries(
+            ((data.items ?? []) as any[]).map((item) => [String(item.id), String(item.why)]),
+          ),
+        };
+      } else {
+        explanation.value = null;
+        explainNote.value =
+          EXPLAIN_NOTES[String(data?.reason ?? 'ai-error')] ?? EXPLAIN_NOTES['ai-error']!;
+      }
+    } catch {
+      explainNote.value = EXPLAIN_NOTES['ai-error']!;
+    } finally {
+      explaining.value = false;
+    }
+  }
+
+  // a explicação é do plano que a pediu: outro dia, ou outras tarefas no topo, e ela some
+  watch(
+    () => [date.value, plan.value.top.map((item) => item.task._id).join(',')],
+    () => {
+      explanation.value = null;
+      explainNote.value = '';
+    },
+  );
 
   let timer: ReturnType<typeof setTimeout> | null = null;
   const reloadSoon = () => {
@@ -166,7 +218,7 @@ export function useDayPlan(date: Ref<string>) {
     if (timer !== null) clearTimeout(timer);
   });
 
-  return { plan, loading, reload: load };
+  return { plan, loading, reload: load, explanation, explainNote, explaining, explain };
 }
 
 /** Só para os testes. */

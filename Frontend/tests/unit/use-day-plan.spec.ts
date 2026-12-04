@@ -259,6 +259,111 @@ describe('useDayPlan: pesos e Hoje curto das configurações', () => {
   });
 });
 
+describe('useDayPlan: explicar com IA', () => {
+  const explained = (extra: Record<string, unknown> = {}) => ({
+    available: true,
+    cached: false,
+    summary: 'Comece pelo que vence hoje.',
+    items: [{ id: 's1', why: 'Libera outras duas tarefas.' }],
+    ...extra,
+  });
+  const mountView = async () => {
+    api.get.mockResolvedValue({ data: serverPlan(), error: null });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div');
+        },
+      }),
+    );
+    await flushPromises();
+    return view;
+  };
+  const explainCall = () =>
+    api.post.mock.calls.find(([path]) => String(path).startsWith('/day-plan/explain'));
+
+  it('pede a explicação com os mesmos parâmetros do plano e guarda o resumo e a frase de cada tarefa', async () => {
+    const view = await mountView();
+    api.post.mockResolvedValue({ data: explained(), error: null });
+    await view.explain();
+    const [url] = explainCall()!;
+    expect(String(url)).toContain(`date=${TODAY}`);
+    expect(String(url)).toContain('weightPriority=100');
+    expect(view.explanation.value).toEqual({
+      summary: 'Comece pelo que vence hoje.',
+      whyById: { s1: 'Libera outras duas tarefas.' },
+    });
+    expect(view.explainNote.value).toBe('');
+  });
+
+  it('IA indisponível: guarda o motivo em português e não deixa explicação', async () => {
+    const view = await mountView();
+    api.post.mockResolvedValue({ data: { available: false, reason: 'credits' }, error: null });
+    await view.explain();
+    expect(view.explanation.value).toBeNull();
+    expect(view.explainNote.value).toContain('sem crédito');
+
+    api.post.mockResolvedValue({ data: { available: false, reason: 'daily-limit' }, error: null });
+    await view.explain();
+    expect(view.explainNote.value).toContain('limite de explicações');
+  });
+
+  it('erro de rede cai na mensagem de erro; clique repetido durante o pedido não pede duas vezes', async () => {
+    const view = await mountView();
+    let release!: (value: unknown) => void;
+    api.post.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const first = view.explain();
+    await view.explain(); // ignorado: já está pedindo
+    release({ data: null, error: new Error('rede') });
+    await first;
+    expect(api.post.mock.calls.filter(([p]) => String(p).startsWith('/day-plan/explain'))).toHaveLength(
+      1,
+    );
+    expect(view.explainNote.value).toContain('não respondeu');
+  });
+
+  it('trocar o dia apaga a explicação (ela era do plano anterior)', async () => {
+    const view = await mountView();
+    api.post.mockResolvedValue({ data: explained(), error: null });
+    await view.explain();
+    expect(view.explanation.value).not.toBeNull();
+    day.value = '2099-01-05';
+    await flushPromises();
+    expect(view.explanation.value).toBeNull();
+  });
+
+  it('sem tarefas no plano, nem chama a IA', async () => {
+    api.get.mockResolvedValue({ data: null, error: new Error('x') });
+    useTaskStore().tasks = [] as any;
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div');
+        },
+      }),
+    );
+    await flushPromises();
+    await view.explain();
+    expect(explainCall()).toBeUndefined();
+  });
+
+  it('a aba Plano mostra o botão, o resumo e a frase de cada tarefa', async () => {
+    api.get.mockResolvedValue({ data: serverPlan(), error: null });
+    api.post.mockResolvedValue({ data: explained(), error: null });
+    wrapper = mount(AgendaPlan, { props: { day: TODAY } });
+    await flushPromises();
+    await wrapper.find('[aria-label="Para o dia"] .more').trigger('click');
+    await flushPromises();
+    const top = wrapper.find('[aria-label="Para o dia"]');
+    expect(top.find('.note').text()).toContain('Comece pelo que vence hoje.');
+    expect(top.find('.why').text()).toBe('Libera outras duas tarefas.');
+  });
+});
+
 describe('AgendaPlan (aba Plano do calendário)', () => {
   const mountPlan = async () => {
     wrapper = mount(AgendaPlan, { props: { day: TODAY } });

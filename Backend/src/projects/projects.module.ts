@@ -72,6 +72,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
+import { SettingsModule } from '../settings/settings.module';
 import { DayPlanService } from './services/planning/day-plan.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
@@ -80,7 +81,7 @@ import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 
 @Module({
-  imports: [TasksModule, projectMongooseFeature],
+  imports: [TasksModule, SettingsModule, projectMongooseFeature],
   controllers: [
     ProjectsCoreController,
     ProjectsPlanningController,

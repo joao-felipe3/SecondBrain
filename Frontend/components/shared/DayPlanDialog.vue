@@ -38,12 +38,22 @@
 
         <section v-if="top.length" class="dp-section" aria-label="Para hoje">
           <h3><span class="dp-seal" aria-hidden="true">✦</span> Para hoje</h3>
+          <p v-if="explanation?.summary" class="dp-note dp-explain-summary">
+            ✨ {{ explanation.summary }}
+          </p>
+          <p v-if="explainNote" class="dp-note" role="status">{{ explainNote }}</p>
           <ul class="dp-list">
             <li v-for="item in top" :key="item.task._id" class="dp-item">
               <span class="dp-name">{{ item.task.name }}</span>
               <span v-for="reason in item.reasons" :key="reason" class="dp-chip">{{ reason }}</span>
+              <span v-if="explanation?.whyById[item.task._id]" class="dp-why">
+                {{ explanation.whyById[item.task._id] }}
+              </span>
             </li>
           </ul>
+          <button type="button" class="dp-more dp-explain" :disabled="explaining" @click="explain">
+            {{ explaining ? 'Pensando…' : '✨ Explicar com IA' }}
+          </button>
         </section>
 
         <section v-if="risks.length" class="dp-section" aria-label="Em risco">
@@ -107,7 +117,7 @@ const showAll = ref(false);
 const now = ref(todayKey());
 
 // o mesmo plano da agenda do calendário: o do servidor quando chega, o cálculo local enquanto isso
-const { plan } = useDayPlan(now);
+const { plan, explanation, explainNote, explaining, explain } = useDayPlan(now);
 const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
 
 const top = computed(() => plan.value.top);
@@ -336,5 +346,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleDayPlanShortcu
 
 .dp-link {
   margin-top: 0;
+}
+
+.dp-why {
+  flex: 1 1 100%;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.dp-explain:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 </style>

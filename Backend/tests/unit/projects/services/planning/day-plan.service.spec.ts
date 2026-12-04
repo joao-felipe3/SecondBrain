@@ -21,15 +21,23 @@ describe('DayPlanService', () => {
   let waves: any[];
   let projects: any[];
   let alerts: { createUnique: jest.Mock };
+  let explainAi: { explain: jest.Mock };
+  let settings: { getSettings: jest.Mock };
 
   const build = () => {
     alerts = { createUnique: jest.fn().mockResolvedValue({}) };
+    explainAi = {
+      explain: jest.fn().mockResolvedValue({ available: true, summary: 'ok', items: [], cached: false }),
+    };
+    settings = { getSettings: jest.fn().mockResolvedValue({ quickAddAiMaxPerDay: 30 }) };
     service = new DayPlanService(
       { find: finder(() => tasks) } as any,
       { find: finder(() => projects) } as any,
       { find: finder(() => waves) } as any,
       { find: finder(() => deps) } as any,
       alerts as any,
+      explainAi as any,
+      settings as any,
     );
   };
 
@@ -140,6 +148,42 @@ describe('DayPlanService', () => {
     tasks = [row('a', TODAY)];
     const plan = await service.getPlan({ date: TODAY });
     expect(plan.capacityMinutes).toBe(240);
+  });
+
+  describe('explicar com IA', () => {
+    it('manda para a IA só as tarefas do top (id, nome e razões) e a capacidade em pomodoros', async () => {
+      tasks = [row('a', TODAY, { priority: 4 }), row('b', '2026-12-04')];
+      const result = await service.explain(query({ userId: 'ana', capacityMinutes: 240 }));
+      expect(result).toMatchObject({ available: true });
+      const [request, aiEnabled] = explainAi.explain.mock.calls[0]!;
+      expect(request).toMatchObject({ userId: 'ana', today: TODAY, capacityPomodoros: 8 });
+      expect(request.tasks.map((t: any) => t.id)).toEqual(['a', 'b']);
+      expect(request.tasks[0]).toEqual({
+        id: 'a',
+        name: 'Tarefa a',
+        reasons: expect.arrayContaining(['Vence hoje']),
+      });
+      expect(Object.keys(request.tasks[0]).sort()).toEqual(['id', 'name', 'reasons']); // nada mais sai daqui
+      expect(aiEnabled).toBe(true);
+    });
+
+    it('IA desligada nas configurações (limite 0) avisa o serviço; sem configurações, segue ligada', async () => {
+      tasks = [row('a', TODAY)];
+      settings.getSettings.mockResolvedValue({ quickAddAiMaxPerDay: 0 });
+      await service.explain(query());
+      expect(explainAi.explain.mock.calls[0]![1]).toBe(false);
+
+      settings.getSettings.mockRejectedValue(new Error('sem banco'));
+      await service.explain(query());
+      expect(explainAi.explain.mock.calls[1]![1]).toBe(true);
+    });
+
+    it('sem usuário informado usa default-user', async () => {
+      tasks = [row('a', TODAY)];
+      await service.explain(query());
+      expect(explainAi.explain.mock.calls[0]![0].userId).toBe('default-user');
+      expect(settings.getSettings).toHaveBeenCalledWith('default-user');
+    });
   });
 
   describe('alertas de risco', () => {
