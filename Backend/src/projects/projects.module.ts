@@ -61,6 +61,14 @@ import {
   DraftDetailsEnrichmentService,
 } from './services/drafts';
 
+import { SettingsModule } from '../settings/settings.module';
+import { DayPlanService } from './services/planning/day-plan.service';
+import { WeeklyReviewService } from './services/planning/weekly-review.service';
+import { WeeklyReviewController } from './controllers/weekly-review.controller';
+import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { DayPlanController } from './controllers/day-plan.controller';
+import { TaskEventsListener } from './listeners/task-events.listener';
+
 const projectMongooseFeature = MongooseModule.forFeature([
   { name: Project.name, schema: ProjectSchema },
   { name: 'Project', schema: ProjectSchema },
@@ -71,14 +79,6 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: TaskDependency.name, schema: TaskDependencySchema },
   { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
-
-import { SettingsModule } from '../settings/settings.module';
-import { DayPlanService } from './services/planning/day-plan.service';
-import { WeeklyReviewService } from './services/planning/weekly-review.service';
-import { WeeklyReviewController } from './controllers/weekly-review.controller';
-import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
-import { DayPlanController } from './controllers/day-plan.controller';
-import { TaskEventsListener } from './listeners/task-events.listener';
 
 @Module({
   imports: [TasksModule, SettingsModule, projectMongooseFeature],
