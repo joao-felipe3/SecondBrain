@@ -478,4 +478,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
     grid-template-columns: 1fr;
   }
 }
+
+/* celular: alvos de toque de 44 px */
+@media (max-width: 600px) {
+  .qa-input--box,
+  .qa-btn,
+  .qa-step-remove {
+    min-height: 44px;
+  }
+
+  .qa-step-remove {
+    width: 44px;
+  }
+}
 </style>

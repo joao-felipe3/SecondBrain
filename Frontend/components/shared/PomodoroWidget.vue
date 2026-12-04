@@ -727,4 +727,37 @@ onBeforeUnmount(() => {
 .focus-actions .pw-btn--main:hover {
   background: linear-gradient(180deg, #a63523, #6b1a10);
 }
+
+/* celular: o botão sobe para não ficar por cima da prancha de ações e das barras de baixo (como o da navegação de salas) */
+@media (max-width: 768px) {
+  .pw-root {
+    left: 12px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pw-toggle {
+    height: 44px;
+  }
+
+  .pw-panel {
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .focus-screen {
+    gap: 0.9rem;
+    padding: 1rem;
+  }
+
+  .focus-desc {
+    font-size: 1.25rem;
+  }
+
+  .focus-checklist label {
+    font-size: 1.3rem;
+  }
+
+  .focus-actions .pw-btn {
+    height: 48px;
+  }
+}
 </style>

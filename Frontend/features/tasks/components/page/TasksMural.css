@@ -406,8 +406,9 @@
 }
 
 .journal-plank {
+  /* "Novo Contrato" numa linha só e as ferramentas em três colunas: 44 px de toque sem tomar a tela */
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 6px;
   border-radius: 12px;
@@ -428,7 +429,12 @@
 .plank-btn {
   position: relative;
   min-height: 46px;
+  padding-inline: 0.4em;
   font-size: 0.95rem;
+}
+
+.plank-create {
+  grid-column: 1 / -1;
 }
 
 .plank-create {

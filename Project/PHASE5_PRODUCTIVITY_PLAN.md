@@ -242,7 +242,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 Não é uma onda: é critério de pronto de cada item de interface.
 
-- [ ] Cada tela nova tem layout móvel (a sala já tem `CalendarDrawerMobile`, `FieldJournalMobile`, `GrimoireGridMobile`).
+- [x] Cada tela nova tem layout móvel: `ScrollPanel` com margens próprias em tela estreita, diálogos em quase toda a largura, prancha do mural com "Novo Contrato" numa linha e as ferramentas em três colunas (44 px de toque), filtros do calendário no cabeçalho do `CalendarMobile`, botão ⏳ acima das barras de baixo. _(feito no código e nos testes; falta conferir no celular de verdade)_
 - [ ] Testar fora de 16:9 (a janela de uso é mais larga); conferir que a arte passa do palco sem `overflow: hidden`.
 - [ ] Alvos de toque com tamanho confortável; Quick Add e Pomodoro usáveis com o teclado virtual aberto.
 
@@ -317,7 +317,7 @@ P = pequeno, M = médio, G = grande.
 
 ## 13. O que falta
 
-- [ ] **Item 18 (celular):** telas novas em tela estreita, filtros do calendário no `CalendarMobile`, alvos de toque, teclado virtual.
+- [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
 - [ ] **D-14, Plano do dia:** levar para a agenda do calendário, endpoint no Backend, pontuação mais rica e alertas em `/alerts`.
 - [ ] **D-10, Modelos:** modelos de hábito e "Salvar como modelo" no `TaskForm`.
 - [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.

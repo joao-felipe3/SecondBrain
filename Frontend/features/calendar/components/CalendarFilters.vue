@@ -1,6 +1,6 @@
 <template>
   <!-- Filtros do calendário (separados dos do mural) -->
-  <div class="cf-root">
+  <div class="cf-root" :class="{ 'is-inline': inline }">
     <button
       type="button"
       class="cf-toggle"
@@ -54,6 +54,9 @@
 import { computed, ref } from 'vue';
 import { useProjectStore } from '~/stores/project';
 import { useCalendarFilters } from '~/features/calendar/composables/useCalendarFilters';
+
+/** `inline`: dentro do cabeçalho do calendário do celular (a versão da sala é presa ao canto do quadro) */
+defineProps<{ inline?: boolean }>();
 
 const STATUS_ITEMS = [
   { title: 'Todos', value: '' },
@@ -125,44 +128,81 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
 }
 
 .cf-panel {
+  --ink: #241002;
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  width: min(220px, 60vw);
-  padding: 0.7rem;
-  border-radius: 10px;
-  background: hsl(38, 45%, 92%);
-  color: #3d2814;
-  border: 2px solid hsl(30, 45%, 40%);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  gap: 0.6rem;
+  width: min(260px, 70vw);
+  padding: 0.9rem 1rem 1rem;
+  border: 2px solid rgba(36, 16, 2, 0.5);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  color: var(--ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
 }
 
 .cf-field {
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
-  font-size: 0.75rem;
-  font-weight: 600;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1rem;
+  color: #3f220a;
 }
 
 .cf-input {
-  padding: 0.3rem 0.4rem;
-  border-radius: 6px;
-  border: 1px solid hsl(30, 40%, 60%);
-  background: hsl(38, 60%, 96%);
-  font-size: 0.85rem;
+  min-height: 40px;
+  padding: 0.35rem 0.5rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--ink);
+}
+
+.cf-input:focus {
+  border-color: #8e1408;
+  outline: none;
 }
 
 .cf-clear {
-  height: 30px;
-  border-radius: 8px;
-  border: 1px solid hsl(30, 45%, 40%);
-  background: hsl(38, 50%, 85%);
+  min-height: 40px;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
   cursor: pointer;
 }
 
 .cf-clear:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+/* no celular: o botão entra no fluxo do cabeçalho e o painel abre como uma folha por baixo dele */
+.cf-root.is-inline {
+  position: static;
+  align-items: flex-end;
+}
+
+.cf-root.is-inline .cf-toggle {
+  min-height: 42px;
+  font-size: 0.95rem;
+}
+
+.cf-root.is-inline .cf-panel {
+  position: fixed;
+  top: calc(120px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  left: 12px;
+  width: auto;
+  z-index: 60;
 }
 </style>

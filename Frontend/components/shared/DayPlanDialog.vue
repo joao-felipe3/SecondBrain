@@ -181,6 +181,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleDayPlanShortcu
   box-shadow: none !important;
   background: transparent !important;
 }
+
+@media (max-width: 600px) {
+  .dayplan-dialog-content {
+    margin: 8px !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 16px);
+  }
+}
 </style>
 
 <style scoped>

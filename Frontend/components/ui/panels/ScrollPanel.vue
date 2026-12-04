@@ -183,4 +183,27 @@ const emit = defineEmits<{ close: [] }>();
   justify-content: center;
   gap: 1.6rem;
 }
+
+/* celular: menos margem lateral (o pergaminho já cobre quase a largura toda) */
+@media (max-width: 520px) {
+  .scroll-rod {
+    margin: 0 8px;
+  }
+
+  .scroll-paper {
+    margin: -10px 8px;
+    padding: 24px 24px 22px;
+  }
+
+  .scroll-title {
+    font-size: 1.5rem;
+  }
+
+  .scroll-close {
+    top: 14px;
+    right: 14px;
+    width: 40px;
+    height: 40px;
+  }
+}
 </style>
