@@ -71,6 +71,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: TaskDependency.name, schema: TaskDependencySchema },
 ]);
 
+import { DayPlanService } from './services/planning/day-plan.service';
+import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 
 @Module({
@@ -82,6 +84,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     ProjectsVisualizationController,
     WaveAndRiskController,
     CalendarController,
+    DayPlanController,
   ],
   providers: [
     ProjectsService,
@@ -92,6 +95,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WaveDetailingService,
     PaceService,
     WaveSpreadService,
+    DayPlanService,
     YearlyGoalSuggestionService,
     RiskService,
     RiskProjectService,

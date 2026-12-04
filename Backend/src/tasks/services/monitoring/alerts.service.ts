@@ -38,6 +38,21 @@ export class AlertsService {
     return this.alertModel.create(payload);
   }
 
+  /** Cria o alerta só se a mesma tarefa ainda não tem um igual desde `since` (idempotente por dia). */
+  async createUnique(input: CreateAlertInput, since: Date): Promise<TaskAlertDocument | null> {
+    if (input.taskId) {
+      const existing = await this.alertModel
+        .findOne({
+          task: new Types.ObjectId(input.taskId.toString()),
+          message: input.message,
+          createdAt: { $gte: since },
+        })
+        .exec();
+      if (existing) return null;
+    }
+    return this.createAlert(input);
+  }
+
   async listAlerts(options?: {
     userId?: string;
     unreadOnly?: boolean;

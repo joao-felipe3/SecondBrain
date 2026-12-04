@@ -1,0 +1,220 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { TaskDocument } from '../../../tasks/schemas/task.schema';
+import { TaskDependency, TaskDependencyDocument } from '../../../tasks/schemas/task-dependency.schema';
+import { AlertsService } from '../../../tasks/services/monitoring';
+import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
+import { DayPlanQueryDto } from '../../dto/day-plan.dto';
+import {
+  DayPlan,
+  PlanContext,
+  PlanTask,
+  WaveRole,
+  buildDayPlan,
+  deadlineDayKey,
+  diffDays,
+} from './day-plan.util';
+
+const DEFAULT_CAPACITY_MINUTES = 240;
+
+/** Id (string ou ObjectId) como texto; vazio vira `undefined`. */
+const idOf = (value: unknown): string | undefined =>
+  value === null || value === undefined || value === ''
+    ? undefined
+    : typeof value === 'string'
+      ? value
+      : (value as { toString(): string }).toString();
+
+interface TaskRow {
+  _id: unknown;
+  name?: string;
+  status?: string;
+  priority?: number;
+  difficult?: number;
+  pomodorosPlanned?: number;
+  pomodorosDid?: number;
+  deadline?: Date;
+  isConcluded?: boolean;
+  project?: unknown;
+  waveId?: string;
+  recurringRule?: unknown;
+  isRecurringInstance?: boolean;
+  parentRecurringId?: unknown;
+}
+
+interface ProjectRow {
+  _id: unknown;
+  deadline?: Date;
+  kind?: string;
+}
+
+/**
+ * Plano do dia: junta as tarefas abertas com o que as torna mais ou menos urgentes (dependências, a onda em que
+ * estão e o prazo do projeto) e entrega o resultado da pontuação por regras de `day-plan.util.ts`.
+ */
+@Injectable()
+export class DayPlanService {
+  constructor(
+    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    @InjectModel('Project') private readonly projectModel: Model<any>,
+    @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
+    @InjectModel(TaskDependency.name) private readonly dependencyModel: Model<TaskDependencyDocument>,
+    private readonly alerts: AlertsService,
+  ) {}
+
+  async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
+    const { tasks, context } = await this.load(query);
+    return buildDayPlan(tasks, context);
+  }
+
+  /** Um alerta por tarefa em risco e por dia (rodar de novo no mesmo dia não duplica). Devolve quantos criou. */
+  async syncRiskAlerts(query: DayPlanQueryDto): Promise<{ created: number; risks: number }> {
+    const plan = await this.getPlan(query);
+    const tzOffset = query.tzOffsetMinutes ?? 0;
+    const [y, m, d] = query.date.split('-').map(Number);
+    // meia-noite local do cliente, em UTC
+    const since = new Date(Date.UTC(y, m - 1, d) + tzOffset * 60_000);
+
+    let created = 0;
+    for (const risk of plan.risks) {
+      const shortDay = `${risk.suggestedDay.slice(8, 10)}/${risk.suggestedDay.slice(5, 7)}`;
+      const alert = await this.alerts.createUnique(
+        {
+          userId: query.userId,
+          taskId: risk.task.id,
+          projectId: risk.task.projectId,
+          type: risk.kind === 'overdue' ? 'error' : 'warning',
+          message: `“${risk.task.name}”: ${risk.reason}`,
+          recommendation: `Replanejar para ${shortDay}`,
+        },
+        since,
+      );
+      if (alert) created += 1;
+    }
+    return { created, risks: plan.risks.length };
+  }
+
+  private async load(query: DayPlanQueryDto): Promise<{ tasks: PlanTask[]; context: PlanContext }> {
+    const tzOffsetMinutes = query.tzOffsetMinutes ?? 0;
+    const rows = (await this.taskModel
+      .find({ isConcluded: { $ne: true }, status: { $ne: 'done' } })
+      .lean()
+      .exec()) as unknown as TaskRow[];
+
+    const tasks: PlanTask[] = rows.map((row) => ({
+      id: String(row._id),
+      name: String(row.name ?? ''),
+      status: row.status,
+      priority: row.priority,
+      difficult: row.difficult,
+      pomodorosPlanned: row.pomodorosPlanned,
+      pomodorosDid: row.pomodorosDid,
+      deadline: row.deadline,
+      isConcluded: row.isConcluded,
+      projectId: idOf(row.project),
+      waveId: row.waveId ? String(row.waveId) : undefined,
+      recurringRule: row.recurringRule,
+      isRecurringInstance: row.isRecurringInstance,
+      parentRecurringId: idOf(row.parentRecurringId),
+    }));
+
+    const context: PlanContext = {
+      today: query.date,
+      tzOffsetMinutes,
+      capacityMinutes: query.capacityMinutes ?? DEFAULT_CAPACITY_MINUTES,
+      ...(await this.loadDependencies(tasks)),
+      waveRole: await this.loadWaveRoles(tasks),
+      projectDeadlineDays: await this.loadProjectDeadlines(tasks, query.date, tzOffsetMinutes),
+    };
+    return { tasks, context };
+  }
+
+  /** Quem bloqueia quem: só conta predecessora que ainda está aberta. */
+  private async loadDependencies(
+    tasks: PlanTask[],
+  ): Promise<Pick<PlanContext, 'blockedBy' | 'unlocks'>> {
+    const names = new Map(tasks.map((t) => [t.id, t.name]));
+    const ids = tasks.map((t) => t.id);
+    const deps = ids.length
+      ? await this.dependencyModel
+          .find({ taskId: { $in: ids }, dependsOnTaskId: { $in: ids } })
+          .lean()
+          .exec()
+      : [];
+
+    const blockedBy = new Map<string, string[]>();
+    const unlocks = new Map<string, number>();
+    for (const dep of deps as unknown as Array<{ taskId: string; dependsOnTaskId: string }>) {
+      const predecessor = names.get(String(dep.dependsOnTaskId));
+      if (predecessor === undefined) continue;
+      const taskId = String(dep.taskId);
+      blockedBy.set(taskId, [...(blockedBy.get(taskId) ?? []), predecessor]);
+      const pre = String(dep.dependsOnTaskId);
+      unlocks.set(pre, (unlocks.get(pre) ?? 0) + 1);
+    }
+    return { blockedBy, unlocks };
+  }
+
+  /** O papel de cada onda no projeto: a atual (ativa, ou a primeira não concluída), a próxima, as distantes e as passadas. */
+  private async loadWaveRoles(tasks: PlanTask[]): Promise<Map<string, WaveRole>> {
+    const roles = new Map<string, WaveRole>();
+    const waveIds = [...new Set(tasks.map((t) => t.waveId).filter((id): id is string => Boolean(id)))];
+    if (!waveIds.length) return roles;
+
+    const known = (await this.waveModel
+      .find({ _id: { $in: waveIds } }, { projectId: 1 })
+      .lean()
+      .exec()) as unknown as Array<{ projectId: unknown }>;
+    const projectIds = [...new Set(known.map((w) => String(w.projectId)))];
+    const waves = (await this.waveModel
+      .find({ projectId: { $in: projectIds } }, { projectId: 1, waveNumber: 1, status: 1 })
+      .sort({ waveNumber: 1 })
+      .lean()
+      .exec()) as unknown as Array<{ _id: unknown; projectId: unknown; status: string }>;
+
+    const byProject = new Map<string, typeof waves>();
+    for (const wave of waves) {
+      const key = String(wave.projectId);
+      byProject.set(key, [...(byProject.get(key) ?? []), wave]);
+    }
+    for (const list of byProject.values()) {
+      let current = list.findIndex((w) => w.status === 'active');
+      if (current < 0) current = list.findIndex((w) => w.status !== 'completed');
+      list.forEach((wave, index) => {
+        const role: WaveRole =
+          current < 0 || index < current
+            ? 'past'
+            : index === current
+              ? 'current'
+              : index === current + 1
+                ? 'next'
+                : 'future';
+        roles.set(String(wave._id), role);
+      });
+    }
+    return roles;
+  }
+
+  private async loadProjectDeadlines(
+    tasks: PlanTask[],
+    today: string,
+    tzOffsetMinutes: number,
+  ): Promise<Map<string, number>> {
+    const result = new Map<string, number>();
+    const projectIds = [
+      ...new Set(tasks.map((t) => t.projectId).filter((id): id is string => Boolean(id))),
+    ];
+    if (!projectIds.length) return result;
+    const projects = (await this.projectModel
+      .find({ _id: { $in: projectIds } }, { deadline: 1, kind: 1 })
+      .lean()
+      .exec()) as unknown as ProjectRow[];
+    for (const project of projects) {
+      if (project.kind === 'routine') continue; // o Cotidiano não tem prazo de verdade
+      const day = deadlineDayKey(project.deadline, tzOffsetMinutes);
+      if (day) result.set(String(project._id), diffDays(today, day));
+    }
+    return result;
+  }
+}
