@@ -604,9 +604,11 @@ onBeforeUnmount(() => {
 
 .focus-desc {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.5rem;
+  font-weight: 700;
   font-style: italic;
-  color: hsl(38, 50%, 82%);
+  line-height: 1.4;
+  color: hsl(38, 50%, 85%);
 }
 
 /* checklist lateral: um papel escrito à tinta ao lado do relógio (embaixo, em tela estreita) */
@@ -615,7 +617,7 @@ onBeforeUnmount(() => {
   right: clamp(16px, 3vw, 48px);
   top: 50%;
   transform: translateY(-50%);
-  width: min(340px, 26vw);
+  width: min(380px, 28vw);
   max-height: 70vh;
   overflow-y: auto;
   padding: 1rem 1.1rem 1.1rem;
@@ -646,7 +648,7 @@ onBeforeUnmount(() => {
 .focus-checklist ul {
   display: flex;
   flex-direction: column;
-  gap: 0.45rem;
+  gap: 0.9rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -655,17 +657,20 @@ onBeforeUnmount(() => {
 .focus-checklist label {
   display: flex;
   align-items: flex-start;
-  gap: 0.6rem;
-  font-size: 1.25rem;
-  line-height: 1.2;
+  gap: 0.75rem;
+  /* a IM Fell só tem o peso normal: o negrito vem do navegador, e o traço extra engrossa as letras finas */
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-text-stroke: 0.4px currentColor;
   cursor: pointer;
 }
 
 .focus-checklist input[type='checkbox'] {
   flex: none;
-  width: 1.3rem;
-  height: 1.3rem;
-  margin-top: 0.1rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.2rem;
   accent-color: #8e1408;
   cursor: pointer;
 }
