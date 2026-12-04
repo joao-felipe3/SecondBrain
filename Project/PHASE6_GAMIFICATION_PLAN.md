@@ -2,7 +2,7 @@
 
 > **Criado em:** 04/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 6" (24 itens; o 12, login, saiu da fase junto com o release)
-> **Estado:** Ondas 0, A e B implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
+> **Estado:** Ondas 0, A, B e C implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
 > `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
@@ -171,14 +171,15 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 **Entrega:** missões do dia e da semana com recompensa, streak que perdoa e conquistas.
 
-- [ ] Missões diárias e semanais (item 10), evoluindo as "Missões do Dia" do balcão: escolhidas pelas regras
-      (o plano do dia ajuda), nunca obrigatórias, com recompensa ao completar.
-- [ ] Streak diário do usuário (fonte única, seção 3.7).
-- [ ] Congelar streak (item 19): 1 a 2 por mês, gasto automático num dia sem ação, visível na ficha.
-- [ ] Modo vitórias pequenas (item 20): depois de 3 dias de baixa conclusão, oferecer (opt-in) 24 a 72 h com
+- [x] Missões diárias e semanais (item 10): escolhidas pelas regras, nunca obrigatórias, com recompensa ao
+      completar; ficam na Ficha do Aventureiro, que a folha "Missões do Dia" do balcão abre. A folha continua com as
+      3 tarefas de sempre (ligar recompensa a elas: pendente, P-04).
+- [x] Streak diário do usuário (fonte única, seção 3.7).
+- [x] Congelar streak (item 19): 1 a 2 por mês, gasto automático num dia sem ação, visível na ficha.
+- [x] Modo vitórias pequenas (item 20): depois de 3 dias de baixa conclusão, oferecer (opt-in) 24 a 72 h com
       missões fáceis e reforço maior.
-- [ ] Conquistas (item 8): catálogo por evidência, medalhas na ficha, aviso ao ganhar.
-- [ ] Testes: virada de dia local, congelamento no mês, oferta do modo e expiração, critérios de conquista.
+- [x] Conquistas (item 8): catálogo por evidência, medalhas na ficha, aviso ao ganhar.
+- [x] Testes: virada de dia local, congelamento no mês, oferta do modo e expiração, critérios de conquista.
 
 ## 8. Onda D — Ciclos e loot enxutos (itens 13 a 17)
 

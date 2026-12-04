@@ -11,6 +11,7 @@
 | P-01 | B · 7        | Onde fica a entrada da loja no saguão  | Comprar recompensas pela tela       |           P           |
 | P-02 | A · 2        | Check-in também fora do saguão?        | Check-in no mural e na tela de foco |           P           |
 | P-03 | 0 · migração | Trazer o XP das tarefas já concluídas? | Histórico antigo na ficha           |           P           |
+| P-04 | C · 10       | Folha do balcão × missões do jogo      | Recompensa na folha do balcão       |           P           |
 
 ## Pendências (não implementado)
 
@@ -69,33 +70,58 @@
   abertas, sem retorno decrescente para tarefas antigas e recusado com o jogo pausado.
 - **Para terminar:** chamar a rota uma vez (ou ligar um botão a ela em `SettingsDialog.vue`). Estimativa P.
 
+### P-04 · Onda C · item 10 — a folha "Missões do Dia" do balcão e as missões do jogo
+
+- **O que ficou de fora:** recompensa nas 3 tarefas da folha pintada no balcão. A folha continua igual (as 3 tarefas
+  pendentes, marcáveis ali); as missões do jogo (do dia e da semana, com XP e moedas) estão na Ficha do Aventureiro,
+  que é o que a folha abre ao clicar.
+- **Pergunta:** a folha do balcão deve mostrar as missões do jogo, ou as 3 tarefas dela devem render como missão?
+- **Opções:**
+  - **Como está:** a folha lista tarefas; as missões de jogo ficam na ficha. Dois "tipos" de missão, cada um no seu
+    lugar.
+  - **A folha mostra as missões do jogo:** some a lista de tarefas do balcão; a folha vira o resumo das missões com
+    progresso (cabe pouco texto na folha pintada).
+  - **As 3 tarefas da folha viram uma missão:** "concluir as missões do balcão" rende XP; precisa fixar quais 3
+    tarefas valem no dia (hoje a lista muda conforme as tarefas mudam).
+- **Recomendação:** a folha mostrar as missões do jogo (título curto e ✓), já que a ficha é aberta por ela; as tarefas
+  urgentes já aparecem no plano do dia e no mural.
+- **O que já está pronto:** as missões no snapshot (`missions.daily` e `missions.weekly`, com progresso) e a seção
+  da ficha (`GuildReceptionDesk.vue`). A folha é `GuildCounterLedger.vue` com `useDailyMissions.ts`.
+- **Para terminar:** trocar a lista de `useDailyMissions` pelas missões do snapshot (ou acrescentar a missão das 3
+  tarefas no catálogo do servidor). Estimativa P.
+
 ## Valores provisórios (implementados, revise os números)
 
-| Valor                                         | Usado                                                        | Onde (arquivo:linha)                                                     | Efeito de aumentar ou diminuir                         |
-| --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------ |
-| XP base de uma tarefa                         | 10                                                           | `Backend/src/gamification/rules/reward-rules.util.ts:11`                 | Mais: toda conclusão vale mais, inclusive as triviais. |
-| XP por ponto de dificuldade (0 a 5)           | 8                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:13`                 | Mais: tarefas difíceis se destacam ainda mais.         |
-| XP por ponto de prioridade (1 a 4)            | 3                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:15`                 | Mais: prioridade pesa mais que dificuldade.            |
-| XP por pomodoro feito na tarefa               | 5 (até 8 pomodoros)                                          | `Backend/src/gamification/rules/reward-rules.util.ts:17` e `:19`         | Mais: o esforço real pesa mais.                        |
-| Bônus de tarefa-chave (marco ou onda)         | +20%                                                         | `Backend/src/gamification/rules/reward-rules.util.ts:21`                 | Mais: tarefas de projeto valem mais que as soltas.     |
-| Moedas por XP                                 | 0,2 (1 moeda a cada 5 XP)                                    | `Backend/src/gamification/rules/reward-rules.util.ts:23`                 | Mais: as recompensas da loja ficam mais baratas.       |
-| Triviais por dia com valor cheio              | 3                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:26`                 | Menos: o retorno decrescente começa mais cedo.         |
-| Perda por trivial a mais / piso               | 25% / 20%                                                    | `Backend/src/gamification/rules/reward-rules.util.ts:28` e `:30`         | Mais perda: rajadas de triviais rendem bem menos.      |
-| XP e moedas por minuto de foco                | 0,6 XP e 0,1 moeda                                           | `Backend/src/gamification/rules/reward-rules.util.ts:33` e `:35`         | Mais: o pomodoro vira a principal fonte de XP.         |
-| Foco interrompido / mínimo                    | metade, se durou 5 min                                       | `Backend/src/gamification/rules/reward-rules.util.ts:37` e `:38`         | Menos: interromper custa mais.                         |
-| XP do sprint de 2 minutos                     | 2                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:40`                 | Mais: começar vale mais que terminar.                  |
-| Curva de nível                                | nível n → n+1 pede 100 × n (2 em 100, 3 em 300, 10 em 4.500) | `Backend/src/gamification/rules/reward-rules.util.ts:43`                 | Mais: os níveis demoram mais.                          |
-| HP máximo e inicial                           | 100                                                          | `Backend/src/gamification/rules/reward-rules.util.ts:46`                 | Mais: cada perda pesa menos.                           |
-| HP recuperado por tarefa / por foco completo  | 3 / 1                                                        | `Backend/src/gamification/rules/reward-rules.util.ts:48` e `:49`         | Mais: a vida volta mais rápido com ação.               |
-| Intervalo entre check-ins                     | 60 min                                                       | `Backend/src/gamification/rules/check-in.util.ts:14`                     | Menos: dá para marcar mais vezes por dia.              |
-| Vida baixa ("Cansado" na ficha e fala do NPC) | abaixo de 40%                                                | `Frontend/composables/utils/character.ts` (`characterState`, `npcLines`) | Mais: o aviso aparece antes.                           |
-| Faixas do bônus surpresa (chance / bônus)     | leve 10% / +25%; média 15% / +50%; alta 20% / +100%          | `Backend/src/gamification/rules/bonus-rules.util.ts:9` a `:11`           | Mais chance: a surpresa vira rotina e perde a graça.   |
-| Trabalho profundo                             | tarefa com 3+ pomodoros feitos, ou foco completo de 45+ min  | `Backend/src/gamification/rules/bonus-rules.util.ts:17` e `:18`          | Menos: mais coisas contam como profundas.              |
-| Bônus do foco profundo                        | +50% (0 a 200%, nas configurações)                           | `Backend/src/settings/settings.defaults.ts:95`                           | Mais: o trabalho profundo domina o XP.                 |
-| Limite de recompensas por usuário / preço     | 50 / 1 a 100.000 moedas                                      | `Backend/src/gamification/schemas/game-reward.schema.ts:5`               | Só limites de cadastro.                                |
-| Graça antes de perder HP                      | 48 h (12 a 168)                                              | `Backend/src/settings/settings.defaults.ts:86`                           | Mais: a penalidade demora mais a chegar.               |
-| HP perdido por dia depois da graça            | 5 (1 a 25)                                                   | `Backend/src/settings/settings.defaults.ts:87`                           | Mais: o HP cai mais rápido.                            |
-| Congelamentos de streak por mês               | 2 (0 a 2)                                                    | `Backend/src/settings/settings.defaults.ts:89`                           | Menos: a sequência quebra com mais facilidade.         |
+| Valor                                                                     | Usado                                                                   | Onde (arquivo:linha)                                                     | Efeito de aumentar ou diminuir                                  |
+| ------------------------------------------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ | --------------------------------------------------------------- |
+| XP base de uma tarefa                                                     | 10                                                                      | `Backend/src/gamification/rules/reward-rules.util.ts:11`                 | Mais: toda conclusão vale mais, inclusive as triviais.          |
+| XP por ponto de dificuldade (0 a 5)                                       | 8                                                                       | `Backend/src/gamification/rules/reward-rules.util.ts:13`                 | Mais: tarefas difíceis se destacam ainda mais.                  |
+| XP por ponto de prioridade (1 a 4)                                        | 3                                                                       | `Backend/src/gamification/rules/reward-rules.util.ts:15`                 | Mais: prioridade pesa mais que dificuldade.                     |
+| XP por pomodoro feito na tarefa                                           | 5 (até 8 pomodoros)                                                     | `Backend/src/gamification/rules/reward-rules.util.ts:17` e `:19`         | Mais: o esforço real pesa mais.                                 |
+| Bônus de tarefa-chave (marco ou onda)                                     | +20%                                                                    | `Backend/src/gamification/rules/reward-rules.util.ts:21`                 | Mais: tarefas de projeto valem mais que as soltas.              |
+| Moedas por XP                                                             | 0,2 (1 moeda a cada 5 XP)                                               | `Backend/src/gamification/rules/reward-rules.util.ts:23`                 | Mais: as recompensas da loja ficam mais baratas.                |
+| Triviais por dia com valor cheio                                          | 3                                                                       | `Backend/src/gamification/rules/reward-rules.util.ts:26`                 | Menos: o retorno decrescente começa mais cedo.                  |
+| Perda por trivial a mais / piso                                           | 25% / 20%                                                               | `Backend/src/gamification/rules/reward-rules.util.ts:28` e `:30`         | Mais perda: rajadas de triviais rendem bem menos.               |
+| XP e moedas por minuto de foco                                            | 0,6 XP e 0,1 moeda                                                      | `Backend/src/gamification/rules/reward-rules.util.ts:33` e `:35`         | Mais: o pomodoro vira a principal fonte de XP.                  |
+| Foco interrompido / mínimo                                                | metade, se durou 5 min                                                  | `Backend/src/gamification/rules/reward-rules.util.ts:37` e `:38`         | Menos: interromper custa mais.                                  |
+| XP do sprint de 2 minutos                                                 | 2                                                                       | `Backend/src/gamification/rules/reward-rules.util.ts:40`                 | Mais: começar vale mais que terminar.                           |
+| Curva de nível                                                            | nível n → n+1 pede 100 × n (2 em 100, 3 em 300, 10 em 4.500)            | `Backend/src/gamification/rules/reward-rules.util.ts:43`                 | Mais: os níveis demoram mais.                                   |
+| HP máximo e inicial                                                       | 100                                                                     | `Backend/src/gamification/rules/reward-rules.util.ts:46`                 | Mais: cada perda pesa menos.                                    |
+| HP recuperado por tarefa / por foco completo                              | 3 / 1                                                                   | `Backend/src/gamification/rules/reward-rules.util.ts:48` e `:49`         | Mais: a vida volta mais rápido com ação.                        |
+| Intervalo entre check-ins                                                 | 60 min                                                                  | `Backend/src/gamification/rules/check-in.util.ts:14`                     | Menos: dá para marcar mais vezes por dia.                       |
+| Vida baixa ("Cansado" na ficha e fala do NPC)                             | abaixo de 40%                                                           | `Frontend/composables/utils/character.ts` (`characterState`, `npcLines`) | Mais: o aviso aparece antes.                                    |
+| Faixas do bônus surpresa (chance / bônus)                                 | leve 10% / +25%; média 15% / +50%; alta 20% / +100%                     | `Backend/src/gamification/rules/bonus-rules.util.ts:9` a `:11`           | Mais chance: a surpresa vira rotina e perde a graça.            |
+| Trabalho profundo                                                         | tarefa com 3+ pomodoros feitos, ou foco completo de 45+ min             | `Backend/src/gamification/rules/bonus-rules.util.ts:17` e `:18`          | Menos: mais coisas contam como profundas.                       |
+| Bônus do foco profundo                                                    | +50% (0 a 200%, nas configurações)                                      | `Backend/src/settings/settings.defaults.ts:95`                           | Mais: o trabalho profundo domina o XP.                          |
+| Limite de recompensas por usuário / preço                                 | 50 / 1 a 100.000 moedas                                                 | `Backend/src/gamification/schemas/game-reward.schema.ts:5`               | Só limites de cadastro.                                         |
+| Catálogo de missões (alvos e recompensas)                                 | 5 do dia, 5 da semana (ex.: 3 tarefas = +15 XP; 5 dias ativos = +60 XP) | `Backend/src/gamification/rules/consistency-rules.util.ts:33` e `:62`    | Mais recompensa: as missões passam a pesar mais que o trabalho. |
+| Missões por dia / por semana                                              | 3 / 3                                                                   | `Backend/src/gamification/rules/consistency-rules.util.ts:119`           | Mais: mais objetivos (e mais ruído na ficha).                   |
+| Conquistas (critérios e XP)                                               | 12, de 1 tarefa a 30 dias de streak                                     | `Backend/src/gamification/rules/consistency-rules.util.ts:141`           | Só o ritmo de desbloqueio.                                      |
+| Vitórias pequenas: dias, limite de dia baixo, pausa após recusar, reforço | 3 dias com 0 conclusões; 3 dias; ×2                                     | `Backend/src/gamification/rules/consistency-rules.util.ts:280` a `:288`  | Mais dias: a oferta demora mais a aparecer.                     |
+| Missões fáceis do modo vitórias pequenas                                  | 1 tarefa (+20), 1 foco (+20), check-in (+10)                            | `Backend/src/gamification/rules/consistency-rules.util.ts:99`            | Mais recompensa: o modo vira atalho de XP.                      |
+| Graça antes de perder HP                                                  | 48 h (12 a 168)                                                         | `Backend/src/settings/settings.defaults.ts:86`                           | Mais: a penalidade demora mais a chegar.                        |
+| HP perdido por dia depois da graça                                        | 5 (1 a 25)                                                              | `Backend/src/settings/settings.defaults.ts:87`                           | Mais: o HP cai mais rápido.                                     |
+| Congelamentos de streak por mês                                           | 2 (0 a 2)                                                               | `Backend/src/settings/settings.defaults.ts:89`                           | Menos: a sequência quebra com mais facilidade.                  |
 
 ## Ambiguidades resolvidas por padrão técnico (categoria A relevante)
 
@@ -137,3 +163,16 @@
   continua sem entrada (P-01).
 - **Pesos da recompensa e bônus do foco profundo:** ajustáveis nas configurações (itens 23 e 25: "regra e pesos
   configuráveis e transparentes"); a tabela das regras fica em "Como o jogo funciona".
+- **Streak:** dias seguidos com pelo menos uma conclusão ou um foco registrado (o check-in não conta). Hoje entra na
+  conta assim que houver ação e ainda não pode quebrar. Pausa e ocorrência de hábito pulada protegem o dia; um dia
+  vazio gasta um congelamento do mês (só se houver sequência a proteger); sem congelamento, zera.
+- **Missões:** 3 do dia e 3 da semana (segunda a domingo), sorteadas por regra a partir de um catálogo e iguais o dia
+  todo; pagas uma vez ao serem cumpridas (as de ontem e da semana passada também, se o app só foi aberto depois).
+  Pausado, o progresso aparece mas nada é pago.
+- **Conquistas:** catálogo como dado, avaliado na leitura do snapshot sobre o razão (mesmo avaliador das missões);
+  cada uma rende um pouco de XP uma vez; pausado, nada desbloqueia.
+- **Vitórias pequenas:** oferecido depois de 3 dias fechados sem nenhuma conclusão, só com o jogo existindo há 3 dias
+  ou mais; "Agora não" e "Encerrar agora" fazem a oferta sumir por 3 dias. Durante o modo, as missões do dia viram
+  as fáceis e tarefas de dificuldade até 2 rendem em dobro.
+- **Streak falso do balcão e do NPC:** saiu (era `concluídas > 0 ? 3 : 1`); sem snapshot, aparece o streak dos
+  hábitos ou 0.
