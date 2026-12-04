@@ -7,6 +7,7 @@ import { SettingsModule } from './settings/settings.module';
 import { TemplatesModule } from './templates/templates.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
 import { AIModule } from './ai/ai.module';
+import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import * as Joi from 'joi';
 
@@ -51,6 +52,7 @@ import * as Joi from 'joi';
     TemplatesModule,
     PomodoroModule,
     AIModule,
+    GamificationModule,
   ],
 })
 export class AppModule {}

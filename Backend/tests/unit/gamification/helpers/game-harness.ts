@@ -1,0 +1,64 @@
+// Banco em memória e serviços reais da gamificação para os testes (sem Nest, sem Gemini). Cada onda acrescenta aqui
+// os serviços dela. As configurações são um objeto simples que o teste muda à vontade.
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose, { Connection, Model } from 'mongoose';
+import { GameLedgerEntry, GameLedgerSchema } from '@src/gamification/schemas/game-ledger.schema';
+import { CharacterState, CharacterStateSchema } from '@src/gamification/schemas/character-state.schema';
+import { GameLedgerService } from '@src/gamification/services/game-ledger.service';
+import { CharacterService } from '@src/gamification/services/character.service';
+import { GameEventsListener } from '@src/gamification/listeners/game-events.listener';
+import { GameBackfillService } from '@src/gamification/services/backfill.service';
+import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
+import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
+
+export interface GameHarness {
+  conn: Connection;
+  ledgerModel: Model<GameLedgerEntry>;
+  stateModel: Model<CharacterState>;
+  taskModel: Model<TaskDocument>;
+  emitter: { emit: jest.Mock };
+  settings: Record<string, any>;
+  ledger: GameLedgerService;
+  character: CharacterService;
+  listener: GameEventsListener;
+  backfill: GameBackfillService;
+  reset: () => Promise<void>;
+  stop: () => Promise<void>;
+}
+
+export async function startGameHarness(): Promise<GameHarness> {
+  const server = await MongoMemoryServer.create();
+  const conn = await mongoose.createConnection(server.getUri()).asPromise();
+  const ledgerModel = conn.model<GameLedgerEntry>(GameLedgerEntry.name, GameLedgerSchema);
+  const stateModel = conn.model<CharacterState>(CharacterState.name, CharacterStateSchema);
+  const taskModel = conn.model<TaskDocument>('Task', TaskSchema);
+  await ledgerModel.syncIndexes();
+  await stateModel.syncIndexes();
+
+  const emitter = { emit: jest.fn() };
+  const harness = {
+    conn,
+    ledgerModel,
+    stateModel,
+    taskModel,
+    emitter,
+    settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
+  } as GameHarness;
+
+  const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
+  harness.ledger = new GameLedgerService(ledgerModel, stateModel, emitter as any);
+  harness.character = new CharacterService(harness.ledger, settingsService as any);
+  harness.listener = new GameEventsListener(harness.ledger, harness.character);
+  harness.backfill = new GameBackfillService(taskModel, harness.listener, harness.character);
+
+  harness.reset = async () => {
+    await Promise.all([ledgerModel.deleteMany({}), stateModel.deleteMany({}), taskModel.deleteMany({})]);
+    emitter.emit.mockReset();
+    harness.settings = { ...SETTINGS_DEFAULTS };
+  };
+  harness.stop = async () => {
+    await conn.close();
+    await server.stop();
+  };
+  return harness;
+}

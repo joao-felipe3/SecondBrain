@@ -1,0 +1,155 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { OnEvent } from '@nestjs/event-emitter';
+import { TaskCompletedEvent } from '../../tasks/events/task.events';
+import { PomodoroSessionLoggedEvent } from '../../pomodoro/pomodoro.events';
+import { GameLedgerService } from '../services/game-ledger.service';
+import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
+import { gameStatus } from '../rules/character-snapshot.util';
+import { activeModifiers } from '../rules/active-modifiers';
+import { applyModifiers } from '../rules/reward-modifiers';
+import { localDayKey } from '../rules/game-days.util';
+import {
+  isTrivialTask,
+  rewardForFocus,
+  rewardForTask,
+  type TaskRewardInput,
+} from '../rules/reward-rules.util';
+
+/** Id do Mongo (ObjectId ou texto) como texto. */
+const idOf = (value: unknown): string =>
+  value === null || value === undefined ? '' : (value as { toString(): string }).toString();
+
+/** O que a regra lê de uma tarefa (o documento do Mongo ou um objeto simples). */
+export function taskRewardFacts(task: Record<string, unknown> | null | undefined): TaskRewardInput {
+  const n = (value: unknown) => (value === null || value === undefined ? null : Number(value));
+  return {
+    difficulty: n(task?.difficult),
+    priority: n(task?.priority),
+    pomodorosPlanned: n(task?.pomodorosPlanned),
+    pomodorosDid: n(task?.pomodorosDid),
+    isKeyTask: Boolean(task?.milestoneId || task?.waveId),
+  };
+}
+
+/**
+ * Escuta os eventos do domínio e lança ganhos no razão. `tasks` e `pomodoro` nunca chamam a gamificação (Fase 7,
+ * item 2). Pausado ou desligado: nada é lançado. Um erro aqui nunca derruba quem emitiu o evento.
+ */
+@Injectable()
+export class GameEventsListener {
+  private readonly logger = new Logger(GameEventsListener.name);
+
+  constructor(
+    private readonly ledger: GameLedgerService,
+    private readonly character: CharacterService,
+  ) {}
+
+  @OnEvent('task.completed', { async: true })
+  async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
+    const task = event?.task as unknown as Record<string, unknown> | undefined;
+    const taskId = idOf(task?._id);
+    if (!taskId) return;
+    try {
+      await this.grantTask(DEFAULT_GAME_USER_ID, task!, event.completedAt ?? new Date());
+    } catch (error) {
+      this.logger.error(`Falha ao lançar XP da tarefa ${taskId}`, error as Error);
+    }
+  }
+
+  @OnEvent('pomodoro.session_logged', { async: true })
+  async onSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {
+    const session = event?.session;
+    if (!session?.id) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    try {
+      const settings = await this.character.settingsOf(userId);
+      if (gameStatus(settings) !== 'active') return;
+      const reward = rewardForFocus(session, CharacterService.weightsOf(settings));
+      if (!reward.xp && !reward.coins) return;
+
+      const tz = await this.character.tzOf(userId);
+      const occurredAt = new Date(session.endedAt ?? Date.now());
+      const dayKey = localDayKey(occurredAt, tz);
+      const key = `pomodoro.session_logged:${session.id}`;
+      const { reward: final, applied } = applyModifiers(
+        reward,
+        { source: 'focus-session', dayKey, seed: key, facts: { ...session } },
+        activeModifiers(settings),
+      );
+      await this.ledger.record({
+        userId,
+        kind: 'focus-session',
+        deltas: final,
+        idempotencyKey: key,
+        dayKey,
+        occurredAt,
+        source: { event: 'pomodoro.session_logged', refId: session.id },
+        explanation: final.explanation,
+        modifiers: applied,
+        meta: {
+          taskId: session.taskId,
+          sessionKind: session.kind,
+          completed: session.completed,
+          minutes: Math.round(session.actualSeconds / 60),
+        },
+      });
+    } catch (error) {
+      this.logger.error(`Falha ao lançar XP da sessão ${session.id}`, error as Error);
+    }
+  }
+
+  /** Lança o ganho de uma tarefa concluída (usado pelo evento e pela migração retroativa). */
+  async grantTask(
+    userId: string,
+    task: Record<string, unknown>,
+    completedAt: Date,
+    options: { backfill?: boolean } = {},
+  ): Promise<boolean> {
+    const taskId = idOf(task._id);
+    const key = `task.completed:${taskId}`;
+    const settings = await this.character.settingsOf(userId);
+    if (gameStatus(settings) !== 'active') return false;
+    if (await this.ledger.has(key)) return false;
+
+    const tz = await this.character.tzOf(userId);
+    const dayKey = localDayKey(completedAt, tz);
+    const facts = taskRewardFacts(task);
+    const trivial = isTrivialTask(facts);
+    // Na migração retroativa não há "rajada": cada tarefa antiga vale cheio.
+    const trivialsEarlierToday =
+      trivial && !options.backfill
+        ? await this.ledger.count(userId, {
+            dayKey,
+            kind: 'task-completed',
+            'meta.trivial': true,
+          })
+        : 0;
+    const reward = rewardForTask(
+      { ...facts, trivialsEarlierToday },
+      CharacterService.weightsOf(settings),
+    );
+    const { reward: final, applied } = applyModifiers(
+      reward,
+      { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial } },
+      activeModifiers(settings),
+    );
+    const result = await this.ledger.record({
+      userId,
+      kind: 'task-completed',
+      deltas: final,
+      idempotencyKey: key,
+      dayKey,
+      occurredAt: completedAt,
+      source: { event: 'task.completed', refId: taskId },
+      explanation: final.explanation,
+      modifiers: applied,
+      meta: {
+        trivial,
+        difficulty: facts.difficulty ?? null,
+        pomodorosDid: facts.pomodorosDid ?? null,
+        ...(options.backfill ? { backfill: true } : {}),
+      },
+    });
+    return result !== null;
+  }
+}
