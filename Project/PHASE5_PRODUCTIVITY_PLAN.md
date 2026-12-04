@@ -1,8 +1,8 @@
 # Plano de implementação — Fase 5 (Produtividade Avançada)
 
 > **Criado em:** 03/12/2026
-> **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (22 itens; os 3 do calendário já estão feitos, restam **19**)
-> **Estado (03/12/2026):** Ondas 0, A, B, C e D implementadas, com PRs #47 a #51 e QA visual aprovado; falta o item 18 (celular) e as decisões D-10, D-14 e D-16 (seção 13). Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
+> **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (21 itens; o 18, celular e desktop, saiu da fase em 04/12/2026 junto com o release que ele previa)
+> **Estado (04/12/2026): fase concluída.** Ondas 0, A, B, C e D (PRs #47 a #52) e o bloco final (D-10, D-14, D-16 e as pendências menores) implementados, com QA visual aprovado.
 
 ## 1. Decisões já tomadas
 
@@ -239,7 +239,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 **Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR. _(03/12/2026: feita na `feat/phase5-wave-d`; falta o PR e o QA visual.)_
 
-## 8. Item 18 — Móvel e desktop (vale para todas as ondas)
+## 8. Item 18 — Móvel e desktop _(removido da fase em 04/12/2026: era para um release que foi adiado; os layouts de celular feitos no código ficam)_
 
 Não é uma onda: é critério de pronto de cada item de interface.
 
@@ -318,11 +318,11 @@ P = pequeno, M = médio, G = grande.
 
 ## 13. O que falta
 
-- [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
+- [x] ~~Item 18 (celular)~~: removido da fase (release adiado).
 - [x] **D-14, Plano do dia:** feito na `feat/phase5-day-plan` (aba Plano na agenda, endpoint, pontuação mais rica e alertas); falta o QA visual. O botão "Explicar com IA" e os pesos nas configurações também estão feitos.
 - [x] **D-10, Modelos:** feito na `feat/phase5-templates-review` (modelos de hábito, salvar e usar no formulário da tarefa, gerenciar no Quick Add); falta o QA visual. Modelos de projeto seguem fora (a pergunta "por projeto ou compartilhados" continua aberta).
 - [x] **D-16, Revisão semanal:** feita na `feat/phase5-templates-review` (retrospectiva da semana e metas e ritmo dos projetos); falta o QA visual. A hora de conclusão das tarefas vem de `statusUpdatedAt` (a tarefa não tem um campo próprio de conclusão).
 - [x] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações. Pesos do plano ajustáveis nas configurações (prazo, prioridade, onda, dependências).
 - [x] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.
-- [ ] Verificar com a IA real (até 5 chamadas) e o cronômetro com a aba em segundo plano.
-- [ ] Limpeza: feitos o `darkMode` no Backend, o `UiHourglass.vue` e as branches `feat/phase5-wave-*`; faltam as duplicatas no banco (com o Backend rodando) e a decisão sobre os alertas do `tar` no Dependabot.
+- [x] Verificar com a IA real: não será feito para não gastar créditos com testes; os testes automáticos sempre simulam o Gemini, e o uso real vai mostrar o que ajustar.
+- [x] Limpeza: `darkMode` no Backend, `UiHourglass.vue`, branches `feat/phase5-wave-*` e as duplicatas no banco (apagadas à mão). Os alertas do `tar` no Dependabot ficam como estão, por decisão.
