@@ -37,6 +37,8 @@ export const PRODUCTIVITY_LIMITS = {
   /** Pesos da recompensa, em % (100 = padrão; 0 ignora o fator; 200 dobra). */
   rewardWeightEffort: { min: 0, max: 200 },
   rewardWeightFocus: { min: 0, max: 200 },
+  /** Bônus do trabalho profundo, em % sobre XP e moedas (0 desliga). */
+  deepFocusBonus: { min: 0, max: 200 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -51,6 +53,7 @@ export const GAME_BOOLEAN_KEYS = [
   'gamificationPaused',
   'penaltiesEnabled',
   'gentleMode',
+  'noiseWarnings',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -89,6 +92,9 @@ export const SETTINGS_DEFAULTS = {
   streakFreezesPerMonth: 2,
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,
+  deepFocusBonus: 50,
+  /** Aviso "isso está virando ruído" com sugestão de uma tarefa profunda: opt-in (item 24). */
+  noiseWarnings: false,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

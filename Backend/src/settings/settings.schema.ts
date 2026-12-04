@@ -109,6 +109,13 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.rewardWeightFocus })
   rewardWeightFocus: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.deepFocusBonus })
+  deepFocusBonus: number;
+
+  /** Aviso de ruído com sugestão de tarefa profunda (opt-in). */
+  @Prop({ default: SETTINGS_DEFAULTS.noiseWarnings })
+  noiseWarnings: boolean;
+
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })
   savedViews: SavedView[];

@@ -22,6 +22,12 @@ describe('game settings', () => {
     });
   });
 
+  it('should ship with the deep focus bonus on and the noise warning off (opt-in)', () => {
+    expect(SETTINGS_DEFAULTS.deepFocusBonus).toBe(50);
+    expect(SETTINGS_DEFAULTS.noiseWarnings).toBe(false);
+    expect(PRODUCTIVITY_LIMITS.deepFocusBonus).toEqual({ min: 0, max: 200 });
+  });
+
   it('should keep every numeric game default inside its own range', () => {
     for (const key of [
       'hpGraceHours',
@@ -60,6 +66,10 @@ describe('game settings', () => {
         gentleMode: true,
       });
       expect(await setOf({ gamificationPaused: 'yes', gentleMode: 1 })).toEqual({});
+      expect(await setOf({ noiseWarnings: true, deepFocusBonus: 500 })).toEqual({
+        noiseWarnings: true,
+        deepFocusBonus: 200,
+      });
     });
 
     it('should clamp the game numbers to their ranges', async () => {

@@ -74,7 +74,9 @@ describe('gentle mode modifier', () => {
   });
 
   it('should be active only when the setting is on', () => {
-    expect(activeModifiers({ gentleMode: true }).map((m) => m.id)).toEqual(['gentle']);
-    expect(activeModifiers({ gentleMode: false })).toEqual([]);
+    expect(activeModifiers({ gentleMode: true, deepFocusBonus: 0 }).map((m) => m.id)).toEqual([
+      'gentle',
+    ]);
+    expect(activeModifiers({ gentleMode: false, deepFocusBonus: 0 })).toEqual([]);
   });
 });

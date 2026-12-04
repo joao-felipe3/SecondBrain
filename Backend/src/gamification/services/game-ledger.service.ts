@@ -34,6 +34,14 @@ export interface RecordResult {
 
 const DUPLICATE_KEY = 11000;
 
+/** Ganhos que viram "último ganho" no snapshot. */
+const LAST_REWARD_KINDS: readonly string[] = [
+  'task-completed',
+  'focus-session',
+  'mission',
+  'achievement',
+];
+
 const totalsOf = (state: Partial<CharacterState> | null): CharacterTotals => ({
   xp: Number(state?.xp) || 0,
   coins: Number(state?.coins) || 0,
@@ -146,6 +154,21 @@ export class GameLedgerService {
     return this.enqueue(input.userId, () => this.recordNow(input));
   }
 
+  /**
+   * Grava só se a guarda deixar, olhando os totais na mesma fila do usuário (sem corrida entre duas compras). A guarda
+   * devolve a mensagem de recusa, ou `null` para seguir.
+   */
+  recordGuarded(
+    input: RecordInput,
+    guard: (totals: CharacterTotals) => Promise<string | null> | string | null,
+  ): Promise<RecordResult | { refused: string } | null> {
+    return this.enqueue(input.userId, async () => {
+      const refused = await guard(totalsOf(await this.getState(input.userId)));
+      if (refused) return { refused };
+      return this.recordNow(input);
+    });
+  }
+
   private async recordNow(input: RecordInput): Promise<RecordResult | null> {
     if (await this.has(input.idempotencyKey)) return null;
     const deltas = clean(input.deltas);
@@ -171,9 +194,30 @@ export class GameLedgerService {
 
     const before = totalsOf(state);
     const totals = applyEntry(before, deltas);
+    const gained = (deltas.xp || deltas.coins) && LAST_REWARD_KINDS.includes(input.kind);
     await this.states.updateOne(
       { userId: input.userId },
-      { $set: { xp: totals.xp, coins: totals.coins, hp: totals.hp, entries: totals.entries } },
+      {
+        $set: {
+          xp: totals.xp,
+          coins: totals.coins,
+          hp: totals.hp,
+          entries: totals.entries,
+          // o último ganho fica à mão para o cliente comemorar um bônus surpresa
+          ...(gained
+            ? {
+                'extra.lastReward': {
+                  key: input.idempotencyKey,
+                  kind: input.kind,
+                  deltas,
+                  explanation: input.explanation ?? [],
+                  modifiers: input.modifiers ?? [],
+                  at: new Date().toISOString(),
+                },
+              }
+            : {}),
+        },
+      },
     );
 
     const fromLevel = levelForXp(before.xp);

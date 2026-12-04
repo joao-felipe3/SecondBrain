@@ -9,6 +9,8 @@ import { CharacterService } from '@src/gamification/services/character.service';
 import { GameEventsListener } from '@src/gamification/listeners/game-events.listener';
 import { GameBackfillService } from '@src/gamification/services/backfill.service';
 import { HpService } from '@src/gamification/services/hp.service';
+import { RewardsService } from '@src/gamification/services/rewards.service';
+import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
 
@@ -17,6 +19,8 @@ export interface GameHarness {
   ledgerModel: Model<GameLedgerEntry>;
   stateModel: Model<CharacterState>;
   taskModel: Model<TaskDocument>;
+  rewardModel: Model<GameReward>;
+  rewards: RewardsService;
   emitter: { emit: jest.Mock };
   settings: Record<string, any>;
   ledger: GameLedgerService;
@@ -34,6 +38,7 @@ export async function startGameHarness(): Promise<GameHarness> {
   const ledgerModel = conn.model<GameLedgerEntry>(GameLedgerEntry.name, GameLedgerSchema);
   const stateModel = conn.model<CharacterState>(CharacterState.name, CharacterStateSchema);
   const taskModel = conn.model<TaskDocument>('Task', TaskSchema);
+  const rewardModel = conn.model<GameReward>(GameReward.name, GameRewardSchema);
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
 
@@ -43,6 +48,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     ledgerModel,
     stateModel,
     taskModel,
+    rewardModel,
     emitter,
     settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
   } as GameHarness;
@@ -55,12 +61,19 @@ export async function startGameHarness(): Promise<GameHarness> {
     settingsService as any,
     harness.hp,
     emitter as any,
+    taskModel,
   );
+  harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.listener = new GameEventsListener(harness.ledger, harness.character, harness.hp);
   harness.backfill = new GameBackfillService(taskModel, harness.listener, harness.character);
 
   harness.reset = async () => {
-    await Promise.all([ledgerModel.deleteMany({}), stateModel.deleteMany({}), taskModel.deleteMany({})]);
+    await Promise.all([
+      ledgerModel.deleteMany({}),
+      stateModel.deleteMany({}),
+      taskModel.deleteMany({}),
+      rewardModel.deleteMany({}),
+    ]);
     emitter.emit.mockReset();
     harness.settings = { ...SETTINGS_DEFAULTS };
   };

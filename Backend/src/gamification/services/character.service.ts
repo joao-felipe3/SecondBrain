@@ -1,5 +1,9 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import type { TaskDocument } from '../../tasks/schemas/task.schema';
+import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
 import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
@@ -36,6 +40,8 @@ export interface GameSettings {
   streakFreezesPerMonth?: number;
   rewardWeightEffort?: number;
   rewardWeightFocus?: number;
+  deepFocusBonus?: number;
+  noiseWarnings?: boolean;
   [key: string]: unknown;
 }
 
@@ -52,7 +58,30 @@ export class CharacterService {
     private readonly settings: SettingsService,
     private readonly hp: HpService,
     private readonly eventEmitter: EventEmitter2,
+    @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
   ) {}
+
+  /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
+  async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
+    const rows = (await this.tasks
+      .find({
+        isConcluded: { $ne: true },
+        $or: [{ difficult: { $gte: 3 } }, { pomodorosPlanned: { $gte: 2 } }],
+      })
+      .sort({ priority: -1, deadline: 1, _id: 1 })
+      .limit(10)
+      .select({ name: 1, recurringRule: 1, isRecurringInstance: 1, parentRecurringId: 1 })
+      .lean()) as unknown as Array<Record<string, unknown>>;
+    const pick = rows.find(
+      (t) => !(t.recurringRule && t.isRecurringInstance === false && !t.parentRecurringId),
+    );
+    return pick
+      ? {
+          id: (pick._id as { toString(): string }).toString(),
+          name: typeof pick.name === 'string' ? pick.name : '',
+        }
+      : null;
+  }
 
   /** Configurações do usuário como objeto simples. */
   async settingsOf(userId: string): Promise<GameSettings> {
@@ -103,9 +132,36 @@ export class CharacterService {
     const state = await this.ledger.getState(userId);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const extra = state.extra ?? {};
+    const today = localDayKey(now, tz);
+    const tier = settings.variableRewardsTier;
+
+    // aviso de ruído (opt-in): só conta as triviais de hoje quando o usuário ligou o aviso
+    let noise: Record<string, unknown> | null = null;
+    if (settings.noiseWarnings === true) {
+      const status = noiseStatus(
+        await this.ledger.count(userId, {
+          dayKey: today,
+          kind: 'task-completed',
+          'meta.trivial': true,
+        }),
+      );
+      noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
+    }
+
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
       modifiers: activeModifiers(settings).map((m) => m.id),
+      // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
+      variableRewards: isActiveTier(tier)
+        ? {
+            tier,
+            label: VARIABLE_REWARD_TIERS_TUNING[tier].label,
+            chance: VARIABLE_REWARD_TIERS_TUNING[tier].chance,
+            bonus: VARIABLE_REWARD_TIERS_TUNING[tier].bonus,
+          }
+        : null,
+      noise,
+      lastReward: extra.lastReward ?? null,
     });
   }
 

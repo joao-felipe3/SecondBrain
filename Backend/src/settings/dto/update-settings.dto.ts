@@ -129,6 +129,14 @@ export class UpdateSettingsDto {
   @IsInt()
   rewardWeightFocus?: number;
 
+  @IsOptional()
+  @IsInt()
+  deepFocusBonus?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  noiseWarnings?: boolean;
+
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()
   @IsDateString()
