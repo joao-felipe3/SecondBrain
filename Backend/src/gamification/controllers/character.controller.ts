@@ -1,9 +1,9 @@
-import { Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CharacterService } from '../services/character.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { GameBackfillService } from '../services/backfill.service';
-import { CharacterQueryDto, LedgerQueryDto } from '../dto/character.dto';
+import { CharacterQueryDto, CheckInDto, LedgerQueryDto } from '../dto/character.dto';
 
 @ApiTags('character')
 @Controller('character')
@@ -18,6 +18,12 @@ export class CharacterController {
   @ApiOperation({ summary: 'Snapshot versionado do personagem (nível, XP, moedas, HP, estado do jogo)' })
   snapshot(@Param('userId') userId: string, @Query() query: CharacterQueryDto) {
     return this.character.snapshot(userId, { tzOffsetMinutes: query.tzOffsetMinutes });
+  }
+
+  @Post(':userId/check-in')
+  @ApiOperation({ summary: 'Check-in manual: produtivo, neutro ou distração (no máximo um por hora)' })
+  checkIn(@Param('userId') userId: string, @Body() body: CheckInDto) {
+    return this.character.checkIn(userId, body.mood);
   }
 
   @Get(':userId/ledger')

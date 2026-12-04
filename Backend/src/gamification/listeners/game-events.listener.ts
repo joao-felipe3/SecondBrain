@@ -2,6 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { TaskCompletedEvent } from '../../tasks/events/task.events';
 import { PomodoroSessionLoggedEvent } from '../../pomodoro/pomodoro.events';
+import { SettingsUpdatedEvent } from '../../settings/settings.events';
+import { HpService } from '../services/hp.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -42,7 +44,22 @@ export class GameEventsListener {
   constructor(
     private readonly ledger: GameLedgerService,
     private readonly character: CharacterService,
+    private readonly hp: HpService,
   ) {}
+
+  /**
+   * Voltar da pausa, religar o jogo ou mexer nas penalidades nunca cobra o passado: os dias até ontem passam como
+   * acertados, sem perda.
+   */
+  @OnEvent('settings.updated', { async: true })
+  async onSettingsUpdated(event: SettingsUpdatedEvent): Promise<void> {
+    if (!event?.userId || !event.changed || !Object.keys(event.changed).length) return;
+    try {
+      await this.hp.forgiveUntilYesterday(event.userId);
+    } catch (error) {
+      this.logger.error(`Falha ao acertar o HP de ${event.userId}`, error as Error);
+    }
+  }
 
   @OnEvent('task.completed', { async: true })
   async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {

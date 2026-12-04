@@ -38,10 +38,11 @@ describe('reward rules', () => {
       expect(b.coins).toBeGreaterThanOrEqual(a.coins);
     });
 
-    it('should always give at least 1 XP and never HP', () => {
+    it('should always give at least 1 XP and recover a little HP, never take it', () => {
       const reward = rewardForTask({});
       expect(reward.xp).toBeGreaterThanOrEqual(1);
-      expect(reward.hp).toBe(0);
+      expect(reward.hp).toBe(REWARD_TUNING.hpRecoverPerTask);
+      expect(reward.hp).toBeGreaterThan(0);
       expect(reward.explanation).toContain('Tarefa concluída');
     });
 
@@ -143,6 +144,11 @@ describe('reward rules', () => {
         focus({ completed: false, actualSeconds: (REWARD_TUNING.focusMinMinutes - 1) * 60 }),
       );
       expect(tooShort).toEqual({ xp: 0, coins: 0, hp: 0, explanation: [] });
+    });
+
+    it('should recover HP only with a complete focus', () => {
+      expect(rewardForFocus(focus()).hp).toBe(REWARD_TUNING.hpRecoverPerFocus);
+      expect(rewardForFocus(focus({ completed: false })).hp).toBe(0);
     });
 
     it('should give a small fixed reward to the 2-minute sprint', () => {

@@ -1,6 +1,16 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
+import { HpService } from './hp.service';
+import { CharacterCheckedInEvent } from '../events/game.events';
+import {
+  MOOD_LABELS,
+  isMood,
+  minutesUntilNextCheckIn,
+  moodView,
+  type StoredMood,
+} from '../rules/check-in.util';
 import {
   buildSnapshot,
   gameStatus,
@@ -8,7 +18,7 @@ import {
   type GameStatus,
 } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
-import { normalizeTzOffset } from '../rules/game-days.util';
+import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { RewardWeights } from '../rules/reward-rules.util';
 
 /** Usuário dos eventos que não trazem `userId` (tarefas são globais; espelha o `DEFAULT_USER_ID` do Frontend). */
@@ -40,6 +50,8 @@ export class CharacterService {
   constructor(
     private readonly ledger: GameLedgerService,
     private readonly settings: SettingsService,
+    private readonly hp: HpService,
+    private readonly eventEmitter: EventEmitter2,
   ) {}
 
   /** Configurações do usuário como objeto simples. */
@@ -69,18 +81,71 @@ export class CharacterService {
     return normalizeTzOffset(state?.tzOffsetMinutes);
   }
 
-  async snapshot(userId: string, options: SnapshotOptions = {}): Promise<CharacterSnapshot> {
+  /**
+   * Snapshot do personagem. Antes de montar, guarda o fuso do cliente (se veio) e acerta o HP dos dias fechados.
+   */
+  async snapshot(
+    userId: string,
+    options: SnapshotOptions = {},
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
     const settings = await this.settingsOf(userId);
-    const state = await this.ledger.getState(userId);
+    const current = await this.ledger.getState(userId);
     if (options.tzOffsetMinutes !== undefined) {
       const tz = normalizeTzOffset(options.tzOffsetMinutes);
-      if (tz !== state.tzOffsetMinutes) {
-        state.tzOffsetMinutes = tz;
-        await state.save();
+      if (tz !== current.tzOffsetMinutes) {
+        current.tzOffsetMinutes = tz;
+        await current.save();
       }
     }
+    await this.hp.settle(userId, settings, now);
+
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const extra = state.extra ?? {};
     return buildSnapshot(userId, state, settings, {
+      mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
       modifiers: activeModifiers(settings).map((m) => m.id),
     });
+  }
+
+  /**
+   * Check-in manual (item 2): produtivo, neutro ou distração. No máximo um por hora. Não rende XP (não é para ser
+   * "farmado"); fica no razão como histórico e muda o estado do personagem.
+   */
+  async checkIn(userId: string, mood: unknown, now: Date = new Date()): Promise<CharacterSnapshot> {
+    if (!isMood(mood))
+      throw new BadRequestException('Estado inválido: use produtivo, neutro ou distração.');
+    const settings = await this.settingsOf(userId);
+    if (gameStatus(settings) === 'disabled') {
+      throw new BadRequestException('A gamificação está desligada.');
+    }
+    const state = await this.ledger.getState(userId);
+    const extra = state.extra ?? {};
+    const last = (extra.mood as Partial<StoredMood> | undefined)?.at ?? null;
+    const wait = minutesUntilNextCheckIn(last, now);
+    if (wait > 0) {
+      throw new HttpException(
+        `Você já marcou há pouco. Dá para marcar de novo em ${wait} min.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const at = now.toISOString();
+    await this.ledger.record({
+      userId,
+      kind: 'check-in',
+      deltas: {},
+      idempotencyKey: `check-in:${userId}:${at.slice(0, 16)}`,
+      dayKey: localDayKey(now, tz),
+      occurredAt: now,
+      source: { event: 'character.checked_in' },
+      explanation: [`Check-in: ${MOOD_LABELS[mood]}`],
+      meta: { mood },
+    });
+    await this.ledger.setExtra(userId, { mood: { value: mood, at } });
+    this.eventEmitter.emit('character.checked_in', new CharacterCheckedInEvent(userId, mood, now));
+    return this.snapshot(userId, {}, now);
   }
 }

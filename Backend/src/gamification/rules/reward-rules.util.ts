@@ -44,6 +44,9 @@ export const REWARD_TUNING = {
 
   /** HP máximo e inicial. */
   maxHp: 100,
+  /** HP recuperado por tarefa concluída e por foco completo (o HP sobe com ação, nunca passa do máximo). */
+  hpRecoverPerTask: 3,
+  hpRecoverPerFocus: 1,
 } as const;
 
 export type RewardTuning = { readonly [K in keyof typeof REWARD_TUNING]: number };
@@ -145,7 +148,7 @@ export function rewardForTask(
   return {
     xp: roundedXp,
     coins: Math.round(roundedXp * tuning.coinsPerXp),
-    hp: 0,
+    hp: tuning.hpRecoverPerTask,
     explanation,
   };
 }
@@ -171,7 +174,7 @@ export function rewardForFocus(
   return {
     xp,
     coins,
-    hp: 0,
+    hp: input.completed ? tuning.hpRecoverPerFocus : 0,
     explanation: [input.completed ? 'Foco completo' : 'Foco interrompido (vale metade)'],
   };
 }

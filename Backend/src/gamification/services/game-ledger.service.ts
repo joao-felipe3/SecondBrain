@@ -99,6 +99,40 @@ export class GameLedgerService {
     return this.ledger.countDocuments({ ...filter, userId });
   }
 
+  /** Tipos de lançamento que contam como "ação" (para a graça do HP e o streak). */
+  static readonly ACTION_KINDS = ['task-completed', 'focus-session'] as const;
+
+  /** Dias (AAAA-MM-DD) com alguma ação entre `from` e `to`, inclusive, em ordem crescente. */
+  async actionDays(userId: string, from: string, to: string): Promise<string[]> {
+    const days = await this.ledger.distinct('dayKey', {
+      userId,
+      kind: { $in: [...GameLedgerService.ACTION_KINDS] },
+      dayKey: { $gte: from, $lte: to },
+    });
+    return days.sort();
+  }
+
+  /** O dia da última ação antes de `day` (exclusive), ou `null`. */
+  async lastActionDayBefore(userId: string, day: string): Promise<string | null> {
+    const last = await this.ledger
+      .findOne({
+        userId,
+        kind: { $in: [...GameLedgerService.ACTION_KINDS] },
+        dayKey: { $lt: day },
+      })
+      .sort({ dayKey: -1 })
+      .select({ dayKey: 1 })
+      .lean();
+    return last?.dayKey ?? null;
+  }
+
+  /** Grava campos de `extra` do estado (check-in, acerto do HP...). */
+  async setExtra(userId: string, patch: Record<string, unknown>): Promise<void> {
+    await this.getState(userId);
+    const $set = Object.fromEntries(Object.entries(patch).map(([k, v]) => [`extra.${k}`, v]));
+    await this.states.updateOne({ userId }, { $set });
+  }
+
   /** Lançamentos mais recentes (para "por que ganhei isso"). */
   recent(userId: string, limit = 20) {
     const safe = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
@@ -144,16 +178,18 @@ export class GameLedgerService {
 
     const fromLevel = levelForXp(before.xp);
     const toLevel = levelForXp(totals.xp);
-    this.eventEmitter.emit(
-      'game.reward_granted',
-      new GameRewardGrantedEvent(
-        input.userId,
-        input.kind,
-        deltas,
-        input.explanation ?? [],
-        input.idempotencyKey,
-      ),
-    );
+    if (deltas.xp || deltas.coins || deltas.hp) {
+      this.eventEmitter.emit(
+        'game.reward_granted',
+        new GameRewardGrantedEvent(
+          input.userId,
+          input.kind,
+          deltas,
+          input.explanation ?? [],
+          input.idempotencyKey,
+        ),
+      );
+    }
     if (toLevel > fromLevel) {
       this.eventEmitter.emit('game.level_up', new GameLevelUpEvent(input.userId, fromLevel, toLevel));
     }

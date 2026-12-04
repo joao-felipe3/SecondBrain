@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { MOODS, type Mood } from '../rules/check-in.util';
 
 export class CharacterQueryDto {
   /** `Date#getTimezoneOffset()` do cliente (Brasil: 180); define o dia local das regras do jogo. */
@@ -9,6 +10,11 @@ export class CharacterQueryDto {
   @Min(-840)
   @Max(840)
   tzOffsetMinutes?: number;
+}
+
+export class CheckInDto {
+  @IsIn([...MOODS])
+  mood!: Mood;
 }
 
 export class LedgerQueryDto {

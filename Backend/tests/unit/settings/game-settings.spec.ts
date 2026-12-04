@@ -88,6 +88,46 @@ describe('game settings', () => {
     });
   });
 
+  describe('settings.updated event', () => {
+    const make = (stored: Record<string, unknown> | null) => {
+      const model = {
+        findOne: jest.fn().mockResolvedValue(stored),
+        findOneAndUpdate: jest.fn().mockResolvedValue({}),
+      };
+      const emitter = { emit: jest.fn() };
+      return { model, emitter, service: new SettingsService(model as any, emitter as any) };
+    };
+
+    it('should announce only the game switches that really changed', async () => {
+      const { emitter, service } = make({ gamificationPaused: true, penaltiesEnabled: true });
+      await service.updateSettings('u1', {
+        gamificationPaused: false,
+        penaltiesEnabled: true,
+        wipLimit: 4,
+      });
+      expect(emitter.emit).toHaveBeenCalledTimes(1);
+      const [name, event] = emitter.emit.mock.calls[0];
+      expect(name).toBe('settings.updated');
+      expect(event).toMatchObject({ userId: 'u1', changed: { gamificationPaused: false } });
+    });
+
+    it('should stay quiet when the whole form is saved with the same values', async () => {
+      const { model, emitter, service } = make({ gamificationPaused: false, gentleMode: false });
+      await service.updateSettings('u1', { gamificationPaused: false, gentleMode: false });
+      expect(emitter.emit).not.toHaveBeenCalled();
+      // sem campo do jogo no PATCH, nem consulta o valor anterior
+      model.findOne.mockClear();
+      await service.updateSettings('u1', { wipLimit: 2 });
+      expect(model.findOne).not.toHaveBeenCalled();
+    });
+
+    it('should compare with the defaults when the user has no settings yet', async () => {
+      const { emitter, service } = make(null);
+      await service.updateSettings('u1', { gentleMode: true });
+      expect(emitter.emit.mock.calls[0][1].changed).toEqual({ gentleMode: true });
+    });
+  });
+
   describe('UpdateSettingsDto', () => {
     const errorsOf = async (plain: object) =>
       (await validate(plainToInstance(UpdateSettingsDto, plain))).map((e) => e.property).sort();

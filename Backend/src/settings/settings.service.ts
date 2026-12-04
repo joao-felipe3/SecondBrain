@@ -1,5 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { SettingsUpdatedEvent } from './settings.events';
 import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
@@ -17,6 +19,14 @@ import {
 } from './settings.defaults';
 
 const PRODUCTIVITY_NUMERIC_KEYS = Object.keys(PRODUCTIVITY_LIMITS) as ProductivityNumericKey[];
+
+/** Campos cuja mudança é avisada (`settings.updated`): ligar, pausar e penalidades do jogo. */
+export const WATCHED_SETTING_KEYS = [
+  'gamificationEnabled',
+  'gamificationPaused',
+  'penaltiesEnabled',
+  'gentleMode',
+] as const;
 
 /** Arredonda e limita o valor à faixa do campo; `undefined` quando não é um número finito. */
 export function clampSetting(key: ProductivityNumericKey, value: unknown): number | undefined {
@@ -74,7 +84,10 @@ export function sanitizeSavedViews(input: unknown): SavedView[] {
 
 @Injectable()
 export class SettingsService {
-  constructor(@InjectModel(Settings.name) private settingsModel: Model<Settings>) {}
+  constructor(
+    @InjectModel(Settings.name) private settingsModel: Model<Settings>,
+    @Optional() private readonly eventEmitter?: EventEmitter2,
+  ) {}
 
   async getSettings(userId: string): Promise<Settings> {
     let settings = await this.settingsModel.findOne({ userId });
@@ -123,6 +136,12 @@ export class SettingsService {
       if (!Number.isNaN(date.getTime())) sanitizedUpdate.lastWeeklyReviewAt = date;
     }
 
+    const watched = WATCHED_SETTING_KEYS.filter((key) => key in sanitizedUpdate);
+    const before =
+      this.eventEmitter && watched.length
+        ? await this.settingsModel.findOne({ userId: String(userId) })
+        : null;
+
     const settings = await this.settingsModel.findOneAndUpdate(
       { userId: String(userId) },
       { $set: sanitizedUpdate },
@@ -131,6 +150,17 @@ export class SettingsService {
         upsert: true,
       },
     );
+
+    if (this.eventEmitter && watched.length) {
+      const changed: Record<string, unknown> = {};
+      for (const key of watched) {
+        const previous = before?.[key] ?? SETTINGS_DEFAULTS[key];
+        if (previous !== sanitizedUpdate[key]) changed[key] = sanitizedUpdate[key];
+      }
+      if (Object.keys(changed).length) {
+        this.eventEmitter.emit('settings.updated', new SettingsUpdatedEvent(String(userId), changed));
+      }
+    }
     return settings;
   }
 

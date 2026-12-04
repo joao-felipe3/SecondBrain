@@ -9,6 +9,7 @@ import { CharacterState, CharacterStateSchema } from './schemas/character-state.
 import { GameLedgerService } from './services/game-ledger.service';
 import { CharacterService } from './services/character.service';
 import { GameBackfillService } from './services/backfill.service';
+import { HpService } from './services/hp.service';
 import { GameEventsListener } from './listeners/game-events.listener';
 import { CharacterController } from './controllers/character.controller';
 import { GameController } from './controllers/game.controller';
@@ -22,7 +23,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
 @Module({
   imports: [SettingsModule, gameMongooseFeature],
   controllers: [CharacterController, GameController],
-  providers: [GameLedgerService, CharacterService, GameBackfillService, GameEventsListener],
+  providers: [GameLedgerService, CharacterService, HpService, GameBackfillService, GameEventsListener],
   exports: [GameLedgerService, CharacterService],
 })
 export class GamificationModule {}
