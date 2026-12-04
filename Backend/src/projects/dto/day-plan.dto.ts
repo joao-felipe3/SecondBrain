@@ -27,3 +27,22 @@ export class DayPlanQueryDto {
   @IsString()
   userId?: string;
 }
+
+export class WeeklyReviewQueryDto {
+  /** Último dia da semana revisada: o dia local do cliente (AAAA-MM-DD). */
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/)
+  date!: string;
+
+  /** `Date#getTimezoneOffset()` do cliente (Brasil: 180). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  tzOffsetMinutes?: number;
+
+  @IsOptional()
+  @IsString()
+  userId?: string;
+}

@@ -69,9 +69,13 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: TaskDependency.name, schema: TaskDependencySchema },
+  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
 import { DayPlanService } from './services/planning/day-plan.service';
+import { WeeklyReviewService } from './services/planning/weekly-review.service';
+import { WeeklyReviewController } from './controllers/weekly-review.controller';
+import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 
@@ -85,6 +89,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WaveAndRiskController,
     CalendarController,
     DayPlanController,
+    WeeklyReviewController,
   ],
   providers: [
     ProjectsService,
@@ -96,6 +101,7 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     PaceService,
     WaveSpreadService,
     DayPlanService,
+    WeeklyReviewService,
     YearlyGoalSuggestionService,
     RiskService,
     RiskProjectService,
