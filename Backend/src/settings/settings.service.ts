@@ -4,7 +4,9 @@ import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
+  GAME_BOOLEAN_KEYS,
   PRODUCTIVITY_LIMITS,
+  VARIABLE_REWARD_TIERS,
   SAVED_VIEWS_LIMITS,
   SAVED_VIEW_FILTER_KEYS,
   SAVED_VIEW_SORT_DIRECTIONS,
@@ -106,6 +108,11 @@ export class SettingsService {
     if (typeof updateDto?.notifyIdle === 'boolean') {
       sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
     }
+    for (const key of GAME_BOOLEAN_KEYS) {
+      if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
+    }
+    const tier = VARIABLE_REWARD_TIERS.find((t) => t === updateDto?.variableRewardsTier);
+    if (tier) sanitizedUpdate.variableRewardsTier = tier;
     if (Array.isArray(updateDto?.savedViews)) {
       sanitizedUpdate.savedViews = sanitizeSavedViews(updateDto.savedViews);
     }
