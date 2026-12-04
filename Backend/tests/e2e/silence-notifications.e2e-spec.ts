@@ -8,7 +8,6 @@ import { SettingsService } from '../../src/settings/settings.service';
 interface SettingsResponse {
   userId?: string;
   silenceNotifications?: boolean;
-  darkMode?: boolean;
   soundEnabled?: boolean;
   notificationTimeBeforeDueMinutes?: number;
 }
@@ -43,7 +42,6 @@ describe('Settings E2E Tests (e2e)', () => {
       const body = response.body as SettingsResponse;
       expect(body).toHaveProperty('userId', userId);
       expect(body).toHaveProperty('silenceNotifications', false);
-      expect(body).toHaveProperty('darkMode', false);
       expect(body).toHaveProperty('soundEnabled', true);
       expect(body).toHaveProperty('notificationTimeBeforeDueMinutes', 10);
     });
@@ -54,7 +52,7 @@ describe('Settings E2E Tests (e2e)', () => {
       // Create settings first
       await request(app.getHttpServer() as App)
         .patch(`/settings/${userId}`)
-        .send({ silenceNotifications: true, darkMode: true })
+        .send({ silenceNotifications: true, soundEnabled: false })
         .expect(200);
 
       // Retrieve settings
@@ -64,7 +62,7 @@ describe('Settings E2E Tests (e2e)', () => {
 
       const body = response.body as SettingsResponse;
       expect(body.silenceNotifications).toBe(true);
-      expect(body.darkMode).toBe(true);
+      expect(body.soundEnabled).toBe(false);
     });
   });
 
@@ -89,7 +87,6 @@ describe('Settings E2E Tests (e2e)', () => {
         .patch(`/settings/${userId}`)
         .send({
           silenceNotifications: true,
-          darkMode: true,
           soundEnabled: false,
           notificationTimeBeforeDueMinutes: 30,
         })
@@ -97,7 +94,6 @@ describe('Settings E2E Tests (e2e)', () => {
 
       const body = response.body as SettingsResponse;
       expect(body.silenceNotifications).toBe(true);
-      expect(body.darkMode).toBe(true);
       expect(body.soundEnabled).toBe(false);
       expect(body.notificationTimeBeforeDueMinutes).toBe(30);
     });
@@ -143,7 +139,6 @@ describe('Settings E2E Tests (e2e)', () => {
       await request(app.getHttpServer() as App)
         .patch(`/settings/${userId}`)
         .send({
-          darkMode: true,
           soundEnabled: false,
           notificationTimeBeforeDueMinutes: 20,
         })
@@ -156,7 +151,6 @@ describe('Settings E2E Tests (e2e)', () => {
 
       const body = response.body as SettingsResponse;
       expect(body.silenceNotifications).toBe(true);
-      expect(body.darkMode).toBe(true);
       expect(body.soundEnabled).toBe(false);
       expect(body.notificationTimeBeforeDueMinutes).toBe(20);
     });
@@ -199,7 +193,7 @@ describe('Settings E2E Tests (e2e)', () => {
       // Set settings
       await request(app.getHttpServer() as App)
         .patch(`/settings/${userId}`)
-        .send({ silenceNotifications: true, darkMode: true })
+        .send({ silenceNotifications: true, soundEnabled: false })
         .expect(200);
 
       // Retrieve and verify
@@ -209,7 +203,7 @@ describe('Settings E2E Tests (e2e)', () => {
 
       const body1 = response1.body as SettingsResponse;
       expect(body1.silenceNotifications).toBe(true);
-      expect(body1.darkMode).toBe(true);
+      expect(body1.soundEnabled).toBe(false);
 
       // Retrieve again to verify persistence
       const response2 = await request(app.getHttpServer() as App)
@@ -218,7 +212,7 @@ describe('Settings E2E Tests (e2e)', () => {
 
       const body2 = response2.body as SettingsResponse;
       expect(body2.silenceNotifications).toBe(true);
-      expect(body2.darkMode).toBe(true);
+      expect(body2.soundEnabled).toBe(false);
     });
 
     it('should not interfere with settings of different users', async () => {
@@ -233,7 +227,7 @@ describe('Settings E2E Tests (e2e)', () => {
 
       await request(app.getHttpServer() as App)
         .patch(`/settings/${userId2}`)
-        .send({ silenceNotifications: false, darkMode: true })
+        .send({ silenceNotifications: false, soundEnabled: false })
         .expect(200);
 
       // Verify isolation
@@ -249,10 +243,10 @@ describe('Settings E2E Tests (e2e)', () => {
       const body2 = response2.body as SettingsResponse;
 
       expect(body1.silenceNotifications).toBe(true);
-      expect(body1.darkMode).toBe(false);
+      expect(body1.soundEnabled).toBe(true);
 
       expect(body2.silenceNotifications).toBe(false);
-      expect(body2.darkMode).toBe(true);
+      expect(body2.soundEnabled).toBe(false);
     });
   });
 });

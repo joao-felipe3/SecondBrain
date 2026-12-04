@@ -46,7 +46,6 @@ describe('SettingsService', () => {
       const existingSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 20,
       };
@@ -63,7 +62,6 @@ describe('SettingsService', () => {
       const defaultSettings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -84,7 +82,6 @@ describe('SettingsService', () => {
       const updatedSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -107,7 +104,6 @@ describe('SettingsService', () => {
       const userId = 'test-user';
       const updateDto = {
         silenceNotifications: true,
-        darkMode: true,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 30,
       };
@@ -126,7 +122,6 @@ describe('SettingsService', () => {
       const currentSettings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -147,7 +142,6 @@ describe('SettingsService', () => {
       const currentSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -170,7 +164,6 @@ describe('SettingsService', () => {
       const settings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -186,7 +179,6 @@ describe('SettingsService', () => {
       const settings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };

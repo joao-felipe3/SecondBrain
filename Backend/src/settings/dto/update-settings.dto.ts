@@ -16,10 +16,6 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsBoolean()
-  darkMode?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
   soundEnabled?: boolean;
 
   @IsOptional()

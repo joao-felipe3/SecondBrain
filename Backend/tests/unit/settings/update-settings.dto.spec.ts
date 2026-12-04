@@ -12,7 +12,6 @@ describe('UpdateSettingsDto', () => {
     expect(
       await errorsOf({
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 30,
         wipLimit: 3,

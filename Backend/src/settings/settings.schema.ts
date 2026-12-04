@@ -11,9 +11,6 @@ export class Settings extends Document {
   silenceNotifications: boolean;
 
   @Prop({ default: false })
-  darkMode: boolean;
-
-  @Prop({ default: false })
   soundEnabled: boolean;
 
   @Prop({ default: SETTINGS_DEFAULTS.notificationTimeBeforeDueMinutes })

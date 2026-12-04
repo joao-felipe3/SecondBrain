@@ -28,7 +28,6 @@ export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
 
 export const SETTINGS_DEFAULTS = {
   silenceNotifications: false,
-  darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
   wipLimit: 3,

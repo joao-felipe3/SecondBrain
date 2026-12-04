@@ -87,9 +87,6 @@ export class SettingsService {
     if (typeof updateDto?.silenceNotifications === 'boolean') {
       sanitizedUpdate.silenceNotifications = updateDto.silenceNotifications;
     }
-    if (typeof updateDto?.darkMode === 'boolean') {
-      sanitizedUpdate.darkMode = updateDto.darkMode;
-    }
     if (typeof updateDto?.soundEnabled === 'boolean') {
       sanitizedUpdate.soundEnabled = updateDto.soundEnabled;
     }
