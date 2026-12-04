@@ -28,7 +28,20 @@
         <!-- no layout em cena o cabeçalho é escrito sobre a placa rúnica pintada -->
         <header class="kanban-column-header">
           <span class="kanban-title">{{ col.label }}</span>
-          <span class="kanban-count">{{ tasksByStatus[col.status].length }}</span>
+          <span
+            class="kanban-count"
+            :class="{
+              'is-over': col.status === 'doing' && wipLimit > 0 && tasksByStatus.doing.length > wipLimit,
+            }"
+            :title="
+              col.status === 'doing' && wipLimit > 0 ? `Limite de andamento: ${wipLimit}` : undefined
+            "
+            >{{
+              col.status === 'doing'
+                ? wipCounterLabel(tasksByStatus.doing.length, wipLimit)
+                : tasksByStatus[col.status].length
+            }}</span
+          >
         </header>
 
         <div
@@ -151,7 +164,8 @@ import { getProjectColors } from '~/composables/utils/useColor';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
 import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
-import { matchesTaskFilters } from '~/composables/utils/taskFilters';
+import { matchesTaskFilters, sortTasks } from '~/composables/utils/taskFilters';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   paperLayoutForWidth,
@@ -166,9 +180,11 @@ import {
   getEffectiveStatus,
   getTaskId,
   isDoneVisible,
+  wipCounterLabel,
   type KanbanColumnStatus,
 } from '~/features/tasks/composables/kanbanRules';
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
+import { useSettings } from '~/composables/useSettings';
 
 interface Props {
   tasks: Task[];
@@ -360,15 +376,19 @@ function showSnack(message: string) {
 }
 
 // Filter tasks based on props filters (projeto, tipo, prioridade 1..4 -> baixa/média/alta)
-const filteredTasks = computed(() =>
-  (props.tasks || []).filter((task: any) =>
+const { extraFilters, sort: extraSort } = useTaskFilterState();
+const filteredTasks = computed(() => {
+  const filtered = (props.tasks || []).filter((task: any) =>
     matchesTaskFilters(task, {
       projectFilter: props.projectFilter,
       typeFilter: props.typeFilter,
       priorityFilter: props.priorityFilter,
+      ...extraFilters.value,
     }),
-  ),
-);
+  );
+  // Sem ordem escolhida, vale a ordem de antes; escolhida, vale em todas as colunas
+  return extraSort.value.key ? sortTasks(filtered, extraSort.value) : filtered;
+});
 
 const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
   const grouped: Record<KanbanColumnStatus, Task[]> = {
@@ -423,10 +443,13 @@ function clampVisibleCounts() {
   const maxDoing = tasksByStatus.value.doing.length;
   const maxDone = tasksByStatus.value.done.length;
 
+  // Nunca abaixo do lote inicial: se a lista encolher (filtro) e voltar a crescer (filtro limpo), os primeiros
+  // itens voltam sem esperar o observador de rolagem.
+  const clamp = (count: number, max: number) => Math.max(INITIAL_BATCH, Math.min(count, max));
   visibleCountByStatus.value = {
-    todo: Math.min(visibleCountByStatus.value.todo, maxTodo),
-    doing: Math.min(visibleCountByStatus.value.doing, maxDoing),
-    done: Math.min(visibleCountByStatus.value.done, maxDone),
+    todo: clamp(visibleCountByStatus.value.todo, maxTodo),
+    doing: clamp(visibleCountByStatus.value.doing, maxDoing),
+    done: clamp(visibleCountByStatus.value.done, maxDone),
   };
 }
 
@@ -522,7 +545,12 @@ function columnBodyStyle(status: KanbanColumnStatus) {
   return style;
 }
 
+// Limite de tarefas em andamento (configurações; 0 desliga)
+const { effective: appSettings, ensureSettings } = useSettings();
+const wipLimit = computed(() => appSettings.value.wipLimit);
+
 onMounted(() => {
+  void ensureSettings();
   clampVisibleCounts();
   setupObservers();
   observeColumnSizes();
@@ -568,6 +596,7 @@ const {
   isLocked,
   getTasks: () => props.tasks || [],
   showSnack,
+  getWipLimit: () => wipLimit.value,
   onMoved: ({ task, taskId, fromStatus, toStatus }) => {
     // If moving to 'done', trigger completion feedback modal
     if (toStatus === 'done') {

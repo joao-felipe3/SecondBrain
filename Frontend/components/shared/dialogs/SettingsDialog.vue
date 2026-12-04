@@ -1,5 +1,11 @@
 <template>
-  <v-dialog v-model="dialog" max-width="400px" @update:model-value="onDialogChange">
+  <v-dialog
+    v-model="dialog"
+    max-width="820px"
+    content-class="settings-dialog-content"
+    scrim="rgba(8, 4, 2, 0.6)"
+    @update:model-value="onDialogChange"
+  >
     <template #activator="{ props: activatorProps }">
       <slot name="activator" :props="activatorProps" :open="openDialog" :is-silenced="isSilenced">
         <v-btn
@@ -10,163 +16,294 @@
           @click="openDialog"
           class="notification-btn"
         >
-          <v-icon
-            v-if="!isSilenced"
-            size="small"
-            class="bell-icon"
-          >mdi-bell</v-icon>
-          <v-icon
-            v-else
-            size="small"
-            class="bell-icon-muted"
-          >mdi-bell-off</v-icon>
+          <v-icon v-if="!isSilenced" size="small" class="bell-icon">mdi-bell</v-icon>
+          <v-icon v-else size="small" class="bell-icon-muted">mdi-bell-off</v-icon>
         </v-btn>
       </slot>
     </template>
 
-    <v-card class="settings-card">
-      <v-card-title class="d-flex align-center ga-2">
-        <v-icon>mdi-cog</v-icon>
-        Configurações de Notificações
-      </v-card-title>
-
-      <v-card-text class="pa-6">
-        <div class="settings-section">
+    <div class="settings-scroll">
+      <ScrollPanel title="Configurações" subtitle="avisos, foco e planejamento" @close="dialog = false">
+        <section class="cfg-section">
+          <h3 class="cfg-heading">Avisos</h3>
           <v-checkbox
             v-model="localSettings.silenceNotifications"
             label="Silenciar notificações"
-            description="Desabilita todas as notificações de hábitos e tarefas"
+            hint="Desabilita todos os avisos de hábitos e tarefas"
+            persistent-hint
+            :color="ACCENT"
             @update:model-value="onSettingsChange"
           />
-        </div>
-
-        <v-divider class="my-4" />
-
-        <div class="settings-section">
           <v-checkbox
             v-model="localSettings.soundEnabled"
             label="Habilitar som"
-            description="Toca som ao receber notificações"
+            hint="Toca um som ao receber avisos"
+            persistent-hint
+            :color="ACCENT"
             :disabled="localSettings.silenceNotifications"
             @update:model-value="onSettingsChange"
           />
-        </div>
+          <div class="cfg-field">
+            <label class="cfg-label">
+              Notificar <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong> minutos
+              antes do prazo
+            </label>
+            <v-slider
+              v-model="localSettings.notificationTimeBeforeDueMinutes"
+              :min="0"
+              :max="1440"
+              :step="10"
+              :color="ACCENT"
+              hide-details
+              :disabled="localSettings.silenceNotifications"
+              @update:model-value="onSettingsChange"
+            />
+          </div>
+          <p class="cfg-note">
+            Notificações do navegador: <strong>{{ permissionLabel }}</strong
+            >. Os avisos só aparecem com o app aberto; sem permissão, saem em pergaminho dentro do app.
+          </p>
+          <button
+            v-if="permission === 'default'"
+            type="button"
+            class="permission-btn cfg-link"
+            @click="askPermission"
+          >
+            Permitir notificações do navegador
+          </button>
+        </section>
 
-        <v-divider class="my-4" />
-
-        <div class="settings-section">
-          <label class="text-body2 text-medium-emphasis">
-            Notificar
-            <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong>
-            minutos antes do prazo
-          </label>
-          <v-slider
-            v-model="localSettings.notificationTimeBeforeDueMinutes"
-            :min="0"
-            :max="1440"
-            :step="10"
-            :disabled="localSettings.silenceNotifications"
-            @update:model-value="onSettingsChange"
-            class="mt-2"
-          />
-        </div>
-
-        <v-divider class="my-4" />
-
-        <div class="settings-section">
+        <section class="cfg-section">
+          <h3 class="cfg-heading">Prazos e foco</h3>
           <v-checkbox
-            v-model="localSettings.darkMode"
-            label="Modo escuro"
-            description="Ativa tema escuro da aplicação"
-            @update:model-value="onSettingsChange"
+            v-model="localSettings.notifyDeadline"
+            label="Lembrar dos prazos"
+            hint="Avisa com o app aberto, uma vez por tarefa"
+            persistent-hint
+            :color="ACCENT"
+            :disabled="localSettings.silenceNotifications"
           />
-        </div>
-      </v-card-text>
+          <div
+            v-if="localSettings.notifyDeadline && !localSettings.silenceNotifications"
+            class="cfg-field"
+          >
+            <label class="cfg-label">
+              Avisar a partir das <strong>{{ localSettings.deadlineReminderHour }}h</strong>
+              <span v-if="localSettings.deadlineReminderLeadDays === 1"> da véspera do prazo</span>
+              <span v-else> do dia do prazo</span>
+            </label>
+            <v-slider
+              v-model="localSettings.deadlineReminderHour"
+              :min="0"
+              :max="23"
+              :step="1"
+              :color="ACCENT"
+              hide-details
+            />
+            <v-checkbox
+              :model-value="localSettings.deadlineReminderLeadDays === 1"
+              label="Avisar na véspera, não no dia"
+              :color="ACCENT"
+              hide-details
+              @update:model-value="localSettings.deadlineReminderLeadDays = $event ? 1 : 0"
+            />
+          </div>
+          <v-checkbox
+            v-model="localSettings.notifyIdle"
+            label="Sugerir voltar ao foco quando eu parar"
+            hint="Só com uma missão em andamento e sem pomodoro rodando"
+            persistent-hint
+            :color="ACCENT"
+            :disabled="localSettings.silenceNotifications"
+          />
+          <div v-if="localSettings.notifyIdle && !localSettings.silenceNotifications" class="cfg-field">
+            <label class="cfg-label">
+              Depois de <strong>{{ localSettings.idleMinutes }}</strong> minutos parado
+            </label>
+            <v-slider
+              v-model="localSettings.idleMinutes"
+              :min="5"
+              :max="120"
+              :step="5"
+              :color="ACCENT"
+              hide-details
+            />
+          </div>
+        </section>
 
-      <v-card-actions class="pa-4">
-        <v-spacer />
-        <v-btn
-          variant="tonal"
-          @click="dialog = false"
-        >
-          Fechar
-        </v-btn>
-        <v-btn
-          color="primary"
-          @click="saveSettings"
-          :loading="saving"
-        >
-          Salvar
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+        <section class="cfg-section">
+          <h3 class="cfg-heading">Planejamento</h3>
+          <div class="cfg-field">
+            <label class="cfg-label">
+              Capacidade de trabalho por dia:
+              <strong>{{ Math.floor(localSettings.dailyCapacityMinutes / 30) }} pomodoros</strong>
+              ({{ localSettings.dailyCapacityMinutes / 60 }} h)
+            </label>
+            <v-slider
+              v-model="localSettings.dailyCapacityMinutes"
+              :min="30"
+              :max="720"
+              :step="30"
+              :color="ACCENT"
+              hint="Usada no plano do dia para sugerir blocos e achar um dia livre ao replanejar."
+              persistent-hint
+            />
+          </div>
+          <div class="cfg-field">
+            <label class="cfg-label">
+              Limite de missões em andamento:
+              <strong>{{ localSettings.wipLimit === 0 ? 'sem limite' : localSettings.wipLimit }}</strong>
+            </label>
+            <v-slider
+              v-model="localSettings.wipLimit"
+              :min="0"
+              :max="10"
+              :step="1"
+              :color="ACCENT"
+              hint="O mural avisa quando você abre mais uma além do limite. Com 0, não avisa."
+              persistent-hint
+            />
+          </div>
+          <div class="cfg-field">
+            <label class="cfg-label">
+              IA no Quick Add:
+              <strong>{{
+                localSettings.quickAddAiMaxPerDay === 0
+                  ? 'desligada'
+                  : `até ${localSettings.quickAddAiMaxPerDay} chamadas por dia`
+              }}</strong>
+            </label>
+            <v-slider
+              v-model="localSettings.quickAddAiMaxPerDay"
+              :min="0"
+              :max="100"
+              :step="5"
+              :color="ACCENT"
+              hint="Cada chamada usa créditos do Gemini. Com 0, o Quick Add usa só as regras locais."
+              persistent-hint
+            />
+          </div>
+        </section>
+
+        <template #footer>
+          <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
+          <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
+            {{ saving ? 'Salvando…' : '✦ Salvar ✦' }}
+          </button>
+        </template>
+      </ScrollPanel>
+    </div>
   </v-dialog>
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted } from 'vue'
-import { useSettings } from '~/composables/useSettings'
+import { ref, reactive, computed, watch, onMounted } from 'vue';
+import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
+import { useSettings } from '~/composables/useSettings';
+import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
 const props = defineProps({
   userId: {
     type: String,
     required: true,
   },
-})
+});
 
-const emit = defineEmits(['settings-updated'])
+const emit = defineEmits(['settings-updated']);
 
-const { settings, fetchSettings, updateSettings } = useSettings()
-const dialog = ref(false)
-const saving = ref(false)
+const { settings, fetchSettings, updateSettings } = useSettings();
+const permission = ref(notificationSupport());
+const permissionLabel = computed(
+  () =>
+    ({
+      granted: 'permitidas',
+      denied: 'bloqueadas no navegador',
+      default: 'ainda não pedidas',
+      unsupported: 'sem suporte',
+    })[permission.value],
+);
+const askPermission = async () => {
+  permission.value = await requestNotificationPermission();
+};
+
+/** vermelho-selo dos controles, o mesmo dos selos de cera */
+const ACCENT = '#8e1408';
+
+const dialog = ref(false);
+const saving = ref(false);
 const localSettings = reactive({
   silenceNotifications: false,
-  darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
-})
+  quickAddAiMaxPerDay: 30,
+  wipLimit: 3,
+  dailyCapacityMinutes: 240,
+  notifyDeadline: true,
+  notifyIdle: false,
+  deadlineReminderHour: 9,
+  deadlineReminderLeadDays: 0,
+  idleMinutes: 30,
+});
 
-const isSilenced = ref(false)
+const isSilenced = ref(false);
 
 onMounted(async () => {
-  await fetchSettings(props.userId)
+  await fetchSettings(props.userId);
   if (settings.value) {
-    Object.assign(localSettings, settings.value)
-    isSilenced.value = settings.value.silenceNotifications
+    Object.assign(localSettings, settings.value);
+    isSilenced.value = settings.value.silenceNotifications;
   }
-})
+});
 
 const openDialog = () => {
-  dialog.value = true
-}
+  dialog.value = true;
+};
 
 const onDialogChange = (value) => {
   if (!value) {
-    dialog.value = false
+    dialog.value = false;
   }
-}
+};
 
 const onSettingsChange = () => {
   // Validar dependências
   if (localSettings.silenceNotifications) {
-    localSettings.soundEnabled = false
+    localSettings.soundEnabled = false;
   }
-}
+};
 
 const saveSettings = async () => {
-  saving.value = true
+  saving.value = true;
   try {
-    const updated = await updateSettings(props.userId, localSettings)
-    isSilenced.value = updated.silenceNotifications
-    emit('settings-updated', updated)
-    dialog.value = false
+    const updated = await updateSettings(props.userId, localSettings);
+    isSilenced.value = updated.silenceNotifications;
+    emit('settings-updated', updated);
+    dialog.value = false;
   } catch (error) {
-    console.error('Erro ao salvar configurações:', error)
+    console.error('Erro ao salvar configurações:', error);
   } finally {
-    saving.value = false
+    saving.value = false;
+  }
+};
+</script>
+
+<style>
+/* o diálogo é teleportado: o tamanho da folha vem de uma regra sem escopo */
+.settings-dialog-content {
+  height: min(90vh, 880px);
+  overflow: visible !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+
+@media (max-width: 600px) {
+  .settings-dialog-content {
+    margin: 8px !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 16px);
   }
 }
-</script>
+</style>
 
 <style scoped>
 .notification-btn {
@@ -181,11 +318,107 @@ const saveSettings = async () => {
   color: var(--v-error-base);
 }
 
-.settings-card {
-  border-radius: 8px;
+.settings-scroll {
+  height: 100%;
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  font-family: 'IM Fell English', Georgia, serif;
 }
 
-.settings-section {
-  margin-bottom: 8px;
+.cfg-section {
+  margin-bottom: 0.9rem;
+}
+
+.cfg-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 0.3rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.7rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.cfg-heading::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ink-soft), transparent);
+}
+
+.cfg-field {
+  margin: 0.5rem 0 0.8rem;
+}
+
+.cfg-label {
+  display: block;
+  font-size: 1.4rem;
+  color: var(--ink);
+}
+
+.cfg-note {
+  margin: 0.4rem 0 0.2rem;
+  font-size: 1.25rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.cfg-section :deep(.v-label),
+.cfg-section :deep(.v-selection-control .v-label) {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.45rem;
+  opacity: 1;
+  color: var(--ink);
+}
+
+.cfg-section :deep(.v-messages__message) {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.cfg-section :deep(.v-slider-track__background) {
+  background: rgba(36, 16, 2, 0.35);
+}
+
+.cfg-link {
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.4rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.cfg-link:hover {
+  color: #8e1408;
+}
+
+/* faixa vermelha de pontas recortadas, como o "Novo projeto" da Lista de Tomos */
+.cfg-save {
+  padding: 0.6rem 1.8rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.45rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.cfg-save:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.cfg-save:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 </style>

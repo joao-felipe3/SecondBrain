@@ -3,7 +3,17 @@
 // no mesmo quadrado em qualquer fuso e as comparações são simples (texto ordena como data).
 import { priorityBucket } from '~/composables/utils/taskFilters';
 
-export type DayKey = string;
+import {
+  addDays,
+  dayKey,
+  dayToDate,
+  dayToDeadline,
+  deadlineDay,
+  type DayKey,
+} from '~/composables/utils/dayKeys';
+
+// Os ajudantes de dia moraram aqui; seguem exportados para quem já importa daqui.
+export { addDays, dayKey, dayToDate, dayToDeadline, deadlineDay, type DayKey };
 
 export const WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 export const MONTHS = [
@@ -24,51 +34,10 @@ export const MONTHS = [
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** Dia local de uma data. */
-export function dayKey(date: Date): DayKey {
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-/** Data (meio-dia local, longe das viradas de horário de verão) de um dia. */
-export function dayToDate(key: DayKey): Date {
-  const [y, m, d] = key.split('-').map(Number);
-  return new Date(y!, m! - 1, d!, 12);
-}
-
-export function addDays(key: DayKey, days: number): DayKey {
-  const date = dayToDate(key);
-  date.setDate(date.getDate() + days);
-  return dayKey(date);
-}
-
 /** Primeiro dia do mês que contém o dia dado, deslocado em `delta` meses. */
 export function shiftMonth(key: DayKey, delta: number): DayKey {
   const date = dayToDate(key);
   return dayKey(new Date(date.getFullYear(), date.getMonth() + delta, 1, 12));
-}
-
-/**
- * Dia de calendário de um prazo guardado. Prazos gravados à meia-noite UTC (formato antigo, da IA e das
- * ondas) são dias de calendário: valem o dia UTC, senão cairiam um dia antes no Brasil. Os demais são
- * instantes escolhidos na tela e valem o dia local.
- */
-export function deadlineDay(value: unknown): DayKey | null {
-  if (value === null || value === undefined || value === '') return null;
-  const date = new Date(value as string | number | Date);
-  if (Number.isNaN(date.getTime())) return null;
-  const atUtcMidnight =
-    date.getUTCHours() === 0 &&
-    date.getUTCMinutes() === 0 &&
-    date.getUTCSeconds() === 0 &&
-    date.getUTCMilliseconds() === 0;
-  if (atUtcMidnight) {
-    return `${date.getUTCFullYear()}-${pad(date.getUTCMonth() + 1)}-${pad(date.getUTCDate())}`;
-  }
-  return dayKey(date);
-}
-
-/** Prazo a gravar ao escolher um dia: meio-dia local, que é o mesmo dia em qualquer fuso do Brasil. */
-export function dayToDeadline(key: DayKey): string {
-  return dayToDate(key).toISOString();
 }
 
 export interface CalendarCell {

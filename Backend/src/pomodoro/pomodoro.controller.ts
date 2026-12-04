@@ -1,0 +1,22 @@
+import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { PomodoroService } from './pomodoro.service';
+import { CreateSessionDto, ListSessionsQueryDto } from './dto/pomodoro.dto';
+
+@ApiTags('pomodoro')
+@Controller('pomodoro')
+export class PomodoroController {
+  constructor(private readonly pomodoro: PomodoroService) {}
+
+  @Post('sessions/:userId')
+  @ApiOperation({ summary: 'Registrar uma sessão de pomodoro (foco, pausa ou sprint de 2 minutos)' })
+  create(@Param('userId') userId: string, @Body() dto: CreateSessionDto) {
+    return this.pomodoro.create(userId, dto);
+  }
+
+  @Get('sessions/:userId')
+  @ApiOperation({ summary: 'Listar as sessões do usuário (mais novas primeiro, até 500)' })
+  list(@Param('userId') userId: string, @Query() query: ListSessionsQueryDto) {
+    return this.pomodoro.list(userId, query);
+  }
+}

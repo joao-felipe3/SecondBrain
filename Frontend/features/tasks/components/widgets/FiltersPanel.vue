@@ -2,11 +2,11 @@
   <!-- `wood`: painel de madeira da Sidebar antiga; `plain`: só os campos, para a prancha/gaveta do mural -->
   <component :is="variant === 'plain' ? 'div' : WoodPanel" v-bind="wrapperAttrs">
     <div class="filters-container" :class="{ 'is-plain': variant === 'plain' }">
-      <div class="filter-group">
-        <label class="filter-label">Projeto</label>
+      <div class="filter-group views-group">
+        <label class="filter-label">Visões</label>
         <v-select
-          v-model="localProjectFilter"
-          :items="projectItems"
+          v-model="selectedViewId"
+          :items="viewItems"
           item-title="title"
           item-value="value"
           density="comfortable"
@@ -14,44 +14,161 @@
           hide-details
           color="primary"
           class="filter-select"
-          @update:model-value="emitChanges"
+          @update:model-value="applySelectedView"
         />
+        <div class="view-row">
+          <input
+            v-model="viewName"
+            class="view-name"
+            type="text"
+            :maxlength="MAX_VIEW_NAME"
+            placeholder="Nome da visão"
+            aria-label="Nome da visão"
+            @keydown.enter.prevent="saveView"
+          />
+          <button type="button" class="view-btn" @click="saveView">Salvar</button>
+        </div>
+        <div v-if="selectedUserView" class="view-row">
+          <button type="button" class="view-btn" @click="renameView">Renomear</button>
+          <button type="button" class="view-btn is-danger" @click="removeView">Apagar</button>
+        </div>
+        <p v-if="viewMessage" class="view-message" role="status">{{ viewMessage }}</p>
       </div>
 
-      <div class="filter-group">
-        <label class="filter-label">Tipo</label>
-        <v-select
-          v-model="localTypeFilter"
-          :items="typeItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="emitChanges"
-        />
+      <h3 v-if="variant === 'plain'" class="filter-section">Filtrar</h3>
+      <div class="filter-grid">
+        <div class="filter-group">
+          <label class="filter-label">Projeto</label>
+          <v-select
+            v-model="localProjectFilter"
+            :items="projectItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Tipo</label>
+          <v-select
+            v-model="localTypeFilter"
+            :items="typeItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Prioridade</label>
+          <v-select
+            v-model="localPriorityFilter"
+            :items="priorityItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="emitChanges"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Status</label>
+          <v-select
+            v-model="extra.statusFilter"
+            :items="statusItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Dificuldade</label>
+          <v-select
+            v-model="extra.difficultyFilter"
+            :items="difficultyItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label">Prazo</label>
+          <v-select
+            v-model="extra.dueFilter"
+            :items="dueItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+        </div>
       </div>
 
+      <h3 v-if="variant === 'plain'" class="filter-section">Ordem</h3>
       <div class="filter-group">
-        <label class="filter-label">Prioridade</label>
-        <v-select
-          v-model="localPriorityFilter"
-          :items="priorityItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="emitChanges"
-        />
+        <label class="filter-label">Ordenar por</label>
+        <div class="sort-row">
+          <v-select
+            v-model="extra.sortKey"
+            :items="sortItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+          />
+          <button
+            type="button"
+            class="sort-direction"
+            :disabled="!extra.sortKey"
+            :aria-label="extra.sortDirection === 'asc' ? 'Ordem crescente' : 'Ordem decrescente'"
+            @click="extra.sortDirection = extra.sortDirection === 'asc' ? 'desc' : 'asc'"
+          >
+            {{ extra.sortDirection === 'asc' ? '↑' : '↓' }}
+          </button>
+        </div>
       </div>
 
       <div class="buttons-row">
+        <button
+          v-if="variant === 'plain'"
+          type="button"
+          class="clear-btn clear-ribbon"
+          @click="clearFilters"
+        >
+          ✦ Limpar filtros ✦
+        </button>
         <SvgButton
+          v-else
           label="Limpar"
           @click="clearFilters"
           :width="variant === 'plain' ? 150 : 200"
@@ -65,9 +182,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import SvgButton from '~/components/ui/svg/Button.vue';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { useSavedViews } from '~/composables/useSavedViews';
+import { MAX_VIEW_NAME, expandFilters, isFactoryView } from '~/composables/utils/savedViews';
+import type { SortDirection, TaskSortKey } from '~/composables/utils/taskFilters';
 
 interface Props {
   projects: any[];
@@ -103,6 +224,36 @@ const wrapperAttrs = computed(() =>
 );
 
 const emit = defineEmits<Emits>();
+
+// Filtros novos e ordenação: estado compartilhado (o quadro lê o mesmo valor)
+const { state: extra, reset: resetExtra } = useTaskFilterState();
+const statusItems = [
+  { title: 'Todos', value: '' },
+  { title: 'A fazer', value: 'todo' },
+  { title: 'Em andamento', value: 'doing' },
+  { title: 'Em revisão', value: 'review' },
+  { title: 'Concluída', value: 'done' },
+];
+const difficultyItems = [
+  { title: 'Todas', value: '' },
+  { title: 'Fácil', value: 'easy' },
+  { title: 'Média', value: 'medium' },
+  { title: 'Difícil', value: 'hard' },
+];
+const dueItems = [
+  { title: 'Qualquer', value: '' },
+  { title: 'Atrasadas', value: 'overdue' },
+  { title: 'Vencem hoje', value: 'today' },
+  { title: 'Próximos 7 dias', value: 'week' },
+  { title: 'Sem prazo', value: 'none' },
+];
+const sortItems = [
+  { title: 'Sem ordem própria', value: '' },
+  { title: 'Prazo', value: 'deadline' },
+  { title: 'Prioridade', value: 'priority' },
+  { title: 'Dificuldade', value: 'difficulty' },
+  { title: 'Criação', value: 'created' },
+];
 
 const localProjectFilter = ref(props.projectFilter);
 const localTypeFilter = ref(props.typeFilter);
@@ -153,10 +304,87 @@ function emitChanges() {
   emit('update:priorityFilter', localPriorityFilter.value);
 }
 
+// Visões salvas: as de fábrica mais as do usuário (nas configurações)
+const { userViews, allViews, ensureSettings, saveCurrent, rename, remove } = useSavedViews();
+const selectedViewId = ref('');
+const viewName = ref('');
+const viewMessage = ref('');
+
+const viewItems = computed(() => [
+  { title: 'Nenhuma', value: '' },
+  ...allViews.value.map((view) => ({
+    title: isFactoryView(view.id) ? `★ ${view.name}` : view.name,
+    value: view.id,
+  })),
+]);
+const selectedUserView = computed(
+  () => userViews.value.find((view) => view.id === selectedViewId.value) ?? null,
+);
+
+const currentFilters = () => ({
+  projectFilter: localProjectFilter.value,
+  typeFilter: localTypeFilter.value,
+  priorityFilter: localPriorityFilter.value,
+  statusFilter: extra.statusFilter,
+  difficultyFilter: extra.difficultyFilter,
+  dueFilter: extra.dueFilter,
+});
+const currentSort = () => ({ key: extra.sortKey, direction: extra.sortDirection });
+
+function applySelectedView() {
+  viewMessage.value = '';
+  const view = allViews.value.find((v) => v.id === selectedViewId.value);
+  if (!view) return;
+  const filters = expandFilters(view.filters);
+  localProjectFilter.value = filters.projectFilter;
+  localTypeFilter.value = filters.typeFilter;
+  localPriorityFilter.value = filters.priorityFilter;
+  extra.statusFilter = filters.statusFilter as typeof extra.statusFilter;
+  extra.difficultyFilter = filters.difficultyFilter as typeof extra.difficultyFilter;
+  extra.dueFilter = filters.dueFilter as typeof extra.dueFilter;
+  extra.sortKey = view.sort.key as TaskSortKey;
+  extra.sortDirection = view.sort.direction as SortDirection;
+  viewName.value = isFactoryView(view.id) ? '' : view.name;
+  emitChanges();
+}
+
+async function saveView() {
+  const error = await saveCurrent(viewName.value, currentFilters(), currentSort());
+  if (error) {
+    viewMessage.value = error;
+    return;
+  }
+  const saved = userViews.value.find((view) => view.name === viewName.value.trim());
+  selectedViewId.value = saved?.id ?? '';
+  viewMessage.value = 'Visão salva.';
+}
+
+async function renameView() {
+  const error = await rename(selectedViewId.value, viewName.value);
+  viewMessage.value = error ?? 'Visão renomeada.';
+}
+
+async function removeView() {
+  const id = selectedViewId.value;
+  const error = await remove(id);
+  if (error) {
+    viewMessage.value = error;
+    return;
+  }
+  if (!userViews.value.some((view) => view.id === id)) {
+    selectedViewId.value = '';
+    viewName.value = '';
+    viewMessage.value = 'Visão apagada.';
+  }
+}
+
+onMounted(() => void ensureSettings());
+
 function clearFilters() {
   localProjectFilter.value = '';
   localTypeFilter.value = '';
   localPriorityFilter.value = '';
+  resetExtra();
   emitChanges();
 }
 </script>
@@ -219,6 +447,67 @@ function clearFilters() {
   width: 100%;
 }
 
+.view-row {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.4rem;
+}
+
+.view-name {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0 0.7rem;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
+  background: rgba(var(--v-theme-surface), 0.95);
+  font-size: 0.9rem;
+}
+
+.view-btn {
+  flex: none;
+  height: 48px;
+  padding: 0 0.8rem;
+  border-radius: 10px;
+  border: 1px solid hsl(30, 45%, 40%);
+  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
+  color: hsl(38, 65%, 86%);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.view-btn.is-danger {
+  border-color: hsl(355, 60%, 40%);
+}
+
+.view-message {
+  margin: 0.35rem 0 0;
+  font-size: 0.8rem;
+  color: hsl(38, 65%, 86%);
+}
+
+.sort-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sort-direction {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(var(--v-theme-on-surface), 0.22);
+  background: rgba(var(--v-theme-surface), 0.95);
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.sort-direction:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
 :deep(.filter-select .v-field) {
   border-radius: 10px;
   background: rgba(var(--v-theme-surface), 0.95);
@@ -262,5 +551,158 @@ function clearFilters() {
 .clear-btn {
   font-family: 'Irish Grover', cursive;
   letter-spacing: 0.5px;
+}
+
+/* ---- no rolo de pergaminho: campos escritos à tinta, como na Lista de Tomos ---- */
+.filters-container.is-plain {
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
+  --field-bg: rgba(255, 247, 222, 0.62);
+  --field-border: rgba(36, 16, 2, 0.4);
+  gap: 0.8rem;
+  font-family: 'IM Fell English', Georgia, serif;
+}
+
+.filter-section {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.2rem 0 0;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.filter-section::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, var(--ink-soft), transparent);
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 0.9rem;
+}
+
+.filters-container.is-plain .filter-label {
+  margin-bottom: 0.15rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+  letter-spacing: 0.03em;
+  text-transform: none;
+  color: var(--ink-soft);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field) {
+  border-radius: 7px 11px 8px 10px;
+  background: var(--field-bg);
+  box-shadow: none;
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field__outline) {
+  color: var(--field-border);
+  --v-field-border-width: 2px;
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field:hover .v-field__outline),
+.filters-container.is-plain :deep(.filter-select .v-field--focused .v-field__outline) {
+  color: var(--seal-red);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-select__selection-text),
+.filters-container.is-plain :deep(.filter-select input) {
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.3rem;
+  color: var(--ink);
+}
+
+.filters-container.is-plain :deep(.filter-select .v-field__append-inner .v-icon) {
+  color: var(--ink-soft);
+}
+
+.filters-container.is-plain .view-name,
+.filters-container.is-plain .sort-direction {
+  border: 2px solid var(--field-border);
+  border-radius: 7px 11px 8px 10px;
+  background: var(--field-bg);
+  color: var(--ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.3rem;
+}
+
+.filters-container.is-plain .view-name::placeholder {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.filters-container.is-plain .view-name:focus,
+.filters-container.is-plain .sort-direction:not(:disabled):hover {
+  border-color: var(--seal-red);
+  outline: none;
+}
+
+/* botões pequenos: selo de cera vermelho-escuro, como as faixas da Lista de Tomos */
+.filters-container.is-plain .view-btn {
+  min-width: 4.5rem;
+  border: 2px solid rgba(36, 16, 2, 0.55);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #8f2a1b, #5a130b);
+  color: #f8e3b4;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.25rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.filters-container.is-plain .view-btn:hover {
+  filter: brightness(1.15);
+}
+
+.filters-container.is-plain .view-message {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+
+.filters-container.is-plain .buttons-row {
+  justify-content: center;
+  margin-left: 0;
+  border-top: 0;
+}
+
+/* faixa vermelha com pontas recortadas, igual ao "Novo projeto" */
+.clear-ribbon {
+  padding: 0.6rem 1.6rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.45rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.clear-ribbon:hover {
+  filter: brightness(1.15);
+}
+
+.clear-ribbon:focus-visible {
+  filter: brightness(1.2);
+  outline: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* celular estreito: um filtro por linha */
+@media (max-width: 420px) {
+  .filter-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

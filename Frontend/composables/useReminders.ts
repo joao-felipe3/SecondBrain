@@ -1,0 +1,128 @@
+// Lembretes do app, com o app aberto: prazo (por dia, a partir da hora configurada) e inatividade. Usa a notificação do
+// navegador com plano B no aviso em pergaminho (`notifyUser`) e respeita "Silenciar notificações". Cada prazo é avisado
+// uma vez só no dia (registro no `localStorage`).
+import { useSettings } from '~/composables/useSettings';
+import { usePomodoro } from '~/composables/usePomodoro';
+import { useTaskStore } from '~/stores/task';
+import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
+import { dueReminders, idleDue } from '~/composables/utils/reminders';
+import { reviewDue } from '~/composables/utils/weeklyReview';
+import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
+
+export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
+export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
+const CHECK_EVERY_MS = 60_000;
+const ACTIVITY_THROTTLE_MS = 5_000;
+const ACTIVITY_EVENTS = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'] as const;
+
+let lastActivity = Date.now();
+let nudged = false;
+let timer: ReturnType<typeof setInterval> | null = null;
+
+/** Volta ao estado de antes de começar (usado nos testes). */
+export function resetRemindersState(now: number = Date.now()) {
+  if (timer !== null) clearInterval(timer);
+  timer = null;
+  lastActivity = now;
+  nudged = false;
+}
+
+export function useReminders() {
+  const { effective } = useSettings();
+  const taskStore = useTaskStore();
+  const pomodoro = usePomodoro();
+
+  /** Avisa os prazos do dia que ainda não foram avisados. Devolve quantos avisos saíram. */
+  function checkDeadlines(now: Date = new Date()): number {
+    const s = effective.value;
+    if (!s.notifyDeadline || s.silenceNotifications) return 0;
+    const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
+    let sent = 0;
+    for (const { task, deadlineDay, when } of dueReminders(
+      taskStore.tasks as any[],
+      localDayKey(now),
+      now.getHours(),
+      s.deadlineReminderHour,
+      s.deadlineReminderLeadDays,
+    )) {
+      const key = `${task._id}:${deadlineDay}`;
+      if (log.has(key)) continue;
+      notifyUser({
+        title: 'Prazo chegando',
+        body: `${task.name || 'Uma missão'} vence ${when === 'today' ? 'hoje' : 'amanhã'}.`,
+        tag: `deadline-${key}`,
+        fallbackType: 'info',
+      });
+      log.add(key);
+      sent += 1;
+    }
+    return sent;
+  }
+
+  /** Sugere voltar ao foco quando a pessoa está parada, há missão em andamento e nenhum pomodoro rodando. */
+  function checkIdle(nowMs: number = Date.now()): boolean {
+    const s = effective.value;
+    if (!s.notifyIdle || s.silenceNotifications || !pomodoro.isIdle.value) return false;
+    if (!idleDue(lastActivity, nowMs, s.idleMinutes, nudged)) return false;
+    const doing = (taskStore.tasks as any[]).find(
+      (t) => t?._id && !t.isConcluded && getEffectiveStatus(t) === 'doing',
+    );
+    if (!doing) return false;
+    nudged = true;
+    notifyUser({
+      title: 'Voltar ao foco?',
+      body: `Retomar “${doing.name}” quando estiver pronto.`,
+      tag: 'idle-nudge',
+      fallbackType: 'info',
+    });
+    return true;
+  }
+
+  /** Qualquer atividade da pessoa zera a contagem de inatividade (com um pequeno intervalo entre as leituras). */
+  function markActivity(nowMs: number = Date.now()) {
+    if (nowMs - lastActivity < ACTIVITY_THROTTLE_MS) return;
+    lastActivity = nowMs;
+    nudged = false;
+  }
+
+  /** Passados 7 dias da última revisão semanal, lembra uma vez por dia de fazê-la (tecla R). */
+  function checkWeeklyReview(now: Date = new Date()): boolean {
+    const s = effective.value;
+    if (s.silenceNotifications || !reviewDue(s.lastWeeklyReviewAt, now)) return false;
+    const log = createDailyLog(REVIEW_LOG_KEY, () => now);
+    if (log.has('due')) return false;
+    notifyUser({
+      title: 'Revisão semanal',
+      body: 'Já faz mais de uma semana. Aperte R para revisar as tarefas.',
+      tag: 'weekly-review',
+      fallbackType: 'info',
+    });
+    log.add('due');
+    return true;
+  }
+
+  function tick() {
+    checkDeadlines();
+    checkIdle();
+    checkWeeklyReview();
+  }
+
+  const onActivity = () => markActivity();
+
+  function start() {
+    if (typeof window === 'undefined' || timer !== null) return;
+    lastActivity = Date.now();
+    for (const name of ACTIVITY_EVENTS) window.addEventListener(name, onActivity, { passive: true });
+    timer = setInterval(tick, CHECK_EVERY_MS);
+    tick();
+  }
+
+  function stop() {
+    if (timer !== null) clearInterval(timer);
+    timer = null;
+    if (typeof window === 'undefined') return;
+    for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity);
+  }
+
+  return { checkDeadlines, checkIdle, checkWeeklyReview, markActivity, tick, start, stop };
+}

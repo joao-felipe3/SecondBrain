@@ -10,6 +10,7 @@ import {
 } from '~/features/projects/composables/useWaveHorizon';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 
 const slice = (over: any = {}) => ({
   _id: `s-${Math.random()}`,
@@ -185,6 +186,76 @@ describe('ProjectWavesTimeline', () => {
 
     expect(wrapper.find('.timeline-row--active').findAll('.wave-item')).toHaveLength(3);
     expect(compactRows.map((row) => row.findAll('.wave-item').length)).toEqual([5, 2]);
+  });
+
+  describe('regenerar tarefas da onda', () => {
+    const detailed = () => [slice({ status: 'detailed', taskIds: ['t1'] })];
+
+    it('só aparece na onda do horizonte que já tem fatias detalhadas', async () => {
+      const wrapper = await mountWith([
+        wave('w1', 'active', { slices: detailed() }),
+        wave('w2', 'planned'), // só fatias pendentes
+        wave('w3', 'planned', { slices: detailed() }), // fora do horizonte
+      ]);
+      const items = wrapper.findAll('.wave-item');
+      await items[0].trigger('click');
+      expect(wrapper.text()).toContain('Regenerar tarefas');
+      await items[1].trigger('click');
+      expect(wrapper.text()).not.toContain('Regenerar tarefas');
+      await items[2].trigger('click');
+      expect(wrapper.text()).not.toContain('Regenerar tarefas');
+    });
+
+    it('pede confirmação; ao aceitar, chama a API e reabre o detalhamento', async () => {
+      let regenerated = false;
+      const fetchMock = vi.fn((url: string, options?: any) => {
+        if (String(url).endsWith('/reset-detail')) {
+          regenerated = true;
+          return Promise.resolve({ message: '3 tarefas removidas.' });
+        }
+        if (String(url).endsWith('/waves')) {
+          return Promise.resolve([
+            wave('w1', 'active', { slices: regenerated ? [slice()] : detailed() }),
+            wave('w2', 'planned'),
+          ]);
+        }
+        return Promise.resolve([]);
+      });
+      vi.stubGlobal('$fetch', fetchMock);
+      const wrapper = mount(ProjectWavesTimeline, { props: { projectId: 'p1' }, global: { stubs } });
+      await flushPromises();
+      await wrapper.findAll('.wave-item')[0].trigger('click');
+
+      const regenerate = wrapper.findAll('button').find((b) => b.text().includes('Regenerar tarefas'))!;
+      await regenerate.trigger('click');
+      expect(useConfirmState().question.value?.title).toContain('onda 1');
+      expect(regenerated).toBe(false);
+
+      answerConfirm(true);
+      await flushPromises();
+
+      const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/reset-detail'))!;
+      expect(call[0]).toBe('/api/projects/p1/waves/w1/reset-detail');
+      expect(call[1]).toMatchObject({ method: 'POST' });
+      expect(
+        (wrapper.findComponent({ name: 'InteractiveConversionDialog' }).props() as any).modelValue,
+      ).toBe(true);
+    });
+
+    it('ao recusar a confirmação, nada é apagado', async () => {
+      const wrapper = await mountWith([
+        wave('w1', 'active', { slices: detailed() }),
+        wave('w2', 'planned'),
+      ]);
+      await wrapper.findAll('.wave-item')[0].trigger('click');
+      const regenerate = wrapper.findAll('button').find((b) => b.text().includes('Regenerar tarefas'))!;
+      await regenerate.trigger('click');
+      answerConfirm(false);
+      await flushPromises();
+      expect(($fetch as any).mock.calls.some((c: any[]) => String(c[0]).includes('reset-detail'))).toBe(
+        false,
+      );
+    });
   });
 
   it('onda fora do horizonte mostra o botão de detalhar travado e o que o libera', async () => {

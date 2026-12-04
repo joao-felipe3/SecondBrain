@@ -198,16 +198,16 @@
   cursor: pointer;
 }
 
-.mural-filter-toggle {
-  position: absolute;
-  z-index: 6;
-  right: 1.4cqw;
-  top: 2cqh;
-  font-size: clamp(11px, 0.85cqw, 16px);
+.search-kbd {
+  padding: 0 0.4em;
+  border-radius: 4px;
+  border: 1px solid hsl(30, 45%, 55%);
+  font-family: inherit;
+  font-size: 0.85em;
+  opacity: 0.85;
 }
 
 /* botões de madeira (filtros no palco estreito e na prancha mobile) */
-.mural-filter-toggle,
 .plank-btn {
   display: inline-flex;
   align-items: center;
@@ -227,7 +227,6 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.mural-filter-toggle:hover,
 .plank-btn:hover {
   background: linear-gradient(180deg, hsl(28, 40%, 32%) 0%, hsl(22, 45%, 20%) 100%);
 }
@@ -236,17 +235,98 @@
   border-color: hsl(42, 80%, 58%);
 }
 
-.filter-dot {
-  display: inline-grid;
-  place-items: center;
-  min-width: 1.3em;
-  height: 1.3em;
-  padding: 0 0.25em;
-  border-radius: 999px;
-  background: hsl(0, 65%, 40%);
+/* ============ FERRAMENTAS DO MURAL (palco largo) ============ */
+/* mesma tábua da barra de salas: botões de ícone; o nome (e a tecla) aparece ao passar o mouse */
+.mural-tools {
+  position: absolute;
+  z-index: 6;
+  top: 2cqh;
+  right: 1.4cqw;
+  display: flex;
+  gap: 0.25em;
+  padding: 0.25em;
+  border: 1px solid hsl(25, 30%, 35%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, hsl(24, 35%, 24%) 0%, hsl(20, 40%, 14%) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 10px rgba(0, 0, 0, 0.5);
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: clamp(14px, 1.15cqw, 22px);
+}
+
+.tool-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.1em;
+  padding: 0 0.55em;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: hsl(38, 55%, 85%);
+  font-family: inherit;
+  font-size: 0.82em;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background 0.18s ease,
+    color 0.18s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tool-ico {
+  font-size: 1.35em;
+  line-height: 1;
+}
+
+.tool-label {
+  max-width: 0;
+  margin-left: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 0.25s ease,
+    margin 0.25s ease,
+    opacity 0.2s ease;
+}
+
+.tool-btn:hover .tool-label,
+.tool-btn:focus-visible .tool-label {
+  max-width: 11em;
+  margin-left: 0.45em;
+  opacity: 1;
+}
+
+.tool-btn:hover,
+.tool-btn:focus-visible {
+  background: hsl(28, 40%, 32%);
   color: #fff;
+}
+
+.tool-btn:focus-visible {
+  outline: 2px solid hsl(42, 85%, 58%);
+  outline-offset: 1px;
+}
+
+/* filtros ligados: o botão fica dourado, como a sala atual na barra de salas */
+.tool-btn.has-active {
+  background: linear-gradient(180deg, hsl(42, 70%, 52%), hsl(36, 65%, 38%));
+  color: hsl(25, 55%, 12%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.tool-btn .search-kbd {
+  margin-left: 0.3em;
+  padding: 0 0.35em;
+  border-color: hsl(30, 40%, 55%);
   font-family: var(--font-guild-body, sans-serif);
-  font-size: 0.75em;
+  font-size: 0.8em;
+}
+
+.tool-btn .filter-dot {
+  margin-left: 0.4em;
 }
 
 /* ============ DIÁRIO (mobile / compacto) ============ */
@@ -326,8 +406,9 @@
 }
 
 .journal-plank {
+  /* "Novo Contrato" numa linha só e as ferramentas em três colunas: 44 px de toque sem tomar a tela */
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   padding: 6px;
   border-radius: 12px;
@@ -348,7 +429,12 @@
 .plank-btn {
   position: relative;
   min-height: 46px;
+  padding-inline: 0.4em;
   font-size: 0.95rem;
+}
+
+.plank-create {
+  grid-column: 1 / -1;
 }
 
 .plank-create {
@@ -367,10 +453,6 @@
     hsl(40, 75%, 92%) 0%,
     var(--guild-parchment-dark, #d8bc82) 100%
   );
-}
-
-.bell-dot {
-  font-size: 0.8em;
 }
 
 .ledger-sep {
@@ -406,46 +488,12 @@
   justify-content: flex-end;
 }
 
+/* a gaveta é o rolo de pergaminho (ScrollPanel) colado na direita, sem moldura própria */
 .filter-drawer {
-  width: min(360px, 92vw);
+  width: min(700px, 96vw);
   height: 100%;
-  overflow-y: auto;
   box-sizing: border-box;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  color: var(--guild-parchment-ink, #3b2414);
-  background: radial-gradient(
-    ellipse at 40% 20%,
-    var(--guild-parchment-base, #f4e4bc) 0%,
-    var(--guild-parchment-dark, #d8bc82) 100%
-  );
-  border-left: 6px solid hsl(22, 42%, 22%);
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.6);
-}
-
-.drawer-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(92, 58, 30, 0.35);
-}
-
-.drawer-head h2 {
-  margin: 0;
-  font-family: var(--font-guild-title, serif);
-  font-size: 1.2rem;
-  font-weight: 400;
-}
-
-.drawer-close {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid rgba(92, 58, 30, 0.5);
-  background: rgba(140, 95, 50, 0.15);
-  font-size: 1rem;
-  cursor: pointer;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 4px calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
 .drawer-enter-active,

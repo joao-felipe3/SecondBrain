@@ -54,6 +54,7 @@ import TaskBoard from '~/features/tasks/components/board/Board.vue';
 import TaskKanbanBoard from '~/features/tasks/components/kanban/KanbanBoard.vue';
 import { useTaskStore } from '~/stores/task';
 import { matchesTaskFilters } from '~/composables/utils/taskFilters';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 
 const props = defineProps({
   tasks: { type: Array, default: () => [] },
@@ -88,6 +89,9 @@ const handleShowMoreClick = () => {
   showAllTasks.value = true;
 };
 
+// Filtros novos (status, dificuldade, prazo): estado compartilhado com o painel de filtros
+const { extraFilters } = useTaskFilterState();
+
 // Apply filters to tasks (projeto, tipo e prioridade: ver composables/utils/taskFilters.ts)
 const filteredTasks = computed(() =>
   (props.allTasks || []).filter((task) => {
@@ -100,6 +104,7 @@ const filteredTasks = computed(() =>
       projectFilter: props.projectFilter,
       typeFilter: props.typeFilter,
       priorityFilter: props.priorityFilter,
+      ...extraFilters.value,
     });
   }),
 );

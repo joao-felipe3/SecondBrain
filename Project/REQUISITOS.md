@@ -1,31 +1,31 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 02/12/2026
+> **Última atualização:** 03/12/2026
 > **Status do Projeto:** Fase 0 (MVP) + Fase 1 + Fase 2 + Fase 3 + Fase 4 100% Completas
 
 ---
 
 ## 📊 Resumo do Progresso
 
-| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso |
-| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | --------- |
-| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%   |
-| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%   |
-| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%   |
-| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
-| Fase 5 - Produtividade Avançada                     | 22    | 0/22        | 0/22     | 0/22     | 0/22     | ⬜ 0%     |
-| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%     |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
-| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%     |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%     |
-| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%     |
-| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%     |
-| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%     |
+| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso       |
+| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | --------------- |
+| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%         |
+| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%         |
+| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%         |
+| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%         |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%         |
+| Fase 5 - Produtividade Avançada                     | 22    | 21/22       | 21/22    | 9/22     | 21/22    | 🟡 21/22 feitos |
+| Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%           |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%           |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%           |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%           |
+| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%           |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%           |
+| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%           |
+| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%           |
+| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%           |
+| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%           |
+| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%           |
 
 ---
 
@@ -499,48 +499,48 @@
 
 | #   | Requisito                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Visualizar tarefas com prazo em formato de calendário (mês/semana; dia no rolo da agenda) | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 2   | Reagendar prazo diretamente no calendário (arrastar ou data no cartão da missão)          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 3   | Visualizar “Hoje” e “Próximos 7 dias” como lista/agenda para execução rápida              | Funcional |    ✅     |    ✅    |    —    | ⬜  |
+| 1   | Visualizar tarefas com prazo em formato de calendário (mês/semana; dia no rolo da agenda) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | Reagendar prazo diretamente no calendário (arrastar ou data no cartão da missão)          | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 3   | Visualizar “Hoje” e “Próximos 7 dias” como lista/agenda para execução rápida              | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ### Captura Rápida e Templates (Velocidade)
 
-| #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 4   | Criar tarefa em 1 linha (Quick Add) com preenchimento automático de campos padrão        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Interpretar texto do Quick Add (ex.: data “amanhã”, prioridade “alta”) e sugerir valores | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Templates de tarefas/projetos/hábitos (campos e subtarefas padrão) para repetir rotinas  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 4   | Criar tarefa em 1 linha (Quick Add): tecla N abre um diálogo de qualquer sala; Enter cria com os padrões (prazo hoje, 1 pomodoro, prioridade média, projeto do filtro ou, sem filtro, o projeto padrão Cotidiano); `+passo` no fim da frase cria o checklist, editável no rascunho | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 5   | Interpretar o texto do Quick Add (data, prioridade, projeto, esforço) com regras locais e, quando preciso ou pedido, com IA que devolve um rascunho para conferir (limite diário configurável, 0 desliga)                                                                          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Modelos de tarefa (campos e checklist padrão): salvar e usar no Quick Add; o botão no formulário de tarefa e os modelos de projeto e de hábito ainda não                                                                                                                           | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Busca, Filtros e Organização
 
-| #   | Requisito                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 7   | Busca full-text em tarefas e projetos (nome e descrição)                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Filtros e ordenação por prazo, prioridade, status, dificuldade e projeto                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | “Visões salvas” (filtros favoritos) para rotinas (ex.: “Hoje”, “Esta semana”, “Backlog”) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 7   | Busca em tarefas e projetos (nome e descrição), no cliente: tecla / ou Ctrl+K de qualquer sala e botão no mural                                                                                                               | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 8   | Filtros e ordenação no mural por prazo, prioridade, status, dificuldade e projeto; o calendário tem filtros próprios (projeto, status, prioridade e dificuldade), independentes dos do mural, ainda sem o controle no celular | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 9   | Visões salvas (Hoje, Esta semana, Backlog e as do usuário, até 20) no painel de filtros                                                                                                                                       | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Priorização e Planejamento Assistidos (Inteligência)
 
-| #   | Requisito                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 10  | Gerar sugestão de “Top tarefas do dia” considerando prazos, urgência e esforço        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Identificar tarefas em risco (prazo próximo/atrasadas) e sugerir replanejamento       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Aplicar limite de WIP (trabalho em progresso) com alerta quando exceder o foco do dia | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 10  | "Top tarefas do dia" por regras (prazo, atraso, prioridade, andamento, esforço) com a razão de cada uma, no diálogo Plano do dia (tecla H)                       | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 11  | Tarefas em risco (atrasadas ou que vencem hoje/amanhã sem começar) com dia sugerido para replanejar, que acha o primeiro dia com capacidade                      | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 12  | Limite de tarefas em andamento (WIP) com aviso suave ao exceder ("mover mesmo assim"), contador "2/3" na coluna e controle nas configurações; hábitos não contam | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ### Foco e Execução
 
-| #   | Requisito                                                                   | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | Pomodoro embutido com seleção de tarefa ativa e registro simples de sessões | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | “Modo foco” (reduzir distrações na UI) durante sessão de execução           | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                                                          | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
+| 13  | Pomodoro embutido: escolher a tarefa, foco, pausa curta e longa, relógio pela hora (aba em segundo plano e recarregar não desviam), sessões registradas no servidor com fila de reenvio                                                                            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 14  | Modo foco: tela escura só com a missão e o relógio em anel, com o checklist marcável na lateral, sem a navegação entre salas; abre ao tocar no play do cartão ou ao iniciar o foco pelo painel ou pelo Plano do dia; Esc sai; contagem regressiva no título da aba | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ### Notificações e Rotinas
 
-| #   | Requisito                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Notificações para tarefas próximas do prazo (configurável)                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Detectar inatividade prolongada e sugerir retomada do foco (configurável)                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Rotina de revisão semanal: checklist de revisão (limpar backlog, reagendar, encerrar pendências) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 15  | Lembretes de prazo por dia (a partir de uma hora configurável, no dia ou na véspera), uma vez por tarefa, com notificação do navegador ou aviso do app; configurável | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 16  | Detectar inatividade (sem toque por N minutos, com missão em andamento e sem pomodoro) e sugerir voltar ao foco; configurável e desligado por padrão                 | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 17  | Revisão semanal em três passos (replanejar atrasadas, datar as sem prazo, ver a próxima semana), com lembrete depois de 7 dias; tecla R                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Requisitos Não Funcionais (Fase 5)
 
@@ -550,12 +550,12 @@
 
 ### Novos requisitos propostos (cognição e produtividade)
 
-| #   | Requisito                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 19  | Ao trocar a tarefa ativa, exigir “razão de troca” (dropdown: urgência real, bloqueio, energia caiu, interrupção externa) e registrar como dado de metacognição/analytics | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Botão “Começar em 2 minutos”: criar automaticamente um micro-passinho (≤2 min) e iniciar um timer curto para reduzir fricção de início                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | “Modo hoje minimalista”: limitar a lista “Hoje” a no máximo 7 itens, com overflow colapsado                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Ao abrir a agenda do dia, sugerir automaticamente 1–3 blocos de execução (timebox) baseado em energia/carga (sem auto-agendar rígido)                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 19  | Ao trocar a tarefa em foco no meio de uma sessão, pedir a razão (urgência real, bloqueio, energia caiu, interrupção externa) e gravá-la na sessão | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Botão "Começar em 2 minutos": sprint de 2:00 na tarefa, fora da conta de pomodoros (ainda não cria o passo no checklist)                          | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 21  | "Hoje minimalista": a lista Hoje mostra no máximo 7 itens, com "mais N" recolhido (sem opção para desligar)                                       | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 22  | De 1 a 3 blocos de execução sugeridos para hoje, em pomodoros, pela capacidade diária configurável (sem horário); "Iniciar" começa o foco         | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ---
 
@@ -1199,24 +1199,25 @@
 
 ## 📅 Histórico de Atualizações
 
-| Data       | Descrição                                                                                                                                                                                                                                                                                                                                                       |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 30/11/2026 | Requisitos 57 (cadeados nos livros), 61 (poções e ampulhetas na estante) e 88 (indicadores nelas) removidos a pedido do usuário; resumo da Fase 4 recalculado (80/111). Livro de projetos em português, confirmações do próprio app, objetivos por prazo no visual novo, sugestão de metas por ano com IA e limpeza das rotas EVM e `next-best-action` sem uso. |
-| 30/11/2026 | Telas de projetos: progresso medido contra a WBS, registro de sessões, capa "como estou hoje", Objetivo SMART redesenhado, avisos do app, ações nos alertas da jornada e respostas aos riscos. Requisitos 113–116 adicionados.                                                                                                                                  |
-| 28/11/2026 | Refinamento da timeline Rolling Wave (requisito 20): linha de foco, linhas compactas de até cinco ondas, distinção visual entre ondas com/sem tarefas e conectores ondulados. Botões de replanejamento lado a lado e remoção do subtítulo descritivo da WBS.                                                                                                    |
-| 23/11/2026 | Mural de Contratos: zoom da folha com véu e palco centralizado, chamas animadas, folha ampliada, abas de edição com fonte 1.2x, botão de madeira; selo de cera e adaga removidos a pedido do usuário. Requisitos 96–100 adicionados e STAND-BY 48–49 removidos. Resumo da Fase 4 recalculado (45/98).                                                           |
-| 19/11/2026 | Atualização da Fase 4 com a implementação do Mural de Contratos em `feat/tasks-mural`: cena responsiva, três colunas, acentos diegéticos, abas mobile, drag-and-drop com SFX e livro-caixa; 29 testes unitários específicos foram validados.                                                                                                                    |
-| 06/09/2026 | Inversão da Fase 4 e Fase 5: Fase 4 agora é "Refatoração & Interface RPG (Frontend)" e Fase 5 agora é "Produtividade Avançada", atualizando tabela de resumo, ordem de seções e referências cruzadas.                                                                                                                                                           |
-| 06/09/2026 | Reorganização da numeração de fases para números inteiros (Fase 0 a Fase 16), convertendo fases intermediárias decimais (2.5, 3.5 e 4.5) em fases inteiras sequenciais (Fases 3, 5 e 7) e sincronizando todas as referências cruzadas.                                                                                                                          |
-| 06/07/2026 | Adicionada Fase 13 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção) contendo 15 requisitos detalhados para tutoria inteligente baseada em IA e redução de fricção.                                                                                                                                                                               |
-| 18/05/2026 | Requisitos do relatório analítico convertidos e inseridos nas fases 4 (Octalysis/anti-gaming), 7 (skill trees/meta-progressão) e 10 (state-driven generation/knowledge graph/agendamento procedural) + atualização dos totais no resumo.                                                                                                                        |
-| 13/05/2026 | Adicionados requisitos de Periodização da Produtividade/Autorregulação (readiness, DAPRE, CTL/ATL/TSB) na Fase 11 e de RL/Nivelamento Dinâmico (Flow) na Fase 10.                                                                                                                                                                                               |
-| 13/05/2026 | Fase 2 (Micro-Tarefas) sincronizada para 100% (requisitos + resumo). Ideias de Mestre/PTI, Rotina de Elite, Playbook/Zettelkasten e Arcos Narrativos foram encaixadas como novos requisitos nas fases 6, 7, 10 e 11.                                                                                                                                            |
-| 07/05/2026 | Reordenar roadmap: mover “Rotina Invisível/Âncoras/Desligamento” para logo após a Fase 5 e renumerar fases subsequentes                                                                                                                                                                                                                                         |
-| 06/03/2026 | Reposicionar Fase 9 "Narrativa e Motor RPG" para Fase 5 (logo após Gamificação Essencial) para consolidar gamificação; renumerar fases subsequentes                                                                                                                                                                                                             |
-| 04/03/2026 | Adicionar nova Fase 9 (Rotina Invisível/Âncoras/Timeboxing/Taverna/Durabilidade) e renumerar “Polimento e Segurança” para Fase 10                                                                                                                                                                                                                               |
-| 22/02/2026 | Reorganização das fases: dividir a antiga Fase 4 em Fase 4 (Gamificação Manual-First) + Fase 5 (Monitoramento/IA) e renumerar fases seguintes até Fase 9                                                                                                                                                                                                        |
-| 28/01/2026 | Documento criado com status atual do MVP                                                                                                                                                                                                                                                                                                                        |
+| Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 03/12/2026 | Fase 5 verificada na interface (QA visual, exceto o celular): filtros próprios do calendário, projeto padrão Cotidiano para tarefas avulsas, prazos progressivos das tarefas de uma onda e botão para regenerá-las, checklist no Quick Add (`+passo`), `#projeto` por qualquer palavra do nome, correção da edição que criava tarefa duplicada (a API devolve só `id`), painéis de filtros, configurações, alertas, Plano do dia e pomodoro em pergaminho, barra de ferramentas do mural, modo foco aberto pelo play com checklist marcável. Fase 5: QA 21/22 (falta o item 18, celular). |
+| 30/11/2026 | Requisitos 57 (cadeados nos livros), 61 (poções e ampulhetas na estante) e 88 (indicadores nelas) removidos a pedido do usuário; resumo da Fase 4 recalculado (80/111). Livro de projetos em português, confirmações do próprio app, objetivos por prazo no visual novo, sugestão de metas por ano com IA e limpeza das rotas EVM e `next-best-action` sem uso.                                                                                                                                                                                                                           |
+| 30/11/2026 | Telas de projetos: progresso medido contra a WBS, registro de sessões, capa "como estou hoje", Objetivo SMART redesenhado, avisos do app, ações nos alertas da jornada e respostas aos riscos. Requisitos 113–116 adicionados.                                                                                                                                                                                                                                                                                                                                                            |
+| 28/11/2026 | Refinamento da timeline Rolling Wave (requisito 20): linha de foco, linhas compactas de até cinco ondas, distinção visual entre ondas com/sem tarefas e conectores ondulados. Botões de replanejamento lado a lado e remoção do subtítulo descritivo da WBS.                                                                                                                                                                                                                                                                                                                              |
+| 23/11/2026 | Mural de Contratos: zoom da folha com véu e palco centralizado, chamas animadas, folha ampliada, abas de edição com fonte 1.2x, botão de madeira; selo de cera e adaga removidos a pedido do usuário. Requisitos 96–100 adicionados e STAND-BY 48–49 removidos. Resumo da Fase 4 recalculado (45/98).                                                                                                                                                                                                                                                                                     |
+| 19/11/2026 | Atualização da Fase 4 com a implementação do Mural de Contratos em `feat/tasks-mural`: cena responsiva, três colunas, acentos diegéticos, abas mobile, drag-and-drop com SFX e livro-caixa; 29 testes unitários específicos foram validados.                                                                                                                                                                                                                                                                                                                                              |
+| 06/09/2026 | Inversão da Fase 4 e Fase 5: Fase 4 agora é "Refatoração & Interface RPG (Frontend)" e Fase 5 agora é "Produtividade Avançada", atualizando tabela de resumo, ordem de seções e referências cruzadas.                                                                                                                                                                                                                                                                                                                                                                                     |
+| 06/09/2026 | Reorganização da numeração de fases para números inteiros (Fase 0 a Fase 16), convertendo fases intermediárias decimais (2.5, 3.5 e 4.5) em fases inteiras sequenciais (Fases 3, 5 e 7) e sincronizando todas as referências cruzadas.                                                                                                                                                                                                                                                                                                                                                    |
+| 06/07/2026 | Adicionada Fase 13 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção) contendo 15 requisitos detalhados para tutoria inteligente baseada em IA e redução de fricção.                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 18/05/2026 | Requisitos do relatório analítico convertidos e inseridos nas fases 4 (Octalysis/anti-gaming), 7 (skill trees/meta-progressão) e 10 (state-driven generation/knowledge graph/agendamento procedural) + atualização dos totais no resumo.                                                                                                                                                                                                                                                                                                                                                  |
+| 13/05/2026 | Adicionados requisitos de Periodização da Produtividade/Autorregulação (readiness, DAPRE, CTL/ATL/TSB) na Fase 11 e de RL/Nivelamento Dinâmico (Flow) na Fase 10.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 13/05/2026 | Fase 2 (Micro-Tarefas) sincronizada para 100% (requisitos + resumo). Ideias de Mestre/PTI, Rotina de Elite, Playbook/Zettelkasten e Arcos Narrativos foram encaixadas como novos requisitos nas fases 6, 7, 10 e 11.                                                                                                                                                                                                                                                                                                                                                                      |
+| 07/05/2026 | Reordenar roadmap: mover “Rotina Invisível/Âncoras/Desligamento” para logo após a Fase 5 e renumerar fases subsequentes                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 06/03/2026 | Reposicionar Fase 9 "Narrativa e Motor RPG" para Fase 5 (logo após Gamificação Essencial) para consolidar gamificação; renumerar fases subsequentes                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| 04/03/2026 | Adicionar nova Fase 9 (Rotina Invisível/Âncoras/Timeboxing/Taverna/Durabilidade) e renumerar “Polimento e Segurança” para Fase 10                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 22/02/2026 | Reorganização das fases: dividir a antiga Fase 4 em Fase 4 (Gamificação Manual-First) + Fase 5 (Monitoramento/IA) e renumerar fases seguintes até Fase 9                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 28/01/2026 | Documento criado com status atual do MVP                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ---
 

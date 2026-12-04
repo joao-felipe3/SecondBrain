@@ -75,22 +75,54 @@
           </div>
         </header>
 
-        <!-- filtros + sinos ficam na gaveta: as laterais do palco são do quadro -->
-        <button
-          v-if="!zoomed"
-          type="button"
-          class="mural-filter-toggle"
-          :class="{ 'has-active': activeFilterCount > 0 }"
-          @click="filtersOpen = true"
-        >
-          🔍 Filtros<span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span
-          ><span
-            v-if="habitsDueTodayCount"
-            class="bell-dot"
-            :title="`${habitsDueTodayCount} hábitos hoje`"
-            >🔔</span
+        <!-- ferramentas do mural: uma ripa de madeira pendurada, com os atalhos gravados -->
+        <nav v-if="!zoomed" class="mural-tools" aria-label="Ferramentas do mural">
+          <SettingsDialog :user-id="userId">
+            <template #activator="{ props: dialogProps, open }">
+              <button v-bind="dialogProps" type="button" class="tool-btn tool-reminders" @click="open">
+                <span class="tool-ico" aria-hidden="true">🔔</span>
+                <span class="tool-label">Lembretes</span>
+                <span
+                  v-if="habitsDueTodayCount"
+                  class="filter-dot"
+                  :title="`${habitsDueTodayCount} hábitos hoje`"
+                  >{{ habitsDueTodayCount }}</span
+                >
+              </button>
+            </template>
+          </SettingsDialog>
+          <AlertsMenu>
+            <template #activator="{ props: menuProps, unreadCount }">
+              <button v-bind="menuProps" type="button" class="tool-btn tool-alerts">
+                <span class="tool-ico" aria-hidden="true">📯</span>
+                <span class="tool-label">Alertas</span>
+                <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
+              </button>
+            </template>
+          </AlertsMenu>
+          <button
+            type="button"
+            class="tool-btn tool-filters"
+            :class="{ 'has-active': activeFilterCount > 0 }"
+            @click="filtersOpen = true"
           >
-        </button>
+            <span class="tool-ico" aria-hidden="true">🎚️</span>
+            <span class="tool-label">Filtros</span>
+            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
+          </button>
+          <button type="button" class="tool-btn tool-search" @click="openSearch">
+            <span class="tool-ico" aria-hidden="true">🔎</span>
+            <span class="tool-label">Buscar <kbd class="search-kbd">/</kbd></span>
+          </button>
+          <button type="button" class="tool-btn tool-quick" @click="openQuickAdd">
+            <span class="tool-ico" aria-hidden="true">✒️</span>
+            <span class="tool-label">Rápida <kbd class="search-kbd">n</kbd></span>
+          </button>
+          <button type="button" class="tool-btn tool-plan" @click="openDayPlan">
+            <span class="tool-ico" aria-hidden="true">📜</span>
+            <span class="tool-label">Hoje <kbd class="search-kbd">h</kbd></span>
+          </button>
+        </nav>
       </div>
 
       <!-- ======== MOBILE / COMPACTO: diário de campo com abas de madeira ======== -->
@@ -149,51 +181,59 @@
           <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
             <span aria-hidden="true">✒️</span> Novo Contrato
           </button>
+          <button type="button" class="plank-btn plank-plan" @click="openDayPlan">
+            <span aria-hidden="true">📜</span> Hoje
+          </button>
+          <button type="button" class="plank-btn plank-quick" @click="openQuickAdd">
+            <span aria-hidden="true">✒️</span> Rápida
+          </button>
+          <SettingsDialog :user-id="userId">
+            <template #activator="{ props: dialogProps, open }">
+              <button v-bind="dialogProps" type="button" class="plank-btn plank-reminders" @click="open">
+                <span aria-hidden="true">🔔</span> Lembretes
+                <span v-if="habitsDueTodayCount" class="filter-dot">{{ habitsDueTodayCount }}</span>
+              </button>
+            </template>
+          </SettingsDialog>
+          <AlertsMenu>
+            <template #activator="{ props: menuProps, unreadCount }">
+              <button v-bind="menuProps" type="button" class="plank-btn plank-alerts">
+                <span aria-hidden="true">📯</span> Alertas
+                <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
+              </button>
+            </template>
+          </AlertsMenu>
+          <button type="button" class="plank-btn plank-search" @click="openSearch">
+            <span aria-hidden="true">🔎</span> Buscar
+          </button>
           <button
             type="button"
             class="plank-btn plank-filters"
             :class="{ 'has-active': activeFilterCount > 0 }"
             @click="filtersOpen = true"
           >
-            <span aria-hidden="true">🔍</span> Filtros
+            <span aria-hidden="true">🎚️</span> Filtros
             <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
-            <span
-              v-if="habitsDueTodayCount"
-              class="bell-dot"
-              :title="`${habitsDueTodayCount} hábitos hoje`"
-              >🔔</span
-            >
           </button>
         </nav>
       </div>
 
-      <!-- gaveta de filtros e lembretes (mobile e telas sem espaço para o pergaminho lateral) -->
+      <!-- gaveta de filtros -->
       <transition name="drawer">
         <div v-if="filtersOpen" class="filter-drawer-scrim" @click.self="filtersOpen = false">
-          <aside class="filter-drawer" role="dialog" aria-modal="true" aria-label="Filtros e lembretes">
-            <header class="drawer-head">
-              <h2>Filtros & Lembretes</h2>
-              <button
-                type="button"
-                class="drawer-close"
-                aria-label="Fechar"
-                @click="filtersOpen = false"
-              >
-                ✕
-              </button>
-            </header>
-            <TaskSidebar
-              variant="board"
-              :projects="projects"
-              :project-filter="selectedProjectFilter"
-              :type-filter="selectedTypeFilter"
-              :priority-filter="selectedPriorityFilter"
-              :due-today-count="habitsDueTodayCount"
-              @update:projectFilter="selectedProjectFilter = $event"
-              @update:typeFilter="selectedTypeFilter = $event"
-              @update:priorityFilter="selectedPriorityFilter = $event"
-              @request-habit-notifications="enableHabitNotifications"
-            />
+          <aside class="filter-drawer" aria-label="Filtros">
+            <ScrollPanel title="Filtros" subtitle="do mural de contratos" @close="filtersOpen = false">
+              <TaskSidebar
+                variant="board"
+                :projects="projects"
+                :project-filter="selectedProjectFilter"
+                :type-filter="selectedTypeFilter"
+                :priority-filter="selectedPriorityFilter"
+                @update:projectFilter="selectedProjectFilter = $event"
+                @update:typeFilter="selectedTypeFilter = $event"
+                @update:priorityFilter="selectedPriorityFilter = $event"
+              />
+            </ScrollPanel>
           </aside>
         </div>
       </transition>
@@ -206,8 +246,12 @@ import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
-import useTaskHelpers from '~/features/tasks/composables/useTaskHelpers';
+import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
+import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
+import AlertsMenu from '~/components/shared/AlertsMenu.vue';
+import { getUserId } from '~/composables/utils/userId';
+import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
@@ -216,13 +260,18 @@ import { litTorches } from '~/features/tasks/composables/useMuralProps';
 import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
-import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
+import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { openSearch } from '~/composables/ui/useSearchPalette';
+import { openQuickAdd, setQuickAddDefaultProject } from '~/composables/ui/useQuickAddDialog';
+import { openDayPlan } from '~/composables/ui/useDayPlanDialog';
+import { createDailyLog } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
 import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 
 // Route
 const route = useRoute();
+const userId = computed(() => getUserId());
 
 // Responsive: `scene` = quadro pintado (desktop/tablet deitado); `journal` = diário com abas.
 // Só é decidido no cliente (null no SSR) para o HTML do servidor não divergir do da hidratação.
@@ -267,10 +316,11 @@ const allTasks = ref([]); // All tasks including completed ones
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
+const { activeExtraCount } = useTaskFilterState();
 const activeFilterCount = computed(
   () =>
     [selectedProjectFilter.value, selectedTypeFilter.value, selectedPriorityFilter.value].filter(Boolean)
-      .length,
+      .length + activeExtraCount.value,
 );
 
 const habitsDueToday = computed(() => {
@@ -324,13 +374,6 @@ async function refreshHabitsDashboard() {
     ensureSettings(),
   ]);
   sendHabitBrowserNotifications();
-}
-
-async function enableHabitNotifications() {
-  const permission = await requestNotificationPermission();
-  if (permission === 'granted') {
-    sendHabitBrowserNotifications();
-  }
 }
 
 onMounted(() => {
@@ -432,6 +475,8 @@ const { createNewTask } = useTaskHelpers();
 
 function handleTaskCreated() {
   const task = createNewTask();
+  // a tarefa nova nasce no projeto filtrado ou, sem filtro, no Cotidiano (tarefas avulsas, sem prazo de projeto)
+  task.project = pickDefaultProject(selectedProjectFilter.value, projectStore.routineProject?._id);
   tasks.value.push(task);
   newlyCreatedTask.value = task;
   void refreshHabitsDashboard();
@@ -456,7 +501,8 @@ onMounted(async () => {
   const projectsReady =
     projectStore.projects.length > 0 ? Promise.resolve() : projectStore.loadProjects();
   void refreshHabitsDashboard();
-  void projectsReady;
+  // o Cotidiano é criado na primeira vez; depois de carregar a lista, para não duplicar a busca
+  void Promise.resolve(projectsReady).then(() => projectStore.ensureRoutineProject());
 
   if (!hasCachedTasks) {
     await tasksReady;
@@ -490,6 +536,13 @@ watch(
       newlyCreatedTask.value = null;
     }
   },
+);
+
+// A tarefa rápida cai no projeto filtrado quando a frase não cita um
+watch(
+  () => selectedProjectFilter.value || projectStore.routineProject?._id,
+  (id) => setQuickAddDefaultProject(id),
+  { immediate: true },
 );
 
 watch(selectedProjectFilter, () => {

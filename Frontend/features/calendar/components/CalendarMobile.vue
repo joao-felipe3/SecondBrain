@@ -16,6 +16,10 @@
       <button type="button" class="today" @click="calendar.goToday()">Hoje</button>
     </header>
 
+    <div class="filters-row">
+      <CalendarFilters inline />
+    </div>
+
     <main
       class="paper diegetic-parchment"
       role="grid"
@@ -70,6 +74,7 @@ import { ref } from 'vue';
 import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
 import { CALENDAR_BG_URL } from '~/features/calendar/composables/useCalendarScene';
+import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import CalendarDrawerMobile from '~/features/calendar/components/CalendarDrawerMobile.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
@@ -134,9 +139,15 @@ function dotClass(item: CalendarItem) {
 }
 
 .top,
+.filters-row,
 .paper {
   position: relative;
   z-index: 1;
+}
+
+.filters-row {
+  display: flex;
+  justify-content: flex-end;
 }
 
 .top {

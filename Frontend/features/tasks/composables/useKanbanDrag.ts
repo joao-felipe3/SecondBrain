@@ -1,5 +1,6 @@
 // Arrastar e soltar do quadro de missões: o cartão que está sendo arrastado, a coluna sob o cursor, a imagem do
 // arrasto, as regras de soltar e a chamada à loja que muda o status. Quem desenha é `KanbanBoard.vue`.
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { ref, type Ref } from 'vue';
 import type { Task } from '~/models/Task';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
@@ -7,6 +8,7 @@ import { useTaskStore } from '~/stores/task';
 import {
   getEffectiveStatus,
   getMoveBlockReason,
+  getWipWarning,
   getTaskId,
   type KanbanColumnStatus,
 } from '~/features/tasks/composables/kanbanRules';
@@ -23,11 +25,19 @@ export interface KanbanDragOptions {
   isLocked: Readonly<Ref<boolean>>;
   getTasks: () => Task[];
   showSnack: (message: string) => void;
+  /** Limite de tarefas em andamento (0 desliga). */
+  getWipLimit?: () => number;
   /** a loja aceitou a troca de coluna */
   onMoved: (move: KanbanMove) => void;
 }
 
-export function useKanbanDrag({ isLocked, getTasks, showSnack, onMoved }: KanbanDragOptions) {
+export function useKanbanDrag({
+  isLocked,
+  getTasks,
+  showSnack,
+  onMoved,
+  getWipLimit,
+}: KanbanDragOptions) {
   const { playParchmentDragSound } = useGuildAudio();
 
   const draggingTaskId = ref<string | null>(null);
@@ -147,6 +157,21 @@ export function useKanbanDrag({ isLocked, getTasks, showSnack, onMoved }: Kanban
     }
 
     const fromStatus = draggingFromStatus.value ?? getEffectiveStatus(task);
+
+    // Limite de andamento: aviso suave, a pessoa decide
+    const wipWarning = getWipWarning(getTasks(), task, toStatus, getWipLimit?.() ?? 0);
+    if (wipWarning) {
+      const keepGoing = await askConfirm({
+        title: 'Limite de andamento',
+        message: wipWarning,
+        confirmText: 'Mover mesmo assim',
+        cancelText: 'Deixar onde está',
+      });
+      if (!keepGoing) {
+        onDragEnd();
+        return;
+      }
+    }
 
     // Use store to move task status (calls backend API)
     const taskStore = useTaskStore();

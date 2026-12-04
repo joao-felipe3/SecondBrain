@@ -1,6 +1,7 @@
 // Estado da tela de calendário: visão (mês ou semana), dia mostrado e escolhido, marcas de cada dia
 // (tarefas, hábitos, prazos de projetos e ondas) e o reagendamento por arrastar.
 import { computed, markRaw, ref, watch } from 'vue';
+import { useCalendarFilters } from '~/features/calendar/composables/useCalendarFilters';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useApi } from '~/composables/api/useApi';
@@ -56,10 +57,18 @@ export function useCalendar() {
     view.value === 'month' ? monthTitle(cursor.value) : weekTitle(cells.value),
   );
 
+  // filtros próprios do calendário (não são os do mural)
+  const calendarFilters = useCalendarFilters();
+  const projectsList = computed(() => projectStore.projects ?? []);
+  // o Cotidiano não tem prazo de verdade: só os projetos com meta viram marca no calendário
+  const goalProjectsList = computed(() => projectsList.value.filter((p) => p.kind !== 'routine'));
+
   const items = computed<CalendarItem[]>(() => [
-    ...taskItems(taskStore.tasks ?? [], projectStore.projects ?? []),
-    ...projectDeadlineItems(projectStore.projects ?? []),
-    ...waveItems(waves.value),
+    ...taskItems(calendarFilters.filterTasks(taskStore.tasks ?? [], todayKey.value), projectsList.value),
+    ...projectDeadlineItems(goalProjectsList.value).filter((item) =>
+      calendarFilters.matchesProject(item.projectId),
+    ),
+    ...waveItems(waves.value).filter((item) => calendarFilters.matchesProject(item.projectId)),
   ]);
   const byDay = computed(() => groupByDay(items.value));
   const itemsOf = (key: DayKey): CalendarItem[] => byDay.value.get(key) ?? [];

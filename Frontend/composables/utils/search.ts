@@ -1,0 +1,121 @@
+// Busca em tarefas e projetos, no cliente (o store já tem tudo carregado). Ignora acento e caixa, exige que todas as
+// palavras apareçam (no nome ou na descrição) e põe o nome na frente da descrição.
+import { taskStatusOf } from '~/composables/utils/taskFilters';
+
+export type SearchKind = 'task' | 'project';
+
+export interface SearchHit {
+  kind: SearchKind;
+  id: string;
+  title: string;
+  /** Segunda linha do resultado: projeto e status da tarefa, ou "Projeto". */
+  subtitle: string;
+  score: number;
+}
+
+export const SEARCH_LIMIT = 12;
+
+/** Minúsculas, sem acento e com espaços simples: a forma em que o texto é comparado. */
+export function normalizeText(value: unknown): string {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const STATUS_LABEL = {
+  todo: 'A fazer',
+  doing: 'Em andamento',
+  review: 'Em revisão',
+  done: 'Concluída',
+} as const;
+
+/** Pontos de um texto para a consulta, ou `null` se alguma palavra não aparece nem no nome nem na descrição. */
+function scoreEntity(name: string, description: string, query: string, tokens: string[]): number | null {
+  let score = 0;
+  for (const token of tokens) {
+    if (name.includes(token)) {
+      score += 40;
+      if (name.startsWith(token)) score += 20;
+      else if (name.includes(` ${token}`)) score += 10; // começo de uma palavra do nome
+    } else if (description.includes(token)) {
+      score += 10;
+    } else {
+      return null;
+    }
+  }
+  if (name === query) score += 100;
+  else if (name.startsWith(query)) score += 50;
+  else if (name.includes(query)) score += 25;
+  return score;
+}
+
+const isRecurringTemplate = (task: any) =>
+  Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
+
+/**
+ * Resultados da busca, do mais para o menos relevante. Consulta vazia não devolve nada. Tarefas concluídas valem um
+ * pouco menos, projetos um pouco mais (mesmo nome: o projeto vem antes), e o empate vai para o nome mais curto e,
+ * depois, para a ordem alfabética.
+ */
+export function searchEntities(
+  rawQuery: string,
+  tasks: any[],
+  projects: any[],
+  limit: number = SEARCH_LIMIT,
+): SearchHit[] {
+  const query = normalizeText(rawQuery);
+  if (!query) return [];
+  const tokens = query.split(' ');
+
+  const projectName = new Map<string, string>();
+  for (const project of projects || []) {
+    if (project?._id) projectName.set(String(project._id), String(project.name ?? ''));
+  }
+
+  const hits: SearchHit[] = [];
+
+  for (const project of projects || []) {
+    const id = project?._id ? String(project._id) : '';
+    if (!id) continue;
+    const score = scoreEntity(
+      normalizeText(project.name),
+      normalizeText(project.description),
+      query,
+      tokens,
+    );
+    if (score === null) continue;
+    hits.push({
+      kind: 'project',
+      id,
+      title: String(project.name ?? ''),
+      subtitle: 'Projeto',
+      score: score + 5,
+    });
+  }
+
+  for (const task of tasks || []) {
+    const id = task?._id || task?.id ? String(task._id || task.id) : '';
+    if (!id || isRecurringTemplate(task)) continue;
+    const score = scoreEntity(normalizeText(task.name), normalizeText(task.description), query, tokens);
+    if (score === null) continue;
+    const status = taskStatusOf(task);
+    const project = task.project ? projectName.get(String(task.project)) : '';
+    hits.push({
+      kind: 'task',
+      id,
+      title: String(task.name ?? ''),
+      subtitle: [project, STATUS_LABEL[status]].filter(Boolean).join(' · '),
+      score: status === 'done' ? score - 15 : score,
+    });
+  }
+
+  return hits
+    .sort(
+      (a, b) =>
+        b.score - a.score || a.title.length - b.title.length || a.title.localeCompare(b.title, 'pt-BR'),
+    )
+    .slice(0, limit);
+}

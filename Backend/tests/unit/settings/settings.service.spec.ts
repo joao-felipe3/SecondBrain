@@ -1,6 +1,10 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { SettingsService, clampSetting } from '../../../src/settings/settings.service';
+import {
+  SettingsService,
+  clampSetting,
+  sanitizeSavedViews,
+} from '../../../src/settings/settings.service';
 import { PRODUCTIVITY_LIMITS, SETTINGS_DEFAULTS } from '../../../src/settings/settings.defaults';
 import { Settings } from '../../../src/settings/settings.schema';
 
@@ -209,6 +213,9 @@ describe('SettingsService', () => {
         pomodoroLongBreakMin: 15,
         idleMinutes: 30,
         dailyCapacityMinutes: 240,
+        quickAddAiMaxPerDay: 30,
+        deadlineReminderHour: 9,
+        deadlineReminderLeadDays: 0,
         notifyDeadline: true,
         notifyIdle: false,
         lastWeeklyReviewAt: null,
@@ -232,6 +239,29 @@ describe('SettingsService', () => {
       expect(clampSetting('pomodoroFocusMin', 999)).toBe(120);
       expect(clampSetting('dailyCapacityMinutes', 10)).toBe(30);
       expect(clampSetting('idleMinutes', 241)).toBe(240);
+    });
+
+    it('should accept 0 for the Quick Add AI limit (it turns the AI off) and cap it at 500', () => {
+      expect(clampSetting('quickAddAiMaxPerDay', 0)).toBe(0);
+      expect(clampSetting('quickAddAiMaxPerDay', -3)).toBe(0);
+      expect(clampSetting('quickAddAiMaxPerDay', 501)).toBe(500);
+    });
+
+    it('should keep the reminder hour in 0 to 23 and the lead days in 0 or 1', () => {
+      expect([
+        clampSetting('deadlineReminderHour', -1),
+        clampSetting('deadlineReminderHour', 0),
+      ]).toEqual([0, 0]);
+      expect([
+        clampSetting('deadlineReminderHour', 23),
+        clampSetting('deadlineReminderHour', 24),
+      ]).toEqual([23, 23]);
+      expect([
+        clampSetting('deadlineReminderLeadDays', 0),
+        clampSetting('deadlineReminderLeadDays', 1),
+      ]).toEqual([0, 1]);
+      expect(clampSetting('deadlineReminderLeadDays', 2)).toBe(1);
+      expect(clampSetting('deadlineReminderLeadDays', -1)).toBe(0);
     });
 
     it('should accept 0 for the WIP limit (it turns the limit off)', () => {
@@ -299,6 +329,87 @@ describe('SettingsService', () => {
     it('should not touch the older fields when only new ones are sent', async () => {
       const saved = await setOf({ wipLimit: 2 });
       expect(Object.keys(saved)).toEqual(['wipLimit']);
+    });
+  });
+
+  describe('sanitizeSavedViews', () => {
+    const view = (over: Record<string, unknown> = {}) => ({
+      id: 'v1',
+      name: 'Hoje',
+      filters: { dueFilter: 'today', statusFilter: 'todo' },
+      sort: { key: 'deadline', direction: 'desc' },
+      ...over,
+    });
+
+    it('should keep a well formed view as it is', () => {
+      expect(sanitizeSavedViews([view()])).toEqual([view()]);
+    });
+
+    it('should return an empty list when the input is not a list', () => {
+      expect(sanitizeSavedViews(undefined)).toEqual([]);
+      expect(sanitizeSavedViews('x')).toEqual([]);
+      expect(sanitizeSavedViews({})).toEqual([]);
+    });
+
+    it('should trim names and drop views with empty, long or missing names and ids', () => {
+      expect(sanitizeSavedViews([view({ name: '  Foco  ' })])[0].name).toBe('Foco');
+      expect(sanitizeSavedViews([view({ name: '   ' })])).toEqual([]);
+      expect(sanitizeSavedViews([view({ name: 'x'.repeat(41) })])).toEqual([]);
+      expect(sanitizeSavedViews([view({ name: 'x'.repeat(40) })])).toHaveLength(1);
+      expect(sanitizeSavedViews([view({ name: 5 })])).toEqual([]);
+      expect(sanitizeSavedViews([view({ id: '' })])).toEqual([]);
+      expect(sanitizeSavedViews([view({ id: 'i'.repeat(65) })])).toEqual([]);
+      expect(sanitizeSavedViews([null, 3, 'x', view()])).toHaveLength(1);
+    });
+
+    it('should drop repeated ids and repeated names (any case)', () => {
+      expect(sanitizeSavedViews([view(), view({ name: 'Outra' })])).toHaveLength(1); // mesmo id
+      expect(sanitizeSavedViews([view(), view({ id: 'v2', name: 'HOJE' })])).toHaveLength(1); // mesmo nome
+      expect(sanitizeSavedViews([view(), view({ id: 'v2', name: 'Amanhã' })])).toHaveLength(2);
+    });
+
+    it('should keep only known filters with short non empty text values', () => {
+      const out = sanitizeSavedViews([
+        view({
+          filters: {
+            projectFilter: 'p1',
+            dueFilter: '',
+            statusFilter: 5,
+            typeFilter: 'x'.repeat(65),
+            inventado: 'sim',
+          },
+        }),
+      ]);
+      expect(out[0].filters).toEqual({ projectFilter: 'p1' });
+    });
+
+    it('should fall back to no sort and ascending for invalid sorting', () => {
+      expect(
+        sanitizeSavedViews([view({ sort: { key: 'nome', direction: 'sideways' } })])[0].sort,
+      ).toEqual({
+        key: '',
+        direction: 'asc',
+      });
+      expect(sanitizeSavedViews([view({ sort: undefined })])[0].sort).toEqual({
+        key: '',
+        direction: 'asc',
+      });
+      expect(sanitizeSavedViews([view({ filters: undefined })])[0].filters).toEqual({});
+    });
+
+    it('should cut the list at 20 views', () => {
+      const many = Array.from({ length: 25 }, (_, i) => view({ id: `v${i}`, name: `Visão ${i}` }));
+      expect(sanitizeSavedViews(many)).toHaveLength(20);
+    });
+
+    it('should save the sanitized list through updateSettings, and clear it with an empty list', async () => {
+      mockModel.findOneAndUpdate.mockResolvedValue({});
+      await service.updateSettings('u1', { savedViews: [view(), { name: '' }] });
+      expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({ savedViews: [view()] });
+      await service.updateSettings('u1', { savedViews: [] });
+      expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({ savedViews: [] });
+      await service.updateSettings('u1', { savedViews: 'x' } as any);
+      expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({});
     });
   });
 });

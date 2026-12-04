@@ -1,5 +1,5 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
-import { SETTINGS_DEFAULTS } from './settings.defaults';
+import { SETTINGS_DEFAULTS, type SavedView } from './settings.defaults';
 import { Document } from 'mongoose';
 
 @Schema({ collection: 'settings', timestamps: true })
@@ -40,6 +40,15 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.dailyCapacityMinutes })
   dailyCapacityMinutes: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
+  quickAddAiMaxPerDay: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
+  deadlineReminderHour: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
+  deadlineReminderLeadDays: number;
+
   @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
   notifyDeadline: boolean;
 
@@ -48,6 +57,10 @@ export class Settings extends Document {
 
   @Prop({ type: Date, default: null })
   lastWeeklyReviewAt: Date | null;
+
+  /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
+  @Prop({ type: [Object], default: [] })
+  savedViews: SavedView[];
 
   createdAt?: Date;
   updatedAt?: Date;

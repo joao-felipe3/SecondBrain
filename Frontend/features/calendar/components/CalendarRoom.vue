@@ -12,6 +12,8 @@
       <CalendarProps />
       <CalendarFlames />
 
+      <CalendarFilters />
+
       <!-- placa pendurada: mês (ou semana) mostrado, com as setas -->
       <header class="sign" :style="rectStyle(CALENDAR_RECTS.sign)">
         <button type="button" class="arrow" aria-label="Anterior" @click="go('previous')">‹</button>
@@ -111,6 +113,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';

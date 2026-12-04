@@ -1,4 +1,13 @@
-import { IsBoolean, IsDateString, IsInt, IsNumber, IsOptional } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsDateString,
+  IsInt,
+  IsNumber,
+  IsOptional,
+} from 'class-validator';
+import { SAVED_VIEWS_LIMITS } from '../settings.defaults';
 
 export class UpdateSettingsDto {
   @IsOptional()
@@ -43,6 +52,18 @@ export class UpdateSettingsDto {
   dailyCapacityMinutes?: number;
 
   @IsOptional()
+  @IsInt()
+  quickAddAiMaxPerDay?: number;
+
+  @IsOptional()
+  @IsInt()
+  deadlineReminderHour?: number;
+
+  @IsOptional()
+  @IsInt()
+  deadlineReminderLeadDays?: number;
+
+  @IsOptional()
   @IsBoolean()
   notifyDeadline?: boolean;
 
@@ -54,4 +75,12 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsDateString()
   lastWeeklyReviewAt?: string | null;
+
+  /**
+   * Lista completa de visões salvas (substitui a anterior). O serviço descarta o que não tiver o formato esperado.
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(SAVED_VIEWS_LIMITS.maxViews)
+  savedViews?: unknown[];
 }
