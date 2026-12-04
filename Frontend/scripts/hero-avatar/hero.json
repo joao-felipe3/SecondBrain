@@ -144,7 +144,7 @@
       ]
     ],
     "prompts": {
-      "heavy": "Make the character noticeably HEAVIER: a fuller, rounder body with a wider waist and a soft belly that pushes the tunic out, thicker upper arms and thighs, a slightly fuller neck. The clothes are the same garments, now fitting the larger body. Keep the EXACT same face (round glasses, thin moustache, small goatee, smile), the same hair, the same pose and arm positions, the same feet positions, the same hand on the belt.",
+      "heavy": "Make the character MODERATELY heavier, as if he gained a few kilos, NOT fat: a slightly fuller torso and waist with a small soft belly that only gently rounds the front of the tunic, slightly thicker upper arms and thighs, a slightly fuller neck. The silhouette changes only a little. The clothes are the same garments, now fitting the slightly larger body. Keep the EXACT same face (round glasses, thin moustache, small goatee, smile), the same hair, the same pose and arm positions, the same feet positions, the same hand on the belt.",
       "tired_eyes": "Change ONLY the eyes: make them look tired and sleepy, with heavy half-closed eyelids and faint dark circles under the eyes. The smile becomes a small weary smile. Keep the glasses, hair, moustache, goatee and everything else identical.",
       "yawn": "Change ONLY the face: the character is yawning, eyes squeezed shut, mouth wide open in a big yawn, eyebrows raised. Keep the glasses, hair, moustache, goatee, head position and everything else identical."
     },
@@ -235,6 +235,9 @@
         "head": 4
       },
       "tiredRate": 0.7
+    },
+    "history": {
+      "heavyStrongPrompt": "Make the character noticeably HEAVIER: a fuller, rounder body with a wider waist and a soft belly that pushes the tunic out, thicker upper arms and thighs, a slightly fuller neck. The clothes are the same garments, now fitting the larger body. Keep the EXACT same face (round glasses, thin moustache, small goatee, smile), the same hair, the same pose and arm positions, the same feet positions, the same hand on the belt."
     }
   }
 }
