@@ -129,6 +129,19 @@ describe('sanitizeTemplateFields: modelos de hábito', () => {
     );
   });
 
+  it('dias da semana da regra: inteiros de 0 a 6, sem repetir e em ordem; o resto é descartado', () => {
+    const out = sanitizeTemplateFields({
+      ...goodFields,
+      recurringRule: { frequency: 'weekly', interval: 1, daysOfWeek: [5, 1, 1, 9, -1, 'x', 2.5, 3] },
+    })!;
+    expect(out.recurringRule).toEqual({ frequency: 'weekly', interval: 1, daysOfWeek: [1, 3, 5] });
+    const none = sanitizeTemplateFields({
+      ...goodFields,
+      recurringRule: { frequency: 'daily', daysOfWeek: [] },
+    })!;
+    expect(none.recurringRule).toEqual({ frequency: 'daily', interval: 1 });
+  });
+
   it('descrição maior que 300 é cortada', () => {
     const out = sanitizeTemplateFields({ ...goodFields, description: 'x'.repeat(400) })!;
     expect(out.description).toHaveLength(300);

@@ -505,11 +505,11 @@
 
 ### Captura Rápida e Templates (Velocidade)
 
-| #   | Requisito                                                                                                                                                                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 4   | Criar tarefa em 1 linha (Quick Add): tecla N abre um diálogo de qualquer sala; Enter cria com os padrões (prazo hoje, 1 pomodoro, prioridade média, projeto do filtro ou, sem filtro, o projeto padrão Cotidiano); `+passo` no fim da frase cria o checklist, editável no rascunho | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
-| 5   | Interpretar o texto do Quick Add (data, prioridade, projeto, esforço) com regras locais e, quando preciso ou pedido, com IA que devolve um rascunho para conferir (limite diário configurável, 0 desliga)                                                                          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
-| 6   | Modelos de tarefa e de hábito (campos, checklist e regra de repetição): salvar e usar no Quick Add e no formulário da tarefa, renomear e apagar; os modelos de projeto ainda não                                                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                                                                                                                                                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 4   | Criar tarefa em 1 linha (Quick Add): tecla N abre um diálogo de qualquer sala; Enter cria com os padrões (prazo hoje, 1 pomodoro, prioridade média, projeto do filtro ou, sem filtro, o projeto padrão Cotidiano); `+passo` no fim da frase cria o checklist, editável no rascunho; "toda segunda" e afins viram hábito; `;` separa várias tarefas | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 5   | Interpretar o texto do Quick Add (data, prioridade, projeto, esforço) com regras locais e, quando preciso ou pedido, com IA que devolve um rascunho para conferir (limite diário configurável, 0 desliga)                                                                                                                                          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Modelos de tarefa e de hábito (campos, checklist e regra de repetição): salvar e usar no Quick Add e no formulário da tarefa, renomear e apagar; os modelos de projeto ainda não                                                                                                                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Busca, Filtros e Organização
 
@@ -553,8 +553,8 @@
 | #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
 | 19  | Ao trocar a tarefa em foco no meio de uma sessão, pedir a razão (urgência real, bloqueio, energia caiu, interrupção externa) e gravá-la na sessão | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 20  | Botão "Começar em 2 minutos": sprint de 2:00 na tarefa, fora da conta de pomodoros (ainda não cria o passo no checklist)                          | Funcional |    ✅     |    ✅    |    —    | ✅  |
-| 21  | "Hoje minimalista": a lista Hoje mostra no máximo 7 itens, com "mais N" recolhido (sem opção para desligar)                                       | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 20  | Botão "Começar em 2 minutos": sprint de 2:00 na tarefa, fora da conta de pomodoros, a partir de um primeiro passo editável que entra no checklist | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 21  | "Hoje minimalista": a lista Hoje mostra no máximo 7 itens, com "mais N" recolhido; dá para desligar nas configurações                             | Funcional |    ✅     |    ✅    |    —    | ✅  |
 | 22  | De 1 a 3 blocos de execução sugeridos para hoje, em pomodoros, pela capacidade diária configurável (sem horário); "Iniciar" começa o foco         | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ---

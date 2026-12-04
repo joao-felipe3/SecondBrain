@@ -4,7 +4,7 @@
 // para a IA.
 import { addDays, dayKey, dayToDate, dayToDeadline, type DayKey } from '~/composables/utils/dayKeys';
 
-export type QuickAddField = 'deadline' | 'priority' | 'project' | 'effort' | 'checklist';
+export type QuickAddField = 'deadline' | 'priority' | 'project' | 'effort' | 'checklist' | 'recurrence';
 
 export interface QuickAddRecognized {
   field: QuickAddField;
@@ -24,12 +24,21 @@ export interface QuickAddParsed {
   pomodoros: number | null;
   /** Passos escritos com `+passo` no fim da frase. */
   checklist: string[];
+  /** "toda segunda", "todo dia"...: a tarefa vira um hábito com esta regra de repetição. */
+  recurrence: QuickAddRecurrence | null;
   recognized: QuickAddRecognized[];
 }
 
 export interface QuickAddProject {
   _id: string;
   name: string;
+}
+
+export interface QuickAddRecurrence {
+  frequency: 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
+  interval: number;
+  /** 0 = domingo ... 6 = sábado; vazio quando a regra não é de um dia da semana. */
+  daysOfWeek: number[];
 }
 
 export const MAX_QUICK_POMODOROS = 12;
@@ -169,6 +178,73 @@ function findDate(norm: string, today: DayKey): DateHit | null {
 
 const PRIORITY_WORDS: Record<string, number> = { baixa: 1, media: 2, alta: 3, urgente: 4 };
 
+const WEEKDAY_INDEX: Record<string, number> = {
+  domingo: 0,
+  segunda: 1,
+  terca: 2,
+  quarta: 3,
+  quinta: 4,
+  sexta: 5,
+  sabado: 6,
+};
+const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+const RECURRENCE_LABEL: Record<QuickAddRecurrence['frequency'], string> = {
+  daily: 'todo dia',
+  weekdays: 'dias úteis',
+  weekly: 'toda semana',
+  biweekly: 'a cada 2 semanas',
+  monthly: 'todo mês',
+};
+
+/** Texto curto da regra, para mostrar ("toda segunda", "todo dia"). */
+export function recurrenceLabel(rule: QuickAddRecurrence): string {
+  if (rule.frequency === 'weekly' && rule.daysOfWeek.length === 1)
+    return `toda ${WEEKDAY_NAMES[rule.daysOfWeek[0]!]}`;
+  return RECURRENCE_LABEL[rule.frequency];
+}
+
+/**
+ * Repetição escrita na frase: "todo dia", "toda segunda", "dias úteis", "toda semana", "a cada 2 semanas", "todo mês".
+ * "toda manhã/tarde/noite" ficam para a IA (não são uma regra de dia).
+ */
+function findRecurrence(norm: string): (Match & { rule: QuickAddRecurrence }) | null {
+  const rules: Array<{ re: RegExp; make: (m: RegExpExecArray) => QuickAddRecurrence }> = [
+    {
+      re: /(?<![^\s])(?:todos?|todas?)\s+(?:(?:os|as)\s+)?(segundas?|tercas?|quartas?|quintas?|sextas?|sabados?|domingos?)(?:-feiras?)?(?![^\s,.;])/,
+      make: (m) => ({
+        frequency: 'weekly',
+        interval: 1,
+        daysOfWeek: [WEEKDAY_INDEX[m[1]!.replace(/s$/, '')]!],
+      }),
+    },
+    {
+      re: /(?<![^\s])(?:todos os dias|todo dia|diariamente)(?![^\s,.;])/,
+      make: () => ({ frequency: 'daily', interval: 1, daysOfWeek: [] }),
+    },
+    {
+      re: /(?<![^\s])(?:de segunda a sexta|dias uteis|nos dias uteis)(?![^\s,.;])/,
+      make: () => ({ frequency: 'weekdays', interval: 1, daysOfWeek: [] }),
+    },
+    {
+      re: /(?<![^\s])(?:a cada 2 semanas|de 15 em 15 dias|quinzenalmente)(?![^\s,.;])/,
+      make: () => ({ frequency: 'biweekly', interval: 1, daysOfWeek: [] }),
+    },
+    {
+      re: /(?<![^\s])(?:toda semana|todas as semanas|semanalmente)(?![^\s,.;])/,
+      make: () => ({ frequency: 'weekly', interval: 1, daysOfWeek: [] }),
+    },
+    {
+      re: /(?<![^\s])(?:todo mes|todos os meses|mensalmente)(?![^\s,.;])/,
+      make: () => ({ frequency: 'monthly', interval: 1, daysOfWeek: [] }),
+    },
+  ];
+  for (const { re, make } of rules) {
+    const m = re.exec(norm);
+    if (m) return { start: m.index, end: m.index + m[0].length, rule: make(m) };
+  }
+  return null;
+}
+
 function findPriority(norm: string): (Match & { value: number }) | null {
   const m = /(?<![^\s])!(alta|media|baixa|urgente|[1-4])(?![^\s])/.exec(norm);
   if (!m) return null;
@@ -276,7 +352,14 @@ export function parseQuickAdd(
 ): QuickAddParsed {
   const { sentence, items: checklist, section } = splitChecklist(String(text ?? ''));
   const original = sentence;
-  const { text: norm, map } = normalizeWithMap(original);
+  const { text: fullNorm, map } = normalizeWithMap(original);
+  // a repetição sai antes: "toda segunda" não pode virar o prazo "segunda"
+  const recurrence = findRecurrence(fullNorm);
+  const norm = recurrence
+    ? fullNorm.slice(0, recurrence.start) +
+      ' '.repeat(recurrence.end - recurrence.start) +
+      fullNorm.slice(recurrence.end)
+    : fullNorm;
 
   const recognized: QuickAddRecognized[] = [];
   const cuts: Array<[number, number]> = []; // faixas do original a tirar do nome
@@ -287,6 +370,8 @@ export function parseQuickAdd(
     cuts.push([from, to]);
     recognized.push({ field, text: original.slice(from, to), label });
   };
+
+  if (recurrence) take(recurrence, 'recurrence', `Repete: ${recurrenceLabel(recurrence.rule)}`);
 
   const date = findDate(norm, today);
   if (date) take(date, 'deadline', labelOfDay(date.day));
@@ -333,6 +418,7 @@ export function parseQuickAdd(
     projectId: project?.id ?? null,
     pomodoros: effort?.pomodoros ?? null,
     checklist,
+    recurrence: recurrence?.rule ?? null,
     recognized,
   };
 }

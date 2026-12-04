@@ -64,7 +64,9 @@
         <p v-else-if="error" class="qa-error" role="alert">{{ error }}</p>
         <p v-else class="qa-hint">
           Enter cria · Ctrl+Enter pede a IA · prazo (amanhã, sexta, dia 15), <b>!alta</b>,
-          <b>#projeto</b>, <b>2p</b>, <b>+passo +passo</b> (checklist, no fim)
+          <b>#projeto</b>, <b>2p</b>, <b>toda segunda</b> (hábito), <b>+passo +passo</b> (checklist, no
+          fim), <b>;</b>
+          separa várias tarefas
         </p>
 
         <div class="qa-actions">
@@ -75,6 +77,9 @@
 
       <!-- 2. o rascunho para conferir -->
       <form v-else class="qa-form qa-draft" @submit.prevent="onConfirm">
+        <p v-if="queueInfo" class="qa-queue" role="status">
+          Tarefa {{ queueInfo.index }} de {{ queueInfo.total }}: confira e crie uma de cada vez.
+        </p>
         <p v-if="draft.aiNote" class="qa-note" role="status">{{ draft.aiNote }}</p>
         <p v-else-if="draft.aiFields.length" class="qa-note" role="status">
           ✨ A IA preencheu os campos marcados. Confira antes de criar.
@@ -131,7 +136,17 @@
         </div>
 
         <div class="qa-field" :class="{ 'is-ai': isAi('checklist') }">
-          <span>Checklist</span>
+          <span class="qa-steps-head">
+            Checklist
+            <button
+              type="button"
+              class="qa-link"
+              :disabled="suggesting || !draft.name.trim()"
+              @click="suggestSteps"
+            >
+              {{ suggesting ? 'Pensando…' : '✨ Sugerir passos' }}
+            </button>
+          </span>
           <ul v-if="draft.checklist.length" class="qa-steps">
             <li v-for="(_, index) in draft.checklist" :key="index" class="qa-step">
               <input
@@ -188,8 +203,9 @@
 
         <div class="qa-actions">
           <button type="button" class="qa-btn" @click="cancelDraft">Voltar</button>
+          <button v-if="queueInfo" type="button" class="qa-btn" @click="onSkip">Pular esta</button>
           <button type="submit" class="qa-btn qa-btn--main" :disabled="phase === 'creating'">
-            Criar tarefa
+            {{ queueInfo && queueInfo.index < queueInfo.total ? 'Criar e próxima' : 'Criar tarefa' }}
           </button>
         </div>
       </form>
@@ -229,6 +245,10 @@ const {
   applyTemplate,
   draftAsTemplate,
   draftTemplateKind,
+  queueInfo,
+  skipDraft,
+  suggesting,
+  suggestSteps,
 } = useQuickAdd({
   getProjects: () => projects.value,
   getDefaultProjectId: () => defaultProjectId.value,
@@ -288,6 +308,10 @@ async function onSaveTemplate() {
 
 async function onSubmit(forceAi: boolean) {
   if (await submit(forceAi)) close();
+}
+
+async function onSkip() {
+  if (skipDraft()) close();
 }
 
 async function onConfirm() {
@@ -470,6 +494,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.qa-queue {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: hsl(42, 70%, 85%);
+  border: 1px solid hsl(36, 60%, 55%);
+  font-size: 0.88rem;
+}
+
+.qa-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qa-link:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .qa-manager {

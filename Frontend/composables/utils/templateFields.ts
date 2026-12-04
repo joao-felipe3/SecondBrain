@@ -16,7 +16,13 @@ const FREQUENCY_LABEL: Record<string, string> = {
 };
 
 /** "todo dia", "a cada 2 dias úteis"... para mostrar a regra de repetição de um hábito. */
-export function habitRuleLabel(rule?: { frequency?: string; interval?: number } | null): string {
+export function habitRuleLabel(
+  rule?: { frequency?: string; interval?: number; daysOfWeek?: number[] } | null,
+): string {
+  // "toda segunda": uma repetição semanal num dia só
+  if (rule?.frequency === 'weekly' && rule.daysOfWeek?.length === 1) {
+    return `toda ${['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][rule.daysOfWeek[0]!]}`;
+  }
   const base = FREQUENCY_LABEL[String(rule?.frequency ?? 'daily')] ?? String(rule?.frequency);
   const interval = Number(rule?.interval) || 1;
   return interval > 1 ? `a cada ${interval}: ${base}` : base;
@@ -69,9 +75,13 @@ export function taskToTemplateFields(
   };
   if (habit) {
     const rule = task?.recurringRule ?? HABIT_DEFAULT_RULE;
+    const days = (Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek : []).filter(
+      (d: unknown) => Number.isInteger(d) && (d as number) >= 0 && (d as number) <= 6,
+    );
     fields.recurringRule = {
       frequency: String(rule.frequency ?? 'daily'),
       interval: intOrNull(rule.interval) ?? 1,
+      ...(days.length ? { daysOfWeek: days } : {}),
     };
     const target = intOrNull(task?.target);
     if (target) fields.target = target;

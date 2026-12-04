@@ -501,3 +501,53 @@ describe('QuickAddDialog: modelos de hábito e gerenciar', () => {
     expect(wrapper!.find('[aria-label="Modelos salvos"]').text()).toContain('Nenhum modelo salvo');
   });
 });
+
+describe('QuickAddDialog: várias tarefas, repetição e passos por IA', () => {
+  it('várias tarefas: mostra "Tarefa 1 de 2", Criar e próxima, e fecha depois da última', async () => {
+    mountDialog();
+    await open();
+    await type('comprar pão; ligar amanhã');
+    await submitForm();
+    expect(wrapper!.find('.qa-queue').text()).toContain('Tarefa 1 de 2');
+    await clickButton('Criar e próxima');
+    expect(createTask).toHaveBeenCalledTimes(1);
+    expect(wrapper!.find('.qa-queue').text()).toContain('Tarefa 2 de 2');
+    await clickButton('Criar tarefa');
+    expect(createTask).toHaveBeenCalledTimes(2);
+    expect(useQuickAddDialog().isOpen.value).toBe(false);
+  });
+
+  it('Pular esta passa para a próxima sem criar', async () => {
+    mountDialog();
+    await open();
+    await type('a; b');
+    await submitForm();
+    await clickButton('Pular esta');
+    expect(createTask).not.toHaveBeenCalled();
+    expect((wrapper!.find('[aria-label="Nome"]').element as HTMLInputElement).value).toBe('b');
+  });
+
+  it('frase com repetição: o chip mostra a regra e Enter cria como hábito', async () => {
+    mountDialog();
+    await open();
+    await type('academia toda segunda');
+    expect(wrapper!.findAll('.qa-chip').map((c) => c.text())).toContain('Repete: toda segunda');
+    await submitForm();
+    expect(createHabit).toHaveBeenCalledTimes(1);
+    expect(createTask).not.toHaveBeenCalled();
+  });
+
+  it('Sugerir passos acrescenta o que a IA propôs no checklist do rascunho', async () => {
+    mountDialog();
+    await open();
+    await type('a; b');
+    await submitForm();
+    http.post.mockResolvedValueOnce(
+      answer({ draft: { ...answer().draft, checklist: ['Passo da IA'] } }),
+    );
+    await clickButton('✨ Sugerir passos');
+    expect((wrapper!.find('[aria-label="Passo 1"]').element as HTMLInputElement).value).toBe(
+      'Passo da IA',
+    );
+  });
+});

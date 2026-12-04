@@ -62,6 +62,14 @@ export function sanitizeTemplateFields(input: unknown): TemplateFields | null {
       : null;
   const frequency = FREQUENCIES.find((f) => f === rule?.frequency);
   const interval = intInRange(rule?.interval ?? 1, 1, TEMPLATE_LIMITS.maxHabitInterval);
+  // dias da semana (0 = domingo a 6 = sábado), sem repetir
+  const daysOfWeek = [
+    ...new Set(
+      (Array.isArray(rule?.daysOfWeek) ? (rule.daysOfWeek as unknown[]) : [])
+        .map((day) => intInRange(day, 0, 6))
+        .filter((day): day is number => day !== null),
+    ),
+  ].sort((a, b) => a - b);
   const target = intInRange(raw.target, 1, 7);
   const category = CATEGORIES.find((c) => c === raw.category);
 
@@ -73,7 +81,15 @@ export function sanitizeTemplateFields(input: unknown): TemplateFields | null {
     projectId,
     checklist,
     ...(description ? { description } : {}),
-    ...(frequency ? { recurringRule: { frequency, interval: interval ?? 1 } } : {}),
+    ...(frequency
+      ? {
+          recurringRule: {
+            frequency,
+            interval: interval ?? 1,
+            ...(daysOfWeek.length ? { daysOfWeek } : {}),
+          },
+        }
+      : {}),
     ...(target !== null ? { target } : {}),
     ...(category ? { category } : {}),
   };

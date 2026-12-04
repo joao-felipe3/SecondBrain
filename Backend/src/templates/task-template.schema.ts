@@ -15,7 +15,7 @@ export interface TemplateFields {
   /** Texto da tarefa (opcional). */
   description?: string;
   /** Só nos modelos de hábito: a regra de repetição, a meta semanal e a categoria. */
-  recurringRule?: { frequency: HabitFrequency; interval: number };
+  recurringRule?: { frequency: HabitFrequency; interval: number; daysOfWeek?: number[] };
   target?: number;
   category?: HabitCategory;
 }
