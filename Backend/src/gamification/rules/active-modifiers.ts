@@ -2,6 +2,7 @@
 // valem agora"; a Fase 10 troca esta lista pela da classe do personagem.
 import type { RewardModifier } from './reward-modifiers';
 import { deepFocusModifier, isActiveTier, variableRewardModifier } from './bonus-rules.util';
+import { SMALL_WINS_TUNING } from './consistency-rules.util';
 
 /** As configurações que os modificadores consultam. */
 export interface ModifierSettings {
@@ -22,10 +23,41 @@ export const gentleModifier: RewardModifier = {
       : reward,
 };
 
+/** Estado do personagem que liga modificadores com janela de tempo. */
+export interface ModifierState {
+  /** Fim do modo vitórias pequenas (ISO), se ligado. */
+  smallWinsUntil?: string | null;
+  /** Agora, para comparar a janela. */
+  now?: Date;
+}
+
+/** Modo vitórias pequenas (item 20): tarefas fáceis (dificuldade até 2) rendem em dobro enquanto ele dura. */
+export const smallWinsModifier: RewardModifier = {
+  id: 'small-wins',
+  applies: (ctx) => ctx.source === 'task-completed' && Number(ctx.facts?.difficulty ?? 0) <= 2,
+  apply: (reward) => ({
+    ...reward,
+    xp: Math.round(reward.xp * SMALL_WINS_TUNING.easyTaskFactor),
+    coins: Math.round(reward.coins * SMALL_WINS_TUNING.easyTaskFactor),
+    explanation: [...reward.explanation, 'Vitórias pequenas: reforço em dobro'],
+  }),
+};
+
+/** O modo vitórias pequenas está valendo agora? */
+export function smallWinsActive(state: ModifierState = {}): boolean {
+  if (!state.smallWinsUntil) return false;
+  const until = new Date(state.smallWinsUntil).getTime();
+  return Number.isFinite(until) && until > (state.now ?? new Date()).getTime();
+}
+
 /** Os modificadores que valem com estas configurações, na ordem em que são aplicados. */
-export function activeModifiers(settings: ModifierSettings | null | undefined): RewardModifier[] {
+export function activeModifiers(
+  settings: ModifierSettings | null | undefined,
+  state: ModifierState = {},
+): RewardModifier[] {
   const list: RewardModifier[] = [];
   if (!settings) return list;
+  if (smallWinsActive(state)) list.push(smallWinsModifier);
   // ordem: primeiro o mérito (foco profundo), depois a sorte (sobre o valor já merecido), por último o Gentil
   const deep = Number(settings.deepFocusBonus ?? 50);
   if (deep > 0) list.push(deepFocusModifier(deep));

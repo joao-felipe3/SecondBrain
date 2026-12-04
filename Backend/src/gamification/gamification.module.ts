@@ -10,6 +10,7 @@ import { GameLedgerService } from './services/game-ledger.service';
 import { CharacterService } from './services/character.service';
 import { GameBackfillService } from './services/backfill.service';
 import { HpService } from './services/hp.service';
+import { ConsistencyService } from './services/consistency.service';
 import { RewardsService } from './services/rewards.service';
 import { GameReward, GameRewardSchema } from './schemas/game-reward.schema';
 import { RewardsController } from './controllers/rewards.controller';
@@ -31,6 +32,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     GameLedgerService,
     CharacterService,
     HpService,
+    ConsistencyService,
     RewardsService,
     GameBackfillService,
     GameEventsListener,

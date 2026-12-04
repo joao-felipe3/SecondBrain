@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
-import { TaskCompletedEvent } from '../../tasks/events/task.events';
+import { TaskCompletedEvent, TaskRecurringSkippedEvent } from '../../tasks/events/task.events';
+import { ConsistencyService } from '../services/consistency.service';
 import { PomodoroSessionLoggedEvent } from '../../pomodoro/pomodoro.events';
 import { SettingsUpdatedEvent } from '../../settings/settings.events';
 import { HpService } from '../services/hp.service';
@@ -45,7 +46,32 @@ export class GameEventsListener {
     private readonly ledger: GameLedgerService,
     private readonly character: CharacterService,
     private readonly hp: HpService,
+    private readonly consistency: ConsistencyService,
   ) {}
+
+  /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
+  @OnEvent('task.recurring_skipped', { async: true })
+  async onRecurringSkipped(event: TaskRecurringSkippedEvent): Promise<void> {
+    const task = event?.task as unknown as Record<string, unknown> | undefined;
+    const taskId = idOf(task?._id);
+    if (!taskId) return;
+    try {
+      const tz = await this.character.tzOf(DEFAULT_GAME_USER_ID);
+      const at = event.skippedAt ?? new Date();
+      await this.ledger.record({
+        userId: DEFAULT_GAME_USER_ID,
+        kind: 'habit-skipped',
+        deltas: {},
+        idempotencyKey: `task.recurring_skipped:${taskId}`,
+        dayKey: localDayKey(at, tz),
+        occurredAt: at,
+        source: { event: 'task.recurring_skipped', refId: taskId },
+        explanation: ['Ocorrência de hábito pulada: a sequência continua'],
+      });
+    } catch (error) {
+      this.logger.error(`Falha ao registrar o hábito pulado ${taskId}`, error as Error);
+    }
+  }
 
   /**
    * Voltar da pausa, religar o jogo ou mexer nas penalidades nunca cobra o passado: os dias até ontem passam como
@@ -56,6 +82,7 @@ export class GameEventsListener {
     if (!event?.userId || !event.changed || !Object.keys(event.changed).length) return;
     try {
       await this.hp.forgiveUntilYesterday(event.userId);
+      await this.consistency.forgiveStreakUntilYesterday(event.userId);
     } catch (error) {
       this.logger.error(`Falha ao acertar o HP de ${event.userId}`, error as Error);
     }
@@ -91,7 +118,7 @@ export class GameEventsListener {
       const { reward: final, applied } = applyModifiers(
         reward,
         { source: 'focus-session', dayKey, seed: key, facts: { ...session } },
-        activeModifiers(settings),
+        activeModifiers(settings, await this.character.modifierState(userId, occurredAt)),
       );
       await this.ledger.record({
         userId,
@@ -148,7 +175,7 @@ export class GameEventsListener {
     const { reward: final, applied } = applyModifiers(
       reward,
       { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial } },
-      activeModifiers(settings),
+      activeModifiers(settings, await this.character.modifierState(userId, completedAt)),
     );
     const result = await this.ledger.record({
       userId,

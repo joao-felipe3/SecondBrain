@@ -12,6 +12,7 @@ export const LEDGER_KINDS = [
   'mission',
   'achievement',
   'bonus',
+  'habit-skipped',
   'adjustment',
 ] as const;
 export type LedgerKind = (typeof LEDGER_KINDS)[number];

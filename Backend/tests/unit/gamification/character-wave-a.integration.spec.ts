@@ -37,13 +37,21 @@ describe('check-in (item 2)', () => {
   it('should store the mood, show it in the snapshot and give no XP', async () => {
     const result = await h.character.checkIn(U, 'productive', at('2026-12-04', 10));
     expect(result.mood).toMatchObject({ value: 'productive', label: 'Produtivo', today: true });
-    expect(result.xp).toBe(0);
+    // o check-in em si não rende (uma missão "marcar o check-in" pode render, à parte)
+    const missionXp = (await h.ledgerModel.find({ kind: 'mission' }).lean()).reduce(
+      (sum, e) => sum + e.deltas.xp,
+      0,
+    );
+    expect(result.xp).toBe(missionXp);
     const [entry] = await h.ledgerModel.find({ kind: 'check-in' }).lean();
     expect(entry.deltas).toEqual({ xp: 0, coins: 0, hp: 0 });
     expect(entry.meta).toMatchObject({ mood: 'productive' });
     const names = h.emitter.emit.mock.calls.map((c) => c[0]);
     expect(names).toContain('character.checked_in');
-    expect(names).not.toContain('game.reward_granted');
+    const rewardKinds = h.emitter.emit.mock.calls
+      .filter((c) => c[0] === 'game.reward_granted')
+      .map((c) => c[1].kind);
+    expect(rewardKinds).not.toContain('check-in');
   });
 
   it('should allow only one check-in per hour', async () => {

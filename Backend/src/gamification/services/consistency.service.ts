@@ -1,0 +1,426 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { GameLedgerService } from './game-ledger.service';
+import type { GameSettings } from './character.service';
+import { gameStatus } from '../rules/character-snapshot.util';
+import {
+  addDays,
+  diffDays,
+  localDayKey,
+  monthOf,
+  noonOf,
+  normalizeTzOffset,
+} from '../rules/game-days.util';
+import { daysToSettle, MAX_SETTLE_DAYS } from '../rules/hp-rules.util';
+import { weekStart } from '../rules/bonus-rules.util';
+import { levelForXp } from '../rules/reward-rules.util';
+import { smallWinsActive } from '../rules/active-modifiers';
+import {
+  ACHIEVEMENTS,
+  DAILY_MISSIONS,
+  MISSIONS_PER_DAY,
+  MISSIONS_PER_WEEK,
+  SMALL_WINS_MISSIONS,
+  SMALL_WINS_TUNING,
+  WEEKLY_MISSIONS,
+  advanceStreak,
+  criterionProgress,
+  displayedStreak,
+  isSmallWinsDuration,
+  pickMissions,
+  shouldOfferSmallWins,
+  type DayOutcome,
+  type Metric,
+  type MissionDef,
+  type StreakState,
+} from '../rules/consistency-rules.util';
+
+export interface DayRange {
+  from?: string;
+  to?: string;
+}
+
+export interface MetricContext {
+  level?: number;
+  streakBest?: number;
+}
+
+export interface MissionView {
+  id: string;
+  title: string;
+  period: 'day' | 'week';
+  current: number;
+  target: number;
+  done: boolean;
+  xp: number;
+  coins: number;
+}
+
+export interface AchievementView {
+  id: string;
+  name: string;
+  description: string;
+  unlocked: boolean;
+  at: string | null;
+  current: number;
+  target: number;
+}
+
+export interface StreakView extends StreakState {
+  /** Já houve ação hoje? (hoje conta, mas ainda não pode quebrar) */
+  today: boolean;
+  freezesPerMonth: number;
+  freezesLeft: number;
+}
+
+export interface SmallWinsView {
+  active: boolean;
+  until: string | null;
+  offered: boolean;
+  durations: number[];
+}
+
+const ACTION_KINDS = [...GameLedgerService.ACTION_KINDS];
+
+/**
+ * Consistência (Onda C): métricas por evidência, streak diário (fonte única) com congelamento automático, missões do
+ * dia e da semana, conquistas e o modo vitórias pequenas. Acertos sob demanda, ao ler o snapshot (como o HP).
+ */
+@Injectable()
+export class ConsistencyService {
+  constructor(private readonly ledger: GameLedgerService) {}
+
+  // ---------------------------------------------------------------------------------------------- métricas
+
+  private range(range: DayRange) {
+    if (!range.from && !range.to) return {};
+    return {
+      dayKey: { ...(range.from ? { $gte: range.from } : {}), ...(range.to ? { $lte: range.to } : {}) },
+    };
+  }
+
+  /** Mede uma métrica no período (ou no histórico inteiro); `level` e `streakBest` vêm do contexto. */
+  async metric(
+    userId: string,
+    metric: Metric,
+    range: DayRange = {},
+    ctx: MetricContext = {},
+  ): Promise<number> {
+    const r = this.range(range);
+    switch (metric) {
+      case 'tasks':
+        return this.ledger.count(userId, { ...r, kind: 'task-completed' });
+      case 'hardTasks':
+        return this.ledger.count(userId, {
+          ...r,
+          kind: 'task-completed',
+          'meta.difficulty': { $gte: 3 },
+        });
+      case 'focus':
+        return this.ledger.count(userId, {
+          ...r,
+          kind: 'focus-session',
+          'meta.sessionKind': 'focus',
+          'meta.completed': true,
+        });
+      case 'deepWork':
+        return this.ledger.count(userId, { ...r, modifiers: 'deep-focus' });
+      case 'checkIns':
+        return this.ledger.count(userId, { ...r, kind: 'check-in' });
+      case 'activeDays':
+        return (await this.ledger.distinctDays(userId, { ...r, kind: { $in: ACTION_KINDS } })).length;
+      case 'hardTaskDays':
+        return (
+          await this.ledger.distinctDays(userId, {
+            ...r,
+            kind: 'task-completed',
+            'meta.difficulty': { $gte: 3 },
+          })
+        ).length;
+      case 'rewardsRedeemed':
+        return this.ledger.count(userId, { ...r, kind: 'reward-redeemed' });
+      case 'streakBest':
+        return Number(ctx.streakBest ?? 0);
+      case 'level':
+        return Number(ctx.level ?? 1);
+      default:
+        return 0;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- streak
+
+  /** Esquece os dias até ontem sem quebrar nada (volta da pausa, religar o jogo). */
+  async forgiveStreakUntilYesterday(userId: string, now: Date = new Date()): Promise<void> {
+    const state = await this.ledger.getState(userId);
+    const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+    await this.ledger.setExtra(userId, { streakSettledThrough: addDays(today, -1) });
+  }
+
+  /** Acerta o streak nos dias fechados: ação soma; pausa e hábito pulado protegem; dia vazio gasta um congelamento. */
+  async settleStreak(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+  ): Promise<StreakView> {
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    const extra = state.extra ?? {};
+    let streak: StreakState = {
+      current: Number((extra.streak as StreakState | undefined)?.current ?? 0),
+      best: Number((extra.streak as StreakState | undefined)?.best ?? 0),
+    };
+    const settled = typeof extra.streakSettledThrough === 'string' ? extra.streakSettledThrough : null;
+    const perMonth = Math.max(0, Number(settings.streakFreezesPerMonth ?? 2));
+
+    if (!settled) {
+      await this.ledger.setExtra(userId, { streak, streakSettledThrough: addDays(today, -1) });
+    } else {
+      const days = daysToSettle(settled, today);
+      if (days.length) {
+        const active = gameStatus(settings) === 'active';
+        // ausência maior que a janela de acerto: o streak já tinha quebrado (a não ser pausado)
+        if (active && diffDays(settled, addDays(today, -1)) > MAX_SETTLE_DAYS) streak.current = 0;
+        const first = days[0];
+        const last = days[days.length - 1];
+        const actionDays = new Set(await this.ledger.actionDays(userId, first, last));
+        const skipDays = new Set(
+          await this.ledger.distinctDays(userId, {
+            kind: 'habit-skipped',
+            dayKey: { $gte: first, $lte: last },
+          }),
+        );
+        for (const day of days) {
+          let outcome: DayOutcome;
+          // a ação sempre conta; a pausa só protege os dias vazios
+          if (actionDays.has(day)) outcome = 'action';
+          else if (!active) outcome = 'protected';
+          else if (skipDays.has(day)) outcome = 'protected';
+          else if (streak.current > 0 && (await this.freezesUsed(userId, monthOf(day))) < perMonth) {
+            await this.ledger.record({
+              userId,
+              kind: 'streak-freeze',
+              deltas: {},
+              idempotencyKey: `streak.freeze:${userId}:${day}`,
+              dayKey: day,
+              occurredAt: noonOf(day),
+              source: { event: 'streak.settle' },
+              explanation: ['Congelamento de streak: um dia sem ação não quebrou a sequência'],
+              meta: { month: monthOf(day) },
+            });
+            outcome = 'frozen';
+          } else outcome = 'missed';
+          streak = advanceStreak(streak, outcome);
+        }
+        await this.ledger.setExtra(userId, { streak, streakSettledThrough: last });
+      }
+    }
+
+    const actionToday = (await this.ledger.actionDays(userId, today, today)).length > 0;
+    const shown = displayedStreak(streak, actionToday);
+    return {
+      ...shown,
+      today: actionToday,
+      freezesPerMonth: perMonth,
+      freezesLeft: Math.max(0, perMonth - (await this.freezesUsed(userId, monthOf(today)))),
+    };
+  }
+
+  private freezesUsed(userId: string, month: string): Promise<number> {
+    return this.ledger.count(userId, { kind: 'streak-freeze', 'meta.month': month });
+  }
+
+  // ---------------------------------------------------------------------------------------------- missões
+
+  /** As missões do dia (ou as fáceis, no modo vitórias pequenas) e da semana. */
+  missionsFor(userId: string, day: string, smallWins: boolean) {
+    const daily = smallWins
+      ? [...SMALL_WINS_MISSIONS]
+      : pickMissions(DAILY_MISSIONS, MISSIONS_PER_DAY, `${userId}:dia:${day}`);
+    const week = weekStart(day);
+    const weekly = pickMissions(WEEKLY_MISSIONS, MISSIONS_PER_WEEK, `${userId}:semana:${week}`);
+    return { daily, weekly, week };
+  }
+
+  private async progressOf(userId: string, mission: MissionDef, range: DayRange) {
+    return criterionProgress(mission, await this.metric(userId, mission.metric, range));
+  }
+
+  /**
+   * Missões do dia e da semana (item 10): nunca obrigatórias; cumprida, rende uma vez (chave por período e missão).
+   * Também confere ontem e a semana passada, para quem cumpriu e só abriu o app depois.
+   */
+  async evaluateMissions(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+  ): Promise<{ daily: MissionView[]; weekly: MissionView[] }> {
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    const small = smallWinsActive({
+      smallWinsUntil: (state.extra?.smallWins as { until?: string } | undefined)?.until ?? null,
+      now,
+    });
+    const active = gameStatus(settings) === 'active';
+
+    const grant = async (mission: MissionDef, periodKey: string, dayKey: string) => {
+      if (!active) return;
+      await this.ledger.record({
+        userId,
+        kind: 'mission',
+        deltas: { xp: mission.xp, coins: mission.coins },
+        idempotencyKey: `mission:${userId}:${periodKey}:${mission.id}`,
+        dayKey,
+        occurredAt: now,
+        source: { event: 'mission.completed', refId: mission.id },
+        explanation: [`Missão cumprida: ${mission.title}`],
+        meta: { missionId: mission.id, period: periodKey },
+      });
+    };
+
+    // ontem e a semana passada (só para pagar o que ficou para trás)
+    const yesterday = addDays(today, -1);
+    const past = this.missionsFor(userId, yesterday, false);
+    for (const mission of past.daily) {
+      if ((await this.progressOf(userId, mission, { from: yesterday, to: yesterday })).done) {
+        await grant(mission, yesterday, yesterday);
+      }
+    }
+    const lastWeekEnd = addDays(weekStart(today), -1);
+    const lastWeek = weekStart(lastWeekEnd);
+    const previous = this.missionsFor(userId, lastWeek, false);
+    for (const mission of previous.weekly) {
+      if ((await this.progressOf(userId, mission, { from: lastWeek, to: lastWeekEnd })).done) {
+        await grant(mission, `semana:${lastWeek}`, lastWeekEnd);
+      }
+    }
+
+    const current = this.missionsFor(userId, today, small);
+    const view = async (mission: MissionDef, period: 'day' | 'week', range: DayRange, key: string) => {
+      const progress = await this.progressOf(userId, mission, range);
+      if (progress.done) await grant(mission, key, today);
+      return {
+        id: mission.id,
+        title: mission.title,
+        period,
+        current: progress.current,
+        target: progress.target,
+        done: progress.done,
+        xp: mission.xp,
+        coins: mission.coins,
+      };
+    };
+    const daily: MissionView[] = [];
+    for (const m of current.daily) daily.push(await view(m, 'day', { from: today, to: today }, today));
+    const weekly: MissionView[] = [];
+    for (const m of current.weekly) {
+      weekly.push(await view(m, 'week', { from: current.week, to: today }, `semana:${current.week}`));
+    }
+    return { daily, weekly };
+  }
+
+  // ---------------------------------------------------------------------------------------------- conquistas
+
+  /** Conquistas por evidência (item 8): desbloqueadas uma vez, com um pouco de XP; pausado, nada desbloqueia. */
+  async evaluateAchievements(
+    userId: string,
+    settings: GameSettings,
+    ctx: MetricContext,
+    now: Date = new Date(),
+  ): Promise<AchievementView[]> {
+    const state = await this.ledger.getState(userId);
+    const unlocked = { ...((state.extra?.achievements as Record<string, string> | undefined) ?? {}) };
+    const active = gameStatus(settings) === 'active';
+    const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+    const views: AchievementView[] = [];
+    let changed = false;
+
+    for (const def of ACHIEVEMENTS) {
+      const progress = criterionProgress(def, await this.metric(userId, def.metric, {}, ctx));
+      if (!unlocked[def.id] && progress.done && active) {
+        await this.ledger.record({
+          userId,
+          kind: 'achievement',
+          deltas: { xp: def.xp },
+          idempotencyKey: `achievement:${userId}:${def.id}`,
+          dayKey: today,
+          occurredAt: now,
+          source: { event: 'achievement.unlocked', refId: def.id },
+          explanation: [`Conquista: ${def.name}`],
+          meta: { achievementId: def.id },
+        });
+        unlocked[def.id] = now.toISOString();
+        changed = true;
+      }
+      views.push({
+        id: def.id,
+        name: def.name,
+        description: def.description,
+        unlocked: Boolean(unlocked[def.id]),
+        at: unlocked[def.id] ?? null,
+        current: progress.current,
+        target: progress.target,
+      });
+    }
+    if (changed) await this.ledger.setExtra(userId, { achievements: unlocked });
+    return views;
+  }
+
+  // ---------------------------------------------------------------------------------------------- vitórias pequenas
+
+  /** Estado do modo vitórias pequenas e a oferta (3 dias seguidos de baixa conclusão, item 20). */
+  async smallWins(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+  ): Promise<SmallWinsView> {
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    const extra = state.extra ?? {};
+    const until = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
+    const active = smallWinsActive({ smallWinsUntil: until, now });
+    const durations = [...SMALL_WINS_TUNING.durations];
+    if (active) return { active, until, offered: false, durations };
+
+    const declined = typeof extra.smallWinsDeclinedOn === 'string' ? extra.smallWinsDeclinedOn : null;
+    const quiet =
+      declined !== null && diffDays(declined, today) < SMALL_WINS_TUNING.quietDaysAfterDecline;
+    const started = typeof extra.startedDay === 'string' ? extra.startedDay : today;
+    const enoughHistory = diffDays(started, today) >= SMALL_WINS_TUNING.lowDays;
+    let offered = false;
+    if (gameStatus(settings) === 'active' && !quiet && enoughHistory) {
+      const counts: number[] = [];
+      for (let back = SMALL_WINS_TUNING.lowDays; back >= 1; back -= 1) {
+        const day = addDays(today, -back);
+        counts.push(await this.metric(userId, 'tasks', { from: day, to: day }));
+      }
+      offered = shouldOfferSmallWins(counts);
+    }
+    return { active: false, until: null, offered, durations };
+  }
+
+  /** Aceitar a oferta (opt-in): 24, 48 ou 72 h. */
+  async startSmallWins(userId: string, hours: unknown, now: Date = new Date()): Promise<void> {
+    if (!isSmallWinsDuration(hours)) {
+      throw new BadRequestException('Escolha 24, 48 ou 72 horas.');
+    }
+    const until = new Date(now.getTime() + Number(hours) * 3_600_000).toISOString();
+    await this.ledger.setExtra(userId, {
+      smallWins: { until, startedAt: now.toISOString(), hours: Number(hours) },
+    });
+  }
+
+  /** Recusar a oferta ou encerrar o modo antes da hora; a oferta só volta depois de alguns dias. */
+  async stopSmallWins(userId: string, now: Date = new Date()): Promise<void> {
+    const state = await this.ledger.getState(userId);
+    const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+    await this.ledger.setExtra(userId, { smallWins: { until: null }, smallWinsDeclinedOn: today });
+  }
+
+  /** Nível atual a partir do XP do estado (para as conquistas de nível). */
+  static levelOf(xp: number): number {
+    return levelForXp(xp);
+  }
+}

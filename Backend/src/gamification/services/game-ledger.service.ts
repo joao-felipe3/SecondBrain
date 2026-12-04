@@ -34,13 +34,11 @@ export interface RecordResult {
 
 const DUPLICATE_KEY = 11000;
 
-/** Ganhos que viram "último ganho" no snapshot. */
-const LAST_REWARD_KINDS: readonly string[] = [
-  'task-completed',
-  'focus-session',
-  'mission',
-  'achievement',
-];
+/**
+ * Ganhos que viram "último ganho" no snapshot (para comemorar um bônus surpresa). Missões e conquistas ficam de fora:
+ * são pagas na leitura do snapshot e apagariam o ganho da tarefa que acabou de ser concluída.
+ */
+const LAST_REWARD_KINDS: readonly string[] = ['task-completed', 'focus-session'];
 
 const totalsOf = (state: Partial<CharacterState> | null): CharacterTotals => ({
   xp: Number(state?.xp) || 0,
@@ -117,6 +115,12 @@ export class GameLedgerService {
       kind: { $in: [...GameLedgerService.ACTION_KINDS] },
       dayKey: { $gte: from, $lte: to },
     });
+    return days.sort();
+  }
+
+  /** Dias distintos (AAAA-MM-DD) dos lançamentos do usuário que batem com o filtro. */
+  async distinctDays(userId: string, filter: Record<string, unknown>): Promise<string[]> {
+    const days = await this.ledger.distinct('dayKey', { ...filter, userId });
     return days.sort();
   }
 

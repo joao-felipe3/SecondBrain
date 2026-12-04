@@ -9,6 +9,7 @@ import { CharacterService } from '@src/gamification/services/character.service';
 import { GameEventsListener } from '@src/gamification/listeners/game-events.listener';
 import { GameBackfillService } from '@src/gamification/services/backfill.service';
 import { HpService } from '@src/gamification/services/hp.service';
+import { ConsistencyService } from '@src/gamification/services/consistency.service';
 import { RewardsService } from '@src/gamification/services/rewards.service';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
@@ -25,6 +26,7 @@ export interface GameHarness {
   settings: Record<string, any>;
   ledger: GameLedgerService;
   hp: HpService;
+  consistency: ConsistencyService;
   character: CharacterService;
   listener: GameEventsListener;
   backfill: GameBackfillService;
@@ -56,15 +58,22 @@ export async function startGameHarness(): Promise<GameHarness> {
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, emitter as any);
   harness.hp = new HpService(harness.ledger, taskModel);
+  harness.consistency = new ConsistencyService(harness.ledger);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
     harness.hp,
     emitter as any,
     taskModel,
+    harness.consistency,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
-  harness.listener = new GameEventsListener(harness.ledger, harness.character, harness.hp);
+  harness.listener = new GameEventsListener(
+    harness.ledger,
+    harness.character,
+    harness.hp,
+    harness.consistency,
+  );
   harness.backfill = new GameBackfillService(taskModel, harness.listener, harness.character);
 
   harness.reset = async () => {

@@ -17,6 +17,11 @@ export class CheckInDto {
   mood!: Mood;
 }
 
+export class SmallWinsDto {
+  @IsIn([24, 48, 72])
+  hours!: 24 | 48 | 72;
+}
+
 export class LedgerQueryDto {
   @IsOptional()
   @Type(() => Number)

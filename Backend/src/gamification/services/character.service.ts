@@ -7,6 +7,7 @@ import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rule
 import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
+import { ConsistencyService } from './consistency.service';
 import { CharacterCheckedInEvent } from '../events/game.events';
 import {
   MOOD_LABELS,
@@ -21,7 +22,8 @@ import {
   type CharacterSnapshot,
   type GameStatus,
 } from '../rules/character-snapshot.util';
-import { activeModifiers } from '../rules/active-modifiers';
+import { activeModifiers, type ModifierState } from '../rules/active-modifiers';
+import { levelForXp } from '../rules/reward-rules.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { RewardWeights } from '../rules/reward-rules.util';
 
@@ -59,7 +61,15 @@ export class CharacterService {
     private readonly hp: HpService,
     private readonly eventEmitter: EventEmitter2,
     @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
+    private readonly consistency: ConsistencyService,
   ) {}
+
+  /** Estado que liga modificadores com janela (vitórias pequenas). */
+  async modifierState(userId: string, now: Date = new Date()): Promise<ModifierState> {
+    const state = await this.ledger.getState(userId);
+    const smallWins = state.extra?.smallWins as { until?: string } | undefined;
+    return { smallWinsUntil: smallWins?.until ?? null, now };
+  }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
   async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
@@ -128,6 +138,16 @@ export class CharacterService {
       }
     }
     await this.hp.settle(userId, settings, now);
+    const streak = await this.consistency.settleStreak(userId, settings, now);
+    const missions = await this.consistency.evaluateMissions(userId, settings, now);
+    const leveled = await this.ledger.getState(userId);
+    const achievements = await this.consistency.evaluateAchievements(
+      userId,
+      settings,
+      { level: levelForXp(leveled.xp), streakBest: streak.best },
+      now,
+    );
+    const smallWins = await this.consistency.smallWins(userId, settings, now);
 
     const state = await this.ledger.getState(userId);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
@@ -150,7 +170,11 @@ export class CharacterService {
 
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
-      modifiers: activeModifiers(settings).map((m) => m.id),
+      modifiers: activeModifiers(settings, await this.modifierState(userId, now)).map((m) => m.id),
+      streak,
+      missions,
+      achievements,
+      smallWins,
       // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
       variableRewards: isActiveTier(tier)
         ? {

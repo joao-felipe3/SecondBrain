@@ -3,7 +3,8 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CharacterService } from '../services/character.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { GameBackfillService } from '../services/backfill.service';
-import { CharacterQueryDto, CheckInDto, LedgerQueryDto } from '../dto/character.dto';
+import { CharacterQueryDto, CheckInDto, LedgerQueryDto, SmallWinsDto } from '../dto/character.dto';
+import { ConsistencyService } from '../services/consistency.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -12,6 +13,7 @@ export class CharacterController {
     private readonly character: CharacterService,
     private readonly ledger: GameLedgerService,
     private readonly backfill: GameBackfillService,
+    private readonly consistency: ConsistencyService,
   ) {}
 
   @Get(':userId')
@@ -24,6 +26,20 @@ export class CharacterController {
   @ApiOperation({ summary: 'Check-in manual: produtivo, neutro ou distração (no máximo um por hora)' })
   checkIn(@Param('userId') userId: string, @Body() body: CheckInDto) {
     return this.character.checkIn(userId, body.mood);
+  }
+
+  @Post(':userId/small-wins')
+  @ApiOperation({ summary: 'Ligar o modo vitórias pequenas por 24, 48 ou 72 h (opt-in)' })
+  async startSmallWins(@Param('userId') userId: string, @Body() body: SmallWinsDto) {
+    await this.consistency.startSmallWins(userId, body.hours);
+    return this.character.snapshot(userId);
+  }
+
+  @Post(':userId/small-wins/stop')
+  @ApiOperation({ summary: 'Recusar a oferta ou encerrar o modo vitórias pequenas' })
+  async stopSmallWins(@Param('userId') userId: string) {
+    await this.consistency.stopSmallWins(userId);
+    return this.character.snapshot(userId);
   }
 
   @Get(':userId/ledger')
