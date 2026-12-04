@@ -165,6 +165,110 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
     expect(noise.querySelector('button')).not.toBeNull();
   });
 
+  it('mostra o streak real, as missões, as conquistas e a oferta das vitórias pequenas', async () => {
+    http.get.mockReset().mockResolvedValue({
+      status: 'active',
+      level: 2,
+      xp: 150,
+      xpIntoLevel: 50,
+      xpForNextLevel: 200,
+      xpToNext: 150,
+      coins: 10,
+      hp: 100,
+      maxHp: 100,
+      mood: null,
+      modifiers: [],
+      streak: { current: 6, best: 9, today: false, freezesPerMonth: 2, freezesLeft: 1 },
+      missions: {
+        daily: [
+          {
+            id: 'd1',
+            title: 'Concluir 3 tarefas',
+            period: 'day',
+            current: 1,
+            target: 3,
+            done: false,
+            xp: 15,
+            coins: 4,
+          },
+          {
+            id: 'd2',
+            title: 'Marcar o check-in',
+            period: 'day',
+            current: 1,
+            target: 1,
+            done: true,
+            xp: 5,
+            coins: 1,
+          },
+        ],
+        weekly: [
+          {
+            id: 'w1',
+            title: 'Agir em 5 dias',
+            period: 'week',
+            current: 2,
+            target: 5,
+            done: false,
+            xp: 60,
+            coins: 15,
+          },
+        ],
+      },
+      achievements: [
+        {
+          id: 'a1',
+          name: 'Primeiro contrato',
+          description: 'x',
+          unlocked: true,
+          at: 'x',
+          current: 1,
+          target: 1,
+        },
+        {
+          id: 'a2',
+          name: 'Mente afiada',
+          description: 'y',
+          unlocked: false,
+          at: null,
+          current: 3,
+          target: 10,
+        },
+      ],
+      smallWins: { active: false, until: null, offered: true, durations: [24, 48, 72] },
+    });
+    http.post.mockResolvedValue({ status: 'active', level: 2, xp: 150, modifiers: [] });
+    mountDesk();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+
+    expect(document.body.querySelector('.streak-value')!.textContent).toBe('6');
+    expect(document.body.querySelector('.streak-caption')!.textContent).toContain(
+      '1 congelamento no mês',
+    );
+    const missions = [...document.body.querySelectorAll('.ficha-mission')];
+    expect(missions).toHaveLength(3);
+    expect(missions[0]!.textContent).toContain('1/3');
+    expect(missions[1]!.classList.contains('is-done')).toBe(true);
+    expect(document.body.querySelector('.ficha-achievements summary')!.textContent).toContain('(1/2)');
+    expect(document.body.querySelector('.ficha-achievement.is-locked')!.textContent).toContain('(3/10)');
+
+    const offer = document.body.querySelector('.ficha-small-wins')!;
+    const buttons = [...offer.querySelectorAll('button')];
+    expect(buttons.map((b) => b.textContent!.trim())).toEqual(['24 h', '48 h', '72 h', 'Agora não']);
+    buttons[1]!.click();
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/small-wins$/), { hours: 48 });
+  });
+
+  it('sem personagem, o streak não inventa número', async () => {
+    http.get.mockReset().mockRejectedValue(new Error('offline'));
+    mountDesk();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+    expect(document.body.querySelector('.streak-value')!.textContent).toBe('0');
+  });
+
   it('o selo de cera e o Esc fecham a folha', async () => {
     mountDesk();
     const ui = useUiGuildStore();

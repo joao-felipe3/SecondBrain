@@ -59,11 +59,12 @@ const completedCount = computed(() => {
 
 const projectCount = computed(() => projectStore.goalProjects.length);
 
-const streakDays = computed(() => {
-  return taskStore.habitsDashboard?.streaksOver7Days || (completedCount.value > 0 ? 4 : 1);
-});
-
 const { snapshot } = useCharacter();
+
+/** Streak do personagem (fonte única); sem ele, o dos hábitos; nunca um número inventado. */
+const streakDays = computed(
+  () => snapshot.value?.streak?.current ?? taskStore.habitsDashboard?.streaksOver7Days ?? 0,
+);
 
 // as falas do personagem (nível, vida, check-in) vêm primeiro; as de sempre continuam depois
 const dialogues = computed(() => [

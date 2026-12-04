@@ -37,8 +37,10 @@ export interface CharacterSnapshot {
   hp: number;
   maxHp: number;
   mood: MoodView | null;
-  streak: unknown;
-  achievements: unknown[];
+  streak: StreakView | null;
+  achievements: AchievementView[];
+  missions?: { daily: MissionView[]; weekly: MissionView[] } | null;
+  smallWins?: SmallWinsView | null;
   modifiers: string[];
   /** Transparência da sorte: a faixa ligada, ou `null`. */
   variableRewards?: { tier: string; label: string; chance: number; bonus: number } | null;
@@ -62,6 +64,44 @@ export interface CharacterSnapshot {
   sanity: null;
   updatedAt: string | null;
   [key: string]: unknown;
+}
+
+/** Streak diário (fonte única no servidor) com os congelamentos do mês. */
+export interface StreakView {
+  current: number;
+  best: number;
+  /** Já houve ação hoje? */
+  today: boolean;
+  freezesPerMonth: number;
+  freezesLeft: number;
+}
+
+export interface MissionView {
+  id: string;
+  title: string;
+  period: 'day' | 'week';
+  current: number;
+  target: number;
+  done: boolean;
+  xp: number;
+  coins: number;
+}
+
+export interface AchievementView {
+  id: string;
+  name: string;
+  description: string;
+  unlocked: boolean;
+  at: string | null;
+  current: number;
+  target: number;
+}
+
+export interface SmallWinsView {
+  active: boolean;
+  until: string | null;
+  offered: boolean;
+  durations: number[];
 }
 
 /** Um lançamento do razão, como a API devolve (para "por que ganhei isso"). */
@@ -116,6 +156,38 @@ export function surpriseBonusLine(
   const last = snapshot?.lastReward;
   if (!last?.modifiers?.some((m) => m.startsWith('variable-reward'))) return null;
   return last.explanation.find((line) => line.startsWith('Bônus surpresa')) ?? 'Bônus surpresa!';
+}
+
+/** Missões que ficaram cumpridas entre dois snapshots (para o aviso). */
+export function newlyDoneMissions(
+  previous: Pick<CharacterSnapshot, 'missions'> | null,
+  next: Pick<CharacterSnapshot, 'missions'> | null,
+): MissionView[] {
+  const all = (s: Pick<CharacterSnapshot, 'missions'> | null) => [
+    ...(s?.missions?.daily ?? []),
+    ...(s?.missions?.weekly ?? []),
+  ];
+  const before = new Map(all(previous).map((m) => [`${m.period}:${m.id}`, m.done]));
+  return all(next).filter((m) => m.done && before.get(`${m.period}:${m.id}`) === false);
+}
+
+/** Conquistas desbloqueadas entre dois snapshots. */
+export function newlyUnlocked(
+  previous: Pick<CharacterSnapshot, 'achievements'> | null,
+  next: Pick<CharacterSnapshot, 'achievements'> | null,
+): AchievementView[] {
+  const before = new Set((previous?.achievements ?? []).filter((a) => a.unlocked).map((a) => a.id));
+  if (!previous?.achievements?.length) return [];
+  return (next?.achievements ?? []).filter((a) => a.unlocked && !before.has(a.id));
+}
+
+/** "até 07/12, 10:00" a partir de um ISO, no fuso do navegador. */
+export function untilLabel(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `até ${pad(date.getDate())}/${pad(date.getMonth() + 1)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
 /** "+12 XP · +2 moedas · −5 HP", só com o que mudou. */

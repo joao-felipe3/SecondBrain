@@ -6,7 +6,7 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { playFocusEndSound } from './audio/focusSounds';
-import { surpriseBonusLine } from './utils/character';
+import { newlyDoneMissions, newlyUnlocked, surpriseBonusLine } from './utils/character';
 import type { CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
 
 const snapshot = ref<CharacterSnapshot | null>(null);
@@ -60,6 +60,12 @@ function announceChanges(previous: CharacterSnapshot | null, next: CharacterSnap
   if (!previous || next.status !== 'active') return;
   const bonus = surpriseBonusLine(next);
   if (bonus && next.lastReward?.key !== previous.lastReward?.key) notify(`✦ ${bonus} ✦`, 'success');
+  for (const mission of newlyDoneMissions(previous, next)) {
+    notify(`✦ Missão cumprida: ${mission.title} (+${mission.xp} XP) ✦`, 'success');
+  }
+  for (const achievement of newlyUnlocked(previous, next)) {
+    notify(`✦ Conquista: ${achievement.name}! ✦`, 'success');
+  }
   if (next.noise?.warning && !previous.noise?.warning) {
     const name = next.noise.suggestion?.name;
     notify(
@@ -143,6 +149,33 @@ export const useCharacter = () => {
     }
   };
 
+  /** Aceitar o modo vitórias pequenas (item 20) por 24, 48 ou 72 h. */
+  const startSmallWins = async (hours: number, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/small-wins`,
+        { hours },
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível ligar o modo vitórias pequenas.', 'info');
+      return false;
+    }
+  };
+
+  /** Recusar a oferta ou encerrar o modo antes da hora. */
+  const stopSmallWins = async (userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/small-wins/stop`,
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível encerrar o modo agora.', 'info');
+      return false;
+    }
+  };
+
   /** Refaz a projeção a partir do razão (consertar um total estranho). */
   const rebuildCharacter = async (userId: string = getUserId()) => {
     await post(`/character/${encodeURIComponent(userId)}/rebuild`);
@@ -159,6 +192,8 @@ export const useCharacter = () => {
     refreshCharacter: fetchCharacter,
     ensureCharacter,
     checkIn,
+    startSmallWins,
+    stopSmallWins,
     fetchLedger,
     rebuildCharacter,
   };

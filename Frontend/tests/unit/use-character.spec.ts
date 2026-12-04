@@ -7,6 +7,9 @@ import {
 } from '~/composables/useCharacter';
 import {
   characterState,
+  newlyDoneMissions,
+  newlyUnlocked,
+  untilLabel,
   deltaLabel,
   hpPercent,
   levelPercent,
@@ -206,6 +209,99 @@ describe('useCharacter: check-in, nível e atualização', () => {
     expect(http.get).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(20);
     expect(http.get).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('Onda C: missões, conquistas e vitórias pequenas', () => {
+  const mission = (id: string, done: boolean, period = 'day') => ({
+    id,
+    title: `Missão ${id}`,
+    period,
+    current: done ? 1 : 0,
+    target: 1,
+    done,
+    xp: 15,
+    coins: 4,
+  });
+  const ach = (id: string, unlocked: boolean) => ({
+    id,
+    name: `Conquista ${id}`,
+    description: '',
+    unlocked,
+    at: null,
+    current: 0,
+    target: 1,
+  });
+
+  it('newlyDoneMissions: só as que viraram cumpridas, por período', () => {
+    const before = {
+      missions: {
+        daily: [mission('a', false), mission('b', true)],
+        weekly: [mission('w', false, 'week')],
+      },
+    };
+    const after = {
+      missions: {
+        daily: [mission('a', true), mission('b', true)],
+        weekly: [mission('w', true, 'week')],
+      },
+    };
+    expect(newlyDoneMissions(before as any, after as any).map((m) => m.id)).toEqual(['a', 'w']);
+    expect(newlyDoneMissions(null, after as any)).toEqual([]);
+    // missão nova (outro dia) já cumprida não é "acabou de cumprir"
+    const tomorrow = { missions: { daily: [mission('z', true)], weekly: [] } };
+    expect(newlyDoneMissions(before as any, tomorrow as any)).toEqual([]);
+  });
+
+  it('newlyUnlocked: só as que acabaram de ser desbloqueadas', () => {
+    const before = { achievements: [ach('a', true), ach('b', false)] };
+    const after = { achievements: [ach('a', true), ach('b', true)] };
+    expect(newlyUnlocked(before as any, after as any).map((a) => a.id)).toEqual(['b']);
+    expect(newlyUnlocked({ achievements: [] } as any, after as any)).toEqual([]);
+    expect(newlyUnlocked(null, after as any)).toEqual([]);
+  });
+
+  it('untilLabel: data e hora locais, ou vazio', () => {
+    const iso = new Date(2026, 11, 7, 10, 5).toISOString();
+    expect(untilLabel(iso)).toBe('até 07/12, 10:05');
+    expect(untilLabel(null)).toBe('');
+    expect(untilLabel('x')).toBe('');
+  });
+
+  it('avisa missão cumprida e conquista nova entre dois snapshots', async () => {
+    http.get
+      .mockResolvedValueOnce(
+        snap({
+          missions: { daily: [mission('a', false)], weekly: [] },
+          achievements: [ach('x', false)],
+        }),
+      )
+      .mockResolvedValueOnce(
+        snap({ missions: { daily: [mission('a', true)], weekly: [] }, achievements: [ach('x', true)] }),
+      );
+    const { fetchCharacter } = useCharacter();
+    await fetchCharacter('u');
+    await fetchCharacter('u');
+    expect(notice.notify).toHaveBeenCalledWith('✦ Missão cumprida: Missão a (+15 XP) ✦', 'success');
+    expect(notice.notify).toHaveBeenCalledWith('✦ Conquista: Conquista x! ✦', 'success');
+  });
+
+  it('liga e encerra o modo vitórias pequenas', async () => {
+    http.post.mockResolvedValueOnce(
+      snap({ smallWins: { active: true, until: 'x', offered: false, durations: [] } }),
+    );
+    const { startSmallWins, stopSmallWins, snapshot } = useCharacter();
+    expect(await startSmallWins(48, 'u')).toBe(true);
+    expect(http.post).toHaveBeenCalledWith('/character/u/small-wins', { hours: 48 });
+    expect(snapshot.value?.smallWins?.active).toBe(true);
+    http.post.mockResolvedValueOnce(
+      snap({ smallWins: { active: false, until: null, offered: false, durations: [] } }),
+    );
+    expect(await stopSmallWins('u')).toBe(true);
+    expect(http.post).toHaveBeenLastCalledWith('/character/u/small-wins/stop');
+    http.post.mockRejectedValueOnce({ data: { message: 'Escolha 24, 48 ou 72 horas.' } });
+    expect(await startSmallWins(12, 'u')).toBe(false);
+    expect(notice.notify).toHaveBeenLastCalledWith('Escolha 24, 48 ou 72 horas.', 'info');
   });
 });
 

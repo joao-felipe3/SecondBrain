@@ -102,7 +102,87 @@
                 </p>
               </div>
 
+              <!-- modo vitórias pequenas (item 20): oferta opt-in depois de dias difíceis -->
+              <div v-if="character.smallWins?.active" class="ficha-small-wins is-active" role="status">
+                <p>
+                  Modo vitórias pequenas ligado {{ untilLabel(character.smallWins.until) }}: missões
+                  fáceis e tarefas fáceis valendo o dobro.
+                </p>
+                <button type="button" class="ficha-mini-btn" @click="stopSmallWins()">
+                  Encerrar agora
+                </button>
+              </div>
+              <div v-else-if="character.smallWins?.offered" class="ficha-small-wins" role="status">
+                <p>
+                  Os últimos dias foram difíceis. Quer ligar o modo vitórias pequenas? Missões bem fáceis
+                  e tarefas fáceis valendo o dobro, por um tempo.
+                </p>
+                <div class="ficha-small-wins-actions">
+                  <button
+                    v-for="hours in character.smallWins.durations"
+                    :key="hours"
+                    type="button"
+                    class="ficha-mini-btn"
+                    @click="startSmallWins(hours)"
+                  >
+                    {{ hours }} h
+                  </button>
+                  <button type="button" class="ficha-mini-btn is-quiet" @click="stopSmallWins()">
+                    Agora não
+                  </button>
+                </div>
+              </div>
+
               <CheckInPicker class="ficha-check-in" />
+
+              <!-- missões do dia e da semana (item 10): sugestões, nunca obrigatórias -->
+              <div v-if="character.missions" class="ficha-missions">
+                <div v-for="group in missionGroups" :key="group.title" class="ficha-mission-group">
+                  <p class="ficha-mission-title">{{ group.title }}</p>
+                  <ul>
+                    <li
+                      v-for="mission in group.items"
+                      :key="mission.id"
+                      class="ficha-mission"
+                      :class="{ 'is-done': mission.done }"
+                    >
+                      <span class="ficha-mission-name">{{ mission.title }}</span>
+                      <span class="ficha-mission-progress">
+                        {{ mission.done ? '✓' : `${mission.current}/${mission.target}` }}
+                      </span>
+                      <small>+{{ mission.xp }} XP · +{{ mission.coins }} moedas</small>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- conquistas por evidência (item 8) -->
+              <details v-if="character.achievements?.length" class="ficha-achievements">
+                <summary>Conquistas ({{ unlockedCount }}/{{ character.achievements.length }})</summary>
+                <ul>
+                  <li
+                    v-for="achievement in character.achievements"
+                    :key="achievement.id"
+                    class="ficha-achievement"
+                    :class="{ 'is-locked': !achievement.unlocked }"
+                  >
+                    <UiRibbonMedal
+                      :color="achievement.unlocked ? 'gold' : 'blue'"
+                      size="sm"
+                      :icon="achievement.unlocked ? '★' : '·'"
+                    />
+                    <span>
+                      <strong>{{ achievement.name }}</strong>
+                      <small>
+                        {{ achievement.description }}
+                        <template v-if="!achievement.unlocked">
+                          ({{ achievement.current }}/{{ achievement.target }})
+                        </template>
+                      </small>
+                    </span>
+                  </li>
+                </ul>
+              </details>
 
               <details class="ficha-history" @toggle="onHistoryToggle">
                 <summary>Últimos registros</summary>
@@ -126,8 +206,12 @@
                 <span class="streak-value">{{ streakDays }}</span>
               </span>
               <span class="streak-caption">
-                <strong>{{ streakDays === 1 ? 'Dia de foco' : 'Dias seguidos de foco' }}</strong>
-                <span>Consistência do Aventureiro</span>
+                <strong>{{ streakDays === 1 ? 'Dia de ação' : 'Dias seguidos de ação' }}</strong>
+                <span v-if="character?.streak">
+                  {{ character.streak.today ? 'Hoje já conta' : 'Uma ação hoje mantém a sequência' }} ·
+                  {{ freezesText }}
+                </span>
+                <span v-else>Consistência do Aventureiro</span>
               </span>
             </div>
 
@@ -195,6 +279,7 @@ import {
   deltaLabel,
   hpPercent,
   levelPercent,
+  untilLabel,
   type LedgerEntryView,
 } from '~/composables/utils/character';
 
@@ -214,7 +299,13 @@ const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
-const { snapshot: character, refreshCharacter, fetchLedger } = useCharacter();
+const {
+  snapshot: character,
+  refreshCharacter,
+  fetchLedger,
+  startSmallWins,
+  stopSmallWins,
+} = useCharacter();
 const state = computed(() => characterState(character.value));
 
 /** "Encarar agora": começa um foco na missão profunda sugerida e fecha a folha. */
@@ -273,8 +364,25 @@ const todoTasksCount = computed(
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);
 
+/** Streak do personagem (fonte única no servidor); sem ele, o dos hábitos, e nunca um número inventado. */
 const streakDays = computed(
-  () => taskStore.habitsDashboard?.streaksOver7Days || (completedTasksCount.value > 0 ? 3 : 1),
+  () => character.value?.streak?.current ?? taskStore.habitsDashboard?.streaksOver7Days ?? 0,
+);
+const freezesText = computed(() => {
+  const left = character.value?.streak?.freezesLeft ?? 0;
+  if (!character.value?.streak?.freezesPerMonth) return 'sem congelamentos';
+  return left === 1 ? '1 congelamento no mês' : `${left} congelamentos no mês`;
+});
+
+const missionGroups = computed(() => [
+  {
+    title: character.value?.smallWins?.active ? 'Missões do dia (fáceis)' : 'Missões do dia',
+    items: character.value?.missions?.daily ?? [],
+  },
+  { title: 'Missões da semana', items: character.value?.missions?.weekly ?? [] },
+]);
+const unlockedCount = computed(
+  () => (character.value?.achievements ?? []).filter((a) => a.unlocked).length,
 );
 
 const ledgerRows = computed(() => [
@@ -519,6 +627,114 @@ const ledgerRows = computed(() => [
 
 .ficha-check-in {
   margin-top: 0.4rem;
+}
+
+.ficha-small-wins {
+  margin-top: 0.3rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid hsl(145, 45%, 32%);
+  background: rgba(40, 120, 70, 0.1);
+  font-size: 0.88rem;
+}
+
+.ficha-small-wins p {
+  margin: 0 0 0.35rem;
+}
+
+.ficha-small-wins-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.ficha-mini-btn {
+  min-height: 2rem;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid rgba(60, 30, 10, 0.55);
+  border-radius: 5px;
+  background: rgba(255, 248, 230, 0.7);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ficha-mini-btn.is-quiet {
+  font-weight: 400;
+  background: transparent;
+}
+
+.ficha-missions {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.ficha-mission-title {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ficha-missions ul,
+.ficha-achievements ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-mission {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.5rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted var(--ink-faint);
+  font-size: 0.88rem;
+}
+
+.ficha-mission small {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+}
+
+.ficha-mission-progress {
+  font-weight: 700;
+}
+
+.ficha-mission.is-done .ficha-mission-name {
+  text-decoration: line-through;
+  color: var(--ink-soft);
+}
+
+.ficha-achievements {
+  margin-top: 0.5rem;
+  font-size: 0.88rem;
+}
+
+.ficha-achievements summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ficha-achievement {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0;
+  border-bottom: 1px dotted var(--ink-faint);
+}
+
+.ficha-achievement span {
+  display: flex;
+  flex-direction: column;
+}
+
+.ficha-achievement small {
+  color: var(--ink-soft);
+}
+
+.ficha-achievement.is-locked {
+  opacity: 0.6;
 }
 
 .ficha-luck {
