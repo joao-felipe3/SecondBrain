@@ -1,4 +1,5 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
+import { SETTINGS_DEFAULTS } from './settings.defaults';
 import { Document } from 'mongoose';
 
 @Schema({ collection: 'settings', timestamps: true })
@@ -15,8 +16,38 @@ export class Settings extends Document {
   @Prop({ default: false })
   soundEnabled: boolean;
 
-  @Prop({ default: 10 })
+  @Prop({ default: SETTINGS_DEFAULTS.notificationTimeBeforeDueMinutes })
   notificationTimeBeforeDueMinutes: number;
+
+  /** Máximo de tarefas em "Em Andamento"; 0 desliga o limite. */
+  @Prop({ default: SETTINGS_DEFAULTS.wipLimit })
+  wipLimit: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.pomodoroFocusMin })
+  pomodoroFocusMin: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.pomodoroShortBreakMin })
+  pomodoroShortBreakMin: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.pomodoroLongBreakMin })
+  pomodoroLongBreakMin: number;
+
+  /** Minutos sem atividade antes de sugerir a retomada do foco. */
+  @Prop({ default: SETTINGS_DEFAULTS.idleMinutes })
+  idleMinutes: number;
+
+  /** Minutos de trabalho que cabem num dia. */
+  @Prop({ default: SETTINGS_DEFAULTS.dailyCapacityMinutes })
+  dailyCapacityMinutes: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
+  notifyDeadline: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.notifyIdle })
+  notifyIdle: boolean;
+
+  @Prop({ type: Date, default: null })
+  lastWeeklyReviewAt: Date | null;
 
   createdAt?: Date;
   updatedAt?: Date;

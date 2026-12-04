@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
-import { SettingsService } from '../../../src/settings/settings.service';
+import { SettingsService, clampSetting } from '../../../src/settings/settings.service';
+import { PRODUCTIVITY_LIMITS, SETTINGS_DEFAULTS } from '../../../src/settings/settings.defaults';
 import { Settings } from '../../../src/settings/settings.schema';
 
 describe('SettingsService', () => {
@@ -190,6 +191,114 @@ describe('SettingsService', () => {
 
       const result = await service.isSilenced(userId);
       expect(result).toBe(false);
+    });
+  });
+
+  describe('productivity defaults', () => {
+    it('should create new users with every default, including the productivity ones', async () => {
+      mockModel.findOne.mockResolvedValue(null);
+      mockModel.create.mockImplementation(async (doc) => doc);
+
+      await service.getSettings('new-user');
+
+      expect(mockModel.create).toHaveBeenCalledWith({ userId: 'new-user', ...SETTINGS_DEFAULTS });
+      expect(SETTINGS_DEFAULTS).toMatchObject({
+        wipLimit: 3,
+        pomodoroFocusMin: 25,
+        pomodoroShortBreakMin: 5,
+        pomodoroLongBreakMin: 15,
+        idleMinutes: 30,
+        dailyCapacityMinutes: 240,
+        notifyDeadline: true,
+        notifyIdle: false,
+        lastWeeklyReviewAt: null,
+      });
+    });
+
+    it('should keep every default inside its own limits', () => {
+      for (const [key, { min, max }] of Object.entries(PRODUCTIVITY_LIMITS)) {
+        const value = SETTINGS_DEFAULTS[key as keyof typeof SETTINGS_DEFAULTS] as number;
+        expect(value).toBeGreaterThanOrEqual(min);
+        expect(value).toBeLessThanOrEqual(max);
+      }
+    });
+  });
+
+  describe('clampSetting', () => {
+    it('should round and clamp to the limits of the field', () => {
+      expect(clampSetting('pomodoroFocusMin', 25.4)).toBe(25);
+      expect(clampSetting('pomodoroFocusMin', 25.6)).toBe(26);
+      expect(clampSetting('pomodoroFocusMin', 0)).toBe(1);
+      expect(clampSetting('pomodoroFocusMin', 999)).toBe(120);
+      expect(clampSetting('dailyCapacityMinutes', 10)).toBe(30);
+      expect(clampSetting('idleMinutes', 241)).toBe(240);
+    });
+
+    it('should accept 0 for the WIP limit (it turns the limit off)', () => {
+      expect(clampSetting('wipLimit', 0)).toBe(0);
+      expect(clampSetting('wipLimit', -4)).toBe(0);
+      expect(clampSetting('wipLimit', 21)).toBe(20);
+    });
+
+    it('should ignore values that are not finite numbers', () => {
+      expect(clampSetting('wipLimit', '3')).toBeUndefined();
+      expect(clampSetting('wipLimit', NaN)).toBeUndefined();
+      expect(clampSetting('wipLimit', Infinity)).toBeUndefined();
+      expect(clampSetting('wipLimit', null)).toBeUndefined();
+      expect(clampSetting('wipLimit', undefined)).toBeUndefined();
+    });
+  });
+
+  describe('updateSettings (productivity fields)', () => {
+    const setOf = async (dto: any) => {
+      mockModel.findOneAndUpdate.mockResolvedValue({});
+      await service.updateSettings('u1', dto);
+      return mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set;
+    };
+
+    it('should save the numeric fields clamped and rounded', async () => {
+      expect(
+        await setOf({
+          wipLimit: 5,
+          pomodoroFocusMin: 50,
+          pomodoroShortBreakMin: 500,
+          pomodoroLongBreakMin: 20,
+          idleMinutes: 0,
+          dailyCapacityMinutes: 480,
+        }),
+      ).toEqual({
+        wipLimit: 5,
+        pomodoroFocusMin: 50,
+        pomodoroShortBreakMin: 60,
+        pomodoroLongBreakMin: 20,
+        idleMinutes: 1,
+        dailyCapacityMinutes: 480,
+      });
+    });
+
+    it('should save the notification toggles, including false', async () => {
+      expect(await setOf({ notifyDeadline: false, notifyIdle: true })).toEqual({
+        notifyDeadline: false,
+        notifyIdle: true,
+      });
+    });
+
+    it('should drop fields with the wrong type instead of saving them', async () => {
+      expect(
+        await setOf({ wipLimit: '3', notifyIdle: 'yes', idleMinutes: null, unknownField: 1 }),
+      ).toEqual({});
+    });
+
+    it('should convert the weekly review date, clear it with null and ignore bad dates', async () => {
+      const saved = await setOf({ lastWeeklyReviewAt: '2026-12-06T10:00:00.000Z' });
+      expect(saved.lastWeeklyReviewAt).toEqual(new Date('2026-12-06T10:00:00.000Z'));
+      expect(await setOf({ lastWeeklyReviewAt: null })).toEqual({ lastWeeklyReviewAt: null });
+      expect(await setOf({ lastWeeklyReviewAt: 'not-a-date' })).toEqual({});
+    });
+
+    it('should not touch the older fields when only new ones are sent', async () => {
+      const saved = await setOf({ wipLimit: 2 });
+      expect(Object.keys(saved)).toEqual(['wipLimit']);
     });
   });
 });

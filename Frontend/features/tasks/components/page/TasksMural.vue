@@ -215,6 +215,9 @@ import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
 import { litTorches } from '~/features/tasks/composables/useMuralProps';
 import { summarizeTasks } from '~/features/tasks/composables/taskStats';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { useSettings } from '~/composables/useSettings';
+import { createDailyLog, requestNotificationPermission } from '~/composables/ui/browserNotify';
+import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
 import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 
@@ -254,7 +257,6 @@ const zoomed = ref(false);
 const activeIcon = ref('goal');
 const newlyCreatedTask = ref(null); // Garante que o Board nunca inicie com zoom
 const silenceHabitNotifications = ref(false);
-const notificationPermission = ref('default');
 const habitNotificationStateKey = 'secondbrain:habit-notifications:sent';
 const habitSilenceStateKey = 'secondbrain:habit-notifications:silenced';
 
@@ -294,12 +296,7 @@ const habitsDueTodayCount = computed(() => {
 
 function loadHabitNotificationPreferences() {
   if (typeof window === 'undefined') return;
-
   silenceHabitNotifications.value = window.localStorage.getItem(habitSilenceStateKey) === 'true';
-
-  if ('Notification' in window) {
-    notificationPermission.value = Notification.permission;
-  }
 }
 
 watch(silenceHabitNotifications, (value) => {
@@ -311,81 +308,26 @@ watch(silenceHabitNotifications, (value) => {
   }
 });
 
-function readHabitNotificationLog() {
-  if (typeof window === 'undefined') {
-    return { date: '', ids: [] as string[] };
-  }
-
-  try {
-    const raw = window.localStorage.getItem(habitNotificationStateKey);
-    if (!raw) return { date: '', ids: [] as string[] };
-    const parsed = JSON.parse(raw);
-    return {
-      date: String(parsed?.date || ''),
-      ids: Array.isArray(parsed?.ids) ? parsed.ids.map((id: any) => String(id)) : [],
-    };
-  } catch {
-    return { date: '', ids: [] as string[] };
-  }
-}
-
-function saveHabitNotificationLog(state: { date: string; ids: string[] }) {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(habitNotificationStateKey, JSON.stringify(state));
-}
-
-function getTodayKey() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function canSendBrowserNotifications() {
-  if (typeof window === 'undefined') return false;
-  if (!('Notification' in window)) return false;
-  return Notification.permission === 'granted' && !silenceHabitNotifications.value;
-}
+const habitLog = createDailyLog(habitNotificationStateKey);
+const { effective: appSettings, ensureSettings } = useSettings();
 
 function sendHabitBrowserNotifications() {
-  if (!canSendBrowserNotifications()) return;
-
-  const dueHabits = habitsDueToday.value;
-  if (!dueHabits.length) return;
-
-  const todayKey = getTodayKey();
-  const state = readHabitNotificationLog();
-  const nextState = state.date === todayKey ? { ...state } : { date: todayKey, ids: [] as string[] };
-  let changed = false;
-
-  for (const habit of dueHabits) {
-    const habitId = String(habit._id || '');
-    if (!habitId || nextState.ids.includes(habitId)) continue;
-
-    try {
-      new Notification('Lembrete de hábito', {
-        body: `${habit.name || 'Hábito'} vence hoje.`,
-        tag: `habit-${habitId}-${todayKey}`,
-      });
-      nextState.ids.push(habitId);
-      changed = true;
-    } catch (error) {
-      console.error('Falha ao criar notificação do hábito:', error);
-    }
-  }
-
-  if (changed) {
-    saveHabitNotificationLog(nextState);
-  }
+  // "Silenciar" das configurações vale para tudo; a chave local dos hábitos é um silêncio só deles
+  const silenced = silenceHabitNotifications.value || appSettings.value.silenceNotifications;
+  notifyDueHabits(habitsDueToday.value, habitLog, silenced);
 }
 
 async function refreshHabitsDashboard() {
-  await taskStore.loadHabitsDashboard(selectedProjectFilter.value || undefined);
+  // as configurações vêm junto: sem elas não dá para saber se o usuário silenciou as notificações
+  await Promise.all([
+    taskStore.loadHabitsDashboard(selectedProjectFilter.value || undefined),
+    ensureSettings(),
+  ]);
   sendHabitBrowserNotifications();
 }
 
 async function enableHabitNotifications() {
-  if (typeof window === 'undefined' || !('Notification' in window)) return;
-
-  const permission = await Notification.requestPermission();
-  notificationPermission.value = permission;
+  const permission = await requestNotificationPermission();
   if (permission === 'granted') {
     sendHabitBrowserNotifications();
   }

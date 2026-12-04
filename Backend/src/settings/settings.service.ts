@@ -3,6 +3,20 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
+import {
+  PRODUCTIVITY_LIMITS,
+  SETTINGS_DEFAULTS,
+  type ProductivityNumericKey,
+} from './settings.defaults';
+
+const PRODUCTIVITY_NUMERIC_KEYS = Object.keys(PRODUCTIVITY_LIMITS) as ProductivityNumericKey[];
+
+/** Arredonda e limita o valor à faixa do campo; `undefined` quando não é um número finito. */
+export function clampSetting(key: ProductivityNumericKey, value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
+  const { min, max } = PRODUCTIVITY_LIMITS[key];
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
 
 @Injectable()
 export class SettingsService {
@@ -11,19 +25,13 @@ export class SettingsService {
   async getSettings(userId: string): Promise<Settings> {
     let settings = await this.settingsModel.findOne({ userId });
     if (!settings) {
-      settings = await this.settingsModel.create({
-        userId,
-        silenceNotifications: false,
-        darkMode: false,
-        soundEnabled: true,
-        notificationTimeBeforeDueMinutes: 10,
-      });
+      settings = await this.settingsModel.create({ userId, ...SETTINGS_DEFAULTS });
     }
     return settings;
   }
 
   async updateSettings(userId: string, updateDto: UpdateSettingsDto): Promise<Settings> {
-    const sanitizedUpdate: Partial<UpdateSettingsDto> = {};
+    const sanitizedUpdate: Record<string, unknown> = {};
     if (typeof updateDto?.silenceNotifications === 'boolean') {
       sanitizedUpdate.silenceNotifications = updateDto.silenceNotifications;
     }
@@ -35,6 +43,22 @@ export class SettingsService {
     }
     if (typeof updateDto?.notificationTimeBeforeDueMinutes === 'number') {
       sanitizedUpdate.notificationTimeBeforeDueMinutes = updateDto.notificationTimeBeforeDueMinutes;
+    }
+    for (const key of PRODUCTIVITY_NUMERIC_KEYS) {
+      const value = clampSetting(key, updateDto?.[key]);
+      if (value !== undefined) sanitizedUpdate[key] = value;
+    }
+    if (typeof updateDto?.notifyDeadline === 'boolean') {
+      sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;
+    }
+    if (typeof updateDto?.notifyIdle === 'boolean') {
+      sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
+    }
+    if (updateDto?.lastWeeklyReviewAt === null) {
+      sanitizedUpdate.lastWeeklyReviewAt = null;
+    } else if (typeof updateDto?.lastWeeklyReviewAt === 'string') {
+      const date = new Date(updateDto.lastWeeklyReviewAt);
+      if (!Number.isNaN(date.getTime())) sanitizedUpdate.lastWeeklyReviewAt = date;
     }
 
     const settings = await this.settingsModel.findOneAndUpdate(
