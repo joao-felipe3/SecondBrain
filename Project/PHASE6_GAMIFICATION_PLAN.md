@@ -2,7 +2,7 @@
 
 > **Criado em:** 04/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 6" (24 itens; o 12, login, saiu da fase junto com o release)
-> **Estado:** Ondas 0 e A implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
+> **Estado:** Ondas 0, A e B implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
 > `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
@@ -156,16 +156,16 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 **Entrega:** trocar moedas por recompensas que você mesmo define, com bônus surpresa e foco profundo valendo mais.
 
-- [ ] CRUD de recompensas (item 6): nome, preço em moedas, limite por semana; por usuário.
-- [ ] Loja (item 7): pergaminho no saguão (lugar a definir: hotspot do balcão ou da caneca); comprar gera um
-      lançamento `reward-redeemed`; sem saldo, o botão explica quanto falta.
-- [ ] Bônus surpresa (item 11) e faixas leve, média e alta (item 18), com aviso claro de que está ligado;
+- [x] CRUD de recompensas (item 6): nome, preço em moedas, limite por semana; por usuário.
+- [x] Loja (item 7): comprar gera um lançamento `reward-redeemed`; sem saldo, o botão explica quanto falta.
+      Componente `RewardShop.vue` pronto; o ponto de entrada no saguão está pendente (P-01).
+- [x] Bônus surpresa (item 11) e faixas leve, média e alta (item 18), com aviso claro de que está ligado;
       sorteio determinístico por semente (`idempotencyKey`), para o rebuild dar o mesmo resultado.
-- [ ] Multiplicador de foco profundo (item 25): tarefa com pomodoros completos ou bloco longo rende mais que
+- [x] Multiplicador de foco profundo (item 25): tarefa com pomodoros completos ou bloco longo rende mais que
       várias triviais; regra e pesos visíveis.
-- [ ] Anti-gaming (item 24): rajada de tarefas triviais tem retorno decrescente, aviso "isso está virando
+- [x] Anti-gaming (item 24): rajada de tarefas triviais tem retorno decrescente, aviso "isso está virando
       ruído" e sugestão de 1 tarefa profunda (opt-in).
-- [ ] Testes: preço e saldo, limite semanal, sorteio reproduzível, decaimento, multiplicador.
+- [x] Testes: preço e saldo, limite semanal, sorteio reproduzível, decaimento, multiplicador.
 
 ## 7. Onda C — Consistência (itens 8, 10, 19, 20)
 

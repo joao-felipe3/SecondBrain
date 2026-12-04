@@ -23,9 +23,16 @@
   - **Balcão (hotspot do balcão):** junta ficha e loja no mesmo lugar; o balcão fica mais cheio.
   - **Caneca (hotspot da caneca):** um lugar próprio, "a taverna"; mais um hotspot para descobrir.
   - **Botão dentro da Ficha do Aventureiro:** sem hotspot novo; a loja vira uma aba da ficha.
-- **Recomendação:** (preenchida ao implementar a Onda B).
-- **O que já está pronto:** (preenchido ao implementar a Onda B).
-- **Para terminar:** ligar o componente ao ponto escolhido. Estimativa P.
+- **Recomendação:** um botão "Loja da Guilda" dentro da Ficha do Aventureiro, ao lado das moedas. Não pede hotspot
+  novo nem arte, e quem olha o saldo já está ali; se um dia houver arte da taverna, a caneca vira o atalho.
+- **O que já está pronto:**
+  - Backend: `RewardsService` e `RewardsController` (`/rewards/:userId`, `.../:id/redeem`), com saldo e limite da
+    semana conferidos na fila do usuário (duas compras ao mesmo tempo não passam do saldo).
+  - Frontend: `useRewards` (`Frontend/composables/useRewards.ts`) e o componente `RewardShop.vue`
+    (`Frontend/components/shared/`), testados, com saldo, "faltam N moedas" e "limite da semana" nos botões.
+  - O cadastro (item 6) já abre em Configurações → Jogo → Minhas recompensas.
+- **Para terminar:** montar `<RewardShop />` no lugar escolhido (por exemplo, num `ScrollPanel` aberto por um botão em
+  `GuildReceptionDesk.vue`, ou no hotspot em `GuildDiegeticHotspots.vue`). Estimativa P.
 
 ### P-02 · Onda A · item 2 — check-in fora do saguão
 
@@ -82,6 +89,10 @@
 | HP recuperado por tarefa / por foco completo  | 3 / 1                                                        | `Backend/src/gamification/rules/reward-rules.util.ts:48` e `:49`         | Mais: a vida volta mais rápido com ação.               |
 | Intervalo entre check-ins                     | 60 min                                                       | `Backend/src/gamification/rules/check-in.util.ts:14`                     | Menos: dá para marcar mais vezes por dia.              |
 | Vida baixa ("Cansado" na ficha e fala do NPC) | abaixo de 40%                                                | `Frontend/composables/utils/character.ts` (`characterState`, `npcLines`) | Mais: o aviso aparece antes.                           |
+| Faixas do bônus surpresa (chance / bônus)     | leve 10% / +25%; média 15% / +50%; alta 20% / +100%          | `Backend/src/gamification/rules/bonus-rules.util.ts:9` a `:11`           | Mais chance: a surpresa vira rotina e perde a graça.   |
+| Trabalho profundo                             | tarefa com 3+ pomodoros feitos, ou foco completo de 45+ min  | `Backend/src/gamification/rules/bonus-rules.util.ts:17` e `:18`          | Menos: mais coisas contam como profundas.              |
+| Bônus do foco profundo                        | +50% (0 a 200%, nas configurações)                           | `Backend/src/settings/settings.defaults.ts:95`                           | Mais: o trabalho profundo domina o XP.                 |
+| Limite de recompensas por usuário / preço     | 50 / 1 a 100.000 moedas                                      | `Backend/src/gamification/schemas/game-reward.schema.ts:5`               | Só limites de cadastro.                                |
 | Graça antes de perder HP                      | 48 h (12 a 168)                                              | `Backend/src/settings/settings.defaults.ts:86`                           | Mais: a penalidade demora mais a chegar.               |
 | HP perdido por dia depois da graça            | 5 (1 a 25)                                                   | `Backend/src/settings/settings.defaults.ts:87`                           | Mais: o HP cai mais rápido.                            |
 | Congelamentos de streak por mês               | 2 (0 a 2)                                                    | `Backend/src/settings/settings.defaults.ts:89`                           | Menos: a sequência quebra com mais facilidade.         |
@@ -112,3 +123,17 @@
   estado do dia num selo de cera (decisão de 04/12/2026: ficha no balcão, sem arte).
 - **Aviso de subida de nível:** pergaminho de aviso e o sino do fim de foco, em qualquer sala (o personagem é carregado
   ao abrir o app e atualizado logo depois de cada conclusão e foco).
+- **Aviso de ruído é opt-in:** o requisito 24 diz "(opt-in)"; o retorno decrescente das triviais vale sempre (é a
+  regra de impacto), mas o aviso e a sugestão de tarefa profunda só aparecem com "Avisar quando o dia virar ruído"
+  ligado nas configurações (desligado por padrão).
+- **Sugestão de tarefa profunda:** a tarefa aberta de maior prioridade que seja difícil (3+) ou de 2+ pomodoros; o
+  botão "Encarar agora" da ficha começa um foco nela.
+- **Bônus surpresa só em conclusões de tarefa:** foco, check-in e perdas não sorteiam. A ordem dos modificadores é
+  mérito (foco profundo), depois sorte (sobre o valor já merecido), depois o modo Gentil.
+- **Comprar com o jogo pausado é permitido:** é gasto voluntário; com o jogo desligado, não.
+- **Semana do limite de compras:** segunda a domingo, no dia local. Quando o limite e o saldo barram ao mesmo tempo,
+  a mensagem é a do limite.
+- **Cadastro de recompensas nas configurações:** "Minhas recompensas" fica na seção Jogo (é gestão, não a loja); a loja
+  continua sem entrada (P-01).
+- **Pesos da recompensa e bônus do foco profundo:** ajustáveis nas configurações (itens 23 e 25: "regra e pesos
+  configuráveis e transparentes"); a tabela das regras fica em "Como o jogo funciona".

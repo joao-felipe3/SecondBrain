@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 8/24        | 8/24     | 8/24     | 0/24     | 🟡 33%    |
+| Fase 6 - Gamificação Essencial                      | 24    | 14/24       | 14/24    | 15/24    | 0/24     | 🟡 58%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -583,12 +583,12 @@
 
 | #   | Requisito                                                        | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 6   | CRUD de Recompensas                                              | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | CRUD de Recompensas                                              | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    🔄     |    🔄    |   ✅    | ⬜  |
 | 8   | Sistema de conquistas                                            | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 9   | Avatar que evolui com XP                                         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 
 > O antigo requisito 12 (login de usuário para sincronizar entre dispositivos e backup) saiu desta fase junto com o release adiado. O que a Fase 6 cria já nasce por `userId`, então o login entra depois sem migrar dados. Plano de implementação: `Project/PHASE6_GAMIFICATION_PLAN.md`.
 
@@ -611,7 +611,7 @@
 
 | #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 18  | Permitir configurar “recompensa variável” por faixa (leve/média/alta) e mostrar transparência (“você ativou recompensas aleatórias”)               | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | Permitir configurar “recompensa variável” por faixa (leve/média/alta) e mostrar transparência (“você ativou recompensas aleatórias”)               | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 19  | Limitar mecânicas de streak com “streak congelável” (1–2 freezes/mês) para reduzir efeito all-or-nothing após quebra                               | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 20  | Ao detectar 3 dias seguidos de baixa conclusão, oferecer (opt-in) “modo vitórias pequenas” por 24–72h (missões muito fáceis com reforço aumentado) | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
@@ -620,12 +620,12 @@
 | #   | Requisito                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 21  | Mapear as mecânicas do app para os 8 Core Drives do Octalysis (White/Black Hat, Left/Right Brain), mantendo um “mapa de motivação” por feature para guiar decisões de design                                      | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
-| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    🔄     |    🔄    |   🔄    | ⬜  |
+| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 23  | Anti-“gaming the system”: recompensas e progressão devem ser ponderadas por impacto (dificuldade/custo estimado, tempo em foco, conclusão de itens-chave) e não por volume de micro-tarefas                       | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
-| 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
 
-> Item 22 em andamento: o mapa de motivação e os padrões (sorte desligada, perdas leves e desligáveis) estão prontos na Onda 0; os controles de intensidade por usuário chegam com o HP e o modo Gentil (Onda A) e a recompensa variável por faixa (Onda B).
+> Item 7: a loja está pronta (Backend, composable `useRewards` e o componente `RewardShop.vue`, testados), mas ainda não tem ponto de entrada no saguão; depende da decisão P-01 em `Project/PHASE6_PENDING_DECISIONS.md`. Item 22: mapa de motivação, sorte desligada por padrão com faixas explicadas (intensidade), período de graça para as perdas (janela) e interruptores para desligar cada mecânica Black Hat.
 
 ---
 
