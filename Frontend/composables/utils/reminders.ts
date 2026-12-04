@@ -1,0 +1,49 @@
+// Regras dos lembretes (sem tela e sem timer): quais tarefas avisar hoje pelo prazo e quando a pessoa está parada. O
+// prazo é só uma data, então o aviso é por dia, a partir de uma hora configurada (no dia do prazo ou na véspera).
+import { addDays, type DayKey } from '~/composables/utils/dayKeys';
+import { isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+
+export interface DeadlineReminder {
+  task: any;
+  /** O prazo da tarefa (dia), para a chave de "já avisado". */
+  deadlineDay: DayKey;
+  /** `today`: vence hoje; `tomorrow`: vence amanhã (aviso na véspera). */
+  when: 'today' | 'tomorrow';
+}
+
+const isReminderTask = (task: any) =>
+  Boolean(task?._id) &&
+  !isTaskDone(task) &&
+  !(Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId);
+
+/**
+ * Tarefas a avisar agora: abertas, cujo dia de aviso (prazo menos `leadDays`) é hoje, e só a partir de `hour`.
+ * Antes da hora, depois do dia e tarefas sem prazo não entram.
+ */
+export function dueReminders(
+  tasks: any[],
+  today: DayKey,
+  currentHour: number,
+  hour: number,
+  leadDays: number,
+): DeadlineReminder[] {
+  if (currentHour < hour) return [];
+  const result: DeadlineReminder[] = [];
+  for (const task of tasks || []) {
+    if (!isReminderTask(task)) continue;
+    const deadlineDay = taskDayKey(task);
+    if (!deadlineDay || addDays(deadlineDay, -leadDays) !== today) continue;
+    result.push({ task, deadlineDay, when: leadDays > 0 ? 'tomorrow' : 'today' });
+  }
+  return result;
+}
+
+/** Parada há `idleMinutes` ou mais, e ainda sem ter sido avisada neste período parado. */
+export function idleDue(
+  lastActivityMs: number,
+  nowMs: number,
+  idleMinutes: number,
+  alreadyNudged: boolean,
+): boolean {
+  return !alreadyNudged && idleMinutes > 0 && nowMs - lastActivityMs >= idleMinutes * 60_000;
+}

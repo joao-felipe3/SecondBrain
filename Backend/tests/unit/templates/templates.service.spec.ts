@@ -217,7 +217,7 @@ describe('template DTOs and controller', () => {
     };
     const controller = new TemplatesController(svc as any);
     await controller.list('ana');
-    await controller.create('ana', { name: 'A', fields: {} } as any);
+    await controller.create('ana', { name: 'A', fields: {} });
     await controller.rename('ana', 'id1', { name: 'B' });
     await controller.remove('ana', 'id1');
     expect(svc.list).toHaveBeenCalledWith('ana');

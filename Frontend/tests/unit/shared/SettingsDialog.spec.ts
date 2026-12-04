@@ -45,7 +45,6 @@ describe('SettingsDialog.vue', () => {
   it('should initialize local settings from fetched settings', async () => {
     const mockSettings = {
       silenceNotifications: true,
-      darkMode: false,
       soundEnabled: false,
       notificationTimeBeforeDueMinutes: 30,
     };
@@ -89,6 +88,17 @@ describe('SettingsDialog.vue', () => {
     expect(wrapper.vm.localSettings.quickAddAiMaxPerDay).toBe(0);
   });
 
+  it('should start the reminder settings with their defaults and let the permission be asked', async () => {
+    expect(wrapper.vm.localSettings).toMatchObject({
+      notifyDeadline: true,
+      notifyIdle: false,
+      deadlineReminderHour: 9,
+      deadlineReminderLeadDays: 0,
+      idleMinutes: 30,
+    });
+    expect(['default', 'granted', 'denied', 'unsupported']).toContain(wrapper.vm.permission);
+  });
+
   it('should disable sound when silencing notifications', async () => {
     wrapper.vm.localSettings.silenceNotifications = true;
     wrapper.vm.onSettingsChange();
@@ -98,7 +108,6 @@ describe('SettingsDialog.vue', () => {
   it('should emit settings-updated event on save', async () => {
     const mockSettings = {
       silenceNotifications: true,
-      darkMode: false,
       soundEnabled: false,
       notificationTimeBeforeDueMinutes: 30,
     };
@@ -140,5 +149,15 @@ describe('SettingsDialog.vue', () => {
     wrapper.vm.localSettings.notificationTimeBeforeDueMinutes = -10;
     // Should be clamped to 0 or handled by backend validation
     expect(wrapper.vm.localSettings.notificationTimeBeforeDueMinutes).toBeLessThanOrEqual(1440);
+  });
+});
+
+describe('SettingsDialog.vue sem modo escuro', () => {
+  it('não oferece modo escuro', () => {
+    const w = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    });
+    expect((w.vm as any).localSettings).not.toHaveProperty('darkMode');
   });
 });

@@ -43,6 +43,7 @@ import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue'
 import SvgEffortButton from '~/components/ui/svg/EffortButton.vue';
 
 import { useTaskStore } from '~/stores/task';
+import { playTask } from '~/composables/usePlayTask';
 
 const { task } = defineProps(['task']);
 const emit = defineEmits(['fall-complete']);
@@ -135,11 +136,10 @@ async function handleComplete() {
   }
 }
 
-async function handleEffort() {
-  const updatedTask = await taskStore.incrementPomodoro(task._id);
-  if (updatedTask) {
-    Object.assign(task, updatedTask);
-  }
+// Play: começa o foco desta missão e abre a tela de foco. O pomodoro contado ao fim do foco já soma em
+// `pomodorosDid`, então o botão não precisa mais somar à mão.
+function handleEffort() {
+  playTask(task);
 }
 
 function formatDeadline(date) {

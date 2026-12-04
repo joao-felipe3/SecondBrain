@@ -1,12 +1,53 @@
 <template>
-  <!-- Modo foco: tela escura só com a tarefa e o relógio -->
+  <!-- Modo foco: tela só com o relógio e a missão, num salão à luz de vela -->
   <div v-if="isFocusMode" class="focus-screen" role="dialog" aria-label="Modo foco">
     <p class="focus-kind">{{ kindLabel }}</p>
-    <p class="focus-clock" aria-live="off">{{ display }}</p>
-    <p v-if="activeTaskName" class="focus-task">{{ activeTaskName }}</p>
+
+    <div class="focus-ring">
+      <svg viewBox="0 0 200 200" aria-hidden="true">
+        <circle class="ring-track" cx="100" cy="100" r="92" />
+        <circle
+          class="ring-progress"
+          cx="100"
+          cy="100"
+          r="92"
+          :stroke-dasharray="RING_LENGTH"
+          :stroke-dashoffset="RING_LENGTH * (1 - progress)"
+        />
+      </svg>
+      <p class="focus-clock" aria-live="off">{{ display }}</p>
+    </div>
+
+    <div v-if="activeTask" class="focus-quest">
+      <p class="focus-task">{{ activeTask.name }}</p>
+      <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
+    </div>
+
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
     </div>
+
+    <!-- checklist na lateral: dá para marcar os passos sem sair do foco -->
+    <aside v-if="steps.length" class="focus-checklist" aria-label="Checklist">
+      <h3>
+        Passos
+        <span class="focus-checklist-count">{{ doneSteps }}/{{ steps.length }}</span>
+      </h3>
+      <ul>
+        <li v-for="step in steps" :key="step.index" :class="{ 'is-done': step.completed }">
+          <label>
+            <input
+              type="checkbox"
+              :checked="step.completed"
+              :aria-label="step.text"
+              @change="toggleStep(step)"
+            />
+            <span>{{ step.text }}</span>
+          </label>
+        </li>
+      </ul>
+    </aside>
+
     <div class="focus-actions">
       <button v-if="isRunning" type="button" class="pw-btn" @click="pause">Pausar</button>
       <button v-else-if="isPaused" type="button" class="pw-btn" @click="resume">Retomar</button>
@@ -159,6 +200,40 @@ const candidates = computed(() =>
 );
 const switchCandidates = computed(() => candidates.value.filter((t) => t._id !== state.value.taskId));
 
+const RING_LENGTH = 2 * Math.PI * 92;
+const activeTask = computed<any>(
+  () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId) ?? null,
+);
+/** Todos os passos do checklist da missão, com o índice da API (os antigos são só texto). */
+const steps = computed(() => {
+  const list = activeTask.value?.checklist;
+  if (!Array.isArray(list)) return [];
+  return list
+    .map((item: any, index: number) => ({
+      index,
+      text: String(typeof item === 'string' ? item : (item?.item ?? '')),
+      completed: typeof item === 'string' ? false : !!item?.completed,
+    }))
+    .filter((step) => step.text);
+});
+const doneSteps = computed(() => steps.value.filter((step) => step.completed).length);
+
+async function toggleStep(step: { index: number; completed: boolean }) {
+  const task = activeTask.value;
+  const id = task?._id;
+  if (!id || !Array.isArray(task.checklist)) return;
+  if (typeof task.checklist[step.index] === 'string') {
+    // passo antigo, só texto: o servidor espera objetos, então grava a lista inteira convertida
+    const full = task.checklist.map((item: any, index: number) => {
+      const asObject = typeof item === 'string' ? { item, completed: false } : { ...item };
+      return index === step.index ? { ...asObject, completed: true } : asObject;
+    });
+    await taskStore.updateMicroTaskChecklistFull(id, full);
+    return;
+  }
+  await taskStore.updateMicroTaskChecklistItem(id, step.index, !step.completed);
+}
+
 const activeTaskName = computed(
   () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId)?.name ?? '',
 );
@@ -182,12 +257,21 @@ function warnIfNotDoing(id: string) {
 
 function onStartFocus() {
   warnIfNotDoing(selectedTaskId.value);
-  if (startFocus(selectedTaskId.value)) selectedTaskId.value = '';
+  // começar o foco abre a tela de foco, como o play do cartão
+  if (startFocus(selectedTaskId.value)) {
+    selectedTaskId.value = '';
+    open.value = false;
+    enter();
+  }
 }
 
 function onStartSprint() {
   warnIfNotDoing(selectedTaskId.value);
-  if (startSprint(selectedTaskId.value)) selectedTaskId.value = '';
+  if (startSprint(selectedTaskId.value)) {
+    selectedTaskId.value = '';
+    open.value = false;
+    enter();
+  }
 }
 
 async function onSwitch() {
@@ -247,16 +331,23 @@ onBeforeUnmount(() => {
 .pw-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.4rem;
-  height: 38px;
-  padding: 0 0.9rem;
+  gap: 0.45rem;
+  height: 42px;
+  padding: 0 1rem;
   border-radius: 999px;
-  border: 1.5px solid hsl(30, 45%, 40%);
-  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
-  color: hsl(38, 65%, 86%);
-  font-family: var(--font-guild-title, serif);
+  border: 1.5px solid hsl(25, 30%, 35%);
+  background: linear-gradient(180deg, hsl(24, 35%, 24%), hsl(20, 40%, 14%));
+  color: hsl(40, 75%, 88%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
   cursor: pointer;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.15),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.pw-toggle:hover {
+  background: linear-gradient(180deg, hsl(28, 40%, 30%), hsl(22, 44%, 18%));
 }
 
 .pw-toggle.is-running {
@@ -267,30 +358,47 @@ onBeforeUnmount(() => {
   font-variant-numeric: tabular-nums;
 }
 
+/* o painel é um papel escrito à tinta, como a lista de alertas e os registros dos tomos */
 .pw-panel {
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
   order: -1;
-  width: min(320px, calc(100vw - 28px));
+  width: min(360px, calc(100vw - 28px));
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.9rem;
-  border-radius: 12px;
-  background: hsl(38, 45%, 92%);
-  color: #3d2814;
-  border: 2px solid hsl(30, 45%, 40%);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+  gap: 0.8rem;
+  padding: 1.1rem 1.3rem 1.2rem;
+  border: 2px solid rgba(36, 16, 2, 0.5);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  color: var(--ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
 }
 
-.pw-kind,
+.pw-kind {
+  margin: 0;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-soft);
+}
+
 .pw-task {
   margin: 0;
-  font-size: 0.85rem;
-  color: hsl(30, 30%, 38%);
+  font-size: 1.35rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--ink);
 }
 
 .pw-clock {
   margin: 0;
-  font-size: 2.4rem;
+  font-size: 3.2rem;
+  line-height: 1;
   font-family: var(--font-guild-title, serif);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -304,6 +412,12 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+.pw-bar {
+  height: 8px;
+  border: 1px solid rgba(36, 16, 2, 0.35);
+  background: rgba(36, 16, 2, 0.12);
+}
+
 .pw-bar > span,
 .focus-bar > span {
   display: block;
@@ -312,62 +426,98 @@ onBeforeUnmount(() => {
   transition: width 0.9s linear;
 }
 
+.pw-bar > span {
+  background: linear-gradient(180deg, #b8431f, #8e1408);
+}
+
 .pw-field {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  font-size: 0.78rem;
-  font-weight: 600;
+  gap: 0.25rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
 }
 
 .pw-input {
-  padding: 0.4rem 0.5rem;
-  border-radius: 8px;
-  border: 1px solid hsl(30, 40%, 60%);
-  background: hsl(38, 60%, 96%);
-  font-size: 0.9rem;
+  padding: 0.5rem 0.65rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: var(--ink);
+}
+
+.pw-input:focus {
+  border-color: var(--seal-red);
+  outline: none;
 }
 
 .pw-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
+/* botão do papel: etiqueta de tinta; o principal é a faixa vermelha de pontas recortadas */
 .pw-btn {
-  height: 36px;
-  padding: 0 0.8rem;
-  border-radius: 10px;
-  border: 1px solid hsl(30, 45%, 40%);
-  background: hsl(38, 50%, 85%);
-  color: inherit;
+  flex: 1 1 auto;
+  height: 40px;
+  padding: 0 1rem;
+  border: 2px solid rgba(36, 16, 2, 0.45);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.62);
+  color: var(--ink);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.15rem;
   cursor: pointer;
 }
 
+.pw-btn:hover:not(:disabled) {
+  border-color: var(--seal-red);
+  background: #fff6da;
+}
+
 .pw-btn--main {
-  background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
-  color: hsl(38, 65%, 86%);
+  border: 0;
+  border-radius: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%);
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+.pw-btn--main:hover:not(:disabled) {
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #a63523, #6b1a10);
+  filter: brightness(1.1);
 }
 
 .pw-btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: default;
 }
 
 .pw-note {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 1.05rem;
+  font-style: italic;
 }
 
 .pw-switch {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid hsl(30, 40%, 70%);
+  gap: 0.6rem;
+  padding-top: 0.7rem;
+  border-top: 2px solid rgba(36, 16, 2, 0.25);
 }
 
-/* modo foco */
+/* modo foco: um salão escuro à luz de vela, só com o relógio e a missão */
 .focus-screen {
   position: fixed;
   inset: 0;
@@ -376,31 +526,167 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1rem;
+  gap: 1.2rem;
   padding: 2rem;
-  background: rgba(10, 6, 4, 0.97);
+  overflow-y: auto;
+  background:
+    radial-gradient(ellipse at 50% 42%, rgba(120, 62, 18, 0.35) 0%, rgba(10, 6, 4, 0) 62%),
+    rgba(10, 6, 4, 0.97);
   color: hsl(38, 65%, 86%);
+  font-family: 'IM Fell English', Georgia, serif;
 }
 
 .focus-kind {
   margin: 0;
-  letter-spacing: 0.2em;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  letter-spacing: 0.25em;
   text-transform: uppercase;
-  font-size: 0.9rem;
-  opacity: 0.8;
+  font-size: 1.2rem;
+  color: hsl(42, 70%, 66%);
+}
+
+/* o relógio dentro de um anel que se enche com o tempo */
+.focus-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(440px, 78vw, 52vh);
+  aspect-ratio: 1;
+}
+
+.focus-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.ring-track,
+.ring-progress {
+  fill: none;
+  stroke-width: 6;
+}
+
+.ring-track {
+  stroke: hsla(30, 45%, 40%, 0.28);
+}
+
+.ring-progress {
+  stroke: hsl(42, 80%, 54%);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.9s linear;
+  filter: drop-shadow(0 0 6px rgba(230, 170, 60, 0.55));
 }
 
 .focus-clock {
   margin: 0;
-  font-size: clamp(4rem, 18vw, 10rem);
+  font-size: clamp(3.2rem, 11vw, 6.4rem);
   font-family: var(--font-guild-title, serif);
   font-variant-numeric: tabular-nums;
 }
 
+.focus-quest {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: min(640px, 90vw);
+  text-align: center;
+}
+
 .focus-task {
   margin: 0;
-  font-size: 1.3rem;
-  text-align: center;
+  font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+  line-height: 1.15;
+  color: hsl(40, 75%, 90%);
+}
+
+.focus-desc {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.4;
+  color: hsl(38, 50%, 85%);
+}
+
+/* checklist lateral: um papel escrito à tinta ao lado do relógio (embaixo, em tela estreita) */
+.focus-checklist {
+  position: fixed;
+  right: clamp(16px, 3vw, 48px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(380px, 28vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 2px solid rgba(36, 16, 2, 0.5);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  color: #241002;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.focus-checklist h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid rgba(36, 16, 2, 0.3);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.focus-checklist-count {
+  font-size: 1.1rem;
+  color: #3f220a;
+}
+
+.focus-checklist ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  /* a IM Fell só tem o peso normal: o negrito vem do navegador, e o traço extra engrossa as letras finas */
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.4;
+  -webkit-text-stroke: 0.4px currentColor;
+  cursor: pointer;
+}
+
+.focus-checklist input[type='checkbox'] {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.2rem;
+  accent-color: #8e1408;
+  cursor: pointer;
+}
+
+.focus-checklist li.is-done span {
+  text-decoration: line-through;
+  color: #6b5238;
+}
+
+@media (max-width: 1100px) {
+  .focus-checklist {
+    position: static;
+    transform: none;
+    width: min(480px, 90vw);
+    max-height: none;
+  }
 }
 
 .focus-bar {
@@ -412,5 +698,66 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.6rem;
+}
+
+/* na tela escura os botões do painel (creme, texto herdado) ficavam sem leitura: aqui são de madeira escura */
+.focus-actions .pw-btn {
+  flex: 0 0 auto;
+  height: 44px;
+  padding: 0 1.3rem;
+  border: 1.5px solid hsl(30, 45%, 45%);
+  border-radius: 8px;
+  background: linear-gradient(180deg, hsl(26, 38%, 30%), hsl(20, 42%, 18%));
+  color: hsl(40, 75%, 90%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.25rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.focus-actions .pw-btn:hover {
+  background: linear-gradient(180deg, hsl(28, 42%, 38%), hsl(22, 45%, 24%));
+}
+
+.focus-actions .pw-btn--main {
+  border-color: rgba(36, 16, 2, 0.6);
+  background: linear-gradient(180deg, #8f2a1b, #5a130b);
+  color: #f8e3b4;
+}
+
+.focus-actions .pw-btn--main:hover {
+  background: linear-gradient(180deg, #a63523, #6b1a10);
+}
+
+/* celular: o botão sobe para não ficar por cima da prancha de ações e das barras de baixo (como o da navegação de salas) */
+@media (max-width: 768px) {
+  .pw-root {
+    left: 12px;
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .pw-toggle {
+    height: 44px;
+  }
+
+  .pw-panel {
+    width: min(360px, calc(100vw - 24px));
+  }
+
+  .focus-screen {
+    gap: 0.9rem;
+    padding: 1rem;
+  }
+
+  .focus-desc {
+    font-size: 1.25rem;
+  }
+
+  .focus-checklist label {
+    font-size: 1.3rem;
+  }
+
+  .focus-actions .pw-btn {
+    height: 48px;
+  }
 }
 </style>

@@ -204,7 +204,9 @@ describe('QuickAddDialog: com IA', () => {
       value('Projeto'),
     ]).toEqual(['Ligar para o banco', '2026-12-10', '3', '2', 'p1']);
     expect(wrapper!.findAll('.qa-field.is-ai').length).toBeGreaterThanOrEqual(5);
-    expect(wrapper!.find('.qa-steps').text()).toContain('Separar documentos');
+    expect((wrapper!.find('[aria-label="Passo 1"]').element as HTMLInputElement).value).toBe(
+      'Separar documentos',
+    );
     expect(wrapper!.find('.qa-reasons').text()).toContain('Semana que vem é dia 10');
   });
 
@@ -340,7 +342,7 @@ describe('QuickAddDialog: modelos', () => {
       '4',
       'p1',
     ]);
-    expect(wrapper!.findAll('.qa-field.is-ai')).toHaveLength(1); // só o bloco de passos sugeridos
+    expect(wrapper!.findAll('.qa-field.is-ai')).toHaveLength(0); // nada veio da IA
     expect(http.post).not.toHaveBeenCalled();
   });
 
@@ -388,5 +390,29 @@ describe('QuickAddDialog: modelos', () => {
       'Dê um nome à tarefa antes de salvar o modelo.',
     );
     expect(http.post).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('QuickAddDialog: checklist editável', () => {
+  it('passos da frase entram no rascunho; dá para editar, remover e adicionar antes de criar', async () => {
+    http.post.mockResolvedValue(answer({ draft: { ...answer().draft, checklist: [] } }));
+    mountDialog();
+    await open();
+    await type('lavar a louça +guardar pratos +limpar pia');
+    await wrapper!.find('.qa-ai').trigger('click');
+    await flushPromises();
+
+    const step = (n: number) => wrapper!.find<HTMLInputElement>(`[aria-label="Passo ${n}"]`);
+    expect([step(1).element.value, step(2).element.value]).toEqual(['guardar pratos', 'limpar pia']);
+
+    await step(1).setValue('guardar a louça');
+    await wrapper!.find('[aria-label="Remover o passo 2"]').trigger('click');
+    const add = wrapper!.find('[aria-label="Novo passo"]');
+    await add.setValue('passar pano');
+    await add.trigger('keydown', { key: 'Enter' });
+
+    await wrapper!.find('form').trigger('submit');
+    await flushPromises();
+    expect(createTask.mock.calls.at(-1)![0].checklist).toEqual(['guardar a louça', 'passar pano']);
   });
 });

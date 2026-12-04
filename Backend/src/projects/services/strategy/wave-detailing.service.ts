@@ -7,6 +7,14 @@ import { ProjectsService } from '../../projects.service';
 import { WBSService } from '../wbs/core/wbs.service';
 import { WBSNodeDto } from '../../dto/wbs.dto';
 import { getLeafNodesWithPaths } from '../wbs/utils/wbs-helpers.util';
+import { TaskDependency, TaskDependencyDocument } from '../../../tasks/schemas/task-dependency.schema';
+import { buildTaskScheduleMetrics, estimateTaskHours } from './utils/rolling-wave-helpers.util';
+import {
+  dayOf,
+  dayToDeadlineIso,
+  effectiveStartDay,
+  spreadTaskDays,
+} from './utils/wave-task-schedule.util';
 
 type SliceDoc = WaveSlice & { _id: Types.ObjectId };
 
@@ -39,6 +47,8 @@ export class WaveDetailingService {
     @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
     private readonly projectsService: ProjectsService,
     private readonly wbsService: WBSService,
+    @InjectModel(TaskDependency.name)
+    private readonly dependencyModel: Model<TaskDependencyDocument>,
   ) {}
 
   /** Onda atual (ativa, ou a primeira não concluída) e a seguinte. */
@@ -131,7 +141,7 @@ export class WaveDetailingService {
   ): Promise<ProjectWaveDocument> {
     const wave = await this.getWave(projectId, waveId);
     const tasks = await this.taskModel
-      .find({ project: new Types.ObjectId(projectId), waveId }, { _id: 1, waveSliceId: 1 })
+      .find({ project: new Types.ObjectId(projectId), waveId })
       .lean()
       .exec();
 
@@ -165,7 +175,97 @@ export class WaveDetailingService {
 
     wave.markModified('slices');
     await wave.save();
+    await this.scheduleWaveTasks(projectId, wave, tasks);
     return wave;
+  }
+
+  /**
+   * Prazos progressivos: as tarefas pendentes da onda, na ordem das fatias e da geração, ganham dias
+   * crescentes entre hoje (ou o começo da onda) e o fim da onda, pelo esforço acumulado.
+   */
+  async scheduleWaveTasks(
+    projectId: string,
+    wave: ProjectWaveDocument,
+    tasks: Array<Record<string, any>>,
+    now: Date = new Date(),
+  ): Promise<number> {
+    const sliceOrder = new Map<string, number>();
+    (wave.slices as SliceDoc[]).forEach((slice, index) => sliceOrder.set(String(slice._id), index));
+    const rank = (task: Record<string, any>) => sliceOrder.get(String(task.waveSliceId || '')) ?? 9999;
+
+    const pending = tasks
+      .filter((task) => !task.isConcluded)
+      .sort((a, b) => rank(a) - rank(b) || String(a._id).localeCompare(String(b._id)));
+    if (pending.length === 0) return 0;
+
+    const startDay = effectiveStartDay(new Date(wave.startDate), now);
+    const endDay = dayOf(new Date(wave.endDate));
+    const days = spreadTaskDays(
+      pending.map((task) => ({ id: String(task._id), hours: estimateTaskHours(task) })),
+      startDay,
+      endDay,
+    );
+
+    const ops = pending.map((task) => {
+      const deadline = new Date(dayToDeadlineIso(days.get(String(task._id)) as string));
+      return {
+        updateOne: {
+          filter: { _id: task._id as Types.ObjectId },
+          update: {
+            $set: {
+              deadline,
+              late: deadline.getTime() < now.getTime(),
+              ...buildTaskScheduleMetrics(task, deadline),
+            },
+          },
+        },
+      };
+    });
+    await this.taskModel.bulkWrite(ops as Parameters<typeof this.taskModel.bulkWrite>[0], {
+      ordered: false,
+    });
+    return ops.length;
+  }
+
+  /**
+   * Regenerar a onda: apaga as tarefas que ainda não andaram (não concluídas e sem pomodoro feito) e volta
+   * as fatias delas para "planejada", para detalhar de novo. O que já foi feito fica.
+   */
+  async resetWaveDetailing(
+    projectId: string,
+    waveId: string,
+  ): Promise<{ removed: number; kept: number; wave: ProjectWaveDocument }> {
+    const wave = await this.getWaveInHorizon(projectId, waveId);
+    const tasks = await this.taskModel
+      .find(
+        { project: new Types.ObjectId(projectId), waveId },
+        { _id: 1, isConcluded: 1, pomodorosDid: 1 },
+      )
+      .lean()
+      .exec();
+
+    const removable = tasks.filter((task) => !task.isConcluded && !(Number(task.pomodorosDid) > 0));
+    const removedIds = new Set(removable.map((task) => String(task._id)));
+
+    if (removable.length > 0) {
+      const ids = removable.map((task) => task._id);
+      await this.taskModel.deleteMany({ _id: { $in: ids } }).exec();
+      const textIds = ids.map(String);
+      await this.dependencyModel
+        .deleteMany({ $or: [{ taskId: { $in: textIds } }, { dependsOnTaskId: { $in: textIds } }] })
+        .exec();
+    }
+
+    for (const slice of wave.slices as SliceDoc[]) {
+      slice.taskIds = (slice.taskIds || []).filter((id) => !removedIds.has(String(id)));
+      if (slice.taskIds.length === 0) slice.status = 'planned';
+    }
+    wave.taskIds = (wave.taskIds || []).filter((id) => !removedIds.has(String(id)));
+    wave.markModified('slices');
+    await wave.save();
+
+    if (removable.length > 0) await this.projectsService.recalculateProjectStats(projectId);
+    return { removed: removable.length, kept: tasks.length - removable.length, wave };
   }
 
   // ---------------------------------------------------------------- helpers

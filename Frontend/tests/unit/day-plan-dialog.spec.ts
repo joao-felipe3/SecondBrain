@@ -13,6 +13,7 @@ import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { exitFocusMode, useFocusMode } from '~/composables/ui/useFocusMode';
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
@@ -131,6 +132,8 @@ describe('DayPlanDialog', () => {
     await section('Blocos sugeridos').find('.dp-btn').trigger('click');
     expect(usePomodoro().state.value).toMatchObject({ kind: 'focus', taskId: 'a', status: 'running' });
     expect(useDayPlanDialog().isOpen.value).toBe(false);
+    expect(useFocusMode().isFocusMode.value).toBe(true); // o bloco abre a tela de foco
+    exitFocusMode();
   });
 
   it('com um foco já em andamento, os blocos não oferecem Iniciar', async () => {
@@ -204,7 +207,7 @@ describe('DayPlanDialog', () => {
 
   it('o botão de fechar e o Esc fecham', async () => {
     await mountDialog([task('a', TODAY)]);
-    await wrapper!.find('.dp-close').trigger('click');
+    await wrapper!.find('.scroll-close').trigger('click');
     expect(useDayPlanDialog().isOpen.value).toBe(false);
     openDayPlan();
     await flushPromises();

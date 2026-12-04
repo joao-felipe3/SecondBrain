@@ -123,7 +123,7 @@ export function useQuickAdd(options: {
       pomodoros: from.pomodoros ?? QUICK_ADD_DEFAULTS.pomodoros,
       projectId: from.projectId ?? defaultProject(),
       difficulty: 1,
-      checklist: [],
+      checklist: [...from.checklist],
       aiFields: [],
       confidence: null,
       reasons: [],
@@ -164,7 +164,12 @@ export function useQuickAdd(options: {
       pomodoros: pick(from.pomodoros, ai.pomodorosPlanned, 'pomodoros', QUICK_ADD_DEFAULTS.pomodoros),
       projectId: pick(from.projectId, aiProject, 'project', defaultProject()),
       difficulty: pick(null, ai.difficulty, 'difficulty', 1),
-      checklist: ai.checklist?.length ? (aiFields.push('checklist'), ai.checklist) : [],
+      // os passos escritos na frase valem mais; a IA só sugere quando a pessoa não escreveu nenhum
+      checklist: from.checklist.length
+        ? [...from.checklist]
+        : ai.checklist?.length
+          ? (aiFields.push('checklist'), ai.checklist)
+          : [],
       aiFields,
       confidence: answer.confidence ?? null,
       reasons: answer.reasons ?? [],

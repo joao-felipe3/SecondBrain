@@ -24,6 +24,8 @@ const makeWave = (waveNumber: number, status: string, slices: any[] = []) => {
     _id: oid(),
     waveNumber,
     status,
+    startDate: new Date('2026-12-14T12:00:00Z'),
+    endDate: new Date('2026-12-20T12:00:00Z'),
     slices,
     taskIds: [],
     markModified: jest.fn(),
@@ -38,6 +40,7 @@ describe('WaveDetailingService', () => {
   let tasks: any[];
   let waveModel: any;
   let taskModel: any;
+  let dependencyModel: any;
   let projectsService: any;
   let wbsService: any;
 
@@ -57,8 +60,14 @@ describe('WaveDetailingService', () => {
       find: jest.fn().mockImplementation(() => ({
         lean: () => ({ exec: () => Promise.resolve(tasks) }),
       })),
+      bulkWrite: jest.fn().mockResolvedValue({}),
+      deleteMany: jest.fn().mockReturnValue({ exec: () => Promise.resolve({}) }),
     };
-    projectsService = { findOne: jest.fn().mockResolvedValue({ _id: projectId, name: 'Chinês' }) };
+    dependencyModel = { deleteMany: jest.fn().mockReturnValue({ exec: () => Promise.resolve({}) }) };
+    projectsService = {
+      findOne: jest.fn().mockResolvedValue({ _id: projectId, name: 'Chinês' }),
+      recalculateProjectStats: jest.fn().mockResolvedValue(null),
+    };
     wbsService = {
       getWBS: jest.fn().mockResolvedValue([
         {
@@ -79,7 +88,13 @@ describe('WaveDetailingService', () => {
         .fn()
         .mockResolvedValue({ tasks: [{ name: 'Criar deck do cap. 4' }], generatedHours: 2 }),
     };
-    service = new WaveDetailingService(waveModel, taskModel, projectsService, wbsService);
+    service = new WaveDetailingService(
+      waveModel,
+      taskModel,
+      projectsService,
+      wbsService,
+      dependencyModel,
+    );
   });
 
   describe('horizonte', () => {
@@ -168,6 +183,116 @@ describe('WaveDetailingService', () => {
       expect(s2.status).toBe('planned');
       expect(saved.taskIds.map(String)).toEqual([String(t1), String(t2)]);
       expect(w1.markModified).toHaveBeenCalledWith('slices');
+    });
+  });
+
+  describe('prazos progressivos', () => {
+    const NOW = new Date(2026, 11, 10, 9, 0); // antes da onda
+
+    it('espalha os dias pela onda na ordem das fatias, não tudo no começo', async () => {
+      const s1 = makeSlice();
+      const s2 = makeSlice({ sliceIndex: 2 });
+      const w1 = makeWave(1, 'active', [s1, s2]);
+      const mk = (slice: any, n: number) => ({
+        _id: oid(),
+        waveSliceId: String(slice._id),
+        pomodorosPlanned: n,
+      });
+      // criadas fora de ordem: a fatia 2 aparece primeiro na lista
+      const a = mk(s2, 2);
+      const b = mk(s1, 2);
+      const c = mk(s1, 2);
+      const d = mk(s2, 2);
+      tasks = [a, b, c, d];
+
+      await service.scheduleWaveTasks(projectId, w1, tasks, NOW);
+
+      const ops = taskModel.bulkWrite.mock.calls[0][0];
+      const dayById = new Map(
+        ops.map((op: any) => [
+          String(op.updateOne.filter._id),
+          op.updateOne.update.$set.deadline.toISOString().slice(0, 10),
+        ]),
+      );
+      const order = [b, c, a, d].map((t) => dayById.get(String(t._id)) as string);
+      expect(order).toEqual([...order].sort());
+      expect(new Set(order).size).toBeGreaterThan(1);
+      expect(order[0] > '2026-12-13').toBe(true); // começa no começo da onda (14), não antes
+      expect(order[3]).toBe('2026-12-20'); // a última fecha no fim da onda
+    });
+
+    it('tarefas concluídas não mudam de prazo', async () => {
+      const w1 = makeWave(1, 'active', [makeSlice()]);
+      const done = { _id: oid(), isConcluded: true, pomodorosPlanned: 2 };
+      const open = { _id: oid(), pomodorosPlanned: 2 };
+      const count = await service.scheduleWaveTasks(projectId, w1, [done, open], NOW);
+      expect(count).toBe(1);
+      expect(taskModel.bulkWrite.mock.calls[0][0][0].updateOne.filter._id).toBe(open._id);
+    });
+
+    it('commitTasks agenda as tarefas da onda', async () => {
+      const s1 = makeSlice();
+      const w1 = makeWave(1, 'active', [s1]);
+      waves = [w1];
+      tasks = [
+        { _id: oid(), waveSliceId: String(s1._id), pomodorosPlanned: 1 },
+        { _id: oid(), waveSliceId: String(s1._id), pomodorosPlanned: 1 },
+      ];
+      await service.commitTasks(projectId, String(w1._id), []);
+      expect(taskModel.bulkWrite).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('regenerar a onda', () => {
+    it('apaga só as tarefas que não andaram e devolve a fatia para planejada', async () => {
+      const s1 = makeSlice({ status: 'detailed' });
+      const s2 = makeSlice({ sliceIndex: 2, status: 'detailed' });
+      const w1 = makeWave(1, 'active', [s1, s2]);
+      waves = [w1];
+      const fresh = oid();
+      const started = oid();
+      const done = oid();
+      const freshToo = oid();
+      s1.taskIds = [fresh, freshToo] as any;
+      s2.taskIds = [started, done] as any;
+      w1.taskIds = [fresh, freshToo, started, done];
+      tasks = [
+        { _id: fresh },
+        { _id: freshToo },
+        { _id: started, pomodorosDid: 2 },
+        { _id: done, isConcluded: true },
+      ];
+
+      const res = await service.resetWaveDetailing(projectId, String(w1._id));
+
+      expect(res).toMatchObject({ removed: 2, kept: 2 });
+      expect(taskModel.deleteMany.mock.calls[0][0]._id.$in.map(String)).toEqual([
+        String(fresh),
+        String(freshToo),
+      ]);
+      expect(dependencyModel.deleteMany).toHaveBeenCalled();
+      expect(s1.status).toBe('planned');
+      expect(s1.taskIds).toEqual([]);
+      expect(s2.status).toBe('detailed'); // ficou com tarefas feitas
+      expect(w1.taskIds.map(String)).toEqual([String(started), String(done)]);
+      expect(projectsService.recalculateProjectStats).toHaveBeenCalledWith(projectId);
+    });
+
+    it('sem nada para apagar, não mexe no banco de tarefas', async () => {
+      const w1 = makeWave(1, 'active', [makeSlice()]);
+      waves = [w1];
+      tasks = [];
+      const res = await service.resetWaveDetailing(projectId, String(w1._id));
+      expect(res.removed).toBe(0);
+      expect(taskModel.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('recusa onda fora do horizonte', async () => {
+      const far = makeWave(3, 'planned', [makeSlice()]);
+      waves = [makeWave(1, 'active'), makeWave(2, 'planned'), far];
+      await expect(service.resetWaveDetailing(projectId, String(far._id))).rejects.toBeInstanceOf(
+        ConflictException,
+      );
     });
   });
 });

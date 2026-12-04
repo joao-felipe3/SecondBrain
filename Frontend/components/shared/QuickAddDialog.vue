@@ -60,7 +60,7 @@
         <p v-else-if="error" class="qa-error" role="alert">{{ error }}</p>
         <p v-else class="qa-hint">
           Enter cria · Ctrl+Enter pede a IA · prazo (amanhã, sexta, dia 15), <b>!alta</b>,
-          <b>#projeto</b>, <b>2p</b>
+          <b>#projeto</b>, <b>2p</b>, <b>+passo +passo</b> (checklist, no fim)
         </p>
 
         <div class="qa-actions">
@@ -126,11 +126,36 @@
           </label>
         </div>
 
-        <div v-if="draft.checklist.length" class="qa-field is-ai">
-          <span>Passos sugeridos</span>
-          <ul class="qa-steps">
-            <li v-for="step in draft.checklist" :key="step">{{ step }}</li>
+        <div class="qa-field" :class="{ 'is-ai': isAi('checklist') }">
+          <span>Checklist</span>
+          <ul v-if="draft.checklist.length" class="qa-steps">
+            <li v-for="(_, index) in draft.checklist" :key="index" class="qa-step">
+              <input
+                v-model="draft.checklist[index]"
+                class="qa-input qa-input--box"
+                type="text"
+                maxlength="80"
+                :aria-label="`Passo ${index + 1}`"
+              />
+              <button
+                type="button"
+                class="qa-step-remove"
+                :aria-label="`Remover o passo ${index + 1}`"
+                @click="draft.checklist.splice(index, 1)"
+              >
+                ✕
+              </button>
+            </li>
           </ul>
+          <input
+            v-model="newStep"
+            class="qa-input qa-input--box"
+            type="text"
+            maxlength="80"
+            placeholder="Adicionar um passo e apertar Enter"
+            aria-label="Novo passo"
+            @keydown.enter.prevent="addStep"
+          />
         </div>
 
         <ul v-if="draft.reasons.length" class="qa-reasons" aria-label="Por que a IA entendeu assim">
@@ -169,6 +194,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useProjectStore } from '~/stores/project';
 import { useQuickAdd, type DraftField } from '~/composables/useQuickAdd';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
+import { MAX_QUICK_CHECKLIST } from '~/composables/utils/quickAddParser';
 import {
   closeQuickAdd,
   handleQuickAddShortcut,
@@ -199,6 +225,13 @@ const {
 
 const { taskTemplates, ensureLoaded, save } = useTemplates();
 const templateName = ref('');
+const newStep = ref('');
+function addStep() {
+  const step = newStep.value.trim();
+  if (!step || !draft.value || draft.value.checklist.length >= MAX_QUICK_CHECKLIST) return;
+  if (!draft.value.checklist.includes(step)) draft.value.checklist.push(step);
+  newStep.value = '';
+}
 const templateMessage = ref('');
 
 const inputRef = ref<HTMLInputElement | null>(null);
@@ -213,6 +246,7 @@ watch(isOpen, async (open) => {
     inputRef.value?.focus();
   } else {
     reset();
+    newStep.value = '';
     templateName.value = '';
     templateMessage.value = '';
   }
@@ -365,12 +399,41 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
   box-shadow: 0 0 0 2px hsla(42, 80%, 55%, 0.35);
 }
 
-.qa-steps,
 .qa-reasons {
   margin: 0;
   padding-left: 1.1rem;
   font-size: 0.85rem;
   font-weight: 400;
+}
+
+.qa-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0 0 0.4rem;
+  padding: 0;
+  list-style: none;
+}
+
+.qa-step {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.qa-step-remove {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid hsl(30, 40%, 60%);
+  border-radius: 50%;
+  background: hsl(38, 60%, 90%);
+  color: hsl(355, 55%, 38%);
+  cursor: pointer;
+}
+
+.qa-step-remove:hover {
+  background: hsl(355, 60%, 90%);
 }
 
 .qa-reasons {
@@ -413,6 +476,19 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
 @media (max-width: 520px) {
   .qa-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* celular: alvos de toque de 44 px */
+@media (max-width: 600px) {
+  .qa-input--box,
+  .qa-btn,
+  .qa-step-remove {
+    min-height: 44px;
+  }
+
+  .qa-step-remove {
+    width: 44px;
   }
 }
 </style>

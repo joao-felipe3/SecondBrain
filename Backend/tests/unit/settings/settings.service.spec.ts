@@ -214,6 +214,8 @@ describe('SettingsService', () => {
         idleMinutes: 30,
         dailyCapacityMinutes: 240,
         quickAddAiMaxPerDay: 30,
+        deadlineReminderHour: 9,
+        deadlineReminderLeadDays: 0,
         notifyDeadline: true,
         notifyIdle: false,
         lastWeeklyReviewAt: null,
@@ -243,6 +245,23 @@ describe('SettingsService', () => {
       expect(clampSetting('quickAddAiMaxPerDay', 0)).toBe(0);
       expect(clampSetting('quickAddAiMaxPerDay', -3)).toBe(0);
       expect(clampSetting('quickAddAiMaxPerDay', 501)).toBe(500);
+    });
+
+    it('should keep the reminder hour in 0 to 23 and the lead days in 0 or 1', () => {
+      expect([
+        clampSetting('deadlineReminderHour', -1),
+        clampSetting('deadlineReminderHour', 0),
+      ]).toEqual([0, 0]);
+      expect([
+        clampSetting('deadlineReminderHour', 23),
+        clampSetting('deadlineReminderHour', 24),
+      ]).toEqual([23, 23]);
+      expect([
+        clampSetting('deadlineReminderLeadDays', 0),
+        clampSetting('deadlineReminderLeadDays', 1),
+      ]).toEqual([0, 1]);
+      expect(clampSetting('deadlineReminderLeadDays', 2)).toBe(1);
+      expect(clampSetting('deadlineReminderLeadDays', -1)).toBe(0);
     });
 
     it('should accept 0 for the WIP limit (it turns the limit off)', () => {
@@ -333,7 +352,7 @@ describe('SettingsService', () => {
     });
 
     it('should trim names and drop views with empty, long or missing names and ids', () => {
-      expect(sanitizeSavedViews([view({ name: '  Foco  ' })])[0]!.name).toBe('Foco');
+      expect(sanitizeSavedViews([view({ name: '  Foco  ' })])[0].name).toBe('Foco');
       expect(sanitizeSavedViews([view({ name: '   ' })])).toEqual([]);
       expect(sanitizeSavedViews([view({ name: 'x'.repeat(41) })])).toEqual([]);
       expect(sanitizeSavedViews([view({ name: 'x'.repeat(40) })])).toHaveLength(1);
@@ -361,21 +380,21 @@ describe('SettingsService', () => {
           },
         }),
       ]);
-      expect(out[0]!.filters).toEqual({ projectFilter: 'p1' });
+      expect(out[0].filters).toEqual({ projectFilter: 'p1' });
     });
 
     it('should fall back to no sort and ascending for invalid sorting', () => {
       expect(
-        sanitizeSavedViews([view({ sort: { key: 'nome', direction: 'sideways' } })])[0]!.sort,
+        sanitizeSavedViews([view({ sort: { key: 'nome', direction: 'sideways' } })])[0].sort,
       ).toEqual({
         key: '',
         direction: 'asc',
       });
-      expect(sanitizeSavedViews([view({ sort: undefined })])[0]!.sort).toEqual({
+      expect(sanitizeSavedViews([view({ sort: undefined })])[0].sort).toEqual({
         key: '',
         direction: 'asc',
       });
-      expect(sanitizeSavedViews([view({ filters: undefined })])[0]!.filters).toEqual({});
+      expect(sanitizeSavedViews([view({ filters: undefined })])[0].filters).toEqual({});
     });
 
     it('should cut the list at 20 views', () => {
@@ -385,9 +404,9 @@ describe('SettingsService', () => {
 
     it('should save the sanitized list through updateSettings, and clear it with an empty list', async () => {
       mockModel.findOneAndUpdate.mockResolvedValue({});
-      await service.updateSettings('u1', { savedViews: [view(), { name: '' }] } as any);
+      await service.updateSettings('u1', { savedViews: [view(), { name: '' }] });
       expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({ savedViews: [view()] });
-      await service.updateSettings('u1', { savedViews: [] } as any);
+      await service.updateSettings('u1', { savedViews: [] });
       expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({ savedViews: [] });
       await service.updateSettings('u1', { savedViews: 'x' } as any);
       expect(mockModel.findOneAndUpdate.mock.calls.at(-1)![1].$set).toEqual({});

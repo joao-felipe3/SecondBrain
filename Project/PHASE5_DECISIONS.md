@@ -125,3 +125,25 @@
 - **Não feito:** endpoint no Backend, alertas de risco em `/alerts`, "Explicar com IA", e a alternância do "hoje minimalista" nas configurações.
 - **Como reverter:** remover `<DayPlanDialog />` do `app.vue` e o botão do mural.
 - **Impacto se estiver errado:** os pesos podem pedir ajuste fino na prática (estão em `PLAN_WEIGHTS` e têm testes de tabela); o botão "Hoje" do mural (`top: 18.8cqh`) **não foi visto na tela** e pode ficar sobreposto.
+
+### D-15 · Onda D · itens 15 e 16 — lembretes de prazo e de inatividade
+
+- **Pergunta:** como lembrar do prazo sem hora e quando considerar a pessoa "parada".
+- **Escolhi:** lembrete de prazo **por dia**: a partir de `deadlineReminderHour` (padrão 9h), no dia do prazo ou, com `deadlineReminderLeadDays` = 1, na véspera; **uma vez por tarefa e prazo** (registro no `localStorage`, que vira o dia sozinho); só tarefas abertas; respeita "Silenciar" e `notifyDeadline`; notificação do navegador quando há permissão, senão aviso em pergaminho. Inatividade: sem toque no mouse, teclado, rolagem ou tela por `idleMinutes` (padrão 30, 5 a 120), com **uma missão em andamento** e **nenhum pomodoro rodando**, e só `notifyIdle` ligado (padrão **desligado**, por ser intrusivo); avisa uma vez por período parado. Tudo roda com o app aberto (`ReminderHost`, conferindo a cada minuto) e os controles ficam na tela de configurações, com o botão de permissão do navegador.
+- **Não feito:** lembretes com o app fechado (exigiria push e service worker, fora do combinado); o `notificationTimeBeforeDueMinutes` antigo continua sem efeito (a tarefa não tem horário).
+- **Como reverter:** remover `<ReminderHost />` do `app.vue`.
+- **Impacto se estiver errado:** quem deixa o app aberto o dia todo recebe o aviso do prazo uma vez, na primeira conferência depois da hora; sem permissão do navegador, o aviso é o pergaminho no canto da tela.
+
+### D-16 · Onda D · item 17 — revisão semanal
+
+- **Pergunta:** onde mora a revisão e o que ela cobre (o plano deixou em aberto).
+- **Escolhi:** um **diálogo global** (tecla **R**, ou o botão "Revisão semanal" no Plano do dia). Três passos: (1) atrasadas, com "Replanejar para dd/mm" (primeiro dia com capacidade, a partir de hoje); (2) sem prazo, com "Datar para dd/mm" (a partir de amanhã; até 15, o resto vira "e mais N"); (3) prévia da próxima semana (vence de amanhã a 7 dias). "Concluir revisão" grava `lastWeeklyReviewAt` nas configurações. Depois de 7 dias da última (ou nunca), o app lembra **uma vez por dia** (notificação ou aviso do app), respeitando "Silenciar".
+- **Não feito:** o passo "em andamento parado" (o app não guarda há quanto tempo a tarefa está parada) e "encerrar pendências" (só replanejar).
+- **Como reverter:** remover `<WeeklyReviewDialog />` do `app.vue` e o botão do `DayPlanDialog`.
+- **Impacto se estiver errado:** a tecla R pode conflitar com algum atalho que eu não conheça (Ctrl+R e Cmd+R não são tocados).
+
+## Revisão da D-03 (calendário com filtros próprios)
+
+O calendário ganhou filtros de projeto, status, prioridade e dificuldade, independentes dos do mural
+(`features/calendar/composables/useCalendarFilters.ts`). O projeto escolhido limita também os prazos de projeto e
+as ondas. A versão de celular (`CalendarMobile`) ainda não tem o controle.

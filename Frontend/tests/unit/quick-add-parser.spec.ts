@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import {
+  MAX_QUICK_CHECKLIST,
   MAX_QUICK_POMODOROS,
   buildQuickTask,
   parseQuickAdd,
+  splitChecklist,
   todayKey,
   type QuickAddProject,
 } from '~/composables/utils/quickAddParser';
@@ -152,6 +154,28 @@ describe('projeto', () => {
     expect(parse('estudar #ingles', TODAY, []).projectId).toBeNull();
   });
 
+  it('uma palavra do meio do nome também vale, se só um projeto a tem ("#chines" → "Aprender Chinês")', () => {
+    const projects: QuickAddProject[] = [
+      { _id: 'cot', name: 'Cotidiano' },
+      { _id: 'apr', name: 'Aprender Chinês' },
+      { _id: 'ing', name: 'Aprender Inglês' },
+    ];
+    const r = parse('estudar tons #chines amanhã', TODAY, projects);
+    expect(r.projectId).toBe('apr');
+    expect(r.name).toBe('estudar tons');
+    expect(parse('lavar a louça #cotidiano', TODAY, projects).projectId).toBe('cot');
+    // "aprender" está em dois projetos: ambíguo, não escolhe
+    expect(parse('estudar #aprender', TODAY, projects).projectId).toBeNull();
+  });
+
+  it('quem começa pela palavra ganha de quem só a tem no meio', () => {
+    const projects: QuickAddProject[] = [
+      { _id: 'a', name: 'Chinês' },
+      { _id: 'b', name: 'Aprender Chinês' },
+    ];
+    expect(parse('estudar #chines', TODAY, projects).projectId).toBe('a');
+  });
+
   it('entre dois nomes onde um é começo do outro, vale o mais longo', () => {
     const nested: QuickAddProject[] = [
       { _id: 'curto', name: 'Chinês' },
@@ -240,6 +264,7 @@ describe('frase completa', () => {
       priority: null,
       projectId: null,
       pomodoros: null,
+      checklist: [],
       recognized: [],
     });
   });
@@ -293,5 +318,48 @@ describe('buildQuickTask', () => {
 describe('todayKey', () => {
   it('é o dia local', () => {
     expect(todayKey(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03');
+  });
+});
+
+describe('checklist (+passo)', () => {
+  it('cada + abre um passo; o que vem antes é a frase', () => {
+    const r = parse('lavar a louça amanhã +guardar os pratos +limpar a pia +passar pano');
+    expect(r.name).toBe('lavar a louça');
+    expect(r.deadline).toBe('2026-12-04');
+    expect(r.checklist).toEqual(['guardar os pratos', 'limpar a pia', 'passar pano']);
+    expect(r.recognized.find((x) => x.field === 'checklist')?.label).toBe('Checklist: 3 passos');
+  });
+
+  it('!prioridade e #projeto escritos depois dos passos voltam para a frase', () => {
+    const r = parse('lavar a louça +guardar pratos !alta +limpar a pia #ingles');
+    expect(r.checklist).toEqual(['guardar pratos', 'limpar a pia']);
+    expect(r.priority).toBe(3);
+    expect(r.projectId).toBe('p2');
+    expect(r.name).toBe('lavar a louça');
+  });
+
+  it('prioridade com acento (!média) também volta para a frase', () => {
+    const r = parse('lavar +um passo !média');
+    expect(r.priority).toBe(2);
+    expect(r.checklist).toEqual(['um passo']);
+  });
+
+  it('sem + não há checklist; "c++" e "5 + 3" não abrem passos', () => {
+    expect(parse('estudar chinês hoje').checklist).toEqual([]);
+    expect(parse('estudar c++ hoje').checklist).toEqual([]);
+    expect(parse('somar 5 + 3 hoje').checklist).toEqual([]);
+  });
+
+  it('repetidos saem, passos longos são cortados e há um máximo', () => {
+    expect(splitChecklist('x +a +a +b').items).toEqual(['a', 'b']);
+    expect(splitChecklist(`x +${'y'.repeat(200)}`).items[0]).toHaveLength(80);
+    const many = Array.from({ length: 15 }, (_, i) => `+p${i}`).join(' ');
+    expect(splitChecklist(`x ${many}`).items).toHaveLength(MAX_QUICK_CHECKLIST);
+  });
+
+  it('a tarefa montada leva o checklist', () => {
+    const task = buildQuickTask(parse('lavar +um +dois'), { today: TODAY });
+    expect(task.checklist).toEqual(['um', 'dois']);
+    expect(buildQuickTask(parse('lavar'), { today: TODAY })).not.toHaveProperty('checklist');
   });
 });

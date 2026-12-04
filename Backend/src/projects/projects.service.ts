@@ -52,6 +52,38 @@ export class ProjectsService {
     return await created.save();
   }
 
+  /**
+   * O projeto padrão das tarefas do dia a dia ("lavar a louça"): um só, criado na primeira vez que é pedido.
+   * Não tem prazo de verdade, ondas nem WBS; as telas de metas o escondem.
+   */
+  async ensureRoutineProject(): Promise<ProjectDocument> {
+    const now = new Date();
+    const farAway = new Date(now);
+    farAway.setFullYear(farAway.getFullYear() + 100);
+    const project = await this.projectModel
+      .findOneAndUpdate(
+        { kind: 'routine' },
+        {
+          $setOnInsert: {
+            kind: 'routine',
+            name: 'Cotidiano',
+            description: 'Tarefas do dia a dia, sem prazo próprio.',
+            color: '#8a6d3b',
+            startDate: now,
+            deadline: farAway,
+            plannedHours: 0,
+            shortTermGoal: '-',
+            midTermGoal: '-',
+            longTermGoal: '-',
+            status: 'active',
+          },
+        },
+        { upsert: true, new: true, setDefaultsOnInsert: true },
+      )
+      .exec();
+    return project;
+  }
+
   async findAll(): Promise<ProjectDocument[]> {
     return await this.projectModel.find().exec();
   }
@@ -93,6 +125,11 @@ export class ProjectsService {
     const projectObjectId = new Types.ObjectId(id);
     const project = await this.projectModel.findById(projectObjectId).exec();
     if (!project) return { deleted: false, tasksAffected: 0 };
+    if (project.kind === 'routine') {
+      throw new BadRequestException(
+        'O projeto Cotidiano é o padrão das tarefas avulsas e não pode ser apagado.',
+      );
+    }
 
     const tasks = await this.taskModel.find({ project: projectObjectId }).exec();
     const tasksAffected = tasks.length;

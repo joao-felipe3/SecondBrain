@@ -4,7 +4,8 @@ import { useProjectStore } from '~/stores/project';
 export function useProjects() {
   const projectStore = useProjectStore();
 
-  const projects = computed(() => projectStore.projects);
+  // a Biblioteca só lista projetos com meta; o Cotidiano (tarefas avulsas) fica de fora
+  const projects = computed(() => projectStore.goalProjects);
   const projectColors = computed(() => projectStore.projectColors);
   const isLoading = computed(() => projectStore.isLoading);
 

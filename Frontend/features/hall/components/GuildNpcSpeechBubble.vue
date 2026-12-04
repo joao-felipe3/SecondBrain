@@ -55,7 +55,7 @@ const completedCount = computed(() => {
   return taskStore.tasks.filter((t) => t.status === 'done' || t.status === 'completed').length;
 });
 
-const projectCount = computed(() => projectStore.projects.length);
+const projectCount = computed(() => projectStore.goalProjects.length);
 
 const streakDays = computed(() => {
   return taskStore.habitsDashboard?.streaksOver7Days || (completedCount.value > 0 ? 4 : 1);

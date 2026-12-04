@@ -2,7 +2,7 @@
 
 > **Criado em:** 03/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (22 itens; os 3 do calendário já estão feitos, restam **19**)
-> **Estado:** Onda 0 concluída; próxima, a Onda A. Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
+> **Estado (03/12/2026):** Ondas 0, A, B, C e D implementadas, com PRs #47 a #51 e QA visual aprovado; falta o item 18 (celular) e as decisões D-10, D-14 e D-16 (seção 13). Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
 
@@ -77,7 +77,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 ### Item 8 — Filtros e ordenação (base das outras)
 
 - [x] Estender `taskFilters.ts`: status, dificuldade, projeto, faixa de prazo; ordenação por prazo, prioridade, dificuldade e criação.
-- [ ] Painel de filtros no mural (`Main.vue` / `KanbanBoard.vue`) no estilo de guilda; mesma lógica na agenda do calendário. _(feito no mural; a agenda do calendário não usa os filtros (D-03))_
+- [x] Painel de filtros no mural no estilo de guilda (gaveta em pergaminho) e filtros próprios no calendário (projeto, status, prioridade, dificuldade), independentes dos do mural. _(o controle ainda não existe no `CalendarMobile`)_
 - [x] Testes: `matchesTaskFilters` e a ordenação (casos de borda: sem prazo, prioridade ausente); componente do painel.
 
 ### Item 7 — Busca em tarefas e projetos
@@ -123,7 +123,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 **Etapa 4 — extras da IA (depois que o núcleo estiver estável)**
 
-- [ ] Quebrar a tarefa em passos curtos no checklist (reaproveita a estimativa de `micro/suggest-estimates` quando fizer sentido). _(etapa 4 não feita, como combinado no roteiro)_
+- [ ] Quebrar a tarefa em passos curtos no checklist (reaproveita a estimativa de `micro/suggest-estimates` quando fizer sentido). _(a parte manual está feita: `+passo` na frase e checklist editável no rascunho; falta a IA propor os passos para frases simples)_
 - [ ] Reconhecer recorrência ("toda segunda") e criar como hábito, usando `habit/create`. _(etapa 4 não feita)_
 - [ ] **Várias tarefas numa linha** ("comprar pão e ligar para o banco amanhã"): mostrar vários rascunhos para confirmar um a um. _(etapa 4 não feita)_
 
@@ -147,12 +147,12 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 - [x] Backend: coleção `PomodoroSession` (`taskId`, `startedAt`, `endedAt`, `plannedMin`, `actualMin`, `kind` foco/pausa, `completed`, `switchReason?`) e rotas `POST /pomodoro/sessions`, `GET /pomodoro/sessions?from&to&taskId`. Ao completar um foco, incrementar `pomodorosDid` (reaproveita `increment-pomodoro`).
 - [x] `usePomodoro`: máquina de estados (foco, pausa curta, pausa longa a cada 4); **tempo calculado por relógio (`Date.now`), não por contagem de ticks**, para sobreviver a aba em segundo plano; estado salvo em `localStorage` para sobreviver a recarregar.
-- [ ] UI: a ampulheta como cronômetro (reaproveita `UiHourglass` / areia), seleção da tarefa ativa no cartão em "Em Andamento", botões iniciar, pausar, pular, finalizar; som de fim (módulo de áudio do mural). _(feito como um painel flutuante com relógio e barra de progresso; sem a ampulheta, sem o seletor no cartão e sem som (D-12, D-13))_
+- [ ] UI: a ampulheta como cronômetro, seleção da tarefa ativa no cartão, botões iniciar, pausar, pular, finalizar; som de fim. _(feito: painel flutuante em pergaminho, o play do cartão e o início pelo painel ou pelo Plano do dia abrem a tela de foco; falta o som de fim; a ampulheta foi descartada (D-12, D-13))_
 - [x] Testes: máquina de estados (virada de pausa longa, pausa e retomada, relógio adiantado), persistência, componente.
 
 ### Item 14 — Modo foco
 
-- [ ] Estado `focusMode` em `uiGuild.ts`; esconde o HUD e a navegação de salas, escurece a cena e deixa só a tarefa ativa e a ampulheta; `Esc` sai. _(feito como tela escura própria e estado em `useFocusMode`, não em `uiGuild` (D-13))_
+- [x] Tela de foco própria (estado em `useFocusMode`, não em `uiGuild`): salão escuro, relógio em anel, missão, descrição e checklist marcável na lateral; esconde a navegação de salas; `Esc` sai.
 - [x] Contagem regressiva no título da aba.
 - [x] Testes: entrar e sair, bloqueio da navegação global durante o foco (e liberação ao terminar).
 
@@ -215,36 +215,47 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 15 — Notificações de prazo
 
-- [ ] Configurações novas, com os controles na tela: `deadlineReminderHour` (0 a 23, padrão 9) e `deadlineReminderLeadDays` (0 = no dia do prazo, 1 = na véspera). `notificationTimeBeforeDueMinutes` fica como legado, sem efeito (a tarefa não tem horário).
-- [ ] `useDeadlineReminders`: ao abrir o app e a cada poucos minutos, a partir de `deadlineReminderHour`, procura tarefas cujo dia local do prazo é o dia do aviso (`taskDayKey`); dispara `notifyUser` (Notification + pergaminho); **dedupe** por tarefa e prazo com `createDailyLog`.
-- [ ] Pedir a permissão do navegador num momento claro (botão nas configurações), com texto de que só avisa com o app aberto.
-- [ ] Respeitar `silenceNotifications` e `notifyDeadline`.
-- [ ] Testes: relógio simulado, antes e depois da hora do aviso, véspera e dia do prazo, dedupe, permissão negada (cai no aviso do app), silenciado, tarefa sem prazo.
+- [x] Configurações novas, com os controles na tela: `deadlineReminderHour` (0 a 23, padrão 9) e `deadlineReminderLeadDays` (0 = no dia do prazo, 1 = na véspera). `notificationTimeBeforeDueMinutes` fica como legado, sem efeito (a tarefa não tem horário).
+- [x] `useDeadlineReminders`: ao abrir o app e a cada poucos minutos, a partir de `deadlineReminderHour`, procura tarefas cujo dia local do prazo é o dia do aviso (`taskDayKey`); dispara `notifyUser` (Notification + pergaminho); **dedupe** por tarefa e prazo com `createDailyLog`.
+- [x] Pedir a permissão do navegador num momento claro (botão nas configurações), com texto de que só avisa com o app aberto.
+- [x] Respeitar `silenceNotifications` e `notifyDeadline`.
+- [x] Testes: relógio simulado, antes e depois da hora do aviso, véspera e dia do prazo, dedupe, permissão negada (cai no aviso do app), silenciado, tarefa sem prazo.
 
 ### Item 16 — Inatividade
 
-- [ ] `useIdleNudge` com `useIdle` (`@vueuse`): após `idleMinutes` sem atividade e com tarefa em "Em Andamento", sugerir a retomada ("Voltar para X?"); some ao voltar.
-- [ ] Respeitar `notifyIdle` e não disparar durante um pomodoro ou pausa.
-- [ ] Testes: limiar, durante pomodoro, configuração desligada.
+- [x] `useIdleNudge` com `useIdle` (`@vueuse`): após `idleMinutes` sem atividade e com tarefa em "Em Andamento", sugerir a retomada ("Voltar para X?"); some ao voltar.
+- [x] Respeitar `notifyIdle` e não disparar durante um pomodoro ou pausa.
+- [x] Testes: limiar, durante pomodoro, configuração desligada.
 
 ### Item 17 — Revisão semanal
 
-- [ ] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
-- [ ] Lembrete quando passam 7 dias da última revisão.
-- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário).
-- [ ] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
+- [x] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
+- [x] Lembrete quando passam 7 dias da última revisão.
+- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário). _(feito como diálogo global (tecla R e botão no Plano do dia), D-16)_
+- [x] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
 
 **Esforço:** médio.
 
-**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR.
+**Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR. _(03/12/2026: feita na `feat/phase5-wave-d`; falta o PR e o QA visual.)_
 
 ## 8. Item 18 — Móvel e desktop (vale para todas as ondas)
 
 Não é uma onda: é critério de pronto de cada item de interface.
 
-- [ ] Cada tela nova tem layout móvel (a sala já tem `CalendarDrawerMobile`, `FieldJournalMobile`, `GrimoireGridMobile`).
+- [x] Cada tela nova tem layout móvel: `ScrollPanel` com margens próprias em tela estreita, diálogos em quase toda a largura, prancha do mural com "Novo Contrato" numa linha e as ferramentas em três colunas (44 px de toque), filtros do calendário no cabeçalho do `CalendarMobile`, botão ⏳ acima das barras de baixo. _(feito no código e nos testes; falta conferir no celular de verdade)_
 - [ ] Testar fora de 16:9 (a janela de uso é mais larga); conferir que a arte passa do palco sem `overflow: hidden`.
 - [ ] Alvos de toque com tamanho confortável; Quick Add e Pomodoro usáveis com o teclado virtual aberto.
+
+## 8.1 Linha do tempo após o roteiro da noite (03/12/2026)
+
+Feito depois de `Project/PHASE5_OVERNIGHT_REPORT.md`, na `feat/phase5-wave-d` (PR #51):
+
+- **Calendário:** filtros próprios (`useCalendarFilters`, `CalendarFilters.vue`).
+- **Projetos:** prazos progressivos das tarefas de uma onda (`wave-task-schedule.util.ts`) e "Regenerar tarefas" (`POST /projects/:id/waves/:waveId/reset-detail`).
+- **Projeto Cotidiano** (`kind: routine`, `POST /projects/routine`): padrão das tarefas avulsas; some da Biblioteca e dos prazos do calendário.
+- **Quick Add:** `#projeto` por qualquer palavra do nome; `+passo` e checklist editável.
+- **Correção:** a API de tarefas devolve só `id`; a edição criava uma tarefa nova. A store agora mantém `_id` e `id`, e criar faz upsert por id.
+- **Interface:** `ScrollPanel` (pergaminho reutilizável) em Filtros, Configurações e Plano do dia; barra de ferramentas do mural com Lembretes e Alertas separados dos filtros; painel do pomodoro em pergaminho; tela de foco aberta pelo play; modo escuro removido das configurações; ampulheta dos cartões removida.
 
 ## 9. Regras de trabalho
 
@@ -303,3 +314,14 @@ A e B podem andar em paralelo depois da Onda 0; C depende de B só para "aceitar
 | 22  | Blocos de execução sugeridos    |   C   |    M    |
 
 P = pequeno, M = médio, G = grande.
+
+## 13. O que falta
+
+- [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
+- [ ] **D-14, Plano do dia:** levar para a agenda do calendário, endpoint no Backend, pontuação mais rica e alertas em `/alerts`.
+- [ ] **D-10, Modelos:** modelos de hábito e "Salvar como modelo" no `TaskForm`.
+- [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.
+- [ ] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações.
+- [ ] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.
+- [ ] Verificar com a IA real (até 5 chamadas) e o cronômetro com a aba em segundo plano.
+- [ ] Limpeza: duplicatas no banco, `darkMode` no Backend, alertas do `tar` no Dependabot, `UiHourglass.vue` sem uso.

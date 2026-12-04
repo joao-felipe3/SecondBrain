@@ -18,6 +18,10 @@ export const PRODUCTIVITY_LIMITS = {
   dailyCapacityMinutes: { min: 30, max: 1440 },
   /** Chamadas de IA por dia no Quick Add (os créditos são finitos); 0 desliga a IA e deixa só as regras locais. */
   quickAddAiMaxPerDay: { min: 0, max: 500 },
+  /** Hora do dia (0 a 23) a partir da qual o lembrete de prazo pode aparecer. */
+  deadlineReminderHour: { min: 0, max: 23 },
+  /** 0 = avisa no dia do prazo; 1 = avisa na véspera. */
+  deadlineReminderLeadDays: { min: 0, max: 1 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -34,6 +38,8 @@ export const SETTINGS_DEFAULTS = {
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
+  deadlineReminderHour: 9,
+  deadlineReminderLeadDays: 0,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null as Date | null,

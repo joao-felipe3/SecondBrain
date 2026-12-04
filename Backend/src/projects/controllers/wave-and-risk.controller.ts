@@ -209,6 +209,21 @@ export class WaveAndRiskController {
     return this.waveDetailing.commitTasks(projectId, waveId, dto?.sliceHours || []);
   }
 
+  /** "Regenerar tarefas da onda": apaga as que não andaram e libera as fatias para detalhar de novo. */
+  @Post('waves/:waveId/reset-detail')
+  async resetWaveDetail(@Param('projectId') projectId: string, @Param('waveId') waveId: string) {
+    const { removed, kept, wave } = await this.waveDetailing.resetWaveDetailing(projectId, waveId);
+    return {
+      removed,
+      kept,
+      wave,
+      message:
+        kept > 0
+          ? `${removed} tarefas removidas; ${kept} já feitas foram mantidas.`
+          : `${removed} tarefas removidas.`,
+    };
+  }
+
   @Post('waves/replan-task-deadlines')
   async replanTaskDeadlines(@Param('projectId') projectId: string): Promise<{
     updatedCount: number;
