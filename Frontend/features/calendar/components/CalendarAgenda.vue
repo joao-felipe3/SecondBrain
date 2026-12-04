@@ -32,6 +32,8 @@
         <p v-else class="empty">Nada marcado para este dia.</p>
       </template>
 
+      <AgendaPlan v-else-if="calendar.agendaTab.value === 'plan'" :day="calendar.selected.value" />
+
       <template v-else>
         <section v-for="group in calendar.upcoming.value" :key="group.day" class="group">
           <h3 class="heading">{{ group.label }}</h3>
@@ -58,6 +60,7 @@ import type { CalendarItem } from '~/features/calendar/composables/calendarDays'
 import type { CalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
 import AgendaNote from '~/features/calendar/components/AgendaNote.vue';
+import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 
 type Calendar = ReturnType<typeof useCalendar>;
 
@@ -67,6 +70,7 @@ const emit = defineEmits<{ (e: 'open', item: CalendarItem): void }>();
 const TABS = [
   { id: 'day', label: 'Dia' },
   { id: 'week', label: '7 dias' },
+  { id: 'plan', label: 'Plano' },
 ] as const;
 
 const isTask = (item: CalendarItem) => item.kind === 'task' || item.kind === 'habit';
@@ -96,7 +100,7 @@ function startDrag(event: PointerEvent, item: CalendarItem) {
 .tabs {
   flex: 0 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 0.3cqw;
 }
 

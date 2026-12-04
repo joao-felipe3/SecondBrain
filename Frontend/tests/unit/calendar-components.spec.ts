@@ -36,6 +36,13 @@ vi.mock('~/composables/api/useTasksApi', () => ({
     fetchHabitsDashboard: vi.fn().mockResolvedValue({ data: null, error: null }),
   }),
 }));
+vi.mock('~/composables/useApiFetch', () => ({
+  useApiFetch: () => ({
+    get: vi.fn().mockResolvedValue({}),
+    post: vi.fn().mockResolvedValue({}),
+    patch: vi.fn(),
+  }),
+}));
 vi.mock('vue-router', () => ({ useRouter: () => router }));
 vi.mock('~/composables/audio/useGuildAudio', () => ({
   useGuildAudio: () => ({ playPaperFlipSound: vi.fn(), playWaxStampSound: vi.fn() }),
@@ -217,6 +224,17 @@ describe('CalendarAgenda', () => {
     expect(calendar.agendaTab.value).toBe('week');
     // hoje, a missão feita de dia 18 e o prazo do projeto de dia 19
     expect(wrapper.findAll('.group')).toHaveLength(3);
+  });
+
+  it('a aba Plano mostra o plano do dia escolhido', async () => {
+    const { calendar, drag } = setup();
+    const wrapper = mount(CalendarAgenda, { props: { calendar, drag } });
+
+    expect(wrapper.findAll('.tab').map((t) => t.text())).toEqual(['Dia', '7 dias', 'Plano']);
+    await wrapper.findAll('.tab')[2]!.trigger('click');
+    expect(calendar.agendaTab.value).toBe('plan');
+    expect(wrapper.find('.plan').exists()).toBe(true);
+    expect(wrapper.find('.list .notes').exists()).toBe(false); // as notas do dia saíram
   });
 
   it('um dia sem nada mostra a frase de vazio e só missões abrem o cartão', async () => {
