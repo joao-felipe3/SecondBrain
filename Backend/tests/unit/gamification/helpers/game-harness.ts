@@ -10,6 +10,14 @@ import { GameEventsListener } from '@src/gamification/listeners/game-events.list
 import { GameBackfillService } from '@src/gamification/services/backfill.service';
 import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
+import { CyclesService } from '@src/gamification/services/cycles.service';
+import { LootService } from '@src/gamification/services/loot.service';
+import { GameCycle, GameCycleSchema } from '@src/gamification/schemas/game-cycle.schema';
+import { GameLoot, GameLootSchema } from '@src/gamification/schemas/game-loot.schema';
+import { ProjectSchema } from '@src/projects/schemas/project.schema';
+import { PomodoroSession, PomodoroSessionSchema } from '@src/pomodoro/pomodoro-session.schema';
+import { TaskTemplate, TaskTemplateSchema } from '@src/templates/task-template.schema';
+import { TemplatesService } from '@src/templates/templates.service';
 import { RewardsService } from '@src/gamification/services/rewards.service';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
@@ -22,6 +30,13 @@ export interface GameHarness {
   taskModel: Model<TaskDocument>;
   rewardModel: Model<GameReward>;
   rewards: RewardsService;
+  projectModel: Model<any>;
+  sessionModel: Model<PomodoroSession>;
+  templateModel: Model<TaskTemplate>;
+  cycleModel: Model<GameCycle>;
+  lootModel: Model<GameLoot>;
+  cycles: CyclesService;
+  loot: LootService;
   emitter: { emit: jest.Mock };
   settings: Record<string, any>;
   ledger: GameLedgerService;
@@ -41,6 +56,11 @@ export async function startGameHarness(): Promise<GameHarness> {
   const stateModel = conn.model<CharacterState>(CharacterState.name, CharacterStateSchema);
   const taskModel = conn.model<TaskDocument>('Task', TaskSchema);
   const rewardModel = conn.model<GameReward>(GameReward.name, GameRewardSchema);
+  const projectModel = conn.model('Project', ProjectSchema);
+  const sessionModel = conn.model<PomodoroSession>(PomodoroSession.name, PomodoroSessionSchema);
+  const templateModel = conn.model<TaskTemplate>(TaskTemplate.name, TaskTemplateSchema);
+  const cycleModel = conn.model<GameCycle>(GameCycle.name, GameCycleSchema);
+  const lootModel = conn.model<GameLoot>(GameLoot.name, GameLootSchema);
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
 
@@ -51,6 +71,11 @@ export async function startGameHarness(): Promise<GameHarness> {
     stateModel,
     taskModel,
     rewardModel,
+    projectModel,
+    sessionModel,
+    templateModel,
+    cycleModel,
+    lootModel,
     emitter,
     settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
   } as GameHarness;
@@ -68,6 +93,16 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.consistency,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
+  harness.cycles = new CyclesService(
+    cycleModel,
+    projectModel as any,
+    taskModel,
+    sessionModel,
+    ledgerModel,
+    harness.ledger,
+    harness.character,
+  );
+  harness.loot = new LootService(lootModel, new TemplatesService(templateModel));
   harness.listener = new GameEventsListener(
     harness.ledger,
     harness.character,
@@ -82,6 +117,11 @@ export async function startGameHarness(): Promise<GameHarness> {
       stateModel.deleteMany({}),
       taskModel.deleteMany({}),
       rewardModel.deleteMany({}),
+      projectModel.deleteMany({}),
+      sessionModel.deleteMany({}),
+      templateModel.deleteMany({}),
+      cycleModel.deleteMany({}),
+      lootModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
     harness.settings = { ...SETTINGS_DEFAULTS };

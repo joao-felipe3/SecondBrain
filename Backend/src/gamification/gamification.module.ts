@@ -3,6 +3,9 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SettingsModule } from '../settings/settings.module';
+import { TemplatesModule } from '../templates/templates.module';
+import { ProjectSchema } from '../projects/schemas/project.schema';
+import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
 import { TaskSchema } from '../tasks/schemas/task.schema';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
@@ -11,6 +14,11 @@ import { CharacterService } from './services/character.service';
 import { GameBackfillService } from './services/backfill.service';
 import { HpService } from './services/hp.service';
 import { ConsistencyService } from './services/consistency.service';
+import { CyclesService } from './services/cycles.service';
+import { LootService } from './services/loot.service';
+import { GameCycle, GameCycleSchema } from './schemas/game-cycle.schema';
+import { GameLoot, GameLootSchema } from './schemas/game-loot.schema';
+import { CyclesController, LootController } from './controllers/cycles-loot.controller';
 import { RewardsService } from './services/rewards.service';
 import { GameReward, GameRewardSchema } from './schemas/game-reward.schema';
 import { RewardsController } from './controllers/rewards.controller';
@@ -22,18 +30,30 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLedgerEntry.name, schema: GameLedgerSchema },
   { name: CharacterState.name, schema: CharacterStateSchema },
   { name: GameReward.name, schema: GameRewardSchema },
+  { name: GameCycle.name, schema: GameCycleSchema },
+  { name: GameLoot.name, schema: GameLootSchema },
   { name: 'Task', schema: TaskSchema },
+  { name: 'Project', schema: ProjectSchema },
+  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
 @Module({
-  imports: [SettingsModule, gameMongooseFeature],
-  controllers: [CharacterController, GameController, RewardsController],
+  imports: [SettingsModule, TemplatesModule, gameMongooseFeature],
+  controllers: [
+    CharacterController,
+    GameController,
+    RewardsController,
+    CyclesController,
+    LootController,
+  ],
   providers: [
     GameLedgerService,
     CharacterService,
     HpService,
     ConsistencyService,
     RewardsService,
+    CyclesService,
+    LootService,
     GameBackfillService,
     GameEventsListener,
   ],

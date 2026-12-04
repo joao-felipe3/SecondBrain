@@ -13,7 +13,13 @@ describe('GamificationModule (carregar o arquivo)', () => {
     const imports = Reflect.getMetadata(MODULE_METADATA.IMPORTS, GamificationModule) as unknown[];
 
     expect(names(MODULE_METADATA.CONTROLLERS)).toEqual(
-      expect.arrayContaining(['CharacterController', 'GameController']),
+      expect.arrayContaining([
+        'CharacterController',
+        'GameController',
+        'RewardsController',
+        'CyclesController',
+        'LootController',
+      ]),
     );
     expect(names(MODULE_METADATA.PROVIDERS)).toEqual(
       expect.arrayContaining([
@@ -21,6 +27,11 @@ describe('GamificationModule (carregar o arquivo)', () => {
         'CharacterService',
         'GameBackfillService',
         'GameEventsListener',
+        'HpService',
+        'ConsistencyService',
+        'RewardsService',
+        'CyclesService',
+        'LootService',
       ]),
     );
     expect(imports.every((item) => item !== undefined)).toBe(true);
