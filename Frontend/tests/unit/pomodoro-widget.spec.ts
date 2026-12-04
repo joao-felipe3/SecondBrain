@@ -35,6 +35,13 @@ const click = async (text: string) => {
     .trigger('click');
   await flushPromises();
 };
+// começar pelo painel abre a tela de foco; os testes do painel voltam para ele
+const backToPanel = async () => {
+  expect(useFocusMode().isFocusMode.value).toBe(true);
+  exitFocusMode();
+  await flushPromises();
+  await openPanel();
+};
 const sessions = () => http.post.mock.calls.map(([, body]) => body);
 
 beforeEach(() => {
@@ -94,6 +101,7 @@ describe('PomodoroWidget: começar', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco (25 min)');
+    await backToPanel();
     expect(wrapper!.find('.pw-toggle').text()).toContain('25:00');
     expect(wrapper!.find('.pw-toggle').classes()).toContain('is-running');
     expect(wrapper!.find('.pw-kind').text()).toBe('Foco');
@@ -107,6 +115,7 @@ describe('PomodoroWidget: começar', () => {
     await openPanel();
     await choose('Tarefa', 'a');
     await click('Iniciar foco');
+    await backToPanel();
     expect(wrapper!.find('.pw-kind').text()).toBe('Foco');
     expect(useNotices().notices.value.map((n) => n.text)).toEqual([
       'Esta missão não está em "Em Andamento". Mova-a no mural para manter o quadro em dia.',
@@ -118,6 +127,7 @@ describe('PomodoroWidget: começar', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
+    await backToPanel();
     expect(useNotices().notices.value).toEqual([]);
   });
 
@@ -126,6 +136,7 @@ describe('PomodoroWidget: começar', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Começar em 2 minutos');
+    await backToPanel();
     expect(wrapper!.find('.pw-kind').text()).toBe('Sprint de 2 minutos');
     expect(wrapper!.find('.pw-clock').text()).toBe('2:00');
   });
@@ -135,6 +146,7 @@ describe('PomodoroWidget: começar', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
+    await backToPanel();
     expect(document.title).toBe('25:00 · SecondBrain');
     await vi.advanceTimersByTimeAsync(1000);
     expect(document.title).toBe('24:59 · SecondBrain');
@@ -149,6 +161,7 @@ describe('PomodoroWidget: durante a sessão', () => {
     await openPanel();
     await choose('Tarefa', id);
     await click('Iniciar foco');
+    await backToPanel();
   };
 
   it('Pausar e Retomar', async () => {
@@ -216,12 +229,28 @@ describe('PomodoroWidget: durante a sessão', () => {
 });
 
 describe('PomodoroWidget: modo foco', () => {
+  it('iniciar o foco (ou o sprint) pelo painel já abre a tela de foco e fecha o painel', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    expect(wrapper!.find('.pw-panel').exists()).toBe(false);
+    expect(wrapper!.find('.focus-clock').text()).toBe('25:00');
+
+    await click('Parar'); // para a sessão e sai do foco
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Começar em 2 minutos');
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    expect(wrapper!.find('.focus-clock').text()).toBe('2:00');
+  });
+
   it('"Modo foco" cobre a tela com a tarefa e o relógio; Esc sai', async () => {
     await mountWidget();
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
-    await click('Modo foco');
 
     expect(useFocusMode().isFocusMode.value).toBe(true);
     expect(wrapper!.find('.focus-screen').exists()).toBe(true);
@@ -241,7 +270,6 @@ describe('PomodoroWidget: modo foco', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
-    await click('Modo foco');
     await click('Pausar');
     expect(wrapper!.findAll('.focus-actions button').map((b) => b.text())).toEqual([
       'Retomar',
@@ -257,7 +285,6 @@ describe('PomodoroWidget: modo foco', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
-    await click('Modo foco');
     await click('Parar');
     expect(useFocusMode().isFocusMode.value).toBe(false);
   });
@@ -292,6 +319,7 @@ describe('PomodoroWidget: recarregar', () => {
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
+    exitFocusMode();
     await vi.advanceTimersByTimeAsync(60_000);
     wrapper!.unmount();
     resetPomodoroState(); // como numa página nova: só o localStorage sobrou

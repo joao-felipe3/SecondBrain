@@ -220,12 +220,21 @@ function warnIfNotDoing(id: string) {
 
 function onStartFocus() {
   warnIfNotDoing(selectedTaskId.value);
-  if (startFocus(selectedTaskId.value)) selectedTaskId.value = '';
+  // começar o foco abre a tela de foco, como o play do cartão
+  if (startFocus(selectedTaskId.value)) {
+    selectedTaskId.value = '';
+    open.value = false;
+    enter();
+  }
 }
 
 function onStartSprint() {
   warnIfNotDoing(selectedTaskId.value);
-  if (startSprint(selectedTaskId.value)) selectedTaskId.value = '';
+  if (startSprint(selectedTaskId.value)) {
+    selectedTaskId.value = '';
+    open.value = false;
+    enter();
+  }
 }
 
 async function onSwitch() {

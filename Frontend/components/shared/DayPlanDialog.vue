@@ -91,6 +91,7 @@ import {
   handleDayPlanShortcut,
   useDayPlanDialog,
 } from '~/composables/ui/useDayPlanDialog';
+import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
@@ -162,7 +163,10 @@ async function reschedule(risk: RiskItem) {
 }
 
 function startBlock(id: string) {
-  if (pomodoro.startFocus(id)) close();
+  if (pomodoro.startFocus(id)) {
+    close();
+    enterFocusMode();
+  }
 }
 
 onMounted(() => window.addEventListener('keydown', handleDayPlanShortcut));
