@@ -231,7 +231,8 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 - [x] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
 - [x] Lembrete quando passam 7 dias da última revisão.
-- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário). _(feito como diálogo global (tecla R e botão no Plano do dia), D-16)_
+- [x] Onde mora: diálogo global em pergaminho (tecla R e botão no Plano do dia), em cinco passos: retrospectiva da semana, metas e ritmo dos projetos, atrasadas, sem prazo e próxima semana.
+- [x] Retrospectiva (`GET /weekly-review`): tarefas concluídas, foco por dia e por projeto, pomodoros e focos interrompidos, dias ativos; ritmo de cada projeto com meta (previsão de término, horas da semana contra a meta semanal, o que falta e um conselho curto).
 - [x] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
 
 **Esforço:** médio.
@@ -320,7 +321,7 @@ P = pequeno, M = médio, G = grande.
 - [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
 - [x] **D-14, Plano do dia:** feito na `feat/phase5-day-plan` (aba Plano na agenda, endpoint, pontuação mais rica e alertas); falta o QA visual. Ainda aberto dentro dele: o botão "Explicar com IA" (opcional) e ajustar os pesos pela interface (hoje só no código).
 - [x] **D-10, Modelos:** feito na `feat/phase5-templates-review` (modelos de hábito, salvar e usar no formulário da tarefa, gerenciar no Quick Add); falta o QA visual. Modelos de projeto seguem fora (a pergunta "por projeto ou compartilhados" continua aberta).
-- [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.
+- [x] **D-16, Revisão semanal:** feita na `feat/phase5-templates-review` (retrospectiva da semana e metas e ritmo dos projetos); falta o QA visual. A hora de conclusão das tarefas vem de `statusUpdatedAt` (a tarefa não tem um campo próprio de conclusão).
 - [ ] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações.
 - [ ] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.
 - [ ] Verificar com a IA real (até 5 chamadas) e o cronômetro com a aba em segundo plano.

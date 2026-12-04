@@ -536,11 +536,11 @@
 
 ### Notificações e Rotinas
 
-| #   | Requisito                                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Lembretes de prazo por dia (a partir de uma hora configurável, no dia ou na véspera), uma vez por tarefa, com notificação do navegador ou aviso do app; configurável | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 16  | Detectar inatividade (sem toque por N minutos, com missão em andamento e sem pomodoro) e sugerir voltar ao foco; configurável e desligado por padrão                 | Funcional |    ✅     |    ✅    |    —    | ✅  |
-| 17  | Revisão semanal em três passos (replanejar atrasadas, datar as sem prazo, ver a próxima semana), com lembrete depois de 7 dias; tecla R                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| #   | Requisito                                                                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 15  | Lembretes de prazo por dia (a partir de uma hora configurável, no dia ou na véspera), uma vez por tarefa, com notificação do navegador ou aviso do app; configurável                          | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 16  | Detectar inatividade (sem toque por N minutos, com missão em andamento e sem pomodoro) e sugerir voltar ao foco; configurável e desligado por padrão                                          | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 17  | Revisão semanal em cinco passos (retrospectiva da semana, metas e ritmo dos projetos, replanejar atrasadas, datar as sem prazo, ver a próxima semana), com lembrete depois de 7 dias; tecla R | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Requisitos Não Funcionais (Fase 5)
 
