@@ -25,6 +25,9 @@ export function resetCharacterState() {
   refreshTimer = null;
 }
 
+/** O snapshot atual, só leitura e sem chamada de rede (para quem só precisa saber o estado do jogo). */
+export const currentCharacter = computed(() => snapshot.value);
+
 /** Espera do servidor: o XP entra por um listener assíncrono, logo depois da conclusão. */
 export const REFRESH_DELAY_MS = 900;
 

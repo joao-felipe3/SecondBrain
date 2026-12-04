@@ -136,6 +136,8 @@
         <p v-else class="cover-note">
           {{ projectId ? 'Não foi possível calcular a situação do projeto agora.' : '' }}
         </p>
+
+        <ProjectCyclePanel v-if="projectId" :project-id="projectId" />
       </template>
     </v-sheet>
 
@@ -197,6 +199,7 @@ import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
+import ProjectCyclePanel from '~/components/shared/ProjectCyclePanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
 import {
   currentWaveText,

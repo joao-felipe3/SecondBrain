@@ -330,6 +330,7 @@
             :disabled="!localSettings.gamificationEnabled"
           />
           <button type="button" class="cfg-link" @click="rewardsOpen = true">Minhas recompensas</button>
+          <button type="button" class="cfg-link" @click="lootOpen = true">Biblioteca de loot</button>
           <button type="button" class="cfg-link" @click="guideOpen = true">Como o jogo funciona</button>
         </section>
 
@@ -343,6 +344,7 @@
     </div>
     <GameGuideDialog v-model="guideOpen" />
     <RewardsManager v-model="rewardsOpen" />
+    <LootLibrary v-model="lootOpen" />
   </v-dialog>
 </template>
 
@@ -351,6 +353,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
 import RewardsManager from '~/components/shared/RewardsManager.vue';
+import LootLibrary from '~/components/shared/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
@@ -415,6 +418,8 @@ const localSettings = reactive({
 
 /** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */
 const rewardsOpen = ref(false);
+/** Biblioteca de loot (item 17), também pela seção Jogo até ter lugar no saguão (P-06). */
+const lootOpen = ref(false);
 
 /** Faixas da sorte (item 18). O texto diz o que cada uma faz: nada de sorteio escondido. */
 const TIER_OPTIONS = [

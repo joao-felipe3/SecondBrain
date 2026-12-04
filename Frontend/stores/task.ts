@@ -3,6 +3,7 @@ import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import type { Task } from '~/models/Task';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { offerLootFor } from '~/composables/useLoot';
 
 function isRecurringTemplate(task: Partial<Task> | null | undefined): boolean {
   // Template recorrente: possui recurringRule, mas NÃO é uma ocorrência.
@@ -449,6 +450,8 @@ export const useTaskStore = defineStore('task', {
         }
         // o XP entra no servidor logo depois: a ficha (e o aviso de nível) se atualizam sozinhos
         scheduleCharacterRefresh();
+        // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
+        offerLootFor(data as unknown as Record<string, unknown>);
         return data;
       } else {
         console.error('Erro ao concluir tarefa:', error);
@@ -505,7 +508,10 @@ export const useTaskStore = defineStore('task', {
           if (index !== -1) {
             this.tasks[index] = withBothIds(data);
           }
-          if (toStatus === 'done') scheduleCharacterRefresh();
+          if (toStatus === 'done') {
+            scheduleCharacterRefresh();
+            offerLootFor(data as unknown as Record<string, unknown>);
+          }
           return { success: true, data };
         } else {
           // Try to extract detailed message from axios error if present
