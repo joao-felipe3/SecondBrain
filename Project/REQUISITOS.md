@@ -14,7 +14,7 @@
 | Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%         |
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%         |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%         |
-| Fase 5 - Produtividade Avançada                     | 22    | 21/22       | 21/22    | 9/22     | 21/22    | 🟡 21/22 feitos |
+| Fase 5 - Produtividade Avançada                     | 22    | 21/22       | 21/22    | 11/22    | 21/22    | 🟡 21/22 feitos |
 | Fase 6 - Gamificação Essencial                      | 25    | 0/25        | 0/25     | 0/25     | 0/25     | ⬜ 0%           |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%           |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%           |
@@ -521,11 +521,11 @@
 
 ### Priorização e Planejamento Assistidos (Inteligência)
 
-| #   | Requisito                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 10  | "Top tarefas do dia" por regras (prazo, atraso, prioridade, andamento, esforço) com a razão de cada uma, no diálogo Plano do dia (tecla H)                       | Funcional |    ✅     |    ✅    |    —    | ✅  |
-| 11  | Tarefas em risco (atrasadas ou que vencem hoje/amanhã sem começar) com dia sugerido para replanejar, que acha o primeiro dia com capacidade                      | Funcional |    ✅     |    ✅    |    —    | ✅  |
-| 12  | Limite de tarefas em andamento (WIP) com aviso suave ao exceder ("mover mesmo assim"), contador "2/3" na coluna e controle nas configurações; hábitos não contam | Funcional |    ✅     |    ✅    |    —    | ✅  |
+| #   | Requisito                                                                                                                                                                                                                                  | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
+| 10  | "Top tarefas do dia" por regras no servidor (prazo, atraso, prioridade, andamento, esforço, dependências, onda atual e prazo do projeto) com a razão de cada uma, na aba Plano da agenda do calendário e no diálogo Plano do dia (tecla H) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 11  | Tarefas em risco (atrasadas ou que vencem hoje/amanhã sem começar) com dia sugerido para replanejar, que acha o primeiro dia com capacidade; geram um alerta por dia em /alerts                                                            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 12  | Limite de tarefas em andamento (WIP) com aviso suave ao exceder ("mover mesmo assim"), contador "2/3" na coluna e controle nas configurações; hábitos não contam                                                                           | Funcional |    ✅     |    ✅    |    —    | ✅  |
 
 ### Foco e Execução
 

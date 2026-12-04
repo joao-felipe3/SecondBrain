@@ -182,8 +182,8 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 10 — Top tarefas do dia
 
-- [ ] Backend: `GET /tasks/day-plan?date=` com serviço puro `scoreTask(task, now)`: atraso, proximidade do prazo, prioridade, esforço restante (`pomodorosPlanned − pomodorosDid`), onda atual do projeto, dependências bloqueadas penalizam. Devolve as N melhores **com a razão de cada pontuação** (campos legíveis). _(feito no cliente (D-14), sem endpoint)_
-- [x] UI: bloco "Para hoje" no rolo da agenda do calendário e no topo do mural.
+- [x] Backend: `GET /day-plan?date=&capacityMinutes=&tzOffsetMinutes=` (módulo de Projetos, `day-plan.util.ts` + `DayPlanService`): atraso, proximidade do prazo, prioridade, andamento, esforço restante, onda atual do projeto (atual sobe, distante desce), prazo do projeto, dependências (bloqueada perde pontos e sai do top; quem libera outras ganha) e a razão de cada pontuação. Pesos num único objeto (`DAY_PLAN_WEIGHTS`). O cliente mostra o cálculo local na hora e troca pelo do servidor (`useDayPlan`).
+- [x] UI: aba "Plano" no rolo da agenda do calendário (para o dia selecionado) e o diálogo Plano do dia, com a mesma fonte.
 - [ ] Opcional: botão "Explicar com IA" que manda só as N tarefas ao Gemini (um clique, nunca automático). _(não feito, como combinado no roteiro)_
 - [x] Testes: pesos (atrasada > prazo hoje > prazo amanhã), empate estável, sem tarefas, tarefa bloqueada por dependência.
 
@@ -194,7 +194,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 11 — Tarefas em risco e replanejamento
 
-- [ ] Estender `services/monitoring` (que já gera alertas): em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**, pelas funções do A.0); gera alerta em `/alerts`. _(feito no cliente, sem alertas em `/alerts` (D-14))_
+- [x] Em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**); `POST /day-plan/alerts` cria um alerta por tarefa e por dia em `/alerts` (o app o chama uma vez por dia, com risco, ao abrir o plano de hoje).
 - [x] Sugestão de replanejamento: próximos dias com capacidade livre (usa `dailyCapacityMinutes` e o que já está agendado); aplicar chama o reagendar do calendário (item 2).
 - [x] UI: selo de risco no cartão e ação "Replanejar" com a data sugerida.
 - [x] Testes: limiares, dias sem capacidade, fim de semana, idempotência do alerta (não duplicar).
@@ -318,7 +318,7 @@ P = pequeno, M = médio, G = grande.
 ## 13. O que falta
 
 - [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
-- [ ] **D-14, Plano do dia:** levar para a agenda do calendário, endpoint no Backend, pontuação mais rica e alertas em `/alerts`.
+- [x] **D-14, Plano do dia:** feito na `feat/phase5-day-plan` (aba Plano na agenda, endpoint, pontuação mais rica e alertas); falta o QA visual. Ainda aberto dentro dele: o botão "Explicar com IA" (opcional) e ajustar os pesos pela interface (hoje só no código).
 - [ ] **D-10, Modelos:** modelos de hábito e "Salvar como modelo" no `TaskForm`.
 - [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.
 - [ ] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações.
