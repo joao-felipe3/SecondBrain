@@ -142,14 +142,14 @@ export class RewardsService {
         meta: { rewardId: id, name: doc.name, price: doc.price },
       },
       async (totals) => {
+        if (doc.weeklyLimit > 0 && (await this.boughtThisWeek(userId, id, now)) >= doc.weeklyLimit) {
+          return `Limite da semana atingido (${doc.weeklyLimit}).`;
+        }
         if (totals.coins < doc.price) {
           const missing = doc.price - totals.coins;
           return missing === 1
             ? 'Falta 1 moeda para esta recompensa.'
             : `Faltam ${missing} moedas para esta recompensa.`;
-        }
-        if (doc.weeklyLimit > 0 && (await this.boughtThisWeek(userId, id, now)) >= doc.weeklyLimit) {
-          return `Limite da semana atingido (${doc.weeklyLimit}).`;
         }
         return null;
       },

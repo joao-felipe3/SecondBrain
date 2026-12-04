@@ -105,6 +105,13 @@ describe('shop (item 7)', () => {
     expect(await h.ledgerModel.countDocuments({ kind: 'reward-redeemed' })).toBe(1);
   });
 
+  it('should report the weekly limit before the missing coins', async () => {
+    const r = await h.rewards.create(U, { name: 'Doce', price: 10, weeklyLimit: 1 });
+    await giveCoins(12);
+    await h.rewards.redeem(U, r.id, NOW);
+    await expect(h.rewards.redeem(U, r.id, NOW)).rejects.toThrow('Limite da semana atingido (1).');
+  });
+
   it('should buy with exactly the price in coins', async () => {
     const r = await h.rewards.create(U, { name: 'Série', price: 50 });
     await giveCoins(50);
