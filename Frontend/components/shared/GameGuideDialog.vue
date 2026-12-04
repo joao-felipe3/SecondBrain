@@ -48,6 +48,7 @@
                 <p class="gg-meta">
                   <span>Motivação: {{ driveNames(mechanic.drives) }}</span>
                   <span>Intensidade: {{ INTENSITY[mechanic.intensity] }}</span>
+                  <span v-if="mechanic.brain && BRAIN[mechanic.brain]">{{ BRAIN[mechanic.brain] }}</span>
                 </p>
                 <p class="gg-off"><em>Como desligar:</em> {{ mechanic.howToTurnOff }}</p>
               </li>
@@ -86,6 +87,7 @@ interface Mechanic {
   hat: 'white' | 'black';
   intensity: 'low' | 'medium' | 'high';
   howToTurnOff: string;
+  brain?: 'left' | 'right' | 'both' | 'none';
 }
 interface MotivationMap {
   version: number;
@@ -102,6 +104,12 @@ const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
 const INTENSITY = { low: 'baixa', medium: 'média', high: 'alta' } as const;
+/** Octalysis: Left Brain = motivação extrínseca (lógica, posse); Right Brain = intrínseca (criatividade, curiosidade). */
+const BRAIN: Record<string, string> = {
+  left: 'Left Brain (extrínseca)',
+  right: 'Right Brain (intrínseca)',
+  both: 'Left e Right Brain',
+};
 
 const { get } = useApiFetch();
 const map = ref<MotivationMap | null>(null);

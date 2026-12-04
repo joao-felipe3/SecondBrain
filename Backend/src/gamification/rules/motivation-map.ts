@@ -19,6 +19,24 @@ export const CORE_DRIVES = {
 export type CoreDrive = keyof typeof CORE_DRIVES;
 export type Hat = 'white' | 'black';
 
+/**
+ * Lado do cérebro no Octalysis: Left Brain (2, 4, 6) é a motivação extrínseca (lógica, posse, cálculo); Right Brain
+ * (3, 5, 7) é a intrínseca (criatividade, social, curiosidade). Os drives 1 e 8 ficam no eixo (topo e base), sem lado.
+ */
+export type BrainSide = 'left' | 'right' | 'both' | 'none';
+
+const LEFT_DRIVES: readonly number[] = [2, 4, 6];
+const RIGHT_DRIVES: readonly number[] = [3, 5, 7];
+
+export function brainSide(drives: readonly CoreDrive[]): BrainSide {
+  const left = drives.some((d) => LEFT_DRIVES.includes(d));
+  const right = drives.some((d) => RIGHT_DRIVES.includes(d));
+  if (left && right) return 'both';
+  if (left) return 'left';
+  if (right) return 'right';
+  return 'none';
+}
+
 export interface MotivationMechanic {
   id: string;
   name: string;
@@ -181,6 +199,11 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
     wave: 'D',
   },
 ];
+
+/** O mapa com o lado do cérebro calculado a partir dos drives (o que a API devolve). */
+export function mechanicsWithBrain(map: readonly MotivationMechanic[] = MOTIVATION_MAP) {
+  return map.map((m) => ({ ...m, brain: brainSide(m.drives) }));
+}
 
 /** Resumo do equilíbrio: quantas mecânicas são White Hat e quantas Black Hat. */
 export function hatBalance(map: readonly MotivationMechanic[] = MOTIVATION_MAP) {

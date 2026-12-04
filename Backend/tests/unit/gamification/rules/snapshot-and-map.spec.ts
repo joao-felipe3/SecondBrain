@@ -4,7 +4,13 @@ import {
   gameStatus,
 } from '@src/gamification/rules/character-snapshot.util';
 import { RULES_VERSION, xpForLevel } from '@src/gamification/rules/reward-rules.util';
-import { CORE_DRIVES, MOTIVATION_MAP, hatBalance } from '@src/gamification/rules/motivation-map';
+import {
+  CORE_DRIVES,
+  MOTIVATION_MAP,
+  brainSide,
+  hatBalance,
+  mechanicsWithBrain,
+} from '@src/gamification/rules/motivation-map';
 import { activeModifiers } from '@src/gamification/rules/active-modifiers';
 
 describe('gameStatus', () => {
@@ -95,6 +101,18 @@ describe('motivation map', () => {
     for (const mechanic of MOTIVATION_MAP.filter((m) => m.hat === 'black')) {
       expect(['low', 'medium']).toContain(mechanic.intensity);
     }
+  });
+
+  it('should place each mechanic on the Octalysis brain side from its drives', () => {
+    expect(brainSide([2, 4])).toBe('left');
+    expect(brainSide([6])).toBe('left');
+    expect(brainSide([3, 7])).toBe('right');
+    expect(brainSide([5])).toBe('right');
+    expect(brainSide([2, 3])).toBe('both');
+    expect(brainSide([1, 8])).toBe('none');
+    const withBrain = mechanicsWithBrain();
+    expect(withBrain).toHaveLength(MOTIVATION_MAP.length);
+    expect(withBrain.every((m) => ['left', 'right', 'both', 'none'].includes(m.brain))).toBe(true);
   });
 
   it('should count hats of any list', () => {

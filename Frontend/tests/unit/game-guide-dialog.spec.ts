@@ -19,6 +19,7 @@ const MAP = {
       hat: 'white',
       intensity: 'medium',
       howToTurnOff: 'Pausar o jogo.',
+      brain: 'left',
     },
     {
       id: 'hp',
@@ -64,6 +65,7 @@ describe('GameGuideDialog', () => {
     expect(items).toHaveLength(2);
     expect(items[0]!.text()).toContain('White Hat');
     expect(items[0]!.text()).toContain('Desenvolvimento e realização');
+    expect(items[0]!.text()).toContain('Left Brain (extrínseca)');
     expect(items[1]!.text()).toContain('Black Hat');
     expect(items[1]!.text()).toContain('Modo Gentil.');
     expect(w.text()).toContain('versão 3');

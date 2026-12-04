@@ -5,6 +5,7 @@ import {
   MOTIVATION_MAP,
   MOTIVATION_MAP_VERSION,
   hatBalance,
+  mechanicsWithBrain,
 } from '../rules/motivation-map';
 import { REWARD_TUNING, RULES_VERSION } from '../rules/reward-rules.util';
 
@@ -21,7 +22,7 @@ export class GameController {
       version: MOTIVATION_MAP_VERSION,
       coreDrives: CORE_DRIVES,
       balance: hatBalance(),
-      mechanics: MOTIVATION_MAP,
+      mechanics: mechanicsWithBrain(MOTIVATION_MAP),
     };
   }
 
