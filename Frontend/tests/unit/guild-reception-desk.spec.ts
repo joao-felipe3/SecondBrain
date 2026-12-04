@@ -1,11 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { mount, type VueWrapper } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { resetCharacterState } from '~/composables/useCharacter';
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 // a folha vai para o <body> (Teleport): os testes leem de lá
 const sheet = () => document.body.querySelector('.sheet');
@@ -23,6 +27,9 @@ function mountDesk() {
 
 beforeEach(() => {
   setActivePinia(createPinia());
+  resetCharacterState();
+  http.get.mockReset().mockResolvedValue({ status: 'active', level: 3, xp: 345 });
+  vi.spyOn(console, 'error').mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -57,7 +64,27 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
     const values = [...document.body.querySelectorAll('.ledger-value')].map((n) => n.textContent);
     // cumpridos, em andamento, na espera, projetos
     expect(values).toEqual(['2', '1', '3', '1']);
-    expect(document.body.querySelector('.xp-value')!.textContent).toContain('200');
+    // o XP vem do snapshot do personagem, não de "concluídas × 100"
+    await flushPromises();
+    expect(http.get.mock.calls[0]![0]).toMatch(/^\/character\//);
+    expect(document.body.querySelector('.xp-value')!.textContent).toContain('345');
+    expect(document.body.querySelector('.xp-label')!.textContent).toContain('Nível 3');
+  });
+
+  it('mostra quando o jogo está pausado e um traço se o personagem não carregar', async () => {
+    http.get.mockResolvedValueOnce({ status: 'paused', level: 1, xp: 0 });
+    mountDesk();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+    expect(document.body.querySelector('.xp-label')!.textContent).toContain('Jogo pausado');
+
+    resetCharacterState();
+    http.get.mockRejectedValueOnce(new Error('offline'));
+    useUiGuildStore().closeReceptionModal();
+    await nextTick();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+    expect(document.body.querySelector('.xp-value')!.textContent).toContain('—');
   });
 
   it('o selo de cera e o Esc fecham a folha', async () => {

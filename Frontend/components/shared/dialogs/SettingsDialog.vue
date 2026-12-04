@@ -23,7 +23,11 @@
     </template>
 
     <div class="settings-scroll">
-      <ScrollPanel title="Configurações" subtitle="avisos, foco e planejamento" @close="dialog = false">
+      <ScrollPanel
+        title="Configurações"
+        subtitle="avisos, foco, planejamento e jogo"
+        @close="dialog = false"
+      >
         <section class="cfg-section">
           <h3 class="cfg-heading">Avisos</h3>
           <v-checkbox
@@ -209,6 +213,26 @@
           </div>
         </section>
 
+        <section class="cfg-section" aria-label="Jogo">
+          <h3 class="cfg-heading">Jogo</h3>
+          <v-checkbox
+            v-model="localSettings.gamificationEnabled"
+            label="Gamificação ligada"
+            hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado."
+            persistent-hint
+            :color="ACCENT"
+          />
+          <v-checkbox
+            v-model="localSettings.gamificationPaused"
+            label="Pausar o jogo"
+            hint="Pausado, nada é ganho nem perdido; tudo o que você tem fica guardado."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled"
+          />
+          <button type="button" class="cfg-link" @click="guideOpen = true">Como o jogo funciona</button>
+        </section>
+
         <template #footer>
           <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
           <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
@@ -217,12 +241,14 @@
         </template>
       </ScrollPanel>
     </div>
+    <GameGuideDialog v-model="guideOpen" />
   </v-dialog>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
+import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
 import { useSettings } from '~/composables/useSettings';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
@@ -272,7 +298,12 @@ const localSettings = reactive({
   planWeightPriority: 100,
   planWeightWave: 100,
   planWeightDependencies: 100,
+  gamificationEnabled: true,
+  gamificationPaused: false,
 });
+
+/** "Como o jogo funciona", aberto pelo link da seção Jogo. */
+const guideOpen = ref(false);
 
 const isSilenced = ref(false);
 

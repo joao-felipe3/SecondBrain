@@ -56,9 +56,15 @@
               </li>
             </ul>
 
+            <!-- XP e nível vêm do snapshot do personagem (Fase 6), não de uma conta local -->
             <div class="xp-ribbon">
-              <span class="xp-label">Experiência acumulada</span>
-              <span class="xp-value">{{ totalXp }} <small>XP</small></span>
+              <span class="xp-label">
+                {{ character ? `Nível ${character.level}` : 'Experiência acumulada' }}
+                <small v-if="character && character.status !== 'active'" class="xp-status">
+                  · {{ STATUS_LABELS[character.status] }}
+                </small>
+              </span>
+              <span class="xp-value">{{ character ? character.xp : '—' }} <small>XP</small></span>
             </div>
 
             <nav class="sheet-actions" aria-label="Atalhos do registro">
@@ -89,6 +95,8 @@ import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
+import { useCharacter } from '~/composables/useCharacter';
+import { STATUS_LABELS } from '~/composables/utils/character';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
 const ICONS = {
@@ -106,6 +114,7 @@ const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
+const { snapshot: character, refreshCharacter } = useCharacter();
 const closeBtn = ref<HTMLButtonElement | null>(null);
 
 function close() {
@@ -119,6 +128,8 @@ function onKeydown(event: KeyboardEvent) {
 watch(isOpen, async (open) => {
   if (typeof document === 'undefined') return;
   if (open) {
+    // a folha sempre mostra o personagem atualizado (o XP entra pelo servidor, depois de cada conclusão)
+    void refreshCharacter();
     document.addEventListener('keydown', onKeydown);
     await nextTick();
     closeBtn.value?.focus();
@@ -141,8 +152,6 @@ const todoTasksCount = computed(
 );
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);
-
-const totalXp = computed(() => completedTasksCount.value * 100);
 
 const streakDays = computed(
   () => taskStore.habitsDashboard?.streaksOver7Days || (completedTasksCount.value > 0 ? 3 : 1),
@@ -455,6 +464,11 @@ const ledgerRows = computed(() => [
   font-family: var(--font-guild-title, 'Cinzel', serif);
   font-size: 1.4rem;
   font-weight: 800;
+}
+
+.xp-status {
+  font-size: 0.75rem;
+  font-style: italic;
 }
 
 .xp-value small {

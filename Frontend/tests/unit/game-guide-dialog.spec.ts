@@ -1,0 +1,101 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
+import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+
+const MAP = {
+  version: 1,
+  coreDrives: { 2: 'Desenvolvimento e realização', 8: 'Perda e evitação' },
+  balance: { white: 1, black: 1 },
+  mechanics: [
+    {
+      id: 'xp',
+      name: 'XP por impacto',
+      description: 'Difícil vale mais.',
+      drives: [2],
+      hat: 'white',
+      intensity: 'medium',
+      howToTurnOff: 'Pausar o jogo.',
+    },
+    {
+      id: 'hp',
+      name: 'Vida',
+      description: 'Cai devagar.',
+      drives: [8],
+      hat: 'black',
+      intensity: 'low',
+      howToTurnOff: 'Modo Gentil.',
+    },
+  ],
+};
+const RULES = { version: 3, tuning: { taskBaseXp: 10, keyTaskBonus: 0.2, maxHp: 100 } };
+
+// o v-dialog vira uma div simples: o conteúdo aparece direto
+const stubs = {
+  'v-dialog': { template: '<div><slot /></div>' },
+  ScrollPanel: {
+    template: '<section><slot /><slot name="footer" /></section>',
+    props: ['title', 'subtitle'],
+  },
+};
+
+beforeEach(() => {
+  http.get.mockReset();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+describe('GameGuideDialog', () => {
+  it('não busca nada enquanto fechado', () => {
+    mount(GameGuideDialog, { props: { modelValue: false }, global: { stubs } });
+    expect(http.get).not.toHaveBeenCalled();
+  });
+
+  it('mostra cada mecânica com o chapéu, a motivação e como desligar, e a tabela das regras', async () => {
+    http.get.mockImplementation(async (url: string) => (url === '/game/rules' ? RULES : MAP));
+    const w = mount(GameGuideDialog, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+
+    expect(http.get).toHaveBeenCalledWith('/game/motivation-map');
+    expect(http.get).toHaveBeenCalledWith('/game/rules');
+    const items = w.findAll('.gg-mechanic');
+    expect(items).toHaveLength(2);
+    expect(items[0]!.text()).toContain('White Hat');
+    expect(items[0]!.text()).toContain('Desenvolvimento e realização');
+    expect(items[1]!.text()).toContain('Black Hat');
+    expect(items[1]!.text()).toContain('Modo Gentil.');
+    expect(w.text()).toContain('versão 3');
+    expect(w.text()).toContain('+20%');
+    expect(w.text()).toContain('100 HP');
+  });
+
+  it('avisa quando não consegue carregar', async () => {
+    http.get.mockRejectedValue(new Error('offline'));
+    const w = mount(GameGuideDialog, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Não foi possível carregar as regras');
+  });
+
+  it('o botão Fechar pede para fechar', async () => {
+    http.get.mockImplementation(async (url: string) => (url === '/game/rules' ? RULES : MAP));
+    const w = mount(GameGuideDialog, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    await w.find('.gg-close').trigger('click');
+    expect(w.emitted('update:modelValue')).toEqual([[false]]);
+  });
+});
+
+describe('SettingsDialog: seção Jogo', () => {
+  it('começa com o jogo ligado e sem pausa, e o guia fechado', () => {
+    http.get.mockResolvedValue({});
+    const w = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    });
+    const vm = w.vm as any;
+    expect(vm.localSettings).toMatchObject({ gamificationEnabled: true, gamificationPaused: false });
+    expect(vm.guideOpen).toBe(false);
+  });
+});

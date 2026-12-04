@@ -37,7 +37,25 @@ export interface Settings {
   lastWeeklyReviewAt: string | null;
   /** Visões salvas do mural (as de fábrica ficam no cliente). */
   savedViews: SavedView[];
+  // Fase 6: gamificação (espelha Backend/src/settings/settings.defaults.ts)
+  gamificationEnabled: boolean;
+  /** Pausado: nada é ganho nem perdido; os dados ficam. */
+  gamificationPaused: boolean;
+  /** Penalidades leves (o HP cai devagar depois da graça). */
+  penaltiesEnabled: boolean;
+  /** Modo Gentil: zera as perdas sem apagar o histórico. */
+  gentleMode: boolean;
+  hpGraceHours: number;
+  hpLossPerDay: number;
+  /** Bônus surpresa: 'off' (padrão), 'light', 'medium' ou 'high'. */
+  variableRewardsTier: VariableRewardTier;
+  streakFreezesPerMonth: number;
+  /** Pesos da recompensa em % (100 = padrão). */
+  rewardWeightEffort: number;
+  rewardWeightFocus: number;
 }
+
+export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
 
 export const DEFAULT_SETTINGS: Settings = {
   silenceNotifications: false,
@@ -61,6 +79,16 @@ export const DEFAULT_SETTINGS: Settings = {
   notifyIdle: false,
   lastWeeklyReviewAt: null,
   savedViews: [],
+  gamificationEnabled: true,
+  gamificationPaused: false,
+  penaltiesEnabled: true,
+  gentleMode: false,
+  hpGraceHours: 48,
+  hpLossPerDay: 5,
+  variableRewardsTier: 'off',
+  streakFreezesPerMonth: 2,
+  rewardWeightEffort: 100,
+  rewardWeightFocus: 100,
 };
 
 const settings = ref<Partial<Settings> | null>(null);
