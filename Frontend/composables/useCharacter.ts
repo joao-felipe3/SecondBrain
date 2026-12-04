@@ -4,12 +4,15 @@
 import { computed, ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
-import type { CharacterSnapshot, LedgerEntryView } from './utils/character';
+import { notify } from './ui/useNotice';
+import { playFocusEndSound } from './audio/focusSounds';
+import type { CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
 
 const snapshot = ref<CharacterSnapshot | null>(null);
 const loading = ref(false);
 const failed = ref(false);
 let inflight: Promise<void> | null = null;
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
 /** Volta ao estado de antes de carregar (usado nos testes). */
 export function resetCharacterState() {
@@ -17,7 +20,46 @@ export function resetCharacterState() {
   loading.value = false;
   failed.value = false;
   inflight = null;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = null;
 }
+
+/** Espera do servidor: o XP entra por um listener assíncrono, logo depois da conclusão. */
+export const REFRESH_DELAY_MS = 900;
+
+/**
+ * Pede um snapshot novo daqui a pouco (depois de concluir uma tarefa ou registrar um foco), juntando pedidos seguidos
+ * num só. Só age se o personagem já foi carregado: sem ele (testes, SSR), não faz nada.
+ */
+export function scheduleCharacterRefresh(delayMs: number = REFRESH_DELAY_MS) {
+  if (!snapshot.value || typeof window === 'undefined') return;
+  if (refreshTimer) clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    void useCharacter()
+      .fetchCharacter()
+      .catch(() => undefined);
+  }, delayMs);
+}
+
+/** Subiu de nível entre dois snapshots? Avisa com um pergaminho e um sino (item 9). */
+function announceLevelUp(previous: CharacterSnapshot | null, next: CharacterSnapshot) {
+  if (!previous || next.status !== 'active') return;
+  if (!(next.level > previous.level)) return;
+  notify(`✦ Subiu para o nível ${next.level}! ✦`, 'success');
+  try {
+    playFocusEndSound();
+  } catch {
+    // sem áudio (aba sem permissão, testes): o aviso escrito basta
+  }
+}
+
+/** A mensagem do servidor num erro do `$fetch` (ex.: "Dá para marcar de novo em 20 min."). */
+const serverMessage = (error: unknown): string | null => {
+  const data = (error as { data?: { message?: unknown } })?.data;
+  const message = Array.isArray(data?.message) ? data?.message[0] : data?.message;
+  return typeof message === 'string' && message ? message : null;
+};
 
 const tzOffset = () => new Date().getTimezoneOffset();
 
@@ -31,10 +73,13 @@ export const useCharacter = () => {
   const fetchCharacter = async (userId: string = getUserId()) => {
     loading.value = true;
     try {
-      snapshot.value = await get<CharacterSnapshot>(
+      const previous = snapshot.value;
+      const next = await get<CharacterSnapshot>(
         `/character/${encodeURIComponent(userId)}?tzOffsetMinutes=${tzOffset()}`,
       );
+      snapshot.value = next;
       failed.value = false;
+      announceLevelUp(previous, next);
     } catch (error) {
       failed.value = true;
       console.error('Falha ao carregar o personagem:', error);
@@ -64,6 +109,22 @@ export const useCharacter = () => {
     }
   };
 
+  /**
+   * Check-in manual (item 2). Devolve `true` se marcou; no limite de um por hora, mostra a mensagem do servidor.
+   */
+  const checkIn = async (mood: Mood, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/check-in`,
+        { mood },
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível marcar o check-in agora.', 'info');
+      return false;
+    }
+  };
+
   /** Refaz a projeção a partir do razão (consertar um total estranho). */
   const rebuildCharacter = async (userId: string = getUserId()) => {
     await post(`/character/${encodeURIComponent(userId)}/rebuild`);
@@ -79,6 +140,7 @@ export const useCharacter = () => {
     fetchCharacter,
     refreshCharacter: fetchCharacter,
     ensureCharacter,
+    checkIn,
     fetchLedger,
     rebuildCharacter,
   };

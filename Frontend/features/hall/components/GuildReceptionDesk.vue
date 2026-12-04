@@ -27,6 +27,75 @@
               </svg>
             </header>
 
+            <!-- Ficha do Aventureiro (Fase 6): tudo vem do snapshot do personagem, sem arte nova -->
+            <section v-if="character" class="ficha" aria-label="Ficha do Aventureiro">
+              <div class="ficha-top">
+                <UiRibbonMedal
+                  color="gold"
+                  size="md"
+                  :icon="String(character.level)"
+                  :label="`Nível ${character.level}`"
+                />
+                <div class="ficha-state">
+                  <UiWaxSeal :color="state.seal" size="sm" icon="✦" />
+                  <span class="ficha-state-label">{{ state.label }}</span>
+                  <small v-if="character.status !== 'active'" class="ficha-status">
+                    {{ STATUS_LABELS[character.status] }}
+                  </small>
+                </div>
+                <span class="ficha-coins" :aria-label="`${character.coins} moedas`">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="8" />
+                    <path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" />
+                  </svg>
+                  {{ character.coins }}
+                </span>
+              </div>
+
+              <div
+                class="ficha-bar is-xp"
+                role="progressbar"
+                aria-label="Experiência do nível"
+                aria-valuemin="0"
+                :aria-valuemax="character.xpForNextLevel"
+                :aria-valuenow="character.xpIntoLevel"
+              >
+                <span :style="{ width: `${levelPercent(character)}%` }"></span>
+              </div>
+              <p class="ficha-bar-label">
+                {{ character.xpIntoLevel }}/{{ character.xpForNextLevel }} XP no nível · faltam
+                {{ character.xpToNext }}
+              </p>
+
+              <div
+                class="ficha-bar is-hp"
+                role="progressbar"
+                aria-label="Vida"
+                aria-valuemin="0"
+                :aria-valuemax="character.maxHp"
+                :aria-valuenow="character.hp"
+              >
+                <span :style="{ width: `${hpPercent(character)}%` }"></span>
+              </div>
+              <p class="ficha-bar-label">
+                Vida {{ character.hp }}/{{ character.maxHp }}
+                <span v-if="character.modifiers?.includes('gentle')"> · modo Gentil (sem perdas)</span>
+              </p>
+
+              <CheckInPicker class="ficha-check-in" />
+
+              <details class="ficha-history" @toggle="onHistoryToggle">
+                <summary>Últimos registros</summary>
+                <p v-if="!history.length" class="ficha-history-empty">Nada registrado ainda.</p>
+                <ul v-else>
+                  <li v-for="(entry, index) in history" :key="entry._id ?? index">
+                    <strong>{{ deltaLabel(entry.deltas) || '—' }}</strong>
+                    <span>{{ entry.explanation.join(' · ') }}</span>
+                  </li>
+                </ul>
+              </details>
+            </section>
+
             <div class="streak">
               <span class="streak-ring">
                 <svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true">
@@ -95,8 +164,17 @@ import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
+import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
+import CheckInPicker from '~/components/shared/CheckInPicker.vue';
 import { useCharacter } from '~/composables/useCharacter';
-import { STATUS_LABELS } from '~/composables/utils/character';
+import {
+  STATUS_LABELS,
+  characterState,
+  deltaLabel,
+  hpPercent,
+  levelPercent,
+  type LedgerEntryView,
+} from '~/composables/utils/character';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
 const ICONS = {
@@ -114,7 +192,14 @@ const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
-const { snapshot: character, refreshCharacter } = useCharacter();
+const { snapshot: character, refreshCharacter, fetchLedger } = useCharacter();
+const state = computed(() => characterState(character.value));
+
+/** "Últimos registros": o que rendeu ou custou, com a explicação (carrega ao abrir). */
+const history = ref<LedgerEntryView[]>([]);
+async function onHistoryToggle(event: Event) {
+  if ((event.target as HTMLDetailsElement | null)?.open) history.value = await fetchLedger(5);
+}
 const closeBtn = ref<HTMLButtonElement | null>(null);
 
 function close() {
@@ -310,6 +395,123 @@ const ledgerRows = computed(() => [
 .flourish-gem {
   fill: var(--gilt-dark);
   stroke: none;
+}
+
+/* ===================== FICHA DO AVENTUREIRO ===================== */
+.ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.6rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid var(--ink-faint);
+  border-radius: 6px;
+  background: rgba(255, 248, 230, 0.35);
+}
+
+.ficha-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 0.9rem;
+  margin-bottom: 0.3rem;
+}
+
+.ficha-state {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 9rem;
+}
+
+.ficha-state-label {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-weight: 700;
+}
+
+.ficha-status {
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.ficha-coins {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.ficha-coins svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: hsl(42, 75%, 55%);
+  stroke: var(--gilt-dark);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.ficha-bar {
+  height: 0.6rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(92, 58, 30, 0.18);
+  box-shadow: inset 0 1px 2px rgba(40, 14, 4, 0.35);
+}
+
+.ficha-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.6s ease;
+}
+
+.ficha-bar.is-xp span {
+  background: linear-gradient(90deg, hsl(40, 70%, 42%), hsl(45, 85%, 58%));
+}
+
+.ficha-bar.is-hp span {
+  background: linear-gradient(90deg, hsl(355, 60%, 36%), hsl(5, 70%, 50%));
+}
+
+.ficha-bar-label {
+  margin: 0 0 0.2rem;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.ficha-check-in {
+  margin-top: 0.4rem;
+}
+
+.ficha-history {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.ficha-history summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.ficha-history ul {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ficha-history li {
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem 0;
+  border-bottom: 1px dotted var(--ink-faint);
+}
+
+.ficha-history li span,
+.ficha-history-empty {
+  color: var(--ink-soft);
 }
 
 /* ===================== CONSISTÊNCIA ===================== */

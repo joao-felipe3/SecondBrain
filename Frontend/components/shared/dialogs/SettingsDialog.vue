@@ -230,6 +230,53 @@
             :color="ACCENT"
             :disabled="!localSettings.gamificationEnabled"
           />
+          <v-checkbox
+            v-model="localSettings.gentleMode"
+            label="Modo Gentil"
+            hint="Nenhuma perda de vida; os ganhos continuam. Para fases difíceis."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled"
+          />
+          <v-checkbox
+            v-model="localSettings.penaltiesEnabled"
+            label="Penalidades leves"
+            hint="A vida cai devagar por dias parados ou tarefas muito atrasadas, só depois do período de graça."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
+          />
+          <template v-if="penaltiesActive">
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Período de graça: <strong>{{ graceText(localSettings.hpGraceHours) }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.hpGraceHours"
+                :min="12"
+                :max="168"
+                :step="12"
+                :color="ACCENT"
+                hint="Quanto tempo parado (ou com tarefa vencida) antes de perder vida."
+                persistent-hint
+              />
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Vida perdida por dia depois da graça:
+                <strong>{{ localSettings.hpLossPerDay }} HP</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.hpLossPerDay"
+                :min="1"
+                :max="25"
+                :step="1"
+                :color="ACCENT"
+                hint="A vida nunca chega a zero e volta com tarefas concluídas e focos."
+                persistent-hint
+              />
+            </div>
+          </template>
           <button type="button" class="cfg-link" @click="guideOpen = true">Como o jogo funciona</button>
         </section>
 
@@ -300,7 +347,19 @@ const localSettings = reactive({
   planWeightDependencies: 100,
   gamificationEnabled: true,
   gamificationPaused: false,
+  penaltiesEnabled: true,
+  gentleMode: false,
+  hpGraceHours: 48,
+  hpLossPerDay: 5,
 });
+
+/** Os controles do HP só aparecem quando a perda pode acontecer. */
+const penaltiesActive = computed(
+  () => localSettings.gamificationEnabled && localSettings.penaltiesEnabled && !localSettings.gentleMode,
+);
+/** "48 h (2 dias)". */
+const graceText = (hours) =>
+  hours % 24 === 0 ? `${hours} h (${hours / 24} ${hours === 24 ? 'dia' : 'dias'})` : `${hours} h`;
 
 /** "Como o jogo funciona", aberto pelo link da seção Jogo. */
 const guideOpen = ref(false);

@@ -1,10 +1,25 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
-import { deltaLabel, hpPercent, levelPercent, STATUS_LABELS } from '~/composables/utils/character';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  REFRESH_DELAY_MS,
+  resetCharacterState,
+  scheduleCharacterRefresh,
+  useCharacter,
+} from '~/composables/useCharacter';
+import {
+  characterState,
+  deltaLabel,
+  hpPercent,
+  levelPercent,
+  npcLines,
+  STATUS_LABELS,
+} from '~/composables/utils/character';
 import { DEFAULT_SETTINGS } from '~/composables/useSettings';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+const notice = vi.hoisted(() => ({ notify: vi.fn() }));
+vi.mock('~/composables/ui/useNotice', () => notice);
+vi.mock('~/composables/audio/focusSounds', () => ({ playFocusEndSound: vi.fn() }));
 
 const snap = (over: Record<string, unknown> = {}) => ({
   schemaVersion: 1,
@@ -35,7 +50,12 @@ beforeEach(() => {
   window.localStorage.clear();
   http.get.mockReset();
   http.post.mockReset();
+  notice.notify.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  vi.useRealTimers();
 });
 
 describe('useCharacter', () => {
@@ -53,7 +73,7 @@ describe('useCharacter', () => {
     window.localStorage.setItem('userId', 'bia');
     http.get.mockResolvedValue(snap());
     await useCharacter().fetchCharacter();
-    expect(http.get.mock.calls[0][0]).toMatch(/^\/character\/bia\?/);
+    expect(http.get.mock.calls[0]![0]).toMatch(/^\/character\/bia\?/);
   });
 
   it('é um estado único: duas chamadas de ensure dividem a mesma requisição', async () => {
@@ -98,6 +118,87 @@ describe('useCharacter', () => {
     await rebuildCharacter('u');
     expect(http.post).toHaveBeenCalledWith('/character/u/rebuild');
     expect(snapshot.value?.xp).toBe(7);
+  });
+});
+
+describe('useCharacter: check-in, nível e atualização', () => {
+  it('marca o check-in e guarda o snapshot que volta', async () => {
+    http.post.mockResolvedValue(snap({ mood: { value: 'productive', today: true, nextInMinutes: 60 } }));
+    const { checkIn, snapshot } = useCharacter();
+    expect(await checkIn('productive', 'u')).toBe(true);
+    expect(http.post).toHaveBeenCalledWith('/character/u/check-in', { mood: 'productive' });
+    expect(snapshot.value?.mood?.value).toBe('productive');
+  });
+
+  it('no limite de um por hora, mostra a mensagem do servidor', async () => {
+    http.post.mockRejectedValue({ data: { message: 'Dá para marcar de novo em 20 min.' } });
+    const { checkIn } = useCharacter();
+    expect(await checkIn('neutral', 'u')).toBe(false);
+    expect(notice.notify).toHaveBeenCalledWith('Dá para marcar de novo em 20 min.', 'info');
+    http.post.mockRejectedValue(new Error('offline'));
+    await checkIn('neutral', 'u');
+    expect(notice.notify).toHaveBeenLastCalledWith('Não foi possível marcar o check-in agora.', 'info');
+  });
+
+  it('avisa a subida de nível só quando o nível sobe entre dois snapshots', async () => {
+    http.get
+      .mockResolvedValueOnce(snap({ level: 2 }))
+      .mockResolvedValueOnce(snap({ level: 2 }))
+      .mockResolvedValueOnce(snap({ level: 3 }))
+      .mockResolvedValueOnce(snap({ level: 5, status: 'paused' }));
+    const { fetchCharacter } = useCharacter();
+    await fetchCharacter('u'); // primeiro: sem comparação
+    await fetchCharacter('u'); // igual
+    expect(notice.notify).not.toHaveBeenCalled();
+    await fetchCharacter('u');
+    expect(notice.notify).toHaveBeenCalledWith('✦ Subiu para o nível 3! ✦', 'success');
+    await fetchCharacter('u'); // pausado: não comemora
+    expect(notice.notify).toHaveBeenCalledTimes(1);
+  });
+
+  it('agenda um snapshot novo logo depois de concluir algo, juntando pedidos seguidos', async () => {
+    vi.useFakeTimers();
+    scheduleCharacterRefresh(); // sem personagem carregado: não faz nada
+    await vi.advanceTimersByTimeAsync(REFRESH_DELAY_MS * 2);
+    expect(http.get).not.toHaveBeenCalled();
+
+    http.get.mockResolvedValue(snap());
+    await useCharacter().fetchCharacter('u');
+    http.get.mockClear();
+    scheduleCharacterRefresh();
+    scheduleCharacterRefresh();
+    await vi.advanceTimersByTimeAsync(REFRESH_DELAY_MS - 10);
+    expect(http.get).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(20);
+    expect(http.get).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('estado do personagem e falas do NPC', () => {
+  const today = (value: string) => ({ value, label: '', at: '', today: true, nextInMinutes: 0 });
+
+  it('characterState: o check-in de hoje manda; vida baixa aparece como cansado', () => {
+    expect(characterState(snap({ mood: today('productive') }) as any).key).toBe('focused');
+    expect(characterState(snap({ mood: today('distracted') }) as any).key).toBe('scattered');
+    expect(characterState(snap({ mood: today('neutral') }) as any).key).toBe('steady');
+    expect(characterState(snap({ mood: today('neutral'), hp: 20 }) as any).key).toBe('tired');
+    expect(characterState(snap({ mood: { ...today('productive'), today: false } }) as any).key).toBe(
+      'rested',
+    );
+    expect(characterState(null).key).toBe('rested');
+  });
+
+  it('npcLines: comenta o check-in, a vida baixa e o nível; pausado e desligado mudam a conversa', () => {
+    const lines = npcLines(snap({ mood: today('distracted'), hp: 30, level: 4, xpToNext: 55 }) as any);
+    expect(lines[0]).toContain('Dia disperso');
+    expect(lines.some((l) => l.includes('cansado'))).toBe(true);
+    expect(lines.at(-1)).toBe('Nível 4! Faltam 55 XP para o próximo.');
+    expect(npcLines(snap() as any)[0]).toContain('Como está o seu dia?');
+    expect(npcLines(snap({ status: 'paused' }) as any)).toEqual([
+      'O jogo está pausado. Descanse, aventureiro: nada se perde enquanto isso.',
+    ]);
+    expect(npcLines(snap({ status: 'disabled' }) as any)).toEqual([]);
+    expect(npcLines(null)).toEqual([]);
   });
 });
 

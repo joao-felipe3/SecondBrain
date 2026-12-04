@@ -100,4 +100,40 @@ describe('SettingsDialog: seção Jogo', () => {
     expect(vm.localSettings).toMatchObject({ gamificationEnabled: true, gamificationPaused: false });
     expect(vm.guideOpen).toBe(false);
   });
+
+  it('mostra os controles do HP só quando a perda pode acontecer', () => {
+    http.get.mockResolvedValue({});
+    const vm = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    }).vm as any;
+    expect(vm.localSettings).toMatchObject({
+      penaltiesEnabled: true,
+      gentleMode: false,
+      hpGraceHours: 48,
+      hpLossPerDay: 5,
+    });
+    expect(vm.penaltiesActive).toBe(true);
+    vm.localSettings.gentleMode = true;
+    expect(vm.penaltiesActive).toBe(false);
+    vm.localSettings.gentleMode = false;
+    vm.localSettings.penaltiesEnabled = false;
+    expect(vm.penaltiesActive).toBe(false);
+    vm.localSettings.penaltiesEnabled = true;
+    vm.localSettings.gamificationEnabled = false;
+    expect(vm.penaltiesActive).toBe(false);
+  });
+
+  it('escreve o período de graça em horas e dias', () => {
+    http.get.mockResolvedValue({});
+    const vm = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    }).vm as any;
+    expect([vm.graceText(48), vm.graceText(24), vm.graceText(36)]).toEqual([
+      '48 h (2 dias)',
+      '24 h (1 dia)',
+      '36 h',
+    ]);
+  });
 });

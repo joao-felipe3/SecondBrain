@@ -87,6 +87,52 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
     expect(document.body.querySelector('.xp-value')!.textContent).toContain('—');
   });
 
+  it('a ficha mostra nível, barras de XP e vida, moedas e o estado do dia', async () => {
+    http.get.mockReset().mockImplementation(async (url: string) =>
+      url.includes('/ledger')
+        ? [
+            {
+              kind: 'task-completed',
+              deltas: { xp: 12, coins: 2, hp: 3 },
+              explanation: ['Tarefa concluída'],
+            },
+          ]
+        : {
+            status: 'active',
+            level: 4,
+            xp: 640,
+            xpIntoLevel: 40,
+            xpForNextLevel: 400,
+            xpToNext: 360,
+            coins: 37,
+            hp: 30,
+            maxHp: 100,
+            mood: null,
+            modifiers: ['gentle'],
+          },
+    );
+    mountDesk();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+
+    const ficha = document.body.querySelector('.ficha')!;
+    expect(ficha.querySelector('.ficha-coins')!.textContent).toContain('37');
+    expect(ficha.textContent).toContain('40/400 XP no nível');
+    expect(ficha.textContent).toContain('Vida 30/100');
+    expect(ficha.textContent).toContain('modo Gentil');
+    expect(ficha.querySelector('.ficha-state-label')!.textContent).toBe('Cansado');
+    const xpFill = ficha.querySelector<HTMLElement>('.ficha-bar.is-xp span')!;
+    expect(xpFill.style.width).toBe('10%');
+    expect(ficha.querySelectorAll('.check-in-option')).toHaveLength(3);
+
+    const details = ficha.querySelector<HTMLDetailsElement>('.ficha-history')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
+    await flushPromises();
+    expect(details.textContent).toContain('+12 XP · +2 moedas · +3 HP');
+    expect(details.textContent).toContain('Tarefa concluída');
+  });
+
   it('o selo de cera e o Esc fecham a folha', async () => {
     mountDesk();
     const ui = useUiGuildStore();

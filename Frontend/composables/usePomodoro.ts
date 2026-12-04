@@ -12,6 +12,7 @@ import {
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
 import { getUserId } from '~/composables/utils/userId';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   DEFAULT_POMODORO_CONFIG,
   finish,
@@ -106,6 +107,7 @@ export function usePomodoro() {
         await post(`/pomodoro/sessions/${item.userId}`, item.record);
         queue.value = queue.value.slice(1);
         saveQueue();
+        scheduleCharacterRefresh();
       } catch {
         return; // servidor fora do ar: tenta de novo na próxima vez
       }

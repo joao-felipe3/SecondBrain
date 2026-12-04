@@ -154,6 +154,9 @@
           </button>
         </div>
       </template>
+
+      <!-- check-in do jogo (item 2): marcar como está o dia sem sair do pomodoro -->
+      <CheckInPicker compact class="pw-check-in" />
     </div>
   </div>
 </template>
@@ -163,6 +166,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
+import CheckInPicker from '~/components/shared/CheckInPicker.vue';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
 import { checklistWithSprintStep, suggestedSprintStep } from '~/features/tasks/composables/sprintStep';
@@ -532,6 +536,11 @@ onBeforeUnmount(() => {
   margin: 0;
   font-size: 1.05rem;
   font-style: italic;
+}
+
+.pw-check-in {
+  padding-top: 0.7rem;
+  border-top: 2px solid rgba(36, 16, 2, 0.25);
 }
 
 .pw-switch {
