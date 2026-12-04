@@ -2,7 +2,7 @@
 
 > **Criado em:** 04/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 6" (24 itens; o 12, login, saiu da fase junto com o release)
-> **Estado:** Ondas 0, A, B e C implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
+> **Estado:** Ondas 0, A, B, C e D implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
 > `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
@@ -185,14 +185,16 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 **Entrega:** encerrar com dignidade o que falhou e guardar o que vale reaproveitar.
 
-- [ ] Ciclo (item 13): "encerrar ciclo" de um projeto que falhou, por decisão sua (sem game over automático).
-- [ ] Relatório de legado (item 14): o que foi feito, decisões, causas e aprendizados, montado pelas regras a
+- [x] Ciclo (item 13): "encerrar ciclo" de um projeto que falhou, por decisão sua (sem game over automático),
+      na capa do projeto. O projeto e as tarefas não mudam (o que fazer com eles: pendente, P-05).
+- [x] Relatório de legado (item 14): o que foi feito, decisões, causas e aprendizados, montado pelas regras a
       partir das tarefas, ondas e sessões (a IA fica para a Fase 10).
-- [ ] Preservar a agência (item 15): XP e conquistas ficam (configurável); só bônus de curto prazo se perdem.
-- [ ] Loot (item 16): ao concluir uma tarefa difícil ou um marco, oferecer guardar um pacote (nota + passos)
+- [x] Preservar a agência (item 15): XP e conquistas ficam (configurável); só bônus de curto prazo se perdem.
+- [x] Loot (item 16): ao concluir uma tarefa difícil ou um marco, oferecer guardar um pacote (nota + passos)
       que vira modelo (reaproveita `templates`); liga a animação de loot já existente.
-- [ ] Lista de loot (item 17): busca e tags; "usar" aplica o modelo numa tarefa nova.
-- [ ] Testes: encerrar e reabrir ciclo, legado sem dados, loot vira modelo.
+- [x] Lista de loot (item 17): busca e tags; "usar" cria uma tarefa nova com o pacote. Abre em Configurações →
+      Jogo até ter um lugar no saguão (pendente, P-06).
+- [x] Testes: encerrar e reabrir ciclo, legado sem dados, loot vira modelo.
 
 ## 9. Ganchos para as fases futuras
 

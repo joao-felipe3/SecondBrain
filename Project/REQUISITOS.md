@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 18/24       | 18/24    | 19/24    | 0/24     | 🟡 75%    |
+| Fase 6 - Gamificação Essencial                      | 24    | 22/24       | 22/24    | 22/24    | 0/24     | 🟡 92%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -596,16 +596,18 @@
 
 | #   | Requisito                                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | Implementar “Permadeath de Ciclo”: se um sprint/projeto falhar criticamente, encerrar a instância e iniciar um novo ciclo | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Gerar Relatório de “Legado” ao Game Over (o que foi feito, decisões, causas de falha, aprendizados)                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Preservar agência na falha: manter XP/recursos (“loot”) e bônus acumulados para o próximo ciclo (configurável/opt-in)     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Implementar “Permadeath de Ciclo”: se um sprint/projeto falhar criticamente, encerrar a instância e iniciar um novo ciclo | Funcional |    🔄     |    🔄    |   🔄    | ⬜  |
+| 14  | Gerar Relatório de “Legado” ao Game Over (o que foi feito, decisões, causas de falha, aprendizados)                       | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 15  | Preservar agência na falha: manter XP/recursos (“loot”) e bônus acumulados para o próximo ciclo (configurável/opt-in)     | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+
+> Item 13: encerrar o ciclo, o relatório de legado e o reabrir estão prontos (na capa do projeto); o que acontece com o projeto e as tarefas abertas ao encerrar (arquivar, manter, cancelar) depende da decisão P-05. Item 17: a biblioteca de loot abre em Configurações → Jogo até ganhar um lugar no saguão (P-06).
 
 ### Loot Drops de Conhecimento (Intermediate Packets)
 
 | #   | Requisito                                                                                                                    | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 16  | Ao concluir etapa complexa, gerar “Loot Drop” (item clicável) contendo resumo, template ou pacote intermediário reutilizável | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Inventário/Biblioteca de Loot: listar, buscar e “equipar” itens para acelerar tarefas futuras (inclui tags e reutilização)   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Ao concluir etapa complexa, gerar “Loot Drop” (item clicável) contendo resumo, template ou pacote intermediário reutilizável | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | Inventário/Biblioteca de Loot: listar, buscar e “equipar” itens para acelerar tarefas futuras (inclui tags e reutilização)   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Novos requisitos propostos (reforço, hábitos e consistência)
 
