@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { AI_NOTES, needsAi, useQuickAdd } from '~/composables/useQuickAdd';
+import {
+  AI_NOTES,
+  MAX_QUICK_TASKS,
+  needsAi,
+  splitSentences,
+  useQuickAdd,
+} from '~/composables/useQuickAdd';
 import { parseQuickAdd } from '~/composables/utils/quickAddParser';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
@@ -15,6 +21,7 @@ const PROJECTS = [
   { _id: 'p2', name: 'Inglês' },
 ];
 let createTask: ReturnType<typeof vi.fn>;
+let createHabit: ReturnType<typeof vi.fn>;
 const notices = () => useNotices().notices.value.map((n) => n.text);
 
 const setup = (defaultProject: string | null = null) => {
@@ -45,6 +52,8 @@ beforeEach(() => {
   setActivePinia(createPinia());
   createTask = vi.fn().mockResolvedValue({ _id: 'new' });
   useTaskStore().createTask = createTask as any;
+  createHabit = vi.fn().mockResolvedValue({ _id: 'habit' });
+  useTaskStore().createHabit = createHabit as any;
   http.post.mockReset();
   clearNotices();
   window.localStorage.clear();
@@ -59,10 +68,8 @@ describe('needsAi', () => {
       'estudar na próxima semana',
       'ler no fim de semana',
       'entregar no mês que vem',
-      'academia toda segunda',
-      'meditar todo dia',
-      'estudar todos os dias',
-      'treinar todas as quartas',
+      'academia toda manhã',
+      'treinar toda noite',
       'revisar depois da prova',
       'terminar antes do jantar',
       'entregar até o dia 20',
@@ -81,6 +88,10 @@ describe('needsAi', () => {
       'organizar todo o material',
       'ler o capítulo',
       'fiz até agora', // "até" sem dia ou fim
+      'academia toda segunda', // repetição: as regras viram hábito
+      'meditar todo dia',
+      'estudar todos os dias',
+      'treinar todas as quartas',
     ]) {
       expect(hit(text), text).toBe(false);
     }
@@ -425,5 +436,194 @@ describe('useQuickAdd: modelos', () => {
     });
     api.draft.value!.name = '   ';
     expect(api.draftAsTemplate()).toBeNull();
+  });
+});
+
+describe('useQuickAdd: repetição vira hábito', () => {
+  it('"academia toda segunda" cria direto, pelas regras, como hábito semanal na segunda', async () => {
+    const api = setup();
+    api.text.value = 'academia toda segunda !alta';
+    await api.submit();
+    expect(http.post).not.toHaveBeenCalled(); // sem IA
+    expect(createTask).not.toHaveBeenCalled();
+    expect(createHabit.mock.calls[0]![0]).toMatchObject({
+      name: 'academia',
+      priority: 3,
+      recurringRule: { frequency: 'weekly', interval: 1, daysOfWeek: [1], exceptions: [] },
+    });
+    expect(api.text.value).toBe('');
+  });
+
+  it('"meditar todo dia" é hábito diário; sem repetição segue como tarefa comum', async () => {
+    const api = setup();
+    api.text.value = 'meditar todo dia';
+    await api.submit();
+    expect(createHabit.mock.calls[0]![0].recurringRule).toMatchObject({
+      frequency: 'daily',
+      daysOfWeek: [],
+    });
+    api.text.value = 'comprar pão';
+    await api.submit();
+    expect(createTask).toHaveBeenCalledTimes(1);
+    expect(createHabit).toHaveBeenCalledTimes(1);
+  });
+
+  it('com a IA (frase longa), a repetição escrita também vale e o rascunho é de hábito', async () => {
+    http.post.mockResolvedValue(aiAnswer());
+    const api = setup();
+    api.text.value = 'ligar para o banco semana que vem toda sexta';
+    await api.submit(true);
+    expect(api.draft.value?.habit?.recurringRule).toMatchObject({
+      frequency: 'weekly',
+      daysOfWeek: [5],
+    });
+    await api.confirm();
+    expect(createHabit).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('useQuickAdd: várias tarefas numa linha', () => {
+  it('splitSentences separa por ; e quebra de linha, sem partes vazias e com limite', () => {
+    expect(splitSentences('a; b ;; c')).toEqual(['a', 'b', 'c']);
+    expect(splitSentences('a\nb')).toEqual(['a', 'b']);
+    expect(splitSentences('só uma')).toEqual([]);
+    expect(splitSentences('a;')).toEqual([]);
+    expect(splitSentences(Array.from({ length: 12 }, (_, i) => `t${i}`).join(';'))).toHaveLength(
+      MAX_QUICK_TASKS,
+    );
+  });
+
+  it('abre o primeiro rascunho, cada parte lida com as suas regras, sem IA e sem criar nada ainda', async () => {
+    const api = setup();
+    api.text.value = 'comprar pão; ligar para o banco amanhã !alta; estudar #ingles';
+    expect(await api.submit()).toBe(false);
+    expect(http.post).not.toHaveBeenCalled();
+    expect(createTask).not.toHaveBeenCalled();
+    expect(api.phase.value).toBe('draft');
+    expect(api.draft.value?.name).toBe('comprar pão');
+    expect(api.queueInfo.value).toEqual({ index: 1, total: 3 });
+  });
+
+  it('confirmar cria uma e mostra a próxima; a última fecha e limpa tudo', async () => {
+    const api = setup();
+    api.text.value = 'comprar pão; ligar amanhã !alta; estudar #ingles';
+    await api.submit();
+
+    expect(await api.confirm()).toBe(false); // 1ª criada, vem a 2ª
+    expect(createTask.mock.calls[0]![0]).toMatchObject({ name: 'comprar pão' });
+    expect(api.draft.value).toMatchObject({ name: 'ligar', priority: 3, deadline: '2026-12-04' });
+    expect(api.queueInfo.value).toEqual({ index: 2, total: 3 });
+
+    expect(await api.confirm()).toBe(false);
+    expect(api.draft.value).toMatchObject({ name: 'estudar', projectId: 'p2' });
+
+    expect(await api.confirm()).toBe(true); // a última
+    expect(createTask).toHaveBeenCalledTimes(3);
+    expect(api.queueInfo.value).toBeNull();
+    expect(api.text.value).toBe('');
+    expect(api.draft.value).toBeNull();
+  });
+
+  it('pular descarta o rascunho de agora; pular a última encerra', async () => {
+    const api = setup();
+    api.text.value = 'a; b; c';
+    await api.submit();
+    expect(api.skipDraft()).toBe(false);
+    expect(api.draft.value?.name).toBe('b');
+    await api.confirm();
+    expect(api.skipDraft()).toBe(true); // c era a última
+    expect(createTask).toHaveBeenCalledTimes(1);
+    expect(api.draft.value).toBeNull();
+  });
+
+  it('se criar uma falha, fica nela (com o erro) e a fila não anda', async () => {
+    createTask.mockResolvedValueOnce(null);
+    const api = setup();
+    api.text.value = 'a; b';
+    await api.submit();
+    expect(await api.confirm()).toBe(false);
+    expect(api.draft.value?.name).toBe('a');
+    expect(api.queueInfo.value).toEqual({ index: 1, total: 2 });
+    expect(api.error.value).toContain('Não foi possível');
+  });
+
+  it('Voltar descarta a fila inteira; pular sem fila não faz nada', async () => {
+    const api = setup();
+    api.text.value = 'a; b';
+    await api.submit();
+    api.cancelDraft();
+    expect(api.queueInfo.value).toBeNull();
+    expect(api.phase.value).toBe('idle');
+    expect(api.skipDraft()).toBe(false);
+  });
+});
+
+describe('useQuickAdd: sugerir passos com IA', () => {
+  const openDraft = async (checklist: string[] = []) => {
+    const api = setup();
+    http.post.mockResolvedValueOnce(
+      aiAnswer({ draft: { ...aiAnswer().draft, name: 'Preparar a viagem', checklist } }),
+    );
+    api.text.value = 'preparar a viagem';
+    await api.submit(true);
+    http.post.mockReset();
+    return api;
+  };
+
+  it('manda o nome do rascunho para a IA e acrescenta os passos novos, sem repetir, marcados como da IA', async () => {
+    const api = await openDraft(['Fazer a mala']);
+    http.post.mockResolvedValue(
+      aiAnswer({
+        draft: {
+          ...aiAnswer().draft,
+          checklist: ['fazer a mala', 'Reservar hotel', 'Comprar passagem'],
+        },
+      }),
+    );
+    expect(await api.suggestSteps()).toBe(true);
+    expect(http.post.mock.calls[0]![1]).toMatchObject({ text: 'Preparar a viagem' });
+    expect(api.draft.value?.checklist).toEqual(['Fazer a mala', 'Reservar hotel', 'Comprar passagem']);
+    expect(api.draft.value?.aiFields).toContain('checklist');
+    expect(api.suggesting.value).toBe(false);
+  });
+
+  it('respeita o máximo de passos', async () => {
+    const api = await openDraft(Array.from({ length: 9 }, (_, i) => `p${i}`));
+    http.post.mockResolvedValue(
+      aiAnswer({ draft: { ...aiAnswer().draft, checklist: ['n1', 'n2', 'n3'] } }),
+    );
+    await api.suggestSteps();
+    expect(api.draft.value?.checklist).toHaveLength(10);
+  });
+
+  it('sem passos novos ou IA indisponível, avisa no rascunho e não muda o checklist', async () => {
+    const api = await openDraft(['A']);
+    http.post.mockResolvedValue(aiAnswer({ draft: { ...aiAnswer().draft, checklist: ['a'] } }));
+    expect(await api.suggestSteps()).toBe(false);
+    expect(api.draft.value?.aiNote).toContain('não sugeriu passos novos');
+
+    http.post.mockResolvedValue({ available: false, reason: 'credits' });
+    expect(await api.suggestSteps()).toBe(false);
+    expect(api.draft.value?.aiNote).toBe(AI_NOTES.credits);
+    expect(api.draft.value?.checklist).toEqual(['A']);
+  });
+
+  it('sem rascunho, ou com o nome apagado, não chama a IA; pedido repetido durante o pedido é ignorado', async () => {
+    const api = setup();
+    expect(await api.suggestSteps()).toBe(false);
+    expect(http.post).not.toHaveBeenCalled();
+
+    const open = await openDraft();
+    open.draft.value!.name = '  ';
+    expect(await open.suggestSteps()).toBe(false);
+    expect(http.post).not.toHaveBeenCalled();
+    open.draft.value!.name = 'Viagem';
+    let release!: (v: unknown) => void;
+    http.post.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const first = open.suggestSteps();
+    expect(await open.suggestSteps()).toBe(false);
+    release({ available: false, reason: 'ai-error' });
+    await first;
+    expect(http.post).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,7 +12,16 @@ export interface TemplateFields {
   /** Projeto de origem (opcional: o modelo é global; se o projeto sumir, é ignorado). */
   projectId: string | null;
   checklist: string[];
+  /** Texto da tarefa (opcional). */
+  description?: string;
+  /** Só nos modelos de hábito: a regra de repetição, a meta semanal e a categoria. */
+  recurringRule?: { frequency: HabitFrequency; interval: number; daysOfWeek?: number[] };
+  target?: number;
+  category?: HabitCategory;
 }
+
+export type HabitFrequency = 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly';
+export type HabitCategory = 'health' | 'productivity' | 'learning' | 'fitness' | 'mindfulness' | 'other';
 
 @Schema({ collection: 'task_templates', timestamps: true })
 export class TaskTemplate extends Document {

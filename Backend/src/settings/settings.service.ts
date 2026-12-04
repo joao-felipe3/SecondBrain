@@ -87,9 +87,6 @@ export class SettingsService {
     if (typeof updateDto?.silenceNotifications === 'boolean') {
       sanitizedUpdate.silenceNotifications = updateDto.silenceNotifications;
     }
-    if (typeof updateDto?.darkMode === 'boolean') {
-      sanitizedUpdate.darkMode = updateDto.darkMode;
-    }
     if (typeof updateDto?.soundEnabled === 'boolean') {
       sanitizedUpdate.soundEnabled = updateDto.soundEnabled;
     }
@@ -99,6 +96,9 @@ export class SettingsService {
     for (const key of PRODUCTIVITY_NUMERIC_KEYS) {
       const value = clampSetting(key, updateDto?.[key]);
       if (value !== undefined) sanitizedUpdate[key] = value;
+    }
+    if (typeof updateDto?.minimalToday === 'boolean') {
+      sanitizedUpdate.minimalToday = updateDto.minimalToday;
     }
     if (typeof updateDto?.notifyDeadline === 'boolean') {
       sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;

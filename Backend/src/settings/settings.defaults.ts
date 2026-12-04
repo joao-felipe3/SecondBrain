@@ -22,13 +22,17 @@ export const PRODUCTIVITY_LIMITS = {
   deadlineReminderHour: { min: 0, max: 23 },
   /** 0 = avisa no dia do prazo; 1 = avisa na véspera. */
   deadlineReminderLeadDays: { min: 0, max: 1 },
+  /** Pesos do plano do dia, em % (100 = o padrão; 0 ignora aquele fator; 200 dobra). */
+  planWeightDeadline: { min: 0, max: 200 },
+  planWeightPriority: { min: 0, max: 200 },
+  planWeightWave: { min: 0, max: 200 },
+  planWeightDependencies: { min: 0, max: 200 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
 
 export const SETTINGS_DEFAULTS = {
   silenceNotifications: false,
-  darkMode: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
   wipLimit: 3,
@@ -40,6 +44,12 @@ export const SETTINGS_DEFAULTS = {
   quickAddAiMaxPerDay: 30,
   deadlineReminderHour: 9,
   deadlineReminderLeadDays: 0,
+  planWeightDeadline: 100,
+  planWeightPriority: 100,
+  planWeightWave: 100,
+  planWeightDependencies: 100,
+  /** A lista "Hoje" mostra só as 7 mais importantes (o resto fica em "mais N"). */
+  minimalToday: true,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null as Date | null,

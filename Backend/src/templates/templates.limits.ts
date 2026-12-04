@@ -5,4 +5,6 @@ export const TEMPLATE_LIMITS = {
   maxTaskNameLength: 120,
   maxChecklistItems: 10,
   maxChecklistItemLength: 80,
+  maxDescriptionLength: 300,
+  maxHabitInterval: 30,
 } as const;

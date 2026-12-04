@@ -19,6 +19,17 @@ import { useTaskStore } from '~/stores/task';
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
+const sounds = vi.hoisted(() => ({
+  focus: vi.fn(),
+  break: vi.fn(),
+  sprint: vi.fn(),
+}));
+vi.mock('~/composables/audio/focusSounds', () => ({
+  playFocusEndSound: sounds.focus,
+  playBreakEndSound: sounds.break,
+  playSprintEndSound: sounds.sprint,
+}));
+
 const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
 const notices = () => useNotices().notices.value.map((n) => n.text);
 const sessions = () => http.post.mock.calls.map(([, body]) => body);
@@ -40,6 +51,7 @@ beforeEach(() => {
   window.localStorage.clear();
   http.post.mockReset().mockResolvedValue({});
   clearNotices();
+  Object.values(sounds).forEach((fn) => fn.mockReset());
 });
 afterEach(() => {
   resetPomodoroState();
@@ -311,5 +323,52 @@ describe('usePomodoro: trocar de tarefa e sprint', () => {
     p.startFocus('t1');
     p.startBreakNow('long-break');
     expect(p.state.value.kind).toBe('focus');
+  });
+});
+
+describe('usePomodoro: som de fim', () => {
+  const settings = (over: Record<string, unknown> = {}) => {
+    useSettings().settings.value = { soundEnabled: true, silenceNotifications: false, ...over } as any;
+  };
+
+  it('fim de foco toca o sino de foco; fim de pausa, o de pausa; fim do sprint, o do sprint', async () => {
+    settings();
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
+    expect(sounds.focus).toHaveBeenCalledTimes(1);
+    expect(sounds.break).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(5 * 60 * 1000); // a pausa termina
+    expect(sounds.break).toHaveBeenCalledTimes(1);
+    expect(sounds.focus).toHaveBeenCalledTimes(1);
+
+    p.startSprint('t1');
+    await vi.advanceTimersByTimeAsync(2 * 60 * 1000);
+    expect(sounds.sprint).toHaveBeenCalledTimes(1);
+  });
+
+  it('com "habilitar som" desligado ou notificações silenciadas, não toca', async () => {
+    settings({ soundEnabled: false });
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
+    expect(sounds.focus).not.toHaveBeenCalled();
+
+    resetPomodoroState();
+    settings({ silenceNotifications: true });
+    usePomodoro().startFocus('t1');
+    await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
+    expect(sounds.focus).not.toHaveBeenCalled();
+  });
+
+  it('pular ou parar antes do fim não toca nada', async () => {
+    settings();
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    await p.skip();
+    expect(sounds.focus).not.toHaveBeenCalled();
+    expect(sounds.break).not.toHaveBeenCalled();
   });
 });

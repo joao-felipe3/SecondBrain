@@ -31,7 +31,7 @@
           </button>
         </div>
 
-        <div v-if="taskTemplates.length" class="qa-templates">
+        <div v-if="usableTemplates.length" class="qa-templates">
           <select
             class="qa-input qa-input--box"
             aria-label="Usar modelo"
@@ -39,11 +39,15 @@
             @change="onPickTemplate(($event.target as HTMLSelectElement).value)"
           >
             <option value="">Usar um modelo…</option>
-            <option v-for="template in taskTemplates" :key="template._id" :value="template._id">
-              {{ template.name }}
+            <option v-for="template in usableTemplates" :key="template._id" :value="template._id">
+              {{ template.name }}{{ template.kind === 'habit' ? ' (hábito)' : '' }}
             </option>
           </select>
+          <button type="button" class="qa-link" :aria-expanded="managing" @click="managing = !managing">
+            {{ managing ? 'Fechar' : 'Gerenciar' }}
+          </button>
         </div>
+        <TemplatesManager v-if="managing" class="qa-manager" />
 
         <ul v-if="parsed.recognized.length" class="qa-chips" aria-label="O que foi reconhecido">
           <li
@@ -60,7 +64,9 @@
         <p v-else-if="error" class="qa-error" role="alert">{{ error }}</p>
         <p v-else class="qa-hint">
           Enter cria · Ctrl+Enter pede a IA · prazo (amanhã, sexta, dia 15), <b>!alta</b>,
-          <b>#projeto</b>, <b>2p</b>, <b>+passo +passo</b> (checklist, no fim)
+          <b>#projeto</b>, <b>2p</b>, <b>toda segunda</b> (hábito), <b>+passo +passo</b> (checklist, no
+          fim), <b>;</b>
+          separa várias tarefas
         </p>
 
         <div class="qa-actions">
@@ -71,6 +77,9 @@
 
       <!-- 2. o rascunho para conferir -->
       <form v-else class="qa-form qa-draft" @submit.prevent="onConfirm">
+        <p v-if="queueInfo" class="qa-queue" role="status">
+          Tarefa {{ queueInfo.index }} de {{ queueInfo.total }}: confira e crie uma de cada vez.
+        </p>
         <p v-if="draft.aiNote" class="qa-note" role="status">{{ draft.aiNote }}</p>
         <p v-else-if="draft.aiFields.length" class="qa-note" role="status">
           ✨ A IA preencheu os campos marcados. Confira antes de criar.
@@ -127,7 +136,17 @@
         </div>
 
         <div class="qa-field" :class="{ 'is-ai': isAi('checklist') }">
-          <span>Checklist</span>
+          <span class="qa-steps-head">
+            Checklist
+            <button
+              type="button"
+              class="qa-link"
+              :disabled="suggesting || !draft.name.trim()"
+              @click="suggestSteps"
+            >
+              {{ suggesting ? 'Pensando…' : '✨ Sugerir passos' }}
+            </button>
+          </span>
           <ul v-if="draft.checklist.length" class="qa-steps">
             <li v-for="(_, index) in draft.checklist" :key="index" class="qa-step">
               <input
@@ -162,6 +181,10 @@
           <li v-for="reason in draft.reasons" :key="reason">{{ reason }}</li>
         </ul>
 
+        <p v-if="draft.habit" class="qa-note" role="status">
+          🔁 Vai ser criada como hábito ({{ habitRuleLabel }}).
+        </p>
+
         <div class="qa-save-template">
           <input
             v-model="templateName"
@@ -180,8 +203,9 @@
 
         <div class="qa-actions">
           <button type="button" class="qa-btn" @click="cancelDraft">Voltar</button>
+          <button v-if="queueInfo" type="button" class="qa-btn" @click="onSkip">Pular esta</button>
           <button type="submit" class="qa-btn qa-btn--main" :disabled="phase === 'creating'">
-            Criar tarefa
+            {{ queueInfo && queueInfo.index < queueInfo.total ? 'Criar e próxima' : 'Criar tarefa' }}
           </button>
         </div>
       </form>
@@ -194,6 +218,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useProjectStore } from '~/stores/project';
 import { useQuickAdd, type DraftField } from '~/composables/useQuickAdd';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
+import TemplatesManager from '~/components/shared/TemplatesManager.vue';
+import { habitRuleLabel as ruleLabel } from '~/composables/utils/templateFields';
 import { MAX_QUICK_CHECKLIST } from '~/composables/utils/quickAddParser';
 import {
   closeQuickAdd,
@@ -218,12 +244,19 @@ const {
   reset,
   applyTemplate,
   draftAsTemplate,
+  draftTemplateKind,
+  queueInfo,
+  skipDraft,
+  suggesting,
+  suggestSteps,
 } = useQuickAdd({
   getProjects: () => projects.value,
   getDefaultProjectId: () => defaultProjectId.value,
 });
 
-const { taskTemplates, ensureLoaded, save } = useTemplates();
+const { usableTemplates, ensureLoaded, save } = useTemplates();
+const managing = ref(false);
+const habitRuleLabel = computed(() => ruleLabel(draft.value?.habit?.recurringRule));
 const templateName = ref('');
 const newStep = ref('');
 function addStep() {
@@ -246,6 +279,7 @@ watch(isOpen, async (open) => {
     inputRef.value?.focus();
   } else {
     reset();
+    managing.value = false;
     newStep.value = '';
     templateName.value = '';
     templateMessage.value = '';
@@ -257,8 +291,8 @@ const onToggle = (open: boolean) => {
 };
 
 function onPickTemplate(id: string) {
-  const template = taskTemplates.value.find((t) => t._id === id);
-  if (template) applyTemplate(template.fields);
+  const template = usableTemplates.value.find((t) => t._id === id);
+  if (template) applyTemplate(template.fields, template.kind === 'habit' ? 'habit' : 'task');
 }
 
 async function onSaveTemplate() {
@@ -267,13 +301,17 @@ async function onSaveTemplate() {
     templateMessage.value = 'Dê um nome à tarefa antes de salvar o modelo.';
     return;
   }
-  const failure = await save(templateName.value, fields);
+  const failure = await save(templateName.value, fields, draftTemplateKind());
   templateMessage.value = failure ?? 'Modelo salvo.';
   if (!failure) templateName.value = '';
 }
 
 async function onSubmit(forceAi: boolean) {
   if (await submit(forceAi)) close();
+}
+
+async function onSkip() {
+  if (skipDraft()) close();
 }
 
 async function onConfirm() {
@@ -445,6 +483,42 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.qa-link {
+  flex: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.qa-queue {
+  margin: 0;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  background: hsl(42, 70%, 85%);
+  border: 1px solid hsl(36, 60%, 55%);
+  font-size: 0.88rem;
+}
+
+.qa-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.qa-link:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.qa-manager {
+  margin-top: -0.2rem;
 }
 
 .qa-actions {

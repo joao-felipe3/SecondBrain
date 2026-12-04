@@ -5,6 +5,7 @@ import {
   MAX_QUICK_POMODOROS,
   buildQuickTask,
   parseQuickAdd,
+  recurrenceLabel,
   splitChecklist,
   todayKey,
   type QuickAddProject,
@@ -265,6 +266,7 @@ describe('frase completa', () => {
       projectId: null,
       pomodoros: null,
       checklist: [],
+      recurrence: null,
       recognized: [],
     });
   });
@@ -361,5 +363,52 @@ describe('checklist (+passo)', () => {
     const task = buildQuickTask(parse('lavar +um +dois'), { today: TODAY });
     expect(task.checklist).toEqual(['um', 'dois']);
     expect(buildQuickTask(parse('lavar'), { today: TODAY })).not.toHaveProperty('checklist');
+  });
+});
+
+describe('repetição (hábito)', () => {
+  it.each([
+    ['academia toda segunda', { frequency: 'weekly', daysOfWeek: [1] }, 'academia'],
+    ['treinar toda sexta-feira', { frequency: 'weekly', daysOfWeek: [5] }, 'treinar'],
+    ['yoga todas as quartas', { frequency: 'weekly', daysOfWeek: [3] }, 'yoga'],
+    ['missa todo domingo', { frequency: 'weekly', daysOfWeek: [0] }, 'missa'],
+    ['meditar todo dia', { frequency: 'daily', daysOfWeek: [] }, 'meditar'],
+    ['estudar todos os dias', { frequency: 'daily', daysOfWeek: [] }, 'estudar'],
+    ['ler dias úteis', { frequency: 'weekdays', daysOfWeek: [] }, 'ler'],
+    ['revisar de segunda a sexta', { frequency: 'weekdays', daysOfWeek: [] }, 'revisar'],
+    ['planejar toda semana', { frequency: 'weekly', daysOfWeek: [] }, 'planejar'],
+    ['relatório a cada 2 semanas', { frequency: 'biweekly', daysOfWeek: [] }, 'relatório'],
+    ['pagar conta todo mês', { frequency: 'monthly', daysOfWeek: [] }, 'pagar conta'],
+  ])('%s → hábito', (text, rule, name) => {
+    const r = parse(text);
+    expect(r.recurrence).toMatchObject({ ...rule, interval: 1 });
+    expect(r.name).toBe(name);
+    expect(r.recognized.find((x) => x.field === 'recurrence')).toBeTruthy();
+  });
+
+  it('"toda segunda" não vira o prazo "segunda"; um prazo escrito à parte continua valendo', () => {
+    const r = parse('academia toda segunda amanhã');
+    expect(r.recurrence?.daysOfWeek).toEqual([1]);
+    expect(r.deadline).toBe('2026-12-04');
+    expect(r.name).toBe('academia');
+    expect(parse('academia toda segunda').deadline).toBeNull();
+  });
+
+  it('convive com prioridade, projeto e esforço na mesma frase', () => {
+    const r = parse('estudar #ingles todo dia !alta 2p');
+    expect(r.recurrence?.frequency).toBe('daily');
+    expect([r.projectId, r.priority, r.pomodoros, r.name]).toEqual(['p2', 3, 2, 'estudar']);
+  });
+
+  it('sem repetição, recurrence é null; "manhã/tarde/noite" ficam para a IA', () => {
+    expect(parse('comprar pão').recurrence).toBeNull();
+    expect(parse('treinar toda manhã').recurrence).toBeNull();
+    expect(parse('hábito toda segundaa').recurrence).toBeNull(); // palavra colada: não é dia da semana
+  });
+
+  it('o texto da regra', () => {
+    expect(recurrenceLabel({ frequency: 'weekly', interval: 1, daysOfWeek: [1] })).toBe('toda segunda');
+    expect(recurrenceLabel({ frequency: 'weekly', interval: 1, daysOfWeek: [] })).toBe('toda semana');
+    expect(recurrenceLabel({ frequency: 'daily', interval: 1, daysOfWeek: [] })).toBe('todo dia');
   });
 });

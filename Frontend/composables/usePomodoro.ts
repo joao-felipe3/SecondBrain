@@ -6,6 +6,11 @@ import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
 import { notifyUser } from '~/composables/ui/browserNotify';
+import {
+  playBreakEndSound,
+  playFocusEndSound,
+  playSprintEndSound,
+} from '~/composables/audio/focusSounds';
 import { getUserId } from '~/composables/utils/userId';
 import {
   DEFAULT_POMODORO_CONFIG,
@@ -143,6 +148,12 @@ export function usePomodoro() {
     await logSession(record);
 
     const silenced = effective.value.silenceNotifications;
+    // o som segue as configurações: some com "silenciar" e com "habilitar som" desligado
+    if (completed && effective.value.soundEnabled && !silenced) {
+      if (record.kind === 'focus') playFocusEndSound();
+      else if (record.kind === 'sprint') playSprintEndSound();
+      else playBreakEndSound();
+    }
     if (completed && record.kind === 'focus') {
       notifyUser({
         title: 'Pomodoro completo',

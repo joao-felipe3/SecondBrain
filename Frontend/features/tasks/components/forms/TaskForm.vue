@@ -78,6 +78,8 @@
     </div>
 
     <CommonEffortSelect class="mt-n4" v-model="task.pomodorosPlanned" />
+
+    <TaskFormTemplates :task="task" :projects="projects" :is-create="createOrEdit === 'Create'" />
   </div>
 </template>
 
@@ -89,6 +91,7 @@ import CommonSlider from '~/components/shared/fields/Slider.vue';
 import CommonDatePickerField from '~/components/shared/fields/DatePickerField.vue';
 import CommonSelect from '~/components/shared/fields/Select.vue';
 import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
+import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 
 const props = defineProps({
   task: {
@@ -170,6 +173,15 @@ if (props.task && (props.task.pomodorosPlanned === null || props.task.pomodorosP
 const isHabitLocal = computed(() => {
   return microTaskTypeUi.value === 'habit' || props.isHabit;
 });
+
+// um modelo aplicado de fora (Usar modelo) muda o tipo da tarefa: o seletor acompanha
+watch(
+  () => props.task.microTaskType,
+  (value) => {
+    const next = value || 'None';
+    if (microTaskTypeUi.value !== next) microTaskTypeUi.value = next;
+  },
+);
 
 watch(microTaskTypeUi, (value) => {
   props.task.microTaskType = value === 'None' ? undefined : value;

@@ -16,10 +16,6 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsBoolean()
-  darkMode?: boolean;
-
-  @IsOptional()
-  @IsBoolean()
   soundEnabled?: boolean;
 
   @IsOptional()
@@ -62,6 +58,26 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsInt()
   deadlineReminderLeadDays?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightDeadline?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightPriority?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightWave?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightDependencies?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  minimalToday?: boolean;
 
   @IsOptional()
   @IsBoolean()

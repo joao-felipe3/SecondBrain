@@ -38,12 +38,22 @@
 
         <section v-if="top.length" class="dp-section" aria-label="Para hoje">
           <h3><span class="dp-seal" aria-hidden="true">✦</span> Para hoje</h3>
+          <p v-if="explanation?.summary" class="dp-note dp-explain-summary">
+            ✨ {{ explanation.summary }}
+          </p>
+          <p v-if="explainNote" class="dp-note" role="status">{{ explainNote }}</p>
           <ul class="dp-list">
             <li v-for="item in top" :key="item.task._id" class="dp-item">
               <span class="dp-name">{{ item.task.name }}</span>
               <span v-for="reason in item.reasons" :key="reason" class="dp-chip">{{ reason }}</span>
+              <span v-if="explanation?.whyById[item.task._id]" class="dp-why">
+                {{ explanation.whyById[item.task._id] }}
+              </span>
             </li>
           </ul>
+          <button type="button" class="dp-more dp-explain" :disabled="explaining" @click="explain">
+            {{ explaining ? 'Pensando…' : '✨ Explicar com IA' }}
+          </button>
         </section>
 
         <section v-if="risks.length" class="dp-section" aria-label="Em risco">
@@ -95,31 +105,25 @@ import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
-import {
-  MINUTES_PER_POMODORO,
-  atRisk,
-  minimalToday,
-  suggestBlocks,
-  topForToday,
-  type RiskItem,
-} from '~/composables/utils/dayPlan';
+import { useDayPlan } from '~/composables/useDayPlan';
+import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
 
 const taskStore = useTaskStore();
-const { effective, ensureSettings } = useSettings();
+const { ensureSettings } = useSettings();
 const pomodoro = usePomodoro();
 const { isOpen } = useDayPlanDialog();
 
 const showAll = ref(false);
 const now = ref(todayKey());
 
-const tasks = computed(() => taskStore.tasks as any[]);
-const capacity = computed(() => effective.value.dailyCapacityMinutes);
-const capacityPomodoros = computed(() => Math.floor(capacity.value / MINUTES_PER_POMODORO));
+// o mesmo plano da agenda do calendário: o do servidor quando chega, o cálculo local enquanto isso
+const { plan, explanation, explainNote, explaining, explain } = useDayPlan(now);
+const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
 
-const top = computed(() => topForToday(tasks.value, now.value));
-const blocks = computed(() => suggestBlocks(tasks.value, now.value, capacity.value));
-const risks = computed(() => atRisk(tasks.value, now.value, capacity.value));
-const today = computed(() => minimalToday(tasks.value, now.value));
+const top = computed(() => plan.value.top);
+const blocks = computed(() => plan.value.blocks);
+const risks = computed(() => plan.value.risks);
+const today = computed(() => plan.value.today);
 const visibleToday = computed(() =>
   showAll.value ? [...today.value.shown, ...today.value.hidden] : today.value.shown,
 );
@@ -342,5 +346,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleDayPlanShortcu
 
 .dp-link {
   margin-top: 0;
+}
+
+.dp-why {
+  flex: 1 1 100%;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.dp-explain:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 </style>

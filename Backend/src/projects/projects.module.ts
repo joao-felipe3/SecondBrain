@@ -61,6 +61,14 @@ import {
   DraftDetailsEnrichmentService,
 } from './services/drafts';
 
+import { SettingsModule } from '../settings/settings.module';
+import { DayPlanService } from './services/planning/day-plan.service';
+import { WeeklyReviewService } from './services/planning/weekly-review.service';
+import { WeeklyReviewController } from './controllers/weekly-review.controller';
+import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { DayPlanController } from './controllers/day-plan.controller';
+import { TaskEventsListener } from './listeners/task-events.listener';
+
 const projectMongooseFeature = MongooseModule.forFeature([
   { name: Project.name, schema: ProjectSchema },
   { name: 'Project', schema: ProjectSchema },
@@ -69,12 +77,11 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: TaskDependency.name, schema: TaskDependencySchema },
+  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
-import { TaskEventsListener } from './listeners/task-events.listener';
-
 @Module({
-  imports: [TasksModule, projectMongooseFeature],
+  imports: [TasksModule, SettingsModule, projectMongooseFeature],
   controllers: [
     ProjectsCoreController,
     ProjectsPlanningController,
@@ -82,6 +89,8 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     ProjectsVisualizationController,
     WaveAndRiskController,
     CalendarController,
+    DayPlanController,
+    WeeklyReviewController,
   ],
   providers: [
     ProjectsService,
@@ -92,6 +101,8 @@ import { TaskEventsListener } from './listeners/task-events.listener';
     WaveDetailingService,
     PaceService,
     WaveSpreadService,
+    DayPlanService,
+    WeeklyReviewService,
     YearlyGoalSuggestionService,
     RiskService,
     RiskProjectService,

@@ -5,6 +5,7 @@ import { SuggestionsAiService } from './services/tasks/suggestions-ai.service';
 import { DependencyAiService } from './services/tasks/dependency-ai.service';
 import { DraftsAiService } from './services/tasks/drafts-ai.service';
 import { QuickAddAiService } from './services/tasks/quick-add-ai.service';
+import { DayPlanExplainAiService } from './services/tasks/day-plan-explain-ai.service';
 import { GeminiExecutorService } from './services/core/gemini-executor.service';
 
 @Module({
@@ -16,6 +17,7 @@ import { GeminiExecutorService } from './services/core/gemini-executor.service';
     DependencyAiService,
     DraftsAiService,
     QuickAddAiService,
+    DayPlanExplainAiService,
   ],
   exports: [
     ChecklistAiService,
@@ -24,6 +26,7 @@ import { GeminiExecutorService } from './services/core/gemini-executor.service';
     DependencyAiService,
     DraftsAiService,
     QuickAddAiService,
+    DayPlanExplainAiService,
   ],
 })
 export class AiTasksModule {}

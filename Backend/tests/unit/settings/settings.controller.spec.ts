@@ -10,7 +10,6 @@ describe('SettingsController', () => {
   const mockSettings = {
     userId: 'user-123',
     silenceNotifications: false,
-    darkMode: false,
   };
 
   beforeEach(async () => {
@@ -21,7 +20,7 @@ describe('SettingsController', () => {
           provide: SettingsService,
           useValue: {
             getSettings: jest.fn().mockResolvedValue(mockSettings),
-            updateSettings: jest.fn().mockResolvedValue({ ...mockSettings, darkMode: true }),
+            updateSettings: jest.fn().mockResolvedValue({ ...mockSettings, soundEnabled: false }),
             toggleSilenceNotifications: jest
               .fn()
               .mockResolvedValue({ ...mockSettings, silenceNotifications: true }),
@@ -48,9 +47,9 @@ describe('SettingsController', () => {
 
   describe('updateSettings', () => {
     it('deve atualizar as configurações do usuário', async () => {
-      const updateDto: UpdateSettingsDto = { darkMode: true };
+      const updateDto: UpdateSettingsDto = { soundEnabled: false };
       const result = await controller.updateSettings('user-123', updateDto);
-      expect(result.darkMode).toBe(true);
+      expect(result.soundEnabled).toBe(false);
       expect(service.updateSettings).toHaveBeenCalledWith('user-123', updateDto);
     });
   });

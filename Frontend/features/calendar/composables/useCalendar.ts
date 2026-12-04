@@ -32,7 +32,7 @@ import {
 export const STAMP_MS = 900;
 
 export type CalendarView = 'month' | 'week';
-export type AgendaTab = 'day' | 'week';
+export type AgendaTab = 'day' | 'week' | 'plan';
 
 export function useCalendar() {
   const taskStore = useTaskStore();

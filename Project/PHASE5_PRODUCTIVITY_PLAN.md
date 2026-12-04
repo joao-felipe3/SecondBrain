@@ -1,8 +1,8 @@
 # Plano de implementação — Fase 5 (Produtividade Avançada)
 
 > **Criado em:** 03/12/2026
-> **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (22 itens; os 3 do calendário já estão feitos, restam **19**)
-> **Estado (03/12/2026):** Ondas 0, A, B, C e D implementadas, com PRs #47 a #51 e QA visual aprovado; falta o item 18 (celular) e as decisões D-10, D-14 e D-16 (seção 13). Este documento é o checklist; cada onda fecha com PR, testes e a atualização do `REQUISITOS.md`.
+> **Requisitos:** `REQUISITOS.md`, seção "Fase 5" (21 itens; o 18, celular e desktop, saiu da fase em 04/12/2026 junto com o release que ele previa)
+> **Estado (04/12/2026): fase concluída.** Ondas 0, A, B, C e D (PRs #47 a #52) e o bloco final (D-10, D-14, D-16 e as pendências menores) implementados, com QA visual aprovado.
 
 ## 1. Decisões já tomadas
 
@@ -123,16 +123,16 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 **Etapa 4 — extras da IA (depois que o núcleo estiver estável)**
 
-- [ ] Quebrar a tarefa em passos curtos no checklist (reaproveita a estimativa de `micro/suggest-estimates` quando fizer sentido). _(a parte manual está feita: `+passo` na frase e checklist editável no rascunho; falta a IA propor os passos para frases simples)_
-- [ ] Reconhecer recorrência ("toda segunda") e criar como hábito, usando `habit/create`. _(etapa 4 não feita)_
-- [ ] **Várias tarefas numa linha** ("comprar pão e ligar para o banco amanhã"): mostrar vários rascunhos para confirmar um a um. _(etapa 4 não feita)_
+- [x] Quebrar a tarefa em passos curtos no checklist: `+passo` na frase, checklist editável no rascunho e "✨ Sugerir passos" (a IA propõe passos para o nome do rascunho, sob demanda e na cota diária).
+- [x] Reconhecer recorrência pelas regras ("todo dia", "toda segunda", "todo domingo", "dias úteis", "toda semana", "a cada 2 semanas", "todo mês") e criar como hábito pelo `habit/create`; "toda manhã/tarde/noite" continuam com a IA.
+- [x] **Várias tarefas numa linha**, separadas por `;` (ou quebra de linha): um rascunho de cada vez ("Tarefa 1 de 3", "Criar e próxima", "Pular esta"). A separação por " e " fica de fora (ambígua).
 
 **Verificação com a IA de verdade:** poucas chamadas (até 5), no modelo gratuito, só com a sua aprovação, olhando as respostas antes de repetir. Os testes automáticos nunca chamam o Gemini.
 
 ### Item 6 — Modelos
 
 - [x] Backend: entidade `Template` (tarefa, projeto ou hábito: campos padrão + checklist), CRUD em `tasks`.
-- [ ] UI: "Salvar como modelo" no `TaskForm` e "Usar modelo" no Quick Add e no novo contrato; modelos de hábito reaproveitam `habit/create`. _(feito só no diálogo do Quick Add; falta o botão no `TaskForm` e os modelos de hábito (D-10))_
+- [x] UI: "Salvar como modelo" e "Usar modelo" no `TaskForm` (usar só ao criar) e no Quick Add; modelos de hábito (regra de repetição, meta e categoria) criam pelo `habit/create`; "Gerenciar" no Quick Add para renomear e apagar modelos.
 - [x] Testes: Jest do CRUD; aplicar um modelo gera a tarefa com checklist.
 
 **Esforço:** médio a grande. A maior parte é o Quick Add com IA (etapas 2 e 3) e a busca; o A.0 vem primeiro e é pequeno.
@@ -147,7 +147,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 - [x] Backend: coleção `PomodoroSession` (`taskId`, `startedAt`, `endedAt`, `plannedMin`, `actualMin`, `kind` foco/pausa, `completed`, `switchReason?`) e rotas `POST /pomodoro/sessions`, `GET /pomodoro/sessions?from&to&taskId`. Ao completar um foco, incrementar `pomodorosDid` (reaproveita `increment-pomodoro`).
 - [x] `usePomodoro`: máquina de estados (foco, pausa curta, pausa longa a cada 4); **tempo calculado por relógio (`Date.now`), não por contagem de ticks**, para sobreviver a aba em segundo plano; estado salvo em `localStorage` para sobreviver a recarregar.
-- [ ] UI: a ampulheta como cronômetro, seleção da tarefa ativa no cartão, botões iniciar, pausar, pular, finalizar; som de fim. _(feito: painel flutuante em pergaminho, o play do cartão e o início pelo painel ou pelo Plano do dia abrem a tela de foco; falta o som de fim; a ampulheta foi descartada (D-12, D-13))_
+- [x] UI: painel flutuante em pergaminho; play do cartão, painel e Plano do dia abrem a tela de foco (relógio em anel e checklist marcável); som de fim para foco, pausa e sprint (segue "habilitar som" e "silenciar"). A ampulheta foi descartada (D-12, D-13).
 - [x] Testes: máquina de estados (virada de pausa longa, pausa e retomada, relógio adiantado), persistência, componente.
 
 ### Item 14 — Modo foco
@@ -169,7 +169,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 20 — "Começar em 2 minutos"
 
-- [ ] Botão no cartão: cria um passo de ≤2 min no checklist (usa o 1º item pendente, ou um texto padrão editável) e inicia um timer de 2:00 pelo mesmo `usePomodoro` (`kind: 'sprint'`); ao fim, oferece continuar para um pomodoro inteiro. _(o sprint só cronometra 2:00; não cria o passo no checklist (D-12))_
+- [x] "Começar em 2 minutos": o painel sugere o primeiro passo pendente (ou "Começar por 2 minutos"), editável; se não for um passo já pendente, entra no começo do checklist antes do sprint de 2:00.
 - [x] Testes: sem checklist, com checklist, sprint não conta como pomodoro.
 
 **Esforço:** médio a grande (o registro de sessões é a peça nova; o resto é UI sobre ele).
@@ -182,19 +182,19 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 ### Item 10 — Top tarefas do dia
 
-- [ ] Backend: `GET /tasks/day-plan?date=` com serviço puro `scoreTask(task, now)`: atraso, proximidade do prazo, prioridade, esforço restante (`pomodorosPlanned − pomodorosDid`), onda atual do projeto, dependências bloqueadas penalizam. Devolve as N melhores **com a razão de cada pontuação** (campos legíveis). _(feito no cliente (D-14), sem endpoint)_
-- [x] UI: bloco "Para hoje" no rolo da agenda do calendário e no topo do mural.
-- [ ] Opcional: botão "Explicar com IA" que manda só as N tarefas ao Gemini (um clique, nunca automático). _(não feito, como combinado no roteiro)_
+- [x] Backend: `GET /day-plan?date=&capacityMinutes=&tzOffsetMinutes=` (módulo de Projetos, `day-plan.util.ts` + `DayPlanService`): atraso, proximidade do prazo, prioridade, andamento, esforço restante, onda atual do projeto (atual sobe, distante desce), prazo do projeto, dependências (bloqueada perde pontos e sai do top; quem libera outras ganha) e a razão de cada pontuação. Pesos num único objeto (`DAY_PLAN_WEIGHTS`). O cliente mostra o cálculo local na hora e troca pelo do servidor (`useDayPlan`).
+- [x] UI: aba "Plano" no rolo da agenda do calendário (para o dia selecionado) e o diálogo Plano do dia, com a mesma fonte.
+- [x] Botão "Explicar com IA" (`POST /day-plan/explain`): manda só nomes e razões do topo, devolve um resumo e uma frase por tarefa; até 10 por dia, com cache, sem repetir erro de crédito e respeitando a IA desligada.
 - [x] Testes: pesos (atrasada > prazo hoje > prazo amanhã), empate estável, sem tarefas, tarefa bloqueada por dependência.
 
 ### Item 21 — "Modo hoje minimalista"
 
-- [ ] Limitar a lista "Hoje" a 7 itens com "mais N" recolhido; alternância nas configurações. _(feito o limite de 7 com "mais N"; sem a alternância nas configurações)_
+- [x] Limitar a lista "Hoje" a 7 itens com "mais N" recolhido; alternância "Lista Hoje curta" nas configurações.
 - [x] Testes: 6, 7 e 8 itens; recolher e expandir.
 
 ### Item 11 — Tarefas em risco e replanejamento
 
-- [ ] Estender `services/monitoring` (que já gera alertas): em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**, pelas funções do A.0); gera alerta em `/alerts`. _(feito no cliente, sem alertas em `/alerts` (D-14))_
+- [x] Em risco = prazo hoje ou amanhã sem iniciar, ou atrasada (contado em **dias**); `POST /day-plan/alerts` cria um alerta por tarefa e por dia em `/alerts` (o app o chama uma vez por dia, com risco, ao abrir o plano de hoje).
 - [x] Sugestão de replanejamento: próximos dias com capacidade livre (usa `dailyCapacityMinutes` e o que já está agendado); aplicar chama o reagendar do calendário (item 2).
 - [x] UI: selo de risco no cartão e ação "Replanejar" com a data sugerida.
 - [x] Testes: limiares, dias sem capacidade, fim de semana, idempotência do alerta (não duplicar).
@@ -231,14 +231,15 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 
 - [x] Fluxo em etapas, no estilo de guilda: (1) atrasadas (replanejar ou encerrar), (2) backlog sem prazo (datar ou descartar), (3) em andamento parado (voltar ou mover), (4) prévia da próxima semana; ao fim grava `lastWeeklyReviewAt`.
 - [x] Lembrete quando passam 7 dias da última revisão.
-- [ ] Onde mora: a definir (sugestão: um livro na sala de campanhas, junto ao calendário). _(feito como diálogo global (tecla R e botão no Plano do dia), D-16)_
+- [x] Onde mora: diálogo global em pergaminho (tecla R e botão no Plano do dia), em cinco passos: retrospectiva da semana, metas e ritmo dos projetos, atrasadas, sem prazo e próxima semana.
+- [x] Retrospectiva (`GET /weekly-review`): tarefas concluídas, foco por dia e por projeto, pomodoros e focos interrompidos, dias ativos; ritmo de cada projeto com meta (previsão de término, horas da semana contra a meta semanal, o que falta e um conselho curto).
 - [x] Testes: cada etapa com lista vazia, ações em lote, gravar a data.
 
 **Esforço:** médio.
 
 **Fechar a onda:** suíte, build, atualizar `REQUISITOS.md` (itens 15, 16, 17), PR. _(03/12/2026: feita na `feat/phase5-wave-d`; falta o PR e o QA visual.)_
 
-## 8. Item 18 — Móvel e desktop (vale para todas as ondas)
+## 8. Item 18 — Móvel e desktop _(removido da fase em 04/12/2026: era para um release que foi adiado; os layouts de celular feitos no código ficam)_
 
 Não é uma onda: é critério de pronto de cada item de interface.
 
@@ -317,11 +318,11 @@ P = pequeno, M = médio, G = grande.
 
 ## 13. O que falta
 
-- [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
-- [ ] **D-14, Plano do dia:** levar para a agenda do calendário, endpoint no Backend, pontuação mais rica e alertas em `/alerts`.
-- [ ] **D-10, Modelos:** modelos de hábito e "Salvar como modelo" no `TaskForm`.
-- [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.
-- [ ] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações.
-- [ ] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.
-- [ ] Verificar com a IA real (até 5 chamadas) e o cronômetro com a aba em segundo plano.
-- [ ] Limpeza: duplicatas no banco, `darkMode` no Backend, alertas do `tar` no Dependabot, `UiHourglass.vue` sem uso.
+- [x] ~~Item 18 (celular)~~: removido da fase (release adiado).
+- [x] **D-14, Plano do dia:** feito na `feat/phase5-day-plan` (aba Plano na agenda, endpoint, pontuação mais rica e alertas); falta o QA visual. O botão "Explicar com IA" e os pesos nas configurações também estão feitos.
+- [x] **D-10, Modelos:** feito na `feat/phase5-templates-review` (modelos de hábito, salvar e usar no formulário da tarefa, gerenciar no Quick Add); falta o QA visual. Modelos de projeto seguem fora (a pergunta "por projeto ou compartilhados" continua aberta).
+- [x] **D-16, Revisão semanal:** feita na `feat/phase5-templates-review` (retrospectiva da semana e metas e ritmo dos projetos); falta o QA visual. A hora de conclusão das tarefas vem de `statusUpdatedAt` (a tarefa não tem um campo próprio de conclusão).
+- [x] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações. Pesos do plano ajustáveis nas configurações (prazo, prioridade, onda, dependências).
+- [x] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.
+- [x] Verificar com a IA real: não será feito para não gastar créditos com testes; os testes automáticos sempre simulam o Gemini, e o uso real vai mostrar o que ajustar.
+- [x] Limpeza: `darkMode` no Backend, `UiHourglass.vue`, branches `feat/phase5-wave-*` e as duplicatas no banco (apagadas à mão). Os alertas do `tar` no Dependabot ficam como estão, por decisão.

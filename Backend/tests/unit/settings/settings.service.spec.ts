@@ -46,7 +46,6 @@ describe('SettingsService', () => {
       const existingSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 20,
       };
@@ -63,7 +62,6 @@ describe('SettingsService', () => {
       const defaultSettings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -84,7 +82,6 @@ describe('SettingsService', () => {
       const updatedSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -107,7 +104,6 @@ describe('SettingsService', () => {
       const userId = 'test-user';
       const updateDto = {
         silenceNotifications: true,
-        darkMode: true,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 30,
       };
@@ -126,7 +122,6 @@ describe('SettingsService', () => {
       const currentSettings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -147,7 +142,6 @@ describe('SettingsService', () => {
       const currentSettings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -170,7 +164,6 @@ describe('SettingsService', () => {
       const settings = {
         userId,
         silenceNotifications: true,
-        darkMode: false,
         soundEnabled: false,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -186,7 +179,6 @@ describe('SettingsService', () => {
       const settings = {
         userId,
         silenceNotifications: false,
-        darkMode: false,
         soundEnabled: true,
         notificationTimeBeforeDueMinutes: 10,
       };
@@ -216,6 +208,11 @@ describe('SettingsService', () => {
         quickAddAiMaxPerDay: 30,
         deadlineReminderHour: 9,
         deadlineReminderLeadDays: 0,
+        planWeightDeadline: 100,
+        planWeightPriority: 100,
+        planWeightWave: 100,
+        planWeightDependencies: 100,
+        minimalToday: true,
         notifyDeadline: true,
         notifyIdle: false,
         lastWeeklyReviewAt: null,
@@ -228,6 +225,27 @@ describe('SettingsService', () => {
         expect(value).toBeGreaterThanOrEqual(min);
         expect(value).toBeLessThanOrEqual(max);
       }
+    });
+  });
+
+  describe('pesos do plano e Hoje curto', () => {
+    it('os pesos ficam entre 0 e 200; a alternância é booleana', () => {
+      expect(clampSetting('planWeightDeadline', -10)).toBe(0);
+      expect(clampSetting('planWeightPriority', 999)).toBe(200);
+      expect(clampSetting('planWeightWave', 150.4)).toBe(150);
+      expect(clampSetting('planWeightDependencies', 'x')).toBeUndefined();
+    });
+
+    it('grava pesos e a alternância, descartando o que não serve', async () => {
+      mockModel.findOneAndUpdate.mockImplementation(async (_f, update) => update.$set);
+      const out = await service.updateSettings('u', {
+        planWeightDeadline: 300,
+        planWeightWave: 50,
+        minimalToday: false,
+      } as any);
+      expect(out).toEqual({ planWeightDeadline: 200, planWeightWave: 50, minimalToday: false });
+      const bad = await service.updateSettings('u', { minimalToday: 'não' } as any);
+      expect(bad).toEqual({});
     });
   });
 

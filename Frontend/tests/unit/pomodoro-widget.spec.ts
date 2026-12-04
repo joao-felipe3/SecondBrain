@@ -14,6 +14,7 @@ vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
 let wrapper: VueWrapper | null = null;
 let increment: ReturnType<typeof vi.fn>;
+let writeChecklist: ReturnType<typeof vi.fn>;
 
 const mountWidget = async () => {
   wrapper = mount(PomodoroWidget, { attachTo: document.body });
@@ -58,6 +59,8 @@ beforeEach(() => {
     { _id: 'd', name: 'Concluída', isConcluded: true },
     { _id: 'e', name: 'Outra andando', status: 'doing' },
   ] as any;
+  writeChecklist = vi.fn().mockResolvedValue({});
+  store.updateMicroTaskChecklistFull = writeChecklist as any;
   resetPomodoroState();
   resetSettingsState();
   exitFocusMode();
@@ -139,6 +142,63 @@ describe('PomodoroWidget: começar', () => {
     await backToPanel();
     expect(wrapper!.find('.pw-kind').text()).toBe('Sprint de 2 minutos');
     expect(wrapper!.find('.pw-clock').text()).toBe('2:00');
+  });
+
+  it('o passo do sprint: sem checklist, o texto padrão entra no começo do checklist da missão', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    const step = wrapper!.find<HTMLInputElement>('[aria-label="Primeiro passo do sprint"]');
+    expect(step.element.value).toBe('Começar por 2 minutos');
+    await click('Começar em 2 minutos');
+    expect(writeChecklist).toHaveBeenCalledWith('b', [
+      { item: 'Começar por 2 minutos', completed: false },
+    ]);
+  });
+
+  it('o passo do sprint: com passo pendente, é ele e nada novo é gravado; editar o texto grava o novo', async () => {
+    const store = useTaskStore();
+    store.tasks = [
+      {
+        _id: 'b',
+        name: 'Andando',
+        status: 'doing',
+        checklist: [
+          { item: 'feito', completed: true },
+          { item: 'abrir o caderno', completed: false },
+        ],
+      },
+    ] as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    const step = () => wrapper!.find<HTMLInputElement>('[aria-label="Primeiro passo do sprint"]');
+    expect(step().element.value).toBe('abrir o caderno');
+    await click('Começar em 2 minutos');
+    expect(writeChecklist).not.toHaveBeenCalled();
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+
+    exitFocusMode();
+    await click('Parar');
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await step().setValue('ler a primeira frase');
+    await click('Começar em 2 minutos');
+    expect(writeChecklist).toHaveBeenCalledWith('b', [
+      { item: 'ler a primeira frase', completed: false },
+      { item: 'feito', completed: true },
+      { item: 'abrir o caderno', completed: false },
+    ]);
+  });
+
+  it('passo do sprint vazio não grava nada e o sprint começa mesmo assim', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await wrapper!.find('[aria-label="Primeiro passo do sprint"]').setValue('   ');
+    await click('Começar em 2 minutos');
+    expect(writeChecklist).not.toHaveBeenCalled();
+    expect(useFocusMode().isFocusMode.value).toBe(true);
   });
 
   it('o título da aba mostra a contagem e volta ao normal quando para', async () => {

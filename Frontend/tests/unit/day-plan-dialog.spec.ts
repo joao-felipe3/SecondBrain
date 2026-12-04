@@ -136,6 +136,16 @@ describe('DayPlanDialog', () => {
     exitFocusMode();
   });
 
+  it('o botão Explicar com IA aparece com tarefas no topo; sem servidor, avisa e o plano segue', async () => {
+    await mountDialog([task('a', TODAY)]);
+    const button = section('Para hoje').find('.dp-explain');
+    expect(button.text()).toBe('✨ Explicar com IA');
+    await button.trigger('click');
+    await flushPromises();
+    expect(section('Para hoje').text()).toContain('A IA não respondeu agora');
+    expect(section('Para hoje').findAll('.dp-item')).toHaveLength(1); // o plano das regras continua
+  });
+
   it('com um foco já em andamento, os blocos não oferecem Iniciar', async () => {
     usePomodoro().startFocus('a');
     await mountDialog([task('a', TODAY), task('b', TODAY)]);
