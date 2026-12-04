@@ -97,7 +97,7 @@ describe('tela de foco', () => {
     await flushPromises();
   };
 
-  it('mostra o anel, o nome, a descrição e até três passos pendentes', async () => {
+  it('mostra o anel, o nome, a descrição e o checklist inteiro na lateral', async () => {
     useTaskStore().tasks = [
       {
         _id: 'b',
@@ -108,8 +108,6 @@ describe('tela de foco', () => {
           { item: 'feito', completed: true },
           { item: 'guardar pratos', completed: false },
           'limpar a pia',
-          { item: 'passar pano', completed: false },
-          { item: 'quarto passo', completed: false },
         ],
       },
     ] as any;
@@ -122,10 +120,59 @@ describe('tela de foco', () => {
     expect(screen.find('.ring-progress').exists()).toBe(true);
     expect(screen.find('.focus-task').text()).toBe('Lavar a louça');
     expect(screen.find('.focus-desc').text()).toBe('Cozinha toda');
-    expect(screen.findAll('.focus-steps li').map((li) => li.text().replace('✦', '').trim())).toEqual([
-      'guardar pratos',
-      'limpar a pia',
-      'passar pano',
+    const items = screen.findAll('.focus-checklist li');
+    expect(items.map((li) => li.text())).toEqual(['feito', 'guardar pratos', 'limpar a pia']);
+    expect(items.map((li) => li.find<HTMLInputElement>('input').element.checked)).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(screen.find('.focus-checklist-count').text()).toBe('1/3');
+  });
+
+  it('marcar um passo (objeto) chama o item da API; desmarcar também', async () => {
+    const item = vi.fn().mockResolvedValue({});
+    const store = useTaskStore();
+    store.updateMicroTaskChecklistItem = item as any;
+    store.tasks = [
+      {
+        _id: 'b',
+        name: 'X',
+        status: 'doing',
+        checklist: [
+          { item: 'um', completed: false },
+          { item: 'dois', completed: true },
+        ],
+      },
+    ] as any;
+    await mountWidget();
+    playTask({ _id: 'b', status: 'doing' });
+    await flushPromises();
+
+    const boxes = wrapper!.findAll<HTMLInputElement>('.focus-checklist input');
+    await boxes[0]!.trigger('change');
+    await boxes[1]!.trigger('change');
+    expect(item.mock.calls).toEqual([
+      ['b', 0, true],
+      ['b', 1, false],
+    ]);
+  });
+
+  it('passo antigo (só texto) grava a lista inteira convertida, com ele marcado', async () => {
+    const full = vi.fn().mockResolvedValue({});
+    const store = useTaskStore();
+    store.updateMicroTaskChecklistFull = full as any;
+    store.tasks = [
+      { _id: 'b', name: 'X', status: 'doing', checklist: ['antigo', { item: 'novo', completed: true }] },
+    ] as any;
+    await mountWidget();
+    playTask({ _id: 'b', status: 'doing' });
+    await flushPromises();
+
+    await wrapper!.findAll<HTMLInputElement>('.focus-checklist input')[0]!.trigger('change');
+    expect(full).toHaveBeenCalledWith('b', [
+      { item: 'antigo', completed: true },
+      { item: 'novo', completed: true },
     ]);
   });
 
@@ -146,6 +193,6 @@ describe('tela de foco', () => {
     playTask(DOING);
     await flushPromises();
     expect(wrapper!.find('.focus-desc').exists()).toBe(false);
-    expect(wrapper!.find('.focus-steps').exists()).toBe(false);
+    expect(wrapper!.find('.focus-checklist').exists()).toBe(false);
   });
 });

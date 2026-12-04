@@ -356,7 +356,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
         return data;
       }
@@ -375,7 +375,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const taskIndex = this.tasks.findIndex((t) => t._id === taskId);
         if (taskIndex !== -1) {
-          this.tasks[taskIndex] = data;
+          this.tasks[taskIndex] = withBothIds(data);
         }
         return data;
       }
@@ -394,7 +394,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
         return data;
       }
@@ -444,7 +444,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
         return data;
       } else {
@@ -460,7 +460,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
         return data;
       } else {
@@ -500,7 +500,7 @@ export const useTaskStore = defineStore('task', {
         if (!error && data) {
           const index = this.tasks.findIndex((t) => (t._id || t.id) === id);
           if (index !== -1) {
-            this.tasks[index] = data;
+            this.tasks[index] = withBothIds(data);
           }
           return { success: true, data };
         } else {
@@ -530,7 +530,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
 
         if (this.habitsDashboard?.habits) {
@@ -558,7 +558,7 @@ export const useTaskStore = defineStore('task', {
       if (!error && data) {
         const index = this.tasks.findIndex((t) => t._id === id);
         if (index !== -1) {
-          this.tasks[index] = data;
+          this.tasks[index] = withBothIds(data);
         }
 
         return { success: true, data };

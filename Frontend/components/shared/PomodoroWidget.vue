@@ -21,14 +21,32 @@
     <div v-if="activeTask" class="focus-quest">
       <p class="focus-task">{{ activeTask.name }}</p>
       <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
-      <ul v-if="pendingSteps.length" class="focus-steps" aria-label="Próximos passos">
-        <li v-for="step in pendingSteps" :key="step">{{ step }}</li>
-      </ul>
     </div>
 
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
     </div>
+
+    <!-- checklist na lateral: dá para marcar os passos sem sair do foco -->
+    <aside v-if="steps.length" class="focus-checklist" aria-label="Checklist">
+      <h3>
+        Passos
+        <span class="focus-checklist-count">{{ doneSteps }}/{{ steps.length }}</span>
+      </h3>
+      <ul>
+        <li v-for="step in steps" :key="step.index" :class="{ 'is-done': step.completed }">
+          <label>
+            <input
+              type="checkbox"
+              :checked="step.completed"
+              :aria-label="step.text"
+              @change="toggleStep(step)"
+            />
+            <span>{{ step.text }}</span>
+          </label>
+        </li>
+      </ul>
+    </aside>
 
     <div class="focus-actions">
       <button v-if="isRunning" type="button" class="pw-btn" @click="pause">Pausar</button>
@@ -186,16 +204,35 @@ const RING_LENGTH = 2 * Math.PI * 92;
 const activeTask = computed<any>(
   () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId) ?? null,
 );
-/** Até três passos do checklist que faltam, para saber o que fazer agora. */
-const pendingSteps = computed<string[]>(() => {
+/** Todos os passos do checklist da missão, com o índice da API (os antigos são só texto). */
+const steps = computed(() => {
   const list = activeTask.value?.checklist;
   if (!Array.isArray(list)) return [];
   return list
-    .filter((item: any) => typeof item === 'string' || !item?.completed)
-    .map((item: any) => String(typeof item === 'string' ? item : (item?.item ?? '')))
-    .filter(Boolean)
-    .slice(0, 3);
+    .map((item: any, index: number) => ({
+      index,
+      text: String(typeof item === 'string' ? item : (item?.item ?? '')),
+      completed: typeof item === 'string' ? false : !!item?.completed,
+    }))
+    .filter((step) => step.text);
 });
+const doneSteps = computed(() => steps.value.filter((step) => step.completed).length);
+
+async function toggleStep(step: { index: number; completed: boolean }) {
+  const task = activeTask.value;
+  const id = task?._id;
+  if (!id || !Array.isArray(task.checklist)) return;
+  if (typeof task.checklist[step.index] === 'string') {
+    // passo antigo, só texto: o servidor espera objetos, então grava a lista inteira convertida
+    const full = task.checklist.map((item: any, index: number) => {
+      const asObject = typeof item === 'string' ? { item, completed: false } : { ...item };
+      return index === step.index ? { ...asObject, completed: true } : asObject;
+    });
+    await taskStore.updateMicroTaskChecklistFull(id, full);
+    return;
+  }
+  await taskStore.updateMicroTaskChecklistItem(id, step.index, !step.completed);
+}
 
 const activeTaskName = computed(
   () => (taskStore.tasks as any[]).find((t) => t._id === state.value.taskId)?.name ?? '',
@@ -572,17 +609,79 @@ onBeforeUnmount(() => {
   color: hsl(38, 50%, 82%);
 }
 
-.focus-steps {
-  margin: 0.2rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 1.3rem;
-  color: hsl(40, 65%, 88%);
+/* checklist lateral: um papel escrito à tinta ao lado do relógio (embaixo, em tela estreita) */
+.focus-checklist {
+  position: fixed;
+  right: clamp(16px, 3vw, 48px);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(340px, 26vw);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 1rem 1.1rem 1.1rem;
+  border: 2px solid rgba(36, 16, 2, 0.5);
+  border-radius: 7px 11px 8px 10px;
+  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  color: #241002;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
 }
 
-.focus-steps li::before {
-  content: '✦ ';
-  color: hsl(42, 70%, 60%);
+.focus-checklist h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0 0 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 2px solid rgba(36, 16, 2, 0.3);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.5rem;
+  font-weight: 400;
+}
+
+.focus-checklist-count {
+  font-size: 1.1rem;
+  color: #3f220a;
+}
+
+.focus-checklist ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.focus-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 1.25rem;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.focus-checklist input[type='checkbox'] {
+  flex: none;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin-top: 0.1rem;
+  accent-color: #8e1408;
+  cursor: pointer;
+}
+
+.focus-checklist li.is-done span {
+  text-decoration: line-through;
+  color: #6b5238;
+}
+
+@media (max-width: 1100px) {
+  .focus-checklist {
+    position: static;
+    transform: none;
+    width: min(480px, 90vw);
+    max-height: none;
+  }
 }
 
 .focus-bar {

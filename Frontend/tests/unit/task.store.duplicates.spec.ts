@@ -111,4 +111,15 @@ describe('Task Store - sem tarefas repetidas', () => {
     await store.createTask({ name: 'nova' });
     expect(store.tasks[0]).toMatchObject({ _id: 'n', id: 'n' });
   });
+
+  it('marcar um passo do checklist não faz a tarefa perder o `_id` (a API responde só com `id`)', async () => {
+    const store = useTaskStore();
+    store.tasks = [task('a')];
+    api.patch.mockResolvedValue({
+      data: { id: 'a', name: 'Lavar a louça', checklist: [] },
+      error: null,
+    });
+    await store.updateMicroTaskChecklistItem('a', 0, true);
+    expect(store.tasks[0]).toMatchObject({ _id: 'a', id: 'a' });
+  });
 });
