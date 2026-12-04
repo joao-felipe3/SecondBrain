@@ -16,6 +16,15 @@ export class TaskCompletedEvent {
   ) {}
 }
 
+/** Uma ocorrência de hábito foi pulada: a sequência continua (streaks e missões da Fase 6). */
+export class TaskRecurringSkippedEvent {
+  constructor(
+    public readonly task: TaskDocument,
+    public readonly projectId?: string,
+    public readonly skippedAt: Date = new Date(),
+  ) {}
+}
+
 export class TaskDeletedEvent {
   constructor(
     public readonly taskId: string,
