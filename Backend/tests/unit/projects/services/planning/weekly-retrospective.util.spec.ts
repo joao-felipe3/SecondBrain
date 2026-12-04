@@ -86,7 +86,7 @@ describe('buildRetrospective', () => {
     const r = build({
       tasks: [{ id: 'a', name: 'A', projectId: 'p1', completedAt: '2026-12-04T02:30:00.000Z' }],
     });
-    expect(r.completed[0]!.day).toBe('2026-12-03');
+    expect(r.completed[0].day).toBe('2026-12-03');
   });
 
   it('soma foco e sprint em minutos, conta pomodoros completos e interrompidos, e ignora pausas', () => {
@@ -124,7 +124,7 @@ describe('buildRetrospective', () => {
       ['Inglês', 20],
       ['Sem projeto', 10],
     ]);
-    expect(r.byProject[0]!.color).toBe('#aa0000');
+    expect(r.byProject[0].color).toBe('#aa0000');
   });
 
   it('empate no melhor dia fica com o mais recente', () => {

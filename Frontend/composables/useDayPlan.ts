@@ -30,6 +30,8 @@ export interface DayPlanView {
 }
 
 const RELOAD_DELAY_MS = 500;
+/** "Hoje curto" desligado: a lista inteira. */
+const TODAY_UNLIMITED = 500;
 /** Dias em que os alertas de risco já foram pedidos nesta sessão (o servidor também não duplica). */
 const syncedAlertDays = new Set<string>();
 
@@ -58,6 +60,8 @@ export function useDayPlan(date: Ref<string>) {
   const taskStore = useTaskStore();
   const { effective, ensureSettings } = useSettings();
   const capacity = computed(() => effective.value.dailyCapacityMinutes);
+  /** Tamanho da lista "Hoje": 7 no "Hoje curto"; desligado, todas. */
+  const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
 
   const local = computed<DayPlanView>(() => {
     const tasks = taskStore.tasks as any[];
@@ -67,17 +71,22 @@ export function useDayPlan(date: Ref<string>) {
       top: topForToday(tasks, date.value),
       blocks: suggestBlocks(tasks, date.value, capacity.value),
       risks: atRisk(tasks, date.value, capacity.value),
-      today: minimalToday(tasks, date.value, MINIMAL_TODAY_MAX),
+      today: minimalToday(tasks, date.value, todayMax.value),
       source: 'local',
     };
   });
 
   const server = ref<DayPlanView | null>(null);
+  /** Com o que o plano do servidor foi pedido (tamanho do Hoje): se mudou, vale o local até chegar o novo. */
+  let serverTodayMax = 0;
   const loading = ref(false);
 
   /** O plano do servidor só vale para a data e a capacidade com que foi pedido. */
   const plan = computed<DayPlanView>(() =>
-    server.value && server.value.date === date.value && server.value.capacityMinutes === capacity.value
+    server.value &&
+    server.value.date === date.value &&
+    server.value.capacityMinutes === capacity.value &&
+    serverTodayMax === todayMax.value
       ? server.value
       : local.value,
   );
@@ -92,11 +101,18 @@ export function useDayPlan(date: Ref<string>) {
         capacityMinutes: String(capacity.value),
         tzOffsetMinutes: String(new Date().getTimezoneOffset()),
         userId: getUserId(),
+        todayMax: String(todayMax.value),
+        weightDeadline: String(effective.value.planWeightDeadline),
+        weightPriority: String(effective.value.planWeightPriority),
+        weightWave: String(effective.value.planWeightWave),
+        weightDependencies: String(effective.value.planWeightDependencies),
       });
+      const asked = todayMax.value;
       const { data, error } = await useApi(`/day-plan?${params}`).get();
       if (id !== requestId) return; // chegou outra data ou outra mudança no meio
       if (!error && data?.date) {
         server.value = fromServer(data);
+        serverTodayMax = asked;
         void syncAlerts(server.value);
       }
     } catch {
@@ -132,7 +148,20 @@ export function useDayPlan(date: Ref<string>) {
   void ensureSettings();
   void load();
   // outra data, outra capacidade ou mudança nas tarefas: pede de novo (com pausa para juntar várias mudanças)
-  watch(() => [date.value, capacity.value, taskStore.tasks, taskStore.tasks.length], reloadSoon);
+  watch(
+    () => [
+      date.value,
+      capacity.value,
+      todayMax.value,
+      effective.value.planWeightDeadline,
+      effective.value.planWeightPriority,
+      effective.value.planWeightWave,
+      effective.value.planWeightDependencies,
+      taskStore.tasks,
+      taskStore.tasks.length,
+    ],
+    reloadSoon,
+  );
   onBeforeUnmount(() => {
     if (timer !== null) clearTimeout(timer);
   });

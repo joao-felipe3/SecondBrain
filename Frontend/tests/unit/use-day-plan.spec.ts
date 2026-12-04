@@ -5,7 +5,7 @@ import { defineComponent, h, ref, type Ref } from 'vue';
 import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 import { resetDayPlanState, useDayPlan } from '~/composables/useDayPlan';
 import { resetPomodoroState } from '~/composables/usePomodoro';
-import { resetSettingsState } from '~/composables/useSettings';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { exitFocusMode } from '~/composables/ui/useFocusMode';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { todayKey } from '~/composables/utils/quickAddParser';
@@ -178,6 +178,84 @@ describe('useDayPlan', () => {
     await vi.advanceTimersByTimeAsync(600);
     await flushPromises();
     expect(api.post).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDayPlan: pesos e Hoje curto das configurações', () => {
+  it('manda os pesos e o tamanho do Hoje (7 por padrão) na consulta', async () => {
+    api.get.mockResolvedValue({ data: null, error: new Error('x') });
+    await mountHost();
+    const url = String(api.get.mock.calls[0]![0]);
+    expect(url).toContain('todayMax=7');
+    for (const key of ['weightDeadline', 'weightPriority', 'weightWave', 'weightDependencies']) {
+      expect(url).toContain(`${key}=100`);
+    }
+  });
+
+  it('pesos mudados nas configurações vão na consulta e pedem o plano de novo', async () => {
+    api.get.mockResolvedValue({ data: serverPlan(), error: null });
+    await mountHost();
+    useSettings().settings.value = { planWeightPriority: 0, planWeightWave: 150 } as any;
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    expect(api.get).toHaveBeenCalledTimes(2);
+    const url = String(api.get.mock.calls[1]![0]);
+    expect(url).toContain('weightPriority=0');
+    expect(url).toContain('weightWave=150');
+  });
+
+  it('com o Hoje curto desligado, pede a lista inteira e mostra todas já no cálculo local', async () => {
+    useTaskStore().tasks = Array.from({ length: 9 }, (_, i) => ({
+      _id: `t${i}`,
+      name: `T${i}`,
+      status: 'todo',
+      deadline: dayToDeadline(TODAY),
+      pomodorosPlanned: 4,
+    })) as any;
+    api.get.mockResolvedValue({ data: null, error: new Error('x') });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div');
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.today.shown).toHaveLength(7);
+    expect(view.plan.value.today.hidden).toHaveLength(2);
+
+    useSettings().settings.value = { minimalToday: false } as any;
+    await flushPromises();
+    expect(view.plan.value.today.shown).toHaveLength(9);
+    await vi.advanceTimersByTimeAsync(600);
+    expect(String(api.get.mock.calls.at(-1)![0])).toContain('todayMax=500');
+  });
+
+  it('o plano do servidor pedido com outro tamanho de Hoje não vale até o novo chegar', async () => {
+    api.get.mockResolvedValueOnce({ data: serverPlan(), error: null });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div');
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.source).toBe('server');
+    api.get.mockResolvedValueOnce({
+      data: serverPlan({ today: { shown: [], hidden: [] } }),
+      error: null,
+    });
+    useSettings().settings.value = { minimalToday: false } as any;
+    await flushPromises();
+    expect(view.plan.value.source).toBe('local'); // até a resposta com a lista inteira
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    expect(view.plan.value.source).toBe('server');
   });
 });
 

@@ -46,6 +46,21 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.planWeightDeadline })
+  planWeightDeadline: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.planWeightPriority })
+  planWeightPriority: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.planWeightWave })
+  planWeightWave: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.planWeightDependencies })
+  planWeightDependencies: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.minimalToday })
+  minimalToday: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
   notifyDeadline: boolean;
 

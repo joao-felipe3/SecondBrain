@@ -71,7 +71,15 @@ export interface PlanContext {
   waveRole?: Map<string, WaveRole>;
   /** Dias até o prazo de cada projeto (negativo: já passou). */
   projectDeadlineDays?: Map<string, number>;
+  /** Quanto cada fator pesa, em % (100 = o padrão; 0 ignora o fator; 200 dobra). */
+  weightPercent?: Partial<Record<'deadline' | 'priority' | 'wave' | 'dependencies', number>>;
+  /** Tamanho da lista "Hoje" (o resto vai para "mais N"). */
+  todayMax?: number;
 }
+
+/** Multiplicador (0 a 2) de um grupo de pesos; sem configuração vale 1. */
+const factor = (ctx: PlanContext, key: keyof NonNullable<PlanContext['weightPercent']>): number =>
+  Math.max(0, Number(ctx.weightPercent?.[key] ?? 100)) / 100;
 
 export interface ScoredTask {
   task: PlanTask;
@@ -147,31 +155,40 @@ const isStarted = (task: PlanTask) => task.status === 'doing' || task.status ===
 export const remainingPomodoros = (task: PlanTask): number =>
   Math.max(1, (Number(task.pomodorosPlanned) || 1) - (Number(task.pomodorosDid) || 0));
 
-const isBlocked = (task: PlanTask, ctx: PlanContext) => (ctx.blockedBy?.get(task.id)?.length ?? 0) > 0;
+/** Com o peso das dependências em 0, ninguém é tratado como bloqueado (o fator inteiro é ignorado). */
+const isBlocked = (task: PlanTask, ctx: PlanContext) =>
+  factor(ctx, 'dependencies') > 0 && (ctx.blockedBy?.get(task.id)?.length ?? 0) > 0;
 
 /** Pontos e razões legíveis de uma tarefa para hoje. */
 export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
   const W = DAY_PLAN_WEIGHTS;
   const reasons: string[] = [];
   let score = 0;
+  const kDeadline = factor(ctx, 'deadline');
+  const kPriority = factor(ctx, 'priority');
+  const kWave = factor(ctx, 'wave');
+  const kDeps = factor(ctx, 'dependencies');
+  const add = (points: number, k: number) => {
+    score += Math.round(points * k);
+  };
 
   const days = daysUntilDue(task, ctx);
   if (days !== null) {
     if (days < 0) {
       const late = -days;
-      score += W.overdueBase + Math.min(W.overdueCap, late * W.overduePerDay);
+      add(W.overdueBase + Math.min(W.overdueCap, late * W.overduePerDay), kDeadline);
       reasons.push(late === 1 ? 'Atrasada há 1 dia' : `Atrasada há ${late} dias`);
     } else if (days === 0) {
-      score += W.dueToday;
+      add(W.dueToday, kDeadline);
       reasons.push('Vence hoje');
     } else if (days === 1) {
-      score += W.dueTomorrow;
+      add(W.dueTomorrow, kDeadline);
       reasons.push('Vence amanhã');
     } else if (days <= 3) {
-      score += W.dueIn3Days;
+      add(W.dueIn3Days, kDeadline);
       reasons.push(`Vence em ${days} dias`);
     } else if (days <= 7) {
-      score += W.dueIn7Days;
+      add(W.dueIn7Days, kDeadline);
       reasons.push(`Vence em ${days} dias`);
     }
   }
@@ -179,7 +196,7 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
   const priority = Number(task.priority);
   if (Number.isFinite(priority) && priority >= 1) {
     const level = Math.min(4, Math.round(priority));
-    score += level * W.perPriorityLevel;
+    add(level * W.perPriorityLevel, kPriority);
     if (level >= 3) reasons.push(level === 4 ? 'Prioridade urgente' : 'Prioridade alta');
   }
 
@@ -195,13 +212,13 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
 
   const role = task.waveId ? ctx.waveRole?.get(task.waveId) : undefined;
   if (role === 'current') {
-    score += W.currentWave;
+    add(W.currentWave, kWave);
     reasons.push('Da onda atual');
   } else if (role === 'past') {
-    score += W.leftoverWave;
+    add(W.leftoverWave, kWave);
     reasons.push('Sobrou de uma onda concluída');
   } else if (role === 'future') {
-    score += W.futureWave;
+    add(W.futureWave, kWave);
     reasons.push('De uma onda futura');
   }
 
@@ -213,13 +230,13 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
 
   const unlocked = ctx.unlocks?.get(task.id) ?? 0;
   if (unlocked > 0) {
-    score += Math.min(W.unlocksCap, unlocked * W.unlocksEach);
+    add(Math.min(W.unlocksCap, unlocked * W.unlocksEach), kDeps);
     reasons.push(unlocked === 1 ? 'Libera 1 tarefa' : `Libera ${unlocked} tarefas`);
   }
 
   const blockers = ctx.blockedBy?.get(task.id) ?? [];
   if (blockers.length) {
-    score += W.blocked;
+    add(W.blocked, kDeps);
     reasons.push(
       `Bloqueada por “${blockers[0]}”${blockers.length > 1 ? ` e mais ${blockers.length - 1}` : ''}`,
     );
@@ -353,6 +370,6 @@ export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
     top: topForToday(tasks, ctx),
     blocks: suggestBlocks(tasks, ctx),
     risks: atRisk(tasks, ctx),
-    today: minimalToday(tasks, ctx),
+    today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
   };
 }

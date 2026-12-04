@@ -60,6 +60,26 @@ export class UpdateSettingsDto {
   deadlineReminderLeadDays?: number;
 
   @IsOptional()
+  @IsInt()
+  planWeightDeadline?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightPriority?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightWave?: number;
+
+  @IsOptional()
+  @IsInt()
+  planWeightDependencies?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  minimalToday?: boolean;
+
+  @IsOptional()
   @IsBoolean()
   notifyDeadline?: boolean;
 

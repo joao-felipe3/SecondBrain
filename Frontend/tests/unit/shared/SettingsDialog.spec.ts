@@ -161,3 +161,45 @@ describe('SettingsDialog.vue sem modo escuro', () => {
     expect((w.vm as any).localSettings).not.toHaveProperty('darkMode');
   });
 });
+
+describe('SettingsDialog.vue: plano do dia', () => {
+  const mountIt = () =>
+    mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    });
+
+  it('começa com os pesos em 100% e o Hoje curto ligado', () => {
+    const w = mountIt();
+    expect((w.vm as any).localSettings).toMatchObject({
+      minimalToday: true,
+      planWeightDeadline: 100,
+      planWeightPriority: 100,
+      planWeightWave: 100,
+      planWeightDependencies: 100,
+    });
+  });
+
+  it('Restaurar volta os quatro pesos a 100%, sem mexer no resto', () => {
+    const w = mountIt();
+    const vm = w.vm as any;
+    vm.localSettings.planWeightDeadline = 20;
+    vm.localSettings.planWeightWave = 0;
+    vm.localSettings.minimalToday = false;
+    vm.resetPlanWeights();
+    expect(vm.localSettings).toMatchObject({
+      planWeightDeadline: 100,
+      planWeightWave: 100,
+      minimalToday: false,
+    });
+  });
+
+  it('o texto do peso: padrão, ignorado ou a porcentagem', () => {
+    const vm = mountIt().vm as any;
+    expect([vm.weightText(100), vm.weightText(0), vm.weightText(150)]).toEqual([
+      'padrão',
+      'ignorado',
+      '150%',
+    ]);
+  });
+});

@@ -97,6 +97,9 @@ export class SettingsService {
       const value = clampSetting(key, updateDto?.[key]);
       if (value !== undefined) sanitizedUpdate[key] = value;
     }
+    if (typeof updateDto?.minimalToday === 'boolean') {
+      sanitizedUpdate.minimalToday = updateDto.minimalToday;
+    }
     if (typeof updateDto?.notifyDeadline === 'boolean') {
       sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;
     }

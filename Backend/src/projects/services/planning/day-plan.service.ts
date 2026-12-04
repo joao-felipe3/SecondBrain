@@ -123,6 +123,13 @@ export class DayPlanService {
       today: query.date,
       tzOffsetMinutes,
       capacityMinutes: query.capacityMinutes ?? DEFAULT_CAPACITY_MINUTES,
+      weightPercent: {
+        deadline: query.weightDeadline,
+        priority: query.weightPriority,
+        wave: query.weightWave,
+        dependencies: query.weightDependencies,
+      },
+      todayMax: query.todayMax,
       ...(await this.loadDependencies(tasks)),
       waveRole: await this.loadWaveRoles(tasks),
       projectDeadlineDays: await this.loadProjectDeadlines(tasks, query.date, tzOffsetMinutes),

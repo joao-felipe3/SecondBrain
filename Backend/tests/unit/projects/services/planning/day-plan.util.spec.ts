@@ -247,3 +247,68 @@ describe('suggestBlocks e buildDayPlan', () => {
     });
   });
 });
+
+describe('pesos ajustáveis (%)', () => {
+  const w = (weightPercent: PlanContext['weightPercent'], extra: Partial<PlanContext> = {}) =>
+    ctx({ weightPercent, ...extra });
+  const base = (t: PlanTask, c: PlanContext = ctx()) => scoreTask(t, c).score;
+
+  it('100% é o padrão: nada muda', () => {
+    const t = task('a', TODAY, { priority: 3 });
+    expect(base(t, w({ deadline: 100, priority: 100, wave: 100, dependencies: 100 }))).toBe(base(t));
+  });
+
+  it('o peso do prazo escala só os pontos do prazo', () => {
+    const t = task('a', TODAY, { priority: 1 });
+    const prio = DAY_PLAN_WEIGHTS.perPriorityLevel;
+    expect(base(t, w({ deadline: 0 }))).toBe(prio); // sem prazo, sobra a prioridade
+    expect(base(t, w({ deadline: 200 }))).toBe(2 * DAY_PLAN_WEIGHTS.dueToday + prio);
+    expect(base(t, w({ deadline: 50 }))).toBe(DAY_PLAN_WEIGHTS.dueToday / 2 + prio);
+  });
+
+  it('o peso da prioridade escala só os pontos da prioridade', () => {
+    const t = task('a', TODAY, { priority: 4 });
+    expect(base(t, w({ priority: 0 }))).toBe(DAY_PLAN_WEIGHTS.dueToday);
+    expect(base(t, w({ priority: 200 }))).toBe(
+      DAY_PLAN_WEIGHTS.dueToday + 2 * 4 * DAY_PLAN_WEIGHTS.perPriorityLevel,
+    );
+  });
+
+  it('o peso da onda escala atual e distante', () => {
+    const roles = new Map([
+      ['w1', 'current' as const],
+      ['w2', 'future' as const],
+    ]);
+    const cur = task('a', TODAY, { waveId: 'w1' });
+    const far = task('b', TODAY, { waveId: 'w2' });
+    const none = task('c', TODAY);
+    expect(base(cur, w({ wave: 0 }, { waveRole: roles }))).toBe(base(none));
+    expect(base(far, w({ wave: 0 }, { waveRole: roles }))).toBe(base(none));
+    expect(base(cur, w({ wave: 200 }, { waveRole: roles }))).toBe(
+      base(none) + 2 * DAY_PLAN_WEIGHTS.currentWave,
+    );
+  });
+
+  it('com o peso das dependências em 0, bloqueio e liberação são ignorados (até no top)', () => {
+    const tasks = [task('a', TODAY), task('b', TODAY)];
+    const deps = { blockedBy: new Map([['b', ['Tarefa a']]]), unlocks: new Map([['a', 3]]) };
+    expect(topForToday(tasks, ctx(deps)).map((t) => t.task.id)).toEqual(['a']); // padrão: b bloqueada
+    const off = w({ dependencies: 0 }, deps);
+    expect(topForToday(tasks, off).map((t) => t.task.id)).toEqual(['a', 'b']);
+    expect(base(tasks[0]!, off)).toBe(base(tasks[0]!));
+    expect(scoreTask(tasks[1]!, off).reasons).toContain('Bloqueada por “Tarefa a”'); // a razão segue aparecendo
+  });
+
+  it('peso negativo ou ausente vira 0 / 100', () => {
+    const t = task('a', TODAY);
+    expect(base(t, w({ deadline: -50 }))).toBe(base(t, w({ deadline: 0 })));
+    expect(base(t, w({}))).toBe(base(t));
+  });
+
+  it('todayMax muda o tamanho da lista Hoje', () => {
+    const tasks = Array.from({ length: 9 }, (_, i) => task(`t${i}`, TODAY));
+    expect(buildDayPlan(tasks, ctx({ todayMax: 3 })).today.shown).toHaveLength(3);
+    expect(buildDayPlan(tasks, ctx({ todayMax: 100 })).today.hidden).toHaveLength(0);
+    expect(buildDayPlan(tasks, ctx()).today.shown).toHaveLength(7);
+  });
+});

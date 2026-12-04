@@ -149,6 +149,30 @@
               persistent-hint
             />
           </div>
+          <v-checkbox
+            v-model="localSettings.minimalToday"
+            label="Lista Hoje curta"
+            hint="Mostra só as 7 mais importantes; o resto fica em “mais N”. Desligada, mostra todas."
+            persistent-hint
+            :color="ACCENT"
+          />
+          <div v-for="weight in PLAN_WEIGHTS" :key="weight.key" class="cfg-field">
+            <label class="cfg-label">
+              {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
+            </label>
+            <v-slider
+              v-model="localSettings[weight.key]"
+              :min="0"
+              :max="200"
+              :step="10"
+              :color="ACCENT"
+              :hint="weight.hint"
+              persistent-hint
+            />
+          </div>
+          <button type="button" class="cfg-link" @click="resetPlanWeights">
+            Restaurar pesos do plano
+          </button>
           <div class="cfg-field">
             <label class="cfg-label">
               Limite de missões em andamento:
@@ -243,9 +267,38 @@ const localSettings = reactive({
   deadlineReminderHour: 9,
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,
+  minimalToday: true,
+  planWeightDeadline: 100,
+  planWeightPriority: 100,
+  planWeightWave: 100,
+  planWeightDependencies: 100,
 });
 
 const isSilenced = ref(false);
+
+/** Os pesos do plano do dia: 100% é o padrão; 0 ignora o fator e 200% o dobra. */
+const PLAN_WEIGHTS = [
+  { key: 'planWeightDeadline', label: 'Peso do prazo', hint: 'Atrasada e vencendo logo sobem mais.' },
+  {
+    key: 'planWeightPriority',
+    label: 'Peso da prioridade',
+    hint: 'Prioridade alta e urgente sobem mais.',
+  },
+  {
+    key: 'planWeightWave',
+    label: 'Peso da onda atual',
+    hint: 'Dar vez ao que é da onda atual do projeto.',
+  },
+  {
+    key: 'planWeightDependencies',
+    label: 'Peso das dependências',
+    hint: 'Em 0, o plano ignora bloqueios e liberações.',
+  },
+];
+const weightText = (value) => (value === 100 ? 'padrão' : value === 0 ? 'ignorado' : `${value}%`);
+const resetPlanWeights = () => {
+  for (const { key } of PLAN_WEIGHTS) localSettings[key] = 100;
+};
 
 onMounted(async () => {
   await fetchSettings(props.userId);

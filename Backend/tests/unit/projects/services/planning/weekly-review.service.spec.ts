@@ -141,7 +141,7 @@ describe('WeeklyReviewService', () => {
       .mockResolvedValueOnce(forecast({ status: 'late', requiredWeekly: 14 }));
     const { projects: rhythm } = await service.getSummary(query());
     expect(rhythm.map((p) => p.name)).toEqual(['B']);
-    expect(rhythm[0]!.advice).toContain('14 h por semana');
+    expect(rhythm[0].advice).toContain('14 h por semana');
   });
 
   it('atraso da onda atual vem do previsto', async () => {
@@ -149,8 +149,8 @@ describe('WeeklyReviewService', () => {
       forecast({ currentWave: { waveNumber: 2, endDate: '2026-12-10', delayDays: 4 } }),
     );
     const { projects: rhythm } = await service.getSummary(query());
-    expect(rhythm[0]!.currentWaveDelayDays).toBe(4);
-    expect(rhythm[0]!.advice).toContain('4 dias atrasada');
+    expect(rhythm[0].currentWaveDelayDays).toBe(4);
+    expect(rhythm[0].advice).toContain('4 dias atrasada');
   });
 
   it('semana vazia devolve zeros e não consulta tarefas das sessões', async () => {

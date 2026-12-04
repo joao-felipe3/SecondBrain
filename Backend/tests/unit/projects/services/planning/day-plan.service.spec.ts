@@ -71,7 +71,7 @@ describe('DayPlanService', () => {
     deps = [{ taskId: 'dep', dependsOnTaskId: 'pre' }];
     const plan = await service.getPlan(query());
     expect(plan.top.map((t) => t.task.id)).toEqual(['pre']);
-    expect(plan.top[0]!.reasons).toContain('Libera 1 tarefa');
+    expect(plan.top[0].reasons).toContain('Libera 1 tarefa');
     const dep = plan.today.shown.find((t) => t.task.id === 'dep')!;
     expect(dep.reasons).toContain('Bloqueada por “Ler o capítulo”');
   });
@@ -100,7 +100,7 @@ describe('DayPlanService', () => {
     expect(reasons('atual')).toContain('Da onda atual');
     expect(reasons('velha')).toContain('Sobrou de uma onda concluída');
     expect(reasons('longe')).toContain('De uma onda futura');
-    expect(plan.top[0]!.task.id).toBe('atual');
+    expect(plan.top[0].task.id).toBe('atual');
   });
 
   it('sem onda ativa, a primeira não concluída é a atual', async () => {
@@ -110,7 +110,7 @@ describe('DayPlanService', () => {
     ];
     tasks = [row('a', TODAY, { project: 'p', waveId: 'w2' })];
     const plan = await service.getPlan(query());
-    expect(plan.top[0]!.reasons).toContain('Da onda atual');
+    expect(plan.top[0].reasons).toContain('Da onda atual');
   });
 
   it('prazo do projeto próximo sobe; o projeto Cotidiano (rotina) nunca conta', async () => {
@@ -123,6 +123,17 @@ describe('DayPlanService', () => {
     const reasons = (id: string) => plan.top.find((t) => t.task.id === id)!.reasons;
     expect(reasons('a')).toContain('O projeto vence em 7 dias');
     expect(reasons('b').join(' ')).not.toContain('projeto');
+  });
+
+  it('os pesos e o tamanho do Hoje vêm da consulta', async () => {
+    tasks = [row('a', TODAY, { priority: 4 })];
+    const normal = await service.getPlan(query());
+    const noPriority = await service.getPlan(query({ weightPriority: 0 }));
+    expect(normal.top[0]!.score - noPriority.top[0]!.score).toBe(4 * 12);
+
+    tasks = Array.from({ length: 9 }, (_, i) => row(`t${i}`, TODAY));
+    expect((await service.getPlan(query({ todayMax: 3 }))).today.shown).toHaveLength(3);
+    expect((await service.getPlan(query())).today.shown).toHaveLength(7);
   });
 
   it('a capacidade padrão é de 240 minutos', async () => {

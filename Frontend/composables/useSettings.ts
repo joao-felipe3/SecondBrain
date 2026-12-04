@@ -24,6 +24,13 @@ export interface Settings {
   deadlineReminderHour: number;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
+  /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
+  planWeightDeadline: number;
+  planWeightPriority: number;
+  planWeightWave: number;
+  planWeightDependencies: number;
+  /** A lista "Hoje" mostra só as 7 mais importantes ("mais N" guarda o resto). */
+  minimalToday: boolean;
   notifyDeadline: boolean;
   notifyIdle: boolean;
   /** Data ISO da última revisão semanal. */
@@ -45,6 +52,11 @@ export const DEFAULT_SETTINGS: Settings = {
   quickAddAiMaxPerDay: 30,
   deadlineReminderHour: 9,
   deadlineReminderLeadDays: 0,
+  planWeightDeadline: 100,
+  planWeightPriority: 100,
+  planWeightWave: 100,
+  planWeightDependencies: 100,
+  minimalToday: true,
   notifyDeadline: true,
   notifyIdle: false,
   lastWeeklyReviewAt: null,

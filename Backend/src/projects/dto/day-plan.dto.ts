@@ -26,6 +26,43 @@ export class DayPlanQueryDto {
   @IsOptional()
   @IsString()
   userId?: string;
+
+  /** Pesos do plano em % (0 a 200; 100 = padrão), das configurações do usuário. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(200)
+  weightDeadline?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(200)
+  weightPriority?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(200)
+  weightWave?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(200)
+  weightDependencies?: number;
+
+  /** Tamanho da lista "Hoje" (7 no "Hoje minimalista"; mais alto o desliga). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(500)
+  todayMax?: number;
 }
 
 export class WeeklyReviewQueryDto {
