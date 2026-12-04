@@ -1,6 +1,7 @@
 <template>
   <!-- Perguntas de "tem certeza?" do app -->
-  <v-dialog :model-value="!!question" max-width="460" @update:model-value="onToggle">
+  <!-- acima de tudo (a ficha do herói fica em 9999): uma confirmação nunca pode abrir escondida -->
+  <v-dialog :model-value="!!question" max-width="460" :z-index="10100" @update:model-value="onToggle">
     <v-card v-if="question" class="confirm-card" role="alertdialog" :aria-label="question.title">
       <v-card-title class="confirm-title">{{ question.title }}</v-card-title>
       <v-card-text>

@@ -1,0 +1,240 @@
+{
+  "model": "gemini-3-pro-image",
+  "draftModel": "gemini-3.1-flash-image",
+  "aspect": "2:3",
+  "size": [
+    1024,
+    1536
+  ],
+  "styleRef": {
+    "scene": "art-source/scenes/Entrada-expandida.png",
+    "rect": [
+      440,
+      1300,
+      1400,
+      2740
+    ]
+  },
+  "style": "hand-drawn 2D fantasy illustration, same style as the reference image: clean dark ink outlines of the same thickness, cel shading with two or three tones, warm torchlit palette (amber, ochre, stone grey, deep wood brown), soft painted texture, no photorealism, no 3D render look",
+  "backdrop": "An empty arched stone alcove in a medieval guild hall, seen straight on. Light grey stone blocks like the reference, a worn flagstone floor at the bottom fifth of the image, one lit iron wall torch on the LEFT wall casting warm amber light, a dim cool shadow on the right. The alcove is EMPTY: no people, no furniture, no text, no banners in the centre. Leave the centre of the image clear for a standing figure.",
+  "hero": "A young adult adventurer of a fantasy guild with medium-brown skin, short dark tightly curled hair, round dark-framed eyeglasses, dark brown eyes, NO full beard: only a thin dark moustache and a small goatee on the chin, clean-shaven cheeks and jawline, and a wide warm friendly smile showing teeth. Slim build. Standing full body in a calm heroic three-quarter pose facing slightly to the right of the image, weight on both feet, boots near the bottom edge of the image, full body spans about 82% of the image height and is centred horizontally. The hand on the LEFT side of the image hangs relaxed beside the hip and is EMPTY and open; the hand on the RIGHT side of the image rests on the belt. Clear empty space behind the shoulders and on the floor to the RIGHT of the feet.",
+  "tiers": [
+    {
+      "id": "aprendiz",
+      "name": "Aprendiz",
+      "minLevel": 1,
+      "outfit": "a simple undyed linen tunic, brown leather belt with a small pouch, plain trousers and worn leather boots"
+    },
+    {
+      "id": "escudeiro",
+      "name": "Escudeiro",
+      "minLevel": 5,
+      "outfit": "upgrade the outfit: a padded quilted gambeson in muted blue over the tunic, leather bracers, sturdier boots with buckles"
+    },
+    {
+      "id": "aventureiro",
+      "name": "Aventureiro",
+      "minLevel": 10,
+      "outfit": "upgrade the outfit: a riveted leather cuirass with a single steel pauldron on one shoulder, a sash in guild blue, reinforced leather greaves"
+    },
+    {
+      "id": "veterano",
+      "name": "Veterano",
+      "minLevel": 20,
+      "outfit": "upgrade the outfit: polished steel half-plate over chainmail, both pauldrons with small engraved gold trims, steel greaves, a blue tabard with a small golden lion emblem"
+    },
+    {
+      "id": "lendario",
+      "name": "Lendário",
+      "minLevel": 35,
+      "outfit": "upgrade the outfit: ornate legendary plate armour with gold filigree and a faint warm glow in the engravings, a royal blue tabard with a golden lion, a gold circlet on the head"
+    }
+  ],
+  "slots": {
+    "capa": {
+      "z": 1,
+      "lockRect": [
+        0.25,
+        0.18,
+        0.8,
+        0.9
+      ]
+    },
+    "familiar": {
+      "z": 2,
+      "lockRect": [
+        0.5,
+        0.68,
+        1.0,
+        1.0
+      ]
+    },
+    "arma": {
+      "z": 3,
+      "lockRect": [
+        0.0,
+        0.45,
+        0.47,
+        0.87
+      ]
+    }
+  },
+  "lock": {
+    "comment": "regioes copiadas do tier anterior em cada upgrade: rosto e as maos ficam no mesmo pixel",
+    "rects": [
+      [
+        0.43,
+        0.215,
+        0.585,
+        0.32
+      ],
+      [
+        0.3,
+        0.575,
+        0.37,
+        0.645
+      ]
+    ]
+  },
+  "items": [
+    {
+      "id": "espada-curta",
+      "name": "Espada Curta",
+      "slot": "arma",
+      "prompt": "Put a simple steel short sword in the EMPTY open hand on the LEFT side of the image, held by the grip and pointing down toward the floor, blade beside the leg."
+    },
+    {
+      "id": "manto-azul",
+      "name": "Manto da Guilda",
+      "slot": "capa",
+      "prompt": "Add a guild-blue wool cloak hanging from the shoulders BEHIND the character, its edges visible behind the shoulders, arms and legs, falling to the calves. Do not cover the front of the outfit."
+    },
+    {
+      "id": "gato-preto",
+      "name": "Gato da Guilda",
+      "slot": "familiar",
+      "prompt": "Add a small black cat with amber eyes sitting on the floor to the RIGHT of the character's feet, looking up at the character."
+    }
+  ],
+  "faceBox": [
+    0.38,
+    0.175,
+    0.628,
+    0.34
+  ],
+  "keepOut": {
+    "comment": "cabeça inteira (cabelo, orelhas, queixo): nunca entra num item, o tier mostra a dele (diadema do lendário)",
+    "rects": [
+      [
+        0.41,
+        0.175,
+        0.6,
+        0.335
+      ]
+    ]
+  },
+  "rig": {
+    "comment": "protótipo animado do aprendiz (rig_hero.py): coordenadas em frações da tela 1024x1536",
+    "faceLock": [
+      [
+        0.43,
+        0.215,
+        0.585,
+        0.32
+      ]
+    ],
+    "prompts": {
+      "heavy": "Make the character noticeably HEAVIER: a fuller, rounder body with a wider waist and a soft belly that pushes the tunic out, thicker upper arms and thighs, a slightly fuller neck. The clothes are the same garments, now fitting the larger body. Keep the EXACT same face (round glasses, thin moustache, small goatee, smile), the same hair, the same pose and arm positions, the same feet positions, the same hand on the belt.",
+      "tired_eyes": "Change ONLY the eyes: make them look tired and sleepy, with heavy half-closed eyelids and faint dark circles under the eyes. The smile becomes a small weary smile. Keep the glasses, hair, moustache, goatee and everything else identical.",
+      "yawn": "Change ONLY the face: the character is yawning, eyes squeezed shut, mouth wide open in a big yawn, eyebrows raised. Keep the glasses, hair, moustache, goatee, head position and everything else identical."
+    },
+    "bones": {
+      "tronco": {
+        "pivot": [
+          0.5,
+          0.52
+        ],
+        "tip": [
+          0.5,
+          0.335
+        ],
+        "region": [
+          [
+            0.18,
+            0.3
+          ],
+          [
+            0.82,
+            0.3
+          ],
+          [
+            0.82,
+            0.66
+          ],
+          [
+            0.18,
+            0.66
+          ]
+        ],
+        "blur": 22
+      },
+      "cabeca": {
+        "parent": "tronco",
+        "pivot": [
+          0.5,
+          0.335
+        ],
+        "tip": [
+          0.505,
+          0.19
+        ],
+        "region": [
+          [
+            0.39,
+            0.16
+          ],
+          [
+            0.63,
+            0.16
+          ],
+          [
+            0.63,
+            0.33
+          ],
+          [
+            0.39,
+            0.33
+          ]
+        ],
+        "blur": 8
+      }
+    },
+    "tiredPose": {
+      "tronco": {
+        "rotation": 0.025,
+        "scale": -0.025
+      },
+      "cabeca": {
+        "rotation": 0.12
+      }
+    },
+    "anim": {
+      "breath": {
+        "seconds": 4.0,
+        "scale": 0.012,
+        "head": 0.6
+      },
+      "yawn": {
+        "seconds": 4.5,
+        "scale": 0.03,
+        "head": -7
+      },
+      "lively": {
+        "seconds": 2.4,
+        "scale": 0.012,
+        "head": 4
+      },
+      "tiredRate": 0.7
+    }
+  }
+}

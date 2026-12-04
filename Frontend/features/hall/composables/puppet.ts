@@ -32,6 +32,18 @@ export interface PuppetMesh {
   bones: string[];
   /** matriz de cada osso no momento da ligação */
   bind: Mat2D[];
+  /**
+   * Alvos de forma (blend shapes): parâmetro -> deslocamento (dx, dy) por vértice, na pose de ligação.
+   * A posição vira `v + Σ valor(parâmetro)·Δ` antes do skinning (ex.: `massa` engorda o corpo).
+   */
+  morphs?: Record<string, number[]>;
+}
+
+/** Rampa suave da opacidade por um parâmetro: 0 até `from`, 1 a partir de `to` (padrão 0 → 1). */
+export interface PuppetParamRamp {
+  param: string;
+  from?: number;
+  to?: number;
 }
 
 export interface PuppetDrawable {
@@ -39,6 +51,27 @@ export interface PuppetDrawable {
   image: string;
   opacity: number;
   mesh?: PuppetMesh;
+  /** opacidade multiplicada pela rampa do parâmetro (ex.: a pintura "pesada" aparece com `massa`) */
+  opacityBy?: PuppetParamRamp;
+  /** usa a malha de outra peça (mesma geometria, outra pintura); resolvida por `resolveSharedMeshes` */
+  meshFrom?: string;
+  /**
+   * Com `meshFrom`: a textura é amostrada em `v + Δ(param)` em vez de `v` (a pintura-alvo do alvo de forma:
+   * no valor 1 a malha chega em `v + Δ` e mostra essa pintura sem distorção).
+   */
+  uvMorph?: string;
+}
+
+/** Parâmetro contínuo vindo de fora (ex.: registros do jogador), 0..1. */
+export interface PuppetParam {
+  default: number;
+}
+
+/** Deslocamento de pose somado ao osso, escalado pelo valor do parâmetro (ex.: cansaço abaixa a cabeça). */
+export interface PuppetPoseOffset {
+  rotation?: number;
+  length?: number;
+  scale?: number;
 }
 
 /** Estado que dura entre gestos (ex.: sujeira da barba); a camada k aparece quando o valor passa de k. */
@@ -104,7 +137,15 @@ export interface Puppet {
   weights: { idle: number; gesture: number };
   vars?: Record<string, PuppetVar>;
   music?: PuppetMusic;
+  /** parâmetros contínuos aceitos (os que faltarem na entrada usam `default`) */
+  params?: Record<string, PuppetParam>;
+  /** parâmetro -> osso -> deslocamento somado à pose (vezes o valor do parâmetro) */
+  paramPose?: Record<string, Record<string, PuppetPoseOffset>>;
+  /** velocidade da animação: `at0` com o parâmetro em 0, `at1` em 1 (ex.: respira devagar cansado) */
+  rateBy?: { param: string; at0: number; at1: number };
 }
+
+export type PuppetParams = Record<string, number>;
 
 export function createPuppetRenderGate() {
   let dirty = true;
@@ -217,12 +258,14 @@ export function skinMesh(
   mesh: PuppetMesh,
   worlds: Record<string, Mat2D>,
   out: Float32Array,
+  /** posições já deformadas pelos alvos de forma (`morphMesh`); sem elas, a pose de ligação */
+  positions: ArrayLike<number> = mesh.v,
 ): Float32Array {
   const mats = mesh.bones.map((id, i) => multiply(worlds[id]!, invert(mesh.bind[i]!)));
   const n = mesh.v.length / 2;
   for (let k = 0; k < n; k++) {
-    const x = mesh.v[2 * k]!;
-    const y = mesh.v[2 * k + 1]!;
+    const x = positions[2 * k]!;
+    const y = positions[2 * k + 1]!;
     let ox = 0;
     let oy = 0;
     for (let s = 0; s < 2; s++) {
@@ -250,6 +293,23 @@ export function meshUv(mesh: PuppetMesh, rect: [string, number, number, number, 
   return out;
 }
 
+/**
+ * Liga as peças com `meshFrom` à malha da peça de origem (o mesmo objeto de `v`/`tri`/`w`, sem cópia; só a `uv`
+ * é nova). Chamada uma vez depois de carregar o JSON; peças com `meshFrom` de uma origem sem malha ficam sem.
+ */
+export function resolveSharedMeshes(p: Puppet): void {
+  const byId = new Map(p.draw.map((d) => [d.id, d]));
+  for (const d of p.draw) {
+    if (!d.meshFrom || d.mesh) continue;
+    const src = byId.get(d.meshFrom)?.mesh;
+    if (!src) continue;
+    const rect = p.images[d.image]!;
+    const deltas = d.uvMorph ? src.morphs?.[d.uvMorph] : undefined;
+    const shifted = deltas ? src.v.map((x, i) => x + deltas[i]!) : src.v;
+    d.mesh = { ...src, uv: Array.from(meshUv({ ...src, v: shifted, uv: undefined }, rect)) };
+  }
+}
+
 const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 /** Variáveis no quadro `frame` do gesto, partindo do estado `s` (sem gesto: o próprio estado). */
@@ -273,9 +333,73 @@ export function applyVars(p: Puppet, s: PuppetState, opacity: Record<string, num
   }
 }
 
+// ===== Parâmetros contínuos (avatar do jogador: massa, cansaço...) =====
+
+/** Valores de todos os parâmetros do boneco: os dados, limitados a 0..1, ou o `default` de cada um. */
+export function resolveParams(p: Puppet, given: PuppetParams = {}): PuppetParams {
+  const out: PuppetParams = {};
+  for (const [name, def] of Object.entries(p.params ?? {})) {
+    const v = given[name];
+    out[name] = typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : def.default;
+  }
+  return out;
+}
+
+/**
+ * Posições da malha com os alvos de forma aplicados (`v + Σ valor·Δ`). Sem alvos ativos devolve a própria
+ * `mesh.v` (sem cópia), então bonecos antigos não pagam nada a mais.
+ */
+export function morphMesh(mesh: PuppetMesh, params: PuppetParams, out: Float32Array): ArrayLike<number> {
+  const active = Object.entries(mesh.morphs ?? {}).filter(([name]) => (params[name] ?? 0) !== 0);
+  if (!active.length) return mesh.v;
+  for (let i = 0; i < mesh.v.length; i++) out[i] = mesh.v[i]!;
+  for (const [name, deltas] of active) {
+    const t = params[name]!;
+    for (let i = 0; i < deltas.length; i++) out[i] = out[i]! + t * deltas[i]!;
+  }
+  return out;
+}
+
+/** Soma à pose os deslocamentos de cada parâmetro, escalados pelo valor (escala multiplica: 1 + valor·Δ). */
+export function applyParamPose(p: Puppet, pose: PuppetPose, params: PuppetParams): void {
+  for (const [name, bones] of Object.entries(p.paramPose ?? {})) {
+    const t = params[name] ?? 0;
+    if (!t) continue;
+    for (const [id, off] of Object.entries(bones)) {
+      const b = pose.bones[id];
+      if (!b) continue;
+      if (off.rotation) b.rotation += t * off.rotation;
+      if (off.length) b.length += t * off.length;
+      if (off.scale) b.scale *= 1 + t * off.scale;
+    }
+  }
+}
+
+const smoothstep = (a: number, b: number, x: number) => {
+  if (b <= a) return x >= b ? 1 : 0;
+  const u = clamp((x - a) / (b - a), 0, 1);
+  return u * u * (3 - 2 * u);
+};
+
+/** Multiplica a opacidade das camadas com `opacityBy` pela rampa suave do parâmetro. */
+export function applyParamOpacity(p: Puppet, params: PuppetParams, opacity: Record<string, number>): void {
+  for (const d of p.draw) {
+    if (!d.opacityBy) continue;
+    const { param, from = 0, to = 1 } = d.opacityBy;
+    opacity[d.id] = (opacity[d.id] ?? d.opacity) * smoothstep(from, to, params[param] ?? 0);
+  }
+}
+
+/** Velocidade da animação pelos parâmetros (1 sem `rateBy`). */
+export function playbackRate(p: Puppet, params: PuppetParams): number {
+  if (!p.rateBy) return 1;
+  const t = params[p.rateBy.param] ?? 0;
+  return p.rateBy.at0 + (p.rateBy.at1 - p.rateBy.at0) * t;
+}
+
 /**
  * Próximo passo da vida do personagem: parado de novo (peso `idle`) ou um gesto (peso `gesture`
- * cada, vezes a variável `weightBy` se houver). Devolve o índice do gesto ou -1 (parado).
+ * cada, vezes a variável `weightBy` se houver — de estado ou parâmetro). Devolve o índice do gesto ou -1.
  */
 export function pickNext(p: Puppet, rng: () => number = Math.random, s: PuppetState = {}): number {
   const w = p.anims.map(
