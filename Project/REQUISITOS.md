@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 0/24        | 0/24     | 0/24     | 0/24     | ⬜ 0%     |
+| Fase 6 - Gamificação Essencial                      | 24    | 3/24        | 3/24     | 3/24     | 0/24     | 🟡 13%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -563,7 +563,7 @@
 
 | #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Gamificação deve ser opt-in (usuário pode desativar/pausar mecânicas a qualquer momento) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Gamificação deve ser opt-in (usuário pode desativar/pausar mecânicas a qualquer momento) | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Check-in Manual e Estado do Personagem
 
@@ -619,11 +619,13 @@
 
 | #   | Requisito                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 21  | Mapear as mecânicas do app para os 8 Core Drives do Octalysis (White/Black Hat, Left/Right Brain), mantendo um “mapa de motivação” por feature para guiar decisões de design                                      | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Anti-“gaming the system”: recompensas e progressão devem ser ponderadas por impacto (dificuldade/custo estimado, tempo em foco, conclusão de itens-chave) e não por volume de micro-tarefas                       | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | Mapear as mecânicas do app para os 8 Core Drives do Octalysis (White/Black Hat, Left/Right Brain), mantendo um “mapa de motivação” por feature para guiar decisões de design                                      | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    🔄     |    🔄    |   🔄    | ⬜  |
+| 23  | Anti-“gaming the system”: recompensas e progressão devem ser ponderadas por impacto (dificuldade/custo estimado, tempo em foco, conclusão de itens-chave) e não por volume de micro-tarefas                       | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
 | 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+> Item 22 em andamento: o mapa de motivação e os padrões (sorte desligada, perdas leves e desligáveis) estão prontos na Onda 0; os controles de intensidade por usuário chegam com o HP e o modo Gentil (Onda A) e a recompensa variável por faixa (Onda B).
 
 ---
 

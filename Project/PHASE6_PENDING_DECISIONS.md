@@ -6,10 +6,11 @@
 
 ## Resumo
 
-| #    | Onda · item | Pendência (curta)                     | Bloqueia o quê                      | Esforço para terminar |
-| ---- | ----------- | ------------------------------------- | ----------------------------------- | :-------------------: |
-| P-01 | B · 7       | Onde fica a entrada da loja no saguão | Comprar recompensas pela tela       |           P           |
-| P-02 | A · 2       | Check-in também fora do saguão?       | Check-in no mural e na tela de foco |           P           |
+| #    | Onda · item  | Pendência (curta)                      | Bloqueia o quê                      | Esforço para terminar |
+| ---- | ------------ | -------------------------------------- | ----------------------------------- | :-------------------: |
+| P-01 | B · 7        | Onde fica a entrada da loja no saguão  | Comprar recompensas pela tela       |           P           |
+| P-02 | A · 2        | Check-in também fora do saguão?        | Check-in no mural e na tela de foco |           P           |
+| P-03 | 0 · migração | Trazer o XP das tarefas já concluídas? | Histórico antigo na ficha           |           P           |
 
 ## Pendências (não implementado)
 
@@ -39,9 +40,55 @@
 - **O que já está pronto:** (preenchido ao implementar a Onda A).
 - **Para terminar:** reaproveitar o componente do check-in no lugar escolhido. Estimativa P.
 
+### P-03 · Onda 0 · migração — trazer o XP das tarefas já concluídas?
+
+- **O que ficou de fora:** a execução da migração retroativa e qualquer botão na tela para ela. Hoje o personagem
+  começa no nível 1, com 0 XP, e só ganha pelo que for concluído daqui em diante.
+- **Pergunta:** as tarefas concluídas antes da Fase 6 devem virar XP e moedas?
+- **Opções:**
+  - **Rodar uma vez agora** (`POST /character/default-user/backfill`): todo o histórico conta; o nível inicial já
+    sai alto, e a primeira subida de nível perde a graça.
+  - **Não rodar:** todo mundo começa do zero; o esforço antigo não aparece na ficha.
+  - **Botão nas configurações** ("Trazer o XP das tarefas antigas"): você decide quando, uma vez só; mais um
+    controle na seção Jogo.
+- **Recomendação:** o botão nas configurações. A escolha fica com você e é opt-in (item 1); como a chave é a mesma do
+  evento ao vivo, apertar duas vezes ou depois de concluir mais tarefas nunca duplica.
+- **O que já está pronto:** `GameBackfillService` (`Backend/src/gamification/services/backfill.service.ts`) e a rota
+  `POST /character/:userId/backfill`, testados em banco em memória: idempotente, ignora hábitos pulados e tarefas
+  abertas, sem retorno decrescente para tarefas antigas e recusado com o jogo pausado.
+- **Para terminar:** chamar a rota uma vez (ou ligar um botão a ela em `SettingsDialog.vue`). Estimativa P.
+
 ## Valores provisórios (implementados, revise os números)
 
-| Valor | Usado | Onde (arquivo:linha) | Efeito de aumentar ou diminuir |
-| ----- | ----- | -------------------- | ------------------------------ |
+| Valor                                 | Usado                                                        | Onde (arquivo:linha)                                             | Efeito de aumentar ou diminuir                         |
+| ------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------- | ------------------------------------------------------ |
+| XP base de uma tarefa                 | 10                                                           | `Backend/src/gamification/rules/reward-rules.util.ts:11`         | Mais: toda conclusão vale mais, inclusive as triviais. |
+| XP por ponto de dificuldade (0 a 5)   | 8                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:13`         | Mais: tarefas difíceis se destacam ainda mais.         |
+| XP por ponto de prioridade (1 a 4)    | 3                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:15`         | Mais: prioridade pesa mais que dificuldade.            |
+| XP por pomodoro feito na tarefa       | 5 (até 8 pomodoros)                                          | `Backend/src/gamification/rules/reward-rules.util.ts:17` e `:19` | Mais: o esforço real pesa mais.                        |
+| Bônus de tarefa-chave (marco ou onda) | +20%                                                         | `Backend/src/gamification/rules/reward-rules.util.ts:21`         | Mais: tarefas de projeto valem mais que as soltas.     |
+| Moedas por XP                         | 0,2 (1 moeda a cada 5 XP)                                    | `Backend/src/gamification/rules/reward-rules.util.ts:23`         | Mais: as recompensas da loja ficam mais baratas.       |
+| Triviais por dia com valor cheio      | 3                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:26`         | Menos: o retorno decrescente começa mais cedo.         |
+| Perda por trivial a mais / piso       | 25% / 20%                                                    | `Backend/src/gamification/rules/reward-rules.util.ts:28` e `:30` | Mais perda: rajadas de triviais rendem bem menos.      |
+| XP e moedas por minuto de foco        | 0,6 XP e 0,1 moeda                                           | `Backend/src/gamification/rules/reward-rules.util.ts:33` e `:35` | Mais: o pomodoro vira a principal fonte de XP.         |
+| Foco interrompido / mínimo            | metade, se durou 5 min                                       | `Backend/src/gamification/rules/reward-rules.util.ts:37` e `:38` | Menos: interromper custa mais.                         |
+| XP do sprint de 2 minutos             | 2                                                            | `Backend/src/gamification/rules/reward-rules.util.ts:40`         | Mais: começar vale mais que terminar.                  |
+| Curva de nível                        | nível n → n+1 pede 100 × n (2 em 100, 3 em 300, 10 em 4.500) | `Backend/src/gamification/rules/reward-rules.util.ts:43`         | Mais: os níveis demoram mais.                          |
+| HP máximo e inicial                   | 100                                                          | `Backend/src/gamification/rules/reward-rules.util.ts:46`         | Mais: cada perda pesa menos.                           |
+| Graça antes de perder HP              | 48 h (12 a 168)                                              | `Backend/src/settings/settings.defaults.ts:86`                   | Mais: a penalidade demora mais a chegar.               |
+| HP perdido por dia depois da graça    | 5 (1 a 25)                                                   | `Backend/src/settings/settings.defaults.ts:87`                   | Mais: o HP cai mais rápido.                            |
+| Congelamentos de streak por mês       | 2 (0 a 2)                                                    | `Backend/src/settings/settings.defaults.ts:89`                   | Menos: a sequência quebra com mais facilidade.         |
 
 ## Ambiguidades resolvidas por padrão técnico (categoria A relevante)
+
+- **De quem é o XP de uma tarefa:** as tarefas não têm dono (não há login), então o `task.completed` lança para
+  `default-user` (o mesmo padrão do `getUserId()` do Frontend). O pomodoro já traz o `userId` e usa o dele.
+- **Um lançamento por evento:** cada lançamento guarda `deltas` `{xp, coins, hp}` juntos, com `kind` dizendo a origem,
+  em vez de um lançamento por tipo de ganho. Mesma idempotência, metade dos documentos.
+- **Fuso do dia local:** o cliente manda `tzOffsetMinutes` ao ler o snapshot, e ele fica no estado do personagem (não
+  nas configurações). Até a primeira leitura vale 0 (UTC).
+- **"Como o jogo funciona":** virou um pergaminho (diálogo) aberto pela seção Jogo das configurações, não uma rota nova.
+- **Tarefa-chave:** é a que tem marco (`milestoneId`) ou onda (`waveId`) de projeto.
+- **Foco que conta:** foco completo rende cheio; interrompido rende metade se durou 5 minutos ou mais; pausas não
+  rendem; o sprint de 2 minutos rende 2 XP fixos.
+- **Lado do cérebro (Octalysis):** calculado a partir dos drives de cada mecânica (2, 4 e 6 = Left; 3, 5 e 7 = Right).

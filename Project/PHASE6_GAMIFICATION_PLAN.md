@@ -2,7 +2,7 @@
 
 > **Criado em:** 04/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 6" (24 itens; o 12, login, saiu da fase junto com o release)
-> **Estado:** planejado. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
+> **Estado:** Onda 0 implementada (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
 > `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
@@ -119,20 +119,22 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 **Entrega:** o razão recebe lançamentos dos eventos reais e o snapshot do personagem substitui o XP falso.
 
-- [ ] Módulo `gamification` (listeners, serviço do razão, projeção, controlador), registrado no `app.module.ts`,
+- [x] Módulo `gamification` (listeners, serviço do razão, projeção, controlador), registrado no `app.module.ts`,
       com teste que carrega o módulo.
-- [ ] `game_ledger` (esquema, índice único em `idempotencyKey`, índice por `userId` e data) e `character_state`.
-- [ ] `reward-rules.util.ts` com `RULES_VERSION`, XP e moedas por impacto e curva de nível; testes de tabela
+- [x] `game_ledger` (esquema, índice único em `idempotencyKey`, índice por `userId` e data) e `character_state`.
+- [x] `reward-rules.util.ts` com `RULES_VERSION`, XP e moedas por impacto e curva de nível; testes de tabela
       (fácil × difícil, com e sem pomodoros, retornos decrescentes, nível nas viradas).
-- [ ] Emitir `pomodoro.session_logged` e `task.recurring_skipped`.
-- [ ] Listeners: `task.completed` e `pomodoro.session_logged` viram lançamentos (idempotentes).
-- [ ] `GET /character/:userId` (snapshot versionado) e `POST /character/:userId/rebuild` (refaz a projeção).
-- [ ] Configurações novas (Back e Front) e a seção "Gamificação" no diálogo de configurações: ligar, pausar.
-- [ ] Pausado ou desligado: nenhum lançamento novo; o snapshot diz `paused`.
-- [ ] Migração opcional: lançamentos retroativos das tarefas já concluídas (idempotentes, rodam uma vez).
-- [ ] `motivation-map.ts` e a página "Como o jogo funciona" (itens 21 e 22).
-- [ ] Frontend: `useCharacter` (estado único, como o `useSettings`); o balcão do saguão passa a ler o snapshot.
-- [ ] Testes: idempotência, rebuild igual à projeção incremental, pausa, eventos sem `userId` (usa o padrão).
+- [x] Emitir `pomodoro.session_logged` e `task.recurring_skipped`.
+- [x] Listeners: `task.completed` e `pomodoro.session_logged` viram lançamentos (idempotentes).
+- [x] `GET /character/:userId` (snapshot versionado) e `POST /character/:userId/rebuild` (refaz a projeção).
+- [x] Configurações novas (Back e Front) e a seção "Gamificação" no diálogo de configurações: ligar, pausar.
+- [x] Pausado ou desligado: nenhum lançamento novo; o snapshot diz `paused`.
+- [x] Migração opcional: lançamentos retroativos das tarefas já concluídas (idempotentes, rodam uma vez).
+      Escrita e testada (`POST /character/:userId/backfill`), **não executada** (pendente: P-03).
+- [x] `motivation-map.ts` (com White/Black Hat e Left/Right Brain) e "Como o jogo funciona" (itens 21 e 22),
+      um pergaminho aberto pela seção Jogo das configurações.
+- [x] Frontend: `useCharacter` (estado único, como o `useSettings`); o balcão do saguão passa a ler o snapshot.
+- [x] Testes: idempotência, rebuild igual à projeção incremental, pausa, eventos sem `userId` (usa o padrão).
 
 ## 5. Onda A — Personagem (itens 2, 3, 4, 5, 9)
 
