@@ -79,6 +79,17 @@
             <option v-for="task in candidates" :key="task._id" :value="task._id">{{ task.name }}</option>
           </select>
         </label>
+        <label v-if="selectedTaskId" class="pw-field">
+          <span>Primeiro passo do sprint (2 min)</span>
+          <input
+            v-model="sprintStep"
+            class="pw-input"
+            type="text"
+            maxlength="80"
+            aria-label="Primeiro passo do sprint"
+            @keydown.enter.prevent="onStartSprint"
+          />
+        </label>
         <div class="pw-actions">
           <button
             type="button"
@@ -154,6 +165,7 @@ import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
+import { checklistWithSprintStep, suggestedSprintStep } from '~/features/tasks/composables/sprintStep';
 import type { SwitchReason } from '~/composables/utils/pomodoroMachine';
 
 const SWITCH_REASON_OPTIONS: Array<{ value: SwitchReason; label: string }> = [
@@ -265,7 +277,20 @@ function onStartFocus() {
   }
 }
 
-function onStartSprint() {
+/** O passo do sprint vem do primeiro pendente do checklist da missão escolhida, ou do texto padrão; dá para editar. */
+const sprintStep = ref('');
+watch(selectedTaskId, (id) => {
+  const task = openTasks.value.find((t) => t._id === id);
+  sprintStep.value = id ? suggestedSprintStep(task?.checklist) : '';
+});
+
+async function onStartSprint() {
+  const id = selectedTaskId.value;
+  if (!id) return;
+  const task = openTasks.value.find((t) => t._id === id);
+  // o passo do sprint entra no checklist (se ainda não for um dos pendentes) antes de começar
+  const checklist = checklistWithSprintStep(task?.checklist, sprintStep.value);
+  if (checklist) await taskStore.updateMicroTaskChecklistFull(id, checklist as any);
   warnIfNotDoing(selectedTaskId.value);
   if (startSprint(selectedTaskId.value)) {
     selectedTaskId.value = '';
