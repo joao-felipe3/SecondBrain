@@ -31,7 +31,7 @@
           </button>
         </div>
 
-        <div v-if="taskTemplates.length" class="qa-templates">
+        <div v-if="usableTemplates.length" class="qa-templates">
           <select
             class="qa-input qa-input--box"
             aria-label="Usar modelo"
@@ -39,11 +39,15 @@
             @change="onPickTemplate(($event.target as HTMLSelectElement).value)"
           >
             <option value="">Usar um modelo…</option>
-            <option v-for="template in taskTemplates" :key="template._id" :value="template._id">
-              {{ template.name }}
+            <option v-for="template in usableTemplates" :key="template._id" :value="template._id">
+              {{ template.name }}{{ template.kind === 'habit' ? ' (hábito)' : '' }}
             </option>
           </select>
+          <button type="button" class="qa-link" :aria-expanded="managing" @click="managing = !managing">
+            {{ managing ? 'Fechar' : 'Gerenciar' }}
+          </button>
         </div>
+        <TemplatesManager v-if="managing" class="qa-manager" />
 
         <ul v-if="parsed.recognized.length" class="qa-chips" aria-label="O que foi reconhecido">
           <li
@@ -162,6 +166,10 @@
           <li v-for="reason in draft.reasons" :key="reason">{{ reason }}</li>
         </ul>
 
+        <p v-if="draft.habit" class="qa-note" role="status">
+          🔁 Vai ser criada como hábito ({{ habitRuleLabel }}).
+        </p>
+
         <div class="qa-save-template">
           <input
             v-model="templateName"
@@ -194,6 +202,8 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useProjectStore } from '~/stores/project';
 import { useQuickAdd, type DraftField } from '~/composables/useQuickAdd';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
+import TemplatesManager from '~/components/shared/TemplatesManager.vue';
+import { habitRuleLabel as ruleLabel } from '~/composables/utils/templateFields';
 import { MAX_QUICK_CHECKLIST } from '~/composables/utils/quickAddParser';
 import {
   closeQuickAdd,
@@ -218,12 +228,15 @@ const {
   reset,
   applyTemplate,
   draftAsTemplate,
+  draftTemplateKind,
 } = useQuickAdd({
   getProjects: () => projects.value,
   getDefaultProjectId: () => defaultProjectId.value,
 });
 
-const { taskTemplates, ensureLoaded, save } = useTemplates();
+const { usableTemplates, ensureLoaded, save } = useTemplates();
+const managing = ref(false);
+const habitRuleLabel = computed(() => ruleLabel(draft.value?.habit?.recurringRule));
 const templateName = ref('');
 const newStep = ref('');
 function addStep() {
@@ -246,6 +259,7 @@ watch(isOpen, async (open) => {
     inputRef.value?.focus();
   } else {
     reset();
+    managing.value = false;
     newStep.value = '';
     templateName.value = '';
     templateMessage.value = '';
@@ -257,8 +271,8 @@ const onToggle = (open: boolean) => {
 };
 
 function onPickTemplate(id: string) {
-  const template = taskTemplates.value.find((t) => t._id === id);
-  if (template) applyTemplate(template.fields);
+  const template = usableTemplates.value.find((t) => t._id === id);
+  if (template) applyTemplate(template.fields, template.kind === 'habit' ? 'habit' : 'task');
 }
 
 async function onSaveTemplate() {
@@ -267,7 +281,7 @@ async function onSaveTemplate() {
     templateMessage.value = 'Dê um nome à tarefa antes de salvar o modelo.';
     return;
   }
-  const failure = await save(templateName.value, fields);
+  const failure = await save(templateName.value, fields, draftTemplateKind());
   templateMessage.value = failure ?? 'Modelo salvo.';
   if (!failure) templateName.value = '';
 }
@@ -445,6 +459,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleQuickAddShortc
   display: flex;
   gap: 0.5rem;
   align-items: center;
+}
+
+.qa-link {
+  flex: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.qa-manager {
+  margin-top: -0.2rem;
 }
 
 .qa-actions {

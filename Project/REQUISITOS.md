@@ -509,7 +509,7 @@
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 4   | Criar tarefa em 1 linha (Quick Add): tecla N abre um diálogo de qualquer sala; Enter cria com os padrões (prazo hoje, 1 pomodoro, prioridade média, projeto do filtro ou, sem filtro, o projeto padrão Cotidiano); `+passo` no fim da frase cria o checklist, editável no rascunho | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
 | 5   | Interpretar o texto do Quick Add (data, prioridade, projeto, esforço) com regras locais e, quando preciso ou pedido, com IA que devolve um rascunho para conferir (limite diário configurável, 0 desliga)                                                                          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
-| 6   | Modelos de tarefa (campos e checklist padrão): salvar e usar no Quick Add; o botão no formulário de tarefa e os modelos de projeto e de hábito ainda não                                                                                                                           | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Modelos de tarefa e de hábito (campos, checklist e regra de repetição): salvar e usar no Quick Add e no formulário da tarefa, renomear e apagar; os modelos de projeto ainda não                                                                                                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Busca, Filtros e Organização
 

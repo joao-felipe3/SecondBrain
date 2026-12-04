@@ -86,6 +86,55 @@ describe('sanitizeTemplateFields', () => {
   });
 });
 
+describe('sanitizeTemplateFields: modelos de hábito', () => {
+  const habit = {
+    ...goodFields,
+    description: '  Alongar ao acordar  ',
+    recurringRule: { frequency: 'weekdays', interval: 2 },
+    target: 5,
+    category: 'health',
+  };
+
+  it('mantém a regra, a meta, a categoria e a descrição quando vêm válidas', () => {
+    expect(sanitizeTemplateFields(habit)).toEqual({
+      ...goodFields,
+      description: 'Alongar ao acordar',
+      recurringRule: { frequency: 'weekdays', interval: 2 },
+      target: 5,
+      category: 'health',
+    });
+  });
+
+  it('descarta frequência e categoria desconhecidas, meta e intervalo fora da faixa', () => {
+    const out = sanitizeTemplateFields({
+      ...goodFields,
+      recurringRule: { frequency: 'hourly', interval: 2 },
+      target: 9,
+      category: 'magia',
+    })!;
+    expect(out).not.toHaveProperty('recurringRule');
+    expect(out).not.toHaveProperty('target');
+    expect(out).not.toHaveProperty('category');
+
+    const bad = sanitizeTemplateFields({
+      ...goodFields,
+      recurringRule: { frequency: 'daily', interval: 99 },
+    })!;
+    expect(bad.recurringRule).toEqual({ frequency: 'daily', interval: 1 });
+  });
+
+  it('um modelo de tarefa comum continua com o mesmo formato (sem campos de hábito)', () => {
+    expect(Object.keys(sanitizeTemplateFields(goodFields)!).sort()).toEqual(
+      ['checklist', 'difficulty', 'name', 'pomodorosPlanned', 'priority', 'projectId'].sort(),
+    );
+  });
+
+  it('descrição maior que 300 é cortada', () => {
+    const out = sanitizeTemplateFields({ ...goodFields, description: 'x'.repeat(400) })!;
+    expect(out.description).toHaveLength(300);
+  });
+});
+
 describe('TemplatesService', () => {
   let model: {
     find: jest.Mock;
@@ -109,6 +158,26 @@ describe('TemplatesService', () => {
       findOneAndDelete: jest.fn(),
     };
     service = new TemplatesService(model as any);
+  });
+
+  it('um modelo de hábito sem regra de repetição repete todo dia', async () => {
+    await service.create('ana', { name: 'Alongar', kind: 'habit', fields: goodFields });
+    expect(model.create.mock.calls[0]![0]).toMatchObject({
+      kind: 'habit',
+      fields: { recurringRule: { frequency: 'daily', interval: 1 } },
+    });
+  });
+
+  it('um modelo de hábito com regra mantém a regra dele', async () => {
+    await service.create('ana', {
+      name: 'Correr',
+      kind: 'habit',
+      fields: { ...goodFields, recurringRule: { frequency: 'weekly', interval: 1 }, target: 3 },
+    });
+    expect(model.create.mock.calls[0]![0].fields).toMatchObject({
+      recurringRule: { frequency: 'weekly', interval: 1 },
+      target: 3,
+    });
   });
 
   it('should list only the user templates, oldest first', async () => {

@@ -11,6 +11,11 @@ export interface TemplateFields {
   pomodorosPlanned: number | null;
   projectId: string | null;
   checklist: string[];
+  description?: string;
+  /** Só nos modelos de hábito. */
+  recurringRule?: { frequency: string; interval: number };
+  target?: number;
+  category?: string;
 }
 
 export interface TaskTemplate {
@@ -39,7 +44,7 @@ const messageOf = (error: unknown, fallback: string): string => {
 };
 
 export function useTemplates() {
-  const { get, post, remove: del } = useApiFetch();
+  const { get, post, patch, remove: del } = useApiFetch();
 
   async function load(): Promise<void> {
     try {
@@ -60,14 +65,18 @@ export function useTemplates() {
   }
 
   /** Salva um modelo novo; devolve a mensagem de erro, ou `null` se deu certo. */
-  async function save(name: string, fields: TemplateFields): Promise<string | null> {
+  async function save(
+    name: string,
+    fields: TemplateFields,
+    kind: 'task' | 'habit' = 'task',
+  ): Promise<string | null> {
     const trimmed = name.trim();
     if (!trimmed) return 'Dê um nome ao modelo.';
     if (trimmed.length > MAX_TEMPLATE_NAME) return `Use até ${MAX_TEMPLATE_NAME} caracteres.`;
     try {
       const created = await post<TaskTemplate>(`/templates/${getUserId()}`, {
         name: trimmed,
-        kind: 'task',
+        kind,
         fields,
       });
       templates.value = [...templates.value, created];
@@ -88,7 +97,38 @@ export function useTemplates() {
     }
   }
 
-  const taskTemplates = computed(() => templates.value.filter((t) => t.kind === 'task'));
+  /** Renomeia um modelo; devolve a mensagem de erro, ou `null` se deu certo. */
+  async function rename(id: string, name: string): Promise<string | null> {
+    const trimmed = name.trim();
+    if (!trimmed) return 'Dê um nome ao modelo.';
+    if (trimmed.length > MAX_TEMPLATE_NAME) return `Use até ${MAX_TEMPLATE_NAME} caracteres.`;
+    try {
+      const updated = await patch<TaskTemplate>(`/templates/${getUserId()}/${id}`, { name: trimmed });
+      templates.value = templates.value.map((t) =>
+        t._id === id ? { ...t, name: updated?.name ?? trimmed } : t,
+      );
+      return null;
+    } catch (error) {
+      return messageOf(error, 'Não foi possível renomear o modelo.');
+    }
+  }
 
-  return { templates, taskTemplates, ensureLoaded, load, save, remove };
+  const taskTemplates = computed(() => templates.value.filter((t) => t.kind === 'task'));
+  const habitTemplates = computed(() => templates.value.filter((t) => t.kind === 'habit'));
+  /** Os que dá para usar ao criar uma tarefa (tarefa e hábito), na ordem em que foram salvos. */
+  const usableTemplates = computed(() =>
+    templates.value.filter((t) => t.kind === 'task' || t.kind === 'habit'),
+  );
+
+  return {
+    templates,
+    taskTemplates,
+    habitTemplates,
+    usableTemplates,
+    ensureLoaded,
+    load,
+    save,
+    rename,
+    remove,
+  };
 }

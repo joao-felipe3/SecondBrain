@@ -132,7 +132,7 @@ Só o que mais de uma onda usa. Os controles novos da tela de configurações **
 ### Item 6 — Modelos
 
 - [x] Backend: entidade `Template` (tarefa, projeto ou hábito: campos padrão + checklist), CRUD em `tasks`.
-- [ ] UI: "Salvar como modelo" no `TaskForm` e "Usar modelo" no Quick Add e no novo contrato; modelos de hábito reaproveitam `habit/create`. _(feito só no diálogo do Quick Add; falta o botão no `TaskForm` e os modelos de hábito (D-10))_
+- [x] UI: "Salvar como modelo" e "Usar modelo" no `TaskForm` (usar só ao criar) e no Quick Add; modelos de hábito (regra de repetição, meta e categoria) criam pelo `habit/create`; "Gerenciar" no Quick Add para renomear e apagar modelos.
 - [x] Testes: Jest do CRUD; aplicar um modelo gera a tarefa com checklist.
 
 **Esforço:** médio a grande. A maior parte é o Quick Add com IA (etapas 2 e 3) e a busca; o A.0 vem primeiro e é pequeno.
@@ -319,7 +319,7 @@ P = pequeno, M = médio, G = grande.
 
 - [ ] **Item 18 (celular):** conferir no aparelho (ou no modo celular do navegador) o que foi ajustado no código: prancha do mural, filtros do calendário, painéis em pergaminho, botão ⏳ e a tela de foco; teclado virtual com o Quick Add aberto.
 - [x] **D-14, Plano do dia:** feito na `feat/phase5-day-plan` (aba Plano na agenda, endpoint, pontuação mais rica e alertas); falta o QA visual. Ainda aberto dentro dele: o botão "Explicar com IA" (opcional) e ajustar os pesos pela interface (hoje só no código).
-- [ ] **D-10, Modelos:** modelos de hábito e "Salvar como modelo" no `TaskForm`.
+- [x] **D-10, Modelos:** feito na `feat/phase5-templates-review` (modelos de hábito, salvar e usar no formulário da tarefa, gerenciar no Quick Add); falta o QA visual. Modelos de projeto seguem fora (a pergunta "por projeto ou compartilhados" continua aberta).
 - [ ] **D-16, Revisão semanal:** retrospectiva da semana e ligação com metas e ritmo do projeto.
 - [ ] Item 13: som de fim do pomodoro. Item 20: o sprint criar o passo no checklist. Item 21: alternância nas configurações.
 - [ ] Quick Add, Etapa 4: IA propor passos, recorrência, várias tarefas numa linha.

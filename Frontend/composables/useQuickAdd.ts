@@ -29,6 +29,12 @@ export interface QuickAddDraft {
   projectId: string | null;
   difficulty: number;
   checklist: string[];
+  /** Vindo de um modelo de hábito: a tarefa é criada como hábito, com esta regra. */
+  habit?: {
+    recurringRule: { frequency: string; interval: number };
+    target?: number;
+    category?: string;
+  } | null;
   /** Campos que vieram da IA (para destacar na tela). */
   aiFields: DraftField[];
   confidence: 'high' | 'medium' | 'low' | null;
@@ -202,7 +208,7 @@ export function useQuickAdd(options: {
     }
     phase.value = 'creating';
     error.value = '';
-    const created = await taskStore.createTask({
+    const payload = {
       name,
       deadline: dayToDeadline(from.deadline),
       priority: clampInt(from.priority, 1, 4),
@@ -214,7 +220,16 @@ export function useQuickAdd(options: {
       late: false,
       ...(from.projectId ? { project: from.projectId } : {}),
       ...(from.checklist.length ? { checklist: from.checklist } : {}),
-    } as any);
+    } as any;
+    // modelo de hábito: nasce como hábito (a API cria o modelo recorrente e a primeira ocorrência)
+    const created = from.habit
+      ? await taskStore.createHabit({
+          ...payload,
+          recurringRule: { ...from.habit.recurringRule, daysOfWeek: [], exceptions: [] },
+          ...(from.habit.target ? { target: from.habit.target } : {}),
+          ...(from.habit.category ? { category: from.habit.category } : {}),
+        })
+      : await taskStore.createTask(payload);
 
     if (!created) {
       phase.value = draft.value ? 'draft' : 'idle';
@@ -255,7 +270,7 @@ export function useQuickAdd(options: {
    * Abre o rascunho a partir de um modelo. O que foi digitado vale mais: nome, prazo, prioridade, esforço e projeto
    * escritos na frase passam por cima dos do modelo.
    */
-  function applyTemplate(fields: TemplateFields) {
+  function applyTemplate(fields: TemplateFields, kind: 'task' | 'habit' = 'task') {
     const from = parsed.value;
     const known = new Set(options.getProjects().map((p) => String(p._id)));
     const templateProject = fields.projectId && known.has(fields.projectId) ? fields.projectId : null;
@@ -267,6 +282,14 @@ export function useQuickAdd(options: {
       projectId: from.projectId ?? templateProject ?? defaultProject(),
       difficulty: fields.difficulty ?? 1,
       checklist: [...fields.checklist],
+      habit:
+        kind === 'habit'
+          ? {
+              recurringRule: { ...(fields.recurringRule ?? { frequency: 'daily', interval: 1 }) },
+              ...(fields.target ? { target: fields.target } : {}),
+              ...(fields.category ? { category: fields.category } : {}),
+            }
+          : null,
       aiFields: [],
       confidence: null,
       reasons: [],
@@ -287,8 +310,18 @@ export function useQuickAdd(options: {
       pomodorosPlanned: clampInt(current.pomodoros, 1, 12),
       projectId: current.projectId,
       checklist: [...current.checklist],
+      ...(current.habit
+        ? {
+            recurringRule: { ...current.habit.recurringRule },
+            ...(current.habit.target ? { target: current.habit.target } : {}),
+            ...(current.habit.category ? { category: current.habit.category } : {}),
+          }
+        : {}),
     };
   }
+
+  /** O tipo do modelo que o rascunho vira ao salvar. */
+  const draftTemplateKind = (): 'task' | 'habit' => (draft.value?.habit ? 'habit' : 'task');
 
   const confirm = async () => (draft.value ? create(draft.value) : false);
 
@@ -318,5 +351,6 @@ export function useQuickAdd(options: {
     reset,
     applyTemplate,
     draftAsTemplate,
+    draftTemplateKind,
   };
 }

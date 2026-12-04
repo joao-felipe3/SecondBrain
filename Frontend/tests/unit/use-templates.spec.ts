@@ -106,4 +106,37 @@ describe('useTemplates', () => {
     expect(api.templates.value).toHaveLength(1);
     expect(useNotices().notices.value.map((n) => n.text)).toEqual(['Não foi possível apagar o modelo.']);
   });
+
+  it('save de hábito manda o tipo habit; habitTemplates e usableTemplates separam os tipos', async () => {
+    http.get.mockResolvedValue([
+      tpl('1', 'Tarefa'),
+      tpl('2', 'Hábito', 'habit'),
+      tpl('3', 'Projeto', 'project'),
+    ]);
+    const api = useTemplates();
+    await api.ensureLoaded();
+    expect(api.habitTemplates.value.map((t) => t.name)).toEqual(['Hábito']);
+    expect(api.usableTemplates.value.map((t) => t.name)).toEqual(['Tarefa', 'Hábito']);
+
+    http.post.mockResolvedValue(tpl('9', 'Alongar', 'habit'));
+    await api.save('Alongar', fields, 'habit');
+    expect(http.post.mock.calls[0]![1]).toMatchObject({ name: 'Alongar', kind: 'habit' });
+  });
+
+  it('rename manda o nome aparado e atualiza na lista; recusa vazio e longo; mostra o erro do servidor', async () => {
+    http.get.mockResolvedValue([tpl('1', 'A'), tpl('2', 'B')]);
+    const api = useTemplates();
+    await api.ensureLoaded();
+
+    http.patch.mockResolvedValue({ ...tpl('1', 'Novo nome') });
+    expect(await api.rename('1', '  Novo nome ')).toBeNull();
+    expect(http.patch).toHaveBeenCalledWith('/templates/default-user/1', { name: 'Novo nome' });
+    expect(api.templates.value.map((t) => t.name)).toEqual(['Novo nome', 'B']);
+
+    expect(await api.rename('1', '  ')).toBe('Dê um nome ao modelo.');
+    expect(await api.rename('1', 'x'.repeat(MAX_TEMPLATE_NAME + 1))).toBe('Use até 60 caracteres.');
+    http.patch.mockRejectedValueOnce({ data: { message: 'Já existe um modelo com esse nome.' } });
+    expect(await api.rename('1', 'B')).toBe('Já existe um modelo com esse nome.');
+    expect(api.templates.value[0]!.name).toBe('Novo nome');
+  });
 });

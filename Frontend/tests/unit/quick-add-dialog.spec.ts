@@ -13,8 +13,9 @@ import { clearNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { resetTemplatesState } from '~/composables/useTemplates';
+import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn(), post: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 const Dialog = defineComponent({
@@ -39,6 +40,7 @@ const Card = defineComponent({
 
 let wrapper: VueWrapper | null = null;
 let createTask: ReturnType<typeof vi.fn>;
+let createHabit: ReturnType<typeof vi.fn>;
 let projects: ReturnType<typeof useProjectStore>;
 
 const mountDialog = () => {
@@ -87,7 +89,9 @@ const answer = (over: Record<string, unknown> = {}) => ({
 beforeEach(() => {
   setActivePinia(createPinia());
   createTask = vi.fn().mockResolvedValue({ _id: 'new' });
+  createHabit = vi.fn().mockResolvedValue({ _id: 'habit' });
   useTaskStore().createTask = createTask as any;
+  useTaskStore().createHabit = createHabit as any;
   projects = useProjectStore();
   projects.loadProjects = vi.fn().mockResolvedValue(undefined) as any;
   projects.projects = [{ _id: 'p1', name: 'Chinês HSK 4' }] as any;
@@ -306,7 +310,7 @@ describe('QuickAddDialog: modelos', () => {
   ];
   const picker = () => wrapper!.find<HTMLSelectElement>('[aria-label="Usar modelo"]');
 
-  it('sem modelos, não mostra a lista; com modelos, mostra os de tarefa', async () => {
+  it('sem modelos, não mostra a lista; com modelos, mostra os de tarefa e os de hábito (marcados)', async () => {
     mountDialog();
     await open();
     expect(picker().exists()).toBe(false);
@@ -324,7 +328,7 @@ describe('QuickAddDialog: modelos', () => {
       picker()
         .findAll('option')
         .map((o) => o.text()),
-    ).toEqual(['Usar um modelo…', 'Aula de chinês']);
+    ).toEqual(['Usar um modelo…', 'Aula de chinês', 'Hábito (hábito)']);
   });
 
   it('escolher um modelo abre o rascunho com os campos dele, sem marcar nada como da IA', async () => {
@@ -414,5 +418,86 @@ describe('QuickAddDialog: checklist editável', () => {
     await wrapper!.find('form').trigger('submit');
     await flushPromises();
     expect(createTask.mock.calls.at(-1)![0].checklist).toEqual(['guardar a louça', 'passar pano']);
+  });
+});
+
+describe('QuickAddDialog: modelos de hábito e gerenciar', () => {
+  const habitTemplate = {
+    _id: 'h1',
+    name: 'Alongar',
+    kind: 'habit',
+    fields: {
+      name: 'Alongar ao acordar',
+      priority: 2,
+      difficulty: 1,
+      pomodorosPlanned: 1,
+      projectId: null,
+      checklist: [],
+      recurringRule: { frequency: 'weekdays', interval: 1 },
+      target: 5,
+      category: 'health',
+    },
+  };
+  const picker = () => wrapper!.find<HTMLSelectElement>('[aria-label="Usar modelo"]');
+
+  it('escolher um modelo de hábito avisa que vira hábito e cria pelo createHabit com a regra', async () => {
+    http.get.mockResolvedValue([habitTemplate]);
+    mountDialog();
+    await open();
+    (picker().element as HTMLSelectElement).value = 'h1';
+    await picker().trigger('change');
+    await flushPromises();
+    expect(wrapper!.find('.qa-note').text()).toContain('hábito (dias úteis)');
+
+    await wrapper!.find('form').trigger('submit');
+    await flushPromises();
+    expect(createTask).not.toHaveBeenCalled();
+    expect(createHabit.mock.calls[0]![0]).toMatchObject({
+      name: 'Alongar ao acordar',
+      recurringRule: { frequency: 'weekdays', interval: 1 },
+      target: 5,
+      category: 'health',
+    });
+  });
+
+  it('Salvar como modelo de um rascunho de hábito manda kind habit com a regra', async () => {
+    http.get.mockResolvedValue([habitTemplate]);
+    mountDialog();
+    await open();
+    (picker().element as HTMLSelectElement).value = 'h1';
+    await picker().trigger('change');
+    await flushPromises();
+    http.post.mockResolvedValueOnce({ ...habitTemplate, _id: 'h2', name: 'Alongar 2' });
+    await wrapper!.find('[aria-label="Nome do modelo"]').setValue('Alongar 2');
+    await clickButton('Salvar como modelo');
+    const [, body] = http.post.mock.calls.at(-1)!;
+    expect(body).toMatchObject({
+      kind: 'habit',
+      fields: { recurringRule: { frequency: 'weekdays', interval: 1 }, target: 5, category: 'health' },
+    });
+  });
+
+  it('Gerenciar abre a lista: renomear grava o nome novo e apagar pede confirmação', async () => {
+    http.get.mockResolvedValue([habitTemplate]);
+    http.patch.mockResolvedValue({ ...habitTemplate, name: 'Alongar bem' });
+    http.remove.mockResolvedValue({ deleted: true });
+    mountDialog();
+    await open();
+    await clickButton('Gerenciar');
+    expect(wrapper!.find('[aria-label="Modelos salvos"]').text()).toContain('Alongar');
+
+    await wrapper!.find('[aria-label="Renomear Alongar"]').trigger('click');
+    await wrapper!.find('[aria-label="Novo nome de Alongar"]').setValue('Alongar bem');
+    await clickButton('Salvar');
+    expect(http.patch).toHaveBeenCalledWith('/templates/default-user/h1', { name: 'Alongar bem' });
+    expect(wrapper!.find('[aria-label="Modelos salvos"]').text()).toContain('Alongar bem');
+
+    await wrapper!.find('[aria-label="Apagar Alongar bem"]').trigger('click');
+    expect(useConfirmState().question.value?.title).toBe('Apagar o modelo?');
+    expect(http.remove).not.toHaveBeenCalled();
+    answerConfirm(true);
+    await flushPromises();
+    expect(http.remove).toHaveBeenCalledWith('/templates/default-user/h1');
+    expect(wrapper!.find('[aria-label="Modelos salvos"]').text()).toContain('Nenhum modelo salvo');
   });
 });
