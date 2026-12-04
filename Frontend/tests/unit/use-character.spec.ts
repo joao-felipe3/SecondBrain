@@ -156,6 +156,41 @@ describe('useCharacter: check-in, nível e atualização', () => {
     expect(notice.notify).toHaveBeenCalledTimes(1);
   });
 
+  it('comemora o bônus surpresa uma vez por ganho novo', async () => {
+    const bonus = {
+      key: 'task.completed:1',
+      kind: 'task-completed',
+      deltas: { xp: 80, coins: 16, hp: 3 },
+      explanation: ['Tarefa concluída', 'Bônus surpresa (faixa alta): +40 XP'],
+      modifiers: ['variable-reward:high'],
+      at: '',
+    };
+    http.get
+      .mockResolvedValueOnce(snap({ lastReward: null }))
+      .mockResolvedValueOnce(snap({ lastReward: bonus }))
+      .mockResolvedValueOnce(snap({ lastReward: bonus }))
+      .mockResolvedValueOnce(snap({ lastReward: { ...bonus, key: 'x', modifiers: [] } }));
+    const { fetchCharacter } = useCharacter();
+    for (let i = 0; i < 4; i += 1) await fetchCharacter('u');
+    expect(notice.notify).toHaveBeenCalledTimes(1);
+    expect(notice.notify).toHaveBeenCalledWith('✦ Bônus surpresa (faixa alta): +40 XP ✦', 'success');
+  });
+
+  it('avisa o ruído quando ele aparece, com a sugestão', async () => {
+    const noisy = { trivialsToday: 5, warning: true, suggestion: { id: 't', name: 'Escrever' } };
+    http.get
+      .mockResolvedValueOnce(snap({ noise: { trivialsToday: 3, warning: false, suggestion: null } }))
+      .mockResolvedValueOnce(snap({ noise: noisy }))
+      .mockResolvedValueOnce(snap({ noise: noisy }));
+    const { fetchCharacter } = useCharacter();
+    for (let i = 0; i < 3; i += 1) await fetchCharacter('u');
+    expect(notice.notify).toHaveBeenCalledTimes(1);
+    expect(notice.notify).toHaveBeenCalledWith(
+      'Isso está virando ruído. Que tal uma missão profunda: "Escrever"?',
+      'info',
+    );
+  });
+
   it('agenda um snapshot novo logo depois de concluir algo, juntando pedidos seguidos', async () => {
     vi.useFakeTimers();
     scheduleCharacterRefresh(); // sem personagem carregado: não faz nada

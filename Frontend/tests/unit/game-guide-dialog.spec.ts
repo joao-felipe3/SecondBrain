@@ -124,6 +124,26 @@ describe('SettingsDialog: seção Jogo', () => {
     expect(vm.penaltiesActive).toBe(false);
   });
 
+  it('explica cada faixa da sorte e o bônus do foco profundo', () => {
+    http.get.mockResolvedValue({});
+    const vm = mount(SettingsDialog, {
+      props: { userId: 'u' },
+      global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+    }).vm as any;
+    expect(vm.localSettings).toMatchObject({
+      variableRewardsTier: 'off',
+      deepFocusBonus: 50,
+      rewardWeightEffort: 100,
+      rewardWeightFocus: 100,
+      noiseWarnings: false,
+    });
+    expect(vm.tierNote('off')).toContain('Sem sorteio');
+    expect(vm.tierNote('high')).toContain('o dobro');
+    expect(vm.tierNote('???')).toBe('');
+    expect([vm.bonusText(0), vm.bonusText(50)]).toEqual(['desligado', '+50%']);
+    expect(vm.rewardsOpen).toBe(false);
+  });
+
   it('escreve o período de graça em horas e dias', () => {
     http.get.mockResolvedValue({});
     const vm = mount(SettingsDialog, {

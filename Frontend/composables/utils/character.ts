@@ -40,6 +40,23 @@ export interface CharacterSnapshot {
   streak: unknown;
   achievements: unknown[];
   modifiers: string[];
+  /** Transparência da sorte: a faixa ligada, ou `null`. */
+  variableRewards?: { tier: string; label: string; chance: number; bonus: number } | null;
+  /** Aviso de ruído (só quando o usuário ligou). */
+  noise?: {
+    trivialsToday: number;
+    warning: boolean;
+    suggestion: { id: string; name: string } | null;
+  } | null;
+  /** O último ganho (para comemorar um bônus surpresa). */
+  lastReward?: {
+    key: string;
+    kind: string;
+    deltas: { xp: number; coins: number; hp: number };
+    explanation: string[];
+    modifiers: string[];
+    at: string;
+  } | null;
   energy: null;
   mana: null;
   sanity: null;
@@ -90,6 +107,15 @@ export function characterState(snapshot: Pick<CharacterSnapshot, 'mood' | 'hp' |
   if (tired) return { key: 'tired', label: 'Cansado', seal: 'red' } as const;
   if (mood === 'neutral') return { key: 'steady', label: 'Firme', seal: 'gold' } as const;
   return { key: 'rested', label: 'Sem check-in hoje', seal: 'gold' } as const;
+}
+
+/** O último ganho teve bônus surpresa? Devolve a linha da explicação, ou `null`. */
+export function surpriseBonusLine(
+  snapshot: Pick<CharacterSnapshot, 'lastReward'> | null,
+): string | null {
+  const last = snapshot?.lastReward;
+  if (!last?.modifiers?.some((m) => m.startsWith('variable-reward'))) return null;
+  return last.explanation.find((line) => line.startsWith('Bônus surpresa')) ?? 'Bônus surpresa!';
 }
 
 /** "+12 XP · +2 moedas · −5 HP", só com o que mudou. */

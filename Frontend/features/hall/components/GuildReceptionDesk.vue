@@ -82,6 +82,26 @@
                 <span v-if="character.modifiers?.includes('gentle')"> · modo Gentil (sem perdas)</span>
               </p>
 
+              <!-- transparência da sorte (item 18): sempre visível quando o sorteio está ligado -->
+              <p v-if="character.variableRewards" class="ficha-luck">
+                Recompensas aleatórias ligadas (faixa {{ character.variableRewards.label }}): cerca de
+                {{ Math.round(character.variableRewards.chance * 100) }}% das conclusões rendem um bônus.
+              </p>
+
+              <!-- aviso de ruído (item 24, opt-in): muitas triviais hoje; sugere uma missão profunda -->
+              <div v-if="character.noise?.warning" class="ficha-noise" role="status">
+                <p>
+                  Isso está virando ruído: {{ character.noise.trivialsToday }} tarefas triviais hoje,
+                  cada uma rendendo menos.
+                </p>
+                <p v-if="character.noise.suggestion">
+                  Que tal uma missão profunda? <strong>{{ character.noise.suggestion.name }}</strong>
+                  <button type="button" class="ficha-noise-btn" @click="startSuggestion">
+                    Encarar agora
+                  </button>
+                </p>
+              </div>
+
               <CheckInPicker class="ficha-check-in" />
 
               <details class="ficha-history" @toggle="onHistoryToggle">
@@ -166,6 +186,8 @@ import { useProjectStore } from '~/stores/project';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import CheckInPicker from '~/components/shared/CheckInPicker.vue';
+import { playTask } from '~/composables/usePlayTask';
+import { notify } from '~/composables/ui/useNotice';
 import { useCharacter } from '~/composables/useCharacter';
 import {
   STATUS_LABELS,
@@ -194,6 +216,19 @@ const projectStore = useProjectStore();
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
 const { snapshot: character, refreshCharacter, fetchLedger } = useCharacter();
 const state = computed(() => characterState(character.value));
+
+/** "Encarar agora": começa um foco na missão profunda sugerida e fecha a folha. */
+function startSuggestion() {
+  const suggestion = character.value?.noise?.suggestion;
+  if (!suggestion) return;
+  const task = taskStore.tasks.find((t) => (t._id ?? t.id) === suggestion.id) ?? {
+    _id: suggestion.id,
+    name: suggestion.name,
+  };
+  const result = playTask(task);
+  if (result === 'busy') notify('Já há um foco em andamento: termine ou pare antes.', 'info');
+  else close();
+}
 
 /** "Últimos registros": o que rendeu ou custou, com a explicação (carrega ao abrir). */
 const history = ref<LedgerEntryView[]>([]);
@@ -484,6 +519,36 @@ const ledgerRows = computed(() => [
 
 .ficha-check-in {
   margin-top: 0.4rem;
+}
+
+.ficha-luck {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.ficha-noise {
+  margin-top: 0.3rem;
+  padding: 0.5rem 0.7rem;
+  border-left: 3px solid hsl(36, 75%, 42%);
+  background: rgba(180, 120, 30, 0.12);
+  font-size: 0.88rem;
+}
+
+.ficha-noise p {
+  margin: 0 0 0.3rem;
+}
+
+.ficha-noise-btn {
+  margin-left: 0.4rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid rgba(60, 30, 10, 0.55);
+  border-radius: 5px;
+  background: rgba(255, 248, 230, 0.7);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .ficha-history {

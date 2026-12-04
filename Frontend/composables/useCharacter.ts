@@ -6,6 +6,7 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { playFocusEndSound } from './audio/focusSounds';
+import { surpriseBonusLine } from './utils/character';
 import type { CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
 
 const snapshot = ref<CharacterSnapshot | null>(null);
@@ -54,6 +55,22 @@ function announceLevelUp(previous: CharacterSnapshot | null, next: CharacterSnap
   }
 }
 
+/** Avisos que dependem de comparar dois snapshots: bônus surpresa (item 11) e ruído (item 24). */
+function announceChanges(previous: CharacterSnapshot | null, next: CharacterSnapshot) {
+  if (!previous || next.status !== 'active') return;
+  const bonus = surpriseBonusLine(next);
+  if (bonus && next.lastReward?.key !== previous.lastReward?.key) notify(`✦ ${bonus} ✦`, 'success');
+  if (next.noise?.warning && !previous.noise?.warning) {
+    const name = next.noise.suggestion?.name;
+    notify(
+      name
+        ? `Isso está virando ruído. Que tal uma missão profunda: "${name}"?`
+        : 'Isso está virando ruído. Que tal uma missão profunda?',
+      'info',
+    );
+  }
+}
+
 /** A mensagem do servidor num erro do `$fetch` (ex.: "Dá para marcar de novo em 20 min."). */
 const serverMessage = (error: unknown): string | null => {
   const data = (error as { data?: { message?: unknown } })?.data;
@@ -80,6 +97,7 @@ export const useCharacter = () => {
       snapshot.value = next;
       failed.value = false;
       announceLevelUp(previous, next);
+      announceChanges(previous, next);
     } catch (error) {
       failed.value = true;
       console.error('Falha ao carregar o personagem:', error);

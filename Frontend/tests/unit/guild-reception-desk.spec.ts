@@ -133,6 +133,38 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
     expect(details.textContent).toContain('Tarefa concluída');
   });
 
+  it('mostra a sorte ligada e o aviso de ruído com a missão sugerida', async () => {
+    http.get.mockReset().mockResolvedValue({
+      status: 'active',
+      level: 2,
+      xp: 150,
+      xpIntoLevel: 50,
+      xpForNextLevel: 200,
+      xpToNext: 150,
+      coins: 10,
+      hp: 100,
+      maxHp: 100,
+      mood: null,
+      modifiers: [],
+      variableRewards: { tier: 'medium', label: 'média', chance: 0.15, bonus: 0.5 },
+      noise: {
+        trivialsToday: 6,
+        warning: true,
+        suggestion: { id: 'deep1', name: 'Escrever o capítulo' },
+      },
+    });
+    useTaskStore().tasks = [{ _id: 'deep1', name: 'Escrever o capítulo', status: 'todo' }] as any;
+    mountDesk();
+    useUiGuildStore().openReceptionModal();
+    await flushPromises();
+    expect(document.body.querySelector('.ficha-luck')!.textContent).toContain('faixa média');
+    expect(document.body.querySelector('.ficha-luck')!.textContent).toContain('15%');
+    const noise = document.body.querySelector('.ficha-noise')!;
+    expect(noise.textContent).toContain('6 tarefas triviais hoje');
+    expect(noise.textContent).toContain('Escrever o capítulo');
+    expect(noise.querySelector('button')).not.toBeNull();
+  });
+
   it('o selo de cera e o Esc fecham a folha', async () => {
     mountDesk();
     const ui = useUiGuildStore();

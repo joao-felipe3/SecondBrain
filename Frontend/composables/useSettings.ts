@@ -53,6 +53,10 @@ export interface Settings {
   /** Pesos da recompensa em % (100 = padrão). */
   rewardWeightEffort: number;
   rewardWeightFocus: number;
+  /** Bônus do trabalho profundo em % (0 desliga). */
+  deepFocusBonus: number;
+  /** Aviso "isso está virando ruído" com sugestão de tarefa profunda (opt-in). */
+  noiseWarnings: boolean;
 }
 
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
@@ -89,6 +93,8 @@ export const DEFAULT_SETTINGS: Settings = {
   streakFreezesPerMonth: 2,
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,
+  deepFocusBonus: 50,
+  noiseWarnings: false,
 };
 
 const settings = ref<Partial<Settings> | null>(null);
