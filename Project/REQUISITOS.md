@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 3/24        | 3/24     | 3/24     | 0/24     | 🟡 13%    |
+| Fase 6 - Gamificação Essencial                      | 24    | 8/24        | 8/24     | 8/24     | 0/24     | 🟡 33%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -569,15 +569,15 @@
 
 | #   | Requisito                                                                               | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 2   | Modo check-in manual: usuário marca “produtivo/neutro/distração” sem captura automática | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Exibir um personagem que muda de estado conforme o check-in manual (sem IA obrigatória) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | Modo check-in manual: usuário marca “produtivo/neutro/distração” sem captura automática | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 3   | Exibir um personagem que muda de estado conforme o check-in manual (sem IA obrigatória) | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Regras de Penalidade (Sem Frustração)
 
 | #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 4   | Perda de recursos (HP) só após “período de graça” e com opção de desativar penalidades   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Garantir que recompensas/penalidades não frustrem o usuário (modo “Gentil” sem punições) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Perda de recursos (HP) só após “período de graça” e com opção de desativar penalidades   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 5   | Garantir que recompensas/penalidades não frustrem o usuário (modo “Gentil” sem punições) | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Sistema de Recompensas
 
@@ -586,7 +586,7 @@
 | 6   | CRUD de Recompensas                                              | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 7   | Loja para trocar moedas por recompensas                          | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 8   | Sistema de conquistas                                            | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Avatar que evolui com XP                                         | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | Avatar que evolui com XP                                         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 

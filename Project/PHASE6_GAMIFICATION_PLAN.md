@@ -2,7 +2,7 @@
 
 > **Criado em:** 04/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 6" (24 itens; o 12, login, saiu da fase junto com o release)
-> **Estado:** Onda 0 implementada (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
+> **Estado:** Ondas 0 e A implementadas (execução noturna de 04/12/2026); as demais em andamento. Este documento é o checklist; cada onda fecha com branch, testes, PR e a atualização do
 > `REQUISITOS.md`.
 
 ## 1. Decisões já tomadas
@@ -140,16 +140,17 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 **Entrega:** marcar como está o dia e ver o personagem reagir; XP, nível, moedas e HP de verdade.
 
-- [ ] Check-in manual "produtivo, neutro ou distração" (`POST /character/:userId/check-in`), no saguão e no
-      painel do pomodoro; no máximo um por hora; emite `character.checked_in`.
-- [ ] Ficha do Aventureiro no balcão (`GuildReceptionDesk.vue`): nível com barra de XP, moedas, HP, estado
+- [x] Check-in manual "produtivo, neutro ou distração" (`POST /character/:userId/check-in`), no saguão e no
+      painel do pomodoro; no máximo um por hora; emite `character.checked_in`. Fora do saguão e do pomodoro:
+      pendente (P-02).
+- [x] Ficha do Aventureiro no balcão (`GuildReceptionDesk.vue`): nível com barra de XP, moedas, HP, estado
       do check-in, streak; estados visuais com selos e medalhas existentes (sem arte nova).
-- [ ] Curva de nível (item 9) e aviso de subida de nível (`game.level_up`, som e pergaminho).
-- [ ] HP (item 4): perde por prazo vencido ou dia sem nenhuma ação, só depois do período de graça
+- [x] Curva de nível (item 9) e aviso de subida de nível (`game.level_up`, som e pergaminho).
+- [x] HP (item 4): perde por prazo vencido ou dia sem nenhuma ação, só depois do período de graça
       (`hpGraceHours`), em passos pequenos (`hpLossPerDay`); recupera com conclusões e focos; nunca abaixo de 1.
-- [ ] Modo Gentil e "desligar penalidades" (item 5): zeram as perdas sem apagar o histórico.
-- [ ] O NPC do saguão comenta o estado (`GuildNpcSpeechBubble.vue`) com frases tiradas do snapshot.
-- [ ] Testes: graça exata, perda por dia, piso de HP, Gentil, check-in repetido na mesma hora.
+- [x] Modo Gentil e "desligar penalidades" (item 5): zeram as perdas sem apagar o histórico.
+- [x] O NPC do saguão comenta o estado (`GuildNpcSpeechBubble.vue`) com frases tiradas do snapshot.
+- [x] Testes: graça exata, perda por dia, piso de HP, Gentil, check-in repetido na mesma hora.
 
 ## 6. Onda B — Recompensas (itens 6, 7, 11, 18, 24, 25)
 
