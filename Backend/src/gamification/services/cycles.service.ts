@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { TaskDocument } from '../../tasks/schemas/task.schema';
@@ -9,6 +10,7 @@ import { GameLedgerService } from './game-ledger.service';
 import { CharacterService } from './character.service';
 import { buildLegacyReport } from '../rules/legacy-report.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
+import { CycleClosedEvent, CycleReopenedEvent } from '../events/game.events';
 
 export interface CloseCycleInput {
   decisions?: string;
@@ -20,11 +22,14 @@ export interface CloseCycleInput {
 
 /**
  * Ciclos (itens 13 a 15): encerrar um projeto que não deu certo, por decisão do usuário, com relatório de legado.
- * Só lê o projeto, as tarefas e as sessões (o projeto não é alterado). XP e conquistas ficam, a não ser que o usuário
- * escolha não manter o XP do projeto; reabrir devolve o que saiu.
+ * Só lê o projeto, as tarefas e as sessões. XP e conquistas ficam, a não ser que o usuário escolha não manter o XP do
+ * projeto; reabrir devolve o que saiu. Encerrar sempre arquiva o projeto (P-05), mas quem arquiva é o módulo de
+ * projetos, que ouve `cycle.closed` e `cycle.reopened`.
  */
 @Injectable()
 export class CyclesService {
+  private readonly logger = new Logger(CyclesService.name);
+
   constructor(
     @InjectModel(GameCycle.name) private readonly cycles: Model<GameCycle>,
     @InjectModel('Project') private readonly projects: Model<{ name: string }>,
@@ -33,7 +38,20 @@ export class CyclesService {
     @InjectModel(GameLedgerEntry.name) private readonly ledgerEntries: Model<GameLedgerEntry>,
     private readonly ledger: GameLedgerService,
     private readonly character: CharacterService,
+    private readonly events: EventEmitter2,
   ) {}
+
+  /**
+   * Avisa o resto do app e espera os ouvintes (o projeto já volta arquivado na resposta). Uma falha deles não desfaz
+   * o ciclo: fica no log.
+   */
+  private async announce(name: string, event: CycleClosedEvent | CycleReopenedEvent) {
+    try {
+      await this.events.emitAsync(name, event);
+    } catch (error) {
+      this.logger.error(`Falha ao avisar ${name} do ciclo ${event.cycleId}`, error as Error);
+    }
+  }
 
   list(userId: string, projectId?: string) {
     return this.cycles
@@ -108,6 +126,7 @@ export class CyclesService {
         `Ciclo encerrado sem manter o XP: ${legacy.projectName}`,
       ]);
     }
+    await this.announce('cycle.closed', new CycleClosedEvent(userId, projectId, String(cycle._id)));
     return cycle.toObject();
   }
 
@@ -129,6 +148,10 @@ export class CyclesService {
         `Ciclo reaberto: o XP de ${cycle.legacy.projectName} volta`,
       ]);
     }
+    await this.announce(
+      'cycle.reopened',
+      new CycleReopenedEvent(userId, String(cycle.projectId), String(cycle._id)),
+    );
     return cycle.toObject();
   }
 

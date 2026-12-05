@@ -88,12 +88,12 @@ describe('GuildCounterLedger: missões do jogo na folha do balcão', () => {
       '2 focos',
       'Check-in',
     ]);
-    expect(items[0].find('.ledger-progress').text()).toBe('1/3');
-    expect(items[0].classes()).not.toContain('is-done');
-    expect(items[1].classes()).toContain('is-done');
-    expect(items[1].find('.tick').exists()).toBe(true);
-    expect(items[1].find('.ledger-progress').exists()).toBe(false); // cumprida, sem número
-    expect(items[2].find('.ledger-progress').exists()).toBe(false); // alvo 1, o ✓ basta
+    expect(items[0]!.find('.ledger-progress').text()).toBe('1/3');
+    expect(items[0]!.classes()).not.toContain('is-done');
+    expect(items[1]!.classes()).toContain('is-done');
+    expect(items[1]!.find('.tick').exists()).toBe(true);
+    expect(items[1]!.find('.ledger-progress').exists()).toBe(false); // cumprida, sem número
+    expect(items[2]!.find('.ledger-progress').exists()).toBe(false); // alvo 1, o ✓ basta
     // a missão do jogo não se marca na folha: não há botão
     expect(wrapper.findAll('button.ledger-check')).toHaveLength(0);
 

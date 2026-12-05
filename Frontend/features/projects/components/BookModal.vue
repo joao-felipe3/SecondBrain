@@ -47,6 +47,7 @@
                   :project="renderProject || {}"
                   :editing="editing"
                   :active="currentIndex === 0"
+                  @project-changed="reloadProject"
                   @update-field="updateField"
                   @go-to="goToChapter"
               /></v-sheet>

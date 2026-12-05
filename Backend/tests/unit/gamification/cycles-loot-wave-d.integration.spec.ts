@@ -105,7 +105,7 @@ describe('legacy report by rules (item 14)', () => {
 });
 
 describe('cycles (items 13 and 15)', () => {
-  it('should close a project cycle with a legacy report, keeping the XP by default, and not touch the project', async () => {
+  it('should close a project cycle with a legacy report, keeping the XP by default, and archive the project', async () => {
     const p = await project();
     const done = await task(String(p._id), { isConcluded: true, status: 'done', difficult: 3 });
     await task(String(p._id));
@@ -133,8 +133,56 @@ describe('cycles (items 13 and 15)', () => {
     });
     expect(cycle.legacy.xpEarned).toBeGreaterThan(0);
     expect((await h.ledger.getState(U)).xp).toBe(xpBefore);
-    const stored = (await h.projectModel.findById(p._id).lean()) as { status?: string } | null;
-    expect(stored?.status).toBe('in-progress');
+    const stored = (await h.projectModel.findById(p._id).lean()) as any;
+    expect(stored?.status).toBe('archived');
+    expect(stored?.archivedByCycle).toEqual({
+      cycleId: String(cycle._id),
+      previousStatus: 'in-progress',
+    });
+    // as tarefas não mudam: o mural é que esconde as abertas de projeto arquivado
+    expect(await h.taskModel.countDocuments({ project: p._id, isConcluded: false })).toBe(1);
+  });
+
+  it('should archive on close and give the previous status back on reopen (P-05)', async () => {
+    const p = await project();
+    await h.projectModel.updateOne({ _id: p._id }, { $set: { status: 'on-hold' } });
+    const cycle = await h.cycles.close(U, String(p._id), {}, NOW);
+    expect(h.emitter.emitAsync).toHaveBeenCalledWith(
+      'cycle.closed',
+      expect.objectContaining({ userId: U, projectId: String(p._id), cycleId: String(cycle._id) }),
+    );
+    expect(((await h.projectModel.findById(p._id).lean()) as any).status).toBe('archived');
+
+    await h.cycles.reopen(U, String(cycle._id), NOW);
+    const back = (await h.projectModel.findById(p._id).lean()) as any;
+    expect(back.status).toBe('on-hold');
+    expect(back.archivedByCycle).toBeUndefined();
+  });
+
+  it('should leave alone a project the user had already archived, or changed by hand after the close', async () => {
+    const byHand = await project('Arquivado à mão');
+    await h.projectModel.updateOne({ _id: byHand._id }, { $set: { status: 'archived' } });
+    const first = await h.cycles.close(U, String(byHand._id), {}, NOW);
+    await h.cycles.reopen(U, String(first._id), NOW);
+    const stillArchived = (await h.projectModel.findById(byHand._id).lean()) as any;
+    expect(stillArchived.status).toBe('archived'); // não foi o ciclo que arquivou
+    expect(stillArchived.archivedByCycle).toBeUndefined();
+
+    const changed = await project('Mudado depois');
+    const second = await h.cycles.close(U, String(changed._id), {}, NOW);
+    await h.projectModel.updateOne({ _id: changed._id }, { $set: { status: 'completed' } });
+    await h.cycles.reopen(U, String(second._id), NOW);
+    const kept = (await h.projectModel.findById(changed._id).lean()) as any;
+    expect(kept.status).toBe('completed'); // a escolha feita à mão fica
+    expect(kept.archivedByCycle).toBeUndefined();
+  });
+
+  it('should keep the cycle when archiving the project fails', async () => {
+    const p = await project();
+    h.emitter.emitAsync.mockRejectedValueOnce(new Error('caiu'));
+    const cycle = await h.cycles.close(U, String(p._id), {}, NOW);
+    expect(cycle.status).toBe('closed');
+    expect(await h.cycleModel.countDocuments({ projectId: String(p._id) })).toBe(1);
   });
 
   it('should refuse closing twice, unknown projects and a disabled game', async () => {
