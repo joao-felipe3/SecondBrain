@@ -50,6 +50,8 @@
                   </svg>
                   {{ character.coins }}
                 </span>
+                <!-- a loja mora na Taverna (porta do fundo do salão); daqui é um atalho -->
+                <NuxtLink to="/shop" class="ficha-shop" @click="close">Loja</NuxtLink>
               </div>
 
               <div
@@ -576,6 +578,23 @@ const ledgerRows = computed(() => [
 .ficha-status {
   font-style: italic;
   color: var(--ink-soft);
+}
+
+.ficha-shop {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid rgba(60, 30, 10, 0.55);
+  border-radius: 5px;
+  color: #fff3d6;
+  background: linear-gradient(180deg, hsl(40, 60%, 36%), hsl(36, 62%, 26%));
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.ficha-shop:hover,
+.ficha-shop:focus-visible {
+  filter: brightness(1.1);
 }
 
 .ficha-coins {

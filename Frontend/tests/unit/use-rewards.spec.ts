@@ -109,7 +109,7 @@ describe('useRewards', () => {
   });
 });
 
-describe('RewardShop (a loja, sem entrada no saguão ainda: P-01)', () => {
+describe('RewardShop (a loja do quadro da Taverna)', () => {
   it('mostra o saldo, as ativas e o motivo de não poder comprar', async () => {
     useCharacter().snapshot.value = { status: 'active', coins: 45 } as any;
     http.get.mockResolvedValue([
@@ -138,11 +138,12 @@ describe('RewardShop (a loja, sem entrada no saguão ainda: P-01)', () => {
     expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/\/rewards\/.+\/a\/redeem$/));
   });
 
-  it('explica onde cadastrar quando a loja está vazia', async () => {
+  it('com a loja vazia, diz que o quadro está vazio e sugere o que cadastrar', async () => {
     http.get.mockResolvedValue([]);
     const w = mount(RewardShop);
     await flushPromises();
-    expect(w.text()).toContain('Configurações → Jogo → Minhas recompensas');
+    expect(w.text()).toContain('Nenhuma recompensa no quadro ainda.');
+    expect(w.text()).toContain('uma pausa longa, um doce, um episódio');
   });
 });
 

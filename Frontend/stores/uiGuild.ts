@@ -1,7 +1,7 @@
-import { defineStore } from 'pinia'
+import { defineStore } from 'pinia';
 
-export type GuildRoom = 'hall' | 'tasks' | 'projects' | 'calendar'
-export type MobileTaskTab = 'todo' | 'doing' | 'done'
+export type GuildRoom = 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop';
+export type MobileTaskTab = 'todo' | 'doing' | 'done';
 
 export const useUiGuildStore = defineStore('uiGuild', {
   state: () => ({
@@ -22,31 +22,31 @@ export const useUiGuildStore = defineStore('uiGuild', {
 
   actions: {
     setActiveRoom(room: GuildRoom) {
-      this.activeRoom = room
+      this.activeRoom = room;
     },
 
     setMobileTaskTab(tab: MobileTaskTab) {
-      this.mobileTaskTab = tab
+      this.mobileTaskTab = tab;
     },
 
     toggleReceptionModal(state?: boolean) {
-      this.isReceptionOpen = typeof state === 'boolean' ? state : !this.isReceptionOpen
+      this.isReceptionOpen = typeof state === 'boolean' ? state : !this.isReceptionOpen;
     },
 
     openReceptionModal() {
-      this.isReceptionOpen = true
+      this.isReceptionOpen = true;
     },
 
     closeReceptionModal() {
-      this.isReceptionOpen = false
+      this.isReceptionOpen = false;
     },
 
     setCameraPosition(x: number, y: number) {
-      this.cameraPosition = { x, y }
+      this.cameraPosition = { x, y };
     },
 
     setTooltip(tooltip: string | null) {
-      this.activeHotspotTooltip = tooltip
-    }
-  }
-})
+      this.activeHotspotTooltip = tooltip;
+    },
+  },
+});

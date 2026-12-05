@@ -44,6 +44,15 @@
 
         <!-- VIDA NA CENA: contêiner alinhado à imagem de fundo (frações da imagem) -->
         <GuildSceneSpace>
+          <!-- PORTA DO FUNDO DO SALÃO CENTRAL → TAVERNA DA GUILDA (/shop). Antes das vinhetas: os NPCs das
+               mesas da frente continuam clicáveis por cima dela -->
+          <GuildBackDoorPortal
+            :is-transitioning="isTransitioning"
+            :force-open="isBackDoorHovered"
+            @hover="onBackDoorHover"
+            @click="handleBackDoorClick"
+            @update-tooltip="(msg) => (hoverTooltip = msg)"
+          />
           <GuildNpcLayer @update-tooltip="(msg) => (hoverTooltip = msg)" />
           <!-- MISSÕES DO DIA escritas na folha de pergaminho pintada no balcão -->
           <GuildCounterLedger @update-tooltip="(msg) => (hoverTooltip = msg)" @open="openReception" />
@@ -117,6 +126,7 @@
         @navigate-tasks="handleLeftArchClick"
         @navigate-projects="handleRightDoorClick"
         @navigate-calendar="handleStairsClick"
+        @navigate-shop="handleBackDoorClick"
       />
 
       <!-- MODAL DIEGÉTICO DE METRICAS (GRIMÓRIO DE REGISTRO) -->
@@ -151,6 +161,7 @@ import GuildDiegeticHotspots from '~/features/hall/components/GuildDiegeticHotsp
 import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildMobileJournal from '~/features/hall/components/GuildMobileJournal.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
+import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
 
 definePageMeta({
   layout: false,
@@ -161,8 +172,15 @@ const { isMobile, windowWidth, windowHeight } = useResponsive();
 const uiGuildStore = useUiGuildStore();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
-const { isMuted, toggleMute, playSFX, playDoorOpenSound, playPortalHumSound, playPennantFlutterSound } =
-  useGuildAudio();
+const {
+  isMuted,
+  toggleMute,
+  playSFX,
+  playDoorOpenSound,
+  playPortalHumSound,
+  playPennantFlutterSound,
+  playCoinsSound,
+} = useGuildAudio();
 
 // Estado da Animação de Transição (Camera Zoom)
 const isTransitioning = ref(false);
@@ -177,6 +195,8 @@ const isLeftArchHovered = ref(false);
 const isStairsHovered = ref(false);
 // Estado de Hover/Ativação do Portal da Direita (Biblioteca)
 const isRightDoorHovered = ref(false);
+// Porta do fundo (Taverna): fica acesa durante a transição, como as outras portas
+const isBackDoorHovered = ref(false);
 const hoverTooltip = ref<string | null>(null);
 const { isReady: bootstrapReady } = useAppBootstrap();
 const hallAssetLoading = ref(!bootstrapReady.value);
@@ -380,6 +400,27 @@ async function handleRightDoorClick() {
     }
     playSFX('footsteps-stone');
   });
+}
+
+function onBackDoorHover() {
+  prefetchSceneRoute('/shop');
+  if (!isNavigating.value) zoomTransformOrigin.value = '46.2% 44%';
+}
+
+/** Porta do fundo do salão central → Taverna da Guilda (a loja de recompensas). */
+async function handleBackDoorClick() {
+  if (isNavigating.value) return;
+
+  isBackDoorHovered.value = true;
+  try {
+    await navigateThroughPortal(0.462, '46.2% 44%', '/shop', () => {
+      playDoorOpenSound(400);
+      playCoinsSound();
+      playSFX('footsteps-stone');
+    });
+  } finally {
+    isBackDoorHovered.value = false;
+  }
 }
 
 function openReception() {

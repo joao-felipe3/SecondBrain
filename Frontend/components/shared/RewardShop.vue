@@ -1,6 +1,6 @@
 <template>
-  <!-- Loja de recompensas (item 7): trocar moedas pelo que você cadastrou. Pronta para ser aberta de qualquer lugar;
-       o ponto de entrada no saguão espera a decisão P-01 (Project/PHASE6_PENDING_DECISIONS.md). -->
+  <!-- Loja de recompensas (item 7): trocar moedas pelo que você cadastrou. Mora no quadro de preços da Taverna da
+       Guilda (/shop), atrás da porta do fundo do saguão. -->
   <section class="shop" aria-label="Loja de recompensas">
     <header class="shop-head">
       <h3>Loja da Guilda</h3>
@@ -9,7 +9,7 @@
 
     <p v-if="loading && !activeRewards.length" class="shop-empty">Abrindo a loja…</p>
     <p v-else-if="!activeRewards.length" class="shop-empty">
-      Nenhuma recompensa na loja. Cadastre as suas em Configurações → Jogo → Minhas recompensas.
+      Nenhuma recompensa no quadro ainda. Que tal uma pausa longa, um doce, um episódio?
     </p>
     <ul v-else class="shop-list">
       <li v-for="reward in activeRewards" :key="reward.id" class="shop-item">
