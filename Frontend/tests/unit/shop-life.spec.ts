@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, onMounted, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { identity } from '~/composables/scene/meshMath';
 import {
   CHEST_CLOSE,
   CHEST_HOVER,
   CHEST_OPEN,
+  CHEST_PARTS,
   CHEST_REST,
   MAT,
   blendPose,
@@ -121,6 +122,27 @@ describe('baú 3D: geometria', () => {
     const back = projectChest(g, identity(), [g.width / 2, 0, -g.depth / 2]);
     expect(Math.sign(back.x - right.x)).toBe(Math.sign(spec.side));
     expect(back.x - right.x).toBeCloseTo(spec.side, 1);
+    // perspectiva cavaleira, como a pintura: a borda de baixo da frente é horizontal e o fundo sobe `rise`
+    expect(right.y).toBeCloseTo(corner.y, 3);
+    expect(right.y - back.y).toBeCloseTo(spec.rise ?? 0, 3);
+    // a junta da tampa fica a `bodyH` acima do pé
+    const seam = projectChest(g, identity(), [-g.width / 2, g.bodyH, g.depth / 2]);
+    expect(corner.y - seam.y).toBeCloseTo(spec.bodyH, 3);
+  });
+
+  it('o espelho da fechadura é o U grande da pintura: no meio da frente, cobrindo a junta', () => {
+    const g = chestGeometry(CHESTS.iron!);
+    const latch = buildChest(g).find((p) => p.role === 'latch')!.mesh.positions;
+    const xs = latch.filter((_, i) => i % 3 === 0);
+    const ys = latch.filter((_, i) => i % 3 === 1);
+    const zs = latch.filter((_, i) => i % 3 === 2);
+    const half = (g.width * CHEST_PARTS.hasp.w) / 2;
+    expect(Math.min(...xs)).toBeCloseTo(-half, 3);
+    expect(Math.max(...xs)).toBeCloseTo(half, 3);
+    expect(Math.max(...ys)).toBeGreaterThan(g.bodyH);
+    expect(Math.min(...ys)).toBeLessThan(g.bodyH * 0.7);
+    // na frente do corpo (por cima da cinta)
+    expect(Math.min(...zs)).toBeGreaterThan(g.depth / 2);
   });
 
   it('o canvas cabe a tampa aberta: sobra espaço em cima e dos lados', () => {
@@ -353,45 +375,52 @@ describe('baús da Taverna (componente)', () => {
     expect((w.vm as unknown as { lit: boolean }).lit).toBe(false);
   });
 
-  it('com WebGL, o hover é só o 3D (sem chacoalho pintado) e o clique segue nele', async () => {
+  it('com WebGL, os baús são sempre o 3D: a pintura some, o hover e o clique seguem no modelo', async () => {
     const calls: string[] = [];
     const Model = defineComponent({
       name: 'ShopChest3D',
-      setup(_, { expose }) {
-        const active = ref<string | null>(null);
-        const visible = ref(false);
+      props: { name: { type: String, required: true }, spec: { type: Object, required: true } },
+      emits: ['ready', 'unavailable', 'slam', 'closed', 'opened'],
+      setup(props, { expose, emit }) {
+        const visible = ref(true);
         expose({
-          prepare: () => true,
-          hover: (name: string, on: boolean) => {
-            calls.push(`hover:${name}:${on}`);
-            active.value = on ? name : null;
-            visible.value = on;
+          hover: (on: boolean) => {
+            calls.push(`hover:${props.name}:${on}`);
             return true;
           },
-          open: (name: string) => {
-            calls.push(`open:${name}`);
+          open: () => {
+            calls.push(`open:${props.name}`);
             return true;
           },
-          close: () => calls.push('close'),
+          close: () => calls.push(`close:${props.name}`),
           preview: () => undefined,
-          active,
           visible,
         });
-        return () => h('canvas');
+        onMounted(() => emit('ready'));
+        return () => h('canvas', { 'data-chest-model': props.name });
       },
     });
     const w = mount(ShopChests, {
       props: { libraryOpen: false },
       global: { stubs: { ShopChest3D: Model } },
     });
+    await nextTick();
+    // um modelo por baú, desde a entrada: a placa esconde a pintura e o recorte não aparece
+    expect(
+      w
+        .findAll('[data-chest-model]')
+        .map((m) => m.attributes('data-chest-model'))
+        .sort(),
+    ).toEqual(Object.keys(CHESTS).sort());
+    for (const name of Object.keys(CHESTS)) {
+      const chest = w.find(`[data-chest=${name}]`);
+      expect(chest.classes()).toContain('is-model');
+      expect(chest.find('.plate').isVisible()).toBe(true);
+    }
     const chest = () => w.find('[data-chest=gold]');
     await w.find('[data-chest-hit=gold]').trigger('mouseenter');
     expect(calls).toEqual(['hover:gold:true']);
     expect(chest().classes()).not.toContain('is-rattling');
-    expect(chest().classes()).toContain('is-model');
-    expect(chest().classes()).toContain('is-shown');
-    // a placa esconde a pintura atrás do modelo
-    expect(chest().find('.plate').isVisible()).toBe(true);
 
     await w.find('[data-chest-hit=gold]').trigger('click');
     expect(calls).toContain('open:gold');
@@ -400,6 +429,11 @@ describe('baús da Taverna (componente)', () => {
 
     await w.find('[data-chest-hit=gold]').trigger('mouseleave');
     expect(calls.at(-1)).toBe('hover:gold:false');
+
+    // a biblioteca fecha: o modelo do baú aberto fecha a tampa
+    await w.setProps({ libraryOpen: true });
+    await w.setProps({ libraryOpen: false });
+    expect(calls.at(-1)).toBe('close:gold');
   });
 
   it('cada baú tem uma área de clique com o nome do loot', () => {

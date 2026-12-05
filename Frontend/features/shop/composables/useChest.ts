@@ -33,6 +33,9 @@ export interface ChestMesh {
 type V3 = [number, number, number];
 type Surf = [number, number, number, number];
 
+/** coordenada de tábua das faces lisas (sem juntas nem veios) */
+const NO_PLANK = -1;
+const FLAT: [number, number, number, number] = [NO_PLANK, NO_PLANK, NO_PLANK, NO_PLANK];
 /** face sem borda desenhada (tampas curvas, ouro, gemas) */
 const NO_EDGE: Surf = [500, 500, 1000, 1000];
 const dist = (a: V3, b: V3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
@@ -70,9 +73,9 @@ class Builder {
   }
 
   tri(a: V3, b: V3, c: V3, normal: V3, mat: number) {
-    this.vert(a, normal, mat, 0.5, NO_EDGE);
-    this.vert(b, normal, mat, 0.5, NO_EDGE);
-    this.vert(c, normal, mat, 0.5, NO_EDGE);
+    this.vert(a, normal, mat, NO_PLANK, NO_EDGE);
+    this.vert(b, normal, mat, NO_PLANK, NO_EDGE);
+    this.vert(c, normal, mat, NO_PLANK, NO_EDGE);
   }
 
   private vert(p: V3, n: V3, mat: number, grain: number, surf: Surf) {
@@ -106,9 +109,9 @@ function box(
   mat: number,
   plank = 0,
 ) {
-  const g = (y: number) => (plank ? y / plank : 0.5);
+  const g = (y: number) => (plank ? y / plank : NO_PLANK);
   const side: [number, number, number, number] = [g(y0), g(y0), g(y1), g(y1)];
-  const flat: [number, number, number, number] = [0.5, 0.5, 0.5, 0.5];
+  const flat = FLAT;
   // frente, fundo, esquerda, direita, cima, baixo
   b.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], mat, side);
   b.quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], mat, side);
@@ -125,6 +128,10 @@ export interface ChestSpec extends ArtBox {
   frontW: number;
   /** largura do lado à vista; negativa quando o lado à vista é o esquerdo */
   side: number;
+  /** quanto o fundo do baú sobe na pintura em relação à frente (px; o tampo quase não aparece) */
+  rise?: number;
+  /** luz a mais (0 a ~0,4): os baús perto da tocha e das velas são mais claros na pintura */
+  exposure?: number;
   bodyH: number;
   lidH: number;
   /** madeira escura, média, clara; ferro escuro, médio, claro; contorno */
@@ -138,36 +145,49 @@ export interface ChestGeometry {
   bodyH: number;
   /** altura do arco da tampa (raio vertical da meia elipse) */
   lidH: number;
-  yaw: number;
-  pitch: number;
+  /** quanto o fundo anda na tela por px de profundidade (a perspectiva "cavaleira" da pintura) */
+  shear: { x: number; y: number };
+  /** giro só para a luz: o lado à vista pega um pouco de luz, como na pintura */
+  lightYaw: number;
   /** onde fica a origem do modelo (centro do fundo), em px da arte */
   origin: { x: number; y: number };
 }
 
-/** Câmera: um pouco de cima (o tampo aparece de leve), como a pintura. */
-export const CHEST_PITCH = 8;
-/** profundidade típica de um baú, como fração da largura (fixa a guinada a partir do lado à vista) */
+/** profundidade típica de um baú, como fração da largura */
 const DEPTH_RATIO = 0.62;
 
-export const cameraFor = (g: Pick<ChestGeometry, 'yaw' | 'pitch'>): Mat4 =>
-  multiply(rotX(g.pitch), rotY(g.yaw));
+/**
+ * Câmera da pintura: os baús foram desenhados em perspectiva cavaleira (a frente de verdade, as bordas de baixo na
+ * horizontal e o lado à vista inclinado para o fundo), então a "câmera" é um cisalhamento: cada px de profundidade
+ * leva o ponto `shear.x` px para o lado e `shear.y` px para cima. Z continua sendo a profundidade (para o z-buffer).
+ */
+export const cameraFor = (g: Pick<ChestGeometry, 'shear'>): Mat4 =>
+  new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, -g.shear.x, -g.shear.y, 1, 0, 0, 0, 0, 1]);
+
+/** Só para as normais (a luz): o baú girado para o lado à vista e visto um pouco de cima. */
+export const lightViewFor = (g: Pick<ChestGeometry, 'lightYaw'>): Mat4 =>
+  multiply(rotX(10), rotY(g.lightYaw));
 
 /**
- * Do baú pintado ao modelo: a guinada sai da razão lado/frente (com profundidade = 0,62 da largura), largura e
- * profundidade desfazem o encurtamento, e a origem é posta para o canto de baixo à esquerda da frente cair no
- * mesmo ponto da pintura. Guinada positiva mostra o lado esquerdo.
+ * Do baú pintado ao modelo: a frente tem a largura e a altura pintadas, a profundidade é a de um baú comum (ou o
+ * lado à vista, se for maior), e a origem é posta para o canto de baixo à esquerda da frente cair no mesmo ponto da
+ * pintura.
  */
 export function chestGeometry(spec: ChestSpec): ChestGeometry {
-  const ratio = Math.abs(spec.side) / Math.max(1, spec.frontW);
-  const yawAbs = (Math.atan(ratio / DEPTH_RATIO) * 180) / Math.PI;
-  const yaw = spec.side >= 0 ? -yawAbs : yawAbs;
-  const rad = (yawAbs * Math.PI) / 180;
-  const width = spec.frontW / Math.cos(rad);
-  const depth = Math.abs(spec.side) / Math.max(0.05, Math.sin(rad));
-  const pitchCos = Math.cos((CHEST_PITCH * Math.PI) / 180);
-  const bodyH = spec.bodyH / pitchCos;
-  const lidH = spec.lidH / pitchCos;
-  const g = { width, depth, bodyH, lidH, yaw, pitch: CHEST_PITCH, origin: { x: 0, y: 0 } };
+  const width = spec.frontW;
+  const depth = Math.max(width * DEPTH_RATIO, Math.abs(spec.side));
+  const rise = spec.rise ?? 0;
+  const shear = { x: spec.side / depth, y: rise / depth };
+  const lean = (Math.atan(Math.abs(spec.side) / Math.max(1, width) / DEPTH_RATIO) * 180) / Math.PI;
+  const g: ChestGeometry = {
+    width,
+    depth,
+    bodyH: spec.bodyH,
+    lidH: Math.max(4, spec.lidH - rise / 2),
+    shear,
+    lightYaw: spec.side >= 0 ? -lean : lean,
+    origin: { x: 0, y: 0 },
+  };
   const corner = transformPoint(cameraFor(g), [-width / 2, 0, depth / 2]);
   g.origin = { x: spec.front[0]! - corner[0], y: spec.front[1]! + corner[1] };
   return g;
@@ -224,9 +244,9 @@ function lidShell(
     const a1 = ((i + 1) / LID_STEPS) * Math.PI;
     const s0 = at(a0);
     const s1 = at(a1);
-    // as tábuas da tampa correm ao comprido: a junta é o ângulo (5 tábuas no arco)
-    const g0 = (i / LID_STEPS) * 5;
-    const g1 = ((i + 1) / LID_STEPS) * 5;
+    // as tábuas da tampa correm ao comprido: a junta é o ângulo (8 tábuas no arco, 3 ou 4 à vista na frente)
+    const g0 = (i / LID_STEPS) * 8;
+    const g1 = ((i + 1) / LID_STEPS) * 8;
     const v0 = arc[i]!;
     const v1 = arc[i + 1]!;
     b.smoothQuad(
@@ -245,7 +265,15 @@ function lidShell(
 }
 
 /** Tampa lateral da tampa abaulada (meia elipse cheia), virada para `side` (−1 esquerda, +1 direita). */
-function lidCap(b: Builder, g: ChestGeometry, x: number, grow: number, side: -1 | 1, mat: number) {
+function lidCap(
+  b: Builder,
+  g: ChestGeometry,
+  x: number,
+  grow: number,
+  side: -1 | 1,
+  mat: number,
+  normal: V3 = [side, 0, 0],
+) {
   const rz = g.depth / 2 + grow;
   const ry = g.lidH + grow;
   const center: V3 = [x, g.bodyH, 0];
@@ -254,8 +282,8 @@ function lidCap(b: Builder, g: ChestGeometry, x: number, grow: number, side: -1 
     const a1 = ((i + 1) / LID_STEPS) * Math.PI;
     const p0: V3 = [x, g.bodyH + ry * Math.sin(a0), rz * Math.cos(a0)];
     const p1: V3 = [x, g.bodyH + ry * Math.sin(a1), rz * Math.cos(a1)];
-    if (side > 0) b.tri(center, p1, p0, [1, 0, 0], mat);
-    else b.tri(center, p0, p1, [-1, 0, 0], mat);
+    if (side > 0) b.tri(center, p1, p0, normal, mat);
+    else b.tri(center, p0, p1, normal, mat);
   }
 }
 
@@ -278,50 +306,89 @@ function ellipsoid(b: Builder, c: V3, r: V3, mat: number, half: boolean, steps =
       const [p10, n10] = at(i + 1, j);
       const [p11, n11] = at(i + 1, j + 1);
       const [p01, n01] = at(i, j + 1);
-      b.smoothQuad([p00, p01, p11, p10], [n00, n01, n11, n10], mat, [0.5, 0.5, 0.5, 0.5]);
+      b.smoothQuad([p00, p01, p11, p10], [n00, n01, n11, n10], mat, FLAT);
     }
   }
 }
 
+/** Placa de ferro chata (contorno convexo no plano da frente), de `z0` a `z1`: a face da frente e as bordas. */
+function plateShape(b: Builder, outline: [number, number][], z0: number, z1: number, mat: number) {
+  const cx = outline.reduce((sum, p) => sum + p[0], 0) / outline.length;
+  const cy = outline.reduce((sum, p) => sum + p[1], 0) / outline.length;
+  for (let i = 0; i < outline.length; i++) {
+    const [x0, y0] = outline[i]!;
+    const [x1, y1] = outline[(i + 1) % outline.length]!;
+    b.tri([cx, cy, z1], [x0, y0, z1], [x1, y1, z1], [0, 0, 1], mat);
+    // borda: normal para fora (o contorno corre no sentido anti-horário)
+    const nx = y1 - y0;
+    const ny = -(x1 - x0);
+    const len = Math.hypot(nx, ny) || 1;
+    b.quad([x0, y0, z0], [x1, y1, z0], [x1, y1, z1], [x0, y0, z1], [nx / len, ny / len, 0], mat, FLAT);
+  }
+}
+
+/** Contorno em "U": reto em cima, meia-volta embaixo (anti-horário, começando no canto de cima à direita). */
+function uOutline(cx: number, hw: number, top: number, bottom: number, steps = 10): [number, number][] {
+  const pts: [number, number][] = [
+    [cx + hw, top],
+    [cx - hw, top],
+  ];
+  const cy = bottom + hw;
+  for (let i = 0; i <= steps; i++) {
+    const a = Math.PI + (i / steps) * Math.PI;
+    pts.push([cx + hw * Math.cos(a), cy + hw * Math.sin(a)]);
+  }
+  return pts;
+}
+
+/** Medidas das peças em relação ao baú, tiradas dos quatro baús pintados (são todos do mesmo feitio). */
+export const CHEST_PARTS = {
+  /** cinta de cima do corpo e aro de baixo da tampa (fração da altura do corpo) */
+  topBand: 0.14,
+  lidRim: 0.12,
+  /** cinta do pé (fração da altura do corpo) */
+  footBand: 0.15,
+  /** colunas dos cantos (fração da largura) */
+  post: 0.075,
+  /** espelho em U: largura (fração da largura), quanto sobe acima da junta e desce abaixo (fração do corpo) */
+  hasp: { w: 0.21, up: 0.15, down: 0.42 },
+} as const;
+
 /**
- * Peças do baú. Corpo: caixa aberta em cima (madeira por fora, forro escuro por dentro), cintas de ferro em cima e
- * embaixo e cantoneiras. Tampa: meia elipse com forro e os arcos de ferro nas pontas. Fechadura: espelho e lingueta.
- * Dentro: o monte de moedas e três gemas.
+ * Peças do baú, no feitio da pintura. Corpo: caixa aberta em cima (madeira por fora, forro escuro por dentro), com
+ * moldura de ferro grossa: cinta em cima e no pé, colunas nos quatro cantos; as tábuas ficam no painel entre elas.
+ * Tampa: meia elipse de tábuas ao comprido, com aro em baixo, cintas nas pontas e, em cada ponta, um arco largo em
+ * volta de um painel de madeira. Fechadura: o espelho grande em U com a fenda, preso na tampa (sobe com ela). Dentro:
+ * o monte de moedas e três gemas.
  */
 export function buildChest(g: ChestGeometry): ChestPart[] {
   const W = g.width / 2;
   const D = g.depth / 2;
   const H = g.bodyH;
+  const P = CHEST_PARTS;
   const wall = Math.max(4, g.width * 0.05);
-  const band = Math.max(3, H * 0.13);
-  const edge = Math.max(3, g.width * 0.07);
-  const plank = H / 3;
+  const topBand = Math.max(3, H * P.topBand);
+  const foot = Math.max(3, H * P.footBand);
+  const post = Math.max(3, g.width * P.post);
+  const o = 1.6;
+  // tábuas do painel entre as cintas: 3 na frente e nos lados
+  const plank = (H - topBand - foot) / 3;
+  const gy = (y: number) => (y - foot) / plank;
   const parts: ChestPart[] = [];
 
   const body = new Builder();
   // por fora: frente, fundo e lados (sem tampo: o baú abre)
-  body.quad([-W, 0, D], [W, 0, D], [W, H, D], [-W, H, D], [0, 0, 1], MAT.wood, [
-    0,
-    0,
-    H / plank,
-    H / plank,
-  ]);
-  body.quad([W, 0, -D], [-W, 0, -D], [-W, H, -D], [W, H, -D], [0, 0, -1], MAT.wood, [0, 0, 3, 3]);
-  body.quad([-W, 0, -D], [-W, 0, D], [-W, H, D], [-W, H, -D], [-1, 0, 0], MAT.wood, [0, 0, 3, 3]);
-  body.quad([W, 0, D], [W, 0, -D], [W, H, -D], [W, H, D], [1, 0, 0], MAT.wood, [0, 0, 3, 3]);
-  body.quad([-W, 0, -D], [W, 0, -D], [W, 0, D], [-W, 0, D], [0, -1, 0], MAT.wood, [0.5, 0.5, 0.5, 0.5]);
+  const planks: [number, number, number, number] = [gy(0), gy(0), gy(H), gy(H)];
+  body.quad([-W, 0, D], [W, 0, D], [W, H, D], [-W, H, D], [0, 0, 1], MAT.wood, planks);
+  body.quad([W, 0, -D], [-W, 0, -D], [-W, H, -D], [W, H, -D], [0, 0, -1], MAT.wood, planks);
+  body.quad([-W, 0, -D], [-W, 0, D], [-W, H, D], [-W, H, -D], [-1, 0, 0], MAT.wood, planks);
+  body.quad([W, 0, D], [W, 0, -D], [W, H, -D], [W, H, D], [1, 0, 0], MAT.wood, planks);
+  body.quad([-W, 0, -D], [W, 0, -D], [W, 0, D], [-W, 0, D], [0, -1, 0], MAT.wood, FLAT);
   // forro (as paredes vistas de dentro) e o piso
   const iw = W - wall;
   const id = D - wall;
-  body.quad(
-    [iw, wall, id],
-    [-iw, wall, id],
-    [-iw, H, id],
-    [iw, H, id],
-    [0, 0, -1],
-    MAT.inside,
-    [0, 0, 3, 3],
-  );
+  const inner: [number, number, number, number] = [0, 0, 3, 3];
+  body.quad([iw, wall, id], [-iw, wall, id], [-iw, H, id], [iw, H, id], [0, 0, -1], MAT.inside, inner);
   body.quad(
     [-iw, wall, -id],
     [iw, wall, -id],
@@ -329,7 +396,7 @@ export function buildChest(g: ChestGeometry): ChestPart[] {
     [-iw, H, -id],
     [0, 0, 1],
     MAT.inside,
-    [0, 0, 3, 3],
+    inner,
   );
   body.quad(
     [-iw, wall, id],
@@ -338,17 +405,10 @@ export function buildChest(g: ChestGeometry): ChestPart[] {
     [-iw, H, id],
     [1, 0, 0],
     MAT.inside,
-    [0, 0, 3, 3],
+    inner,
   );
-  body.quad(
-    [iw, wall, -id],
-    [iw, wall, id],
-    [iw, H, id],
-    [iw, H, -id],
-    [-1, 0, 0],
-    MAT.inside,
-    [0, 0, 3, 3],
-  );
+  body.quad([iw, wall, -id], [iw, wall, id], [iw, H, id], [iw, H, -id], [-1, 0, 0], MAT.inside, inner);
+  const flat = FLAT;
   body.quad(
     [-iw, wall, id],
     [iw, wall, id],
@@ -356,44 +416,40 @@ export function buildChest(g: ChestGeometry): ChestPart[] {
     [-iw, wall, -id],
     [0, 1, 0],
     MAT.inside,
-    [0.5, 0.5, 0.5, 0.5],
+    flat,
   );
   // borda de cima das paredes (o ferro da boca do baú)
-  body.quad([-W, H, D], [W, H, D], [iw, H, id], [-iw, H, id], [0, 1, 0], MAT.iron, [0.5, 0.5, 0.5, 0.5]);
-  body.quad(
-    [W, H, -D],
-    [-W, H, -D],
-    [-iw, H, -id],
-    [iw, H, -id],
-    [0, 1, 0],
-    MAT.iron,
-    [0.5, 0.5, 0.5, 0.5],
-  );
-  body.quad(
-    [-W, H, -D],
-    [-W, H, D],
-    [-iw, H, id],
-    [-iw, H, -id],
-    [0, 1, 0],
-    MAT.iron,
-    [0.5, 0.5, 0.5, 0.5],
-  );
-  body.quad([W, H, D], [W, H, -D], [iw, H, -id], [iw, H, id], [0, 1, 0], MAT.iron, [0.5, 0.5, 0.5, 0.5]);
-  // cintas de ferro (um pouco maiores que o corpo) e cantoneiras
-  const o = 1.6;
-  box(body, -W - o, W + o, H - band, H, -D - o, D + o, MAT.iron);
-  box(body, -W - o, W + o, 0, band * 0.8, -D - o, D + o, MAT.iron);
-  for (const x of [-W - o, W + o - edge]) {
-    box(body, x, x + edge, 0, H, D - edge * 0.5, D + o, MAT.iron);
-    box(body, x, x + edge, 0, H, -D - o, -D + edge * 0.5, MAT.iron);
+  body.quad([-W, H, D], [W, H, D], [iw, H, id], [-iw, H, id], [0, 1, 0], MAT.iron, flat);
+  body.quad([W, H, -D], [-W, H, -D], [-iw, H, -id], [iw, H, -id], [0, 1, 0], MAT.iron, flat);
+  body.quad([-W, H, -D], [-W, H, D], [-iw, H, id], [-iw, H, -id], [0, 1, 0], MAT.iron, flat);
+  body.quad([W, H, D], [W, H, -D], [iw, H, -id], [iw, H, id], [0, 1, 0], MAT.iron, flat);
+  // moldura de ferro: cinta de cima, cinta do pé e as quatro colunas (um pouco maiores que o corpo)
+  box(body, -W - o, W + o, H - topBand, H, -D - o, D + o, MAT.iron);
+  box(body, -W - o, W + o, 0, foot, -D - o, D + o, MAT.iron);
+  for (const x of [-W - o, W + o - post]) {
+    box(body, x, x + post, 0, H, D - post, D + o, MAT.iron);
+    box(body, x, x + post, 0, H, -D - o, -D + post, MAT.iron);
   }
-  // espelho da fechadura no alto da frente, com o buraco
-  const lw = g.width * 0.075;
-  box(body, -lw, lw, H - band * 2.6, H + 1, D + o, D + o + 2.5, MAT.iron);
-  box(body, -lw * 0.28, lw * 0.28, H - band * 2.0, H - band * 1.1, D + o + 2.5, D + o + 3.2, MAT.hole);
+  // a argola da fechadura no corpo (fica à vista quando o espelho sobe com a tampa)
+  const lw = g.width * 0.05;
+  box(body, -lw, lw, H - topBand * 2.2, H - topBand * 0.6, D + o, D + o + 2.5, MAT.iron);
+  box(
+    body,
+    -lw * 0.4,
+    lw * 0.4,
+    H - topBand * 1.8,
+    H - topBand * 1.1,
+    D + o + 2.5,
+    D + o + 3.2,
+    MAT.hole,
+  );
   parts.push({ id: 'body', role: 'body', mesh: body.build() });
 
   const lid = new Builder();
+  const rim = Math.max(3, H * P.lidRim);
+  // as cintas das pontas da tampa e o arco das pontas: mais largos que as colunas, como na pintura
+  const strap = post * 1.25;
+  const ring = Math.max(3, Math.min(D, g.lidH) * 0.26);
   lidShell(lid, g, -W, W, 0, MAT.wood);
   lidShell(lid, g, -W + wall, W - wall, -wall, MAT.inside, true);
   lidCap(lid, g, -W, 0, -1, MAT.wood);
@@ -401,23 +457,44 @@ export function buildChest(g: ChestGeometry): ChestPart[] {
   // forro das pontas (vistas de dentro quando a tampa abre)
   lidCap(lid, g, -W + wall, -wall, 1, MAT.inside);
   lidCap(lid, g, W - wall, -wall, -1, MAT.inside);
-  // arcos de ferro nas pontas e a cinta da frente da tampa
-  lidShell(lid, g, -W - o, -W - o + edge, o, MAT.iron);
-  lidShell(lid, g, W + o - edge, W + o, o, MAT.iron);
+  // cintas nas pontas da tampa
+  lidShell(lid, g, -W - o, -W - o + strap, o, MAT.iron);
+  lidShell(lid, g, W + o - strap, W + o, o, MAT.iron);
   lidCap(lid, g, -W - o, o, -1, MAT.iron);
   lidCap(lid, g, W + o, o, 1, MAT.iron);
-  // a ponta da tampa: arco de ferro em volta de um painel de madeira (com o traço escuro entre os dois)
-  const inset = -edge * 0.75;
-  lidCap(lid, g, -W - o - 0.4, inset + 1.2, -1, MAT.hole);
-  lidCap(lid, g, W + o + 0.4, inset + 1.2, 1, MAT.hole);
-  lidCap(lid, g, -W - o - 0.8, inset, -1, MAT.wood);
-  lidCap(lid, g, W + o + 0.8, inset, 1, MAT.wood);
-  box(lid, -W - o, W + o, H, H + band * 0.9, D - 1, D + o, MAT.iron);
+  // a ponta da tampa: arco largo de ferro em volta de um painel de madeira (com o traço escuro entre os dois)
+  lidCap(lid, g, -W - o - 0.4, o - ring + 1.4, -1, MAT.hole);
+  lidCap(lid, g, W + o + 0.4, o - ring + 1.4, 1, MAT.hole);
+  // o painel da ponta é pintado quase tão claro quanto a frente: a normal dele se inclina para quem olha
+  const panel = (side: -1 | 1): V3 => {
+    const n: V3 = [side * 0.55, 0.25, 0.8];
+    const len = Math.hypot(...n);
+    return [n[0] / len, n[1] / len, n[2] / len];
+  };
+  lidCap(lid, g, -W - o - 0.8, o - ring, -1, MAT.wood, panel(-1));
+  lidCap(lid, g, W + o + 0.8, o - ring, 1, MAT.wood, panel(1));
+  // aro de baixo da tampa (frente e pontas): junto com a cinta de cima do corpo, a faixa grossa da junta
+  box(lid, -W - o, W + o, H, H + rim, D - 1, D + o, MAT.iron);
+  box(lid, -W - o, -W - o + strap, H, H + rim, -D - o, D + o, MAT.iron);
+  box(lid, W + o - strap, W + o, H, H + rim, -D - o, D + o, MAT.iron);
   parts.push({ id: 'lid', role: 'lid', mesh: lid.build() });
 
-  // lingueta: desce da tampa sobre o espelho; salta quando a fechadura abre
+  // espelho da fechadura em U, preso no aro da tampa, com a fenda escura; sobe com a tampa e salta ao destrancar
   const latch = new Builder();
-  box(latch, -lw * 0.55, lw * 0.55, H - band * 1.2, H + band * 1.1, D + o + 2.5, D + o + 5, MAT.iron);
+  const hw = (g.width * P.hasp.w) / 2;
+  const top = H + H * P.hasp.up;
+  const bottom = H - H * P.hasp.down;
+  const z0 = D + o + 3.4;
+  plateShape(latch, uOutline(0, hw, top, bottom), z0 - 2, z0 + 2.6, MAT.iron);
+  // a borda chanfrada pintada: um traço escuro por dentro da borda e o miolo um pouco à frente
+  const inset = Math.max(1.6, hw * 0.16);
+  plateShape(latch, uOutline(0, hw - inset, top - inset, bottom + inset), z0 + 2.6, z0 + 2.9, MAT.hole);
+  const core = inset + 1.3;
+  plateShape(latch, uOutline(0, hw - core, top - core, bottom + core), z0 + 2.9, z0 + 3.3, MAT.iron);
+  const sw = hw * 0.2;
+  const slotTop = top - (top - bottom) * 0.28;
+  const slotBottom = bottom + (top - bottom) * 0.24;
+  plateShape(latch, uOutline(0, sw, slotTop, slotBottom, 6), z0 + 3.3, z0 + 3.7, MAT.hole);
   parts.push({ id: 'latch', role: 'latch', mesh: latch.build() });
 
   const loot = new Builder();

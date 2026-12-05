@@ -1,20 +1,22 @@
 <template>
   <!--
-    Baú de loot em 3D (WebGL, sem biblioteca), como a esfera armilar do Calendário: um canvas só, que vai para cima
-    do baú sob o mouse. Parado, vale a pintura. No hover o modelo assume na pose de repouso, chacoalha e fica com a
-    tampa entreaberta, a luz do ouro escapando; no clique, parte dessa pose: treme, a fechadura salta, a tampa abre e
-    o ouro brilha. Sem WebGL, avisa o pai (`unavailable`) e o plano B em 2D assume.
+    Um baú de loot em 3D (WebGL, sem biblioteca), como a esfera armilar do Calendário: o modelo fica sempre no lugar
+    do baú pintado (a placa atrás esconde a pintura). Parado, na pose de repouso; no hover chacoalha e fica de tampa
+    entreaberta, a luz do ouro escapando; no clique, parte dessa pose: treme, a fechadura salta, a tampa abre e o ouro
+    brilha. Sem WebGL, avisa o pai (`unavailable`) e a pintura com o plano B em 2D assume.
   -->
   <canvas
     ref="canvas"
     class="chest-canvas"
     :class="{ 'is-on': visible }"
-    :style="active ? shopBoxStyle(chestCanvasBox(chests[active]!)) : undefined"
+    :style="BOX_STYLE"
+    :data-chest-model="name"
+    aria-hidden="true"
   />
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { shopBoxStyle } from '~/features/shop/composables/useShopScene';
 import {
   CHEST_CLOSE,
@@ -28,6 +30,7 @@ import {
   chestGeometry,
   chestHoverPose,
   chestOpenPose,
+  lightViewFor,
   partMatrices,
   type ChestGeometry,
   type ChestPart,
@@ -36,12 +39,13 @@ import {
 } from '~/features/shop/composables/useChest';
 import { multiply, type Mat4 } from '~/composables/scene/meshMath';
 
-const props = defineProps<{ chests: Record<string, ChestSpec> }>();
+const props = defineProps<{ name: string; spec: ChestSpec }>();
 const emit = defineEmits<{
   (e: 'unavailable'): void;
-  (e: 'opened', name: string): void;
-  (e: 'slam', name: string): void;
-  (e: 'closed', name: string): void;
+  (e: 'ready'): void;
+  (e: 'opened'): void;
+  (e: 'slam'): void;
+  (e: 'closed'): void;
 }>();
 
 /** espessura do contorno escuro, em px da arte (a pintura dos baús tem ~3) */
@@ -56,6 +60,7 @@ attribute float aMat;
 attribute float aGrain;
 attribute vec4 aSurf;
 uniform mat4 uMV;
+uniform mat4 uNM;
 uniform vec2 uCenter;
 uniform vec2 uBox;
 uniform vec2 uShift;
@@ -67,7 +72,7 @@ varying float vGrain;
 varying vec4 vSurf;
 void main() {
   vec4 v = uMV * vec4(aPos, 1.0);
-  vN = (uMV * vec4(aNormal, 0.0)).xyz;
+  vN = (uNM * vec4(aNormal, 0.0)).xyz;
   vObj = aPos;
   vMat = aMat;
   vGrain = aGrain;
@@ -97,6 +102,7 @@ uniform vec3 uPal[7];
 uniform float uGlow;
 uniform float uTime;
 uniform float uWidth;
+uniform float uExposure;
 
 float hash(vec3 p) {
   return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -130,18 +136,28 @@ void main() {
   vec3 L = normalize(vec3(-0.35, 0.72, 0.62));
   float diffuse = smoothstep(0.0, 0.95, max(dot(n, L), 0.0));
   float env = smoothstep(-0.6, 0.9, n.y);
-  float t = 0.12 + 0.6 * diffuse + 0.22 * env;
+  float t = 0.12 + 0.6 * diffuse + 0.22 * env + uExposure;
   vec3 p = vObj + uSeed;
-  t += (vnoise(p * 0.15) - 0.5) * 0.08;
+  t += (vnoise(p * 0.15) - 0.5) * 0.04;
   int mat = int(vMat + 0.5);
   vec3 color;
   if (mat == 0) {
-    // madeira: veio ao comprido e juntas escuras entre as tábuas
-    t += (vnoise(vec3(p.x * 0.03, p.y * 0.5, p.z * 0.5)) - 0.5) * 0.12;
+    // madeira: juntas escuras entre as tábuas e, em cada tábua, um ou dois veios compridos e ondulados como os
+    // traços da pintura (vGrain < 0: face sem tábuas)
+    t += (vnoise(vec3(p.x * 0.03, p.y * 0.5, p.z * 0.5)) - 0.5) * 0.06;
     color = bands3(t, uPal[0], uPal[1], uPal[2]);
-    float f = fract(vGrain);
-    float groove = 1.0 - smoothstep(0.0, 0.07, min(f, 1.0 - f));
-    color = mix(color, uPal[6], groove * 0.8);
+    if (vGrain >= 0.0) {
+      float f = fract(vGrain);
+      float k = floor(vGrain);
+      float groove = 1.0 - smoothstep(0.0, 0.08, min(f, 1.0 - f));
+      float along = p.x + p.z;
+      float wave = 0.45 + 0.07 * sin(along * 0.018 + k * 2.3) + 0.12 * fract(k * 0.618);
+      float streak = 1.0 - smoothstep(0.025, 0.065, abs(f - wave));
+      // os veios somem e voltam ao longo da tábua (traço de pincel, não linha contínua)
+      streak *= smoothstep(0.4, 0.62, vnoise(vec3(along * 0.025, k * 3.1, 1.0)));
+      color = mix(color, mix(uPal[0], uPal[6], 0.35), streak * 0.7);
+      color = mix(color, uPal[6], groove * 0.85);
+    }
   } else if (mat == 1) {
     color = bands3(t, uPal[3], uPal[4], uPal[5]);
   } else if (mat == 2) {
@@ -174,11 +190,11 @@ void main() {
   // o traço escuro da pintura na borda de cada face (tábua, cinta, espelho), mais fino nas faces curvas
   if (mat <= 2) {
     float e = min(min(vSurf.x, vSurf.z - vSurf.x), min(vSurf.y, vSurf.w - vSurf.y));
-    float line = 1.0 - smoothstep(1.1, 2.3, e);
+    float line = 1.0 - smoothstep(1.5, 2.8, e);
     color = mix(color, uPal[6], line * 0.92);
   }
   // granulado fino, como a textura da tela pintada
-  color += (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) * 0.035;
+  color += (hash(vec3(gl_FragCoord.xy, 1.0)) - 0.5) * 0.012;
   gl_FragColor = vec4(color, 1.0);
 }`;
 
@@ -194,29 +210,35 @@ interface GpuChest {
   palette: number[];
 }
 
+const BOX = chestCanvasBox(props.spec);
+const BOX_STYLE = shopBoxStyle(BOX);
 const canvas = ref<HTMLCanvasElement | null>(null);
 const visible = ref(false);
-const active = ref<string | null>(null);
 
 let gl: WebGLRenderingContext | null = null;
 let program: WebGLProgram | null = null;
 let uniforms: Record<string, WebGLUniformLocation | null> = {};
 let attribs = { pos: 0, normal: 0, mat: 0, grain: 0, surf: 0 };
-const cache = new Map<string, GpuChest>();
+let chest: GpuChest | null = null;
 let raf = 0;
 let failed = false;
-let phase: 'idle' | 'hover' | 'opening' | 'open' | 'closing' = 'idle';
+let observer: ResizeObserver | null = null;
+let phase: 'rest' | 'hover' | 'opening' | 'open' | 'closing' = 'rest';
 /** hover: o mouse está em cima, quanto da pose de hover vale (cai a 0 ao sair) e a última pose desenhada */
 let hoverOn = false;
 let hoverAmount = 0;
 let lastPose: ChestPose = CHEST_REST;
-let hideTimer: ReturnType<typeof setTimeout> | undefined;
 /** a passagem do hover para a abertura (s) */
 const HOVER_TO_OPEN = 0.18;
 
 const hex = (color: string): number[] => {
   const v = parseInt(color.replace('#', ''), 16);
   return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+};
+
+const smoothstep = (u: number) => {
+  const k = Math.min(1, Math.max(0, u));
+  return k * k * (3 - 2 * k);
 };
 
 function compile(type: number, source: string): WebGLShader {
@@ -228,7 +250,7 @@ function compile(type: number, source: string): WebGLShader {
   return shader;
 }
 
-/** Cria o contexto e o programa (uma vez). Devolve false sem WebGL. */
+/** Cria o contexto, o programa e as malhas (uma vez). Devolve false sem WebGL. */
 function prepare(): boolean {
   if (gl) return true;
   if (failed) return false;
@@ -246,6 +268,7 @@ function prepare(): boolean {
     uniforms = Object.fromEntries(
       [
         'uMV',
+        'uNM',
         'uCenter',
         'uBox',
         'uShift',
@@ -256,6 +279,7 @@ function prepare(): boolean {
         'uGlow',
         'uTime',
         'uWidth',
+        'uExposure',
       ].map((name) => [name, gl!.getUniformLocation(program!, name)]),
     );
     attribs = {
@@ -270,6 +294,7 @@ function prepare(): boolean {
     gl.clearColor(0, 0, 0, 0);
     for (const a of Object.values(attribs)) gl.enableVertexAttribArray(a);
     el.addEventListener('webglcontextlost', onLost);
+    chest = upload();
     return true;
   } catch {
     gl = null;
@@ -281,18 +306,15 @@ function prepare(): boolean {
 function onLost(event: Event) {
   event.preventDefault();
   gl = null;
+  chest = null;
   failed = true;
-  cache.clear();
   cancelAnimationFrame(raf);
   visible.value = false;
   emit('unavailable');
 }
 
-function upload(name: string): GpuChest {
-  const hit = cache.get(name);
-  if (hit) return hit;
-  const spec = props.chests[name]!;
-  const geometry = chestGeometry(spec);
+function upload(): GpuChest {
+  const geometry = chestGeometry(props.spec);
   const g = gl!;
   const parts = buildChest(geometry).map((part) => {
     const buffers = [
@@ -309,9 +331,7 @@ function upload(name: string): GpuChest {
     });
     return { part, buffers, count: part.mesh.positions.length / 3 };
   });
-  const chest = { geometry, parts, palette: spec.palette.flatMap(hex) };
-  cache.set(name, chest);
-  return chest;
+  return { geometry, parts, palette: props.spec.palette.flatMap(hex) };
 }
 
 /** O tamanho em pixels acompanha o do palco (com supersampling leve para as bordas). */
@@ -327,9 +347,10 @@ function resize() {
   }
 }
 
-function drawPart(item: GpuPart, mv: Mat4, seed: number) {
+function drawPart(item: GpuPart, mv: Mat4, nm: Mat4, seed: number) {
   const g = gl!;
   g.uniformMatrix4fv(uniforms.uMV!, false, mv);
+  g.uniformMatrix4fv(uniforms.uNM!, false, nm);
   const sizes = [3, 3, 1, 1, 4];
   const slots = [attribs.pos, attribs.normal, attribs.mat, attribs.grain, attribs.surf];
   item.buffers.forEach((buffer, i) => {
@@ -351,126 +372,46 @@ function drawPart(item: GpuPart, mv: Mat4, seed: number) {
   g.drawArrays(g.TRIANGLES, 0, item.count);
 }
 
-function draw(name: string, pose: ChestPose, time: number) {
-  if (!gl) return;
+function draw(pose: ChestPose, time: number) {
+  if (!gl || !chest) return;
   const g = gl;
   const el = canvas.value!;
-  const chest = upload(name);
-  const box = chestCanvasBox(props.chests[name]!);
   resize();
   g.viewport(0, 0, el.width, el.height);
   g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
-  g.uniform2f(uniforms.uBox!, box.w, box.h);
-  g.uniform2f(uniforms.uCenter!, chest.geometry.origin.x - box.x, chest.geometry.origin.y - box.y);
+  g.uniform2f(uniforms.uBox!, BOX.w, BOX.h);
+  g.uniform2f(uniforms.uCenter!, chest.geometry.origin.x - BOX.x, chest.geometry.origin.y - BOX.y);
   g.uniform3fv(uniforms.uPal!, chest.palette);
   g.uniform1f(uniforms.uGlow!, pose.glow);
   g.uniform1f(uniforms.uTime!, time);
   g.uniform1f(uniforms.uWidth!, chest.geometry.width);
+  g.uniform1f(uniforms.uExposure!, props.spec.exposure ?? 0);
   const camera = cameraFor(chest.geometry);
+  const light = lightViewFor(chest.geometry);
   const matrices = partMatrices(chest.geometry, pose);
   chest.parts.forEach((item, i) => {
-    drawPart(item, multiply(camera, matrices[item.part.role]), i * 3.7 + name.length);
+    const model = matrices[item.part.role];
+    drawPart(item, multiply(camera, model), multiply(light, model), i * 3.7 + props.name.length);
   });
 }
 
-/** Abre o baú `name`. Devolve false se não há WebGL ou se já há um baú aberto (o pai usa o plano B). */
-function open(name: string): boolean {
-  if ((phase !== 'idle' && phase !== 'hover') || !props.chests[name]) return false;
-  if (!prepare()) {
-    emit('unavailable');
-    return false;
-  }
-  // vindo do hover deste baú, a abertura parte da tampa entreaberta, sem salto
-  const from = phase === 'hover' && active.value === name ? lastPose : null;
-  clearTimeout(hideTimer);
-  active.value = name;
-  phase = 'opening';
-  cancelAnimationFrame(raf);
-  const start = performance.now();
-  let announced = false;
-  // o modelo aparece no primeiro quadro desenhado (no lugar certo e já com a pose de repouso)
-  const frame = (now: number) => {
-    const t = Math.max(0, (now - start) / 1000);
-    let pose = chestOpenPose(t);
-    if (from) {
-      // a tampa segue entreaberta e a luz acesa enquanto o baú treme, até abrir de vez
-      pose = { ...pose, lid: Math.max(pose.lid, from.lid), glow: Math.max(pose.glow, from.glow) };
-      if (t < HOVER_TO_OPEN) pose = blendPose(from, pose, smoothstep(t / HOVER_TO_OPEN));
-    }
-    draw(name, pose, t);
-    visible.value = true;
-    if (!announced && t >= CHEST_OPEN.libraryAt) {
-      announced = true;
-      phase = 'open';
-      emit('opened', name);
-    }
-    // aberto, a luz pulsa e o ouro faísca até alguém fechar
-    if (phase === 'opening' || phase === 'open') raf = requestAnimationFrame(frame);
-  };
-  raf = requestAnimationFrame(frame);
-  return true;
-}
-
-/** Fecha o baú aberto: a tampa cai, bate e o modelo devolve o lugar à pintura. */
-function close() {
-  const name = active.value;
-  if (!name || phase === 'idle' || phase === 'hover' || phase === 'closing') return;
-  phase = 'closing';
-  cancelAnimationFrame(raf);
-  const start = performance.now();
-  let slammed = false;
-  const frame = (now: number) => {
-    const t = (now - start) / 1000;
-    draw(name, chestClosePose(t), t);
-    if (!slammed && t >= CHEST_CLOSE.seconds * 0.72) {
-      slammed = true;
-      emit('slam', name);
-    }
-    if (t < CHEST_CLOSE.seconds + 0.05) {
-      raf = requestAnimationFrame(frame);
-      return;
-    }
-    phase = 'idle';
-    hide();
-    emit('closed', name);
-  };
-  raf = requestAnimationFrame(frame);
-}
-
-const smoothstep = (u: number) => {
-  const k = Math.min(1, Math.max(0, u));
-  return k * k * (3 - 2 * k);
-};
-
-/** Devolve o lugar à pintura: o canvas some (0,12 s) e só depois larga o baú, para não pular de lugar no fade. */
-function hide() {
-  visible.value = false;
-  clearTimeout(hideTimer);
-  hideTimer = setTimeout(() => {
-    if (phase === 'idle' && !visible.value) active.value = null;
-  }, 160);
+/** Parado: a pose de repouso, que coincide com a pintura. */
+function rest() {
+  phase = 'rest';
+  lastPose = CHEST_REST;
+  draw(CHEST_REST, 0);
 }
 
 /**
- * Mouse sobre o baú `name` (on) ou saindo dele. Devolve false se não há WebGL ou se um baú está abrindo/aberto
- * (o pai usa o plano B). Ao sair, a pose volta ao repouso e o canvas devolve o lugar à pintura.
+ * Mouse em cima (on) ou saindo. Devolve false sem WebGL (o pai usa o plano B). Abrindo ou aberto, não faz nada.
+ * Ao sair, a pose volta devagar ao repouso.
  */
-function hover(name: string, on: boolean): boolean {
-  if (phase !== 'idle' && phase !== 'hover') return false;
-  if (!on) {
-    if (phase === 'hover' && active.value === name) hoverOn = false;
-    return true;
-  }
-  if (!props.chests[name]) return false;
-  if (!prepare()) {
-    emit('unavailable');
-    return false;
-  }
-  clearTimeout(hideTimer);
-  hoverOn = true;
-  // de volta ao mesmo baú antes de ele assentar: segue de onde está, sem novo chacoalho
-  if (phase === 'hover' && active.value === name) return true;
-  active.value = name;
+function hover(on: boolean): boolean {
+  if (!gl) return false;
+  if (phase !== 'rest' && phase !== 'hover') return true;
+  hoverOn = on;
+  // saindo, ou de volta antes de assentar: o laço que já corre segue de onde está, sem novo chacoalho
+  if (!on || phase === 'hover') return true;
   phase = 'hover';
   hoverAmount = 1;
   cancelAnimationFrame(raf);
@@ -481,43 +422,110 @@ function hover(name: string, on: boolean): boolean {
     const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
     last = now;
     hoverAmount += ((hoverOn ? 1 : 0) - hoverAmount) * Math.min(1, dt * 7);
-    const t = Math.max(0, (now - start) / 1000);
     if (!hoverOn && hoverAmount < 0.02) {
-      // assentou: o último quadro coincide com a pintura
-      lastPose = CHEST_REST;
-      draw(name, CHEST_REST, t);
-      phase = 'idle';
-      hide();
+      rest();
       return;
     }
+    const t = Math.max(0, (now - start) / 1000);
     lastPose = blendPose(CHEST_REST, chestHoverPose(t), hoverAmount);
-    draw(name, lastPose, t);
-    visible.value = true;
+    draw(lastPose, t);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);
   return true;
 }
 
-/** Mostra o baú parado numa pose (para conferir o modelo contra a pintura com `?chestDebug=1`). */
-function preview(name: string, t = 0) {
-  if (!prepare() || !props.chests[name]) return;
-  active.value = name;
-  requestAnimationFrame(() => {
-    draw(name, chestOpenPose(t), t);
-    visible.value = true;
-  });
+/** Abre o baú. Devolve false sem WebGL ou se ele já está aberto (o pai usa o plano B). */
+function open(): boolean {
+  if (!gl || (phase !== 'rest' && phase !== 'hover')) return false;
+  // vindo do hover, a abertura parte da tampa entreaberta, sem salto
+  const from = phase === 'hover' ? lastPose : null;
+  phase = 'opening';
+  cancelAnimationFrame(raf);
+  const start = performance.now();
+  let announced = false;
+  const frame = (now: number) => {
+    const t = Math.max(0, (now - start) / 1000);
+    let pose = chestOpenPose(t);
+    if (from) {
+      // a tampa segue entreaberta e a luz acesa enquanto o baú treme, até abrir de vez
+      pose = { ...pose, lid: Math.max(pose.lid, from.lid), glow: Math.max(pose.glow, from.glow) };
+      if (t < HOVER_TO_OPEN) pose = blendPose(from, pose, smoothstep(t / HOVER_TO_OPEN));
+    }
+    lastPose = pose;
+    draw(pose, t);
+    if (!announced && t >= CHEST_OPEN.libraryAt) {
+      announced = true;
+      phase = 'open';
+      emit('opened');
+    }
+    // aberto, a luz pulsa e o ouro faísca até alguém fechar
+    if (phase === 'opening' || phase === 'open') raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return true;
 }
+
+/** Fecha o baú aberto: a tampa cai, bate e o modelo volta ao repouso. */
+function close() {
+  if (phase !== 'opening' && phase !== 'open') return;
+  phase = 'closing';
+  hoverOn = false;
+  cancelAnimationFrame(raf);
+  const start = performance.now();
+  let slammed = false;
+  const frame = (now: number) => {
+    const t = Math.max(0, (now - start) / 1000);
+    draw(chestClosePose(t), t);
+    if (!slammed && t >= CHEST_CLOSE.seconds * 0.72) {
+      slammed = true;
+      emit('slam');
+    }
+    if (t < CHEST_CLOSE.seconds + 0.05) {
+      raf = requestAnimationFrame(frame);
+      return;
+    }
+    rest();
+    emit('closed');
+  };
+  raf = requestAnimationFrame(frame);
+}
+
+/** Desenha o baú parado numa pose da abertura (para conferir o modelo contra a pintura com `?chestDebug=1`). */
+function preview(t = 0) {
+  if (!gl) return;
+  cancelAnimationFrame(raf);
+  phase = 'rest';
+  draw(chestOpenPose(t), t);
+}
+
+onMounted(() => {
+  // o modelo fica no lugar da pintura desde a entrada na página
+  if (!prepare()) {
+    emit('unavailable');
+    return;
+  }
+  rest();
+  visible.value = true;
+  emit('ready');
+  if (typeof ResizeObserver !== 'undefined' && canvas.value) {
+    // mudar o tamanho do canvas apaga o desenho: parado, redesenha (animando, o próximo quadro já redesenha)
+    observer = new ResizeObserver(() => {
+      if (phase === 'rest') rest();
+    });
+    observer.observe(canvas.value);
+  }
+});
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf);
-  clearTimeout(hideTimer);
+  observer?.disconnect();
   canvas.value?.removeEventListener('webglcontextlost', onLost);
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   gl = null;
 });
 
-defineExpose({ prepare, open, close, hover, preview, active, visible });
+defineExpose({ hover, open, close, preview, visible });
 </script>
 
 <style scoped>
@@ -526,7 +534,6 @@ defineExpose({ prepare, open, close, hover, preview, active, visible });
   display: block;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 0.12s linear;
   /* a nitidez da pintura e a sombra no fundo da prateleira */
   filter: blur(0.03cqw) drop-shadow(0.3cqw 0.25cqw 0.3cqw rgba(28, 8, 6, 0.45));
 }

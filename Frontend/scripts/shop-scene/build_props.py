@@ -99,30 +99,33 @@ def build_banner(art, data, name, polygon):
 
 # ---------- Baús: o pintado (para o chacoalho), a parede atrás e a paleta para o modelo 3D ----------
 # `front` = canto de baixo à esquerda da frente, `frontW` = largura da frente, `side` = largura do lado à vista
-# (negativa: o lado à vista é o esquerdo), `bodyH` = altura do corpo e `lidH` = altura da tampa abaulada.
+# (negativa: o lado à vista é o esquerdo), `rise` = quanto o fundo sobe (a pintura é em perspectiva cavaleira: as
+# bordas de baixo são quase horizontais), `bodyH` = altura do corpo até a junta e `lidH` = da junta ao alto da tampa.
+# `exposure` = luz a mais no modelo 3D (os baús perto da tocha e das velas são mais claros na pintura).
+# Medidas na arte de 3840 atual (a ampliada).
 CHESTS = {
     'iron': {
         'polygon': [(855, 1240), (856, 1198), (878, 1179), (1032, 1175), (1062, 1180), (1081, 1200), (1081, 1323),
                     (855, 1323)],
-        'front': (858, 1320), 'frontW': 172, 'side': 48, 'bodyH': 80, 'lidH': 62,
+        'front': (855, 1328), 'frontW': 185, 'side': 44, 'rise': 3, 'bodyH': 90, 'lidH': 64,
         # madeira (escura, média, clara), ferro (escuro, médio, claro) e contorno: amostrados da pintura
         'palette': ['#54272a', '#6f332d', '#884131', '#663e46', '#795056', '#93676b', '#320f15'],
     },
     'gold': {
         'polygon': [(1099, 1250), (1100, 1205), (1120, 1187), (1255, 1185), (1286, 1191), (1301, 1214), (1301, 1326),
                     (1099, 1326)],
-        'front': (1102, 1322), 'frontW': 155, 'side': 42, 'bodyH': 74, 'lidH': 60,
+        'front': (1102, 1326), 'frontW': 155, 'side': 41, 'rise': 3, 'bodyH': 77, 'lidH': 64,
         'palette': ['#5d241a', '#763425', '#883f2a', '#9f4b2a', '#b35f30', '#cf7637', '#401008'],
     },
     'shelf': {
         'polygon': [(2699, 760), (2712, 740), (2735, 731), (2890, 732), (2909, 745), (2911, 851), (2699, 851)],
-        'front': (2745, 848), 'frontW': 163, 'side': -44, 'bodyH': 58, 'lidH': 55,
+        'front': (2771, 855), 'frontW': 135, 'side': -40, 'rise': 2, 'bodyH': 70, 'lidH': 57, 'exposure': 0.35,
         'palette': ['#662617', '#7d3928', '#93462c', '#975844', '#b35f36', '#d07743', '#471108'],
     },
     'mantel': {
         'polygon': [(3177, 962), (3181, 912), (3208, 887), (3330, 883), (3382, 881), (3421, 904), (3441, 940),
                     (3441, 1066), (3177, 1066)],
-        'front': (3181, 1062), 'frontW': 170, 'side': 75, 'bodyH': 98, 'lidH': 80,
+        'front': (3180, 1072), 'frontW': 138, 'side': 112, 'rise': 2, 'bodyH': 104, 'lidH': 80, 'exposure': 0.2,
         'palette': ['#5f251c', '#7c3827', '#ba592b', '#904b38', '#ac674d', '#d28458', '#3e0d0a'],
     },
 }
@@ -137,8 +140,9 @@ def build_chest(art, data, name, spec):
     fx, fy = spec['front']
     data.setdefault('chests', {})[name] = {
         **entry(box),
-        'front': [fx, fy], 'frontW': spec['frontW'], 'side': spec['side'],
-        'bodyH': spec['bodyH'], 'lidH': spec['lidH'], 'palette': spec['palette'], 'plate': plate_box,
+        'front': [fx, fy], 'frontW': spec['frontW'], 'side': spec['side'], 'rise': spec['rise'],
+        'bodyH': spec['bodyH'], 'lidH': spec['lidH'], 'exposure': spec.get('exposure', 0),
+        'palette': spec['palette'], 'plate': plate_box,
     }
 
 
