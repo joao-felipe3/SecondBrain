@@ -1,16 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import { nextTick } from 'vue';
+import { defineComponent, h, nextTick, ref } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { identity } from '~/composables/scene/meshMath';
 import {
   CHEST_CLOSE,
+  CHEST_HOVER,
   CHEST_OPEN,
+  CHEST_REST,
   MAT,
+  blendPose,
   buildChest,
   chestCanvasBox,
   chestClosePose,
   chestGeometry,
+  chestHoverPose,
   chestOpenPose,
   partMatrices,
   projectChest,
@@ -188,6 +192,33 @@ describe('baú 3D: linha do tempo', () => {
       expect(Object.values(p).every(finite)).toBe(true);
   });
 
+  it('hover: chacoalha, depois a tampa fica entreaberta respirando, com a luz do ouro acesa', () => {
+    expect(chestHoverPose(0)).toEqual(CHEST_REST);
+    const rattle = samples(CHEST_HOVER.rattle - 0.01).map(chestHoverPose);
+    expect(Math.max(...rattle.map((p) => Math.abs(p.tilt)))).toBeGreaterThan(0.5);
+    // assentado: entreaberta (nunca fechada, nunca aberta de verdade), sem tremor, trancada
+    const settled = samples(6)
+      .filter((t) => t > 0.7)
+      .map(chestHoverPose);
+    for (const p of settled) {
+      expect(p.lid).toBeGreaterThan(CHEST_HOVER.peek - CHEST_HOVER.breath - 0.01);
+      expect(p.lid).toBeLessThan(CHEST_HOVER.peek + CHEST_HOVER.breath + 0.01);
+      expect(p.tilt).toBe(0);
+      expect(p.latch).toBe(0);
+      expect(p.glow).toBeGreaterThan(0.3);
+      expect(p.glow).toBeLessThanOrEqual(CHEST_HOVER.glow);
+    }
+    expect(new Set(settled.map((p) => p.lid.toFixed(2))).size).toBeGreaterThan(10);
+    for (const p of samples(6).map(chestHoverPose)) expect(Object.values(p).every(finite)).toBe(true);
+  });
+
+  it('blendPose vai de uma pose a outra', () => {
+    const open = chestOpenPose(CHEST_OPEN.lidTo + 0.2);
+    expect(blendPose(CHEST_REST, open, 0)).toEqual(CHEST_REST);
+    expect(blendPose(CHEST_REST, open, 1)).toEqual(open);
+    expect(blendPose(CHEST_REST, open, 0.5).lid).toBeCloseTo(open.lid / 2, 5);
+  });
+
   it('a tampa gira na dobradiça de trás: a dobradiça fica parada, a frente sobe', () => {
     const g = chestGeometry(CHESTS.mantel!);
     const open = partMatrices(g, { lid: 90, tilt: 0, shiftX: 0, hop: 0, latch: 1, glow: 1 });
@@ -296,12 +327,14 @@ describe('baús da Taverna (componente)', () => {
     await w.find('[data-chest-hit=gold]').trigger('mouseenter');
     expect(chest().classes()).toContain('is-hover');
     expect(chest().classes()).toContain('is-rattling');
+    expect(w.find('[data-chest-seam=gold]').classes()).toContain('is-lit');
 
     await w.find('[data-chest-hit=gold]').trigger('click');
     expect(sound('playChestRattleSound')).toHaveBeenCalledTimes(1);
     expect(sound('playChestOpenSound')).toHaveBeenCalledTimes(1);
     expect(chest().classes()).toContain('is-open');
-    expect(chest().classes()).not.toContain('is-3d');
+    expect(chest().classes()).not.toContain('is-model');
+    expect(w.find('[data-chest-seam=gold]').classes()).not.toContain('is-lit');
 
     // um segundo clique enquanto abre não faz nada
     await w.find('[data-chest-hit=iron]').trigger('click');
@@ -318,6 +351,55 @@ describe('baús da Taverna (componente)', () => {
     expect(sound('playChestCloseSound')).toHaveBeenCalledTimes(1);
     expect(chest().classes()).not.toContain('is-open');
     expect((w.vm as unknown as { lit: boolean }).lit).toBe(false);
+  });
+
+  it('com WebGL, o hover é só o 3D (sem chacoalho pintado) e o clique segue nele', async () => {
+    const calls: string[] = [];
+    const Model = defineComponent({
+      name: 'ShopChest3D',
+      setup(_, { expose }) {
+        const active = ref<string | null>(null);
+        const visible = ref(false);
+        expose({
+          prepare: () => true,
+          hover: (name: string, on: boolean) => {
+            calls.push(`hover:${name}:${on}`);
+            active.value = on ? name : null;
+            visible.value = on;
+            return true;
+          },
+          open: (name: string) => {
+            calls.push(`open:${name}`);
+            return true;
+          },
+          close: () => calls.push('close'),
+          preview: () => undefined,
+          active,
+          visible,
+        });
+        return () => h('canvas');
+      },
+    });
+    const w = mount(ShopChests, {
+      props: { libraryOpen: false },
+      global: { stubs: { ShopChest3D: Model } },
+    });
+    const chest = () => w.find('[data-chest=gold]');
+    await w.find('[data-chest-hit=gold]').trigger('mouseenter');
+    expect(calls).toEqual(['hover:gold:true']);
+    expect(chest().classes()).not.toContain('is-rattling');
+    expect(chest().classes()).toContain('is-model');
+    expect(chest().classes()).toContain('is-shown');
+    // a placa esconde a pintura atrás do modelo
+    expect(chest().find('.plate').isVisible()).toBe(true);
+
+    await w.find('[data-chest-hit=gold]').trigger('click');
+    expect(calls).toContain('open:gold');
+    expect(chest().classes()).not.toContain('is-rattling');
+    expect((w.vm as unknown as { model3d: boolean }).model3d).toBe(true);
+
+    await w.find('[data-chest-hit=gold]').trigger('mouseleave');
+    expect(calls.at(-1)).toBe('hover:gold:false');
   });
 
   it('cada baú tem uma área de clique com o nome do loot', () => {

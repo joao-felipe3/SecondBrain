@@ -1,9 +1,10 @@
 <template>
   <!--
-    Os quatro baús da Taverna guardam a Biblioteca de loot. Parados, vale a pintura. Com o mouse em cima, o baú
-    chacoalha e um fio de luz escapa pela fresta da tampa (luz de dentro, não contorno). No clique, o modelo 3D
-    assume: treme, a fechadura salta, a tampa abre, sobe o facho dourado e as moedas pulam; então a biblioteca abre.
-    Quando ela fecha, a tampa cai e a pintura volta.
+    Os quatro baús da Taverna guardam a Biblioteca de loot. Parados, vale a pintura. Com o mouse em cima, o modelo
+    3D assume (como a esfera do Calendário): chacoalha e fica de tampa entreaberta, com a luz do ouro escapando. No
+    clique, segue em 3D: treme, a fechadura salta, a tampa abre, sobe o facho dourado e as moedas pulam; então a
+    biblioteca abre. Quando ela fecha, a tampa cai e a pintura volta. Sem WebGL, o recorte pintado chacoalha e um
+    fio de luz escapa pela fresta.
   -->
   <div class="shop-chests">
     <div
@@ -13,13 +14,14 @@
       :class="{
         'is-rattling': rattling === c.name,
         'is-open': active === c.name,
-        'is-3d': active === c.name && model3d,
+        'is-model': modelChest === c.name,
+        'is-shown': modelChest === c.name && modelShown,
         'is-hover': hovered === c.name,
       }"
       :data-chest="c.name"
     >
       <img
-        v-show="rattling === c.name || active === c.name"
+        v-show="rattling === c.name || active === c.name || modelChest === c.name"
         class="plate"
         :src="c.plateSrc"
         :style="c.plateStyle"
@@ -34,7 +36,6 @@
         draggable="false"
         @animationend="rattling = rattling === c.name && active !== c.name ? null : rattling"
       />
-      <div class="seam" :style="c.seamStyle" />
     </div>
 
     <ShopChest3D
@@ -43,6 +44,16 @@
       @unavailable="webgl = false"
       @slam="playChestCloseSound()"
       @closed="onClosed"
+    />
+
+    <!-- a luz da fresta fica por cima do 3D: escapa pela tampa entreaberta do modelo (ou do recorte, sem WebGL) -->
+    <div
+      v-for="c in CHESTS"
+      :key="`seam-${c.name}`"
+      class="seam"
+      :class="{ 'is-lit': hovered === c.name && active !== c.name }"
+      :style="c.seamStyle"
+      :data-chest-seam="c.name"
     />
 
     <ShopLootFx
@@ -62,9 +73,9 @@
       :aria-label="TOOLTIP"
       :data-chest-hit="c.name"
       @mouseenter="hover(c.name)"
-      @mouseleave="hovered = null"
+      @mouseleave="unhover(c.name)"
       @focus="hover(c.name)"
-      @blur="hovered = null"
+      @blur="unhover(c.name)"
       @click="openChest(c.name)"
     />
   </div>
@@ -140,24 +151,34 @@ const active = ref<string | null>(null);
 const model3d = ref(false);
 const lit = ref(false);
 const activeChest = computed(() => CHESTS.find((c) => c.name === active.value) ?? null);
+/** baú que o canvas 3D ocupa (hover ou abertura): a placa esconde a pintura e o recorte some quando o 3D aparece */
+const modelChest = computed(() => model.value?.active ?? null);
+const modelShown = computed(() => !!model.value?.visible);
 
 let timers: ReturnType<typeof setTimeout>[] = [];
 const later = (ms: number, fn: () => void) => timers.push(setTimeout(fn, ms));
 
 function hover(name: string) {
   hovered.value = name;
-  // o primeiro hover já prepara o WebGL: o clique não engasga
-  if (webgl.value) model.value?.prepare();
-  if (!active.value && rattling.value !== name) rattling.value = name;
+  if (active.value) return;
+  // com WebGL o modelo assume já no hover; sem ele, o recorte pintado chacoalha
+  if (webgl.value && model.value?.hover(name, true)) return;
+  if (rattling.value !== name) rattling.value = name;
+}
+
+function unhover(name: string) {
+  if (hovered.value === name) hovered.value = null;
+  model.value?.hover(name, false);
 }
 
 function openChest(name: string) {
   if (active.value) return;
   active.value = name;
-  rattling.value = name;
   playChestRattleSound();
   playChestOpenSound();
   model3d.value = webgl.value && !!model.value?.open(name);
+  // plano B: o recorte pintado chacoalha no lugar do 3D
+  if (!model3d.value) rattling.value = name;
   // a luz sobe quando a tampa começa a abrir; a biblioteca abre com a tampa quase no alto
   later(CHEST_OPEN.lidFrom * 1000, () => {
     lit.value = true;
@@ -195,6 +216,8 @@ onMounted(() => {
   if (new URLSearchParams(window.location.search).has('chestDebug')) {
     (window as unknown as Record<string, unknown>).__shopChest = (name: string, t = 0) =>
       model.value?.preview(name, t);
+    (window as unknown as Record<string, unknown>).__shopChestHover = (name: string, on = true) =>
+      on ? hover(name) : unhover(name);
   }
 });
 
@@ -228,15 +251,21 @@ defineExpose({ openChest, closeChest, active, lit, model3d, CHESTS });
   animation: chestRattle 0.5s ease-in-out;
 }
 
-/* abrindo: chacoalha mais (o 3D, quando existe, assume logo e a pintura some) */
+/* abrindo sem WebGL: chacoalha mais */
 .chest.is-open .art {
   opacity: 1;
   animation: chestRattle 0.42s ease-in-out;
 }
 
-.chest.is-3d .art {
-  opacity: 0;
+/* o 3D ocupa o baú: o recorte parado cobre a placa até o modelo aparecer e cruza com ele (entrando e saindo) */
+.chest.is-model .art {
+  opacity: 1;
+  animation: none;
   transition: opacity 0.12s linear;
+}
+
+.chest.is-model.is-shown .art {
+  opacity: 0;
 }
 
 @keyframes chestRattle {
@@ -288,15 +317,12 @@ defineExpose({ openChest, closeChest, active, lit, model3d, CHESTS });
     transform 0.25s ease-out;
 }
 
-.chest.is-hover .seam {
+.seam.is-lit {
   opacity: 1;
   transform: scaleY(1);
-  animation: seamFlicker 1.1s steps(1) infinite;
-}
-
-.chest.is-open .seam {
-  opacity: 0;
-  animation: none;
+  /* acende quando a tampa do modelo já desgrudou */
+  transition-delay: 0.22s;
+  animation: seamFlicker 1.1s steps(1) 0.22s infinite;
 }
 
 @keyframes seamFlicker {

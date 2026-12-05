@@ -507,6 +507,39 @@ export function chestOpenPose(t: number): ChestPose {
   return { lid, tilt, shiftX, hop, latch, glow };
 }
 
+export const CHEST_REST: ChestPose = { lid: 0, tilt: 0, shiftX: 0, hop: 0, latch: 0, glow: 0 };
+
+/** Mouse em cima: um chacoalho curto (o loot se mexe lá dentro), depois a tampa fica entreaberta, respirando, com
+ * a luz do ouro escapando pela fresta. */
+export const CHEST_HOVER = { rattle: 0.45, peek: 8, breath: 2, glow: 0.6 } as const;
+
+export function chestHoverPose(t: number): ChestPose {
+  const h = CHEST_HOVER;
+  if (t <= 0) return { ...CHEST_REST };
+  const shaking = t < h.rattle;
+  const env = shaking ? Math.sin((Math.PI * t) / h.rattle) : 0;
+  const tilt = shaking ? 1.3 * env * Math.sin(2 * Math.PI * 10 * t) : 0;
+  const shiftX = shaking ? 0.8 * env * Math.sin(2 * Math.PI * 12 * t + 1) : 0;
+  const bumps = shaking ? 4 * env * Math.abs(Math.sin(2 * Math.PI * 6 * t)) : 0;
+  const lift = smooth(0.25, 0.65, t);
+  const peek = lift * (h.peek + h.breath * Math.sin(2 * Math.PI * 0.6 * (t - 0.25)));
+  const glow = smooth(0.2, 0.7, t) * h.glow * (0.85 + 0.15 * Math.sin(2 * Math.PI * 1.3 * t));
+  return { lid: Math.max(bumps, peek), tilt, shiftX, hop: 0, latch: 0, glow };
+}
+
+/** Mistura duas poses (k = 0 é `a`, 1 é `b`): a saída do hover e a passagem do hover para a abertura. */
+export function blendPose(a: ChestPose, b: ChestPose, k: number): ChestPose {
+  const mix = (x: number, y: number) => x + (y - x) * k;
+  return {
+    lid: mix(a.lid, b.lid),
+    tilt: mix(a.tilt, b.tilt),
+    shiftX: mix(a.shiftX, b.shiftX),
+    hop: mix(a.hop, b.hop),
+    latch: mix(a.latch, b.latch),
+    glow: mix(a.glow, b.glow),
+  };
+}
+
 /** Fechando: a tampa cai (acelera), bate com um quique pequeno e a luz se apaga. */
 export function chestClosePose(t: number): ChestPose {
   const u = clamp01(t / CHEST_CLOSE.seconds);

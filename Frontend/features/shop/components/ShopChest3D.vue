@@ -1,8 +1,9 @@
 <template>
   <!--
     Baú de loot em 3D (WebGL, sem biblioteca), como a esfera armilar do Calendário: um canvas só, que vai para cima
-    do baú clicado. Parado, vale a pintura; no clique o modelo assume na pose de repouso, treme, a fechadura salta,
-    a tampa abre e o ouro brilha. Sem WebGL, avisa o pai (`unavailable`) e o plano B em 2D assume.
+    do baú sob o mouse. Parado, vale a pintura. No hover o modelo assume na pose de repouso, chacoalha e fica com a
+    tampa entreaberta, a luz do ouro escapando; no clique, parte dessa pose: treme, a fechadura salta, a tampa abre e
+    o ouro brilha. Sem WebGL, avisa o pai (`unavailable`) e o plano B em 2D assume.
   -->
   <canvas
     ref="canvas"
@@ -18,11 +19,14 @@ import { shopBoxStyle } from '~/features/shop/composables/useShopScene';
 import {
   CHEST_CLOSE,
   CHEST_OPEN,
+  CHEST_REST,
+  blendPose,
   buildChest,
   cameraFor,
   chestCanvasBox,
   chestClosePose,
   chestGeometry,
+  chestHoverPose,
   chestOpenPose,
   partMatrices,
   type ChestGeometry,
@@ -201,7 +205,14 @@ let attribs = { pos: 0, normal: 0, mat: 0, grain: 0, surf: 0 };
 const cache = new Map<string, GpuChest>();
 let raf = 0;
 let failed = false;
-let phase: 'idle' | 'opening' | 'open' | 'closing' = 'idle';
+let phase: 'idle' | 'hover' | 'opening' | 'open' | 'closing' = 'idle';
+/** hover: o mouse está em cima, quanto da pose de hover vale (cai a 0 ao sair) e a última pose desenhada */
+let hoverOn = false;
+let hoverAmount = 0;
+let lastPose: ChestPose = CHEST_REST;
+let hideTimer: ReturnType<typeof setTimeout> | undefined;
+/** a passagem do hover para a abertura (s) */
+const HOVER_TO_OPEN = 0.18;
 
 const hex = (color: string): number[] => {
   const v = parseInt(color.replace('#', ''), 16);
@@ -364,11 +375,14 @@ function draw(name: string, pose: ChestPose, time: number) {
 
 /** Abre o baú `name`. Devolve false se não há WebGL ou se já há um baú aberto (o pai usa o plano B). */
 function open(name: string): boolean {
-  if (phase !== 'idle' || !props.chests[name]) return false;
+  if ((phase !== 'idle' && phase !== 'hover') || !props.chests[name]) return false;
   if (!prepare()) {
     emit('unavailable');
     return false;
   }
+  // vindo do hover deste baú, a abertura parte da tampa entreaberta, sem salto
+  const from = phase === 'hover' && active.value === name ? lastPose : null;
+  clearTimeout(hideTimer);
   active.value = name;
   phase = 'opening';
   cancelAnimationFrame(raf);
@@ -376,8 +390,14 @@ function open(name: string): boolean {
   let announced = false;
   // o modelo aparece no primeiro quadro desenhado (no lugar certo e já com a pose de repouso)
   const frame = (now: number) => {
-    const t = (now - start) / 1000;
-    draw(name, chestOpenPose(t), t);
+    const t = Math.max(0, (now - start) / 1000);
+    let pose = chestOpenPose(t);
+    if (from) {
+      // a tampa segue entreaberta e a luz acesa enquanto o baú treme, até abrir de vez
+      pose = { ...pose, lid: Math.max(pose.lid, from.lid), glow: Math.max(pose.glow, from.glow) };
+      if (t < HOVER_TO_OPEN) pose = blendPose(from, pose, smoothstep(t / HOVER_TO_OPEN));
+    }
+    draw(name, pose, t);
     visible.value = true;
     if (!announced && t >= CHEST_OPEN.libraryAt) {
       announced = true;
@@ -394,7 +414,7 @@ function open(name: string): boolean {
 /** Fecha o baú aberto: a tampa cai, bate e o modelo devolve o lugar à pintura. */
 function close() {
   const name = active.value;
-  if (!name || phase === 'idle' || phase === 'closing') return;
+  if (!name || phase === 'idle' || phase === 'hover' || phase === 'closing') return;
   phase = 'closing';
   cancelAnimationFrame(raf);
   const start = performance.now();
@@ -411,11 +431,72 @@ function close() {
       return;
     }
     phase = 'idle';
-    visible.value = false;
-    active.value = null;
+    hide();
     emit('closed', name);
   };
   raf = requestAnimationFrame(frame);
+}
+
+const smoothstep = (u: number) => {
+  const k = Math.min(1, Math.max(0, u));
+  return k * k * (3 - 2 * k);
+};
+
+/** Devolve o lugar à pintura: o canvas some (0,12 s) e só depois larga o baú, para não pular de lugar no fade. */
+function hide() {
+  visible.value = false;
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    if (phase === 'idle' && !visible.value) active.value = null;
+  }, 160);
+}
+
+/**
+ * Mouse sobre o baú `name` (on) ou saindo dele. Devolve false se não há WebGL ou se um baú está abrindo/aberto
+ * (o pai usa o plano B). Ao sair, a pose volta ao repouso e o canvas devolve o lugar à pintura.
+ */
+function hover(name: string, on: boolean): boolean {
+  if (phase !== 'idle' && phase !== 'hover') return false;
+  if (!on) {
+    if (phase === 'hover' && active.value === name) hoverOn = false;
+    return true;
+  }
+  if (!props.chests[name]) return false;
+  if (!prepare()) {
+    emit('unavailable');
+    return false;
+  }
+  clearTimeout(hideTimer);
+  hoverOn = true;
+  // de volta ao mesmo baú antes de ele assentar: segue de onde está, sem novo chacoalho
+  if (phase === 'hover' && active.value === name) return true;
+  active.value = name;
+  phase = 'hover';
+  hoverAmount = 1;
+  cancelAnimationFrame(raf);
+  const start = performance.now();
+  let last = 0;
+  const frame = (now: number) => {
+    if (phase !== 'hover') return;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    hoverAmount += ((hoverOn ? 1 : 0) - hoverAmount) * Math.min(1, dt * 7);
+    const t = Math.max(0, (now - start) / 1000);
+    if (!hoverOn && hoverAmount < 0.02) {
+      // assentou: o último quadro coincide com a pintura
+      lastPose = CHEST_REST;
+      draw(name, CHEST_REST, t);
+      phase = 'idle';
+      hide();
+      return;
+    }
+    lastPose = blendPose(CHEST_REST, chestHoverPose(t), hoverAmount);
+    draw(name, lastPose, t);
+    visible.value = true;
+    raf = requestAnimationFrame(frame);
+  };
+  raf = requestAnimationFrame(frame);
+  return true;
 }
 
 /** Mostra o baú parado numa pose (para conferir o modelo contra a pintura com `?chestDebug=1`). */
@@ -430,12 +511,13 @@ function preview(name: string, t = 0) {
 
 onBeforeUnmount(() => {
   cancelAnimationFrame(raf);
+  clearTimeout(hideTimer);
   canvas.value?.removeEventListener('webglcontextlost', onLost);
   gl?.getExtension('WEBGL_lose_context')?.loseContext();
   gl = null;
 });
 
-defineExpose({ prepare, open, close, preview, active });
+defineExpose({ prepare, open, close, hover, preview, active, visible });
 </script>
 
 <style scoped>
