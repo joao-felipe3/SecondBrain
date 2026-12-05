@@ -7,6 +7,7 @@ import { resetSettingsState } from '~/composables/useSettings';
 import { exitFocusMode, handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
+import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -63,6 +64,7 @@ beforeEach(() => {
   store.updateMicroTaskChecklistFull = writeChecklist as any;
   resetPomodoroState();
   resetSettingsState();
+  resetCharacterState();
   exitFocusMode();
   window.localStorage.clear();
   http.post.mockReset().mockResolvedValue({});
@@ -370,6 +372,61 @@ describe('PomodoroWidget: modo foco', () => {
     expect(handleFocusEscape(esc)).toBe(true);
     expect(esc.defaultPrevented).toBe(true);
     expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+});
+
+describe('PomodoroWidget: check-in no fim do foco (P-02)', () => {
+  const character = (nextInMinutes: number, status = 'active') => ({
+    status,
+    mood: nextInMinutes
+      ? { value: 'neutral', label: 'Neutro', at: '', today: true, nextInMinutes }
+      : null,
+  });
+  const loadCharacter = async (snap: unknown) => {
+    http.get.mockImplementation(async (url: string) => (url.startsWith('/character/') ? snap : []));
+    await useCharacter().fetchCharacter();
+  };
+  const focusUntilBreak = async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    expect(wrapper!.find('.focus-check-in').exists()).toBe(false); // focando, não pergunta
+    await vi.advanceTimersByTimeAsync(25 * 60_000);
+  };
+
+  it('a pausa depois de um foco completo pergunta como está o dia; marcar faz a pergunta sumir', async () => {
+    await loadCharacter(character(0));
+    http.post.mockImplementation(async (url: string) =>
+      url.endsWith('/check-in') ? character(60) : {},
+    );
+    await focusUntilBreak();
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    const picker = wrapper!.find('.focus-check-in');
+    expect(picker.exists()).toBe(true);
+    expect(picker.text()).toContain('Foco completo');
+
+    await picker
+      .findAll('button')
+      .find((b) => b.text() === 'Produtivo')!
+      .trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith('/character/default-user/check-in', { mood: 'productive' });
+    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
+  });
+
+  it('no limite de um por hora a pausa não pergunta', async () => {
+    await loadCharacter(character(30));
+    await focusUntilBreak();
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
+  });
+
+  it('com o jogo desligado a pausa não pergunta', async () => {
+    await loadCharacter(character(0, 'disabled'));
+    await focusUntilBreak();
+    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
+    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
   });
 });
 
