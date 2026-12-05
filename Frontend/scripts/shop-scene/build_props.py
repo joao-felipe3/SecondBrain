@@ -207,6 +207,38 @@ def build_scale(art, data):
         'hang': {k: [v['hang'][0] - x0, v['hang'][1] - y0] for k, v in PANS.items()}, 'plate': plate_box}
 
 
+# ---------- Lareira: a grelha da frente, que fica na frente do fogo animado ----------
+# As hastes da grelha (do topo do pegador ao pé, em px da arte) e a barra inclinada em que elas se apoiam. A grelha é
+# laranja acesa como as bordas do fogo, então o recorte é desenhado à mão (cor não separa uma da outra).
+GRATE_POSTS = [
+    ((3302, 1682), (3304, 1748)),
+    ((3352, 1706), (3354, 1770)),
+    ((3409, 1720), (3410, 1792)),
+    ((3471, 1741), (3471, 1812)),
+    ((3530, 1762), (3531, 1838)),
+]
+GRATE_POST_W = 22
+GRATE_KNOB_R = 13
+# barra da frente (borda de cima e de baixo, da esquerda à direita) e a perna da esquerda até o pé
+# (o chão da frente, abaixo da barra, vai junto: o fogo nunca passa na frente dele)
+GRATE_RAIL = [(3285, 1745), (3548, 1833), (3554, 1860), (3262, 1860), (3262, 1806), (3279, 1752)]
+GRATE_BOX = (3262, 1668, 292, 192)
+
+
+def build_hearth(art, data):
+    x0, y0, w, h = GRATE_BOX
+    big = np.zeros((h * 4, w * 4), np.uint8)
+    p = lambda pt: (int((pt[0] - x0) * 4), int((pt[1] - y0) * 4))  # noqa: E731
+    for top, bottom in GRATE_POSTS:
+        cv2.line(big, p(top), p(bottom), 255, GRATE_POST_W * 4, cv2.LINE_AA)
+        cv2.circle(big, p(top), GRATE_KNOB_R * 4, 255, -1, cv2.LINE_AA)
+    cv2.fillPoly(big, [np.array([p(pt) for pt in GRATE_RAIL], np.int32)], 255, cv2.LINE_AA)
+    mask = cv2.resize(big, (w, h), interpolation=cv2.INTER_AREA)
+    mask = cv2.GaussianBlur(mask, (0, 0), 0.6)
+    save('hearth-grate', cut(art, GRATE_BOX), mask, OUT)
+    data['hearthGrate'] = entry(GRATE_BOX)
+
+
 def preview(art, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -243,6 +275,11 @@ def preview(art, folder):
     for part in ('beam', 'pan-left', 'pan-right'):
         rebuilt = over(rebuilt, f'scale-{part}', sc)
     tile([region(art, sc['plate']), region(no_scale, sc['plate']), region(rebuilt, sc['plate'])], 'scale.png')
+    # a grelha sobre um fundo liso: mostra se o recorte pegou só o ferro
+    flat = art.copy()
+    g = data['hearthGrate']
+    flat[g['y']:g['y'] + g['h'], g['x']:g['x'] + g['w']] = (40, 200, 40)
+    tile([region(art, g, k=3), region(over(flat, 'hearth-grate', g), g, k=3)], 'hearth.png')
 
 
 def main():
@@ -255,6 +292,7 @@ def main():
     for name, spec in CHESTS.items():
         build_chest(art, data, name, spec)
     build_scale(art, data)
+    build_hearth(art, data)
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8', newline='\n')
     if '--preview' in sys.argv:

@@ -39,14 +39,33 @@
       <div class="fire-sprite" />
     </div>
 
-    <!-- lareira: línguas de fogo de alturas diferentes, brasas e a luz que pulsa no chão e nas pedras -->
+    <!--
+      lareira: duas camadas de línguas de fogo (as de trás mais altas e mais vermelhas) e um miolo claro, tudo preso
+      à boca da lareira; a grelha e o chão da frente (recortados da pintura) ficam na frente do fogo
+    -->
     <div class="hearth" data-prop="hearth">
       <div class="hearth-light" :style="HEARTH.lightStyle" />
       <div class="hearth-floor" :style="HEARTH.floorStyle" />
-      <div v-for="(tongue, i) in HEARTH.tongues" :key="`tongue-${i}`" class="tongue" :style="tongue">
-        <div class="fire-sprite" />
+      <div class="hearth-fire" :style="HEARTH.clip">
+        <div class="hearth-core" :style="HEARTH.coreStyle" />
+        <div
+          v-for="(tongue, i) in HEARTH.tongues"
+          :key="`tongue-${i}`"
+          class="tongue"
+          :class="{ 'is-back': tongue.back }"
+          :style="tongue.style"
+        >
+          <div class="fire-sprite" />
+        </div>
+        <div class="embers" :style="HEARTH.embersStyle" />
       </div>
-      <div class="embers" :style="HEARTH.embersStyle" />
+      <img
+        class="hearth-grate"
+        :src="HEARTH.grateSrc"
+        :style="HEARTH.grateStyle"
+        alt=""
+        draggable="false"
+      />
     </div>
   </div>
 </template>
@@ -55,6 +74,7 @@
 import {
   SHOP_FLAMES,
   SHOP_HEARTH,
+  SHOP_IMAGE,
   originIn,
   shopBoxStyle,
   shopCqw,
@@ -128,26 +148,54 @@ const BANNERS = Object.entries(sprites.banners).map(([name, b], bannerIndex) => 
 
 // ---------- lareira ----------
 const H = SHOP_HEARTH;
-/** línguas de fogo: centro, altura e atraso (a pintada fica por baixo e as animadas a cobrem quase toda) */
+/** a boca da lareira (px da arte): o fogo não passa daqui para as pedras */
+const MOUTH = { x: 3242, y: 1330, w: 326, h: 530 };
+/**
+ * línguas de fogo: centro, altura e atraso. A base fica atrás das toras e da grelha (esmaece embaixo); as de trás
+ * são espelhadas, mais altas e mais vermelhas, e as da frente mais claras.
+ */
 const TONGUES = [
-  { x: 3398, h: 190, delay: 0.1 },
-  { x: 3462, h: 285, delay: 0.55 },
-  { x: 3522, h: 225, delay: 0.3 },
-  { x: 3430, h: 150, delay: 0.8 },
-  { x: 3548, h: 140, delay: 0.95 },
+  { x: 3330, h: 230, k: 1.15, speed: 1.1, delay: 0.5, back: true },
+  { x: 3412, h: 345, k: 0.85, speed: 0.95, delay: 0.15, back: true },
+  { x: 3492, h: 375, k: 1.05, speed: 1.15, delay: 0.7, back: true },
+  { x: 3548, h: 255, k: 0.9, speed: 1.0, delay: 0.35, back: true },
+  { x: 3298, h: 165, k: 0.95, speed: 0.8, delay: 0.6, back: false },
+  { x: 3362, h: 245, k: 1.25, speed: 0.9, delay: 0, back: false },
+  { x: 3452, h: 385, k: 0.95, speed: 0.75, delay: 0.4, back: false },
+  { x: 3525, h: 300, k: 1.2, speed: 0.85, delay: 0.85, back: false },
 ];
+const FIRE_BASE = 1768;
 const HEARTH = {
+  clip: { clipPath: clipInset(MOUTH) },
   tongues: TONGUES.map((t) => {
-    const w = (t.h * 64) / 96;
+    // `k` alarga ou estreita a língua (o mesmo desenho não se repete igual lado a lado)
+    const w = ((t.h * 64) / 96) * t.k;
     return {
-      ...shopBoxStyle({ x: t.x - w / 2, y: H.base - t.h, w, h: t.h }),
-      '--flame-delay': `${t.delay}s`,
-    } as Record<string, string>;
+      back: t.back,
+      style: {
+        ...shopBoxStyle({ x: t.x - w / 2, y: FIRE_BASE - t.h, w, h: t.h }),
+        '--flame-delay': `${t.delay}s`,
+        '--flame-speed': `${t.speed}s`,
+      } as Record<string, string>,
+    };
   }),
+  coreStyle: shopBoxStyle({ x: 3330, y: 1560, w: 230, h: 220 }),
+  grateSrc: shopSpriteUrl('hearth-grate'),
+  grateStyle: shopBoxStyle(sprites.hearthGrate),
   lightStyle: shopBoxStyle({ x: H.x - 260, y: H.y - 220, w: H.w + 520, h: H.h + 420 }),
   floorStyle: shopBoxStyle({ x: H.x - 330, y: H.base - 40, w: H.w + 560, h: 260 }),
-  embersStyle: shopBoxStyle({ x: H.x + 30, y: H.base - 40, w: H.w - 60, h: 40 }),
+  embersStyle: shopBoxStyle({ x: 3330, y: 1700, w: 230, h: 90 }),
 };
+
+/** recorte (clip-path) do palco que deixa só a caixa `box` visível */
+function clipInset(box: { x: number; y: number; w: number; h: number }): string {
+  const pct = (v: number) => `${+(v * 100).toFixed(3)}%`;
+  const top = box.y / SHOP_IMAGE.h;
+  const left = box.x / SHOP_IMAGE.w;
+  const right = 1 - (box.x + box.w) / SHOP_IMAGE.w;
+  const bottom = 1 - (box.y + box.h) / SHOP_IMAGE.h;
+  return `inset(${pct(top)} ${pct(right)} ${pct(bottom)} ${pct(left)})`;
+}
 </script>
 
 <!--
@@ -361,18 +409,57 @@ const HEARTH = {
 }
 
 /* ---------- lareira ---------- */
+.hearth-fire {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
 .tongue {
   position: absolute;
-  opacity: 0.72;
+  opacity: 0.95;
   transform-origin: center bottom;
   animation: tongueLean 3.1s ease-in-out infinite alternate;
   animation-delay: var(--flame-delay, 0s);
 }
 
 .tongue .fire-sprite {
-  animation-duration: 0.9s;
+  animation-duration: var(--flame-speed, 0.85s);
   /* o sprite é amarelo-claro; o fogo pintado da lareira é laranja vivo: só este sprite puxa para o laranja */
-  filter: saturate(1.7) hue-rotate(-10deg) brightness(0.95);
+  filter: saturate(1.7) hue-rotate(-8deg);
+}
+
+/* as de trás: espelhadas (não repetem o desenho das da frente), mais vermelhas e um pouco mais lentas */
+.tongue.is-back {
+  opacity: 0.85;
+  animation-duration: 3.7s;
+}
+
+.tongue.is-back .fire-sprite {
+  transform: scaleX(-1);
+  animation-duration: calc(var(--flame-speed, 1s) * 1.2);
+  filter: saturate(2.1) hue-rotate(-16deg) brightness(0.9);
+}
+
+/* miolo do fogo: amarelo quase branco onde as chamas se juntam, pulsando com elas */
+.hearth-core {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 70%,
+    rgba(255, 236, 150, 0.5) 0%,
+    rgba(255, 190, 70, 0.25) 40%,
+    transparent 72%
+  );
+  mix-blend-mode: screen;
+  animation: hearthFlicker 1.3s steps(1) infinite;
+}
+
+.hearth-grate {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 @keyframes tongueLean {
