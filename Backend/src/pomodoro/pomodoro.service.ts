@@ -1,4 +1,5 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -8,6 +9,7 @@ import {
   type SessionKind,
   type SwitchReason,
 } from './pomodoro-session.schema';
+import { POMODORO_SESSION_LOGGED, PomodoroSessionLoggedEvent } from './pomodoro.events';
 
 export const MAX_SESSION_SECONDS = 3 * 60 * 60;
 export const MAX_QUERY_RESULTS = 500;
@@ -87,10 +89,20 @@ export function sanitizeSession(input: SessionInput): CleanSession {
 
 @Injectable()
 export class PomodoroService {
-  constructor(@InjectModel(PomodoroSession.name) private readonly model: Model<PomodoroSession>) {}
+  constructor(
+    @InjectModel(PomodoroSession.name) private readonly model: Model<PomodoroSession>,
+    @Optional() private readonly events?: EventEmitter2,
+  ) {}
 
   async create(userId: string, input: SessionInput) {
-    return this.model.create({ userId: String(userId), ...sanitizeSession(input) });
+    const clean = sanitizeSession(input);
+    const saved = await this.model.create({ userId: String(userId), ...clean });
+    // o jogador ganha XP em outro módulo (player); aqui só avisa
+    this.events?.emit(
+      POMODORO_SESSION_LOGGED,
+      new PomodoroSessionLoggedEvent(String(userId), clean.kind, clean.completed, clean.startedAt, clean.taskId),
+    );
+    return saved;
   }
 
   /** Sessões do usuário, da mais nova para a mais velha; `from`/`to` (ISO) filtram o início; no máximo 500. */
