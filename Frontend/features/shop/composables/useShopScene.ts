@@ -46,11 +46,14 @@ export const shopSpriteUrl = (name: string): string => `/imagens/shop/${name}.we
 export const originIn = (box: { w: number; h: number }, x: number, y: number): string =>
   `${+((x / box.w) * 100).toFixed(3)}% ${+((y / box.h) * 100).toFixed(3)}%`;
 
-/** Tochas e velas pintadas (topo um pouco acima das línguas pintadas: a chama animada as cobre). */
+/**
+ * Tochas e velas pintadas. As tochas seguem a proporção das do Calendário: a base no fundo da cesta (a chama sai de
+ * dentro e esmaece embaixo) e altura de ~2,75 larguras da cesta, bem acima da língua pintada.
+ */
 export const SHOP_FLAMES: LibraryFlame[] = [
-  { kind: 'torch', x: 365, top: 615, base: 756 }, // tocha da coluna da esquerda
-  { kind: 'torch', x: 1278, top: 545, base: 661 }, // tocha ao lado das garrafas
-  { kind: 'torch', x: 2502, top: 565, base: 666 }, // tocha ao lado dos pergaminhos
+  { kind: 'torch', x: 367, top: 574, base: 808 }, // tocha da coluna da esquerda (cesta de ~85 px)
+  { kind: 'torch', x: 1278, top: 525, base: 698 }, // tocha ao lado das garrafas (cesta de ~63 px)
+  { kind: 'torch', x: 2505, top: 527, base: 700 }, // tocha ao lado dos pergaminhos (cesta de ~63 px)
   { kind: 'candle', x: 3085, top: 866, base: 945 }, // vela da esquerda do consolo
   { kind: 'candle', x: 3500, top: 836, base: 919 }, // vela da direita do consolo
 ];
