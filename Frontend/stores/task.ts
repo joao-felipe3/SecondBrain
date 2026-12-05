@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
+import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
 
 function isRecurringTemplate(task: Partial<Task> | null | undefined): boolean {
@@ -446,6 +447,7 @@ export const useTaskStore = defineStore('task', {
         if (index !== -1) {
           this.tasks[index] = withBothIds(data);
         }
+        void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP no servidor
         return data;
       } else {
         console.error('Erro ao concluir tarefa:', error);
@@ -502,6 +504,7 @@ export const useTaskStore = defineStore('task', {
           if (index !== -1) {
             this.tasks[index] = withBothIds(data);
           }
+          if (toStatus === 'done') void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
           return { success: true, data };
         } else {
           // Try to extract detailed message from axios error if present

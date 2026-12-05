@@ -2,8 +2,8 @@
   <button
     type="button"
     class="hero-medallion"
-    :title="`${tier.name} · nível ${player.level} · ${player.xp}/${player.xpForNext} XP`"
-    :aria-label="`Abrir ficha do herói: ${tier.name}, nível ${player.level}`"
+    :title="`${tier.name} · nível ${player.level} · ${player.xp}/${player.xpForNext} XP${nudge ? ' · Como está o dia?' : ''}`"
+    :aria-label="`Abrir ficha do herói: ${tier.name}, nível ${player.level}${nudge ? '. Sem check-in de humor hoje' : ''}`"
     @click="player.openSheet()"
   >
     <span class="medallion-face">
@@ -31,6 +31,9 @@
     </svg>
 
     <span class="medallion-level" aria-hidden="true">{{ player.level }}</span>
+
+    <!-- sem check-in de humor hoje: um lembrete discreto; a ficha tem o "Como foi agora?" -->
+    <span v-if="nudge" class="medallion-nudge" aria-hidden="true">?</span>
   </button>
 </template>
 
@@ -49,6 +52,8 @@ const route = useRoute();
 
 const tier = computed(() => tierForLevel(player.level));
 const progress = computed(() => levelProgress(player.xp, player.xpForNext));
+// só com o servidor conhecido: sem ele não há histórico de check-in para cobrar
+const nudge = computed(() => player.synced && !player.checkedInToday);
 
 // a query só chega depois da navegação inicial (como no ?sceneDebug= do GuildSceneSpace): observa em vez de ler uma vez
 watch(
@@ -152,6 +157,37 @@ watch(
     0 1px 3px rgba(0, 0, 0, 0.6);
 }
 
+.medallion-nudge {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 1.05rem;
+  height: 1.05rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-family: var(--font-guild-title, serif);
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1;
+  color: #fef2f2;
+  background: radial-gradient(circle at 35% 30%, hsl(0, 70%, 62%) 0%, hsl(0, 65%, 40%) 70%, hsl(0, 60%, 28%) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.4),
+    0 1px 3px rgba(0, 0, 0, 0.6);
+  animation: nudge-pulse 2.4s ease-in-out infinite;
+}
+
+@keyframes nudge-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+
 @media (max-width: 640px), (orientation: portrait) {
   .hero-medallion {
     --size: 2.5rem;
@@ -173,6 +209,9 @@ watch(
   .hero-medallion,
   .ring-fill {
     transition: none;
+  }
+  .medallion-nudge {
+    animation: none;
   }
 }
 </style>

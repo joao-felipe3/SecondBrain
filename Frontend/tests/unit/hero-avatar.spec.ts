@@ -234,4 +234,37 @@ describe('componentes', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(p.isSheetOpen).toBe(false);
   });
+
+  it('o check-in da ficha muda o humor do herói e marca o botão', async () => {
+    wrapper = mount(HeroCharacterSheet, { attachTo: document.body });
+    const p = usePlayerStore();
+    p.openSheet();
+    await nextTick();
+    await nextTick();
+    const buttons = [...document.body.querySelectorAll<HTMLButtonElement>('.checkin-btn')];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['★Produtivo', '●Neutro', '☁Distração']);
+    buttons[2]!.click();
+    await nextTick();
+    await nextTick();
+    expect(p.mood).toBe('distracao');
+    expect(p.checkedInToday).toBe(true);
+    expect(buttons[2]!.getAttribute('aria-pressed')).toBe('true');
+    expect(document.body.querySelector('#hero-sheet-title')!.closest('.hero-sheet')!.textContent).toContain(
+      'Check-in de hoje feito',
+    );
+  });
+
+  it('o medalhão lembra do check-in só com o servidor e só se ainda não houve hoje', async () => {
+    const p = usePlayerStore();
+    wrapper = mount(HeroPortraitMedallion, { attachTo: document.body });
+    await nextTick();
+    expect(wrapper.find('.medallion-nudge').exists()).toBe(false); // sem servidor: não cobra
+    p.synced = true;
+    await nextTick();
+    expect(wrapper.find('.medallion-nudge').exists()).toBe(true);
+    expect(wrapper.attributes('aria-label')).toContain('Sem check-in de humor hoje');
+    p.moodAt = new Date().toISOString();
+    await nextTick();
+    expect(wrapper.find('.medallion-nudge').exists()).toBe(false);
+  });
 });

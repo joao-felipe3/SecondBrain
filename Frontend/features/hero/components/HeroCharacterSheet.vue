@@ -48,10 +48,34 @@
               </div>
               <p class="xp-caption">
                 {{ player.xp }} / {{ player.xpForNext }} XP
+                <template v-if="player.totalXp"> · {{ player.totalXp }} no total</template>
                 <template v-if="next"> · {{ next.name }} no nível {{ next.minLevel }}</template>
                 <template v-else> · auge da guilda</template>
               </p>
             </div>
+
+            <section aria-labelledby="hero-checkin-title">
+              <h3 id="hero-checkin-title" class="section-title">Como foi agora?</h3>
+              <div class="checkin" role="group" aria-labelledby="hero-checkin-title">
+                <button
+                  v-for="c in CHECKINS"
+                  :key="c.mood"
+                  type="button"
+                  class="checkin-btn"
+                  :class="{ 'is-current': player.checkedInToday && player.mood === c.mood }"
+                  :aria-pressed="player.checkedInToday && player.mood === c.mood"
+                  :disabled="checkingIn"
+                  @click="checkin(c.mood)"
+                >
+                  <UiWaxSeal :color="c.color" size="sm" :icon="c.icon" />
+                  <span>{{ c.label }}</span>
+                </button>
+              </div>
+              <p class="empty">
+                <template v-if="player.checkedInToday">Check-in de hoje feito às {{ checkinTime }}. Pode mudar quando quiser.</template>
+                <template v-else>Sem check-in hoje. O herói muda de semblante com a sua resposta.</template>
+              </p>
+            </section>
 
             <section aria-labelledby="hero-gear-title">
               <h3 id="hero-gear-title" class="section-title">Equipamento</h3>
@@ -108,8 +132,14 @@
             </section>
 
             <section aria-labelledby="hero-feats-title">
-              <h3 id="hero-feats-title" class="section-title">Conquistas</h3>
-              <p class="empty">Nenhuma conquista registrada ainda.</p>
+              <h3 id="hero-feats-title" class="section-title">Últimos ganhos</h3>
+              <ul v-if="player.recent.length" class="gains">
+                <li v-for="g in player.recent" :key="`${g.source}:${g.sourceId}`">
+                  <strong>+{{ g.amount }} XP</strong>
+                  <span>{{ g.label || SOURCE_LABEL[g.source] }}</span>
+                </li>
+              </ul>
+              <p v-else class="empty">Conclua uma tarefa ou um pomodoro de foco para o herói ganhar experiência.</p>
             </section>
           </div>
         </div>
@@ -136,9 +166,16 @@ import { usePlayerStore } from '~/stores/player';
 import { useWellbeingStore } from '~/stores/wellbeing';
 import { openWellbeingLog } from '~/composables/ui/useWellbeingDialog';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import type { XpSource } from '~/composables/api/usePlayerApi';
 
 const SLOT_LABEL: Record<HeroSlot, string> = { arma: 'Arma', capa: 'Capa', familiar: 'Familiar' };
 const MOOD_LABEL: Record<HeroMood, string> = { produtivo: 'Focado', neutro: 'Sereno', distracao: 'Disperso' };
+const CHECKINS = [
+  { mood: 'produtivo', label: 'Produtivo', color: 'gold', icon: '★' },
+  { mood: 'neutro', label: 'Neutro', color: 'amber', icon: '●' },
+  { mood: 'distracao', label: 'Distração', color: 'blue', icon: '☁' },
+] as const;
+const SOURCE_LABEL: Record<XpSource, string> = { task: 'Tarefa concluída', pomodoro: 'Pomodoro' };
 
 const player = usePlayerStore();
 const wellbeing = useWellbeingStore();
@@ -168,6 +205,19 @@ const weightLabel = computed(() => {
   return `${fmt(kg)} kg (${d > 0 ? '+' : ''}${fmt(d)} kg da base)`;
 });
 const closeBtn = ref<HTMLButtonElement | null>(null);
+
+const checkingIn = ref(false);
+async function checkin(mood: HeroMood) {
+  checkingIn.value = true;
+  try {
+    await player.checkin(mood);
+  } finally {
+    checkingIn.value = false;
+  }
+}
+const checkinTime = computed(() =>
+  player.moodAt ? new Date(player.moodAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '',
+);
 
 const tier = computed(() => tierForLevel(player.level));
 const next = computed(() => nextTier(player.level));
@@ -397,6 +447,68 @@ watch(
   border-color: hsl(38, 70%, 35%);
   background: linear-gradient(180deg, hsl(45, 85%, 70%), hsl(40, 75%, 55%));
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.checkin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.checkin-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.3rem;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--ink);
+  background: hsla(35, 50%, 70%, 0.35);
+  border: 1px dashed rgba(92, 58, 30, 0.5);
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.checkin-btn:hover:not(:disabled) {
+  background: hsla(35, 60%, 65%, 0.65);
+}
+
+.checkin-btn:focus-visible {
+  outline: 2px solid var(--guild-wax-gold, hsl(42, 85%, 45%));
+  outline-offset: 2px;
+}
+
+.checkin-btn:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.checkin-btn.is-current {
+  border-style: solid;
+  border-color: hsl(38, 70%, 35%);
+  background: linear-gradient(180deg, hsl(45, 85%, 72%), hsl(40, 75%, 58%));
+}
+
+.gains {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.gains li {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.gains strong {
+  min-width: 4.2rem;
+  color: hsl(38, 80%, 30%);
 }
 
 .body-summary {
