@@ -12,10 +12,45 @@ type Pt = [number, number];
  * volta do lombo: em pé, ela sobe `lift` do próprio comprimento.
  */
 export const BOOK = {
-  spineFar: [2452, 1417] as Pt,
-  spineNear: [2537, 1478] as Pt,
-  right: { far: [260, 45] as Pt, near: [185, -12] as Pt },
-  left: { far: [-195, 8] as Pt, near: [-307, -21] as Pt },
+  spineFar: [2450, 1424] as Pt,
+  spineNear: [2535, 1479] as Pt,
+  right: { far: [262, 41] as Pt, near: [175, -14] as Pt },
+  left: { far: [-190, -3] as Pt, near: [-198, 1] as Pt },
+  /**
+   * As páginas pintadas não são planas: arqueiam entre o lombo e a borda. Quanto cada borda sobe (px, negativo =
+   * para cima) em pontos do lombo (u 0) à borda (u 1); a folha segue esse arco deitada e se endireita ao levantar.
+   */
+  arch: {
+    rightFar: [
+      [0, 0],
+      [0.13, -22],
+      [0.38, -26],
+      [0.55, -27],
+      [0.75, -18],
+      [1, 0],
+    ] as Pt[],
+    rightNear: [
+      [0, 0],
+      [0.14, -21],
+      [0.48, -17],
+      [0.94, -3],
+      [1, 0],
+    ] as Pt[],
+    leftFar: [
+      [0, 0],
+      [0.25, -18],
+      [0.5, -16],
+      [0.75, -9],
+      [1, 0],
+    ] as Pt[],
+    leftNear: [
+      [0, 0],
+      [0.25, -23],
+      [0.5, -22],
+      [0.75, -14],
+      [1, 0],
+    ] as Pt[],
+  },
   lift: 0.92,
   /** canvas: cobre as duas páginas e a folha em pé */
   box: { x: 2120, y: 1130, w: 640, h: 380 },
@@ -45,7 +80,7 @@ export function leafAngle(p: number, u: number, v = 0.5): number {
 /** Com o mouse em cima: a metade de fora da folha levanta um pouco (mais no canto da frente) e "respira". */
 export function leafHoverAngle(t: number, u: number, v = 1): number {
   const breath = 0.85 + 0.15 * Math.sin(2 * Math.PI * 0.8 * t);
-  return 0.5 * Math.pow(u, 2) * (0.6 + 0.4 * v) * breath;
+  return 0.34 * Math.pow(u, 2) * (0.6 + 0.4 * v) * breath;
 }
 
 /** Quanto a folha desenhada aparece num ângulo: some perto da página pintada (sem emenda onde ela descola). */
@@ -61,6 +96,18 @@ function leafDir(a: number, right: Pt, left: Pt): Pt {
   const len = Math.hypot(right[0], right[1]);
   const flat: Pt = c >= 0 ? [right[0] * c, right[1] * c] : [left[0] * -c, left[1] * -c];
   return [flat[0], flat[1] - s * len * BOOK.lift];
+}
+
+/** Arco da página em `u`, interpolado entre os pontos medidos. */
+export function archAt(points: readonly Pt[], u: number): number {
+  for (let i = 1; i < points.length; i += 1) {
+    const [u1, d1] = points[i]!;
+    if (u <= u1) {
+      const [u0, d0] = points[i - 1]!;
+      return d0 + ((d1 - d0) * (u - u0)) / Math.max(1e-6, u1 - u0);
+    }
+  }
+  return 0;
 }
 
 export interface LeafShape {
@@ -94,7 +141,21 @@ export function leafShape(angleAt: (u: number, v: number) => number): LeafShape 
     far.push([pf[0] + df[0] / LEAF_STRIPS, pf[1] + df[1] / LEAF_STRIPS]);
     near.push([pn[0] + dn[0] / LEAF_STRIPS, pn[1] + dn[1] / LEAF_STRIPS]);
   }
-  return { far, near, farAngles, nearAngles };
+  // o arco das páginas: inteiro com a folha deitada (de um lado ou do outro), nenhum com ela em pé
+  const arched = (edge: Pt[], angles: number[], right: readonly Pt[], left: readonly Pt[]) =>
+    edge.map((pt, i): Pt => {
+      if (i === 0) return pt;
+      const c = Math.cos(angles[i - 1]!);
+      const u = i / LEAF_STRIPS;
+      const dy = c >= 0 ? archAt(right, u) * c * c : archAt(left, u) * c * c;
+      return [pt[0], pt[1] + dy];
+    });
+  return {
+    far: arched(far, farAngles, BOOK.arch.rightFar, BOOK.arch.leftFar),
+    near: arched(near, nearAngles, BOOK.arch.rightNear, BOOK.arch.leftNear),
+    farAngles,
+    nearAngles,
+  };
 }
 
 /** Transparência da folha: inteira na virada; deitada à esquerda, some na pintura. */

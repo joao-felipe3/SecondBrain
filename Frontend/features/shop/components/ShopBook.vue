@@ -181,7 +181,7 @@ function draw(shape: LeafShape, alpha: number) {
   }
 
   // linhas de tinta: na frente, escuras; no verso, só a sombra do que está escrito do outro lado
-  ctx.lineWidth = 1.9;
+  ctx.lineWidth = 1.5;
   for (const line of LINES) {
     for (const [w0, w1] of line.words) {
       for (let i = 0; i < LEAF_STRIPS; i += 1) {
@@ -193,7 +193,7 @@ function draw(shape: LeafShape, alpha: number) {
         if (b <= a) continue;
         const show = showFar[i]! + (showNear[i]! - showFar[i]!) * line.v;
         if (show <= 0.01) continue;
-        ctx.strokeStyle = `rgba(${INK}, ${((facing[i] ? 0.72 : 0.14) * show).toFixed(3)})`;
+        ctx.strokeStyle = `rgba(${INK}, ${((facing[i] ? 0.55 : 0.12) * show).toFixed(3)})`;
         ctx.beginPath();
         ctx.moveTo(...at(shape, i, (a - u0) * LEAF_STRIPS, line.v));
         ctx.lineTo(...at(shape, i, (b - u0) * LEAF_STRIPS, line.v));

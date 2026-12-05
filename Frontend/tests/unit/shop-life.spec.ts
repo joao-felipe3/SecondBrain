@@ -27,6 +27,7 @@ import { SCALE_TIP, dampedSwing, scalePose } from '~/features/shop/composables/u
 import {
   BOOK,
   COIN,
+  archAt,
   COIN_TOSS,
   LEAF_STRIPS,
   coinAt,
@@ -427,6 +428,20 @@ describe('folha do livro', () => {
     }
   });
 
+  it('deitada, segue o arco das páginas pintadas; em pé, fica reta', () => {
+    const mid = LEAF_STRIPS / 2;
+    const flatRight = leafShape(() => 0);
+    const straight = BOOK.spineFar[1] + BOOK.right.far[1] * 0.5;
+    expect(flatRight.far[mid]![1]).toBeCloseTo(straight + archAt(BOOK.arch.rightFar, 0.5), 6);
+    const flatLeft = leafShape(() => Math.PI);
+    const straightLeft = BOOK.spineNear[1] + BOOK.left.near[1] * 0.5;
+    expect(flatLeft.near[mid]![1]).toBeCloseTo(straightLeft + archAt(BOOK.arch.leftNear, 0.5), 6);
+    const standing = leafShape(() => Math.PI / 2);
+    // em pé, a borda é uma reta do lombo à ponta
+    const top = standing.far[LEAF_STRIPS]!;
+    expect(standing.far[mid]![1]).toBeCloseTo((BOOK.spineFar[1] + top[1]) / 2, 6);
+  });
+
   it('enrola: na subida a borda vai na frente, na descida fica para trás', () => {
     expect(leafAngle(0.25, 1)).toBeGreaterThan(leafAngle(0.25, 0.1));
     expect(leafAngle(0.75, 1)).toBeLessThan(leafAngle(0.75, 0.1));
@@ -443,8 +458,8 @@ describe('folha do livro', () => {
 
   it('no hover a metade de fora levanta (mais na frente); ao fim, a folha some na pintura', () => {
     expect(leafHoverAngle(0.3, 0, 1)).toBe(0);
-    expect(leafHoverAngle(0.3, 1, 1)).toBeGreaterThan(0.35);
-    expect(leafHoverAngle(0.3, 1, 1)).toBeLessThan(0.6);
+    expect(leafHoverAngle(0.3, 1, 1)).toBeGreaterThan(0.25);
+    expect(leafHoverAngle(0.3, 1, 1)).toBeLessThan(0.4);
     expect(leafHoverAngle(0.3, 1, 0)).toBeLessThan(leafHoverAngle(0.3, 1, 1));
     // a folha desenhada só aparece onde descolou: deitada, some (sem emenda na página pintada)
     expect(leafReveal(0)).toBe(0);
