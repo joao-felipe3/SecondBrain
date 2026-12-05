@@ -1,0 +1,235 @@
+# Plano de implementação: Fase 7 (Feature Freeze II: EDA, DDD e CQRS)
+
+> **Criado em:** 05/12/2026
+> **Requisitos:** `REQUISITOS.md`, seção "Fase 7" (14 itens)
+> **Estado:** rascunho. As decisões P-01 a P-06 (seção 9) foram **aceitas em 05/12/2026** como recomendadas.
+> **Estimativa do REQUISITOS:** 3 a 4 sprints (~140h)
+
+## 0. Regra da fase
+
+É um **congelamento de funcionalidades**: nada novo para o usuário. Cada onda é uma refatoração em que o app se comporta
+igual antes e depois, e os testes provam isso. A única mudança visível prevista é a tela se atualizar sozinha quando os
+dados mudam (item 8, SSE).
+
+**Pré-requisito:** fechar o QA da Fase 6 e fazer o merge de `feat/phase6-decisions` **antes** de começar. A Fase 7 mexe
+nos mesmos arquivos que ainda estão com mudanças pendentes (`cycles.service.ts`, `project.schema.ts`,
+`cycle-events.listener.ts`, `game.events.ts`), e refatorar por cima de trabalho sem commit gera conflito.
+
+## 1. Decisões de arquitetura
+
+| Tema                  | Proposta                                                                                                                                                                                                                                                                              |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Barramento de eventos | Manter o **EventEmitter2 em processo**, que já está em uso, atrás de uma interface `DomainEventBus`. O backend roda num processo só, então o Redis PubSub só traria ganho com mais de uma instância. Ele fica como adaptador opcional atrás da mesma interface, desligado por padrão. |
+| Redis                 | **Opcional, com reserva em memória**, como o `CacheService` do WBS já faz hoje. O app continua funcionando sem Redis instalado.                                                                                                                                                       |
+| Segmentar os schemas  | **Separar no código, não no banco.** Cada contexto ganha o próprio tipo, mapeador e repositório, e a coleção `tasks`/`projects` fica igual. Assim não há migração de dados. Separar em subdocumentos ou coleções fica para depois, só onde a medição mostrar ganho.                   |
+| Projeções (CQRS)      | **Medir antes.** Só vira projeção o GET que a linha de base (Onda 0) mostrar lento. Cada projeção pode ser reconstruída do zero por um script.                                                                                                                                        |
+| Atualização ao vivo   | Um **fluxo SSE por usuário** que só avisa "a visão X mudou". O Frontend busca de novo o que precisa, sem receber os dados pelo fluxo.                                                                                                                                                 |
+| IA                    | Testes sempre com o executor simulado, como hoje. Uma rodada manual de fumaça por prompt no fim, no modelo gratuito (créditos do Gemini são finitos).                                                                                                                                 |
+| Documentação          | `ARCHITECTURE.md` novo em `Project/`, com diagramas C4 em Mermaid. Cada decisão grande vira um ADR (007 em diante), no padrão do `adr/006`.                                                                                                                                           |
+
+## 2. O que já existe e será reaproveitado
+
+| Necessidade                 | O que há hoje                                                                                                                                                                                                                                                                              |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Barramento de eventos       | `@nestjs/event-emitter` instalado e em uso. Emissores: `write.service.ts` (`task.created`, `task.updated`, `task.deleted`, `task.bulk_created`), `completion.service.ts` (`task.completed`, `task.progress_updated`, `task.recurring_skipped`), Pomodoro, Settings, ciclos, razão do jogo. |
+| Gamificação por evento      | `game-events.listener.ts` já dá XP em `task.completed`, `pomodoro.session_logged` e `task.recurring_skipped`, com chave de idempotência no razão. **O item 2 está quase pronto.**                                                                                                          |
+| Projetos por evento         | `projects/listeners/task-events.listener.ts` recalcula estatísticas do projeto em 7 eventos de tarefa.                                                                                                                                                                                     |
+| Repositório e mapeador      | `tasks/interfaces/task-repository.interface.ts`, `mongoose-task.repository.ts` e `tasks/mappers/task.mapper.ts` existem, mas só o `TasksService` usa. Há **27** `InjectModel('Task')` e **16** `InjectModel('Project')` espalhados pelos serviços.                                         |
+| Cache Redis                 | `projects/services/wbs/shared/cache.service.ts`: Redis opcional (`REDIS_URL`) com reserva em memória. Só o WBS usa.                                                                                                                                                                        |
+| SSE                         | Só `GET /tasks/ai-suggestions-stream`, e o Frontend não consome (nenhum `EventSource`).                                                                                                                                                                                                    |
+| Prompts                     | 17 arquivos em `ai/prompts/` e o `GeminiExecutorService` central. Exceção: `ai-wiki.service.ts` cria o próprio cliente Gemini e escreve o prompt dentro do serviço.                                                                                                                        |
+| Validação de saída da IA    | Zod instalado (v4), usado só em `dependency-ai.service.ts` e `drafts-validation.schema.ts`. O resto usa `extractJsonObject` e checagens manuais.                                                                                                                                           |
+| Testes                      | 163 specs no Backend (Jest), `game-harness.ts` para integração do jogo. **Não há medição de cobertura registrada** nem limite no `jest` do `package.json`.                                                                                                                                 |
+| Teste de carga              | `autocannon` instalado, **sem nenhum script**.                                                                                                                                                                                                                                             |
+| Documentação de arquitetura | **Não há `ARCHITECTURE.md`**, só `Project/adr/006-diegetic-ui-architecture.md`.                                                                                                                                                                                                            |
+
+**Problemas encontrados no levantamento**, que a fase deve resolver:
+
+- **Nomes de evento duplicados:** `task.statusMoved` e `task.status_moved`, `task.progressUpdated` e `task.progress_updated` (o ouvinte de projetos escuta os dois).
+- **Eventos carregam o documento Mongoose inteiro** (`TaskCompletedEvent(updatedTask, …)`), o que prende os ouvintes ao formato do banco.
+- **Eventos sem `userId`:** o jogo usa `DEFAULT_GAME_USER_ID`. `Task` e `Project` não têm `userId` no schema.
+- **Alerta de desvio síncrono:** `markAsConcluded` chama `checkDeviationAndCreateAlert` no meio da requisição (`completion.service.ts:55`).
+- **Falha de ouvinte some:** os ouvintes só registram o erro no log, sem nova tentativa nem registro para reprocessar.
+
+## 3. Onda 0: linha de base (~10h)
+
+Medir antes de mexer, para provar no fim que nada piorou.
+
+- [ ] QA da Fase 6 fechado e `feat/phase6-decisions` mergeado em `main`
+- [ ] Rodar `jest --coverage` no Backend e registrar os números por pasta (`tasks`, `projects`, `gamification`, `ai`, `settings`, `pomodoro`)
+- [ ] Scripts `autocannon` em `Backend/scripts/load/` para os GETs pesados: Gantt, PERT, X-Matrix, ficha do jogo, mural (`GET /tasks`). Registrar p50, p95 e requisições/s
+- [ ] Inventário de eventos (nome, quem emite, quem ouve, campos) numa tabela, que vira a base do catálogo da Onda A
+- [ ] Inventário dos 27 + 16 acessos diretos ao Model de `Task` e `Project`, agrupados por módulo
+- [ ] **Testes de caracterização** dos fluxos que vão mudar, travando o comportamento atual: concluir tarefa (XP, estatísticas do projeto, alerta de desvio, próxima ocorrência recorrente), mover status, pular hábito, encerrar e reabrir ciclo
+
+## 4. Onda A: arquitetura orientada a eventos (itens 1 a 3, ~30h)
+
+### Item 1: barramento interno
+
+- [ ] Catálogo tipado em `Backend/src/shared/events/`: constantes de nome e uma classe por evento (`TaskCreated`, `TaskCompleted`, `TaskMoved`, `TaskUpdated`, `TaskDeleted`, `TaskProgressUpdated`, `TaskRecurringSkipped`, mais os de Pomodoro, Settings, ciclo e jogo)
+- [ ] Envelope comum: `eventId`, `occurredAt`, `userId` (padrão `default-user` até o login) e `version`
+- [ ] Carga útil com **ids e um retrato simples** (objeto puro), nunca o documento Mongoose
+- [ ] Um nome só por evento: tirar `task.statusMoved` e `task.progressUpdated` e ajustar emissores e ouvintes
+- [ ] Interface `DomainEventBus` (`publish`, `publishAndWait`) com implementação sobre o EventEmitter2. Adaptador Redis PubSub atrás de uma chave de configuração, desligado
+- [ ] Trocar todos os `eventEmitter.emit('...')` pelo barramento tipado
+- [ ] Registro de falhas de ouvinte: coleção `event_failures` (evento, ouvinte, erro, tentativas) e um comando para reprocessar
+- [ ] Testes: catálogo (todo evento tem ao menos um ouvinte ou é marcado como só auditoria), envelope e reprocessamento
+
+### Item 2: gamificação, XP e streaks por ouvinte
+
+- [ ] Confirmar que `TasksService` e os serviços de `workflow/` não chamam nada do jogo diretamente
+- [ ] Tirar de `write.service.ts` o cálculo de `prize` e `experience` da tarefa (linhas 164 e 192) e levá-lo para o contexto de gamificação. A tarefa passa a guardar só prioridade e dificuldade, e a recompensa sai do jogo
+- [ ] Decidir de quem é o streak de hábito: hoje há `habits.service.ts` (`getStreakData`, no módulo de tarefas) e `consistency.service.ts` (no jogo). Deixar um dono só e o outro lendo dele
+- [ ] Ouvintes do jogo recebem o evento novo (sem documento Mongoose) e continuam idempotentes
+- [ ] Teste de integração no `game-harness`: concluir, pular e focar dão o mesmo XP e streak de antes
+
+### Item 3: alertas de desvio (EVM) e histórico de hábitos por ouvinte
+
+- [ ] `DeviationAlertListener` em `task.completed` e `task.progress_updated`, no lugar da chamada síncrona em `markAsConcluded`. `POST /tasks/:id/check-deviation` continua existindo e chama o mesmo serviço
+- [ ] `RecurringHabitListener` em `task.completed`: marcar `recurringState` e agendar a próxima ocorrência (hoje em `handleTaskCompletion`, chamado de `tasks.service.ts:157`)
+- [ ] Atenção à ordem: o Frontend espera a próxima ocorrência logo depois de concluir. Usar `publishAndWait` nesse caso ou ajustar o Frontend para buscar de novo (decidir na hora, com teste)
+- [ ] Testes: concluir uma tarefa atrasada cria o alerta, concluir um hábito cria a próxima ocorrência, e a falha de um ouvinte não desfaz a conclusão
+
+## 5. Onda B: bounded contexts e repositórios (itens 4 a 6, ~40h)
+
+### Mapa de contextos
+
+- [ ] Tabela de **dono de cada campo** de `Task` e `Project` no `ARCHITECTURE.md`. Proposta para a tarefa:
+  - `TaskCore`: nome, descrição, definição de pronto, checklist, prazo, status, ordem no kanban, projeto, tarefa-mãe, recorrência, datas
+  - `TaskPlanningContext`: PERT, pomodoros planejados e feitos, WBS, onda, marco, dependências, EVM, modo cognitivo e contexto
+  - `TaskGamificationContext`: experiência e prêmio (ou nada, se o item 2 levar isso para o jogo)
+  - Rastreabilidade (`requirementIds`, `journeyItemIds`, `rtmRisk`) fica num quarto contexto ou dentro do planejamento: decidir no mapa
+- [ ] Proposta para o projeto:
+  - `ProjectCore`: nome, descrição, cor, tipo, status, datas, ideias, arquivamento por ciclo
+  - `ProjectPlanningContext`: objetivo SMART, horas planejadas, metas curta/média/longa, metas anuais, ondas
+  - `ProjectAnalyticsContext`: progresso, horas trabalhadas, experiência, recompensa (todos calculados)
+
+### Itens 4 e 5: tipos e mapeadores por contexto
+
+- [ ] Tipos de domínio puros (sem Mongoose) para cada contexto
+- [ ] Mapeadores estritos documento → contexto e contexto → atualização parcial, a partir do `task.mapper.ts` que já existe
+- [ ] Testes dos mapeadores com documentos antigos (campos faltando) e novos
+
+### Item 6: repositórios
+
+- [ ] Ampliar `ITaskRepository` e criar `IProjectRepository`, devolvendo tipos de domínio, nunca documentos
+- [ ] Migrar os 27 + 16 acessos diretos, **um módulo por PR**: `tasks/workflow`, `tasks/monitoring`, `tasks/traceability`, `projects/execution`, `projects/strategy`, `projects/wbs`, `gamification`, `ai`
+- [ ] Acabar com `task.save()` dentro de serviço: escrita só pelo repositório
+- [ ] Regra de lint (`no-restricted-syntax` ou `no-restricted-imports`) que proíbe `InjectModel('Task')` e `InjectModel('Project')` fora de `repositories/`
+- [ ] Testes de serviço passam a simular o repositório, não o Model
+
+## 6. Onda C: CQRS e projeções de leitura (itens 7 e 8, ~30h)
+
+Depende da Onda A (eventos tipados) e, de preferência, da B (repositórios).
+
+### Item 7: projeções
+
+- [ ] Escolher as projeções pelos números da Onda 0. Candidatas: Gantt, PERT/caminho crítico, X-Matrix, ficha e painel do jogo
+- [ ] Coleções `read_*` (uma por visão), com `version` e `updatedAt`, mantidas por ouvintes dos eventos
+- [ ] Comando para reconstruir cada projeção do zero (`npm run projections:rebuild -- gantt`)
+- [ ] GET lê a projeção. Se ela não existir ou for de versão antiga, calcula na hora, grava e responde (nunca quebra)
+- [ ] Teste de consistência: projeção reconstruída é igual ao cálculo síncrono atual para os mesmos dados
+
+### Item 8: cache seletivo e SSE
+
+- [ ] Levar o `CacheService` do WBS para `shared/cache/` (Redis opcional, reserva em memória) e usá-lo nas projeções
+- [ ] Invalidação por etiqueta: cada chave tem etiquetas (`project:<id>`, `user:<id>`, `view:gantt`) e cada evento derruba só as suas
+- [ ] `GET /events/stream` (SSE) por usuário: mensagens `{ type: 'view.updated', view, projectId }`, batimento a cada 25s, fechamento limpo
+- [ ] Frontend: composable `useLiveUpdates` com `EventSource`, reconexão com espera crescente e assinatura por store do Pinia
+- [ ] Frontend: não buscar de novo o que a própria tela acabou de mudar (evitar piscar e chamada dupla)
+- [ ] Testes: Backend (fluxo emite após o evento, invalidação certa) e Frontend (Vitest: reconexão e qual store busca de novo)
+- [ ] QA visual: abrir o app em duas janelas, concluir uma tarefa numa e ver a outra se atualizar
+
+## 7. Onda D: pipeline de IA e guardrails (itens 9 a 11, ~20h)
+
+Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
+
+### Item 9: `PromptRegistry`
+
+- [ ] Registro com `id`, `version`, modelo preferido, montagem do texto e esquema de saída
+- [ ] Migrar os 17 arquivos de `ai/prompts/` para o registro, sem mudar o texto dos prompts
+- [ ] `ai-wiki.service.ts` passa a usar o `GeminiExecutorService` e o registro (hoje tem cliente e prompt próprios)
+- [ ] O executor recebe `promptId` e registra `promptId@version` em cada chamada, para saber qual versão gerou cada resultado
+- [ ] Teste: todo prompt do registro tem esquema de saída e todos os ids são únicos
+
+### Item 10: guardrails com Zod
+
+- [ ] Um esquema Zod por saída de IA (hoje há só 2), no próprio registro
+- [ ] Saneamento: limite de tamanho, texto sem HTML, enums fechados, números dentro da faixa
+- [ ] Saída inválida: uma nova tentativa com o erro anexado ao prompt e, se falhar de novo, a regra local que cada funcionalidade já tem como plano B
+- [ ] Testes com saídas quebradas de verdade (JSON cortado, campo a mais, texto em vez de número)
+
+### Item 11: `ContextWindowManager`
+
+- [ ] Estimativa de tokens (heurística por caracteres, com `countTokens` do SDK quando disponível)
+- [ ] Orçamento por prompt no registro e corte do histórico: mantém instruções e as últimas mensagens, resume ou descarta as antigas
+- [ ] Usar no chat de definição de projeto (Catchball, Fase 1) e em toda chamada com histórico
+- [ ] Testes: histórico longo nunca passa do orçamento e as instruções nunca são cortadas
+
+## 8. Onda E: qualidade e documentação (itens 12 a 14, ~15h, contínua)
+
+- [ ] **Item 12:** subir a cobertura do Backend para 85%+ e travar com `coverageThreshold` no `jest` do `package.json`, para o CI falhar se cair
+- [ ] **Item 13:** teste de carga do barramento (rajada de 500 conclusões), concorrência nas projeções (duas conclusões no mesmo projeto ao mesmo tempo) e SSE com vários clientes. Comparar com a linha de base
+- [ ] **Item 14:** `Project/ARCHITECTURE.md` com C4 em Mermaid (contexto, contêineres, componentes do Backend), catálogo de eventos e mapa de bounded contexts
+- [ ] ADRs: 007 barramento de eventos, 008 contextos e repositórios, 009 projeções e SSE, 010 `PromptRegistry` e guardrails
+- [ ] Atualizar o `REQUISITOS.md`. Nos itens só de Backend, marcar Protótipo e Frontend como "não se aplica"
+
+## 9. Ordem, PRs e decisões
+
+**Ordem:** Onda 0 → A → B → C. As Ondas D e F podem correr em paralelo depois da 0. A Onda E acompanha todas e fecha a fase.
+Um PR por onda (a B em vários, um por módulo), cada um com os testes de caracterização verdes.
+
+**Decisões (todas aceitas em 05/12/2026 conforme a recomendação):**
+
+| #    | Pergunta                                                                                  | Decisão                                                                                        |
+| ---- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| P-01 | Redis passa a ser obrigatório?                                                            | Não. Continua opcional, com reserva em memória.                                                |
+| P-02 | Segmentar os schemas só no código ou separar no banco (subdocumentos ou coleções)?        | Só no código nesta fase, sem migração.                                                         |
+| P-03 | Pôr `userId` em `Task` e `Project` agora?                                                 | Sim, campo opcional com padrão `default-user`, sem login. Prepara projeções e SSE por usuário. |
+| P-04 | Guardar falhas de ouvinte para reprocessar ou só registrar no log?                        | Guardar (`event_failures`) e reprocessar por comando.                                          |
+| P-05 | Meta de 85%: em linhas e instruções, ou também em ramos (branches)?                       | Linhas e instruções 85%, ramos 75%.                                                            |
+| P-06 | Recompensa da tarefa (`prize`/`experience`) continua gravada na tarefa ou sai só do jogo? | Sai só do jogo. O campo fica no banco como legado, sem uso.                                    |
+
+## 10. Itens vindos da análise de código
+
+A análise de 05/12/2026 (`PHASE7_CODE_ANALYSIS.md`) achou problemas fora dos 14 itens. Eles entram nas ondas abaixo.
+Os códigos (B-01, F-01…) remetem à análise.
+
+**Onda 0 (somar à linha de base):**
+
+- [ ] B-05: configuração tipada por módulo (`registerAs`), validada com Zod na subida, no lugar das 40 leituras soltas de `process.env`
+- [ ] B-09: apagar o código morto (reexportação `tasks/listeners/task-events.listener.ts`, `json-sanitizer.util.ts`, `rolling-wave-db-helpers.util.ts`, barris sem uso) e mover `ai-wiki.service.spec.ts` para `tests/`
+- [ ] Rodar `lint` e `tsc --noEmit` nos dois lados e registrar os avisos
+
+**Onda A (somar):**
+
+- [ ] B-06: constante única do usuário padrão em `shared/` e decorator `@CurrentUser()` (devolve `default-user` até o login)
+- [ ] B-08: desfazer o ciclo `consistency` → `hp` → `character` com um `GameProfileService`, e o ciclo dos utilitários de recorrência
+
+**Onda B (somar):**
+
+- [ ] B-01: esvaziar o `cpm.controller.ts` (1.377 linhas): `DependencyInferenceOrchestrator` e `DependencyCycleService`. Fazer o mesmo no `rtm.controller.ts` e no `wave-and-risk.controller.ts`
+- [ ] B-01: regra de lint, controller não injeta Model
+- [ ] B-02: cada coleção só registrada no módulo dono. Tirar `Project`, `ProjectProgress`, `ProjectWave` e `WbsNode` do `TasksModule`, e decidir se a RTM vira contexto próprio
+- [ ] B-04: controllers chamam os serviços de caso de uso direto e a fachada `TasksService` encolhe
+- [ ] B-07: erros de domínio com classe própria e filtro de exceção global, sem `message.includes(...)`
+
+**Onda C (somar, antes do SSE):**
+
+- [ ] F-01: um cliente HTTP só (`$fetch`), tirar o Axios, um jeito só de tratar erro, e as chamadas só pelos módulos `use*Api`
+- [ ] F-02: tipos do Frontend gerados do OpenAPI do Backend (`openapi-typescript`), no lugar dos tipos escritos à mão
+
+**Onda D (somar):**
+
+- [ ] B-03: o que é regra de projeto (normalizar WBS, validar rascunho, helpers de rascunho) sai de `ai/` e volta para `projects/`. A camada de IA não importa nada do domínio
+
+**Onda F, nova: organização do Frontend (~15h, em paralelo depois da Onda 0):**
+
+- [ ] F-03: mover os componentes de feature que estão em `components/shared` para `features/` (loot, pomodoro, planejamento, configurações, loja, herói)
+- [ ] F-04: dividir `LootLibrary.vue` (1.407 linhas) em lista, filtros, detalhe e equipar
+- [ ] F-04: dividir a store `task.ts` (655 linhas, 50 importadores) em leitura e ações
+- [ ] F-04: `max-lines` como aviso no lint (~400 por componente) e quebrar os maiores de 600 aos poucos, começando pelos que a Onda C toca (`KanbanBoard.vue`, `pages/index.vue`)
+- [ ] F-05: conferir o ciclo `WBSTreeNode.vue` ↔ `WBSTreeView.vue` (o nó deve importar a si mesmo, não o pai)
+
+Com isso a fase passa de ~145h para **~180h**. Se o tempo apertar, a Onda F e os itens de prioridade baixa (B-07,
+B-08, F-05) são os primeiros a esperar.
