@@ -13,6 +13,7 @@ import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
+import { DomainEventsModule } from './shared/events/domain-events.module';
 
 @Module({
   imports: [
@@ -47,6 +48,8 @@ import { MongooseValidationFilter } from './common/filters/mongoose-validation.f
         retryDelay: 2000,
       }),
     }),
+    // barramento de eventos de domínio e registro de falhas dos ouvintes (Fase 7, item 1)
+    DomainEventsModule,
 
     TasksModule,
     ProjectsModule,

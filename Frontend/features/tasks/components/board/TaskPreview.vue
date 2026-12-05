@@ -5,7 +5,6 @@
     </div>
     <em class="description" ref="descriptionRef">{{ task.description }}</em
     ><br />
-    - {{ task.experience }} EXP & {{ task.prize }} Coins<br />
 
     <div v-if="task.pertExpectedMinutes" class="pert-summary">
       ⏱️ <strong>{{ task.pertExpectedMinutes }}min</strong> | 📅 {{ formattedPertDeadline }}

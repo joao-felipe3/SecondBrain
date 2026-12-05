@@ -11,6 +11,7 @@ import {
 import { SettingsService } from '../../../settings/settings.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
+import { userIdOr } from '../../../shared/user/default-user';
 import {
   DayPlan,
   PlanContext,
@@ -82,7 +83,7 @@ export class DayPlanService {
    */
   async explain(query: DayPlanQueryDto): Promise<ExplainResult> {
     const plan = await this.getPlan(query);
-    const userId = query.userId?.trim() || 'default-user';
+    const userId = userIdOr(query.userId);
     const settings = await this.settings.getSettings(userId).catch(() => null);
     const aiEnabled = (settings?.quickAddAiMaxPerDay ?? 30) > 0;
     return this.explainAi.explain(

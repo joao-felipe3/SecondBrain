@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DomainEventBus } from '@src/shared/events';
+import { busOver } from '../../../helpers/event-bus';
 import { TasksRecurringService } from '../../../../../src/tasks/services/workflow/recurring.service';
 import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
 import { CreateMicroTaskDto } from '../../../../../src/tasks/dto/task/create-micro-task.dto';
@@ -47,7 +48,7 @@ describe('TasksRecurringService', () => {
       providers: [
         TasksRecurringService,
         { provide: getModelToken('Task'), useValue: mockTaskModel },
-        { provide: EventEmitter2, useValue: mockEventEmitter },
+        { provide: DomainEventBus, useValue: busOver(mockEventEmitter) },
         { provide: TasksWriteService, useValue: mockTasksWriteService },
       ],
     }).compile();

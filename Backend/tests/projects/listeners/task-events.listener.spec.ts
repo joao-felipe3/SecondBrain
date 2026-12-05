@@ -9,7 +9,7 @@ import {
   TaskStatusMovedEvent,
   TaskProgressUpdatedEvent,
   BulkTasksCreatedEvent,
-} from '@src/tasks/events/task.events';
+} from '@src/shared/events';
 
 describe('TaskEventsListener', () => {
   let listener: TaskEventsListener;
@@ -41,9 +41,7 @@ describe('TaskEventsListener', () => {
     });
 
     it('should recalculate stats using task.project if event.projectId is missing', async () => {
-      await listener.handleTaskCreated({
-        task: { project: 'proj-2' } as any,
-      });
+      await listener.handleTaskCreated(new TaskCreatedEvent({ project: 'proj-2' }));
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('proj-2');
     });
 
@@ -209,12 +207,9 @@ describe('TaskEventsListener', () => {
     });
 
     it('should recalculate and record EVM progress with custom source', async () => {
-      await listener.handleTaskProgressUpdated({
-        projectId: 'proj-1',
-        hoursDelta: 1.5,
-        source: 'manual',
-        taskId: 'task-1',
-      });
+      await listener.handleTaskProgressUpdated(
+        new TaskProgressUpdatedEvent('task-1', 'proj-1', undefined, 1.5, 'manual'),
+      );
 
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('proj-1');
       expect(projectStatsService.incrementHoursWorked).toHaveBeenCalledWith('proj-1', 1.5);
@@ -264,18 +259,12 @@ describe('TaskEventsListener', () => {
   describe('handleBulkTasksCreated', () => {
     it('should do nothing if projectIds is missing or empty', async () => {
       await listener.handleBulkTasksCreated({} as BulkTasksCreatedEvent);
-      await listener.handleBulkTasksCreated({
-        projectIds: [],
-        tasks: [],
-      });
+      await listener.handleBulkTasksCreated(new BulkTasksCreatedEvent([], []));
       expect(projectStatsService.recalculateProjectStats).not.toHaveBeenCalled();
     });
 
     it('should recalculate stats for each project in projectIds', async () => {
-      await listener.handleBulkTasksCreated({
-        projectIds: ['p1', 'p2', 'p3'],
-        tasks: [],
-      });
+      await listener.handleBulkTasksCreated(new BulkTasksCreatedEvent([], ['p1', 'p2', 'p3']));
 
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledTimes(3);
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('p1');
@@ -288,10 +277,7 @@ describe('TaskEventsListener', () => {
         .mockRejectedValueOnce(new Error('p1 error'))
         .mockResolvedValueOnce(null);
 
-      await listener.handleBulkTasksCreated({
-        projectIds: ['p1', 'p2'],
-        tasks: [],
-      });
+      await listener.handleBulkTasksCreated(new BulkTasksCreatedEvent([], ['p1', 'p2']));
 
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('p1');
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('p2');

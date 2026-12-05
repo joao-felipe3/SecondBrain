@@ -1,5 +1,4 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type { TaskDocument } from '../../tasks/schemas/task.schema';
@@ -8,7 +7,7 @@ import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
-import { CharacterCheckedInEvent } from '../events/game.events';
+import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
   MOOD_LABELS,
   isMood,
@@ -27,25 +26,13 @@ import { levelForXp } from '../rules/reward-rules.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { RewardWeights } from '../rules/reward-rules.util';
 
-/** Usuário dos eventos que não trazem `userId` (tarefas são globais; espelha o `DEFAULT_USER_ID` do Frontend). */
-export const DEFAULT_GAME_USER_ID = 'default-user';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import type { GameSettings } from '../game-settings.types';
 
-/** Configurações que o jogo lê (o resto do documento passa junto, sem tipo). */
-export interface GameSettings {
-  gamificationEnabled?: boolean;
-  gamificationPaused?: boolean;
-  penaltiesEnabled?: boolean;
-  gentleMode?: boolean;
-  hpGraceHours?: number;
-  hpLossPerDay?: number;
-  variableRewardsTier?: string;
-  streakFreezesPerMonth?: number;
-  rewardWeightEffort?: number;
-  rewardWeightFocus?: number;
-  deepFocusBonus?: number;
-  noiseWarnings?: boolean;
-  [key: string]: unknown;
-}
+export type { GameSettings } from '../game-settings.types';
+
+/** Usuário dos eventos que não trazem `userId`. É o usuário padrão do app (`shared/user`). */
+export const DEFAULT_GAME_USER_ID = DEFAULT_USER_ID;
 
 export interface SnapshotOptions {
   /** `Date#getTimezoneOffset()` do cliente; guardado para as regras de dia local. */
@@ -59,7 +46,7 @@ export class CharacterService {
     private readonly ledger: GameLedgerService,
     private readonly settings: SettingsService,
     private readonly hp: HpService,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly events: DomainEventBus,
     @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
     private readonly consistency: ConsistencyService,
   ) {}
@@ -225,7 +212,7 @@ export class CharacterService {
       meta: { mood },
     });
     await this.ledger.setExtra(userId, { mood: { value: mood, at } });
-    this.eventEmitter.emit('character.checked_in', new CharacterCheckedInEvent(userId, mood, now));
+    this.events.publish(DomainEvents.CharacterCheckedIn, new CharacterCheckedInEvent(userId, mood, now));
     return this.snapshot(userId, {}, now);
   }
 }

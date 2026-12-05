@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { GameLedgerService } from './game-ledger.service';
-import type { GameSettings } from './character.service';
+import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
 import {
   addDays,

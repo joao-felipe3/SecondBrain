@@ -10,6 +10,7 @@ import {
 } from '@src/pomodoro/pomodoro.service';
 import { PomodoroController } from '@src/pomodoro/pomodoro.controller';
 import { CreateSessionDto, ListSessionsQueryDto } from '@src/pomodoro/dto/pomodoro.dto';
+import { busOver } from '../helpers/event-bus';
 
 const T0 = '2026-12-03T12:00:00.000Z';
 const T1 = '2026-12-03T12:25:00.000Z';
@@ -111,7 +112,7 @@ describe('PomodoroService', () => {
       find: jest.fn().mockReturnValue({ sort }),
     };
     emitter = { emit: jest.fn() };
-    service = new PomodoroService(model as any, emitter as any);
+    service = new PomodoroService(model as any, busOver(emitter));
   });
 
   it('should announce the saved session (pomodoro.session_logged) with its id', async () => {

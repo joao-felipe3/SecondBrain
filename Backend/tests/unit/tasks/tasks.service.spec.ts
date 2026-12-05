@@ -1,4 +1,5 @@
 import { TasksService } from '@src/tasks/tasks.service';
+import { busOver } from '../helpers/event-bus';
 
 describe('TasksService', () => {
   let service: TasksService;
@@ -95,7 +96,7 @@ describe('TasksService', () => {
 
     service = new TasksService(
       mockTaskRepo,
-      mockEventEmitter,
+      busOver(mockEventEmitter),
       mockFeedbackService,
       mockPertService,
       mockPertAiService as any,

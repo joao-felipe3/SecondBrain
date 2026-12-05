@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import type { TaskDocument } from '../../tasks/schemas/task.schema';
@@ -10,7 +9,7 @@ import { GameLedgerService } from './game-ledger.service';
 import { CharacterService } from './character.service';
 import { buildLegacyReport } from '../rules/legacy-report.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
-import { CycleClosedEvent, CycleReopenedEvent } from '../events/game.events';
+import { CycleClosedEvent, CycleReopenedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 
 export interface CloseCycleInput {
   decisions?: string;
@@ -38,16 +37,19 @@ export class CyclesService {
     @InjectModel(GameLedgerEntry.name) private readonly ledgerEntries: Model<GameLedgerEntry>,
     private readonly ledger: GameLedgerService,
     private readonly character: CharacterService,
-    private readonly events: EventEmitter2,
+    private readonly events: DomainEventBus,
   ) {}
 
   /**
    * Avisa o resto do app e espera os ouvintes (o projeto já volta arquivado na resposta). Uma falha deles não desfaz
    * o ciclo: fica no log.
    */
-  private async announce(name: string, event: CycleClosedEvent | CycleReopenedEvent) {
+  private async announce<K extends typeof DomainEvents.CycleClosed | typeof DomainEvents.CycleReopened>(
+    name: K,
+    event: K extends typeof DomainEvents.CycleClosed ? CycleClosedEvent : CycleReopenedEvent,
+  ) {
     try {
-      await this.events.emitAsync(name, event);
+      await this.events.publishAndWait(name, event as never);
     } catch (error) {
       this.logger.error(`Falha ao avisar ${name} do ciclo ${event.cycleId}`, error as Error);
     }
@@ -126,7 +128,10 @@ export class CyclesService {
         `Ciclo encerrado sem manter o XP: ${legacy.projectName}`,
       ]);
     }
-    await this.announce('cycle.closed', new CycleClosedEvent(userId, projectId, String(cycle._id)));
+    await this.announce(
+      DomainEvents.CycleClosed,
+      new CycleClosedEvent(userId, projectId, String(cycle._id)),
+    );
     return cycle.toObject();
   }
 
@@ -149,7 +154,7 @@ export class CyclesService {
       ]);
     }
     await this.announce(
-      'cycle.reopened',
+      DomainEvents.CycleReopened,
       new CycleReopenedEvent(userId, String(cycle.projectId), String(cycle._id)),
     );
     return cycle.toObject();

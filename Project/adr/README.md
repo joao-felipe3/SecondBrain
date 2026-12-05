@@ -14,6 +14,7 @@
 | **ADR-008** | Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser) | DevOps & Qualidade    | ✅ Aceito | [008-cicd-quality-guardrails.md](008-cicd-quality-guardrails.md)             |
 | **ADR-009** | Observabilidade de Banco de Dados e Logging de Queries Lentas (Mongoose Interceptor)    | Observabilidade       | ✅ Aceito | [009-database-observability-logger.md](009-database-observability-logger.md) |
 | **ADR-010** | Camada de Consulta Semântica e Graph RAG (LLM Wiki & Knowledge Base)                    | IA & Documentação     | ✅ Aceito | [010-graph-rag-llm-wiki.md](010-graph-rag-llm-wiki.md)                       |
+| **ADR-011** | Eventos de domínio tipados e barramento interno (Fase 7, Onda A)                        | Backend               | ✅ Aceito | [011-domain-events-bus.md](011-domain-events-bus.md)                         |
 
 ---
 

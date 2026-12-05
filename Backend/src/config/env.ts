@@ -73,6 +73,12 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   REDIS_HOST: { kind: 'string', description: 'Redis (forma antiga, sem URL)' },
   REDIS_PORT: { kind: 'number', description: 'Redis (forma antiga, sem URL)' },
 
+  // Eventos de domínio
+  EVENTS_REDIS_PUBSUB: {
+    kind: 'flag',
+    description: 'Repassa os eventos ao Redis (canal `domain-events`); desligado, só o processo os ouve',
+  },
+
   // IA (Gemini)
   GEMINI_API_KEY: { kind: 'secret', description: 'Chave da IA (ou GOOGLE_API_KEY)' },
   GOOGLE_API_KEY: { kind: 'secret', description: 'Chave da IA (alternativa)' },
@@ -149,7 +155,7 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
 };
 
 /** Prefixos do projeto: variável com um deles e fora do catálogo provavelmente é sobra de configuração antiga. */
-const OWN_PREFIXES = ['MONGODB_', 'GEMINI_', 'CPM_', 'WBS_', 'ROLLING_WAVE_', 'REDIS_'];
+const OWN_PREFIXES = ['MONGODB_', 'GEMINI_', 'CPM_', 'WBS_', 'ROLLING_WAVE_', 'REDIS_', 'EVENTS_'];
 
 const requiredSchema = z.object(
   Object.fromEntries(

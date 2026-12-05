@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { Model } from 'mongoose';
 import { GameLedgerEntry, type LedgerKind } from '../schemas/game-ledger.schema';
 import { CharacterState } from '../schemas/character-state.schema';
@@ -11,7 +10,12 @@ import {
   type LedgerDeltas,
 } from '../rules/character-projection.util';
 import { REWARD_TUNING, RULES_VERSION, levelForXp } from '../rules/reward-rules.util';
-import { GameLevelUpEvent, GameRewardGrantedEvent } from '../events/game.events';
+import {
+  DomainEventBus,
+  DomainEvents,
+  GameLevelUpEvent,
+  GameRewardGrantedEvent,
+} from '../../shared/events';
 
 export interface RecordInput {
   userId: string;
@@ -66,7 +70,7 @@ export class GameLedgerService {
   constructor(
     @InjectModel(GameLedgerEntry.name) private readonly ledger: Model<GameLedgerEntry>,
     @InjectModel(CharacterState.name) private readonly states: Model<CharacterState>,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly events: DomainEventBus,
   ) {}
 
   /** Roda `job` depois dos trabalhos anteriores do mesmo usuário (um erro não trava a fila). */
@@ -227,8 +231,8 @@ export class GameLedgerService {
     const fromLevel = levelForXp(before.xp);
     const toLevel = levelForXp(totals.xp);
     if (deltas.xp || deltas.coins || deltas.hp) {
-      this.eventEmitter.emit(
-        'game.reward_granted',
+      this.events.publish(
+        DomainEvents.GameRewardGranted,
         new GameRewardGrantedEvent(
           input.userId,
           input.kind,
@@ -239,7 +243,10 @@ export class GameLedgerService {
       );
     }
     if (toLevel > fromLevel) {
-      this.eventEmitter.emit('game.level_up', new GameLevelUpEvent(input.userId, fromLevel, toLevel));
+      this.events.publish(
+        DomainEvents.GameLevelUp,
+        new GameLevelUpEvent(input.userId, fromLevel, toLevel),
+      );
     }
     return { totals, fromLevel, toLevel };
   }

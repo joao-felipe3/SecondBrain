@@ -1,0 +1,74 @@
+import type {
+  BulkTasksCreatedEvent,
+  TaskCompletedEvent,
+  TaskCreatedEvent,
+  TaskDeletedEvent,
+  TaskProgressUpdatedEvent,
+  TaskRecurringSkippedEvent,
+  TaskStatusMovedEvent,
+  TaskUpdatedEvent,
+} from './task.events';
+import type {
+  CharacterCheckedInEvent,
+  CycleClosedEvent,
+  CycleReopenedEvent,
+  GameLevelUpEvent,
+  GameRewardGrantedEvent,
+} from './game.events';
+import type { PomodoroSessionLoggedEvent } from './pomodoro.events';
+import type { SettingsUpdatedEvent } from './settings.events';
+
+/**
+ * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
+ * `task.statusMoved` e `task.progressUpdated` ao lado das formas com sublinhado; ficaram só estas.
+ */
+export const DomainEvents = {
+  TaskCreated: 'task.created',
+  TaskCompleted: 'task.completed',
+  TaskStatusMoved: 'task.status_moved',
+  TaskUpdated: 'task.updated',
+  TaskDeleted: 'task.deleted',
+  TaskProgressUpdated: 'task.progress_updated',
+  TaskRecurringSkipped: 'task.recurring_skipped',
+  TasksBulkCreated: 'task.bulk_created',
+  PomodoroSessionLogged: 'pomodoro.session_logged',
+  SettingsUpdated: 'settings.updated',
+  GameRewardGranted: 'game.reward_granted',
+  GameLevelUp: 'game.level_up',
+  CharacterCheckedIn: 'character.checked_in',
+  CycleClosed: 'cycle.closed',
+  CycleReopened: 'cycle.reopened',
+} as const;
+
+export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
+
+/** Qual classe cada nome carrega: o barramento e `@OnDomainEvent` só aceitam o par certo. */
+export interface DomainEventMap {
+  'task.created': TaskCreatedEvent;
+  'task.completed': TaskCompletedEvent;
+  'task.status_moved': TaskStatusMovedEvent;
+  'task.updated': TaskUpdatedEvent;
+  'task.deleted': TaskDeletedEvent;
+  'task.progress_updated': TaskProgressUpdatedEvent;
+  'task.recurring_skipped': TaskRecurringSkippedEvent;
+  'task.bulk_created': BulkTasksCreatedEvent;
+  'pomodoro.session_logged': PomodoroSessionLoggedEvent;
+  'settings.updated': SettingsUpdatedEvent;
+  'game.reward_granted': GameRewardGrantedEvent;
+  'game.level_up': GameLevelUpEvent;
+  'character.checked_in': CharacterCheckedInEvent;
+  'cycle.closed': CycleClosedEvent;
+  'cycle.reopened': CycleReopenedEvent;
+}
+
+/**
+ * Eventos sem ouvinte de propósito: ficam para auditoria e para o WebSocket da Fase 10. Todo evento fora desta lista
+ * precisa de ao menos um ouvinte (há teste para isso).
+ */
+export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEventName>([
+  DomainEvents.GameRewardGranted,
+  DomainEvents.GameLevelUp,
+  DomainEvents.CharacterCheckedIn,
+]);
+
+export const ALL_DOMAIN_EVENTS: readonly DomainEventName[] = Object.values(DomainEvents);

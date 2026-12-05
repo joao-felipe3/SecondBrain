@@ -16,7 +16,8 @@ module.exports = {
       comment: 'Find files that are not referenced by any other file',
       from: {
         orphan: true,
-        pathNot: ['^src/main\\.ts$', '^src/app\\.module\\.ts$'],
+        // `*.types.ts` só tem tipos: o import deles some na compilação e o arquivo pareceria órfão
+        pathNot: ['^src/main\\.ts$', '^src/app\\.module\\.ts$', '\\.types\\.ts$'],
       },
       to: {},
     },

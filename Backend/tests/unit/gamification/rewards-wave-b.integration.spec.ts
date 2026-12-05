@@ -5,8 +5,8 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
+import { TaskCompletedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
 import { CreateRewardDto } from '@src/gamification/dto/reward.dto';
 
 jest.setTimeout(60_000);

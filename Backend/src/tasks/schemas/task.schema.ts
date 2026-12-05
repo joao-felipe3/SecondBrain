@@ -10,6 +10,7 @@ import {
   TaskRecurrence,
   TaskChecklistContext,
 } from '../interfaces/task-contexts.interface';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 
 export { TaskChecklistItem, TaskRecurringRule };
 
@@ -21,9 +22,13 @@ export type TaskContexts = TaskOperationalInfo &
   TaskRecurrence &
   TaskChecklistContext;
 
-export interface TaskDocument extends Document, TaskContexts {}
+export interface TaskDocument extends Document, TaskContexts {
+  /** Dono da tarefa (P-03 da Fase 7). Opcional: tarefa antiga sem o campo é do usuário padrão. */
+  userId?: string;
+}
 
 export const TaskSchema = new Schema<TaskDocument>({
+  userId: { type: String, default: DEFAULT_USER_ID },
   name: { type: String, required: true },
   description: { type: String },
   definitionOfDone: { type: String },

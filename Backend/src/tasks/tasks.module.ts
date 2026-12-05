@@ -47,6 +47,8 @@ import { ProjectWave, ProjectWaveSchema } from '../projects/schemas/project-wave
 import { TaskAlertSchema } from './schemas/task-alert.schema';
 import { AlertsService, DeviationDetectionService } from './services/monitoring';
 import { AlertsController } from './controllers/alerts.controller';
+import { DeviationAlertListener } from './listeners/deviation-alert.listener';
+import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 
 import { ProjectProgress, ProjectProgressSchema } from '../projects/schemas/project-progress.schema';
 
@@ -104,6 +106,9 @@ const mongooseFeature = MongooseModule.forFeature([
     AlertsService,
     DeviationDetectionService,
     TasksRecurringService,
+    // ouvintes de domínio das tarefas (Fase 7, item 3)
+    DeviationAlertListener,
+    RecurringHabitListener,
     {
       provide: 'TaskRepository',
       useClass: MongooseTaskRepository,

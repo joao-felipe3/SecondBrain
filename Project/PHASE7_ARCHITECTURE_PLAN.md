@@ -66,29 +66,29 @@ Medir antes de mexer, para provar no fim que nada piorou.
 
 ### Item 1: barramento interno
 
-- [ ] Catálogo tipado em `Backend/src/shared/events/`: constantes de nome e uma classe por evento (`TaskCreated`, `TaskCompleted`, `TaskMoved`, `TaskUpdated`, `TaskDeleted`, `TaskProgressUpdated`, `TaskRecurringSkipped`, mais os de Pomodoro, Settings, ciclo e jogo)
-- [ ] Envelope comum: `eventId`, `occurredAt`, `userId` (padrão `default-user` até o login) e `version`
-- [ ] Carga útil com **ids e um retrato simples** (objeto puro), nunca o documento Mongoose
-- [ ] Um nome só por evento: tirar `task.statusMoved` e `task.progressUpdated` e ajustar emissores e ouvintes
-- [ ] Interface `DomainEventBus` (`publish`, `publishAndWait`) com implementação sobre o EventEmitter2. Adaptador Redis PubSub atrás de uma chave de configuração, desligado
-- [ ] Trocar todos os `eventEmitter.emit('...')` pelo barramento tipado
-- [ ] Registro de falhas de ouvinte: coleção `event_failures` (evento, ouvinte, erro, tentativas) e um comando para reprocessar
-- [ ] Testes: catálogo (todo evento tem ao menos um ouvinte ou é marcado como só auditoria), envelope e reprocessamento
+- [x] Catálogo tipado em `Backend/src/shared/events/`: constantes de nome e uma classe por evento (`TaskCreated`, `TaskCompleted`, `TaskMoved`, `TaskUpdated`, `TaskDeleted`, `TaskProgressUpdated`, `TaskRecurringSkipped`, mais os de Pomodoro, Settings, ciclo e jogo). `catalog.ts` (`DomainEvents`, `DomainEventMap`) e as classes em `task`/`game`/`pomodoro`/`settings.events.ts`; os arquivos antigos de evento foram apagados
+- [x] Envelope comum: `eventId`, `occurredAt`, `userId` (padrão `default-user` até o login) e `version` (classe base `DomainEvent`)
+- [x] Carga útil com **ids e um retrato simples** (objeto puro), nunca o documento Mongoose. O construtor aceita o documento e guarda `toObject()`; a criação em lote leva só os ids
+- [x] Um nome só por evento: tirar `task.statusMoved` e `task.progressUpdated` e ajustar emissores e ouvintes. Mover no mural agora emite `task.status_moved` (antes não emitia nada)
+- [x] Interface `DomainEventBus` (`publish`, `publishAndWait`) com implementação sobre o EventEmitter2. Adaptador Redis PubSub atrás de uma chave de configuração, desligado (`EVENTS_REDIS_PUBSUB`; só publica no canal `domain-events`, nada volta do Redis para o processo)
+- [x] Trocar todos os `eventEmitter.emit('...')` pelo barramento tipado. Os ouvintes usam `@OnDomainEvent`; um teste falha se aparecer `EventEmitter2`, `@OnEvent` ou `.emit(` fora de `shared/events`
+- [x] Registro de falhas de ouvinte: coleção `event_failures` (evento, ouvinte, erro, tentativas) e um comando para reprocessar: `npm run events:replay` (`-- --list` só lista). Reprocessa só o ouvinte que falhou e desiste na 5ª tentativa
+- [x] Testes: catálogo (todo evento tem ao menos um ouvinte ou é marcado como só auditoria), envelope e reprocessamento
 
 ### Item 2: gamificação, XP e streaks por ouvinte
 
-- [ ] Confirmar que `TasksService` e os serviços de `workflow/` não chamam nada do jogo diretamente
-- [ ] Tirar de `write.service.ts` o cálculo de `prize` e `experience` da tarefa (linhas 164 e 192) e levá-lo para o contexto de gamificação. A tarefa passa a guardar só prioridade e dificuldade, e a recompensa sai do jogo
-- [ ] Decidir de quem é o streak de hábito: hoje há `habits.service.ts` (`getStreakData`, no módulo de tarefas) e `consistency.service.ts` (no jogo). Deixar um dono só e o outro lendo dele
-- [ ] Ouvintes do jogo recebem o evento novo (sem documento Mongoose) e continuam idempotentes
-- [ ] Teste de integração no `game-harness`: concluir, pular e focar dão o mesmo XP e streak de antes
+- [x] Confirmar que `TasksService` e os serviços de `workflow/` não chamam nada do jogo diretamente (nenhum import de `gamification` em tarefas, pomodoro, configurações ou projetos)
+- [x] Tirar de `write.service.ts` o cálculo de `prize` e `experience` da tarefa (linhas 164 e 192) e levá-lo para o contexto de gamificação. A tarefa passa a guardar só prioridade e dificuldade, e a recompensa sai do jogo. O jogo já calculava o XP dos fatos da tarefa, então nada mudou nele. A contribuição de valor (hierarquia e aba Valor) passou a usar `taskValueWeight` (mesma conta, feita na leitura), e os cartões do mural deixaram de mostrar `EXP & Coins`
+- [x] Decidir de quem é o streak de hábito: hoje há `habits.service.ts` (`getStreakData`, no módulo de tarefas) e `consistency.service.ts` (no jogo). Deixar um dono só e o outro lendo dele. **Decisão:** não é a mesma medida. `getStreakData` é a sequência de UM hábito (ocorrências seguidas, dono: tarefas); `consistency` é a sequência de DIAS do jogo (qualquer ação no dia, pulo de hábito protege; dono: gamificação, lendo do razão). Nenhum recalcula o do outro
+- [x] Ouvintes do jogo recebem o evento novo (sem documento Mongoose) e continuam idempotentes
+- [x] Teste de integração no `game-harness`: concluir, pular e focar dão o mesmo XP e streak de antes (os testes do jogo passam sem mudança, agora pelo barramento)
 
 ### Item 3: alertas de desvio (EVM) e histórico de hábitos por ouvinte
 
-- [ ] `DeviationAlertListener` em `task.completed` e `task.progress_updated`, no lugar da chamada síncrona em `markAsConcluded`. `POST /tasks/:id/check-deviation` continua existindo e chama o mesmo serviço
-- [ ] `RecurringHabitListener` em `task.completed`: marcar `recurringState` e agendar a próxima ocorrência (hoje em `handleTaskCompletion`, chamado de `tasks.service.ts:157`)
-- [ ] Atenção à ordem: o Frontend espera a próxima ocorrência logo depois de concluir. Usar `publishAndWait` nesse caso ou ajustar o Frontend para buscar de novo (decidir na hora, com teste)
-- [ ] Testes: concluir uma tarefa atrasada cria o alerta, concluir um hábito cria a próxima ocorrência, e a falha de um ouvinte não desfaz a conclusão
+- [x] `DeviationAlertListener` em `task.completed` e `task.progress_updated`, no lugar da chamada síncrona em `markAsConcluded`. `POST /tasks/:id/check-deviation` continua existindo e chama o mesmo serviço
+- [x] `RecurringHabitListener` em `task.completed`: marcar `recurringState` e agendar a próxima ocorrência (hoje em `handleTaskCompletion`, chamado de `tasks.service.ts:157`). Também em `task.recurring_skipped`
+- [x] Atenção à ordem: o Frontend espera a próxima ocorrência logo depois de concluir. Usar `publishAndWait` nesse caso ou ajustar o Frontend para buscar de novo (decidir na hora, com teste). **Decisão:** `publishAndWait`; o ouvinte do hábito é `async: false` e os outros (XP, projeto, desvio) seguem depois da resposta
+- [x] Testes: concluir uma tarefa atrasada cria o alerta, concluir um hábito cria a próxima ocorrência, e a falha de um ouvinte não desfaz a conclusão
 
 ## 5. Onda B: bounded contexts e repositórios (itens 4 a 6, ~40h)
 
@@ -203,8 +203,9 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda A (somar):**
 
-- [ ] B-06: constante única do usuário padrão em `shared/` e decorator `@CurrentUser()` (devolve `default-user` até o login)
-- [ ] B-08: desfazer o ciclo `consistency` → `hp` → `character` com um `GameProfileService`, e o ciclo dos utilitários de recorrência
+- [x] B-06: constante única do usuário padrão em `shared/` e decorator `@CurrentUser()` (devolve `default-user` até o login). `shared/user/`; o decorator está no Quick Add. As rotas que levam o usuário no caminho (`/character/:userId`…) ficaram como estão até o login
+- [x] P-03: `userId` opcional em `Task` e `Project`, padrão `default-user`. Só documentos novos o recebem; os antigos ficam sem o campo e contam como do usuário padrão (sem migração). Os eventos de tarefa levam o dono da tarefa no envelope
+- [x] B-08: desfazer o ciclo `consistency` → `hp` → `character` com um `GameProfileService`, e o ciclo dos utilitários de recorrência. O ciclo do jogo era só de tipo (`GameSettings`): bastou mover o tipo para `gamification/game-settings.types.ts`, sem serviço novo. Na recorrência, as datas foram para `recurring-dates.utils.ts`. `lint:deps`: zero ciclos
 
 **Onda B (somar):**
 

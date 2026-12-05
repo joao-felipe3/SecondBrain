@@ -1,4 +1,5 @@
 import { Schema, Document } from 'mongoose';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 
 export interface SmartObjective {
   specific: string;
@@ -17,6 +18,8 @@ export interface SmartObjective {
 }
 
 export interface ProjectDocument extends Document {
+  /** Dono do projeto (P-03 da Fase 7). Opcional: projeto antigo sem o campo é do usuário padrão. */
+  userId?: string;
   name: string;
   description: string;
   color: string;
@@ -43,6 +46,7 @@ export interface ProjectDocument extends Document {
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
+  userId: { type: String, default: DEFAULT_USER_ID },
   name: { type: String, required: true },
   description: { type: String, required: true },
   color: { type: String, required: true },

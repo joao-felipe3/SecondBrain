@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
+import { TaskCompletedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
 import { focusSessionKey } from '@src/gamification/listeners/game-events.listener';
 
 jest.setTimeout(60_000);

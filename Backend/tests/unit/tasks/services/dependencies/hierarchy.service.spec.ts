@@ -76,7 +76,8 @@ describe('TasksHierarchyService', () => {
         _id: 'c1',
         name: 'Child 1',
         status: 'done',
-        experience: 50,
+        priority: 5,
+        difficult: 8,
         isConcluded: true,
       };
 
@@ -99,12 +100,21 @@ describe('TasksHierarchyService', () => {
       const descendants = await service.getDescendants(validTaskId);
       expect(descendants).toHaveLength(1);
       expect(descendants[0].name).toBe('Child 1');
+      // peso de valor = prioridade x 2 + dificuldade x 5, calculado na leitura (o campo `experience` virou legado)
+      expect(descendants[0].experience).toBe(5 * 2 + 8 * 5);
     });
   });
 
   describe('calculateValueContribution', () => {
     it('deve calcular a porcentagem de contribuicao da subarvore', async () => {
-      const mockTask = { _id: validTaskId, name: 'Subtree Task', experience: 50, isConcluded: true };
+      // prioridade 5 e dificuldade 8 pesam 50, como o `experience: 50` gravado antes do P-06
+      const mockTask = {
+        _id: validTaskId,
+        name: 'Subtree Task',
+        priority: 5,
+        difficult: 8,
+        isConcluded: true,
+      };
 
       mockTaskModel.findById.mockReturnValue({
         select: jest.fn().mockReturnValue({

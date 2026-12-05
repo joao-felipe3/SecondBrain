@@ -8,6 +8,7 @@ import {
   TaskDescendantNode,
 } from '../../interfaces/hierarchy.interface';
 import { TaskLineageQueryDto, TaskDescendantQueryDto, ValueContributionResponseDto } from '../../dto';
+import { taskValueWeight } from './utils/value-weight.util';
 
 // Re-export interfaces for backwards compatibility
 export {
@@ -70,7 +71,7 @@ export class TasksHierarchyService {
 
       const children = await this.taskModel
         .find({ parentTaskId: currentId })
-        .select('_id name status experience isConcluded')
+        .select('_id name status priority difficult isConcluded')
         .exec();
 
       for (const child of children) {
@@ -138,7 +139,7 @@ export class TasksHierarchyService {
       _id: doc._id,
       name: doc.name,
       status: doc.status || 'todo',
-      experience: doc.experience || 0,
+      experience: taskValueWeight(doc),
       isConcluded: doc.isConcluded || false,
     };
   }
@@ -160,7 +161,7 @@ export class TasksHierarchyService {
     const descendants = await this.getDescendants(targetId, { maxDepth: 5000 });
     const targetTask = await this.taskModel
       .findById(targetId)
-      .select('_id experience isConcluded')
+      .select('_id priority difficult isConcluded')
       .exec();
 
     const nodes: Array<{
@@ -172,7 +173,7 @@ export class TasksHierarchyService {
     if (targetTask) {
       nodes.push({
         _id: targetTask._id,
-        experience: targetTask.experience || 0,
+        experience: taskValueWeight(targetTask),
         isConcluded: targetTask.isConcluded || false,
       });
     }

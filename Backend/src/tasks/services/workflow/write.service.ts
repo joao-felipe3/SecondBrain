@@ -1,17 +1,18 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CreateTaskDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
 import { TaskDocument } from '../../schemas/task.schema';
 import { ProjectDocument } from '../../../projects/schemas/project.schema';
 import {
+  DomainEventBus,
+  DomainEvents,
   TaskCreatedEvent,
   TaskDeletedEvent,
   TaskUpdatedEvent,
   BulkTasksCreatedEvent,
-} from '../../events/task.events';
+} from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { CreateManyTasksOptionsDto } from '../../dto/task/create-many-tasks-options.dto';
 import { TasksInputService } from './input.service';
@@ -24,7 +25,7 @@ export class TasksWriteService {
     @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
     @InjectModel('Project')
     private readonly projectModel: Model<ProjectDocument>,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly events: DomainEventBus,
     private readonly metricsService: TasksMetricsService,
     private readonly tasksInputService: TasksInputService,
     private readonly checklistOperationsService: ChecklistOperationsService,
@@ -74,7 +75,7 @@ export class TasksWriteService {
     const savedTask = await createdTask.save();
 
     const projectId = savedTask.project ? savedTask.project.toString() : undefined;
-    this.eventEmitter.emit('task.created', new TaskCreatedEvent(savedTask, projectId));
+    this.events.publish(DomainEvents.TaskCreated, new TaskCreatedEvent(savedTask, projectId));
 
     return savedTask;
   }
@@ -100,8 +101,8 @@ export class TasksWriteService {
 
     if (updatedTask) {
       const newProjectId = updatedTask.project?.toString();
-      this.eventEmitter.emit(
-        'task.updated',
+      this.events.publish(
+        DomainEvents.TaskUpdated,
         new TaskUpdatedEvent(updatedTask, newProjectId, oldProjectId),
       );
     }
@@ -122,7 +123,7 @@ export class TasksWriteService {
     const result = await this.taskModel.findByIdAndDelete(id).exec();
 
     if (result && projectId) {
-      this.eventEmitter.emit('task.deleted', new TaskDeletedEvent(id, projectId));
+      this.events.publish(DomainEvents.TaskDeleted, new TaskDeletedEvent(id, projectId));
     }
 
     return result !== null;
@@ -154,15 +155,14 @@ export class TasksWriteService {
     createTaskDto.project = projectDoc._id;
   }
 
+  /**
+   * Métricas de planejamento (PERT, risco, EVM). A recompensa não é mais calculada aqui: `prize` e `experience` da
+   * tarefa ficaram como campos antigos, sem uso, e o XP e as moedas saem só do jogo (P-06 da Fase 7).
+   */
   private applyDerivedFields(dto: Partial<CreateTaskDto>): void {
     this.metricsService.applyPertEstimates(dto);
     this.metricsService.applyRtmRisk(dto);
     this.metricsService.applyEvmMetrics(dto);
-
-    const priority = (dto.priority as number) || 0;
-    const difficult = (dto.difficult as number) || 0;
-    dto.prize = priority * 5 + difficult * 2;
-    dto.experience = priority * 2 + difficult * 5;
   }
 
   private async resolveProjects(tasks: CreateTaskDto[]): Promise<void> {
@@ -173,7 +173,7 @@ export class TasksWriteService {
 
   /**
    * Atualização parcial: só recalcula o que o corpo recebido de fato toca, usando a tarefa antiga para
-   * completar o resto. Sem isso, um PATCH só com `deadline` zerava prêmio e experiência e marcava risco.
+   * completar o resto. Sem isso, um PATCH só com `deadline` marcava risco.
    */
   private applyDerivedFieldsOnUpdate(dto: Partial<CreateTaskDto>, oldTask: TaskDocument | null): void {
     this.metricsService.applyPertEstimates(dto);
@@ -184,13 +184,6 @@ export class TasksWriteService {
 
     if (touches('requirementIds', 'journeyItemIds', 'parentWbsNodeId', 'wbsPath')) {
       this.metricsService.applyRtmRisk(dto, oldTask);
-    }
-
-    if (touches('priority', 'difficult')) {
-      const priority = Number(dto.priority ?? oldTask?.priority) || 0;
-      const difficult = Number(dto.difficult ?? oldTask?.difficult) || 0;
-      dto.prize = priority * 5 + difficult * 2;
-      dto.experience = priority * 2 + difficult * 5;
     }
   }
 
@@ -206,7 +199,10 @@ export class TasksWriteService {
     ) as string[];
 
     if (uniqueProjectIds.length > 0) {
-      this.eventEmitter.emit('task.bulk_created', new BulkTasksCreatedEvent(tasks, uniqueProjectIds));
+      this.events.publish(
+        DomainEvents.TasksBulkCreated,
+        new BulkTasksCreatedEvent(tasks, uniqueProjectIds),
+      );
     }
   }
 
@@ -248,10 +244,9 @@ export class TasksWriteService {
     'waveSliceId',
     'generationBatchId',
     'milestoneId',
-    'experience',
+    // `experience` e `prize` saíram: são campos antigos e a recompensa vem do jogo (P-06)
     'isConcluded',
     'late',
-    'prize',
     'recurrency',
     'notification',
     'microTaskType',

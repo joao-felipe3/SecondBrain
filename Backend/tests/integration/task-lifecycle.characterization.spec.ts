@@ -112,14 +112,16 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
 
   // ---------------------------------------------------------------------------------------------------------------
   describe('criar tarefa', () => {
-    it('grava prêmio e experiência calculados de prioridade e dificuldade, e liga a tarefa ao projeto', async () => {
+    it('grava prioridade e dificuldade sem prêmio nem experiência, e liga a tarefa ao projeto', async () => {
       const projectId = await createProject();
       const task = await createTask({ name: 'Escrever', project: projectId, priority: 3, difficult: 2 });
 
-      expect(task).toMatchObject({ status: 'todo', isConcluded: false });
-      // write.service: prize = prioridade*5 + dificuldade*2; experience = prioridade*2 + dificuldade*5 (P-06 muda isso)
-      expect(task.prize).toBe(3 * 5 + 2 * 2);
-      expect(task.experience).toBe(3 * 2 + 2 * 5);
+      expect(task).toMatchObject({ status: 'todo', isConcluded: false, priority: 3, difficult: 2 });
+      // P-06 (Onda A): a recompensa sai só do jogo; `prize` e `experience` ficaram como campos antigos, sem cálculo
+      expect(task.prize ?? 0).toBe(0);
+      expect(task.experience ?? 0).toBe(0);
+      // P-03: a tarefa nova já tem dono
+      expect(task.userId).toBe('default-user');
 
       // A lista `project.tasks` não é mantida ao criar: a ligação vale pelo campo `task.project`.
       const listed = (await http.get(`/projects/${projectId}/tasks`).expect(200)).body;
@@ -188,8 +190,44 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
         (a) => a.length > 0,
         1500,
       );
-      // hoje o alerta nasce dentro da requisição de concluir (a Onda A move para um ouvinte)
+      // desde a Onda A o alerta nasce no `DeviationAlertListener`, depois da resposta
       expect(alerts.length).toBeGreaterThan(0);
+    });
+
+    it('a falha de um ouvinte não desfaz a conclusão, fica guardada e o reprocessamento resolve', async () => {
+      const { DeviationDetectionService } = await import('@src/tasks/services/monitoring');
+      const { EventFailuresService } = await import('@src/shared/events');
+      const detection = app.get(DeviationDetectionService);
+      const spy = jest
+        .spyOn(detection, 'generateDeviationAlert')
+        .mockRejectedValueOnce(new Error('detector fora do ar'));
+
+      const task = await createTask({ name: 'Ouvinte falha' });
+      const done = (await http.patch(`/tasks/${task._id}/conclude`).expect(200)).body;
+      expect(done).toMatchObject({ isConcluded: true, status: 'done' });
+
+      const failures = await eventually(
+        () => conn.collection('event_failures').find({ eventName: 'task.completed' }).toArray(),
+        (f) => f.length > 0,
+      );
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toMatchObject({
+        listener: 'DeviationAlertListener.onTaskCompleted',
+        status: 'pending',
+        attempts: 1,
+        lastError: { message: 'detector fora do ar' },
+      });
+      // os outros ouvintes do mesmo evento seguiram: o XP entrou
+      const xp = await eventually(
+        () => ledger({ 'source.refId': String(task._id) }),
+        (e) => e.length > 0,
+      );
+      expect(xp).toHaveLength(1);
+
+      const summary = await app.get(EventFailuresService).replayPending();
+      expect(summary).toMatchObject({ tried: 1, resolved: 1 });
+      expect((await conn.collection('event_failures').findOne({}))?.status).toBe('resolved');
+      spy.mockRestore();
     });
   });
 

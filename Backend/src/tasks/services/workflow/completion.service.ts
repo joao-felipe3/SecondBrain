@@ -2,14 +2,16 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { MoveTaskStatusDto } from '../../dto/task/move-task-status.dto';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TaskDocument } from '../../schemas/task.schema';
 import { TaskAlertDocument } from '../../schemas/task-alert.schema';
 import {
+  DomainEventBus,
+  DomainEvents,
   TaskCompletedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
-} from '../../events/task.events';
+  TaskStatusMovedEvent,
+} from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { DeviationDetectionService, AlertsService } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
@@ -20,7 +22,7 @@ import { resolveTargetOrder } from './utils/kanban.utils';
 export class TasksCompletionService {
   constructor(
     @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly events: DomainEventBus,
     private readonly metricsService: TasksMetricsService,
     private readonly deviationDetectionService: DeviationDetectionService,
     private readonly alertsService: AlertsService,
@@ -46,19 +48,13 @@ export class TasksCompletionService {
     this.metricsService.applyEvmMetrics(task, task);
     const updatedTask = await task.save();
 
+    // Espera só os ouvintes síncronos: o do hábito (`RecurringHabitListener`) agenda a próxima ocorrência antes da
+    // resposta, como o Frontend espera. XP, estatísticas do projeto e alerta de desvio rodam depois.
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.completed',
+    await this.events.publishAndWait(
+      DomainEvents.TaskCompleted,
       new TaskCompletedEvent(updatedTask, projectId, remainingHours),
     );
-
-    await this.checkDeviationAndCreateAlert(id);
-
-    // Hábito: marca a ocorrência e agenda a próxima aqui, para valer em todo caminho que conclui (a rota de concluir
-    // e o arrasto para "done"). Antes só a rota de concluir agendava. A Onda A da Fase 7 leva isto para um ouvinte.
-    if (updatedTask.recurringRule) {
-      await this.handleTaskCompletion(id);
-    }
 
     return updatedTask;
   }
@@ -81,8 +77,8 @@ export class TasksCompletionService {
     const updatedTask = await task.save();
 
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.progress_updated',
+    this.events.publish(
+      DomainEvents.TaskProgressUpdated,
       new TaskProgressUpdatedEvent(id, projectId, updatedTask.pomodorosDid, 0.5, 'pomodoro'),
     );
 
@@ -93,6 +89,7 @@ export class TasksCompletionService {
   // 3. Public API: Recurring / Deferred Workflows
   // ===========================================================================
 
+  /** Ocorrência de hábito concluída: marca `completed` e agenda a próxima. Chamado pelo `RecurringHabitListener`. */
   async handleTaskCompletion(taskId: string): Promise<TaskDocument | null> {
     const task = await this.taskModel.findById(taskId).exec();
     if (!task) {
@@ -108,6 +105,12 @@ export class TasksCompletionService {
     }
 
     return task;
+  }
+
+  /** Agenda a ocorrência seguinte de um hábito (depois de pular). Chamado pelo `RecurringHabitListener`. */
+  async scheduleNextOccurrenceOf(taskId: string): Promise<void> {
+    const task = await this.taskModel.findById(taskId).exec();
+    if (task) await this.scheduleNextRecurringOccurrence(task);
   }
 
   async handleTaskSkipped(taskId: string): Promise<TaskDocument> {
@@ -130,13 +133,12 @@ export class TasksCompletionService {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
 
+    // O `RecurringHabitListener` agenda a próxima ocorrência antes da resposta; o jogo registra o pulo depois.
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.recurring_skipped',
+    await this.events.publishAndWait(
+      DomainEvents.TaskRecurringSkipped,
       new TaskRecurringSkippedEvent(updatedTask, projectId),
     );
-
-    await this.scheduleNextRecurringOccurrence(updatedTask);
 
     return updatedTask;
   }
@@ -238,6 +240,12 @@ export class TasksCompletionService {
       throw new NotFoundException(`Task with id ${id} not found`);
     }
 
+    // Antes nenhum evento saía ao mover no mural (inventário da linha de base da Fase 7).
+    this.events.publish(
+      DomainEvents.TaskStatusMoved,
+      new TaskStatusMovedEvent(updatedTask, task.status || 'todo', String(toStatus), projectId),
+    );
+
     return updatedTask;
   }
 
@@ -295,26 +303,8 @@ export class TasksCompletionService {
   }
 
   // ===========================================================================
-  // 7. Private Helpers: Monitoring & Scheduling
+  // 7. Private Helpers: Scheduling
   // ===========================================================================
-  // 8. Private Helpers: Monitoring & Scheduling
-  // ===========================================================================
-
-  private async checkDeviationAndCreateAlert(taskId: string): Promise<void> {
-    const deviation = await this.deviationDetectionService.generateDeviationAlert(taskId);
-    if (!deviation) return;
-
-    const task = await this.taskModel.findById(taskId).exec();
-    if (!task) return;
-
-    await this.alertsService.createAlert({
-      taskId: task._id,
-      projectId: task.project,
-      type: 'warning',
-      message: deviation.message || 'Time deviation detected',
-      recommendation: deviation.recommendation,
-    });
-  }
 
   private async scheduleNextRecurringOccurrence(task: TaskDocument): Promise<void> {
     if (!task.recurringRule) return;

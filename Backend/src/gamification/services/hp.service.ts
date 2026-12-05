@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type { TaskDocument } from '../../tasks/schemas/task.schema';
 import { GameLedgerService } from './game-ledger.service';
-import type { GameSettings } from './character.service';
+import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
 import { applyModifiers } from '../rules/reward-modifiers';

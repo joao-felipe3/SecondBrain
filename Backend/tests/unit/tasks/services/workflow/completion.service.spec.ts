@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DomainEventBus } from '@src/shared/events';
+import { busOver } from '../../../helpers/event-bus';
 import { TasksCompletionService } from '../../../../../src/tasks/services/workflow/completion.service';
 import { TasksMetricsService } from '../../../../../src/tasks/services/analysis/metrics.service';
 import { DeviationDetectionService, AlertsService } from '../../../../../src/tasks/services/monitoring';
@@ -19,6 +20,7 @@ describe('TasksCompletionService', () => {
   };
   let mockEventEmitter: {
     emit: jest.Mock;
+    emitAsync: jest.Mock;
   };
   let mockMetricsService: {
     applyEvmMetrics: jest.Mock;
@@ -57,6 +59,7 @@ describe('TasksCompletionService', () => {
 
     mockEventEmitter = {
       emit: jest.fn(),
+      emitAsync: jest.fn().mockResolvedValue([]),
     };
 
     mockMetricsService = {
@@ -85,7 +88,7 @@ describe('TasksCompletionService', () => {
       providers: [
         TasksCompletionService,
         { provide: getModelToken('Task'), useValue: mockTaskModel },
-        { provide: EventEmitter2, useValue: mockEventEmitter },
+        { provide: DomainEventBus, useValue: busOver(mockEventEmitter) },
         { provide: TasksMetricsService, useValue: mockMetricsService },
         { provide: DeviationDetectionService, useValue: mockDeviationDetectionService },
         { provide: AlertsService, useValue: mockAlertsService },
@@ -150,13 +153,16 @@ describe('TasksCompletionService', () => {
 
       expect(result.isConcluded).toBe(true);
       expect(result.pomodorosDid).toBe(4);
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+      // espera os ouvintes síncronos (o do hábito) antes de responder
+      expect(mockEventEmitter.emitAsync).toHaveBeenCalledWith(
         'task.completed',
         expect.objectContaining({
           projectId: validProjectId,
           remainingHours: 1.5,
         }),
       );
+      // o alerta de desvio saiu da conclusão: é do `DeviationAlertListener`, depois da resposta
+      expect(mockDeviationDetectionService.generateDeviationAlert).not.toHaveBeenCalled();
     });
   });
 
@@ -250,11 +256,24 @@ describe('TasksCompletionService', () => {
       const result = await service.handleTaskSkipped(validTaskId);
 
       expect(result.recurringState).toBe('skipped');
-      expect(mockTasksWriteService.createTaskCore).toHaveBeenCalled();
-      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+      // agendar a próxima é do `RecurringHabitListener`, que o `publishAndWait` espera
+      expect(mockTasksWriteService.createTaskCore).not.toHaveBeenCalled();
+      expect(mockEventEmitter.emitAsync).toHaveBeenCalledWith(
         'task.recurring_skipped',
-        expect.objectContaining({ task: updatedTask }),
+        expect.objectContaining({
+          task: expect.objectContaining({ _id: validTaskId, recurringState: 'skipped' }),
+        }),
       );
+    });
+
+    it('scheduleNextOccurrenceOf agenda a ocorrência seguinte do hábito', async () => {
+      mockTaskModel.findById.mockReturnValue({
+        exec: jest.fn().mockResolvedValue({ _id: validTaskId, recurringRule: { frequency: 'daily' } }),
+      });
+
+      await service.scheduleNextOccurrenceOf(validTaskId);
+
+      expect(mockTasksWriteService.createTaskCore).toHaveBeenCalledWith({ name: 'Next Occurrence' });
     });
 
     it('deve lancar NotFoundException se findByIdAndUpdate retornar null', async () => {
@@ -357,6 +376,15 @@ describe('TasksCompletionService', () => {
 
       const result = await service.moveTaskStatus(validTaskId, { status: 'doing', toOrder: 1 });
       expect(result.status).toBe('doing');
+      // antes da Fase 7 mover no mural não avisava ninguém
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'task.status_moved',
+        expect.objectContaining({
+          previousStatus: 'todo',
+          newStatus: 'doing',
+          projectId: validProjectId,
+        }),
+      );
     });
   });
 });

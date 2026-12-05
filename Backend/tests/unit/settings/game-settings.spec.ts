@@ -8,6 +8,7 @@ import {
   SETTINGS_DEFAULTS,
   VARIABLE_REWARD_TIERS,
 } from '@src/settings/settings.defaults';
+import { busOver } from '../helpers/event-bus';
 
 // Configurações da gamificação (Fase 6, seção 3.11 do plano).
 
@@ -105,7 +106,7 @@ describe('game settings', () => {
         findOneAndUpdate: jest.fn().mockResolvedValue({}),
       };
       const emitter = { emit: jest.fn() };
-      return { model, emitter, service: new SettingsService(model as any, emitter as any) };
+      return { model, emitter, service: new SettingsService(model as any, busOver(emitter)) };
     };
 
     it('should announce only the game switches that really changed', async () => {

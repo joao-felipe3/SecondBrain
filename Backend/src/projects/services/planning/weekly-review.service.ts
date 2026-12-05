@@ -5,6 +5,7 @@ import { PomodoroSession } from '../../../pomodoro/pomodoro-session.schema';
 import { TaskDocument } from '../../../tasks/schemas/task.schema';
 import { PaceService } from '../strategy/pace.service';
 import { WeeklyReviewQueryDto } from '../../dto/day-plan.dto';
+import { userIdOr } from '../../../shared/user/default-user';
 import {
   ProjectRhythm,
   RetroProjectInfo,
@@ -76,7 +77,7 @@ export class WeeklyReviewService {
         .lean()
         .exec() as unknown as Promise<TaskRow[]>,
       this.sessionModel
-        .find({ userId: query.userId || 'default-user', startedAt: { $gte: start, $lt: end } })
+        .find({ userId: userIdOr(query.userId), startedAt: { $gte: start, $lt: end } })
         .lean()
         .exec() as unknown as Promise<RetroSession[]>,
       this.projectModel

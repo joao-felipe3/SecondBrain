@@ -11,30 +11,7 @@ import { TaskDocument } from '../../../schemas/task.schema';
 export * from './recurring-validation.utils';
 export * from './recurring-calculation.utils';
 export * from './recurring-exception.utils';
-
-// ===========================================================================
-// Date Helpers
-// ===========================================================================
-
-export function toDateKey(date: Date): string {
-  const normalized = new Date(date);
-  const year = normalized.getUTCFullYear();
-  const month = String(normalized.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(normalized.getUTCDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-export function addDays(date: Date, days: number): Date {
-  const next = new Date(date);
-  next.setUTCDate(next.getUTCDate() + days);
-  return next;
-}
-
-export function addMonths(date: Date, months: number): Date {
-  const next = new Date(date);
-  next.setUTCMonth(next.getUTCMonth() + months);
-  return next;
-}
+export * from './recurring-dates.utils';
 
 // ===========================================================================
 // Task & Payload Normalization Utils

@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { DomainEventBus } from '@src/shared/events';
+import { busOver } from '../../../helpers/event-bus';
 import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
 import { TasksMetricsService } from '../../../../../src/tasks/services/analysis/metrics.service';
 import { TasksInputService } from '../../../../../src/tasks/services/workflow/input.service';
@@ -87,7 +88,7 @@ describe('TasksWriteService', () => {
         TasksWriteService,
         { provide: getModelToken('Task'), useValue: mockTaskModel },
         { provide: getModelToken('Project'), useValue: mockProjectModel },
-        { provide: EventEmitter2, useValue: mockEventEmitter },
+        { provide: DomainEventBus, useValue: busOver(mockEventEmitter) },
         { provide: TasksMetricsService, useValue: mockMetricsService },
         { provide: TasksInputService, useValue: mockTasksInputService },
         { provide: ChecklistOperationsService, useValue: mockChecklistOperationsService },
@@ -224,10 +225,16 @@ describe('TasksWriteService', () => {
       expect(mockMetricsService.applyRtmRisk).not.toHaveBeenCalled();
     });
 
-    it('mudar a prioridade recalcula prêmio e experiência com a dificuldade antiga', async () => {
+    it('mudar a prioridade grava só a prioridade: prêmio e experiência saíram da tarefa (P-06)', async () => {
       await service.update(validTaskId, { priority: 4 });
 
-      expect(savedPayload()).toMatchObject({ prize: 4 * 5 + 2 * 2, experience: 4 * 2 + 2 * 5 });
+      expect(savedPayload()).toEqual({ priority: 4 });
+    });
+
+    it('ignora prêmio e experiência mandados no corpo (campos antigos, a recompensa é do jogo)', async () => {
+      await service.update(validTaskId, { name: 'Nova', prize: 99, experience: 99 });
+
+      expect(savedPayload()).toEqual({ name: 'Nova' });
     });
 
     it('mudar os vínculos reavalia o risco levando em conta a tarefa antiga', async () => {

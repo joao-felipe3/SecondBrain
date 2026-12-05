@@ -1,10 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { RecurringRuleDto, RecurringTaskOccurrenceDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
-import { TaskDeletedEvent } from '../../events/task.events';
+import { DomainEventBus, DomainEvents, TaskDeletedEvent } from '../../../shared/events';
 import { TaskDocument } from '../../schemas/task.schema';
 import {
   normalizeChecklistFromTask,
@@ -20,7 +19,7 @@ import { TasksWriteService } from './write.service';
 export class TasksRecurringService {
   constructor(
     @InjectModel('Task') private readonly taskModel?: Model<TaskDocument>,
-    private readonly eventEmitter?: EventEmitter2,
+    private readonly events?: DomainEventBus,
     private readonly tasksWriteService?: TasksWriteService,
   ) {}
 
@@ -80,9 +79,12 @@ export class TasksRecurringService {
       if (removed) deletedCount += 1;
     }
 
-    if (this.eventEmitter) {
+    if (this.events) {
       for (const projectId of affectedProjects) {
-        this.eventEmitter.emit('task.deleted', new TaskDeletedEvent(parentRecurringId, projectId));
+        this.events.publish(
+          DomainEvents.TaskDeleted,
+          new TaskDeletedEvent(parentRecurringId, projectId),
+        );
       }
     }
 

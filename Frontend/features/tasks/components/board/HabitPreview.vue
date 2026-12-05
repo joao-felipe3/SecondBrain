@@ -5,7 +5,6 @@
     </div>
     <em class="description" ref="descriptionRef">{{ habit.description }}</em
     ><br />
-    - {{ habit.experience }} EXP & {{ habit.prize }} Coins<br />
 
     <!-- Próxima data do hábito -->
     <div v-if="habit.deadline" class="habit-next-date">

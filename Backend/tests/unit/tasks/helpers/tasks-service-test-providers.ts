@@ -18,6 +18,8 @@ import { ChecklistService } from '../../../../src/tasks/services/intelligence/ch
 import { PertService } from '../../../../src/tasks/services/analysis/pert.service';
 import { AlertsService } from '../../../../src/tasks/services/monitoring/alerts.service';
 import { DeviationDetectionService } from '../../../../src/tasks/services/monitoring/deviation-detection.service';
+import { DomainEventBus } from '../../../../src/shared/events';
+import { busOver } from '../../helpers/event-bus';
 
 type TasksServiceTestDeps = {
   taskModel: unknown;
@@ -42,11 +44,13 @@ export function createTasksServiceTestProviders(deps: TasksServiceTestDeps) {
 
   const mockEventEmitter = {
     emit: jest.fn(),
-  } as unknown as EventEmitter2;
+    emitAsync: jest.fn().mockResolvedValue([]),
+  };
+  const bus = busOver(mockEventEmitter);
 
   const inputService = new TasksInputService();
   const metricsService = new TasksMetricsService();
-  const recurringService = new TasksRecurringService(taskModel, mockEventEmitter);
+  const recurringService = new TasksRecurringService(taskModel, bus);
   let completionService!: TasksCompletionService;
   let writeService!: TasksWriteService;
 
@@ -85,6 +89,7 @@ export function createTasksServiceTestProviders(deps: TasksServiceTestDeps) {
   return [
     { provide: 'TaskRepository', useValue: taskRepositoryMock },
     { provide: EventEmitter2, useValue: mockEventEmitter },
+    { provide: DomainEventBus, useValue: bus },
     { provide: TasksInputService, useValue: inputService },
     { provide: TasksMetricsService, useValue: metricsService },
     {
@@ -125,7 +130,7 @@ export function createTasksServiceTestProviders(deps: TasksServiceTestDeps) {
       useFactory: () => {
         completionService = new TasksCompletionService(
           taskModel,
-          mockEventEmitter,
+          bus,
           metricsService,
           deviationDetectionService,
           alertsService,
@@ -146,7 +151,7 @@ export function createTasksServiceTestProviders(deps: TasksServiceTestDeps) {
         writeService = new TasksWriteService(
           taskModel,
           projectModel,
-          mockEventEmitter,
+          bus,
           metricsService,
           inputService,
           new ChecklistOperationsService(

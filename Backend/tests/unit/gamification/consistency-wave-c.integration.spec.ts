@@ -2,9 +2,9 @@ import { Types } from 'mongoose';
 import { BadRequestException } from '@nestjs/common';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent, TaskRecurringSkippedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
-import { SettingsUpdatedEvent } from '@src/settings/settings.events';
+import { TaskCompletedEvent, TaskRecurringSkippedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
+import { SettingsUpdatedEvent } from '@src/shared/events';
 
 jest.setTimeout(90_000);
 

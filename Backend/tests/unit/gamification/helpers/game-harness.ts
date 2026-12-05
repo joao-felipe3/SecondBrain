@@ -25,6 +25,7 @@ import { RewardsService } from '@src/gamification/services/rewards.service';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
+import { busOver } from '../../helpers/event-bus';
 
 export interface GameHarness {
   conn: Connection;
@@ -82,6 +83,8 @@ export async function startGameHarness(): Promise<GameHarness> {
       return [];
     }),
   };
+  // os serviços publicam pelo barramento de verdade, que chama `emit`/`emitAsync` deste emissor simulado
+  const bus = busOver(emitter);
   const harness = {
     conn,
     ledgerModel,
@@ -100,14 +103,14 @@ export async function startGameHarness(): Promise<GameHarness> {
   } as GameHarness;
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
-  harness.ledger = new GameLedgerService(ledgerModel, stateModel, emitter as any);
+  harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);
   harness.hp = new HpService(harness.ledger, taskModel);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
     harness.hp,
-    emitter as any,
+    bus,
     taskModel,
     harness.consistency,
   );
@@ -120,7 +123,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     ledgerModel,
     harness.ledger,
     harness.character,
-    emitter as any,
+    bus,
   );
   harness.loot = new LootService(lootModel, new TemplatesService(templateModel));
   harness.playerXpImport = new PlayerXpImportService(oldXpModel, oldCheckinModel, harness.ledger);
