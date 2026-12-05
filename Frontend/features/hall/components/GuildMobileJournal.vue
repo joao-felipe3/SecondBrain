@@ -48,7 +48,7 @@ const items = [
   { label: 'Missões', icon: '⚔️', color: 'red', action: () => emit('navigateTasks') },
   { label: 'Arquivos', icon: '📚', color: 'blue', action: () => emit('navigateProjects') },
   { label: 'Mapa', icon: '🗺️', color: 'amber', action: () => emit('navigateCalendar') },
-  { label: 'Taverna', icon: '🪙', color: 'green', action: () => emit('navigateShop') },
+  { label: 'Taverna', icon: '🍺', color: 'green', action: () => emit('navigateShop') },
   { label: 'Grimório', icon: '📖', color: 'gold', action: () => emit('openReception') },
 ] as const;
 </script>

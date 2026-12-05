@@ -5,7 +5,7 @@
       <!-- 1. a frase -->
       <form v-if="!draft" class="qa-form" @submit.prevent="onSubmit(false)">
         <div class="qa-head">
-          <span class="qa-icon" aria-hidden="true">🪶</span>
+          <span class="qa-icon" aria-hidden="true">✒️</span>
           <input
             ref="inputRef"
             v-model="text"

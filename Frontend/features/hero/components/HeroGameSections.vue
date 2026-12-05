@@ -26,7 +26,7 @@
         </div>
         <div class="coins">
           <span class="coins-value" :aria-label="`${character.coins} moedas`"
-            >🪙 {{ character.coins }}</span
+            >💰 {{ character.coins }}</span
           >
           <NuxtLink to="/shop" class="shop-link" @click="emit('navigate')">Loja</NuxtLink>
         </div>

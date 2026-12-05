@@ -40,7 +40,7 @@ const emit = defineEmits<{
   (e: 'updateTooltip', msg: string | null): void;
 }>();
 
-const TOOLTIP = '🪙 Taverna da Guilda: trocar moedas por recompensas';
+const TOOLTIP = '🍺 Taverna da Guilda: trocar moedas por recompensas';
 
 /** Caixas em px da arte de 5056×3392 (medidas com recorte e grade de 50 px). */
 const DOOR = { x: 2530, y: 1765, w: 165, h: 195 } as const;

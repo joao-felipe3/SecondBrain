@@ -213,7 +213,7 @@ const HITS: Array<{ name: PropName; label: string; style: Record<string, string>
     },
     {
       name: 'coins',
-      label: '🪙 Moedas no balcão',
+      label: '💰 Moedas no balcão',
       style: shopBoxStyle(SHOP_COINS.box),
       click: jumpCoins,
     },

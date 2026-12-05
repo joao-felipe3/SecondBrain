@@ -11,7 +11,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   { id: 'tasks', path: '/tasks', label: 'Mural de Contratos', icon: '📜' },
   { id: 'projects', path: '/projects', label: 'Biblioteca', icon: '📚' },
   { id: 'calendar', path: '/calendar', label: 'Sala de Campanhas', icon: '🗺️' },
-  { id: 'shop', path: '/shop', label: 'Taverna', icon: '🪙' },
+  { id: 'shop', path: '/shop', label: 'Taverna', icon: '🍺' },
 ];
 
 /** Sala de um endereço (aceita o apelido antigo `/task`, maiúsculas e barra no fim); nulo para telas fora das salas. */

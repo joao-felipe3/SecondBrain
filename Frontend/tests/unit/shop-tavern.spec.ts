@@ -61,7 +61,7 @@ describe('porta do fundo do saguão (Taverna)', () => {
     expect(w.find('.back-door').classes()).toContain('is-lit');
     expect(w.emitted('hover')).toHaveLength(1);
     expect(w.emitted('updateTooltip')![0]).toEqual([
-      '🪙 Taverna da Guilda: trocar moedas por recompensas',
+      '🍺 Taverna da Guilda: trocar moedas por recompensas',
     ]);
     await w.find('.door-hit').trigger('mouseleave');
     expect(w.find('.back-door').classes()).not.toContain('is-lit');
