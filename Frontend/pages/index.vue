@@ -121,6 +121,9 @@
 
       <!-- MODAL DIEGÉTICO DE METRICAS (GRIMÓRIO DE REGISTRO) -->
       <GuildReceptionDesk />
+
+      <!-- FICHA DO HERÓI (abre pelo medalhão do banner) -->
+      <HeroCharacterSheet />
     </div>
   </div>
 </template>
@@ -151,6 +154,7 @@ import GuildDiegeticHotspots from '~/features/hall/components/GuildDiegeticHotsp
 import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildMobileJournal from '~/features/hall/components/GuildMobileJournal.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
+import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
 
 definePageMeta({
   layout: false,

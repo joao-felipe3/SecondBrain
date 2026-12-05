@@ -6,6 +6,7 @@ import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vu
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { usePlayerStore } from '~/stores/player';
 
 // a folha vai para o <body> (Teleport): os testes leem de lá
 const sheet = () => document.body.querySelector('.sheet');
@@ -47,6 +48,8 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
       { _id: 'f', status: 'todo' },
     ] as any;
     useProjectStore().projects = [{ _id: 'p1' }] as any;
+    // o XP é o do herói (servidor), não uma conta das tarefas da tela
+    usePlayerStore().totalXp = 345;
     mountDesk();
     useUiGuildStore().openReceptionModal();
     await nextTick();
@@ -57,7 +60,7 @@ describe('GuildReceptionDesk (a folha de registro do balcão)', () => {
     const values = [...document.body.querySelectorAll('.ledger-value')].map((n) => n.textContent);
     // cumpridos, em andamento, na espera, projetos
     expect(values).toEqual(['2', '1', '3', '1']);
-    expect(document.body.querySelector('.xp-value')!.textContent).toContain('200');
+    expect(document.body.querySelector('.xp-value')!.textContent).toContain('345');
   });
 
   it('o selo de cera e o Esc fecham a folha', async () => {

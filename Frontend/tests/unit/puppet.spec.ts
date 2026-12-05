@@ -2,13 +2,19 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  applyParamOpacity,
+  applyParamPose,
   applyVars,
   boneWorlds,
   createPuppetRenderGate,
   evalPose,
   invert,
+  morphMesh,
   multiply,
   pickNext,
+  playbackRate,
+  resolveParams,
+  resolveSharedMeshes,
   sampleTrack,
   skinMesh,
   varsAt,
@@ -664,5 +670,94 @@ describe('marionete (player próprio)', () => {
       expect(Math.max(...sc) - Math.min(...sc)).toBeGreaterThan(0.02);
       expect(Math.max(...rot) - Math.min(...rot)).toBeGreaterThan(1.5);
     }
+  });
+});
+
+describe('marionete com parâmetros contínuos (avatar do jogador)', () => {
+  // o braço do teste, com um alvo de forma, uma camada que aparece com o parâmetro e pose/velocidade por parâmetro
+  const avatar = (): Puppet => {
+    const p = JSON.parse(JSON.stringify(arm)) as Puppet;
+    p.draw[0]!.mesh!.morphs = { massa: [0, 4, 0, 8] };
+    p.draw.push({ id: 'pesado', image: 'img', opacity: 1, opacityBy: { param: 'massa', from: 0.2, to: 0.8 } });
+    p.params = { massa: { default: 0 }, cansaco: { default: 0.25 } };
+    p.paramPose = { cansaco: { upper: { rotation: 0.4, scale: 0.5 }, nao_existe: { rotation: 9 } } };
+    p.rateBy = { param: 'cansaco', at0: 1, at1: 0.6 };
+    return p;
+  };
+
+  it('resolve parâmetros: limita a 0..1, ignora desconhecidos e usa o padrão do que faltar', () => {
+    expect(resolveParams(avatar(), { massa: 3, outro: 1 })).toEqual({ massa: 1, cansaco: 0.25 });
+    expect(resolveParams(avatar(), { massa: NaN })).toEqual({ massa: 0, cansaco: 0.25 });
+    expect(resolveParams(arm, { massa: 1 })).toEqual({}); // boneco sem parâmetros
+  });
+
+  it('alvo de forma desloca os vértices proporcionalmente e, zerado, devolve a malha original sem copiar', () => {
+    const mesh = avatar().draw[0]!.mesh!;
+    const out = new Float32Array(mesh.v.length);
+    expect(morphMesh(mesh, { massa: 0 }, out)).toBe(mesh.v);
+    close([...morphMesh(mesh, { massa: 0.5 }, out)], [20, 12, 40, 14]);
+    close([...morphMesh(mesh, { massa: 1 }, out)], [20, 14, 40, 18]);
+  });
+
+  it('o skinning parte das posições deformadas: em repouso elas aparecem exatamente', () => {
+    const p = avatar();
+    const mesh = p.draw[0]!.mesh!;
+    const worlds = boneWorlds(p, evalPose(p, null, 0));
+    const morphed = morphMesh(mesh, { massa: 1 }, new Float32Array(mesh.v.length));
+    close([...skinMesh(mesh, worlds, new Float32Array(4), morphed)], [20, 14, 40, 18]);
+    close([...skinMesh(mesh, worlds, new Float32Array(4))], [20, 10, 40, 10]); // padrão continua o de antes
+  });
+
+  it('pose por parâmetro: soma rotação, multiplica escala e ignora ossos que não existem', () => {
+    const p = avatar();
+    const pose = evalPose(p, null, 0);
+    applyParamPose(p, pose, { cansaco: 0.5 });
+    expect(pose.bones.upper!.rotation).toBeCloseTo(0.2);
+    expect(pose.bones.upper!.scale).toBeCloseTo(1.25);
+    expect(pose.bones.fore!.rotation).toBe(0);
+    const rest = evalPose(p, null, 0);
+    applyParamPose(p, rest, { cansaco: 0 });
+    expect(rest.bones.upper!.rotation).toBe(0);
+  });
+
+  it('camada por parâmetro: rampa suave entre from e to, multiplicando a opacidade da animação', () => {
+    const p = avatar();
+    const at = (massa: number, base = 1) => {
+      const o: Record<string, number> = { pesado: base, piece: 1 };
+      applyParamOpacity(p, { massa }, o);
+      return o;
+    };
+    expect(at(0.1).pesado).toBe(0);
+    expect(at(0.5).pesado).toBeCloseTo(0.5);
+    expect(at(0.9).pesado).toBe(1);
+    expect(at(0.9, 0.4).pesado).toBeCloseTo(0.4);
+    expect(at(0.9).piece).toBe(1); // camadas sem opacityBy não mudam
+  });
+
+  it('velocidade pelo parâmetro e sorteio de gesto pesado pelo parâmetro', () => {
+    const p = avatar();
+    expect(playbackRate(p, { cansaco: 0 })).toBe(1);
+    expect(playbackRate(p, { cansaco: 1 })).toBeCloseTo(0.6);
+    expect(playbackRate(arm, { cansaco: 1 })).toBe(1);
+    p.anims[0]!.weightBy = 'cansaco';
+    expect(pickNext(p, () => 0.99, { cansaco: 0 })).toBe(-1); // descansado: nunca boceja
+    expect(pickNext(p, () => 0.99, { cansaco: 1 })).toBe(0);
+  });
+
+  it('malha compartilhada: mesma geometria sem cópia e textura amostrada no alvo de forma', () => {
+    const p = avatar();
+    p.images.pesada = ['b.webp', 20, 10, 40, 20];
+    p.draw.push({ id: 'figura_pesada', image: 'pesada', opacity: 1, meshFrom: 'piece', uvMorph: 'massa' });
+    p.draw.push({ id: 'sem_origem', image: 'img', opacity: 1, meshFrom: 'nao_existe' });
+    resolveSharedMeshes(p);
+    const src = p.draw[0]!.mesh!;
+    const heavy = p.draw.find((d) => d.id === 'figura_pesada')!.mesh!;
+    expect(heavy.v).toBe(src.v);
+    expect(heavy.tri).toBe(src.tri);
+    expect(heavy.morphs).toBe(src.morphs);
+    // v + Δ = (20, 14) e (40, 18), dentro do retângulo [20, 10, 40, 20]
+    close(heavy.uv!, [0, 0.2, 0.5, 0.4]);
+    expect(src.uv).toEqual([0, 0, 1, 1]); // a origem não muda
+    expect(p.draw.find((d) => d.id === 'sem_origem')!.mesh).toBeUndefined();
   });
 });

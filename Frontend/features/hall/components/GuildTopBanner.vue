@@ -4,7 +4,8 @@
     <span class="banner-rope rope-left" aria-hidden="true"></span>
     <span class="banner-rope rope-right" aria-hidden="true"></span>
     <div class="diegetic-banner-box">
-      <span class="banner-icon" aria-hidden="true">🏰</span>
+      <!-- retrato do herói com anel de XP e nível; abre a ficha -->
+      <HeroPortraitMedallion />
       <div class="banner-text-group">
         <h1 class="banner-title">SAGUÃO CENTRAL DA GUILDA</h1>
         <span class="banner-subtitle"
@@ -27,6 +28,8 @@
 </template>
 
 <script setup lang="ts">
+import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
+
 defineProps<{
   isMuted: boolean;
 }>();
@@ -62,10 +65,6 @@ const emit = defineEmits<{
   box-shadow:
     inset 0 0 15px rgba(110, 75, 40, 0.35),
     0 8px 24px rgba(0, 0, 0, 0.7);
-}
-
-.banner-icon {
-  font-size: 1.6rem;
 }
 
 .banner-text-group {
@@ -194,12 +193,6 @@ const emit = defineEmits<{
     pointer-events: none;
   }
 
-  .banner-icon {
-    font-size: 1.25rem;
-    line-height: 1;
-    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35));
-  }
-
   .banner-text-group {
     flex: 1;
     min-width: 0;
@@ -268,9 +261,6 @@ const emit = defineEmits<{
   }
   .banner-subtitle {
     font-size: 0.65rem;
-  }
-  .banner-icon {
-    font-size: 1.1rem;
   }
   .audio-toggle-btn {
     width: 26px;

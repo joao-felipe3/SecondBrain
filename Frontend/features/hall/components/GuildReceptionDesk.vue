@@ -88,6 +88,7 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
@@ -142,7 +143,9 @@ const todoTasksCount = computed(
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);
 
-const totalXp = computed(() => completedTasksCount.value * 100);
+// o mesmo XP do herói (servidor: tarefas concluídas e pomodoros), não uma conta própria do balcão
+const player = usePlayerStore();
+const totalXp = computed(() => player.totalXp);
 
 const streakDays = computed(
   () => taskStore.habitsDashboard?.streaksOver7Days || (completedTasksCount.value > 0 ? 3 : 1),

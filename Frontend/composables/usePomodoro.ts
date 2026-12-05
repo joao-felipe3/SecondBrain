@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
+import { usePlayerStore } from '~/stores/player';
 import { notifyUser } from '~/composables/ui/browserNotify';
 import {
   playBreakEndSound,
@@ -100,15 +101,22 @@ export function usePomodoro() {
 
   // ---- registro das sessões ----
   async function flushQueue() {
-    while (queue.value.length) {
-      const item = queue.value[0]!;
-      try {
-        await post(`/pomodoro/sessions/${item.userId}`, item.record);
-        queue.value = queue.value.slice(1);
-        saveQueue();
-      } catch {
-        return; // servidor fora do ar: tenta de novo na próxima vez
+    let sent = 0;
+    try {
+      while (queue.value.length) {
+        const item = queue.value[0]!;
+        try {
+          await post(`/pomodoro/sessions/${item.userId}`, item.record);
+          queue.value = queue.value.slice(1);
+          saveQueue();
+          sent += 1;
+        } catch {
+          return; // servidor fora do ar: tenta de novo na próxima vez
+        }
       }
+    } finally {
+      // foco e sprint concluídos rendem XP no servidor
+      if (sent) void usePlayerStore().refreshSoon();
     }
   }
 
