@@ -590,7 +590,7 @@
 | 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 
-> O antigo requisito 12 (login de usuário para sincronizar entre dispositivos e backup) saiu desta fase junto com o release adiado. O que a Fase 6 cria já nasce por `userId`, então o login entra depois sem migrar dados. Plano de implementação: `Project/PHASE6_GAMIFICATION_PLAN.md`.
+> O antigo requisito 12 (login de usuário para sincronizar entre dispositivos e backup) saiu desta fase junto com o release adiado. O que a Fase 6 cria já nasce por `userId`, então o login entra depois sem migrar dados.
 
 ### Gestão da Frustração (Mecânica Roguelike para Falhas)
 

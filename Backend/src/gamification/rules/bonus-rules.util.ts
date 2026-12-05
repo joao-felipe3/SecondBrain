@@ -1,6 +1,6 @@
 // Recompensas da Onda B (itens 11, 18, 24 e 25): bônus surpresa por faixa, multiplicador de foco profundo e o aviso
 // de ruído. Tudo determinístico: o sorteio usa a chave do lançamento como semente, então o rebuild dá o mesmo valor.
-// Números provisórios (veja Project/PHASE6_PENDING_DECISIONS.md).
+// Os números ficam em `REWARD_TUNING` (`reward-rules.util.ts`).
 import type { RewardModifier } from './reward-modifiers';
 import { REWARD_TUNING, type Reward } from './reward-rules.util';
 

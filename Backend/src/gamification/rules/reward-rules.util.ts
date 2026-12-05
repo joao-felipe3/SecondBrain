@@ -1,6 +1,6 @@
 // Motor de regras da economia do jogo (Fase 6). Funções puras e versionadas: mesmo evento, mesmas regras, mesmo
-// resultado. Nada de IA aqui. Todos os números de balanceamento ficam em `REWARD_TUNING` (valores provisórios,
-// listados em `Project/PHASE6_PENDING_DECISIONS.md`) — não espalhe constantes pelo código.
+// resultado. Nada de IA aqui. Todos os números de balanceamento ficam em `REWARD_TUNING`; não espalhe constantes
+// pelo código.
 
 /** Sobe quando uma regra muda o resultado de um mesmo evento; cada lançamento guarda a versão que o gerou. */
 export const RULES_VERSION = 1;

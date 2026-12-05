@@ -27,7 +27,7 @@ export const PRODUCTIVITY_LIMITS = {
   planWeightPriority: { min: 0, max: 200 },
   planWeightWave: { min: 0, max: 200 },
   planWeightDependencies: { min: 0, max: 200 },
-  // Fase 6 (gamificação). Valores provisórios: veja Project/PHASE6_PENDING_DECISIONS.md.
+  // Fase 6 (gamificação): graça e perda de HP, congelamentos de streak e os pesos da recompensa.
   /** Horas sem nenhuma ação antes de o HP começar a cair. */
   hpGraceHours: { min: 12, max: 168 },
   /** Quanto HP cai por dia depois da graça (penalidade leve). */

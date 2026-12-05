@@ -1,6 +1,6 @@
 // Consistência (Onda C, itens 8, 10, 19 e 20): métricas por evidência, missões, conquistas, streak com congelamento e o
-// modo vitórias pequenas. Tudo é dado + regra pura; os serviços só leem o razão e aplicam. Números provisórios (veja
-// Project/PHASE6_PENDING_DECISIONS.md). O mesmo avaliador de métricas vira o desbloqueio das skill trees da Fase 10.
+// modo vitórias pequenas. Tudo é dado + regra pura; os serviços só leem o razão e aplicam. Os catálogos e os números
+// ficam neste arquivo. O mesmo avaliador de métricas vira o desbloqueio das skill trees da Fase 10.
 import { seededUnit } from './bonus-rules.util';
 
 /** O que dá para medir no razão (por período) ou no estado. */
