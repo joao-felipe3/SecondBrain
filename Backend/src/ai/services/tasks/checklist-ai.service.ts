@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildChecklistGenerationPrompt, buildChecklistWithHistoryPrompt } from '../../prompts';
 import { ChecklistPromptParams, ChecklistWithHistoryPromptParams } from '../../interfaces';
+import { envString } from '../../../config/env';
 
 @Injectable()
 export class ChecklistAiService {
@@ -20,7 +21,7 @@ export class ChecklistAiService {
 
   private initializeChecklistRedis(): void {
     try {
-      const redisUrl = this.configService.get<string>('REDIS_URL') || process.env.REDIS_URL;
+      const redisUrl = this.configService.get<string>('REDIS_URL') || envString('REDIS_URL');
       if (!redisUrl) return;
 
       const redisClient = new Redis(redisUrl, {

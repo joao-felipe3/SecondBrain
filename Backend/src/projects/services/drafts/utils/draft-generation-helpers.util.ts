@@ -12,6 +12,7 @@ import {
   draftOutlinesSchema,
   draftDetailsSchema,
 } from '../../../schemas/drafts-validation.schema';
+import { envFlag, envString } from '../../../../config/env';
 
 export function safeString(v: unknown): string {
   if (typeof v === 'string') return v;
@@ -80,15 +81,11 @@ export function validateDrafts(drafts: unknown[]): MicroTaskDraft[] {
 }
 
 export function safeEnv(name: string): string {
-  const v = process.env[name];
-  return String(v ?? '').trim();
+  return envString(name) ?? '';
 }
 
 export function isTimingDebugEnabled(): boolean {
-  const toggle = String(process.env.WBS_TIMING_DEBUG || '')
-    .trim()
-    .toLowerCase();
-  return toggle === '1' || toggle === 'true' || toggle === 'yes';
+  return envFlag('WBS_TIMING_DEBUG');
 }
 
 export function logWithTimestamp(message: string) {
@@ -105,17 +102,11 @@ export function getNumericEnv(name: string, fallback: number): number {
 }
 
 export function isTwoPassEnabled(): boolean {
-  const v = String(process.env.WBS_TWO_PASS_DETAILS || '')
-    .trim()
-    .toLowerCase();
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  return envFlag('WBS_TWO_PASS_DETAILS');
 }
 
 export function isCacheDebugEnabled(): boolean {
-  const v = String(process.env.WBS_CACHE_DEBUG || '')
-    .trim()
-    .toLowerCase();
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+  return envFlag('WBS_CACHE_DEBUG');
 }
 
 export function getProjectId(project: unknown): string {

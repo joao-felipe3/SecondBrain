@@ -16,6 +16,7 @@ import {
   TaskMetricsResponseDto,
   UpsertDependencyDto,
 } from '../dto';
+import { envFlag, envNumber } from '../../config/env';
 
 @ApiTags('CPM - Critical Path Method')
 @ApiBearerAuth()
@@ -65,13 +66,10 @@ export class CPMController {
 
     const maxInterLeafEdges = Math.max(2, Math.min(Number(body?.maxInterLeafEdges ?? 28), 120));
 
-    const inferConcurrency = Math.max(
-      1,
-      Math.min(Number(process.env.CPM_DEP_INFER_CONCURRENCY ?? 2), 6),
-    );
+    const inferConcurrency = Math.max(1, Math.min(envNumber('CPM_DEP_INFER_CONCURRENCY') ?? 2, 6));
     const inferTimeoutMs = Math.max(
       5_000,
-      Math.min(Number(process.env.CPM_DEP_INFER_TIMEOUT_MS ?? 45_000), 180_000),
+      Math.min(envNumber('CPM_DEP_INFER_TIMEOUT_MS') ?? 45_000, 180_000),
     );
 
     const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
@@ -458,15 +456,9 @@ export class CPMController {
       // If IA returned a sparse inter-leaf graph, optionally supplement with a small number
       // of deterministic edges to reduce disconnected "islands". This helps inter-leaf
       // constraints propagate meaningfully without forcing a single fully-serial chain.
-      const supplementEnabledRaw = String(process.env.CPM_INTERLEAF_SUPPLEMENT ?? 'true')
-        .trim()
-        .toLowerCase();
-      const supplementEnabled =
-        supplementEnabledRaw === '1' ||
-        supplementEnabledRaw === 'true' ||
-        supplementEnabledRaw === 'yes';
+      const supplementEnabled = envFlag('CPM_INTERLEAF_SUPPLEMENT', true);
 
-      const targetChainsRaw = Number(process.env.CPM_INTERLEAF_TARGET_CHAINS ?? 3);
+      const targetChainsRaw = envNumber('CPM_INTERLEAF_TARGET_CHAINS') ?? 3;
       const targetChains = Math.max(
         1,
         Math.min(Number.isFinite(targetChainsRaw) ? Math.floor(targetChainsRaw) : 3, 6),

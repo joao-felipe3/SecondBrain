@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
+import { envString, isTestEnv } from '../../../config/env';
 
 interface ResponseWithParts {
   text: () => string;
@@ -43,8 +44,8 @@ export class GeminiExecutorService {
     const apiKey =
       this.configService.get<string>('GEMINI_API_KEY') ||
       this.configService.get<string>('GOOGLE_API_KEY') ||
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_API_KEY;
+      envString('GEMINI_API_KEY') ||
+      envString('GOOGLE_API_KEY');
 
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY or GOOGLE_API_KEY não está definida no .env');
@@ -54,31 +55,31 @@ export class GeminiExecutorService {
 
     // Modelo padrão: gratuito. Se ele falhar, o fallback é usado imediatamente.
     this.model =
-      this.configService.get<string>('GEMINI_MODEL') || process.env.GEMINI_MODEL || 'gemma-4-31b-it';
+      this.configService.get<string>('GEMINI_MODEL') || envString('GEMINI_MODEL') || 'gemma-4-31b-it';
 
     // Fallback imediato: o mais barato entre os modelos Gemini.
     const fallbackRaw =
       this.configService.get<string>('GEMINI_FALLBACK_MODEL') ||
-      process.env.GEMINI_FALLBACK_MODEL ||
+      envString('GEMINI_FALLBACK_MODEL') ||
       'gemini-2.5-flash-lite';
     const fallbackNormalized = String(fallbackRaw).trim();
     this.fallbackModel = fallbackNormalized || undefined;
 
     // Modelo forte: usado apenas quando uma chamada pede explicitamente por ele.
     const strongRaw =
-      this.configService.get<string>('GEMINI_STRONG_MODEL') || process.env.GEMINI_STRONG_MODEL;
+      this.configService.get<string>('GEMINI_STRONG_MODEL') || envString('GEMINI_STRONG_MODEL');
     const strongNormalized = String(strongRaw ?? '').trim();
     this.strongModel = strongNormalized || undefined;
 
     const strongLimitRaw =
       this.configService.get<string>('GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY') ||
-      process.env.GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY;
+      envString('GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY');
     const parsedLimit = Number(strongLimitRaw);
     this.strongModelMaxCallsPerDay =
       Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.floor(parsedLimit) : 3;
 
     const embeddingRaw =
-      this.configService.get<string>('GEMINI_EMBEDDING_MODEL') ?? process.env.GEMINI_EMBEDDING_MODEL;
+      this.configService.get<string>('GEMINI_EMBEDDING_MODEL') ?? envString('GEMINI_EMBEDDING_MODEL');
     const embeddingNormalized = String(embeddingRaw ?? '').trim();
     const embeddingOffValues = new Set(['0', 'false', 'off', 'none', 'disable', 'disabled']);
     if (!embeddingNormalized || embeddingOffValues.has(embeddingNormalized.toLowerCase())) {
@@ -88,7 +89,8 @@ export class GeminiExecutorService {
       this.embeddingModel = embeddingNormalized;
     }
 
-    const forceJson = this.configService.get<string>('GEMINI_JSON_MODE') || process.env.GEMINI_JSON_MODE;
+    const forceJson =
+      this.configService.get<string>('GEMINI_JSON_MODE') || envString('GEMINI_JSON_MODE');
     if (forceJson !== undefined && forceJson !== null && String(forceJson).trim() !== '') {
       const normalized = String(forceJson).toLowerCase().trim();
       this.jsonModeForced =
@@ -199,7 +201,7 @@ export class GeminiExecutorService {
     if (!match || Number(match[1]) < 3) return {};
     const raw = String(
       this.configService.get<string>('GEMINI_THINKING_LEVEL') ??
-        process.env.GEMINI_THINKING_LEVEL ??
+        envString('GEMINI_THINKING_LEVEL') ??
         'low',
     )
       .trim()
@@ -264,7 +266,7 @@ export class GeminiExecutorService {
       topP?: number;
     },
   ): Promise<string> {
-    if (process.env.NODE_ENV === 'test') {
+    if (isTestEnv()) {
       throw new Error('Gemini desabilitado em ambiente de teste');
     }
 

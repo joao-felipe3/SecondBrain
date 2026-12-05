@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildPertEstimatePrompt } from '../../prompts';
 import { PertEstimatePromptParams } from '../../interfaces';
+import { envString } from '../../../config/env';
 
 @Injectable()
 export class PertAiService {
@@ -20,7 +21,7 @@ export class PertAiService {
 
   private initializeChecklistRedis(): void {
     try {
-      const redisUrl = this.configService.get<string>('REDIS_URL') || process.env.REDIS_URL;
+      const redisUrl = this.configService.get<string>('REDIS_URL') || envString('REDIS_URL');
       if (!redisUrl) return;
 
       const redisClient = new Redis(redisUrl, {

@@ -19,6 +19,7 @@ import {
   RiskStatistics,
   RiskInterventionsResponse,
 } from '../../interfaces/risk.interface';
+import { envString } from '../../../config/env';
 
 @Injectable()
 export class RiskService {
@@ -44,7 +45,7 @@ export class RiskService {
       const prompt = buildRiskAssessmentPrompt(contextText);
 
       const responseText = await this.geminiService.generateContent(prompt, {
-        model: process.env.GEMINI_STRONG_MODEL || 'gemini-2.5-flash-lite',
+        model: envString('GEMINI_STRONG_MODEL') ?? 'gemini-2.5-flash-lite',
         responseMimeType: 'application/json',
         temperature: 0.4,
         // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON

@@ -2,6 +2,7 @@ import { buildAntiRepetitionBlock } from './anti-repetition.prompts';
 import { WBSNodeDto } from '../../../projects/dto/wbs.dto';
 import { normalizeWorkflowTypes } from '../../../projects/services/wbs/utils/normalizers.util';
 import { WBSLeafProjectContext } from '../../../projects/interfaces/drafts.interface';
+import { envFlag } from '../../../config/env';
 
 export function buildMicroTaskDetailsPrompt(params: {
   project?: WBSLeafProjectContext | null;
@@ -151,11 +152,7 @@ export function buildMicroTasksGeneratorPrompt(params: {
   const today = new Date().toISOString().split('T')[0];
   const projectSummary = params.project?.smartObjective?.summary || params.project?.description || '';
 
-  const compact = ['1', 'true', 'yes', 'on'].includes(
-    String(process.env.WBS_COMPACT_OUTPUT || '')
-      .trim()
-      .toLowerCase(),
-  );
+  const compact = envFlag('WBS_COMPACT_OUTPUT');
 
   const workflow = normalizeWorkflowTypes(params.plan.workflow || [], params.chunkMinutes.length);
   const minutesList = params.chunkMinutes

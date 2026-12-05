@@ -10,6 +10,7 @@ import {
   BatchMetricsResult,
 } from '../../../interfaces';
 import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { envString } from '../../../../config/env';
 
 // Diferença (em %) a partir da qual a discrepância é enviada à IA.
 const DISCREPANCY_AI_THRESHOLD_PCT = 20;
@@ -32,7 +33,7 @@ export class AuditService {
   }
 
   private safeEnv(name: string): string {
-    return String(process.env[name] ?? '').trim();
+    return envString(name) ?? '';
   }
 
   // Audit a discrepancy between a WBS leaf estimate and its generated micro-tasks

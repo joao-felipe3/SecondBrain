@@ -10,16 +10,15 @@ import { PlayerModule } from './player/player.module';
 import { AIModule } from './ai/ai.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
-import * as Joi from 'joi';
+import { validateEnv } from './config/env';
 
 @Module({
   imports: [
     EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true, // permite usar sem precisar importar em outros módulos
-      validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().required(),
-      }),
+      // obrigatórias barram a subida; números inválidos e variáveis sem uso viram aviso (src/config/env.ts)
+      validate: validateEnv,
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],

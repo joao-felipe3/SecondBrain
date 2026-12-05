@@ -18,6 +18,7 @@ import {
   InferenceLeafGatesDto,
   InferredDependencyDto,
 } from '../../dto/dependencies';
+import { envString } from '../../../config/env';
 
 // Re-export interfaces for backwards compatibility
 export {
@@ -255,7 +256,7 @@ export class DependencyInferenceService {
   }
 
   private safeEnv(name: string): string {
-    return String(process.env[name] ?? '').trim();
+    return envString(name) ?? '';
   }
 
   private isVerbose(): boolean {

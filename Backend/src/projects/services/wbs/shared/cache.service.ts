@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
+import { envFlag, envString } from '../../../../config/env';
 
 @Injectable()
 export class CacheService {
@@ -13,7 +14,7 @@ export class CacheService {
 
   private initializeRedis(): void {
     try {
-      const redisUrl = process.env.REDIS_URL?.trim();
+      const redisUrl = envString('REDIS_URL');
       if (redisUrl) {
         const redisClient = new Redis(redisUrl, {
           lazyConnect: true,
@@ -55,10 +56,7 @@ export class CacheService {
   }
 
   private isCacheDebugEnabled(): boolean {
-    const v = String(process.env.WBS_CACHE_DEBUG || '')
-      .trim()
-      .toLowerCase();
-    return v === '1' || v === 'true' || v === 'yes';
+    return envFlag('WBS_CACHE_DEBUG');
   }
 
   getBackendName(): 'redis' | 'memory' {

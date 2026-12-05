@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { BufferEntry } from '../../interfaces';
+import { envFlag, envNumber } from '../../../config/env';
 
 @Injectable()
 export class LeafTasksBufferService {
@@ -10,28 +11,20 @@ export class LeafTasksBufferService {
   private readonly queue: Array<() => void> = [];
 
   private ttlMs(): number {
-    const raw = String(process.env.WBS_PREFETCH_TTL_SECONDS || '').trim();
-    const seconds = raw ? Number(raw) : 15 * 60;
-    return Math.max(10_000, (Number.isFinite(seconds) ? seconds : 15 * 60) * 1000);
+    const seconds = envNumber('WBS_PREFETCH_TTL_SECONDS') ?? 15 * 60;
+    return Math.max(10_000, seconds * 1000);
   }
 
   private maxPerProject(): number {
-    const raw = String(process.env.WBS_PREFETCH_BUFFER_SIZE || '').trim();
-    const n = raw ? Number(raw) : 2;
-    return Math.max(0, Math.floor(Number.isFinite(n) ? n : 2));
+    return Math.max(0, Math.floor(envNumber('WBS_PREFETCH_BUFFER_SIZE') ?? 2));
   }
 
   private concurrency(): number {
-    const raw = String(process.env.WBS_PREFETCH_CONCURRENCY || '').trim();
-    const n = raw ? Number(raw) : 2;
-    return Math.max(1, Math.floor(Number.isFinite(n) ? n : 2));
+    return Math.max(1, Math.floor(envNumber('WBS_PREFETCH_CONCURRENCY') ?? 2));
   }
 
   private isDebugEnabled(): boolean {
-    const v = String(process.env.WBS_PREFETCH_DEBUG || process.env.WBS_CACHE_DEBUG || '')
-      .trim()
-      .toLowerCase();
-    return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+    return envFlag('WBS_PREFETCH_DEBUG') || envFlag('WBS_CACHE_DEBUG');
   }
 
   private log(message: string, extra?: unknown) {

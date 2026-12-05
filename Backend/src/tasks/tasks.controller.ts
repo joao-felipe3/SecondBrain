@@ -34,6 +34,7 @@ import { MoveTaskStatusDto } from './dto/task/move-task-status.dto'; // Sprint 4
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { CPMService, DependencyInferenceService } from './services/dependencies';
 import { TaskLineageQueryDto, CompletionFeedbackPayloadDto, CompletionFeedbackResponse } from './dto';
+import { envNumber } from '../config/env';
 
 @ApiTags('tasks')
 @Controller('tasks')
@@ -130,7 +131,7 @@ export class TasksController {
               ? this.dependencyInference.inferHeuristicPhases(inferenceTasks)
               : await this.dependencyInference.inferWithAi({
                   tasks: inferenceTasks,
-                  maxEdges: Number(process.env.CPM_DEP_INFER_MAX_EDGES || 60),
+                  maxEdges: envNumber('CPM_DEP_INFER_MAX_EDGES') || 60,
                 });
 
           for (const d of inferred) {

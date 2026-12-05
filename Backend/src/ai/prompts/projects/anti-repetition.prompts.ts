@@ -1,9 +1,10 @@
 import { taskTitleKey } from '../../../projects/services/wbs/utils/normalizers.util';
+import { envNumber } from '../../../config/env';
 
 const DEFAULT_MAX_TITLES = 150;
 
 function getMaxTitles(): number {
-  const raw = Number(process.env.WBS_ANTI_REPEAT_MAX_TITLES);
+  const raw = envNumber('WBS_ANTI_REPEAT_MAX_TITLES') ?? NaN;
   return Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : DEFAULT_MAX_TITLES;
 }
 

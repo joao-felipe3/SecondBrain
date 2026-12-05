@@ -2,7 +2,7 @@
 
 > **Criado em:** 05/12/2026
 > **Requisitos:** `REQUISITOS.md`, seção "Fase 7" (14 itens)
-> **Estado:** rascunho. As decisões P-01 a P-06 (seção 9) foram **aceitas em 05/12/2026** como recomendadas.
+> **Estado:** decisões P-01 a P-06 (seção 9) **aceitas em 05/12/2026**. **Onda 0 feita em 05/12/2026** (branch `feat/phase7-wave0`), resultados em `PHASE7_BASELINE.md`; falta só o merge da Fase 6.
 > **Estimativa do REQUISITOS:** 3 a 4 sprints (~140h)
 
 ## 0. Regra da fase
@@ -56,11 +56,11 @@ nos mesmos arquivos que ainda estão com mudanças pendentes (`cycles.service.ts
 Medir antes de mexer, para provar no fim que nada piorou.
 
 - [ ] QA da Fase 6 fechado e `feat/phase6-decisions` mergeado em `main`
-- [ ] Rodar `jest --coverage` no Backend e registrar os números por pasta (`tasks`, `projects`, `gamification`, `ai`, `settings`, `pomodoro`)
-- [ ] Scripts `autocannon` em `Backend/scripts/load/` para os GETs pesados: Gantt, PERT, X-Matrix, ficha do jogo, mural (`GET /tasks`). Registrar p50, p95 e requisições/s
-- [ ] Inventário de eventos (nome, quem emite, quem ouve, campos) numa tabela, que vira a base do catálogo da Onda A
-- [ ] Inventário dos 27 + 16 acessos diretos ao Model de `Task` e `Project`, agrupados por módulo
-- [ ] **Testes de caracterização** dos fluxos que vão mudar, travando o comportamento atual: concluir tarefa (XP, estatísticas do projeto, alerta de desvio, próxima ocorrência recorrente), mover status, pular hábito, encerrar e reabrir ciclo
+- [x] Rodar `jest --coverage` no Backend e registrar os números por pasta (`tasks`, `projects`, `gamification`, `ai`, `settings`, `pomodoro`)
+- [x] Scripts `autocannon` em `Backend/scripts/load/` para os GETs pesados: Gantt, PERT, X-Matrix, ficha do jogo, mural (`GET /tasks`). Registrar p50, p95 e requisições/s
+- [x] Inventário de eventos (nome, quem emite, quem ouve, campos) numa tabela, que vira a base do catálogo da Onda A
+- [x] Inventário dos 27 + 16 acessos diretos ao Model de `Task` e `Project`, agrupados por módulo
+- [x] **Testes de caracterização** dos fluxos que vão mudar, travando o comportamento atual: concluir tarefa (XP, estatísticas do projeto, alerta de desvio, próxima ocorrência recorrente), mover status, pular hábito, encerrar e reabrir ciclo
 
 ## 4. Onda A: arquitetura orientada a eventos (itens 1 a 3, ~30h)
 
@@ -197,9 +197,9 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda 0 (somar à linha de base):**
 
-- [ ] B-05: configuração tipada por módulo (`registerAs`), validada com Zod na subida, no lugar das 40 leituras soltas de `process.env`
-- [ ] B-09: apagar o código morto (reexportação `tasks/listeners/task-events.listener.ts`, `json-sanitizer.util.ts`, `rolling-wave-db-helpers.util.ts`, barris sem uso) e mover `ai-wiki.service.spec.ts` para `tests/`
-- [ ] Rodar `lint` e `tsc --noEmit` nos dois lados e registrar os avisos
+- [x] B-05: leitura única (`src/config/env.ts`), catálogo de variáveis e validação com Zod na subida, no lugar das leituras soltas de `process.env`. Agrupar por módulo (`registerAs`) passou para a Onda B
+- [x] B-09: apagar o código morto (reexportação `tasks/listeners/task-events.listener.ts`, `json-sanitizer.util.ts`, `rolling-wave-db-helpers.util.ts`, barris sem uso) e mover `ai-wiki.service.spec.ts` para `tests/`
+- [x] Rodar `lint` e `tsc --noEmit` nos dois lados e registrar os avisos (no Frontend falta `vue-tsc`)
 
 **Onda A (somar):**
 
