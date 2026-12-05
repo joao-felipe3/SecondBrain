@@ -1,0 +1,231 @@
+import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import type { TaskDocument } from '../../tasks/schemas/task.schema';
+import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
+import { SettingsService } from '../../settings/settings.service';
+import { GameLedgerService } from './game-ledger.service';
+import { HpService } from './hp.service';
+import { ConsistencyService } from './consistency.service';
+import { CharacterCheckedInEvent } from '../events/game.events';
+import {
+  MOOD_LABELS,
+  isMood,
+  minutesUntilNextCheckIn,
+  moodView,
+  type StoredMood,
+} from '../rules/check-in.util';
+import {
+  buildSnapshot,
+  gameStatus,
+  type CharacterSnapshot,
+  type GameStatus,
+} from '../rules/character-snapshot.util';
+import { activeModifiers, type ModifierState } from '../rules/active-modifiers';
+import { levelForXp } from '../rules/reward-rules.util';
+import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
+import type { RewardWeights } from '../rules/reward-rules.util';
+
+/** Usuário dos eventos que não trazem `userId` (tarefas são globais; espelha o `DEFAULT_USER_ID` do Frontend). */
+export const DEFAULT_GAME_USER_ID = 'default-user';
+
+/** Configurações que o jogo lê (o resto do documento passa junto, sem tipo). */
+export interface GameSettings {
+  gamificationEnabled?: boolean;
+  gamificationPaused?: boolean;
+  penaltiesEnabled?: boolean;
+  gentleMode?: boolean;
+  hpGraceHours?: number;
+  hpLossPerDay?: number;
+  variableRewardsTier?: string;
+  streakFreezesPerMonth?: number;
+  rewardWeightEffort?: number;
+  rewardWeightFocus?: number;
+  deepFocusBonus?: number;
+  noiseWarnings?: boolean;
+  [key: string]: unknown;
+}
+
+export interface SnapshotOptions {
+  /** `Date#getTimezoneOffset()` do cliente; guardado para as regras de dia local. */
+  tzOffsetMinutes?: number;
+}
+
+/** O personagem visto de fora: estado do jogo, configurações que valem e o snapshot. */
+@Injectable()
+export class CharacterService {
+  constructor(
+    private readonly ledger: GameLedgerService,
+    private readonly settings: SettingsService,
+    private readonly hp: HpService,
+    private readonly eventEmitter: EventEmitter2,
+    @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
+    private readonly consistency: ConsistencyService,
+  ) {}
+
+  /** Estado que liga modificadores com janela (vitórias pequenas). */
+  async modifierState(userId: string, now: Date = new Date()): Promise<ModifierState> {
+    const state = await this.ledger.getState(userId);
+    const smallWins = state.extra?.smallWins as { until?: string } | undefined;
+    return { smallWinsUntil: smallWins?.until ?? null, now };
+  }
+
+  /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
+  async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
+    const rows = (await this.tasks
+      .find({
+        isConcluded: { $ne: true },
+        $or: [{ difficult: { $gte: 3 } }, { pomodorosPlanned: { $gte: 2 } }],
+      })
+      .sort({ priority: -1, deadline: 1, _id: 1 })
+      .limit(10)
+      .select({ name: 1, recurringRule: 1, isRecurringInstance: 1, parentRecurringId: 1 })
+      .lean()) as unknown as Array<Record<string, unknown>>;
+    const pick = rows.find(
+      (t) => !(t.recurringRule && t.isRecurringInstance === false && !t.parentRecurringId),
+    );
+    return pick
+      ? {
+          id: (pick._id as { toString(): string }).toString(),
+          name: typeof pick.name === 'string' ? pick.name : '',
+        }
+      : null;
+  }
+
+  /** Configurações do usuário como objeto simples. */
+  async settingsOf(userId: string): Promise<GameSettings> {
+    const doc = (await this.settings.getSettings(userId)) as unknown as {
+      toObject?: () => GameSettings;
+    } | null;
+    if (doc && typeof doc.toObject === 'function') return doc.toObject();
+    return (doc as GameSettings | null) ?? {};
+  }
+
+  async status(userId: string): Promise<GameStatus> {
+    return gameStatus(await this.settingsOf(userId));
+  }
+
+  /** Pesos da recompensa vindos das configurações. */
+  static weightsOf(settings: GameSettings): RewardWeights {
+    return {
+      effort: Number(settings?.rewardWeightEffort ?? 100),
+      focus: Number(settings?.rewardWeightFocus ?? 100),
+    };
+  }
+
+  /** Fuso guardado do usuário (0 até o cliente mandar o dele). */
+  async tzOf(userId: string): Promise<number> {
+    const state = await this.ledger.getState(userId);
+    return normalizeTzOffset(state?.tzOffsetMinutes);
+  }
+
+  /**
+   * Snapshot do personagem. Antes de montar, guarda o fuso do cliente (se veio) e acerta o HP dos dias fechados.
+   */
+  async snapshot(
+    userId: string,
+    options: SnapshotOptions = {},
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
+    const settings = await this.settingsOf(userId);
+    const current = await this.ledger.getState(userId);
+    if (options.tzOffsetMinutes !== undefined) {
+      const tz = normalizeTzOffset(options.tzOffsetMinutes);
+      if (tz !== current.tzOffsetMinutes) {
+        current.tzOffsetMinutes = tz;
+        await current.save();
+      }
+    }
+    await this.hp.settle(userId, settings, now);
+    const streak = await this.consistency.settleStreak(userId, settings, now);
+    const missions = await this.consistency.evaluateMissions(userId, settings, now);
+    const leveled = await this.ledger.getState(userId);
+    const achievements = await this.consistency.evaluateAchievements(
+      userId,
+      settings,
+      { level: levelForXp(leveled.xp), streakBest: streak.best },
+      now,
+    );
+    const smallWins = await this.consistency.smallWins(userId, settings, now);
+
+    const state = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const extra = state.extra ?? {};
+    const today = localDayKey(now, tz);
+    const tier = settings.variableRewardsTier;
+
+    // aviso de ruído (opt-in): só conta as triviais de hoje quando o usuário ligou o aviso
+    let noise: Record<string, unknown> | null = null;
+    if (settings.noiseWarnings === true) {
+      const status = noiseStatus(
+        await this.ledger.count(userId, {
+          dayKey: today,
+          kind: 'task-completed',
+          'meta.trivial': true,
+        }),
+      );
+      noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
+    }
+
+    return buildSnapshot(userId, state, settings, {
+      mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
+      modifiers: activeModifiers(settings, await this.modifierState(userId, now)).map((m) => m.id),
+      streak,
+      missions,
+      achievements,
+      smallWins,
+      // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
+      variableRewards: isActiveTier(tier)
+        ? {
+            tier,
+            label: VARIABLE_REWARD_TIERS_TUNING[tier].label,
+            chance: VARIABLE_REWARD_TIERS_TUNING[tier].chance,
+            bonus: VARIABLE_REWARD_TIERS_TUNING[tier].bonus,
+          }
+        : null,
+      noise,
+      lastReward: extra.lastReward ?? null,
+    });
+  }
+
+  /**
+   * Check-in manual (item 2): produtivo, neutro ou distração. No máximo um por hora. Não rende XP (não é para ser
+   * "farmado"); fica no razão como histórico e muda o estado do personagem.
+   */
+  async checkIn(userId: string, mood: unknown, now: Date = new Date()): Promise<CharacterSnapshot> {
+    if (!isMood(mood))
+      throw new BadRequestException('Estado inválido: use produtivo, neutro ou distração.');
+    const settings = await this.settingsOf(userId);
+    if (gameStatus(settings) === 'disabled') {
+      throw new BadRequestException('A gamificação está desligada.');
+    }
+    const state = await this.ledger.getState(userId);
+    const extra = state.extra ?? {};
+    const last = (extra.mood as Partial<StoredMood> | undefined)?.at ?? null;
+    const wait = minutesUntilNextCheckIn(last, now);
+    if (wait > 0) {
+      throw new HttpException(
+        `Você já marcou há pouco. Dá para marcar de novo em ${wait} min.`,
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const at = now.toISOString();
+    await this.ledger.record({
+      userId,
+      kind: 'check-in',
+      deltas: {},
+      idempotencyKey: `check-in:${userId}:${at.slice(0, 16)}`,
+      dayKey: localDayKey(now, tz),
+      occurredAt: now,
+      source: { event: 'character.checked_in' },
+      explanation: [`Check-in: ${MOOD_LABELS[mood]}`],
+      meta: { mood },
+    });
+    await this.ledger.setExtra(userId, { mood: { value: mood, at } });
+    this.eventEmitter.emit('character.checked_in', new CharacterCheckedInEvent(userId, mood, now));
+    return this.snapshot(userId, {}, now);
+  }
+}

@@ -1,0 +1,227 @@
+// Tipos e leituras do snapshot do personagem (`GET /character/:userId`, Fase 6). O contrato é versionado
+// (`schemaVersion`); campos que o cliente não conhece passam sem quebrar nada.
+
+export type GameStatus = 'active' | 'paused' | 'disabled';
+
+/** Check-in manual: como está o dia. */
+export type Mood = 'productive' | 'neutral' | 'distracted';
+
+export interface MoodView {
+  value: Mood;
+  label: string;
+  at: string;
+  /** Marcado hoje (dia local)? */
+  today: boolean;
+  /** Minutos até poder marcar de novo. */
+  nextInMinutes: number;
+}
+
+/** As três opções do check-in, na ordem em que aparecem. */
+export const MOOD_OPTIONS: ReadonlyArray<{ value: Mood; label: string; hint: string }> = [
+  { value: 'productive', label: 'Produtivo', hint: 'O dia está rendendo' },
+  { value: 'neutral', label: 'Neutro', hint: 'Nem bem, nem mal' },
+  { value: 'distracted', label: 'Distraído', hint: 'Difícil manter o foco' },
+];
+
+export interface CharacterSnapshot {
+  schemaVersion: number;
+  rulesVersion: number;
+  userId: string;
+  status: GameStatus;
+  level: number;
+  xp: number;
+  xpIntoLevel: number;
+  xpForNextLevel: number;
+  xpToNext: number;
+  coins: number;
+  hp: number;
+  maxHp: number;
+  mood: MoodView | null;
+  streak: StreakView | null;
+  achievements: AchievementView[];
+  missions?: { daily: MissionView[]; weekly: MissionView[] } | null;
+  smallWins?: SmallWinsView | null;
+  modifiers: string[];
+  /** Transparência da sorte: a faixa ligada, ou `null`. */
+  variableRewards?: { tier: string; label: string; chance: number; bonus: number } | null;
+  /** Aviso de ruído (só quando o usuário ligou). */
+  noise?: {
+    trivialsToday: number;
+    warning: boolean;
+    suggestion: { id: string; name: string } | null;
+  } | null;
+  /** O último ganho (para comemorar um bônus surpresa). */
+  lastReward?: {
+    key: string;
+    kind: string;
+    deltas: { xp: number; coins: number; hp: number };
+    explanation: string[];
+    modifiers: string[];
+    at: string;
+  } | null;
+  energy: null;
+  mana: null;
+  sanity: null;
+  updatedAt: string | null;
+  [key: string]: unknown;
+}
+
+/** Streak diário (fonte única no servidor) com os congelamentos do mês. */
+export interface StreakView {
+  current: number;
+  best: number;
+  /** Já houve ação hoje? */
+  today: boolean;
+  freezesPerMonth: number;
+  freezesLeft: number;
+}
+
+export interface MissionView {
+  id: string;
+  title: string;
+  period: 'day' | 'week';
+  current: number;
+  target: number;
+  done: boolean;
+  xp: number;
+  coins: number;
+}
+
+export interface AchievementView {
+  id: string;
+  name: string;
+  description: string;
+  unlocked: boolean;
+  at: string | null;
+  current: number;
+  target: number;
+}
+
+export interface SmallWinsView {
+  active: boolean;
+  until: string | null;
+  offered: boolean;
+  durations: number[];
+}
+
+/** Um lançamento do razão, como a API devolve (para "por que ganhei isso"). */
+export interface LedgerEntryView {
+  _id?: string;
+  kind: string;
+  deltas: { xp: number; coins: number; hp: number };
+  explanation: string[];
+  modifiers?: string[];
+  dayKey: string;
+  occurredAt: string;
+  createdAt?: string;
+}
+
+/** Quanto da barra de XP do nível atual está cheio (0 a 100). */
+export function levelPercent(
+  snapshot: Pick<CharacterSnapshot, 'xpIntoLevel' | 'xpForNextLevel'> | null,
+) {
+  if (!snapshot || !(snapshot.xpForNextLevel > 0)) return 0;
+  const pct = (snapshot.xpIntoLevel / snapshot.xpForNextLevel) * 100;
+  return Math.min(100, Math.max(0, Math.round(pct)));
+}
+
+/** Quanto do HP está cheio (0 a 100). */
+export function hpPercent(snapshot: Pick<CharacterSnapshot, 'hp' | 'maxHp'> | null) {
+  if (!snapshot || !(snapshot.maxHp > 0)) return 0;
+  return Math.min(100, Math.max(0, Math.round((snapshot.hp / snapshot.maxHp) * 100)));
+}
+
+export const STATUS_LABELS: Record<GameStatus, string> = {
+  active: 'Em jornada',
+  paused: 'Jogo pausado',
+  disabled: 'Jogo desligado',
+};
+
+/** Estado do personagem na ficha (item 3): o check-in de hoje, ou "descansado" sem ele. */
+export function characterState(snapshot: Pick<CharacterSnapshot, 'mood' | 'hp' | 'maxHp'> | null) {
+  const mood = snapshot?.mood?.today ? snapshot.mood.value : null;
+  const tired = snapshot ? hpPercent(snapshot) < 40 : false;
+  if (mood === 'productive')
+    return { key: 'focused', label: 'Em ritmo de batalha', seal: 'green' } as const;
+  if (mood === 'distracted') return { key: 'scattered', label: 'Disperso', seal: 'red' } as const;
+  if (tired) return { key: 'tired', label: 'Cansado', seal: 'red' } as const;
+  if (mood === 'neutral') return { key: 'steady', label: 'Firme', seal: 'gold' } as const;
+  return { key: 'rested', label: 'Sem check-in hoje', seal: 'gold' } as const;
+}
+
+/** O último ganho teve bônus surpresa? Devolve a linha da explicação, ou `null`. */
+export function surpriseBonusLine(
+  snapshot: Pick<CharacterSnapshot, 'lastReward'> | null,
+): string | null {
+  const last = snapshot?.lastReward;
+  if (!last?.modifiers?.some((m) => m.startsWith('variable-reward'))) return null;
+  return last.explanation.find((line) => line.startsWith('Bônus surpresa')) ?? 'Bônus surpresa!';
+}
+
+/** Missões que ficaram cumpridas entre dois snapshots (para o aviso). */
+export function newlyDoneMissions(
+  previous: Pick<CharacterSnapshot, 'missions'> | null,
+  next: Pick<CharacterSnapshot, 'missions'> | null,
+): MissionView[] {
+  const all = (s: Pick<CharacterSnapshot, 'missions'> | null) => [
+    ...(s?.missions?.daily ?? []),
+    ...(s?.missions?.weekly ?? []),
+  ];
+  const before = new Map(all(previous).map((m) => [`${m.period}:${m.id}`, m.done]));
+  return all(next).filter((m) => m.done && before.get(`${m.period}:${m.id}`) === false);
+}
+
+/** Conquistas desbloqueadas entre dois snapshots. */
+export function newlyUnlocked(
+  previous: Pick<CharacterSnapshot, 'achievements'> | null,
+  next: Pick<CharacterSnapshot, 'achievements'> | null,
+): AchievementView[] {
+  const before = new Set((previous?.achievements ?? []).filter((a) => a.unlocked).map((a) => a.id));
+  if (!previous?.achievements?.length) return [];
+  return (next?.achievements ?? []).filter((a) => a.unlocked && !before.has(a.id));
+}
+
+/** "até 07/12, 10:00" a partir de um ISO, no fuso do navegador. */
+export function untilLabel(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `até ${pad(date.getDate())}/${pad(date.getMonth() + 1)}, ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** "+12 XP · +2 moedas · −5 HP", só com o que mudou. */
+export function deltaLabel(deltas: { xp?: number; coins?: number; hp?: number } | null | undefined) {
+  const parts: string[] = [];
+  const signed = (n: number) => (n > 0 ? `+${n}` : `−${Math.abs(n)}`);
+  if (deltas?.xp) parts.push(`${signed(deltas.xp)} XP`);
+  if (deltas?.coins)
+    parts.push(`${signed(deltas.coins)} ${Math.abs(deltas.coins) === 1 ? 'moeda' : 'moedas'}`);
+  if (deltas?.hp) parts.push(`${signed(deltas.hp)} HP`);
+  return parts.join(' · ');
+}
+
+/**
+ * Falas do NPC do saguão a partir do snapshot (Fase 6): o estado do jogo, o nível, a vida e o check-in do dia. Vazio
+ * com o jogo desligado ou sem snapshot (aí o NPC fica só com as falas de sempre).
+ */
+export function npcLines(snapshot: CharacterSnapshot | null): string[] {
+  if (!snapshot || snapshot.status === 'disabled') return [];
+  if (snapshot.status === 'paused') {
+    return ['O jogo está pausado. Descanse, aventureiro: nada se perde enquanto isso.'];
+  }
+  const lines: string[] = [];
+  const mood = snapshot.mood?.today ? snapshot.mood.value : null;
+  if (mood === 'productive')
+    lines.push('Que ritmo! Hoje você está imparável. Aproveite para encarar a missão mais difícil.');
+  else if (mood === 'distracted')
+    lines.push('Dia disperso? Escolha uma missão pequena e comece em 2 minutos. O resto vem.');
+  else if (mood === 'neutral') lines.push('Um dia firme vale ouro. Um passo de cada vez, aventureiro.');
+  else lines.push('Como está o seu dia? Marque no balcão: produtivo, neutro ou distraído.');
+
+  if (hpPercent(snapshot) < 40) {
+    lines.push('Você parece cansado... Concluir uma tarefa ou um foco devolve um pouco de vida.');
+  }
+  lines.push(`Nível ${snapshot.level}! Faltam ${snapshot.xpToNext} XP para o próximo.`);
+  return lines;
+}

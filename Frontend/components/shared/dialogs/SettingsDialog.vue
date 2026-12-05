@@ -23,7 +23,11 @@
     </template>
 
     <div class="settings-scroll">
-      <ScrollPanel title="Configurações" subtitle="avisos, foco e planejamento" @close="dialog = false">
+      <ScrollPanel
+        title="Configurações"
+        subtitle="avisos, foco, planejamento e jogo"
+        @close="dialog = false"
+      >
         <section class="cfg-section">
           <h3 class="cfg-heading">Avisos</h3>
           <v-checkbox
@@ -209,6 +213,127 @@
           </div>
         </section>
 
+        <section class="cfg-section" aria-label="Jogo">
+          <h3 class="cfg-heading">Jogo</h3>
+          <v-checkbox
+            v-model="localSettings.gamificationEnabled"
+            label="Gamificação ligada"
+            hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado."
+            persistent-hint
+            :color="ACCENT"
+          />
+          <v-checkbox
+            v-model="localSettings.gamificationPaused"
+            label="Pausar o jogo"
+            hint="Pausado, nada é ganho nem perdido; tudo o que você tem fica guardado."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled"
+          />
+          <v-checkbox
+            v-model="localSettings.gentleMode"
+            label="Modo Gentil"
+            hint="Nenhuma perda de vida; os ganhos continuam. Para fases difíceis."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled"
+          />
+          <v-checkbox
+            v-model="localSettings.penaltiesEnabled"
+            label="Penalidades leves"
+            hint="A vida cai devagar por dias parados ou tarefas muito atrasadas, só depois do período de graça."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
+          />
+          <template v-if="penaltiesActive">
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Período de graça: <strong>{{ graceText(localSettings.hpGraceHours) }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.hpGraceHours"
+                :min="12"
+                :max="168"
+                :step="12"
+                :color="ACCENT"
+                hint="Quanto tempo parado (ou com tarefa vencida) antes de perder vida."
+                persistent-hint
+              />
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Vida perdida por dia depois da graça:
+                <strong>{{ localSettings.hpLossPerDay }} HP</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.hpLossPerDay"
+                :min="1"
+                :max="25"
+                :step="1"
+                :color="ACCENT"
+                hint="A vida nunca chega a zero e volta com tarefas concluídas e focos."
+                persistent-hint
+              />
+            </div>
+          </template>
+          <div class="cfg-field">
+            <label class="cfg-label" for="cfg-variable-tier"
+              >Recompensas aleatórias (bônus surpresa)</label
+            >
+            <select
+              id="cfg-variable-tier"
+              v-model="localSettings.variableRewardsTier"
+              class="cfg-select"
+              :disabled="!localSettings.gamificationEnabled"
+            >
+              <option v-for="tier in TIER_OPTIONS" :key="tier.value" :value="tier.value">
+                {{ tier.label }}
+              </option>
+            </select>
+            <p class="cfg-note">{{ tierNote(localSettings.variableRewardsTier) }}</p>
+          </div>
+          <div class="cfg-field">
+            <label class="cfg-label">
+              Bônus do foco profundo: <strong>{{ bonusText(localSettings.deepFocusBonus) }}</strong>
+            </label>
+            <v-slider
+              v-model="localSettings.deepFocusBonus"
+              :min="0"
+              :max="200"
+              :step="10"
+              :color="ACCENT"
+              hint="Tarefa com 3 ou mais pomodoros, ou foco completo de 45 min, rende este tanto a mais."
+              persistent-hint
+            />
+          </div>
+          <div v-for="weight in REWARD_WEIGHTS" :key="weight.key" class="cfg-field">
+            <label class="cfg-label">
+              {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
+            </label>
+            <v-slider
+              v-model="localSettings[weight.key]"
+              :min="0"
+              :max="200"
+              :step="10"
+              :color="ACCENT"
+              :hint="weight.hint"
+              persistent-hint
+            />
+          </div>
+          <v-checkbox
+            v-model="localSettings.noiseWarnings"
+            label="Avisar quando o dia virar ruído"
+            hint="Depois de muitas tarefas triviais no mesmo dia, avisa e sugere uma missão profunda."
+            persistent-hint
+            :color="ACCENT"
+            :disabled="!localSettings.gamificationEnabled"
+          />
+          <button type="button" class="cfg-link" @click="rewardsOpen = true">Minhas recompensas</button>
+          <button type="button" class="cfg-link" @click="lootOpen = true">Biblioteca de loot</button>
+          <button type="button" class="cfg-link" @click="guideOpen = true">Como o jogo funciona</button>
+        </section>
+
         <template #footer>
           <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
           <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
@@ -217,12 +342,18 @@
         </template>
       </ScrollPanel>
     </div>
+    <GameGuideDialog v-model="guideOpen" />
+    <RewardsManager v-model="rewardsOpen" />
+    <LootLibrary v-model="lootOpen" />
   </v-dialog>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
+import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
+import RewardsManager from '~/components/shared/RewardsManager.vue';
+import LootLibrary from '~/components/shared/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
@@ -272,7 +403,58 @@ const localSettings = reactive({
   planWeightPriority: 100,
   planWeightWave: 100,
   planWeightDependencies: 100,
+  gamificationEnabled: true,
+  gamificationPaused: false,
+  penaltiesEnabled: true,
+  gentleMode: false,
+  hpGraceHours: 48,
+  hpLossPerDay: 5,
+  variableRewardsTier: 'off',
+  deepFocusBonus: 50,
+  rewardWeightEffort: 100,
+  rewardWeightFocus: 100,
+  noiseWarnings: false,
 });
+
+/** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */
+const rewardsOpen = ref(false);
+/** Biblioteca de loot (item 17), também pela seção Jogo até ter lugar no saguão (P-06). */
+const lootOpen = ref(false);
+
+/** Faixas da sorte (item 18). O texto diz o que cada uma faz: nada de sorteio escondido. */
+const TIER_OPTIONS = [
+  { value: 'off', label: 'Desligado', note: 'Sem sorteio: cada conclusão rende sempre o mesmo.' },
+  { value: 'light', label: 'Leve', note: 'Cerca de 1 em 10 conclusões rende +25%.' },
+  { value: 'medium', label: 'Média', note: 'Cerca de 1 em 7 conclusões rende +50%.' },
+  { value: 'high', label: 'Alta', note: 'Cerca de 1 em 5 conclusões rende o dobro.' },
+];
+const tierNote = (value) => TIER_OPTIONS.find((t) => t.value === value)?.note ?? '';
+const bonusText = (value) => (value === 0 ? 'desligado' : `+${value}%`);
+
+/** Pesos da recompensa por impacto (item 23): 100% é o padrão. */
+const REWARD_WEIGHTS = [
+  {
+    key: 'rewardWeightEffort',
+    label: 'Peso da dificuldade e prioridade',
+    hint: 'Quanto a dificuldade e a prioridade de uma tarefa pesam no XP.',
+  },
+  {
+    key: 'rewardWeightFocus',
+    label: 'Peso do foco',
+    hint: 'Quanto os pomodoros feitos e o tempo em foco pesam no XP.',
+  },
+];
+
+/** Os controles do HP só aparecem quando a perda pode acontecer. */
+const penaltiesActive = computed(
+  () => localSettings.gamificationEnabled && localSettings.penaltiesEnabled && !localSettings.gentleMode,
+);
+/** "48 h (2 dias)". */
+const graceText = (hours) =>
+  hours % 24 === 0 ? `${hours} h (${hours / 24} ${hours === 24 ? 'dia' : 'dias'})` : `${hours} h`;
+
+/** "Como o jogo funciona", aberto pelo link da seção Jogo. */
+const guideOpen = ref(false);
 
 const isSilenced = ref(false);
 
@@ -408,6 +590,21 @@ const saveSettings = async () => {
   display: block;
   font-size: 1.4rem;
   color: var(--ink);
+}
+
+.cfg-select {
+  display: block;
+  width: 100%;
+  max-width: 22rem;
+  min-height: 2.6rem;
+  margin-top: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid rgba(60, 30, 10, 0.45);
+  border-radius: 6px;
+  background: rgba(255, 250, 235, 0.85);
+  color: var(--ink);
+  font-family: 'IM Fell English', Georgia, serif;
+  font-size: 1.3rem;
 }
 
 .cfg-note {

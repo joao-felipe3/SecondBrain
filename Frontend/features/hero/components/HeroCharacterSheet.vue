@@ -31,7 +31,9 @@
               <h2 id="hero-sheet-title" class="sheet-title">{{ tier.name }}</h2>
               <p class="sheet-level">
                 Nível <strong>{{ player.level }}</strong>
-                <span class="sheet-mood" :class="`mood-${player.mood}`">{{ MOOD_LABEL[player.mood] }}</span>
+                <span class="sheet-mood" :class="`mood-${player.mood}`">{{
+                  MOOD_LABEL[player.mood]
+                }}</span>
               </p>
             </header>
 
@@ -72,10 +74,22 @@
                 </button>
               </div>
               <p class="empty">
-                <template v-if="player.checkedInToday">Check-in de hoje feito às {{ checkinTime }}. Pode mudar quando quiser.</template>
-                <template v-else>Sem check-in hoje. O herói muda de semblante com a sua resposta.</template>
+                <template v-if="player.checkedInToday">
+                  Check-in de hoje feito às {{ checkinTime }}.
+                  {{
+                    checkinWait > 0
+                      ? `Dá para marcar de novo em ${checkinWait} min.`
+                      : 'Pode marcar de novo.'
+                  }}
+                </template>
+                <template v-else
+                  >Sem check-in hoje. O herói muda de semblante com a sua resposta.</template
+                >
               </p>
             </section>
+
+            <!-- o jogo da Fase 6: vida, moedas e loja, streak, missões, conquistas (uma ficha só, 05/12/2026) -->
+            <HeroGameSections @navigate="player.closeSheet()" />
 
             <section aria-labelledby="hero-gear-title">
               <h3 id="hero-gear-title" class="section-title">Equipamento</h3>
@@ -118,7 +132,9 @@
                 Corpo segue meus registros
               </label>
               <div class="body-actions">
-                <button type="button" class="slot-item" @click="openWellbeingLog()">Registrar o dia</button>
+                <button type="button" class="slot-item" @click="openWellbeingLog()">
+                  Registrar o dia
+                </button>
                 <button
                   v-if="wellbeing.entries.length"
                   type="button"
@@ -139,7 +155,9 @@
                   <span>{{ g.label || SOURCE_LABEL[g.source] }}</span>
                 </li>
               </ul>
-              <p v-else class="empty">Conclua uma tarefa ou um pomodoro de foco para o herói ganhar experiência.</p>
+              <p v-else class="empty">
+                Conclua uma tarefa ou um pomodoro de foco para o herói ganhar experiência.
+              </p>
             </section>
           </div>
         </div>
@@ -152,6 +170,8 @@
 import { computed, nextTick, ref, watch } from 'vue';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
+import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   HERO_ITEMS,
   HERO_SLOTS,
@@ -166,29 +186,44 @@ import { usePlayerStore } from '~/stores/player';
 import { useWellbeingStore } from '~/stores/wellbeing';
 import { openWellbeingLog } from '~/composables/ui/useWellbeingDialog';
 import { askConfirm } from '~/composables/ui/useConfirm';
-import type { XpSource } from '~/composables/api/usePlayerApi';
 
 const SLOT_LABEL: Record<HeroSlot, string> = { arma: 'Arma', capa: 'Capa', familiar: 'Familiar' };
-const MOOD_LABEL: Record<HeroMood, string> = { produtivo: 'Focado', neutro: 'Sereno', distracao: 'Disperso' };
+const MOOD_LABEL: Record<HeroMood, string> = {
+  produtivo: 'Focado',
+  neutro: 'Sereno',
+  distracao: 'Disperso',
+};
 const CHECKINS = [
   { mood: 'produtivo', label: 'Produtivo', color: 'gold', icon: '★' },
   { mood: 'neutro', label: 'Neutro', color: 'amber', icon: '●' },
   { mood: 'distracao', label: 'Distração', color: 'blue', icon: '☁' },
 ] as const;
-const SOURCE_LABEL: Record<XpSource, string> = { task: 'Tarefa concluída', pomodoro: 'Pomodoro' };
+/** Origem de um ganho (o tipo do lançamento do razão da gamificação, e os nomes antigos do herói). */
+const SOURCE_LABEL: Record<string, string> = {
+  task: 'Tarefa concluída',
+  pomodoro: 'Pomodoro',
+  'task-completed': 'Tarefa concluída',
+  'focus-session': 'Foco',
+  mission: 'Missão cumprida',
+  achievement: 'Conquista',
+  bonus: 'Bônus',
+  adjustment: 'Ajuste',
+};
 
 const player = usePlayerStore();
 const wellbeing = useWellbeingStore();
 
 const energyLabel = computed(() => {
   const e = wellbeing.energia;
-  const word = e < 0.3 ? 'exausto' : e < 0.45 ? 'cansado' : e > 0.8 ? 'disposto' : e > 0.65 ? 'animado' : 'ok';
+  const word =
+    e < 0.3 ? 'exausto' : e < 0.45 ? 'cansado' : e > 0.8 ? 'disposto' : e > 0.65 ? 'animado' : 'ok';
   return `${Math.round(e * 100)} de 100 (${word})`;
 });
 async function clearLogs() {
   const ok = await askConfirm({
     title: 'Apagar os registros?',
-    message: 'Peso, exercício e energia deste navegador serão apagados, e o corpo do herói volta ao desenho.',
+    message:
+      'Peso, exercício e energia deste navegador serão apagados, e o corpo do herói volta ao desenho.',
     confirmText: 'Apagar',
     danger: true,
   });
@@ -206,6 +241,10 @@ const weightLabel = computed(() => {
 });
 const closeBtn = ref<HTMLButtonElement | null>(null);
 
+// o snapshot do jogo (vida, missões, limite do check-in): atualizado ao abrir a ficha
+/** Check-in: no máximo um por hora (regra do servidor). */
+const checkinWait = computed(() => currentCharacter.value?.mood?.nextInMinutes ?? 0);
+
 const checkingIn = ref(false);
 async function checkin(mood: HeroMood) {
   checkingIn.value = true;
@@ -216,7 +255,9 @@ async function checkin(mood: HeroMood) {
   }
 }
 const checkinTime = computed(() =>
-  player.moodAt ? new Date(player.moodAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '',
+  player.moodAt
+    ? new Date(player.moodAt).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+    : '',
 );
 
 const tier = computed(() => tierForLevel(player.level));
@@ -244,6 +285,7 @@ watch(
   async (open) => {
     if (typeof document === 'undefined') return;
     if (open) {
+      scheduleCharacterRefresh(0);
       wellbeing.load();
       wellbeing.touch();
       document.addEventListener('keydown', onKeydown);
@@ -385,7 +427,9 @@ watch(
   color: var(--ink-soft);
 }
 
-.section-title {
+/* também vale para as seções do jogo (HeroGameSections) */
+.section-title,
+:deep(.section-title) {
   margin: 0 0 0.5rem;
   font-family: var(--font-guild-title, serif);
   font-size: 1.05rem;

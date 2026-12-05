@@ -99,6 +99,7 @@ describe('sanitizeSession', () => {
 describe('PomodoroService', () => {
   let model: { create: jest.Mock; find: jest.Mock };
   let service: PomodoroService;
+  let emitter: { emit: jest.Mock };
   const limit = jest.fn();
   const sort = jest.fn();
 
@@ -106,10 +107,34 @@ describe('PomodoroService', () => {
     limit.mockReset().mockResolvedValue([]);
     sort.mockReset().mockReturnValue({ limit });
     model = {
-      create: jest.fn().mockImplementation(async (doc) => doc),
+      create: jest.fn().mockImplementation(async (doc) => ({ _id: 's1', ...doc })),
       find: jest.fn().mockReturnValue({ sort }),
     };
-    service = new PomodoroService(model as any);
+    emitter = { emit: jest.fn() };
+    service = new PomodoroService(model as any, emitter as any);
+  });
+
+  it('should announce the saved session (pomodoro.session_logged) with its id', async () => {
+    await service.create('ana', focus());
+    expect(emitter.emit).toHaveBeenCalledTimes(1);
+    const [name, event] = emitter.emit.mock.calls[0];
+    expect(name).toBe('pomodoro.session_logged');
+    expect(event.userId).toBe('ana');
+    expect(event.session).toEqual({
+      id: 's1',
+      taskId: 't1',
+      kind: 'focus',
+      plannedSeconds: 1500,
+      actualSeconds: 1500,
+      completed: true,
+      startedAt: new Date(T0),
+      endedAt: new Date(T1),
+    });
+  });
+
+  it('should not announce an invalid session', async () => {
+    await expect(service.create('ana', focus({ kind: 'x' }))).rejects.toThrow(BadRequestException);
+    expect(emitter.emit).not.toHaveBeenCalled();
   });
 
   it('should save the sanitized session for the user', async () => {

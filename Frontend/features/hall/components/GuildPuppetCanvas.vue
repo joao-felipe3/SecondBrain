@@ -384,7 +384,8 @@ onMounted(async () => {
         return;
       }
       // sem peso de "parado" (ex.: bardo em loop): emenda um trecho no outro, sem pausa
-      const k = anim && puppet.weights.idle > 0 ? -1 : pickNext(puppet, Math.random, { ...state, ...params });
+      const k =
+        anim && puppet.weights.idle > 0 ? -1 : pickNext(puppet, Math.random, { ...state, ...params });
       // emenda: o próximo trecho começa quando o anterior TERMINOU (until), não quando o quadro percebeu (now);
       // senão cada emenda perde até um quadro e repete a pose (um tranco a cada troca de gesto).
       // Depois de muito atraso (aba em segundo plano), recomeça do agora.

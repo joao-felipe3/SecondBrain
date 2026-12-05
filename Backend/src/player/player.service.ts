@@ -1,10 +1,30 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { Checkin, Player, XpEntry } from './player.schema';
-import { HERO_MOODS, HERO_SLOTS, levelFromTotal, type HeroMood, type XpSource } from './player.levels';
+import { Player } from './player.schema';
+import {
+  HERO_MOODS,
+  HERO_SLOTS,
+  MOOD_FROM_CHARACTER,
+  MOOD_TO_CHARACTER,
+  levelFromTotal,
+  type HeroMood,
+} from './player.levels';
+import { CharacterService } from '../gamification/services/character.service';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
+import type { MoodView } from '../gamification/rules/check-in.util';
 
-/** O herói como o frontend recebe (contrato `PlayerAvatar` de `Frontend/stores/player.ts`, mais extras). */
+/** Um ganho recente, como o herói mostra ("Últimos ganhos"). */
+export interface XpGainView {
+  /** de onde veio: o tipo do lançamento do razão (tarefa, foco, missão, conquista...) */
+  source: string;
+  sourceId: string;
+  amount: number;
+  label: string;
+  at: string;
+}
+
+/** O herói como o frontend recebe (contrato `PlayerView` de `Frontend/composables/api/usePlayerApi.ts`). */
 export interface PlayerView {
   level: number;
   /** XP dentro do nível atual */
@@ -14,15 +34,12 @@ export interface PlayerView {
   mood: HeroMood;
   moodAt: string | null;
   equipped: Record<string, string>;
-  /** últimos ganhos, do mais novo para o mais velho */
-  recent: { source: XpSource; sourceId: string; amount: number; label: string; at: string }[];
+  /** últimos ganhos de XP, do mais novo para o mais velho */
+  recent: XpGainView[];
 }
 
 export const RECENT_LIMIT = 5;
 const ITEM_ID = /^[a-z0-9-]{1,40}$/;
-
-/** Erro de chave duplicada do Mongo (o índice único do livro de XP). */
-const isDuplicateKey = (err: unknown) => (err as { code?: number })?.code === 11000;
 
 /**
  * Limpa um pedido de equipamento: só slots conhecidos; texto = equipa, null/'' = tira, ausente = não mexe.
@@ -44,12 +61,16 @@ export function sanitizeEquipped(input: Record<string, unknown> | null | undefin
   return { set, unset };
 }
 
+/**
+ * O herói do jogador (fase 6): a fachada que a arte usa. O equipamento mora aqui; nível, XP, humor e ganhos vêm da
+ * gamificação (fonte única desde 05/12/2026), que dá XP pelos eventos de tarefa e pomodoro.
+ */
 @Injectable()
 export class PlayerService {
   constructor(
     @InjectModel(Player.name) private readonly players: Model<Player>,
-    @InjectModel(XpEntry.name) private readonly ledger: Model<XpEntry>,
-    @InjectModel(Checkin.name) private readonly checkins: Model<Checkin>,
+    private readonly character: CharacterService,
+    private readonly ledger: GameLedgerService,
   ) {}
 
   /** O herói do usuário; cria na primeira vez (upsert: duas chamadas juntas não duplicam). */
@@ -62,63 +83,38 @@ export class PlayerService {
   }
 
   async view(userId: string): Promise<PlayerView> {
-    const [player, recent] = await Promise.all([
-      this.get(userId),
-      this.ledger.find({ userId: String(userId) }).sort({ at: -1 }).limit(RECENT_LIMIT).lean(),
-    ]);
-    const { level, xp, xpForNext } = levelFromTotal(player.totalXp ?? 0);
+    const uid = String(userId);
+    const player = await this.get(uid);
+    const snapshot = await this.character.snapshot(uid);
+    const recent = await this.ledger.recent(uid, 20);
+    const { level, xp, xpForNext } = levelFromTotal(snapshot.xp);
+    const mood = snapshot.mood as MoodView | null;
     return {
       level,
       xp,
       xpForNext,
-      totalXp: player.totalXp ?? 0,
-      mood: player.mood ?? 'neutro',
-      moodAt: player.moodAt ? new Date(player.moodAt).toISOString() : null,
+      totalXp: snapshot.xp,
+      mood: mood ? MOOD_FROM_CHARACTER[mood.value] : 'neutro',
+      moodAt: mood?.at ?? null,
       equipped: { ...(player.equipped ?? {}) },
-      recent: recent.map((e) => ({
-        source: e.source,
-        sourceId: e.sourceId,
-        amount: e.amount,
-        label: e.label ?? '',
-        at: new Date(e.at).toISOString(),
-      })),
+      recent: recent
+        .filter((e) => Number(e.deltas?.xp) > 0)
+        .slice(0, RECENT_LIMIT)
+        .map((e) => ({
+          source: e.kind,
+          sourceId: e.source?.refId ?? e.idempotencyKey,
+          amount: Number(e.deltas.xp),
+          label: (e.explanation ?? [])[0] ?? '',
+          at: new Date(e.createdAt ?? e.occurredAt).toISOString(),
+        })),
     };
   }
 
-  /**
-   * Dá XP uma vez por origem: grava primeiro no livro (índice único) e só então soma no total. Repetir o mesmo
-   * `source`/`sourceId` não faz nada. Devolve se contou.
-   */
-  async award(userId: string, source: XpSource, sourceId: string, amount: number, label = ''): Promise<boolean> {
-    if (!(amount > 0) || !sourceId) return false;
-    try {
-      await this.ledger.create({
-        userId: String(userId),
-        source,
-        sourceId: String(sourceId),
-        amount: Math.round(amount),
-        label: String(label).slice(0, 120),
-        at: new Date(),
-      });
-    } catch (err) {
-      if (isDuplicateKey(err)) return false;
-      throw err;
-    }
-    await this.players.updateOne(
-      { userId: String(userId) },
-      { $inc: { totalXp: Math.round(amount) } },
-      { upsert: true },
-    );
-    return true;
-  }
-
-  /** Check-in manual de humor (#2): o herói muda de estado (#3) e o histórico fica guardado. */
+  /** Check-in de humor (#2): vai para a gamificação (um por hora); o herói muda de estado (#3). */
   async checkin(userId: string, mood: unknown): Promise<PlayerView> {
     const m = HERO_MOODS.find((x) => x === mood);
     if (!m) throw new BadRequestException('Humor inválido: use produtivo, neutro ou distracao.');
-    const at = new Date();
-    await this.players.updateOne({ userId: String(userId) }, { $set: { mood: m, moodAt: at } }, { upsert: true });
-    await this.checkins.create({ userId: String(userId), mood: m, at });
+    await this.character.checkIn(String(userId), MOOD_TO_CHARACTER[m]);
     return this.view(userId);
   }
 

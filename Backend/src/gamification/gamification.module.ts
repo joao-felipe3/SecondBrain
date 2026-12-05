@@ -1,0 +1,67 @@
+// Gamificação (Fase 6). Só escuta eventos: `tasks`, `pomodoro` e `projects` nunca chamam este módulo.
+// Todos os imports ficam no topo (um import abaixo de um `const` derruba o servidor; veja o teste que carrega o módulo).
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { SettingsModule } from '../settings/settings.module';
+import { TemplatesModule } from '../templates/templates.module';
+import { ProjectSchema } from '../projects/schemas/project.schema';
+import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '../player/player.schema';
+import { TaskSchema } from '../tasks/schemas/task.schema';
+import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
+import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
+import { GameLedgerService } from './services/game-ledger.service';
+import { CharacterService } from './services/character.service';
+import { GameBackfillService } from './services/backfill.service';
+import { HpService } from './services/hp.service';
+import { ConsistencyService } from './services/consistency.service';
+import { CyclesService } from './services/cycles.service';
+import { LootService } from './services/loot.service';
+import { PlayerXpImportService } from './services/player-xp-import.service';
+import { GameCycle, GameCycleSchema } from './schemas/game-cycle.schema';
+import { GameLoot, GameLootSchema } from './schemas/game-loot.schema';
+import { CyclesController, LootController } from './controllers/cycles-loot.controller';
+import { RewardsService } from './services/rewards.service';
+import { GameReward, GameRewardSchema } from './schemas/game-reward.schema';
+import { RewardsController } from './controllers/rewards.controller';
+import { GameEventsListener } from './listeners/game-events.listener';
+import { CharacterController } from './controllers/character.controller';
+import { GameController } from './controllers/game.controller';
+
+const gameMongooseFeature = MongooseModule.forFeature([
+  { name: GameLedgerEntry.name, schema: GameLedgerSchema },
+  { name: CharacterState.name, schema: CharacterStateSchema },
+  { name: GameReward.name, schema: GameRewardSchema },
+  { name: GameCycle.name, schema: GameCycleSchema },
+  { name: GameLoot.name, schema: GameLootSchema },
+  { name: 'Task', schema: TaskSchema },
+  { name: 'Project', schema: ProjectSchema },
+  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
+  { name: XpEntry.name, schema: XpEntrySchema },
+  { name: Checkin.name, schema: CheckinSchema },
+]);
+
+@Module({
+  imports: [SettingsModule, TemplatesModule, gameMongooseFeature],
+  controllers: [
+    CharacterController,
+    GameController,
+    RewardsController,
+    CyclesController,
+    LootController,
+  ],
+  providers: [
+    GameLedgerService,
+    CharacterService,
+    HpService,
+    ConsistencyService,
+    RewardsService,
+    CyclesService,
+    LootService,
+    PlayerXpImportService,
+    GameBackfillService,
+    GameEventsListener,
+  ],
+  exports: [GameLedgerService, CharacterService],
+})
+export class GamificationModule {}

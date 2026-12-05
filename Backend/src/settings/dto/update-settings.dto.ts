@@ -3,11 +3,12 @@ import {
   IsArray,
   IsBoolean,
   IsDateString,
+  IsIn,
   IsInt,
   IsNumber,
   IsOptional,
 } from 'class-validator';
-import { SAVED_VIEWS_LIMITS } from '../settings.defaults';
+import { SAVED_VIEWS_LIMITS, VARIABLE_REWARD_TIERS } from '../settings.defaults';
 
 export class UpdateSettingsDto {
   @IsOptional()
@@ -86,6 +87,55 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   notifyIdle?: boolean;
+
+  // Fase 6: gamificação. Números fora da faixa são limitados pelo serviço.
+  @IsOptional()
+  @IsBoolean()
+  gamificationEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  gamificationPaused?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  penaltiesEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  gentleMode?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  hpGraceHours?: number;
+
+  @IsOptional()
+  @IsInt()
+  hpLossPerDay?: number;
+
+  @IsOptional()
+  @IsIn([...VARIABLE_REWARD_TIERS])
+  variableRewardsTier?: (typeof VARIABLE_REWARD_TIERS)[number];
+
+  @IsOptional()
+  @IsInt()
+  streakFreezesPerMonth?: number;
+
+  @IsOptional()
+  @IsInt()
+  rewardWeightEffort?: number;
+
+  @IsOptional()
+  @IsInt()
+  rewardWeightFocus?: number;
+
+  @IsOptional()
+  @IsInt()
+  deepFocusBonus?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  noiseWarnings?: boolean;
 
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()

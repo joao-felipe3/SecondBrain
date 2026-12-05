@@ -34,7 +34,12 @@
     <span v-else-if="mood === 'distracao'" class="hero-dim" aria-hidden="true"></span>
 
     <!-- level up: clarão e faíscas subindo -->
-    <span v-if="levelUp" class="hero-levelup" aria-hidden="true" @animationend.self="emit('levelUpDone')">
+    <span
+      v-if="levelUp"
+      class="hero-levelup"
+      aria-hidden="true"
+      @animationend.self="emit('levelUpDone')"
+    >
       <span v-for="n in 10" :key="n" class="hero-spark" :style="sparkStyle(n)"></span>
     </span>
   </div>

@@ -95,8 +95,15 @@ describe('camadas', () => {
   });
 
   it('empilha capa atrás do familiar e a arma na frente, qualquer que seja a ordem pedida', () => {
-    const keys = layersFor(12, { arma: 'espada-curta', familiar: 'gato-preto', capa: 'manto-azul' }).map((l) => l.key);
-    expect(keys).toEqual(['tier-aventureiro', 'capa-manto-azul', 'familiar-gato-preto', 'arma-espada-curta']);
+    const keys = layersFor(12, { arma: 'espada-curta', familiar: 'gato-preto', capa: 'manto-azul' }).map(
+      (l) => l.key,
+    );
+    expect(keys).toEqual([
+      'tier-aventureiro',
+      'capa-manto-azul',
+      'familiar-gato-preto',
+      'arma-espada-curta',
+    ]);
   });
 
   it('ignora slot vazio, item desconhecido e item no slot errado', () => {
@@ -117,7 +124,12 @@ describe('camadas', () => {
   });
 
   it('converte a caixa em porcentagens', () => {
-    expect(layerStyle([0.25, 0.5, 0.75, 1])).toEqual({ left: '25%', top: '50%', width: '50%', height: '50%' });
+    expect(layerStyle([0.25, 0.5, 0.75, 1])).toEqual({
+      left: '25%',
+      top: '50%',
+      width: '50%',
+      height: '50%',
+    });
   });
 
   it('o retrato centraliza o rosto num quadro quadrado', () => {
@@ -170,7 +182,11 @@ describe('XP', () => {
 
   it('lê nível, itens e humor da URL de inspeção, ignorando valores inválidos', () => {
     const p = usePlayerStore();
-    p.applyDebugQuery({ heroLevel: '20', heroEquip: 'arma:espada-curta,capa:xyz', heroMood: 'produtivo' });
+    p.applyDebugQuery({
+      heroLevel: '20',
+      heroEquip: 'arma:espada-curta,capa:xyz',
+      heroMood: 'produtivo',
+    });
     expect(p.level).toBe(20);
     expect(p.equipped).toEqual({ arma: 'espada-curta' });
     expect(p.mood).toBe('produtivo');
@@ -182,7 +198,9 @@ describe('XP', () => {
 
 describe('componentes', () => {
   it('HeroAvatar desenha uma imagem por camada e descreve o herói para leitores de tela', () => {
-    wrapper = mount(HeroAvatar, { props: { level: 20, equipped: { arma: 'espada-curta' }, mood: 'produtivo' } });
+    wrapper = mount(HeroAvatar, {
+      props: { level: 20, equipped: { arma: 'espada-curta' }, mood: 'produtivo' },
+    });
     const imgs = wrapper.findAll('img');
     expect(imgs.map((i) => i.attributes('src'))).toEqual([
       '/imagens/hero/tier-veterano.webp',
@@ -249,9 +267,9 @@ describe('componentes', () => {
     expect(p.mood).toBe('distracao');
     expect(p.checkedInToday).toBe(true);
     expect(buttons[2]!.getAttribute('aria-pressed')).toBe('true');
-    expect(document.body.querySelector('#hero-sheet-title')!.closest('.hero-sheet')!.textContent).toContain(
-      'Check-in de hoje feito',
-    );
+    expect(
+      document.body.querySelector('#hero-sheet-title')!.closest('.hero-sheet')!.textContent,
+    ).toContain('Check-in de hoje feito');
   });
 
   it('o medalhão lembra do check-in só com o servidor e só se ainda não houve hoje', async () => {

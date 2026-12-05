@@ -27,9 +27,35 @@ export const PRODUCTIVITY_LIMITS = {
   planWeightPriority: { min: 0, max: 200 },
   planWeightWave: { min: 0, max: 200 },
   planWeightDependencies: { min: 0, max: 200 },
+  // Fase 6 (gamificação). Valores provisórios: veja Project/PHASE6_PENDING_DECISIONS.md.
+  /** Horas sem nenhuma ação antes de o HP começar a cair. */
+  hpGraceHours: { min: 12, max: 168 },
+  /** Quanto HP cai por dia depois da graça (penalidade leve). */
+  hpLossPerDay: { min: 1, max: 25 },
+  /** Congelamentos de streak por mês (o plano pede 1 a 2; 0 desliga). */
+  streakFreezesPerMonth: { min: 0, max: 2 },
+  /** Pesos da recompensa, em % (100 = padrão; 0 ignora o fator; 200 dobra). */
+  rewardWeightEffort: { min: 0, max: 200 },
+  rewardWeightFocus: { min: 0, max: 200 },
+  /** Bônus do trabalho profundo, em % sobre XP e moedas (0 desliga). */
+  deepFocusBonus: { min: 0, max: 200 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
+
+/** Faixas da recompensa variável (bônus surpresa). Nasce desligada: sorte e escassez são opt-in (item 22). */
+export const VARIABLE_REWARD_TIERS = ['off', 'light', 'medium', 'high'] as const;
+export type VariableRewardTier = (typeof VARIABLE_REWARD_TIERS)[number];
+
+/** Liga/desliga da gamificação, aceitos como booleanos no PATCH. */
+export const GAME_BOOLEAN_KEYS = [
+  'gamificationEnabled',
+  'gamificationPaused',
+  'penaltiesEnabled',
+  'gentleMode',
+  'noiseWarnings',
+] as const;
+export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
 export const SETTINGS_DEFAULTS = {
   silenceNotifications: false,
@@ -54,6 +80,21 @@ export const SETTINGS_DEFAULTS = {
   notifyIdle: false,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
+  // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).
+  gamificationEnabled: true,
+  gamificationPaused: false,
+  /** Penalidades leves ligadas por padrão (decisão de 04/12/2026); o modo Gentil e este interruptor as desligam. */
+  penaltiesEnabled: true,
+  gentleMode: false,
+  hpGraceHours: 48,
+  hpLossPerDay: 5,
+  variableRewardsTier: 'off' as VariableRewardTier,
+  streakFreezesPerMonth: 2,
+  rewardWeightEffort: 100,
+  rewardWeightFocus: 100,
+  deepFocusBonus: 50,
+  /** Aviso "isso está virando ruído" com sugestão de uma tarefa profunda: opt-in (item 24). */
+  noiseWarnings: false,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

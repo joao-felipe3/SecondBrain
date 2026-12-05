@@ -1,4 +1,4 @@
-// Som da guilda: a API única que as telas usam. Os sons ficam em hallSounds, muralSounds e calendarSounds;
+// Som da guilda: a API única que as telas usam. Os sons ficam em hallSounds, muralSounds, calendarSounds e shopSounds;
 // o estado de mudo e o contexto Web Audio ficam em audioEngine.
 import { isAmbientPlaying, isMuted } from './audioEngine';
 import { createHallSounds } from './hallSounds';
@@ -12,6 +12,14 @@ import {
   playWaxStampSound,
 } from './muralSounds';
 import { playHourglassFlipSound, playSphereSpinSound } from './calendarSounds';
+import {
+  playChestCloseSound,
+  playChestOpenSound,
+  playChestRattleSound,
+  playCoinTossSound,
+  playLuteSound,
+  playScaleSound,
+} from './shopSounds';
 
 export { CALENDAR_VOLUME, MURAL_VOLUME, getAudioContext } from './audioEngine';
 
@@ -101,6 +109,12 @@ export function useGuildAudio() {
     playHourglassFlipSound,
     playSphereSpinSound,
     playSwordDrawSound,
+    playChestRattleSound,
+    playChestOpenSound,
+    playChestCloseSound,
+    playScaleSound,
+    playLuteSound,
+    playCoinTossSound,
     toggleAmbientSound,
     startAmbientSound,
     stopAmbientSound,

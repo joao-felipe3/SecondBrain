@@ -1,14 +1,22 @@
-import type { SessionKind } from './pomodoro-session.schema';
+// Evento do pomodoro (Fase 6). Quem escuta: a gamificação (XP por foco). Na Fase 10, a entrada do FSM de combate.
 
-/** Uma sessão de pomodoro foi gravada (o jogador ganha XP com foco e sprint concluídos). */
+export const POMODORO_SESSION_LOGGED = 'pomodoro.session_logged';
+
+export interface LoggedSession {
+  id: string;
+  taskId: string | null;
+  kind: 'focus' | 'short-break' | 'long-break' | 'sprint';
+  plannedSeconds: number;
+  actualSeconds: number;
+  completed: boolean;
+  startedAt: Date;
+  endedAt: Date;
+}
+
+/** Uma sessão de pomodoro foi gravada. */
 export class PomodoroSessionLoggedEvent {
   constructor(
     public readonly userId: string,
-    public readonly kind: SessionKind,
-    public readonly completed: boolean,
-    public readonly startedAt: Date,
-    public readonly taskId: string | null,
+    public readonly session: LoggedSession,
   ) {}
 }
-
-export const POMODORO_SESSION_LOGGED = 'pomodoro.session_logged';

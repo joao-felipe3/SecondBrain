@@ -38,6 +38,8 @@
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { useCharacter } from '~/composables/useCharacter';
+import { npcLines } from '~/composables/utils/character';
 
 const props = defineProps<{
   isMobile?: boolean;
@@ -57,11 +59,16 @@ const completedCount = computed(() => {
 
 const projectCount = computed(() => projectStore.goalProjects.length);
 
-const streakDays = computed(() => {
-  return taskStore.habitsDashboard?.streaksOver7Days || (completedCount.value > 0 ? 4 : 1);
-});
+const { snapshot } = useCharacter();
 
+/** Streak do personagem (fonte única); sem ele, o dos hábitos; nunca um número inventado. */
+const streakDays = computed(
+  () => snapshot.value?.streak?.current ?? taskStore.habitsDashboard?.streaksOver7Days ?? 0,
+);
+
+// as falas do personagem (nível, vida, check-in) vêm primeiro; as de sempre continuam depois
 const dialogues = computed(() => [
+  ...npcLines(snapshot.value),
   `Ei, aventureiro! Vi que você já cumpriu ${completedCount.value} contratos hoje! Hora de tomar um hidromel!`,
   `A biblioteca guarda ${projectCount.value} tomos de projetos. Mantenha o foco que a glória te espera!`,
   `Seu fogo interior está aceso! Já são ${streakDays.value} dias de consistência inabalável na guilda!`,

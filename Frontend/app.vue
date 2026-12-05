@@ -14,6 +14,7 @@
       <WellbeingLogDialog />
       <WeeklyReviewDialog />
       <ReminderHost />
+      <LootOfferDialog />
     </ClientOnly>
   </div>
 </template>
@@ -29,14 +30,18 @@ import DayPlanDialog from '~/components/shared/DayPlanDialog.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/components/shared/WeeklyReviewDialog.vue';
 import ReminderHost from '~/components/shared/ReminderHost.vue';
+import LootOfferDialog from '~/components/shared/LootOfferDialog.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
+import { useCharacter } from '~/composables/useCharacter';
 
 const { isFocusMode } = useFocusMode();
 
 onMounted(() => {
   void useAppBootstrap().runBootstrap();
+  // o personagem fica carregado desde o início: assim a subida de nível é avisada em qualquer sala
+  void useCharacter().ensureCharacter();
 });
 </script>
 

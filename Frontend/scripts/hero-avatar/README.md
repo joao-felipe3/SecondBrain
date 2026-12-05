@@ -55,6 +55,7 @@ python Frontend/scripts/hero-avatar/build.py                               # gra
 ## Novo slot
 
 Um slot novo precisa de:
+
 - um `lockRect` (região onde o item pode existir);
 - um `z` (ordem: capa 1, familiar 2, arma 3);
 - o tipo `HeroSlot` e o rótulo em `features/hero/` (`useHeroAvatar.ts`, `HeroCharacterSheet.vue`).
@@ -77,11 +78,11 @@ O aprendiz também existe como **boneco animado** (o mesmo player dos NPCs do sa
 `features/hall/composables/puppet.ts`), mexido por parâmetros contínuos que saem dos registros do jogador
 (`stores/wellbeing.ts`, só no navegador):
 
-| parâmetro | de onde vem                                   | o que muda                                          |
-| --------- | --------------------------------------------- | --------------------------------------------------- |
-| `massa`   | média de peso de 7 dias vs. base (+10% = 1)   | corpo mais pesado (alvo de forma: warp + dissolve)  |
-| `cansaco` | energia abaixo de 45% (total em 10%)          | postura caída, respiração mais lenta, bocejos       |
-| `animo`   | energia acima de 65% (total em 95%)           | gesto animado de vez em quando                      |
+| parâmetro | de onde vem                                 | o que muda                                         |
+| --------- | ------------------------------------------- | -------------------------------------------------- |
+| `massa`   | média de peso de 7 dias vs. base (+10% = 1) | corpo mais pesado (alvo de forma: warp + dissolve) |
+| `cansaco` | energia abaixo de 45% (total em 10%)        | postura caída, respiração mais lenta, bocejos      |
+| `animo`   | energia acima de 65% (total em 95%)         | gesto animado de vez em quando                     |
 
 ```bash
 python Frontend/scripts/hero-avatar/rig_hero.py gen heavy        # aprendiz mais pesado (Gemini, 2 variantes)

@@ -1,0 +1,265 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Model } from 'mongoose';
+import { GameLedgerEntry, type LedgerKind } from '../schemas/game-ledger.schema';
+import { CharacterState } from '../schemas/character-state.schema';
+import {
+  applyEntry,
+  foldEntries,
+  type CharacterTotals,
+  type LedgerDeltas,
+} from '../rules/character-projection.util';
+import { REWARD_TUNING, RULES_VERSION, levelForXp } from '../rules/reward-rules.util';
+import { GameLevelUpEvent, GameRewardGrantedEvent } from '../events/game.events';
+
+export interface RecordInput {
+  userId: string;
+  kind: LedgerKind;
+  deltas: Partial<LedgerDeltas>;
+  idempotencyKey: string;
+  dayKey: string;
+  occurredAt: Date;
+  source?: { event?: string; refId?: string };
+  explanation?: string[];
+  modifiers?: string[];
+  meta?: Record<string, unknown>;
+}
+
+export interface RecordResult {
+  totals: CharacterTotals;
+  fromLevel: number;
+  toLevel: number;
+}
+
+const DUPLICATE_KEY = 11000;
+
+/**
+ * Ganhos que viram "último ganho" no snapshot (para comemorar um bônus surpresa). Missões e conquistas ficam de fora:
+ * são pagas na leitura do snapshot e apagariam o ganho da tarefa que acabou de ser concluída.
+ */
+const LAST_REWARD_KINDS: readonly string[] = ['task-completed', 'focus-session'];
+
+const totalsOf = (state: Partial<CharacterState> | null): CharacterTotals => ({
+  xp: Number(state?.xp) || 0,
+  coins: Number(state?.coins) || 0,
+  hp: Number(state?.hp ?? REWARD_TUNING.maxHp),
+  maxHp: Number(state?.maxHp) || REWARD_TUNING.maxHp,
+  entries: Number(state?.entries) || 0,
+});
+
+const clean = (deltas: Partial<LedgerDeltas>): LedgerDeltas => ({
+  xp: Math.round(Number(deltas.xp) || 0),
+  coins: Math.round(Number(deltas.coins) || 0),
+  hp: Math.round(Number(deltas.hp) || 0),
+});
+
+/**
+ * Livro-razão do jogo e a projeção do personagem. Cada usuário tem uma fila: os lançamentos dele são aplicados um por
+ * vez, na ordem, então a projeção incremental é igual ao `rebuild` (a mesma dobra, `applyEntry`).
+ */
+@Injectable()
+export class GameLedgerService {
+  private readonly logger = new Logger(GameLedgerService.name);
+  private readonly queues = new Map<string, Promise<unknown>>();
+
+  constructor(
+    @InjectModel(GameLedgerEntry.name) private readonly ledger: Model<GameLedgerEntry>,
+    @InjectModel(CharacterState.name) private readonly states: Model<CharacterState>,
+    private readonly eventEmitter: EventEmitter2,
+  ) {}
+
+  /** Roda `job` depois dos trabalhos anteriores do mesmo usuário (um erro não trava a fila). */
+  enqueue<T>(userId: string, job: () => Promise<T>): Promise<T> {
+    const previous = this.queues.get(userId) ?? Promise.resolve();
+    const next = previous.catch(() => undefined).then(job);
+    const tail = next.catch(() => undefined);
+    this.queues.set(userId, tail);
+    void tail.then(() => {
+      if (this.queues.get(userId) === tail) this.queues.delete(userId);
+    });
+    return next;
+  }
+
+  /** Estado do personagem (criado na primeira vez). */
+  async getState(userId: string): Promise<CharacterState> {
+    const found = await this.states.findOne({ userId });
+    if (found) return found;
+    try {
+      return await this.states.create({ userId });
+    } catch (error) {
+      if ((error as { code?: number })?.code === DUPLICATE_KEY) {
+        return (await this.states.findOne({ userId })) as CharacterState;
+      }
+      throw error;
+    }
+  }
+
+  /** Já existe lançamento com esta chave? */
+  async has(idempotencyKey: string): Promise<boolean> {
+    return Boolean(await this.ledger.exists({ idempotencyKey }));
+  }
+
+  /** Quantos lançamentos do usuário batem com o filtro (ex.: triviais do dia). */
+  count(userId: string, filter: Record<string, unknown>): Promise<number> {
+    return this.ledger.countDocuments({ ...filter, userId });
+  }
+
+  /** Tipos de lançamento que contam como "ação" (para a graça do HP e o streak). */
+  static readonly ACTION_KINDS = ['task-completed', 'focus-session'] as const;
+
+  /** Dias (AAAA-MM-DD) com alguma ação entre `from` e `to`, inclusive, em ordem crescente. */
+  async actionDays(userId: string, from: string, to: string): Promise<string[]> {
+    const days = await this.ledger.distinct('dayKey', {
+      userId,
+      kind: { $in: [...GameLedgerService.ACTION_KINDS] },
+      dayKey: { $gte: from, $lte: to },
+    });
+    return days.sort();
+  }
+
+  /** Dias distintos (AAAA-MM-DD) dos lançamentos do usuário que batem com o filtro. */
+  async distinctDays(userId: string, filter: Record<string, unknown>): Promise<string[]> {
+    const days = await this.ledger.distinct('dayKey', { ...filter, userId });
+    return days.sort();
+  }
+
+  /** O dia da última ação antes de `day` (exclusive), ou `null`. */
+  async lastActionDayBefore(userId: string, day: string): Promise<string | null> {
+    const last = await this.ledger
+      .findOne({
+        userId,
+        kind: { $in: [...GameLedgerService.ACTION_KINDS] },
+        dayKey: { $lt: day },
+      })
+      .sort({ dayKey: -1 })
+      .select({ dayKey: 1 })
+      .lean();
+    return last?.dayKey ?? null;
+  }
+
+  /** Grava campos de `extra` do estado (check-in, acerto do HP...). */
+  async setExtra(userId: string, patch: Record<string, unknown>): Promise<void> {
+    await this.getState(userId);
+    const $set = Object.fromEntries(Object.entries(patch).map(([k, v]) => [`extra.${k}`, v]));
+    await this.states.updateOne({ userId }, { $set });
+  }
+
+  /** Lançamentos mais recentes (para "por que ganhei isso"). */
+  recent(userId: string, limit = 20) {
+    const safe = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));
+    return this.ledger.find({ userId }).sort({ createdAt: -1, _id: -1 }).limit(safe).lean();
+  }
+
+  /**
+   * Grava um lançamento e atualiza a projeção. Devolve `null` quando a chave já existia (evento repetido): nada muda.
+   */
+  record(input: RecordInput): Promise<RecordResult | null> {
+    return this.enqueue(input.userId, () => this.recordNow(input));
+  }
+
+  /**
+   * Grava só se a guarda deixar, olhando os totais na mesma fila do usuário (sem corrida entre duas compras). A guarda
+   * devolve a mensagem de recusa, ou `null` para seguir.
+   */
+  recordGuarded(
+    input: RecordInput,
+    guard: (totals: CharacterTotals) => Promise<string | null> | string | null,
+  ): Promise<RecordResult | { refused: string } | null> {
+    return this.enqueue(input.userId, async () => {
+      const refused = await guard(totalsOf(await this.getState(input.userId)));
+      if (refused) return { refused };
+      return this.recordNow(input);
+    });
+  }
+
+  private async recordNow(input: RecordInput): Promise<RecordResult | null> {
+    if (await this.has(input.idempotencyKey)) return null;
+    const deltas = clean(input.deltas);
+    const state = await this.getState(input.userId);
+    try {
+      await this.ledger.create({
+        userId: input.userId,
+        kind: input.kind,
+        deltas,
+        source: input.source ?? {},
+        idempotencyKey: input.idempotencyKey,
+        rulesVersion: RULES_VERSION,
+        dayKey: input.dayKey,
+        occurredAt: input.occurredAt,
+        explanation: input.explanation ?? [],
+        modifiers: input.modifiers ?? [],
+        meta: input.meta ?? {},
+      });
+    } catch (error) {
+      if ((error as { code?: number })?.code === DUPLICATE_KEY) return null;
+      throw error;
+    }
+
+    const before = totalsOf(state);
+    const totals = applyEntry(before, deltas);
+    const gained = (deltas.xp || deltas.coins) && LAST_REWARD_KINDS.includes(input.kind);
+    await this.states.updateOne(
+      { userId: input.userId },
+      {
+        $set: {
+          xp: totals.xp,
+          coins: totals.coins,
+          hp: totals.hp,
+          entries: totals.entries,
+          // o último ganho fica à mão para o cliente comemorar um bônus surpresa
+          ...(gained
+            ? {
+                'extra.lastReward': {
+                  key: input.idempotencyKey,
+                  kind: input.kind,
+                  deltas,
+                  explanation: input.explanation ?? [],
+                  modifiers: input.modifiers ?? [],
+                  at: new Date().toISOString(),
+                },
+              }
+            : {}),
+        },
+      },
+    );
+
+    const fromLevel = levelForXp(before.xp);
+    const toLevel = levelForXp(totals.xp);
+    if (deltas.xp || deltas.coins || deltas.hp) {
+      this.eventEmitter.emit(
+        'game.reward_granted',
+        new GameRewardGrantedEvent(
+          input.userId,
+          input.kind,
+          deltas,
+          input.explanation ?? [],
+          input.idempotencyKey,
+        ),
+      );
+    }
+    if (toLevel > fromLevel) {
+      this.eventEmitter.emit('game.level_up', new GameLevelUpEvent(input.userId, fromLevel, toLevel));
+    }
+    return { totals, fromLevel, toLevel };
+  }
+
+  /** Refaz a projeção dobrando o razão inteiro, na ordem em que os lançamentos entraram. */
+  rebuild(userId: string): Promise<CharacterTotals> {
+    return this.enqueue(userId, async () => {
+      const state = await this.getState(userId);
+      const entries = await this.ledger
+        .find({ userId })
+        .sort({ createdAt: 1, _id: 1 })
+        .select({ deltas: 1 })
+        .lean();
+      const totals = foldEntries(entries, totalsOf(state).maxHp);
+      await this.states.updateOne(
+        { userId },
+        { $set: { xp: totals.xp, coins: totals.coins, hp: totals.hp, entries: totals.entries } },
+      );
+      this.logger.log(`Projeção refeita para ${userId}: ${totals.entries} lançamento(s).`);
+      return totals;
+    });
+  }
+}

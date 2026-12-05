@@ -37,7 +37,9 @@ describe('bem-estar -> corpo do herói (contas puras)', () => {
   });
 
   it('média de 7 dias; sem pesagem na semana vale a última', () => {
-    expect(weightAvg7d([e('weight', 80, 1 * D), e('weight', 84, 3 * D), e('weight', 99, 9 * D)], NOW)).toBe(82);
+    expect(
+      weightAvg7d([e('weight', 80, 1 * D), e('weight', 84, 3 * D), e('weight', 99, 9 * D)], NOW),
+    ).toBe(82);
     expect(weightAvg7d([e('weight', 90, 20 * D), e('weight', 85, 10 * D)], NOW)).toBe(85);
     expect(weightAvg7d([], NOW)).toBeNull();
     expect(weightAvg7d([e('weight', 70, -1 * D)], NOW)).toBeNull(); // futuro não conta
@@ -58,11 +60,18 @@ describe('bem-estar -> corpo do herói (contas puras)', () => {
     expect(energiaNow([e('energy', 20, 0)], NOW)).toBeCloseTo(0.2);
     expect(energiaNow([e('energy', 20, 6 * H)], NOW)).toBeCloseTo(0.4);
     expect(energiaNow([e('energy', 20, 13 * H)], NOW)).toBeCloseTo(NEUTRAL_ENERGY);
-    expect(energiaNow([e('energy', 90, 3 * H), e('energy', 20, 1 * H)], NOW)).toBeCloseTo(0.2 + 0.4 / 12);
+    expect(energiaNow([e('energy', 90, 3 * H), e('energy', 20, 1 * H)], NOW)).toBeCloseTo(
+      0.2 + 0.4 / 12,
+    );
   });
 
   it('exercício: minutos dos últimos 7 dias', () => {
-    expect(exerciseMinutes7d([e('exercise', 30, 1 * D), e('exercise', 45, 6 * D), e('exercise', 60, 8 * D)], NOW)).toBe(75);
+    expect(
+      exerciseMinutes7d(
+        [e('exercise', 30, 1 * D), e('exercise', 45, 6 * D), e('exercise', 60, 8 * D)],
+        NOW,
+      ),
+    ).toBe(75);
   });
 
   it('cansaço e ânimo saem da energia, sem se sobrepor', () => {
@@ -76,7 +85,11 @@ describe('bem-estar -> corpo do herói (contas puras)', () => {
       const p = heroBodyParams(0, en);
       expect(p.cansaco > 0 && p.animo > 0).toBe(false);
     }
-    expect(heroBodyParams(NEUTRAL_ENERGY, NEUTRAL_ENERGY)).toEqual({ massa: NEUTRAL_ENERGY, cansaco: 0, animo: 0 });
+    expect(heroBodyParams(NEUTRAL_ENERGY, NEUTRAL_ENERGY)).toEqual({
+      massa: NEUTRAL_ENERGY,
+      cansaco: 0,
+      animo: 0,
+    });
   });
 });
 
@@ -100,7 +113,10 @@ describe('store de bem-estar (só no navegador)', () => {
       WELLBEING_ENTRIES_KEY,
       JSON.stringify([{ id: 'a', at: NOW, kind: 'weight', value: 81 }, { id: 'b', kind: 'peso' }, null]),
     );
-    localStorage.setItem(WELLBEING_SETTINGS_KEY, JSON.stringify({ bodyFollowsLogs: true, baselineKg: -3 }));
+    localStorage.setItem(
+      WELLBEING_SETTINGS_KEY,
+      JSON.stringify({ bodyFollowsLogs: true, baselineKg: -3 }),
+    );
     const s = useWellbeingStore();
     s.load();
     expect(s.entries).toHaveLength(1);
@@ -148,7 +164,9 @@ describe('store de bem-estar (só no navegador)', () => {
 
 describe('boneco do aprendiz no site', () => {
   const dir = resolve(__dirname, '../../public/imagens/hero/puppet/aprendiz');
-  const puppet = JSON.parse(readFileSync(resolve(dir, 'puppet.json'), 'utf-8')) as Puppet & { synthetic?: boolean };
+  const puppet = JSON.parse(readFileSync(resolve(dir, 'puppet.json'), 'utf-8')) as Puppet & {
+    synthetic?: boolean;
+  };
 
   it('não é o corpo sintético de teste (refaça o build sem --synthetic-heavy)', () => {
     expect(puppet.synthetic).toBeUndefined();
@@ -161,7 +179,8 @@ describe('boneco do aprendiz no site', () => {
     );
     for (const a of puppet.anims)
       for (const props of Object.values(a.tracks))
-        for (const keys of Object.values(props)) expect(Math.abs(keys[0]![1] - keys[keys.length - 1]![1])).toBeLessThan(1e-4);
+        for (const keys of Object.values(props))
+          expect(Math.abs(keys[0]![1] - keys[keys.length - 1]![1])).toBeLessThan(1e-4);
     const fig = puppet.draw.find((d) => d.id === 'figura')!;
     expect(fig.mesh!.v.length / 2).toBeLessThan(65536); // índices Uint16
   });

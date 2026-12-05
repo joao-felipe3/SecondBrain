@@ -382,7 +382,11 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /** Multiplica a opacidade das camadas com `opacityBy` pela rampa suave do parâmetro. */
-export function applyParamOpacity(p: Puppet, params: PuppetParams, opacity: Record<string, number>): void {
+export function applyParamOpacity(
+  p: Puppet,
+  params: PuppetParams,
+  opacity: Record<string, number>,
+): void {
   for (const d of p.draw) {
     if (!d.opacityBy) continue;
     const { param, from = 0, to = 1 } = d.opacityBy;

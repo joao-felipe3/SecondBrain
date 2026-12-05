@@ -13,6 +13,7 @@ import {
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
 import { getUserId } from '~/composables/utils/userId';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   DEFAULT_POMODORO_CONFIG,
   finish,
@@ -115,8 +116,11 @@ export function usePomodoro() {
         }
       }
     } finally {
-      // foco e sprint concluídos rendem XP no servidor
-      if (sent) void usePlayerStore().refreshSoon();
+      // foco e sprint concluídos rendem XP no servidor: o herói e a ficha (HP, missões) se atualizam
+      if (sent) {
+        void usePlayerStore().refreshSoon();
+        scheduleCharacterRefresh();
+      }
     }
   }
 

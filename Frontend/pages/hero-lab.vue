@@ -6,7 +6,9 @@
       <p>
         Boneco do aprendiz com os parâmetros na mão. <code>?grid=1</code> mostra massa × energia;
         <code>?massa=0.5&amp;energia=0.2</code> começa nesses valores.
-        <span v-if="synthetic" class="warn">Corpo pesado SINTÉTICO (teste do caminho, não commitar).</span>
+        <span v-if="synthetic" class="warn"
+          >Corpo pesado SINTÉTICO (teste do caminho, não commitar).</span
+        >
       </p>
     </header>
 
@@ -24,11 +26,15 @@
 
       <div class="lab-controls">
         <label class="lab-field">
-          <span>Massa <strong>{{ fmt(massa) }}</strong></span>
+          <span
+            >Massa <strong>{{ fmt(massa) }}</strong></span
+          >
           <v-slider v-model="massa" :min="0" :max="1" :step="0.01" hide-details color="brown" />
         </label>
         <label class="lab-field">
-          <span>Energia <strong>{{ fmt(energia) }}</strong></span>
+          <span
+            >Energia <strong>{{ fmt(energia) }}</strong></span
+          >
           <v-slider v-model="energia" :min="0" :max="1" :step="0.01" hide-details color="brown" />
         </label>
 
@@ -48,8 +54,8 @@
           <button type="button" @click="preset(1, 0.6)">Pesado</button>
         </div>
         <p class="lab-note">
-          O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a cabeça e
-          o tronco.
+          O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a
+          cabeça e o tronco.
         </p>
       </div>
     </section>
@@ -79,7 +85,12 @@ const avatar = ref<InstanceType<typeof HeroAvatar> | null>(null);
 
 const gridCells = computed(() =>
   [0, 0.5, 1].flatMap((m) =>
-    [0.1, 0.6, 0.9].map((e) => ({ key: `${m}-${e}`, massa: m, energia: e, params: { ...heroBodyParams(m, e) } })),
+    [0.1, 0.6, 0.9].map((e) => ({
+      key: `${m}-${e}`,
+      massa: m,
+      energia: e,
+      params: { ...heroBodyParams(m, e) },
+    })),
   ),
 );
 

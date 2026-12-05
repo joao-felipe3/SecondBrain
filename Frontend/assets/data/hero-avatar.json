@@ -1,14 +1,6 @@
 {
-  "size": [
-    1024,
-    1536
-  ],
-  "faceBox": [
-    0.38,
-    0.175,
-    0.628,
-    0.34
-  ],
+  "size": [1024, 1536],
+  "faceBox": [0.38, 0.175, 0.628, 0.34],
   "tiers": [
     {
       "id": "aprendiz",
@@ -58,36 +50,21 @@
       "name": "Espada Curta",
       "slot": "arma",
       "src": "/imagens/hero/items/espada-curta.webp",
-      "box": [
-        0.15625,
-        0.54818,
-        0.40039,
-        0.82682
-      ]
+      "box": [0.15625, 0.54818, 0.40039, 0.82682]
     },
     {
       "id": "manto-azul",
       "name": "Manto da Guilda",
       "slot": "capa",
       "src": "/imagens/hero/items/manto-azul.webp",
-      "box": [
-        0.30469,
-        0.31706,
-        0.75391,
-        0.85677
-      ]
+      "box": [0.30469, 0.31706, 0.75391, 0.85677]
     },
     {
       "id": "gato-preto",
       "name": "Gato da Guilda",
       "slot": "familiar",
       "src": "/imagens/hero/items/gato-preto.webp",
-      "box": [
-        0.68262,
-        0.75846,
-        0.9375,
-        0.97005
-      ]
+      "box": [0.68262, 0.75846, 0.9375, 0.97005]
     }
   ]
 }

@@ -5,7 +5,11 @@ import { Model, Types } from 'mongoose';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TaskDocument } from '../../schemas/task.schema';
 import { TaskAlertDocument } from '../../schemas/task-alert.schema';
-import { TaskCompletedEvent, TaskProgressUpdatedEvent } from '../../events/task.events';
+import {
+  TaskCompletedEvent,
+  TaskProgressUpdatedEvent,
+  TaskRecurringSkippedEvent,
+} from '../../events/task.events';
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { DeviationDetectionService, AlertsService } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
@@ -119,6 +123,12 @@ export class TasksCompletionService {
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
+
+    const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
+    this.eventEmitter.emit(
+      'task.recurring_skipped',
+      new TaskRecurringSkippedEvent(updatedTask, projectId),
+    );
 
     await this.scheduleNextRecurringOccurrence(updatedTask);
 

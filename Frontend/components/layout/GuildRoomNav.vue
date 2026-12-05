@@ -63,7 +63,7 @@ function onGo(room: GuildRoomLink) {
   if (room.id !== current.value?.id) playFootstepsStoneSound();
 }
 
-// Alt+1..4 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
+// Alt+1..5 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
 function onKeydown(event: KeyboardEvent) {
   const room = roomOfShortcut(event);
   if (!room || !current.value || room.id === current.value.id) return;

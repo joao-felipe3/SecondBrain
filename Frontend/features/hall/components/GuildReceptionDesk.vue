@@ -37,8 +37,12 @@
                 <span class="streak-value">{{ streakDays }}</span>
               </span>
               <span class="streak-caption">
-                <strong>{{ streakDays === 1 ? 'Dia de foco' : 'Dias seguidos de foco' }}</strong>
-                <span>Consistência do Aventureiro</span>
+                <strong>{{ streakDays === 1 ? 'Dia de ação' : 'Dias seguidos de ação' }}</strong>
+                <span v-if="character?.streak">
+                  {{ character.streak.today ? 'Hoje já conta' : 'Uma ação hoje mantém a sequência' }} ·
+                  {{ freezesText }}
+                </span>
+                <span v-else>Consistência do Aventureiro</span>
               </span>
             </div>
 
@@ -56,9 +60,15 @@
               </li>
             </ul>
 
+            <!-- XP e nível vêm do snapshot do personagem (Fase 6), não de uma conta local -->
             <div class="xp-ribbon">
-              <span class="xp-label">Experiência acumulada</span>
-              <span class="xp-value">{{ totalXp }} <small>XP</small></span>
+              <span class="xp-label">
+                {{ player.synced ? `Nível ${player.level}` : 'Experiência acumulada' }}
+                <small v-if="character && character.status !== 'active'" class="xp-status">
+                  · {{ STATUS_LABELS[character.status] }}
+                </small>
+              </span>
+              <span class="xp-value">{{ player.synced ? totalXp : '—' }} <small>XP</small></span>
             </div>
 
             <nav class="sheet-actions" aria-label="Atalhos do registro">
@@ -90,6 +100,8 @@ import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
+import { useCharacter } from '~/composables/useCharacter';
+import { STATUS_LABELS } from '~/composables/utils/character';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
 const ICONS = {
@@ -107,6 +119,10 @@ const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
+// o Registro do balcão: os números das tarefas, o streak e o XP do herói. A ficha completa (vida, moedas, missões,
+// conquistas) é a do herói, aberta pelo medalhão do estandarte (uma ficha só, 05/12/2026).
+const { snapshot: character, refreshCharacter } = useCharacter();
+const player = usePlayerStore();
 const closeBtn = ref<HTMLButtonElement | null>(null);
 
 function close() {
@@ -120,6 +136,9 @@ function onKeydown(event: KeyboardEvent) {
 watch(isOpen, async (open) => {
   if (typeof document === 'undefined') return;
   if (open) {
+    // a folha sempre mostra o personagem atualizado (o XP entra pelo servidor, depois de cada conclusão)
+    void refreshCharacter();
+    void player.load();
     document.addEventListener('keydown', onKeydown);
     await nextTick();
     closeBtn.value?.focus();
@@ -144,12 +163,17 @@ const todoTasksCount = computed(
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);
 
 // o mesmo XP do herói (servidor: tarefas concluídas e pomodoros), não uma conta própria do balcão
-const player = usePlayerStore();
 const totalXp = computed(() => player.totalXp);
 
+/** Streak do personagem (fonte única no servidor); sem ele, o dos hábitos, e nunca um número inventado. */
 const streakDays = computed(
-  () => taskStore.habitsDashboard?.streaksOver7Days || (completedTasksCount.value > 0 ? 3 : 1),
+  () => character.value?.streak?.current ?? taskStore.habitsDashboard?.streaksOver7Days ?? 0,
 );
+const freezesText = computed(() => {
+  const left = character.value?.streak?.freezesLeft ?? 0;
+  if (!character.value?.streak?.freezesPerMonth) return 'sem congelamentos';
+  return left === 1 ? '1 congelamento no mês' : `${left} congelamentos no mês`;
+});
 
 const ledgerRows = computed(() => [
   {
@@ -458,6 +482,11 @@ const ledgerRows = computed(() => [
   font-family: var(--font-guild-title, 'Cinzel', serif);
   font-size: 1.4rem;
   font-weight: 800;
+}
+
+.xp-status {
+  font-size: 0.75rem;
+  font-style: italic;
 }
 
 .xp-value small {

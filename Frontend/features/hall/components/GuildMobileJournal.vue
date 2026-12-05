@@ -41,18 +41,20 @@ const emit = defineEmits<{
   (e: 'navigateTasks'): void;
   (e: 'navigateProjects'): void;
   (e: 'navigateCalendar'): void;
+  (e: 'navigateShop'): void;
 }>();
 
 const items = [
   { label: 'Missões', icon: '⚔️', color: 'red', action: () => emit('navigateTasks') },
   { label: 'Arquivos', icon: '📚', color: 'blue', action: () => emit('navigateProjects') },
   { label: 'Mapa', icon: '🗺️', color: 'amber', action: () => emit('navigateCalendar') },
+  { label: 'Taverna', icon: '🍺', color: 'green', action: () => emit('navigateShop') },
   { label: 'Grimório', icon: '📖', color: 'gold', action: () => emit('openReception') },
 ] as const;
 </script>
 
 <style scoped>
-/* BARRA FLUTUANTE DE NAVEGAÇÃO (MOBILE): prancha de madeira com um pergaminho e quatro selos */
+/* BARRA FLUTUANTE DE NAVEGAÇÃO (MOBILE): prancha de madeira com um pergaminho e cinco selos */
 .mobile-bottom-journal {
   position: absolute;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -133,7 +135,7 @@ const items = [
 .journal-parchment {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(5, 1fr);
   padding: 14px 4px 6px;
   border-radius: 7px;
   background: radial-gradient(

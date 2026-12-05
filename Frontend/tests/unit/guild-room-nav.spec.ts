@@ -23,13 +23,15 @@ describe('salas da guilda', () => {
     expect(roomOf('/Task')!.id).toBe('tasks');
     expect(roomOf('/projects/')!.id).toBe('projects');
     expect(roomOf('/calendar')!.id).toBe('calendar');
+    expect(roomOf('/shop')!.id).toBe('shop');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
-  it('Alt+1..4 escolhem a sala pela ordem; outras combinações não', () => {
+  it('Alt+1..5 escolhem a sala pela ordem; outras combinações não', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
-    expect(roomOfShortcut(key('5'))).toBeNull();
+    expect(roomOfShortcut(key('5'))!.id).toBe('shop');
+    expect(roomOfShortcut(key('6'))).toBeNull();
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
@@ -59,13 +61,26 @@ describe('GuildRoomNav', () => {
     wrapper = null;
   });
 
-  it('em cada sala mostra as quatro salas e marca a atual', () => {
+  it('em cada sala mostra as cinco salas e marca a atual', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
     expect(links).toHaveLength(GUILD_ROOMS.length);
-    expect(links.map((l) => l.attributes('href'))).toEqual(['/', '/tasks', '/projects', '/calendar']);
-    expect(links.map((l) => l.classes().includes('is-current'))).toEqual([false, false, false, true]);
+    expect(links.map((l) => l.attributes('href'))).toEqual([
+      '/',
+      '/tasks',
+      '/projects',
+      '/calendar',
+      '/shop',
+    ]);
+    expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      false,
+    ]);
+    expect(links[4]!.attributes('title')).toBe('Taverna (Alt+5)');
     expect(links[3]!.attributes('aria-current')).toBe('page');
     expect(links[0]!.attributes('aria-current')).toBeUndefined();
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');

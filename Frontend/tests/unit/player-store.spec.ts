@@ -47,20 +47,41 @@ describe('curva de nível', () => {
 describe('gainNotice', () => {
   it('mostra o nome de um ganho e soma vários', () => {
     expect(gainNotice([])).toBeNull();
-    expect(gainNotice([{ amount: 24, label: 'Escrever relatório' }])).toBe('+24 XP · Escrever relatório');
+    expect(gainNotice([{ amount: 24, label: 'Escrever relatório' }])).toBe(
+      '+24 XP · Escrever relatório',
+    );
     expect(gainNotice([{ amount: 10, label: '' }])).toBe('+10 XP');
-    expect(gainNotice([{ amount: 10, label: 'A' }, { amount: 5, label: 'B' }])).toBe('+15 XP · 2 conquistas');
+    expect(
+      gainNotice([
+        { amount: 10, label: 'A' },
+        { amount: 5, label: 'B' },
+      ]),
+    ).toBe('+15 XP · 2 conquistas');
   });
 });
 
 describe('player store com o servidor', () => {
   it('carrega o herói do servidor sem tocar a animação nem avisar', async () => {
     api.view.mockResolvedValue(
-      view({ level: 4, xp: 30, xpForNext: 650, totalXp: 826, mood: 'produtivo', equipped: { arma: 'espada-curta' } }),
+      view({
+        level: 4,
+        xp: 30,
+        xpForNext: 650,
+        totalXp: 826,
+        mood: 'produtivo',
+        equipped: { arma: 'espada-curta' },
+      }),
     );
     const p = usePlayerStore();
     await expect(p.load()).resolves.toBe(true);
-    expect(p).toMatchObject({ level: 4, xp: 30, xpForNext: 650, totalXp: 826, mood: 'produtivo', synced: true });
+    expect(p).toMatchObject({
+      level: 4,
+      xp: 30,
+      xpForNext: 650,
+      totalXp: 826,
+      mood: 'produtivo',
+      synced: true,
+    });
     expect(p.equipped).toEqual({ arma: 'espada-curta' });
     expect(p.leveledUpTo).toBeNull();
     expect(notify).not.toHaveBeenCalled();
@@ -79,7 +100,13 @@ describe('player store com o servidor', () => {
     api.view.mockResolvedValueOnce(view({ totalXp: 90, xp: 90 }));
     await p.load();
 
-    const gain = { source: 'task' as const, sourceId: 't1', amount: 24, label: 'Relatório', at: '2026-12-04T10:00:00.000Z' };
+    const gain = {
+      source: 'task' as const,
+      sourceId: 't1',
+      amount: 24,
+      label: 'Relatório',
+      at: '2026-12-04T10:00:00.000Z',
+    };
     api.view
       .mockResolvedValueOnce(view({ totalXp: 90, xp: 90 })) // o ouvinte do servidor ainda não gravou
       .mockResolvedValueOnce(view({ level: 2, xp: 14, xpForNext: 255, totalXp: 114, recent: [gain] }));
@@ -100,7 +127,13 @@ describe('player store com o servidor', () => {
 
   it('não avisa de novo um ganho que já estava na lista', async () => {
     vi.useFakeTimers();
-    const gain = { source: 'pomodoro' as const, sourceId: 'focus:x', amount: 10, label: 'Pomodoro de foco', at: 'x' };
+    const gain = {
+      source: 'pomodoro' as const,
+      sourceId: 'focus:x',
+      amount: 10,
+      label: 'Pomodoro de foco',
+      at: 'x',
+    };
     api.view.mockResolvedValue(view({ totalXp: 10, xp: 10, recent: [gain] }));
     const p = usePlayerStore();
     await p.load();
@@ -129,7 +162,9 @@ describe('check-in de humor', () => {
     const p = usePlayerStore();
     await p.load();
     expect(p.checkedInToday).toBe(false);
-    api.checkin.mockImplementation(async (mood: string) => view({ mood: mood as PlayerView['mood'], moodAt: new Date().toISOString() }));
+    api.checkin.mockImplementation(async (mood: string) =>
+      view({ mood: mood as PlayerView['mood'], moodAt: new Date().toISOString() }),
+    );
     const pending = p.checkin('distracao');
     expect(p.mood).toBe('distracao');
     await expect(pending).resolves.toBe(true);

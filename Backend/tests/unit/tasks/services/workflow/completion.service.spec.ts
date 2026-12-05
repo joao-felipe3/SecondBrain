@@ -251,6 +251,10 @@ describe('TasksCompletionService', () => {
 
       expect(result.recurringState).toBe('skipped');
       expect(mockTasksWriteService.createTaskCore).toHaveBeenCalled();
+      expect(mockEventEmitter.emit).toHaveBeenCalledWith(
+        'task.recurring_skipped',
+        expect.objectContaining({ task: updatedTask }),
+      );
     });
 
     it('deve lancar NotFoundException se findByIdAndUpdate retornar null', async () => {

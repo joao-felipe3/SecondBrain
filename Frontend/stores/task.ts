@@ -3,6 +3,8 @@ import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { offerLootFor } from '~/composables/useLoot';
 
 function isRecurringTemplate(task: Partial<Task> | null | undefined): boolean {
   // Template recorrente: possui recurringRule, mas NÃO é uma ocorrência.
@@ -447,7 +449,11 @@ export const useTaskStore = defineStore('task', {
         if (index !== -1) {
           this.tasks[index] = withBothIds(data);
         }
-        void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP no servidor
+        // a tarefa concluída rende XP no servidor: o herói e a ficha se atualizam sozinhos
+        void usePlayerStore().refreshSoon();
+        scheduleCharacterRefresh();
+        // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
+        offerLootFor(data as unknown as Record<string, unknown>);
         return data;
       } else {
         console.error('Erro ao concluir tarefa:', error);
@@ -504,7 +510,11 @@ export const useTaskStore = defineStore('task', {
           if (index !== -1) {
             this.tasks[index] = withBothIds(data);
           }
-          if (toStatus === 'done') void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
+          if (toStatus === 'done') {
+            void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
+            scheduleCharacterRefresh();
+            offerLootFor(data as unknown as Record<string, unknown>);
+          }
           return { success: true, data };
         } else {
           // Try to extract detailed message from axios error if present

@@ -50,7 +50,10 @@ const ofKind = (entries: WellbeingEntry[], kind: WellbeingKind) =>
   entries.filter((e) => e.kind === kind && Number.isFinite(e.value)).sort(byTime);
 
 /** Peso de referência: o configurado ou a primeira pesagem; `null` sem nenhum dos dois. */
-export function baselineKg(entries: WellbeingEntry[], settings: Pick<WellbeingSettings, 'baselineKg'>): number | null {
+export function baselineKg(
+  entries: WellbeingEntry[],
+  settings: Pick<WellbeingSettings, 'baselineKg'>,
+): number | null {
   if (settings.baselineKg && settings.baselineKg > 0) return settings.baselineKg;
   return ofKind(entries, 'weight')[0]?.value ?? null;
 }

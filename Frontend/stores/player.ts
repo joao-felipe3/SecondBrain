@@ -10,6 +10,17 @@ import {
 } from '~/features/hero/composables/useHeroAvatar';
 import { usePlayerApi, type PlayerView, type XpGain } from '~/composables/api/usePlayerApi';
 import { notify } from '~/composables/ui/useNotice';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+
+/** Ganhos que a gamificação já anuncia do jeito dela (missão cumprida, conquista): o herói não repete. */
+const ANNOUNCED_ELSEWHERE = new Set(['mission', 'achievement']);
+
+/** A mensagem do servidor num erro do `$fetch` (ex.: "Dá para marcar de novo em 20 min."). */
+const serverMessage = (error: unknown): string | null => {
+  const data = (error as { data?: { message?: unknown } })?.data;
+  const message = Array.isArray(data?.message) ? data?.message[0] : data?.message;
+  return typeof message === 'string' && message ? message : null;
+};
 
 /**
  * Estado do herói do jogador. A fonte é o servidor (`GET /player/:userId`, fase 6): o XP nasce lá, das tarefas
@@ -31,7 +42,13 @@ export interface PlayerAvatar {
 type DebugQuery = Record<string, unknown>;
 
 const first = (v: unknown): string | undefined =>
-  Array.isArray(v) ? (typeof v[0] === 'string' ? v[0] : undefined) : typeof v === 'string' ? v : undefined;
+  Array.isArray(v)
+    ? typeof v[0] === 'string'
+      ? v[0]
+      : undefined
+    : typeof v === 'string'
+      ? v
+      : undefined;
 
 const gainKey = (g: Pick<XpGain, 'source' | 'sourceId'>) => `${g.source}:${g.sourceId}`;
 
@@ -107,7 +124,9 @@ export const usePlayerStore = defineStore('player', {
       if (!wasSynced) return;
       if (this.level > before) this.leveledUpTo = this.level;
       if (!announce) return;
-      const fresh = (view.recent ?? []).filter((g) => !known.has(gainKey(g)));
+      const fresh = (view.recent ?? []).filter(
+        (g) => !known.has(gainKey(g)) && !ANNOUNCED_ELSEWHERE.has(g.source),
+      );
       const text = gainNotice(fresh);
       if (text) notify(text, 'success');
       if (this.level > before) notify(`Seu herói subiu para o nível ${this.level}!`, 'success');
@@ -199,11 +218,15 @@ export const usePlayerStore = defineStore('player', {
       if (!this.synced) return true;
       try {
         this.applyView(await usePlayerApi().checkin(mood));
+        // a ficha do jogo (humor, missão do check-in, limite de uma hora) lê o snapshot
+        scheduleCharacterRefresh(0);
         return true;
-      } catch {
+      } catch (error) {
         this.mood = previous.mood;
         this.moodAt = previous.moodAt;
-        notify('Não foi possível registrar o check-in agora.', 'error');
+        // no limite de um por hora, o servidor diz quanto falta
+        const message = serverMessage(error);
+        notify(message ?? 'Não foi possível registrar o check-in agora.', message ? 'info' : 'error');
         return false;
       }
     },

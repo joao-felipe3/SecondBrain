@@ -1,13 +1,17 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { GamificationModule } from '../gamification/gamification.module';
 import { Checkin, CheckinSchema, Player, PlayerSchema, XpEntry, XpEntrySchema } from './player.schema';
 import { PlayerService } from './player.service';
 import { PlayerController } from './player.controller';
-import { PlayerEventsListener } from './listeners/player-events.listener';
 
-/** Herói do jogador (fase 6): XP, nível, humor e equipamento. */
+/**
+ * Herói do jogador (fase 6): equipamento e a vista que a arte usa. Nível, XP e humor vêm da gamificação (fonte
+ * única). `player_xp` e `player_checkins` ficam como histórico (o XP antigo é importado pela gamificação).
+ */
 @Module({
   imports: [
+    GamificationModule,
     MongooseModule.forFeature([
       { name: Player.name, schema: PlayerSchema },
       { name: XpEntry.name, schema: XpEntrySchema },
@@ -15,7 +19,7 @@ import { PlayerEventsListener } from './listeners/player-events.listener';
     ]),
   ],
   controllers: [PlayerController],
-  providers: [PlayerService, PlayerEventsListener],
+  providers: [PlayerService],
   exports: [PlayerService],
 })
 export class PlayerModule {}

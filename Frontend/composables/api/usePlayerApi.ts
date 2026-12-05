@@ -1,10 +1,12 @@
-// Herói do jogador no servidor (fase 6): nível, XP, humor e equipamento. O XP é calculado lá, a partir das
-// tarefas concluídas e dos pomodoros; aqui só se lê e se mandam o check-in de humor e o equipamento.
+// Herói do jogador no servidor (fase 6): nível, XP, humor e equipamento. Desde 05/12/2026 o XP e o humor vêm da
+// gamificação (fonte única, `GET /character`); `/player` é a vista do herói e guarda o equipamento. O check-in
+// daqui vai para a gamificação (no máximo um por hora).
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
 import type { HeroMood, HeroSlot } from '~/features/hero/composables/useHeroAvatar';
 
-export type XpSource = 'task' | 'pomodoro';
+/** Tipo do lançamento: `task-completed`, `focus-session`, `mission`, `achievement`... (e os antigos `task`/`pomodoro`). */
+export type XpSource = string;
 
 export interface XpGain {
   source: XpSource;

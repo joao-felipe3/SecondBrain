@@ -75,7 +75,10 @@ export const useWellbeingStore = defineStore('wellbeing', {
     baseline: (s): number | null => baselineKg(s.entries, s.settings),
     weightAvg: (s): number | null => weightAvg7d(s.entries, s.now),
     latestWeight: (s): number | null =>
-      [...s.entries].filter((e) => e.kind === 'weight').sort((a, b) => a.at - b.at).pop()?.value ?? null,
+      [...s.entries]
+        .filter((e) => e.kind === 'weight')
+        .sort((a, b) => a.at - b.at)
+        .pop()?.value ?? null,
     exercise7d: (s): number => exerciseMinutes7d(s.entries, s.now),
     energia: (s): number => energiaNow(s.entries, s.now),
     /** corpo pesado (0..1); 0 enquanto o jogador não ligar "corpo segue meus registros" */

@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 25    | 3/25        | 3/25     | 3/25     | 0/25     | 🟡 12%    |
+| Fase 6 - Gamificação Essencial                      | 24    | 23/24       | 23/24    | 23/24    | 0/24     | 🟡 96%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -563,7 +563,7 @@
 
 | #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Gamificação deve ser opt-in (usuário pode desativar/pausar mecânicas a qualquer momento) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Gamificação deve ser opt-in (usuário pode desativar/pausar mecânicas a qualquer momento) | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Check-in Manual e Estado do Personagem
 
@@ -576,58 +576,58 @@
 
 | #   | Requisito                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 4   | Perda de recursos (HP) só após “período de graça” e com opção de desativar penalidades   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Garantir que recompensas/penalidades não frustrem o usuário (modo “Gentil” sem punições) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Perda de recursos (HP) só após “período de graça” e com opção de desativar penalidades   | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 5   | Garantir que recompensas/penalidades não frustrem o usuário (modo “Gentil” sem punições) | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Sistema de Recompensas
 
 | #   | Requisito                                                        | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 6   | CRUD de Recompensas                                              | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Sistema de conquistas                                            | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | CRUD de Recompensas                                              | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | Sistema de conquistas                                            | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 9   | Avatar que evolui com XP                                         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
-| 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 11  | Sortear recompensas aleatórias especiais após conclusão surpresa | Funcional   |    ✅     |    ✅    |   ✅    | ⬜  |
 
-### Usuário e UX
-
-| #   | Requisito                                                                  | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 12  | Login de Usuário (opcional, para sincronização multi-dispositivo e backup) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+> O antigo requisito 12 (login de usuário para sincronizar entre dispositivos e backup) saiu desta fase junto com o release adiado. O que a Fase 6 cria já nasce por `userId`, então o login entra depois sem migrar dados. Plano de implementação: `Project/PHASE6_GAMIFICATION_PLAN.md`.
 
 ### Gestão da Frustração (Mecânica Roguelike para Falhas)
 
 | #   | Requisito                                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | Implementar “Permadeath de Ciclo”: se um sprint/projeto falhar criticamente, encerrar a instância e iniciar um novo ciclo | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Gerar Relatório de “Legado” ao Game Over (o que foi feito, decisões, causas de falha, aprendizados)                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Preservar agência na falha: manter XP/recursos (“loot”) e bônus acumulados para o próximo ciclo (configurável/opt-in)     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Implementar “Permadeath de Ciclo”: se um sprint/projeto falhar criticamente, encerrar a instância e iniciar um novo ciclo | Funcional |    🔄     |    🔄    |   🔄    | ⬜  |
+| 14  | Gerar Relatório de “Legado” ao Game Over (o que foi feito, decisões, causas de falha, aprendizados)                       | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 15  | Preservar agência na falha: manter XP/recursos (“loot”) e bônus acumulados para o próximo ciclo (configurável/opt-in)     | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+
+> Item 13: encerrar o ciclo, o relatório de legado e o reabrir estão prontos (na capa do projeto); o que acontece com o projeto e as tarefas abertas ao encerrar (arquivar, manter, cancelar) depende da decisão P-05. Item 17: a biblioteca de loot abre nos baús da Taverna da Guilda (P-06, resolvida em 05/12/2026), no botão do cartão da Taverna no celular e em Configurações → Jogo.
 
 ### Loot Drops de Conhecimento (Intermediate Packets)
 
 | #   | Requisito                                                                                                                    | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 16  | Ao concluir etapa complexa, gerar “Loot Drop” (item clicável) contendo resumo, template ou pacote intermediário reutilizável | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Inventário/Biblioteca de Loot: listar, buscar e “equipar” itens para acelerar tarefas futuras (inclui tags e reutilização)   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Ao concluir etapa complexa, gerar “Loot Drop” (item clicável) contendo resumo, template ou pacote intermediário reutilizável | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | Inventário/Biblioteca de Loot: listar, buscar e “equipar” itens para acelerar tarefas futuras (inclui tags e reutilização)   | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Novos requisitos propostos (reforço, hábitos e consistência)
 
 | #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
-| 18  | Permitir configurar “recompensa variável” por faixa (leve/média/alta) e mostrar transparência (“você ativou recompensas aleatórias”)               | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Limitar mecânicas de streak com “streak congelável” (1–2 freezes/mês) para reduzir efeito all-or-nothing após quebra                               | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Ao detectar 3 dias seguidos de baixa conclusão, oferecer (opt-in) “modo vitórias pequenas” por 24–72h (missões muito fáceis com reforço aumentado) | Gamificação |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | Permitir configurar “recompensa variável” por faixa (leve/média/alta) e mostrar transparência (“você ativou recompensas aleatórias”)               | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Limitar mecânicas de streak com “streak congelável” (1–2 freezes/mês) para reduzir efeito all-or-nothing após quebra                               | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
+| 20  | Ao detectar 3 dias seguidos de baixa conclusão, oferecer (opt-in) “modo vitórias pequenas” por 24–72h (missões muito fáceis com reforço aumentado) | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Novos requisitos propostos (Relatório analítico: Octalysis e anti-gaming)
 
 | #   | Requisito                                                                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 21  | Mapear as mecânicas do app para os 8 Core Drives do Octalysis (White/Black Hat, Left/Right Brain), mantendo um “mapa de motivação” por feature para guiar decisões de design                                      | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Anti-“gaming the system”: recompensas e progressão devem ser ponderadas por impacto (dificuldade/custo estimado, tempo em foco, conclusão de itens-chave) e não por volume de micro-tarefas                       | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | Mapear as mecânicas do app para os 8 Core Drives do Octalysis (White/Black Hat, Left/Right Brain), mantendo um “mapa de motivação” por feature para guiar decisões de design                                      | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 22  | Ancorar o sistema prioritariamente em White Hat (significado, desenvolvimento, criatividade) e limitar o uso de Black Hat (escassez/evitação) com controles por usuário: intensidade, janelas e opção de desligar | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 23  | Anti-“gaming the system”: recompensas e progressão devem ser ponderadas por impacto (dificuldade/custo estimado, tempo em foco, conclusão de itens-chave) e não por volume de micro-tarefas                       | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
+| 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
+| 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
+
+> Item 7: a loja fica na Taverna da Guilda (`/shop`), a sala nova atrás da porta do fundo do saguão, com atalho na Ficha do Aventureiro (P-01 resolvida em 05/12/2026). Item 22: mapa de motivação, sorte desligada por padrão com faixas explicadas (intensidade), período de graça para as perdas (janela) e interruptores para desligar cada mecânica Black Hat.
 
 ---
 
@@ -1197,6 +1197,10 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 05/12/2026 | Fase 6, pendência P-06: a Biblioteca de loot mora nos baús da Taverna. Clicar num baú pintado o troca por um modelo 3D (WebGL, como a esfera armilar) que treme, destrava, abre a tampa com facho dourado e moedas saltando e então abre a biblioteca; ao fechá-la, a tampa cai. A Taverna ganhou vida: lâmpadas, tochas, velas e lareira animadas, estandartes ao vento, poeira na luz e fagulhas, e balança, moedas, alaúde e livro com hover e clique e sons próprios.                                                                                                                   |
+| 05/12/2026 | Fase 6: o herói feito no notebook (arte por tier, equipamento, corpo vivo, medalhão e ficha) foi unido à gamificação daqui. Uma só fonte de XP (o razão da gamificação, com a curva 100·nível^1,35 do herói e o XP por impacto), uma só ficha (a do herói, com vida, moedas e loja, streak, missões e conquistas) e o módulo `player` virou a vista do herói e o equipamento. O XP antigo do herói (`player_xp`) tem importação idempotente.                                                                                                                                                |
+| 05/12/2026 | Fase 6, pendência P-01: a loja de recompensas ganhou casa, a Taverna da Guilda (`/shop`), sala nova pintada atrás da porta do fundo do saguão (com hover de luz na porta, separado da flâmula do Calendário), na barra de salas (Alt+5), no diário do celular e com atalho na Ficha. Item 7 concluído.                                                                                                                                                                                                                                                                                      |
+| 04/12/2026 | Fase 6 planejada em `Project/PHASE6_GAMIFICATION_PLAN.md` (ondas 0, A, B, C e D; livro-razão de eventos, snapshot versionado do personagem e modificadores plugáveis pensados para as Fases 7 e 10). Requisito 12 (login) removido da fase junto com o release adiado: Fase 6 com 24 itens.                                                                                                                                                                                                                                                                                                 |
 | 04/12/2026 | Fase 5 concluída (21/21): requisito 18 (celular e desktop) removido da fase, porque o release que ele previa foi adiado. QA visual do último bloco aprovado: Plano do dia com serviço no Backend (aba Plano na agenda, pontuação com dependências, onda e prazo do projeto, alertas de risco, Explicar com IA e pesos nas configurações), modelos de hábito e no formulário da tarefa, revisão semanal em cinco passos com retrospectiva e ritmo dos projetos, Quick Add com repetição, várias tarefas por linha e passos sugeridos, som de fim do pomodoro e passo do sprint de 2 minutos. |
 | 03/12/2026 | Fase 5 verificada na interface (QA visual, exceto o celular): filtros próprios do calendário, projeto padrão Cotidiano para tarefas avulsas, prazos progressivos das tarefas de uma onda e botão para regenerá-las, checklist no Quick Add (`+passo`), `#projeto` por qualquer palavra do nome, correção da edição que criava tarefa duplicada (a API devolve só `id`), painéis de filtros, configurações, alertas, Plano do dia e pomodoro em pergaminho, barra de ferramentas do mural, modo foco aberto pelo play com checklist marcável. Fase 5: QA 21/22 (falta o item 18, celular).   |
 | 30/11/2026 | Requisitos 57 (cadeados nos livros), 61 (poções e ampulhetas na estante) e 88 (indicadores nelas) removidos a pedido do usuário; resumo da Fase 4 recalculado (80/111). Livro de projetos em português, confirmações do próprio app, objetivos por prazo no visual novo, sugestão de metas por ano com IA e limpeza das rotas EVM e `next-best-action` sem uso.                                                                                                                                                                                                                             |

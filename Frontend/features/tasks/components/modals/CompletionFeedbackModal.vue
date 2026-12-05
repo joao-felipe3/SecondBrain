@@ -111,13 +111,13 @@
             </div>
           </section>
 
-          <!-- Loot Drop Option -->
-          <!-- <section v-if="!showLootDrop" class="section loot-option">
+          <!-- Loot Drop: a animação de celebração (Fase 6, item 16 religou a opção) -->
+          <section v-if="!showLootDrop" class="section loot-option">
             <label class="loot-checkbox">
               <input v-model="includeLootDrop" type="checkbox" />
               <span>Incluir "loot drop" de celebração</span>
             </label>
-          </section> -->
+          </section>
         </v-card-text>
 
         <!-- Loot Drop Animation -->

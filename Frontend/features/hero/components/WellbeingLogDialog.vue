@@ -38,7 +38,9 @@
               aria-label="Energia de 0 a 100"
               @update:model-value="energy = Number($event)"
             />
-            <p class="wb-note">{{ energy === null ? 'Sem registro de energia.' : `Energia ${energy} de 100.` }}</p>
+            <p class="wb-note">
+              {{ energy === null ? 'Sem registro de energia.' : `Energia ${energy} de 100.` }}
+            </p>
           </section>
 
           <section class="wb-section" aria-labelledby="wb-exercise-title">
@@ -84,7 +86,16 @@ const PRESETS = [
   { value: 55, label: 'Ok', color: 'amber' },
   { value: 85, label: 'Disposto', color: 'green' },
 ] as const;
-const ACTIVITIES = ['Caminhada', 'Corrida', 'Musculação', 'Bicicleta', 'Natação', 'Esporte', 'Alongamento', 'Outra'];
+const ACTIVITIES = [
+  'Caminhada',
+  'Corrida',
+  'Musculação',
+  'Bicicleta',
+  'Natação',
+  'Esporte',
+  'Alongamento',
+  'Outra',
+];
 
 const store = useWellbeingStore();
 const { isOpen } = useWellbeingDialog();
@@ -107,7 +118,9 @@ watch(isOpen, (open) => {
 
 /** aceita vírgula decimal ("82,5") */
 const parseNum = (v: string | number) => {
-  const s = String(v ?? '').trim().replace(',', '.');
+  const s = String(v ?? '')
+    .trim()
+    .replace(',', '.');
   return s === '' ? null : Number(s);
 };
 const fmtKg = (kg: number) => `${kg.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} kg`;
@@ -123,7 +136,12 @@ function save() {
     error.value = 'Minutos de exercício entre 1 e 1440.';
     return;
   }
-  const added = store.log({ weightKg: kg, exerciseMinutes: min, activity: activity.value, energy: energy.value });
+  const added = store.log({
+    weightKg: kg,
+    exerciseMinutes: min,
+    activity: activity.value,
+    energy: energy.value,
+  });
   if (!added) {
     error.value = 'Preencha ao menos um campo.';
     return;

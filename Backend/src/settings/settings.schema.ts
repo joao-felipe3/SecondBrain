@@ -1,5 +1,10 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
-import { SETTINGS_DEFAULTS, type SavedView } from './settings.defaults';
+import {
+  SETTINGS_DEFAULTS,
+  VARIABLE_REWARD_TIERS,
+  type SavedView,
+  type VariableRewardTier,
+} from './settings.defaults';
 import { Document } from 'mongoose';
 
 @Schema({ collection: 'settings', timestamps: true })
@@ -69,6 +74,47 @@ export class Settings extends Document {
 
   @Prop({ type: Date, default: null })
   lastWeeklyReviewAt: Date | null;
+
+  // ------------------------------------------------------------------ Fase 6: gamificação
+
+  @Prop({ default: SETTINGS_DEFAULTS.gamificationEnabled })
+  gamificationEnabled: boolean;
+
+  /** Pausado: nada é ganho nem perdido; os dados ficam. */
+  @Prop({ default: SETTINGS_DEFAULTS.gamificationPaused })
+  gamificationPaused: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.penaltiesEnabled })
+  penaltiesEnabled: boolean;
+
+  /** Modo Gentil: zera as perdas sem apagar o histórico. */
+  @Prop({ default: SETTINGS_DEFAULTS.gentleMode })
+  gentleMode: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.hpGraceHours })
+  hpGraceHours: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.hpLossPerDay })
+  hpLossPerDay: number;
+
+  @Prop({ type: String, enum: VARIABLE_REWARD_TIERS, default: SETTINGS_DEFAULTS.variableRewardsTier })
+  variableRewardsTier: VariableRewardTier;
+
+  @Prop({ default: SETTINGS_DEFAULTS.streakFreezesPerMonth })
+  streakFreezesPerMonth: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.rewardWeightEffort })
+  rewardWeightEffort: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.rewardWeightFocus })
+  rewardWeightFocus: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deepFocusBonus })
+  deepFocusBonus: number;
+
+  /** Aviso de ruído com sugestão de tarefa profunda (opt-in). */
+  @Prop({ default: SETTINGS_DEFAULTS.noiseWarnings })
+  noiseWarnings: boolean;
 
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })

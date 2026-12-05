@@ -1,8 +1,14 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
-import { HERO_MOODS, type HeroMood, type XpSource } from './player.levels';
+import { HERO_MOODS, type HeroMood } from './player.levels';
 
-/** O herói do jogador: XP total, humor do último check-in e equipamento. */
+/** Origem de um ganho do livro antigo do herói (hoje só histórico, importado pela gamificação). */
+export type XpSource = 'task' | 'pomodoro';
+
+/**
+ * O herói do jogador: equipamento. `totalXp`, `mood` e `moodAt` são da versão anterior (antes da gamificação virar a
+ * fonte única, 05/12/2026); ficam no documento como histórico e não são mais lidos.
+ */
 @Schema({ collection: 'players', timestamps: true })
 export class Player extends Document {
   @Prop({ required: true })
@@ -26,7 +32,7 @@ export const PlayerSchema = SchemaFactory.createForClass(Player);
 PlayerSchema.index({ userId: 1 }, { unique: true });
 
 /**
- * Livro de XP: cada ganho tem origem e id de origem únicos. Repetir o mesmo ganho (fila de reenvio do pomodoro,
+ * Livro de XP antigo do herói (até 05/12/2026; a gamificação importa estes ganhos). Cada ganho tem origem e id de origem únicos. Repetir o mesmo ganho (fila de reenvio do pomodoro,
  * evento duplicado) bate no índice único e não conta duas vezes.
  */
 @Schema({ collection: 'player_xp', timestamps: false })

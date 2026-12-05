@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { POMODORO_SESSION_LOGGED, PomodoroSessionLoggedEvent } from './pomodoro.events';
 import {
   PomodoroSession,
   SESSION_KINDS,
@@ -9,7 +10,6 @@ import {
   type SessionKind,
   type SwitchReason,
 } from './pomodoro-session.schema';
-import { POMODORO_SESSION_LOGGED, PomodoroSessionLoggedEvent } from './pomodoro.events';
 
 export const MAX_SESSION_SECONDS = 3 * 60 * 60;
 export const MAX_QUERY_RESULTS = 500;
@@ -91,16 +91,26 @@ export function sanitizeSession(input: SessionInput): CleanSession {
 export class PomodoroService {
   constructor(
     @InjectModel(PomodoroSession.name) private readonly model: Model<PomodoroSession>,
-    @Optional() private readonly events?: EventEmitter2,
+    @Optional() private readonly eventEmitter?: EventEmitter2,
   ) {}
 
+  /** Grava a sessão e avisa quem escuta (`pomodoro.session_logged`): a gamificação dá XP pelo foco. */
   async create(userId: string, input: SessionInput) {
     const clean = sanitizeSession(input);
     const saved = await this.model.create({ userId: String(userId), ...clean });
-    // o jogador ganha XP em outro módulo (player); aqui só avisa
-    this.events?.emit(
+    // a gamificação dá XP pelo foco em outro módulo; aqui só avisa
+    this.eventEmitter?.emit(
       POMODORO_SESSION_LOGGED,
-      new PomodoroSessionLoggedEvent(String(userId), clean.kind, clean.completed, clean.startedAt, clean.taskId),
+      new PomodoroSessionLoggedEvent(String(userId), {
+        id: String(saved._id),
+        taskId: clean.taskId,
+        kind: clean.kind,
+        plannedSeconds: clean.plannedSeconds,
+        actualSeconds: clean.actualSeconds,
+        completed: clean.completed,
+        startedAt: clean.startedAt,
+        endedAt: clean.endedAt,
+      }),
     );
     return saved;
   }

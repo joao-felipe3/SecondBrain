@@ -171,7 +171,12 @@ watch(
   font-weight: 700;
   line-height: 1;
   color: #fef2f2;
-  background: radial-gradient(circle at 35% 30%, hsl(0, 70%, 62%) 0%, hsl(0, 65%, 40%) 70%, hsl(0, 60%, 28%) 100%);
+  background: radial-gradient(
+    circle at 35% 30%,
+    hsl(0, 70%, 62%) 0%,
+    hsl(0, 65%, 40%) 70%,
+    hsl(0, 60%, 28%) 100%
+  );
   box-shadow:
     inset 0 1px 1px rgba(255, 255, 255, 0.4),
     0 1px 3px rgba(0, 0, 0, 0.6);

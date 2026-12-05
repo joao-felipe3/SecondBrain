@@ -678,7 +678,12 @@ describe('marionete com parâmetros contínuos (avatar do jogador)', () => {
   const avatar = (): Puppet => {
     const p = JSON.parse(JSON.stringify(arm)) as Puppet;
     p.draw[0]!.mesh!.morphs = { massa: [0, 4, 0, 8] };
-    p.draw.push({ id: 'pesado', image: 'img', opacity: 1, opacityBy: { param: 'massa', from: 0.2, to: 0.8 } });
+    p.draw.push({
+      id: 'pesado',
+      image: 'img',
+      opacity: 1,
+      opacityBy: { param: 'massa', from: 0.2, to: 0.8 },
+    });
     p.params = { massa: { default: 0 }, cansaco: { default: 0.25 } };
     p.paramPose = { cansaco: { upper: { rotation: 0.4, scale: 0.5 }, nao_existe: { rotation: 9 } } };
     p.rateBy = { param: 'cansaco', at0: 1, at1: 0.6 };
@@ -747,7 +752,13 @@ describe('marionete com parâmetros contínuos (avatar do jogador)', () => {
   it('malha compartilhada: mesma geometria sem cópia e textura amostrada no alvo de forma', () => {
     const p = avatar();
     p.images.pesada = ['b.webp', 20, 10, 40, 20];
-    p.draw.push({ id: 'figura_pesada', image: 'pesada', opacity: 1, meshFrom: 'piece', uvMorph: 'massa' });
+    p.draw.push({
+      id: 'figura_pesada',
+      image: 'pesada',
+      opacity: 1,
+      meshFrom: 'piece',
+      uvMorph: 'massa',
+    });
     p.draw.push({ id: 'sem_origem', image: 'img', opacity: 1, meshFrom: 'nao_existe' });
     resolveSharedMeshes(p);
     const src = p.draw[0]!.mesh!;

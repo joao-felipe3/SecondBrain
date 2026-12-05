@@ -5,6 +5,7 @@ import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 // sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
 import request = require('supertest');
 import { App } from 'supertest/types';
 import { MongoMemoryServer } from 'mongodb-memory-server';
@@ -13,8 +14,7 @@ import { ProjectsModule } from '../../src/projects/projects.module';
 import { AIModule } from '../../src/ai/ai.module';
 import { PomodoroModule } from '../../src/pomodoro/pomodoro.module';
 import { PlayerModule } from '../../src/player/player.module';
-import { DEFAULT_PLAYER_ID } from '../../src/player/listeners/player-events.listener';
-import { XP_RULES } from '../../src/player/player.levels';
+import { DEFAULT_GAME_USER_ID as DEFAULT_PLAYER_ID } from '../../src/gamification/services/character.service';
 
 interface PlayerBody {
   level: number;
@@ -37,12 +37,16 @@ async function waitFor<T>(read: () => Promise<T>, ok: (v: T) => boolean, ms = 40
   return v;
 }
 
-/** Fase 6, onda 1: o herói ganha XP com o trabalho real, uma vez por origem, e o check-in muda o humor. */
+/**
+ * Fase 6: o herói ganha XP com o trabalho real, uma vez por origem, e o check-in muda o humor. Desde 05/12/2026 o XP
+ * é da gamificação (fonte única); o herói só a lê e guarda o equipamento.
+ */
 describe('Player: XP loop (E2E)', () => {
   let app: INestApplication;
   let mongoServer: MongoMemoryServer;
   const http = () => request(app.getHttpServer() as App);
-  const player = async (userId: string) => (await http().get(`/player/${userId}`).expect(200)).body as PlayerBody;
+  const player = async (userId: string) =>
+    (await http().get(`/player/${userId}`).expect(200)).body as PlayerBody;
 
   beforeAll(async () => {
     mongoServer = await MongoMemoryServer.create();
@@ -72,7 +76,14 @@ describe('Player: XP loop (E2E)', () => {
   });
 
   it('should start a new hero at level 1, neutral, with nothing equipped', async () => {
-    expect(await player('novo')).toMatchObject({ level: 1, xp: 0, totalXp: 0, mood: 'neutro', moodAt: null, equipped: {} });
+    expect(await player('novo')).toMatchObject({
+      level: 1,
+      xp: 0,
+      totalXp: 0,
+      mood: 'neutro',
+      moodAt: null,
+      equipped: {},
+    });
   });
 
   it('should give XP to the default player when a task is concluded', async () => {
@@ -81,13 +92,20 @@ describe('Player: XP loop (E2E)', () => {
       .send({ name: 'Escrever relatório', priority: 3, difficult: 2, pomodorosPlanned: 2 })
       .expect(201);
     const id = String(created.body._id);
-    const experience = Number(created.body.experience ?? 0);
-    const expected = Math.max(XP_RULES.taskMin, experience);
 
     await http().patch(`/tasks/${id}/conclude`).expect(200);
-    const after = await waitFor(() => player(DEFAULT_PLAYER_ID), (p) => p.totalXp > 0);
-    expect(after.totalXp).toBe(expected);
-    expect(after.recent[0]).toMatchObject({ source: 'task', sourceId: id, amount: expected, label: 'Escrever relatório' });
+    const after = await waitFor(
+      () => player(DEFAULT_PLAYER_ID),
+      (p) => p.totalXp > 0,
+    );
+    const expected = after.totalXp;
+    expect(expected).toBeGreaterThan(0);
+    const gain = after.recent.find((g) => g.sourceId === id)!;
+    expect(gain).toMatchObject({
+      source: 'task-completed',
+      amount: expect.any(Number),
+      label: 'Tarefa concluída',
+    });
 
     // concluir de novo não paga de novo
     await http().patch(`/tasks/${id}/conclude`).expect(200);
@@ -106,7 +124,10 @@ describe('Player: XP loop (E2E)', () => {
       endedAt: '2026-12-04T09:25:00.000Z',
     };
     await http().post('/pomodoro/sessions/foco').send(session).expect(201);
-    await waitFor(() => player('foco'), (p) => p.totalXp > 0);
+    await waitFor(
+      () => player('foco'),
+      (p) => p.totalXp > 0,
+    );
     await http().post('/pomodoro/sessions/foco').send(session).expect(201);
     // um intervalo concluído não vale XP
     await http()
@@ -123,9 +144,9 @@ describe('Player: XP loop (E2E)', () => {
     await new Promise((r) => setTimeout(r, 300));
 
     const p = await player('foco');
-    expect(p.totalXp).toBe(XP_RULES.focus);
-    expect(p.recent).toHaveLength(1);
-    expect(p.recent[0]).toMatchObject({ source: 'pomodoro', sourceId: 'focus:2026-12-04T09:00:00.000Z' });
+    const focusGains = p.recent.filter((g) => g.source === 'focus-session');
+    expect(focusGains).toHaveLength(1);
+    expect(p.totalXp).toBeGreaterThanOrEqual(focusGains[0].amount);
   });
 
   it('should set the mood with a check-in and reject unknown moods', async () => {
@@ -137,7 +158,10 @@ describe('Player: XP loop (E2E)', () => {
   });
 
   it('should keep equipment across reads, and take it off with null', async () => {
-    await http().patch('/player/equip/equipped').send({ arma: 'espada-curta', capa: 'capa-viajante' }).expect(200);
+    await http()
+      .patch('/player/equip/equipped')
+      .send({ arma: 'espada-curta', capa: 'capa-viajante' })
+      .expect(200);
     expect((await player('equip')).equipped).toEqual({ arma: 'espada-curta', capa: 'capa-viajante' });
     await http().patch('/player/equip/equipped').send({ capa: null }).expect(200);
     expect((await player('equip')).equipped).toEqual({ arma: 'espada-curta' });

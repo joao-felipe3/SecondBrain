@@ -1,0 +1,146 @@
+// Banco em memória e serviços reais da gamificação para os testes (sem Nest, sem Gemini). Cada onda acrescenta aqui
+// os serviços dela. As configurações são um objeto simples que o teste muda à vontade.
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import mongoose, { Connection, Model } from 'mongoose';
+import { GameLedgerEntry, GameLedgerSchema } from '@src/gamification/schemas/game-ledger.schema';
+import { CharacterState, CharacterStateSchema } from '@src/gamification/schemas/character-state.schema';
+import { GameLedgerService } from '@src/gamification/services/game-ledger.service';
+import { CharacterService } from '@src/gamification/services/character.service';
+import { GameEventsListener } from '@src/gamification/listeners/game-events.listener';
+import { GameBackfillService } from '@src/gamification/services/backfill.service';
+import { HpService } from '@src/gamification/services/hp.service';
+import { ConsistencyService } from '@src/gamification/services/consistency.service';
+import { CyclesService } from '@src/gamification/services/cycles.service';
+import { LootService } from '@src/gamification/services/loot.service';
+import { GameCycle, GameCycleSchema } from '@src/gamification/schemas/game-cycle.schema';
+import { GameLoot, GameLootSchema } from '@src/gamification/schemas/game-loot.schema';
+import { ProjectSchema } from '@src/projects/schemas/project.schema';
+import { PomodoroSession, PomodoroSessionSchema } from '@src/pomodoro/pomodoro-session.schema';
+import { TaskTemplate, TaskTemplateSchema } from '@src/templates/task-template.schema';
+import { TemplatesService } from '@src/templates/templates.service';
+import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '@src/player/player.schema';
+import { PlayerXpImportService } from '@src/gamification/services/player-xp-import.service';
+import { RewardsService } from '@src/gamification/services/rewards.service';
+import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
+import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
+import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
+
+export interface GameHarness {
+  conn: Connection;
+  ledgerModel: Model<GameLedgerEntry>;
+  stateModel: Model<CharacterState>;
+  taskModel: Model<TaskDocument>;
+  rewardModel: Model<GameReward>;
+  rewards: RewardsService;
+  projectModel: Model<any>;
+  sessionModel: Model<PomodoroSession>;
+  templateModel: Model<TaskTemplate>;
+  cycleModel: Model<GameCycle>;
+  lootModel: Model<GameLoot>;
+  cycles: CyclesService;
+  loot: LootService;
+  oldXpModel: Model<XpEntry>;
+  oldCheckinModel: Model<Checkin>;
+  playerXpImport: PlayerXpImportService;
+  emitter: { emit: jest.Mock };
+  settings: Record<string, any>;
+  ledger: GameLedgerService;
+  hp: HpService;
+  consistency: ConsistencyService;
+  character: CharacterService;
+  listener: GameEventsListener;
+  backfill: GameBackfillService;
+  reset: () => Promise<void>;
+  stop: () => Promise<void>;
+}
+
+export async function startGameHarness(): Promise<GameHarness> {
+  const server = await MongoMemoryServer.create();
+  const conn = await mongoose.createConnection(server.getUri()).asPromise();
+  const ledgerModel = conn.model<GameLedgerEntry>(GameLedgerEntry.name, GameLedgerSchema);
+  const stateModel = conn.model<CharacterState>(CharacterState.name, CharacterStateSchema);
+  const taskModel = conn.model<TaskDocument>('Task', TaskSchema);
+  const rewardModel = conn.model<GameReward>(GameReward.name, GameRewardSchema);
+  const projectModel = conn.model('Project', ProjectSchema);
+  const sessionModel = conn.model<PomodoroSession>(PomodoroSession.name, PomodoroSessionSchema);
+  const templateModel = conn.model<TaskTemplate>(TaskTemplate.name, TaskTemplateSchema);
+  const cycleModel = conn.model<GameCycle>(GameCycle.name, GameCycleSchema);
+  const lootModel = conn.model<GameLoot>(GameLoot.name, GameLootSchema);
+  const oldXpModel = conn.model<XpEntry>(XpEntry.name, XpEntrySchema);
+  const oldCheckinModel = conn.model<Checkin>(Checkin.name, CheckinSchema);
+  await ledgerModel.syncIndexes();
+  await stateModel.syncIndexes();
+
+  const emitter = { emit: jest.fn() };
+  const harness = {
+    conn,
+    ledgerModel,
+    stateModel,
+    taskModel,
+    rewardModel,
+    projectModel,
+    sessionModel,
+    templateModel,
+    cycleModel,
+    lootModel,
+    oldXpModel,
+    oldCheckinModel,
+    emitter,
+    settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
+  } as GameHarness;
+
+  const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
+  harness.ledger = new GameLedgerService(ledgerModel, stateModel, emitter as any);
+  harness.hp = new HpService(harness.ledger, taskModel);
+  harness.consistency = new ConsistencyService(harness.ledger);
+  harness.character = new CharacterService(
+    harness.ledger,
+    settingsService as any,
+    harness.hp,
+    emitter as any,
+    taskModel,
+    harness.consistency,
+  );
+  harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
+  harness.cycles = new CyclesService(
+    cycleModel,
+    projectModel as any,
+    taskModel,
+    sessionModel,
+    ledgerModel,
+    harness.ledger,
+    harness.character,
+  );
+  harness.loot = new LootService(lootModel, new TemplatesService(templateModel));
+  harness.playerXpImport = new PlayerXpImportService(oldXpModel, oldCheckinModel, harness.ledger);
+  harness.listener = new GameEventsListener(
+    harness.ledger,
+    harness.character,
+    harness.hp,
+    harness.consistency,
+  );
+  harness.backfill = new GameBackfillService(taskModel, harness.listener, harness.character);
+
+  harness.reset = async () => {
+    await Promise.all([
+      ledgerModel.deleteMany({}),
+      stateModel.deleteMany({}),
+      taskModel.deleteMany({}),
+      rewardModel.deleteMany({}),
+      projectModel.deleteMany({}),
+      sessionModel.deleteMany({}),
+      templateModel.deleteMany({}),
+      cycleModel.deleteMany({}),
+      lootModel.deleteMany({}),
+      oldXpModel.deleteMany({}),
+      oldCheckinModel.deleteMany({}),
+    ]);
+    emitter.emit.mockReset();
+    harness.settings = { ...SETTINGS_DEFAULTS };
+  };
+  harness.stop = async () => {
+    await conn.close();
+    await server.stop();
+  };
+  return harness;
+}

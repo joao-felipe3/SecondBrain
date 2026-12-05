@@ -2,18 +2,10 @@
   "model": "gemini-3-pro-image",
   "draftModel": "gemini-3.1-flash-image",
   "aspect": "2:3",
-  "size": [
-    1024,
-    1536
-  ],
+  "size": [1024, 1536],
   "styleRef": {
     "scene": "art-source/scenes/Entrada-expandida.png",
-    "rect": [
-      440,
-      1300,
-      1400,
-      2740
-    ]
+    "rect": [440, 1300, 1400, 2740]
   },
   "style": "hand-drawn 2D fantasy illustration, same style as the reference image: clean dark ink outlines of the same thickness, cel shading with two or three tones, warm torchlit palette (amber, ochre, stone grey, deep wood brown), soft painted texture, no photorealism, no 3D render look",
   "backdrop": "An empty arched stone alcove in a medieval guild hall, seen straight on. Light grey stone blocks like the reference, a worn flagstone floor at the bottom fifth of the image, one lit iron wall torch on the LEFT wall casting warm amber light, a dim cool shadow on the right. The alcove is EMPTY: no people, no furniture, no text, no banners in the centre. Leave the centre of the image clear for a standing figure.",
@@ -53,47 +45,22 @@
   "slots": {
     "capa": {
       "z": 1,
-      "lockRect": [
-        0.25,
-        0.18,
-        0.8,
-        0.9
-      ]
+      "lockRect": [0.25, 0.18, 0.8, 0.9]
     },
     "familiar": {
       "z": 2,
-      "lockRect": [
-        0.5,
-        0.68,
-        1.0,
-        1.0
-      ]
+      "lockRect": [0.5, 0.68, 1.0, 1.0]
     },
     "arma": {
       "z": 3,
-      "lockRect": [
-        0.0,
-        0.45,
-        0.47,
-        0.87
-      ]
+      "lockRect": [0.0, 0.45, 0.47, 0.87]
     }
   },
   "lock": {
     "comment": "regioes copiadas do tier anterior em cada upgrade: rosto e as maos ficam no mesmo pixel",
     "rects": [
-      [
-        0.43,
-        0.215,
-        0.585,
-        0.32
-      ],
-      [
-        0.3,
-        0.575,
-        0.37,
-        0.645
-      ]
+      [0.43, 0.215, 0.585, 0.32],
+      [0.3, 0.575, 0.37, 0.645]
     ]
   },
   "items": [
@@ -116,33 +83,14 @@
       "prompt": "Add a small black cat with amber eyes sitting on the floor to the RIGHT of the character's feet, looking up at the character."
     }
   ],
-  "faceBox": [
-    0.38,
-    0.175,
-    0.628,
-    0.34
-  ],
+  "faceBox": [0.38, 0.175, 0.628, 0.34],
   "keepOut": {
     "comment": "cabeça inteira (cabelo, orelhas, queixo): nunca entra num item, o tier mostra a dele (diadema do lendário)",
-    "rects": [
-      [
-        0.41,
-        0.175,
-        0.6,
-        0.335
-      ]
-    ]
+    "rects": [[0.41, 0.175, 0.6, 0.335]]
   },
   "rig": {
     "comment": "protótipo animado do aprendiz (rig_hero.py): coordenadas em frações da tela 1024x1536",
-    "faceLock": [
-      [
-        0.43,
-        0.215,
-        0.585,
-        0.32
-      ]
-    ],
+    "faceLock": [[0.43, 0.215, 0.585, 0.32]],
     "prompts": {
       "heavy": "Make the character MODERATELY heavier, as if he gained a few kilos, NOT fat: a slightly fuller torso and waist with a small soft belly that only gently rounds the front of the tunic, slightly thicker upper arms and thighs, a slightly fuller neck. The silhouette changes only a little. The clothes are the same garments, now fitting the slightly larger body. Keep the EXACT same face (round glasses, thin moustache, small goatee, smile), the same hair, the same pose and arm positions, the same feet positions, the same hand on the belt.",
       "tired_eyes": "Change ONLY the eyes: make them look tired and sleepy, with heavy half-closed eyelids and faint dark circles under the eyes. The smile becomes a small weary smile. Keep the glasses, hair, moustache, goatee and everything else identical.",
@@ -150,61 +98,25 @@
     },
     "bones": {
       "tronco": {
-        "pivot": [
-          0.5,
-          0.52
-        ],
-        "tip": [
-          0.5,
-          0.335
-        ],
+        "pivot": [0.5, 0.52],
+        "tip": [0.5, 0.335],
         "region": [
-          [
-            0.18,
-            0.3
-          ],
-          [
-            0.82,
-            0.3
-          ],
-          [
-            0.82,
-            0.66
-          ],
-          [
-            0.18,
-            0.66
-          ]
+          [0.18, 0.3],
+          [0.82, 0.3],
+          [0.82, 0.66],
+          [0.18, 0.66]
         ],
         "blur": 22
       },
       "cabeca": {
         "parent": "tronco",
-        "pivot": [
-          0.5,
-          0.335
-        ],
-        "tip": [
-          0.505,
-          0.19
-        ],
+        "pivot": [0.5, 0.335],
+        "tip": [0.505, 0.19],
         "region": [
-          [
-            0.39,
-            0.16
-          ],
-          [
-            0.63,
-            0.16
-          ],
-          [
-            0.63,
-            0.33
-          ],
-          [
-            0.39,
-            0.33
-          ]
+          [0.39, 0.16],
+          [0.63, 0.16],
+          [0.63, 0.33],
+          [0.39, 0.33]
         ],
         "blur": 8
       }

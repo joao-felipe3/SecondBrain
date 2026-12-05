@@ -2,7 +2,7 @@ import { IsIn, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validat
 import { HERO_MOODS, type HeroMood } from '../player.levels';
 
 export class CheckinDto {
-  @IsIn(HERO_MOODS as unknown as string[])
+  @IsIn([...HERO_MOODS])
   mood!: HeroMood;
 }
 
