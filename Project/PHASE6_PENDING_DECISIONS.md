@@ -8,7 +8,6 @@
 
 | #    | Onda · item  | Pendência (curta)                                | Bloqueia o quê                      | Esforço para terminar |
 | ---- | ------------ | ------------------------------------------------ | ----------------------------------- | :-------------------: |
-| P-01 | B · 7        | Onde fica a entrada da loja no saguão            | Comprar recompensas pela tela       |           P           |
 | P-02 | A · 2        | Check-in também fora do saguão?                  | Check-in no mural e na tela de foco |           P           |
 | P-03 | 0 · migração | Trazer o XP das tarefas já concluídas?           | Histórico antigo na ficha           |           P           |
 | P-04 | C · 10       | Folha do balcão × missões do jogo                | Recompensa na folha do balcão       |           P           |
@@ -16,26 +15,6 @@
 | P-06 | D · 17       | Onde a biblioteca de loot abre no saguão         | Acesso fora das configurações       |           P           |
 
 ## Pendências (não implementado)
-
-### P-01 · Onda B · item 7 — onde fica a loja no saguão
-
-- **O que ficou de fora:** o ponto de entrada da loja no saguão. A loja existe (Backend, composable e componente),
-  mas nenhum hotspot ou botão novo do saguão a abre.
-- **Pergunta:** em que ponto do saguão a loja abre?
-- **Opções:**
-  - **Balcão (hotspot do balcão):** junta ficha e loja no mesmo lugar; o balcão fica mais cheio.
-  - **Caneca (hotspot da caneca):** um lugar próprio, "a taverna"; mais um hotspot para descobrir.
-  - **Botão dentro da Ficha do Aventureiro:** sem hotspot novo; a loja vira uma aba da ficha.
-- **Recomendação:** um botão "Loja da Guilda" dentro da Ficha do Aventureiro, ao lado das moedas. Não pede hotspot
-  novo nem arte, e quem olha o saldo já está ali; se um dia houver arte da taverna, a caneca vira o atalho.
-- **O que já está pronto:**
-  - Backend: `RewardsService` e `RewardsController` (`/rewards/:userId`, `.../:id/redeem`), com saldo e limite da
-    semana conferidos na fila do usuário (duas compras ao mesmo tempo não passam do saldo).
-  - Frontend: `useRewards` (`Frontend/composables/useRewards.ts`) e o componente `RewardShop.vue`
-    (`Frontend/components/shared/`), testados, com saldo, "faltam N moedas" e "limite da semana" nos botões.
-  - O cadastro (item 6) já abre em Configurações → Jogo → Minhas recompensas.
-- **Para terminar:** montar `<RewardShop />` no lugar escolhido (por exemplo, num `ScrollPanel` aberto por um botão em
-  `GuildReceptionDesk.vue`, ou no hotspot em `GuildDiegeticHotspots.vue`). Estimativa P.
 
 ### P-02 · Onda A · item 2 — check-in fora do saguão
 
@@ -128,6 +107,17 @@
 - **Para terminar:** montar `<LootLibrary v-model="..." />` no lugar escolhido e tirar o link das configurações, se
   quiser. Estimativa P.
 
+## Resolvidas
+
+### P-01 · Onda B · item 7 — onde fica a loja no saguão (resolvida em 05/12/2026)
+
+- **Decisão:** a porta pequena no fim do salão central do saguão leva a uma sala nova, a **Taverna da Guilda**
+  (`/shop`), com arte nova (1 imagem do Gemini, aprovada); também um atalho "Loja" na Ficha do Aventureiro.
+- **O que foi feito:** `GuildBackDoorPortal.vue` (hover com luz pela fresta, soleira e chão; a área de clique começa
+  abaixo da ponta da flâmula do Calendário e para antes das mesas pintadas), `ShopRoom.vue` com a loja no quadro de
+  preços e o cartão de pergaminho no celular, a Taverna na barra de salas (Alt+5) e no diário do celular, e
+  `scripts/shop-scene/` (gerar e preparar a arte).
+
 ## Valores provisórios (implementados, revise os números)
 
 | Valor                                                                     | Usado                                                                   | Onde (arquivo:linha)                                                              | Efeito de aumentar ou diminuir                                  |
@@ -199,8 +189,8 @@
 - **Comprar com o jogo pausado é permitido:** é gasto voluntário; com o jogo desligado, não.
 - **Semana do limite de compras:** segunda a domingo, no dia local. Quando o limite e o saldo barram ao mesmo tempo,
   a mensagem é a do limite.
-- **Cadastro de recompensas nas configurações:** "Minhas recompensas" fica na seção Jogo (é gestão, não a loja); a loja
-  continua sem entrada (P-01).
+- **Cadastro de recompensas:** "Minhas recompensas" fica na seção Jogo das configurações e também abre pelo
+  "Cadastrar recompensas" da Taverna.
 - **Pesos da recompensa e bônus do foco profundo:** ajustáveis nas configurações (itens 23 e 25: "regra e pesos
   configuráveis e transparentes"); a tabela das regras fica em "Como o jogo funciona".
 - **Streak:** dias seguidos com pelo menos uma conclusão ou um foco registrado (o check-in não conta). Hoje entra na

@@ -158,7 +158,7 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 
 - [x] CRUD de recompensas (item 6): nome, preço em moedas, limite por semana; por usuário.
 - [x] Loja (item 7): comprar gera um lançamento `reward-redeemed`; sem saldo, o botão explica quanto falta.
-      Componente `RewardShop.vue` pronto; o ponto de entrada no saguão está pendente (P-01).
+      Fica na Taverna da Guilda (`/shop`), atrás da porta do fundo do saguão, com atalho na ficha (P-01, 05/12).
 - [x] Bônus surpresa (item 11) e faixas leve, média e alta (item 18), com aviso claro de que está ligado;
       sorteio determinístico por semente (`idempotencyKey`), para o rebuild dar o mesmo resultado.
 - [x] Multiplicador de foco profundo (item 25): tarefa com pomodoros completos ou bloco longo rende mais que

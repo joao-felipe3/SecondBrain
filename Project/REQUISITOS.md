@@ -15,7 +15,7 @@
 | Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
 | Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 22/24       | 22/24    | 22/24    | 0/24     | 🟡 92%    |
+| Fase 6 - Gamificação Essencial                      | 24    | 23/24       | 23/24    | 23/24    | 0/24     | 🟡 96%    |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | 0/14        | 0/14     | 0/14     | 0/14     | ⬜ 0%     |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
@@ -584,7 +584,7 @@
 | #   | Requisito                                                        | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
 | 6   | CRUD de Recompensas                                              | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
-| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    🔄     |    🔄    |   ✅    | ⬜  |
+| 7   | Loja para trocar moedas por recompensas                          | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 8   | Sistema de conquistas                                            | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 9   | Avatar que evolui com XP                                         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | Missões diárias/semanais e streaks (sem obrigatoriedade)         | Gamificação |    ✅     |    ✅    |   ✅    | ⬜  |
@@ -627,7 +627,7 @@
 | 24  | Detectar padrão de exploração (ex.: excesso de tarefas triviais em sequência) e aplicar contramedidas: retornos decrescentes, aviso “isso está virando ruído” e sugestão de 1 Quest profunda (opt-in)             | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 25  | Multiplicador de recompensa por “Trabalho Profundo/Flow”: concluir uma Quest profunda (ou bloco de foco) deve render mais do que múltiplas micro-tarefas; regra e pesos configuráveis e transparentes             | Gamificação   |    ✅     |    ✅    |   ✅    | ⬜  |
 
-> Item 7: a loja está pronta (Backend, composable `useRewards` e o componente `RewardShop.vue`, testados), mas ainda não tem ponto de entrada no saguão; depende da decisão P-01 em `Project/PHASE6_PENDING_DECISIONS.md`. Item 22: mapa de motivação, sorte desligada por padrão com faixas explicadas (intensidade), período de graça para as perdas (janela) e interruptores para desligar cada mecânica Black Hat.
+> Item 7: a loja fica na Taverna da Guilda (`/shop`), a sala nova atrás da porta do fundo do saguão, com atalho na Ficha do Aventureiro (P-01 resolvida em 05/12/2026). Item 22: mapa de motivação, sorte desligada por padrão com faixas explicadas (intensidade), período de graça para as perdas (janela) e interruptores para desligar cada mecânica Black Hat.
 
 ---
 
@@ -1197,6 +1197,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 05/12/2026 | Fase 6, pendência P-01: a loja de recompensas ganhou casa, a Taverna da Guilda (`/shop`), sala nova pintada atrás da porta do fundo do saguão (com hover de luz na porta, separado da flâmula do Calendário), na barra de salas (Alt+5), no diário do celular e com atalho na Ficha. Item 7 concluído.                                                                                                                                                                                                                                                                                      |
 | 04/12/2026 | Fase 6 planejada em `Project/PHASE6_GAMIFICATION_PLAN.md` (ondas 0, A, B, C e D; livro-razão de eventos, snapshot versionado do personagem e modificadores plugáveis pensados para as Fases 7 e 10). Requisito 12 (login) removido da fase junto com o release adiado: Fase 6 com 24 itens.                                                                                                                                                                                                                                                                                                 |
 | 04/12/2026 | Fase 5 concluída (21/21): requisito 18 (celular e desktop) removido da fase, porque o release que ele previa foi adiado. QA visual do último bloco aprovado: Plano do dia com serviço no Backend (aba Plano na agenda, pontuação com dependências, onda e prazo do projeto, alertas de risco, Explicar com IA e pesos nas configurações), modelos de hábito e no formulário da tarefa, revisão semanal em cinco passos com retrospectiva e ritmo dos projetos, Quick Add com repetição, várias tarefas por linha e passos sugeridos, som de fim do pomodoro e passo do sprint de 2 minutos. |
 | 03/12/2026 | Fase 5 verificada na interface (QA visual, exceto o celular): filtros próprios do calendário, projeto padrão Cotidiano para tarefas avulsas, prazos progressivos das tarefas de uma onda e botão para regenerá-las, checklist no Quick Add (`+passo`), `#projeto` por qualquer palavra do nome, correção da edição que criava tarefa duplicada (a API devolve só `id`), painéis de filtros, configurações, alertas, Plano do dia e pomodoro em pergaminho, barra de ferramentas do mural, modo foco aberto pelo play com checklist marcável. Fase 5: QA 21/22 (falta o item 18, celular).   |
