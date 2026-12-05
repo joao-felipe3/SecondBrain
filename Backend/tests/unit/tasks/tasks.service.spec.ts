@@ -170,7 +170,9 @@ describe('TasksService', () => {
     it('should delegate completion, feedback & deviation calls', async () => {
       const concluded = await service.markAsConcluded('t1');
       expect(concluded).toBeDefined();
-      expect(mockCompletionService.handleTaskCompletion).toHaveBeenCalledWith('t1');
+      expect(mockCompletionService.markAsConcluded).toHaveBeenCalledWith('t1');
+      // agendar a próxima ocorrência do hábito agora é do serviço de conclusão, não da fachada
+      expect(mockCompletionService.handleTaskCompletion).not.toHaveBeenCalled();
 
       await service.incrementPomodorosDid('t1');
       expect(mockCompletionService.incrementPomodorosDid).toHaveBeenCalled();

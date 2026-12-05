@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TasksModule } from './tasks/tasks.module';
@@ -11,6 +12,7 @@ import { AIModule } from './ai/ai.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
+import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
 
 @Module({
   imports: [
@@ -55,5 +57,7 @@ import { validateEnv } from './config/env';
     AIModule,
     GamificationModule,
   ],
+  // erro de validação do Mongoose responde 400, não 500
+  providers: [{ provide: APP_FILTER, useClass: MongooseValidationFilter }],
 })
 export class AppModule {}

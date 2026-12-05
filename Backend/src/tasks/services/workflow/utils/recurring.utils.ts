@@ -71,6 +71,25 @@ export function computeParentRecurringId(task: TaskDocument): string {
   return String(task.parentRecurringId || task._id);
 }
 
+/**
+ * Campos da tarefa de origem como objeto simples, sem a identidade dela. Espalhar (`...`) um documento Mongoose não
+ * copia os campos, que ficam em `_doc`: a ocorrência saía sem nome e a validação recusava (bug da linha de base da
+ * Fase 7). E sem tirar `_id`, a nova ocorrência colidiria com a de origem.
+ */
+export function occurrenceSourceFields(task: TaskDocument): Record<string, unknown> {
+  const withToObject = task as unknown as { toObject?: () => Record<string, unknown> };
+  const plain: Record<string, unknown> =
+    typeof withToObject.toObject === 'function'
+      ? withToObject.toObject()
+      : { ...(task as unknown as Record<string, unknown>) };
+  delete plain._id;
+  delete plain.id;
+  delete plain.__v;
+  delete plain.createdAt;
+  delete plain.updatedAt;
+  return plain;
+}
+
 export function assembleOccurrencePayload(params: {
   task: TaskDocument;
   nextDeadline: Date;
@@ -80,7 +99,7 @@ export function assembleOccurrencePayload(params: {
 }): RecurringTaskOccurrenceDto {
   const { task, nextDeadline, recurringRule, normalizedChecklist, parentRecurringId } = params;
   const payload: RecurringTaskOccurrenceDto = {
-    ...task,
+    ...(occurrenceSourceFields(task) as unknown as RecurringTaskOccurrenceDto),
     checklist: normalizedChecklist,
     deadline: nextDeadline,
     pomodorosDid: 0,

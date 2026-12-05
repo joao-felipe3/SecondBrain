@@ -115,8 +115,8 @@ Esta é a lista de trabalho do item 6 (Onda B).
 ## 6. Bugs encontrados pelos testes de caracterização
 
 `Backend/tests/integration/task-lifecycle.characterization.spec.ts` sobe o app inteiro contra um MongoDB em memória e
-testa por HTTP (13 testes). Os testes marcados **BUG ATUAL** travam o comportamento de hoje **de propósito**: corrigir
-vai quebrá-los, e isso deve ser uma decisão.
+testa por HTTP. Na primeira versão (13 testes), os marcados **BUG ATUAL** travavam estes bugs de propósito. **Os quatro
+foram corrigidos em 05/12/2026** e os testes passaram a exigir o comportamento certo (16 testes).
 
 | #   | Bug                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Gravidade |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- |
@@ -125,8 +125,21 @@ vai quebrá-los, e isso deve ser uma decisão.
 | 3   | Tarefa **sem projeto** concluída (por arrasto ou pela rota) fica `isConcluded: true` com `status: 'todo'`: `updateTaskToConcludedStatus` só põe `done` quando há projeto.                                                                                                                                                                                                                                                                              | média     |
 | 4   | `POST /projects` só com os campos que o DTO exige responde **500**: o schema exige cor, datas, metas, status, experiência e recompensa, e o DTO não.                                                                                                                                                                                                                                                                                                   | baixa     |
 
-O bug 2 é resolvido naturalmente pelo ouvinte de hábito da Onda A (item 3). Os bugs 1 e 3 são correções pequenas que
-podem entrar antes.
+**Correções (05/12/2026):**
+
+1. occurrenceSourceFields (em
+   ecurring.utils.ts) converte o documento com oObject() e tira _id, createdAt e
+   __v antes de montar a ocorrência. O teste unitário antigo passava porque usava um objeto simples; agora há um com
+   documento Mongoose de verdade.
+2. O serviço de conclusão (completion.service.ts) agenda a próxima ocorrência dentro do próprio markAsConcluded,
+   então vale para a rota e para o arrasto. A fachada TasksService deixou de agendar (seria em dobro). A Onda A leva
+   isso para um ouvinte.
+3. updateTaskToConcludedStatus põe done sempre. Sem projeto, a ordem em "done" conta entre as tarefas soltas.
+4. MongooseValidationFilter (common/filters/, registrado no AppModule): erro de validação ou de tipo do Mongoose
+   responde 400 com a lista do que falta. Também vale para id inválido (CastError).
+
+**Dado antigo:** o hábito "Teste" (18/11/2026) continua no banco só como modelo, sem ocorrência. A correção não cria
+ocorrências para trás. Para ele voltar ao mural, basta recriá-lo pelo app.
 
 ## 7. O que esta onda mudou no código
 

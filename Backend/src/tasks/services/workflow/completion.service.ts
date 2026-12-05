@@ -54,6 +54,12 @@ export class TasksCompletionService {
 
     await this.checkDeviationAndCreateAlert(id);
 
+    // Hábito: marca a ocorrência e agenda a próxima aqui, para valer em todo caminho que conclui (a rota de concluir
+    // e o arrasto para "done"). Antes só a rota de concluir agendava. A Onda A da Fase 7 leva isto para um ouvinte.
+    if (updatedTask.recurringRule) {
+      await this.handleTaskCompletion(id);
+    }
+
     return updatedTask;
   }
 
@@ -275,17 +281,17 @@ export class TasksCompletionService {
       task.pomodorosDid = plannedPomodoros;
     }
 
+    // Com ou sem projeto, concluída vai para "done" (antes a tarefa solta ficava concluída em "todo"). Sem projeto, a
+    // ordem conta entre as tarefas soltas (`project: null` também pega o campo ausente).
     const projectId = task.project?.toString();
-    if (projectId) {
-      const maxOrder = await this.taskModel
-        .findOne({ project: projectId, status: 'done' })
-        .sort({ kanbanOrder: -1 })
-        .select('kanbanOrder')
-        .exec();
-      task.status = 'done';
-      task.kanbanOrder = (maxOrder?.kanbanOrder || 0) + 1;
-      task.statusUpdatedAt = new Date();
-    }
+    const maxOrder = await this.taskModel
+      .findOne({ project: projectId ?? null, status: 'done' })
+      .sort({ kanbanOrder: -1 })
+      .select('kanbanOrder')
+      .exec();
+    task.status = 'done';
+    task.kanbanOrder = (maxOrder?.kanbanOrder || 0) + 1;
+    task.statusUpdatedAt = new Date();
   }
 
   // ===========================================================================

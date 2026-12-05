@@ -79,7 +79,7 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
   const ledger = (filter: Record<string, unknown> = {}) =>
     conn.collection('game_ledger').find(filter).toArray();
 
-  /** O DTO aceita só o nome, mas o schema exige o resto: sem esses campos a rota responde 500 (ver análise B-07). */
+  /** O DTO aceita só o nome, mas o schema exige o resto (sem eles a rota responde 400, teste no fim). */
   async function createProject(name = 'Projeto de teste') {
     const res = await http.post('/projects').send({
       name,
@@ -217,18 +217,17 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       expect(entries.length).toBeGreaterThan(0);
     });
 
-    it('BUG ATUAL: tarefa sem projeto concluída fica concluída mas com status "todo"', async () => {
-      // `updateTaskToConcludedStatus` só põe `status: 'done'` quando a tarefa tem projeto. Vale para a rota de
-      // concluir e para o arrasto. Registrado aqui para a correção ser uma decisão (ver PHASE7_BASELINE.md).
+    it('tarefa sem projeto concluída vai para done (pelo arrasto e pela rota)', async () => {
+      // Antes da correção ficava `isConcluded: true` com `status: 'todo'` (bug 3 da linha de base).
       const task = await createTask({ name: 'Solta' });
       const moved = (await http.patch(`/tasks/${task._id}/status`).send({ status: 'done' }).expect(200))
         .body;
-      expect(moved).toMatchObject({ isConcluded: true, status: 'todo' });
+      expect(moved).toMatchObject({ isConcluded: true, status: 'done' });
       const concluded = await createTask({ name: 'Solta 2' });
-      expect((await http.patch(`/tasks/${concluded._id}/conclude`).expect(200)).body).toMatchObject({
-        isConcluded: true,
-        status: 'todo',
-      });
+      const done = (await http.patch(`/tasks/${concluded._id}/conclude`).expect(200)).body;
+      expect(done).toMatchObject({ isConcluded: true, status: 'done' });
+      // a ordem em "done" conta entre as tarefas soltas
+      expect(done.kanbanOrder).toBe(moved.kanbanOrder + 1);
     });
 
     it('tarefa concluída não sai de done', async () => {
@@ -245,59 +244,13 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       conn
         .collection('tasks')
         .find({ parentRecurringId: oid(parentId), isRecurringInstance: true })
+        .sort({ deadline: 1 })
         .toArray();
 
-    /**
-     * Como a criação pela rota quebra (teste abaixo), os hábitos dos outros testes nascem direto no banco, no formato
-     * que o serviço gravaria: um modelo com a regra e uma ocorrência pendente apontando para ele.
-     */
-    async function seedHabit() {
-      const now = new Date();
-      const base = {
-        name: 'Ler 20 minutos',
-        checklist: [
-          { text: 'Abrir o livro', completed: true },
-          { text: 'Ler 20 minutos', completed: true },
-          { text: 'Anotar uma ideia', completed: true },
-        ],
-        pomodorosPlanned: 1,
-        pomodorosDid: 0,
-        priority: 2,
-        difficult: 1,
-        experience: 9,
-        prize: 12,
-        isConcluded: false,
-        late: false,
-        recurrency: 'daily',
-        microTaskType: 'habit',
-        recurringRule: { frequency: 'daily', interval: 1, daysOfWeek: [], exceptions: [] },
-        status: 'todo',
-        statusUpdatedAt: now,
-        kanbanOrder: 0,
-        createdAt: now,
-      };
-      const template = await conn.collection('tasks').insertOne({
-        ...base,
-        deadline: new Date(dayOffset(0)),
-        isRecurringInstance: false,
-        recurringState: 'pending',
-      });
-      const occurrence = await conn.collection('tasks').insertOne({
-        ...base,
-        deadline: new Date(dayOffset(0)),
-        isRecurringInstance: true,
-        recurringState: 'pending',
-        parentRecurringId: template.insertedId,
-      });
-      return { parentId: String(template.insertedId), occurrenceId: String(occurrence.insertedId) };
-    }
-
-    it('BUG ATUAL: criar hábito pela rota responde 500 e deixa só o modelo gravado', async () => {
-      // `assembleOccurrencePayload` espalha (`...task`) um documento Mongoose, que não carrega os campos como
-      // propriedades próprias: a primeira ocorrência sai sem nome e a validação falha. No banco real há um modelo
-      // ("Teste", 18/11/2026) sem nenhuma ocorrência, compatível com isso.
+    /** Cria o hábito pela rota, como o Frontend (`stores/task.ts`, `createHabit`). Devolve a primeira ocorrência. */
+    async function createHabit(name = 'Ler 20 minutos') {
       const res = await http.post('/tasks/habit/create').send({
-        name: 'Ler 20 minutos',
+        name,
         pomodorosPlanned: 1,
         deadline: dayOffset(0),
         microTaskType: 'habit',
@@ -305,48 +258,84 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
         checklist: ['Abrir o livro', 'Ler 20 minutos', 'Anotar uma ideia'],
         autoGenerateChecklist: false,
       });
-      expect(res.status).toBe(500);
+      if (res.status !== 201) throw new Error(`POST habit ${res.status} ${JSON.stringify(res.body)}`);
+      return res.body as { _id: string; parentRecurringId: string; name: string };
+    }
+
+    it('criar hábito grava o modelo e a primeira ocorrência, com os campos do modelo', async () => {
+      // Antes da correção respondia 500 e gravava só o modelo (bug 1 da linha de base).
+      const first = await createHabit();
+      expect(first).toMatchObject({
+        name: 'Ler 20 minutos',
+        isRecurringInstance: true,
+        recurringState: 'pending',
+        status: 'todo',
+        isConcluded: false,
+      });
+
       const saved = await conn.collection('tasks').find({ name: 'Ler 20 minutos' }).toArray();
-      expect(saved.map((t) => Boolean(t.isRecurringInstance))).toEqual([false]);
+      const template = saved.find((t) => !t.isRecurringInstance);
+      expect(saved).toHaveLength(2);
+      expect(String(first.parentRecurringId)).toBe(String(template?._id));
+      expect(String(first._id)).not.toBe(String(template?._id));
+      expect((await occurrencesOf(String(template?._id)))[0]?.checklist).toHaveLength(3);
     });
 
-    it('BUG ATUAL: concluir pela rota de concluir grava a conclusão, responde 500 e não cria a próxima', async () => {
-      const { parentId, occurrenceId } = await seedHabit();
-      const res = await http.patch(`/tasks/${occurrenceId}/conclude`);
+    it('concluir pela rota marca a ocorrência e cria a próxima, um dia depois', async () => {
+      const first = await createHabit();
+      const parentId = String(first.parentRecurringId);
+
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+
+      const occurrences = await eventually(
+        () => occurrencesOf(parentId),
+        (o) => o.length === 2,
+      );
+      expect(occurrences).toHaveLength(2);
+      expect(occurrences[0]).toMatchObject({ isConcluded: true, recurringState: 'completed' });
+      expect(occurrences[1]).toMatchObject({
+        name: 'Ler 20 minutos',
+        isConcluded: false,
+        recurringState: 'pending',
+        status: 'todo',
+      });
+      const gapDays =
+        (new Date(occurrences[1].deadline).getTime() - new Date(occurrences[0].deadline).getTime()) /
+        86_400_000;
+      expect(gapDays).toBe(1);
+    });
+
+    it('concluir arrastando para done também cria a próxima', async () => {
+      // Antes só a rota de concluir agendava (bug 2 da linha de base).
+      const first = await createHabit();
+      await http.patch(`/tasks/${first._id}/status`).send({ status: 'done' }).expect(200);
+      const occurrences = await eventually(
+        () => occurrencesOf(String(first.parentRecurringId)),
+        (o) => o.length === 2,
+      );
+      expect(occurrences).toHaveLength(2);
+    });
+
+    it('concluir de novo uma ocorrência já concluída não cria outra', async () => {
+      const first = await createHabit();
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
       await settle();
-      const occurrences = await occurrencesOf(parentId);
-      // BUG ATUAL: a conclusão é gravada, mas agendar a próxima ocorrência quebra (mesmo espalhamento do documento)
-      // e a rota responde 500. Nenhuma ocorrência nova.
-      expect(res.status).toBe(500);
-      expect(occurrences.find((o) => String(o._id) === occurrenceId)?.isConcluded).toBe(true);
-      expect(occurrences).toHaveLength(1);
+      expect(await occurrencesOf(String(first.parentRecurringId))).toHaveLength(2);
     });
 
-    it('BUG ATUAL: concluir arrastando para done não cria a próxima ocorrência', async () => {
-      // Hoje `moveTaskStatus` chama o `markAsConcluded` do serviço de conclusão, que não agenda a próxima ocorrência
-      // (quem agenda é o `TasksService.markAsConcluded`). A Onda A (ouvinte de hábito) deve igualar os dois caminhos.
-      const { parentId, occurrenceId } = await seedHabit();
-      const res = await http.patch(`/tasks/${occurrenceId}/status`).send({ status: 'done' });
-      await settle();
-      const occurrences = await occurrencesOf(parentId);
-      // BUG ATUAL: responde 200, mas não agenda a próxima ocorrência.
-      expect(res.status).toBe(200);
-      expect(occurrences).toHaveLength(1);
-    });
+    it('pular registra no razão sem XP e cria a próxima', async () => {
+      const first = await createHabit();
+      const res = await http.post(`/tasks/${first._id}/skip`).expect(201);
+      expect(res.body).toMatchObject({ recurringState: 'skipped', isConcluded: true, status: 'done' });
 
-    it('BUG ATUAL: pular registra no razão sem XP, responde 500 e não cria a próxima', async () => {
-      const { parentId, occurrenceId } = await seedHabit();
-      const res = await http.post(`/tasks/${occurrenceId}/skip`);
       const entries = await eventually(
-        () => ledger({ 'source.refId': occurrenceId }),
+        () => ledger({ 'source.refId': String(first._id) }),
         (e) => e.length > 0,
       );
-      const occurrences = await occurrencesOf(parentId);
-      // O pulo vai para o razão sem XP. BUG ATUAL: agendar a próxima quebra e a rota responde 500.
       expect(entries.map((e) => e.kind)).toEqual(['habit-skipped']);
       expect(entries[0]?.deltas?.xp ?? 0).toBe(0);
-      expect(res.status).toBe(500);
-      expect(occurrences).toHaveLength(1);
+      expect(await occurrencesOf(String(first.parentRecurringId))).toHaveLength(2);
     });
   });
 
@@ -377,6 +366,22 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       );
       expect(back.status).toBe(statusBefore);
       expect(back.archivedByCycle ?? null).toBeNull();
+    });
+  });
+
+  // ---------------------------------------------------------------------------------------------------------------
+  describe('dados recusados pelo banco', () => {
+    it('projeto sem os campos que o schema exige responde 400 com a lista do que falta', async () => {
+      // Antes respondia 500 (bug 4 da linha de base): o DTO aceita só o nome e o schema exige mais.
+      const res = await http.post('/projects').send({ name: 'Só o nome' }).expect(400);
+      expect(res.body.statusCode).toBe(400);
+      expect(res.body.message).toEqual(
+        expect.arrayContaining([expect.stringContaining('color'), expect.stringContaining('status')]),
+      );
+    });
+
+    it('id que não é ObjectId responde 400', async () => {
+      await http.get('/projects/nao-e-um-id').expect(400);
     });
   });
 });

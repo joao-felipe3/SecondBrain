@@ -5,7 +5,10 @@ import {
   normalizeChecklistFromTask,
   computeParentRecurringId,
   assembleOccurrencePayload,
+  occurrenceSourceFields,
 } from '@src/tasks/services/workflow/utils/recurring.utils';
+import { model } from 'mongoose';
+import { TaskSchema } from '@src/tasks/schemas/task.schema';
 
 describe('recurring.utils', () => {
   describe('date manipulation', () => {
@@ -72,6 +75,31 @@ describe('recurring.utils', () => {
       expect(payload.isRecurringInstance).toBe(true);
       expect(payload.status).toBe('todo');
       expect(payload.notification!.getTime()).toBe(deadline.getTime() - 60 * 60 * 1000);
+    });
+
+    it('copia os campos de um documento Mongoose de verdade, sem levar a identidade dele', () => {
+      // O teste acima usa objeto simples, e por isso não pegou o bug: espalhar um documento não copia os campos.
+      const TaskModel = model('TaskRecurringUtilsSpec', TaskSchema);
+      const doc = new TaskModel({
+        name: 'Ler 20 minutos',
+        pomodorosPlanned: 1,
+        priority: 2,
+        microTaskType: 'habit',
+        deadline: new Date('2026-06-01T12:00:00Z'),
+      });
+
+      const payload = assembleOccurrencePayload({
+        task: doc,
+        nextDeadline: new Date('2026-06-02T12:00:00Z'),
+        recurringRule: { frequency: 'daily', interval: 1 },
+        normalizedChecklist: [],
+        parentRecurringId: String(doc._id),
+      });
+
+      expect(payload).toMatchObject({ name: 'Ler 20 minutos', pomodorosPlanned: 1, priority: 2 });
+      expect((payload as any)._id).toBeUndefined();
+      expect((payload as any).createdAt).toBeUndefined();
+      expect(occurrenceSourceFields(doc as any)).not.toHaveProperty('_id');
     });
   });
 });

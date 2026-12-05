@@ -150,14 +150,8 @@ export class TasksService {
 
   // ------------------------------ Completion / Feedback ------------------------------
   public async markAsConcluded(id: string): Promise<TaskDocument> {
-    const result: TaskDocument = await this.tasksCompletionService.markAsConcluded(id);
-
-    // if recurringRule exists, generate next occurrence
-    if (result?.recurringRule) {
-      await this.handleTaskCompletion(id);
-    }
-
-    return result;
+    // a conclusão de um hábito já agenda a próxima ocorrência dentro do serviço de conclusão
+    return this.tasksCompletionService.markAsConcluded(id);
   }
 
   public async incrementPomodorosDid(id: string): Promise<TaskDocument> {
