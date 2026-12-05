@@ -137,7 +137,7 @@
           {{ projectId ? 'Não foi possível calcular a situação do projeto agora.' : '' }}
         </p>
 
-        <ProjectCyclePanel v-if="projectId" :project-id="projectId" />
+        <ProjectCyclePanel v-if="projectId" :project-id="projectId" @changed="emit('project-changed')" />
       </template>
     </v-sheet>
 
@@ -244,6 +244,8 @@ const props = defineProps({
 const emit = defineEmits<{
   'update-field': [field: string, value: unknown];
   'go-to': [chapter: ChapterId];
+  /** encerrar ou reabrir o ciclo mudou a situação do projeto (P-05) */
+  'project-changed': [];
 }>();
 
 const local = reactive<Record<string, any>>({});

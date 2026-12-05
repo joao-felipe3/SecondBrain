@@ -23,6 +23,15 @@
       <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
     </div>
 
+    <!-- fim de um foco completo (item 2, P-02): a pausa começa e é a hora natural de marcar como está o dia -->
+    <CheckInPicker
+      v-if="showBreakCheckIn"
+      compact
+      class="focus-check-in"
+      title="Foco completo. Como está o seu dia?"
+      @checked="breakCheckedIn = true"
+    />
+
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
     </div>
@@ -167,6 +176,7 @@ import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import CheckInPicker from '~/components/shared/CheckInPicker.vue';
+import { useCharacter } from '~/composables/useCharacter';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
 import { checklistWithSprintStep, suggestedSprintStep } from '~/features/tasks/composables/sprintStep';
@@ -199,6 +209,23 @@ const {
   switchTask,
 } = usePomodoro();
 const { isFocusMode, enter, exit } = useFocusMode();
+const { snapshot: character } = useCharacter();
+
+/** já marcou o check-in nesta pausa (some até o próximo foco) */
+const breakCheckedIn = ref(false);
+/**
+ * Na pausa depois de um foco completo, a tela de foco pergunta como está o dia, se dá para marcar agora (o limite é
+ * de um check-in por hora) e com o jogo ligado.
+ */
+const showBreakCheckIn = computed(
+  () =>
+    isBreak.value &&
+    !isIdle.value &&
+    !breakCheckedIn.value &&
+    !!character.value &&
+    character.value.status !== 'disabled' &&
+    (character.value.mood?.nextInMinutes ?? 0) <= 0,
+);
 
 const open = ref(false);
 const selectedTaskId = ref('');
@@ -323,6 +350,14 @@ watch([display, isIdle], ([clock, idle]) => {
     document.title = `${clock} · ${originalTitle}`;
   }
 });
+
+// um foco novo: a próxima pausa volta a perguntar
+watch(
+  () => state.value.kind,
+  (kind) => {
+    if (kind === 'focus' || kind === 'sprint') breakCheckedIn.value = false;
+  },
+);
 
 // Sair do modo foco quando a sessão acaba
 watch(isIdle, (idle) => {
@@ -568,6 +603,19 @@ onBeforeUnmount(() => {
     rgba(10, 6, 4, 0.97);
   color: hsl(38, 65%, 86%);
   font-family: 'IM Fell English', Georgia, serif;
+}
+
+.focus-check-in {
+  width: min(420px, 90vw);
+  padding: 0.7rem 0.9rem 0.8rem;
+  border: 1px solid hsla(42, 70%, 60%, 0.55);
+  border-radius: 10px;
+  color: #3a1d0a;
+  background: linear-gradient(180deg, #f6e7c4, #e9d2a0);
+  box-shadow:
+    0 0 0 3px rgba(10, 6, 4, 0.6),
+    0 0 24px rgba(230, 170, 60, 0.25);
+  text-align: center;
 }
 
 .focus-kind {

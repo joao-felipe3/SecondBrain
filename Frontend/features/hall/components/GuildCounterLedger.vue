@@ -11,7 +11,7 @@
       :style="{ width: `${SHEET_W}px`, height: `${SHEET_H}px`, transform: matrix }"
       role="button"
       tabindex="0"
-      aria-label="Missões do dia: abrir o registro da guilda"
+      aria-label="Missões do dia: abrir a Ficha do Aventureiro"
       @click="emit('open')"
       @keydown.enter.prevent="emit('open')"
       @mouseenter="emit('updateTooltip', TOOLTIP)"
@@ -26,31 +26,63 @@
           <path d="M92 6 q8 -6 16 0 q-8 6 -16 0" />
         </svg>
 
-        <ul v-if="missions.length > 0" class="ledger-list">
-          <li
-            v-for="task in missions"
-            :key="missionId(task)"
-            class="ledger-item"
-            :class="{ 'is-done': isDone(task) }"
-          >
-            <button
-              type="button"
-              class="ledger-check"
-              :aria-pressed="isDone(task)"
-              :aria-label="`${isDone(task) ? 'Reabrir' : 'Concluir'}: ${missionTitle(task)}`"
-              @click.stop="toggleMission(task)"
-              @keydown.enter.stop
+        <!-- jogo ligado (P-04): as missões do dia do personagem, com progresso; cumprem-se sozinhas -->
+        <template v-if="showGame">
+          <ul v-if="gameMissions.length > 0" class="ledger-list">
+            <li
+              v-for="mission in gameMissions"
+              :key="mission.id"
+              class="ledger-item is-game"
+              :class="{ 'is-done': mission.done }"
+              :title="mission.title"
             >
-              <svg viewBox="0 0 20 20" aria-hidden="true">
-                <path class="box" d="M3 4 L17 3 L16.5 17 L3.5 16.5 Z" />
-                <path v-if="isDone(task)" class="tick" d="M5 10 L9 14.5 L18 1" />
-              </svg>
-            </button>
-            <span class="ledger-text">{{ missionTitle(task) }}</span>
-          </li>
-        </ul>
+              <span
+                class="ledger-check"
+                role="img"
+                :aria-label="mission.done ? 'Cumprida' : 'Em aberto'"
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path class="box" d="M3 4 L17 3 L16.5 17 L3.5 16.5 Z" />
+                  <path v-if="mission.done" class="tick" d="M5 10 L9 14.5 L18 1" />
+                </svg>
+              </span>
+              <span class="ledger-text">{{ missionShortTitle(mission) }}</span>
+              <span v-if="!mission.done && mission.target > 1" class="ledger-progress">
+                {{ Math.min(mission.current, mission.target) }}/{{ mission.target }}
+              </span>
+            </li>
+          </ul>
+          <p v-else-if="character" class="ledger-empty">Nenhuma missão hoje.</p>
+        </template>
 
-        <p v-else class="ledger-empty">Tudo em dia!<br />A guilda descansa.</p>
+        <!-- jogo desligado: a folha volta a listar as 3 tarefas pendentes, marcáveis ali -->
+        <template v-else>
+          <ul v-if="missions.length > 0" class="ledger-list">
+            <li
+              v-for="task in missions"
+              :key="missionId(task)"
+              class="ledger-item"
+              :class="{ 'is-done': isDone(task) }"
+            >
+              <button
+                type="button"
+                class="ledger-check"
+                :aria-pressed="isDone(task)"
+                :aria-label="`${isDone(task) ? 'Reabrir' : 'Concluir'}: ${missionTitle(task)}`"
+                @click.stop="toggleMission(task)"
+                @keydown.enter.stop
+              >
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path class="box" d="M3 4 L17 3 L16.5 17 L3.5 16.5 Z" />
+                  <path v-if="isDone(task)" class="tick" d="M5 10 L9 14.5 L18 1" />
+                </svg>
+              </button>
+              <span class="ledger-text">{{ missionTitle(task) }}</span>
+            </li>
+          </ul>
+
+          <p v-else class="ledger-empty">Tudo em dia!<br />A guilda descansa.</p>
+        </template>
       </div>
     </div>
   </div>
@@ -60,13 +92,15 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { quadMatrix3d, quadToPx, type Quad } from '~/features/hall/composables/useQuadTransform';
 import { useDailyMissions } from '~/features/hall/composables/useDailyMissions';
+import { useCharacter } from '~/composables/useCharacter';
+import { missionShortTitle } from '~/composables/utils/character';
 
 const emit = defineEmits<{
   (e: 'updateTooltip', msg: string | null): void;
   (e: 'open'): void;
 }>();
 
-const TOOLTIP = '📖 Missões do dia: clique para abrir o registro da guilda';
+const TOOLTIP = '📖 Missões do dia: clique para abrir a Ficha do Aventureiro';
 
 /** cantos da folha na imagem 5056x3392 (topo-esq, topo-dir, base-dir, base-esq), da vinheta counter-ledger */
 const IMAGE_W = 5056;
@@ -86,6 +120,13 @@ const SHEET_W = 250;
 const SHEET_H = 210;
 
 const { missions, isDone, missionId, missionTitle, toggleMission } = useDailyMissions();
+const { snapshot: character, failed: characterFailed } = useCharacter();
+
+/** As missões do jogo, salvo com o jogo desligado (ou o personagem que não carregou): aí voltam as tarefas. */
+const showGame = computed(() =>
+  character.value ? character.value.status !== 'disabled' : !characterFailed.value,
+);
+const gameMissions = computed(() => character.value?.missions?.daily ?? []);
 
 const root = ref<HTMLElement | null>(null);
 const size = ref<{ w: number; h: number } | null>(null);
@@ -226,6 +267,20 @@ const matrix = computed(() => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* missão do jogo: a caixa só mostra o estado (não é botão) */
+.ledger-item.is-game .ledger-check {
+  cursor: inherit;
+}
+
+/* o progresso fica colado ao título, como anotado a lápis logo depois */
+.ledger-progress {
+  flex: 0 0 auto;
+  font-family: var(--font-guild-script, cursive);
+  font-size: 18px;
+  font-weight: 700;
+  opacity: 0.75;
 }
 
 /* concluída: riscada à mão */

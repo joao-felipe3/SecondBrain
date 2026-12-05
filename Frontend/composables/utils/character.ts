@@ -158,6 +158,32 @@ export function surpriseBonusLine(
   return last.explanation.find((line) => line.startsWith('Bônus surpresa')) ?? 'Bônus surpresa!';
 }
 
+/** Títulos curtos para a folha do balcão do saguão (cabe pouca escrita na folha pintada). */
+const MISSION_SHORT_TITLES: Record<string, string> = {
+  'd-tasks-3': '3 tarefas',
+  'd-hard-1': 'Tarefa difícil',
+  'd-focus-2': '2 focos',
+  'd-deep-1': 'Foco profundo',
+  'd-check-in': 'Check-in',
+  's-task-1': '1 tarefa',
+  's-focus-1': '1 foco',
+  's-check-in': 'Check-in',
+};
+
+/**
+ * Título curto de uma missão: o do catálogo acima, ou o título sem o verbo do começo ("Concluir 3 tarefas" vira
+ * "3 tarefas"), para missões novas que ainda não estão na lista.
+ */
+export function missionShortTitle(mission: Pick<MissionView, 'id' | 'title'>): string {
+  const known = MISSION_SHORT_TITLES[mission.id];
+  if (known) return known;
+  const rest = mission.title
+    .replace(/^(concluir|fazer|marcar)\s+(o\s+|a\s+)?/i, '')
+    .replace(/,.*$/, '')
+    .trim();
+  return rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : mission.title;
+}
+
 /** Missões que ficaram cumpridas entre dois snapshots (para o aviso). */
 export function newlyDoneMissions(
   previous: Pick<CharacterSnapshot, 'missions'> | null,

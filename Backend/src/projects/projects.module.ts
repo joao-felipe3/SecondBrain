@@ -68,6 +68,7 @@ import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
+import { CycleEventsListener } from './listeners/cycle-events.listener';
 
 const projectMongooseFeature = MongooseModule.forFeature([
   { name: Project.name, schema: ProjectSchema },
@@ -131,6 +132,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     GanttService,
     PertDiagramService,
     TaskEventsListener,
+    CycleEventsListener,
   ],
   exports: [
     projectMongooseFeature,

@@ -258,6 +258,7 @@ import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
 import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
 import { litTorches } from '~/features/tasks/composables/useMuralProps';
 import { summarizeTasks } from '~/features/tasks/composables/taskStats';
+import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/composables/kanbanRules';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
@@ -389,21 +390,18 @@ onBeforeUnmount(() => {
 
 async function loadInitialTasks() {
   await taskStore.loadTasks();
-  // Copy arrays to ensure Vue updates even when Pinia mutates items in-place.
-  allTasks.value = taskStore.tasks.slice(); // Keep all tasks
-  tasks.value = taskStore.tasks
-    .slice()
-    .filter((task) => task.isConcluded !== true)
-    .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
+  syncFromStore();
 }
 
 // Cópias locais da store (o kanban recebe `allTasks`). Antes só eram refeitas no carregamento e
 // depois de um arrasto: contrato criado/excluído/editado e o auto-refresh de 10 s não chegavam ao
 // quadro até recarregar a página.
+// Copia os arrays para o Vue ver a troca mesmo quando o Pinia muda itens no lugar. As tarefas abertas de projeto
+// arquivado (ex.: ciclo encerrado no jogo, P-05) ficam fora do quadro.
 function syncFromStore() {
-  allTasks.value = taskStore.tasks.slice();
-  tasks.value = taskStore.tasks
-    .slice()
+  const onBoard = withoutArchivedOpenTasks(taskStore.tasks.slice(), archivedProjects.value);
+  allTasks.value = onBoard;
+  tasks.value = onBoard
     .filter((task) => task.isConcluded !== true)
     .sort((a, b) => new Date(a.deadline).getTime() - new Date(b.deadline).getTime());
 }
@@ -488,6 +486,14 @@ function removeLastTask(taskId) {
 
 const projectStore = useProjectStore();
 const projects = computed(() => projectStore.projects);
+const archivedProjects = computed(() => archivedProjectIds(projectStore.projects));
+// um projeto arquivado ou desarquivado (ou a lista de projetos que chega depois das tarefas) refaz o quadro
+watch(
+  () => [...archivedProjects.value].sort().join(','),
+  () => {
+    if (!zoomed.value) syncFromStore();
+  },
+);
 
 onMounted(async () => {
   newlyCreatedTask.value = null;

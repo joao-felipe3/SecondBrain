@@ -17,6 +17,7 @@ import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import LootOfferDialog from '~/components/shared/LootOfferDialog.vue';
 import LootLibrary from '~/components/shared/LootLibrary.vue';
 import ProjectCyclePanel from '~/components/shared/ProjectCyclePanel.vue';
+import { useProjectStore } from '~/stores/project';
 import LootBurst from '~/components/shared/LootBurst.vue';
 import { useTaskStore } from '~/stores/task';
 
@@ -328,9 +329,10 @@ describe('ciclos', () => {
     expect(closedCycleOf([cycle({ status: 'reopened' })])).toBeNull();
   });
 
-  it('o painel oferece encerrar e manda o formulário', async () => {
+  it('o painel oferece encerrar e manda o formulário; o projeto arquivado chega à lista e à tela (P-05)', async () => {
     http.get.mockResolvedValue([]);
     http.post.mockResolvedValue(cycle());
+    const loadProjects = vi.spyOn(useProjectStore(), 'loadProjects').mockResolvedValue();
     const w = mount(ProjectCyclePanel, { props: { projectId: 'p1' } });
     await flushPromises();
     expect(http.get).toHaveBeenCalledWith('/cycles/default-user?projectId=p1');
@@ -347,12 +349,16 @@ describe('ciclos', () => {
       keepProgress: false,
     });
     expect(w.text()).toContain('Ciclo 1 encerrado');
+    expect(w.text()).toContain('O projeto está arquivado.');
     expect(w.text()).toContain('Causas: Pouco tempo');
+    expect(loadProjects).toHaveBeenCalledWith(true);
+    expect(w.emitted('changed')).toHaveLength(1);
   });
 
   it('o painel mostra o ciclo encerrado e reabre', async () => {
     http.get.mockResolvedValue([cycle()]);
     http.post.mockResolvedValue(cycle({ status: 'reopened' }));
+    const loadProjects = vi.spyOn(useProjectStore(), 'loadProjects').mockResolvedValue();
     const w = mount(ProjectCyclePanel, { props: { projectId: 'p1' } });
     await flushPromises();
     expect(w.text()).toContain('Ciclo 1 encerrado');
@@ -361,6 +367,8 @@ describe('ciclos', () => {
     await flushPromises();
     expect(http.post).toHaveBeenCalledWith('/cycles/default-user/c1/reopen');
     expect(w.text()).toContain('Encerrar o ciclo deste projeto');
+    expect(loadProjects).toHaveBeenCalledWith(true);
+    expect(w.emitted('changed')).toHaveLength(1);
   });
 
   it('some com o jogo desligado e avisa quando o servidor recusa', async () => {

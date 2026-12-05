@@ -38,6 +38,8 @@ export interface ProjectDocument extends Document {
   backlogIdeas?: Array<{ text: string; createdAt: Date }>;
   /** "Metas por Ano": a meta mensurável de cada ano do projeto */
   yearlyGoals?: Array<{ year: number; goal: string }>;
+  /** Arquivado ao encerrar um ciclo do jogo (P-05): qual ciclo e a situação de antes, para reabrir devolver. */
+  archivedByCycle?: { cycleId: string; previousStatus: string } | null;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -97,4 +99,15 @@ export const ProjectSchema = new Schema<ProjectDocument>({
       goal: { type: String, required: true },
     },
   ],
+  archivedByCycle: {
+    type: new Schema(
+      {
+        cycleId: { type: String, required: true },
+        previousStatus: { type: String, required: true },
+      },
+      { _id: false },
+    ),
+    required: false,
+    default: undefined,
+  },
 });

@@ -10,6 +10,8 @@ import {
   isDoneVisible,
   isHabitTask,
   wipCounterLabel,
+  archivedProjectIds,
+  withoutArchivedOpenTasks,
 } from '~/features/tasks/composables/kanbanRules';
 import { useKanbanDrag } from '~/features/tasks/composables/useKanbanDrag';
 
@@ -190,5 +192,38 @@ describe('limite de andamento', () => {
     expect(wipCounterLabel(2, 3)).toBe('2/3');
     expect(wipCounterLabel(2, 0)).toBe('2');
     expect(wipCounterLabel(0, 3)).toBe('0/3');
+  });
+});
+
+describe('projeto arquivado fora do quadro (P-05)', () => {
+  const projects = [
+    { _id: 'p1', status: 'archived' },
+    { _id: 'p2', status: 'in-progress' },
+    { _id: 'p3', status: 'completed' },
+  ];
+
+  it('só os projetos com situação "archived" contam', () => {
+    expect([...archivedProjectIds(projects)]).toEqual(['p1']);
+    expect(archivedProjectIds([]).size).toBe(0);
+  });
+
+  it('tira as abertas do projeto arquivado, com o projeto como id ou como objeto, e deixa as cumpridas', () => {
+    const tasks = [
+      { name: 'aberta, id', project: 'p1', isConcluded: false },
+      { name: 'aberta, objeto', project: { _id: 'p1', name: 'Chinês' }, isConcluded: false },
+      { name: 'cumprida', project: 'p1', isConcluded: true },
+      { name: 'outro projeto', project: 'p2', isConcluded: false },
+      { name: 'sem projeto', isConcluded: false },
+    ];
+    expect(withoutArchivedOpenTasks(tasks, archivedProjectIds(projects)).map((t) => t.name)).toEqual([
+      'cumprida',
+      'outro projeto',
+      'sem projeto',
+    ]);
+  });
+
+  it('sem projeto arquivado, devolve a mesma lista', () => {
+    const tasks = [{ project: 'p2' }];
+    expect(withoutArchivedOpenTasks(tasks, new Set())).toBe(tasks);
   });
 });

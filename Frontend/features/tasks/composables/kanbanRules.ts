@@ -121,3 +121,26 @@ export function getWipWarning(
 export function wipCounterLabel(count: number, limit: number): string {
   return limit > 0 ? `${count}/${limit}` : String(count);
 }
+
+/** Ids dos projetos arquivados (encerrar um ciclo do jogo arquiva o projeto, P-05). */
+export function archivedProjectIds(
+  projects: ReadonlyArray<{ _id?: unknown; status?: string }>,
+): Set<string> {
+  return new Set(projects.filter((p) => p?.status === 'archived' && p._id).map((p) => String(p._id)));
+}
+
+/**
+ * Tira do quadro as tarefas abertas de projeto arquivado; as cumpridas seguem a regra normal. As tarefas não mudam:
+ * desarquivar o projeto (ou reabrir o ciclo) as traz de volta.
+ */
+export function withoutArchivedOpenTasks<T extends { project?: unknown; isConcluded?: boolean }>(
+  tasks: T[],
+  archived: Set<string>,
+): T[] {
+  if (archived.size === 0) return tasks;
+  const projectId = (project: unknown) =>
+    project && typeof project === 'object'
+      ? String((project as { _id?: unknown })._id ?? '')
+      : String(project ?? '');
+  return tasks.filter((task) => task.isConcluded === true || !archived.has(projectId(task.project)));
+}

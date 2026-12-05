@@ -11,6 +11,7 @@ import { GameBackfillService } from '@src/gamification/services/backfill.service
 import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
 import { CyclesService } from '@src/gamification/services/cycles.service';
+import { CycleEventsListener } from '@src/projects/listeners/cycle-events.listener';
 import { LootService } from '@src/gamification/services/loot.service';
 import { GameCycle, GameCycleSchema } from '@src/gamification/schemas/game-cycle.schema';
 import { GameLoot, GameLootSchema } from '@src/gamification/schemas/game-loot.schema';
@@ -42,7 +43,7 @@ export interface GameHarness {
   oldXpModel: Model<XpEntry>;
   oldCheckinModel: Model<Checkin>;
   playerXpImport: PlayerXpImportService;
-  emitter: { emit: jest.Mock };
+  emitter: { emit: jest.Mock; emitAsync: jest.Mock };
   settings: Record<string, any>;
   ledger: GameLedgerService;
   hp: HpService;
@@ -71,7 +72,16 @@ export async function startGameHarness(): Promise<GameHarness> {
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
 
-  const emitter = { emit: jest.fn() };
+  // `emitAsync` leva os eventos de ciclo ao ouvinte real do módulo de projetos (arquivar e desarquivar)
+  const projectCycles = new CycleEventsListener(projectModel as any);
+  const emitter = {
+    emit: jest.fn(),
+    emitAsync: jest.fn(async (name: string, event: any) => {
+      if (name === 'cycle.closed') return [await projectCycles.onCycleClosed(event)];
+      if (name === 'cycle.reopened') return [await projectCycles.onCycleReopened(event)];
+      return [];
+    }),
+  };
   const harness = {
     conn,
     ledgerModel,
@@ -110,6 +120,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     ledgerModel,
     harness.ledger,
     harness.character,
+    emitter as any,
   );
   harness.loot = new LootService(lootModel, new TemplatesService(templateModel));
   harness.playerXpImport = new PlayerXpImportService(oldXpModel, oldCheckinModel, harness.ledger);
@@ -136,6 +147,7 @@ export async function startGameHarness(): Promise<GameHarness> {
       oldCheckinModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
+    emitter.emitAsync.mockClear();
     harness.settings = { ...SETTINGS_DEFAULTS };
   };
   harness.stop = async () => {

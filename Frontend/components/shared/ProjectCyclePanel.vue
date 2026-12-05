@@ -1,10 +1,12 @@
 <template>
   <!-- Ciclo do projeto (itens 13 a 15): encerrar com dignidade um projeto que não deu certo, sempre por decisão sua.
-       O projeto não muda; fica o relatório de legado, e o XP é mantido (a não ser que você escolha o contrário). -->
+       Encerrar arquiva o projeto e tira as tarefas abertas do mural (P-05); fica o relatório de legado, e o XP é
+       mantido (a não ser que você escolha o contrário). Reabrir devolve tudo. -->
   <section v-if="visible" class="cycle-panel" aria-label="Ciclo do projeto">
     <template v-if="closed">
       <p class="cycle-state">
-        Ciclo {{ closed.number }} encerrado em {{ dateLabel(closed.closedAt) }}.
+        Ciclo {{ closed.number }} encerrado em {{ dateLabel(closed.closedAt) }}. O projeto está
+        arquivado.
         <button type="button" class="cycle-link" @click="legacyOpen = !legacyOpen">
           {{ legacyOpen ? 'Esconder o legado' : 'Ver o legado' }}
         </button>
@@ -30,8 +32,8 @@
 
     <form v-if="formOpen && !closed" class="cycle-form" @submit.prevent="close">
       <p class="cycle-hint">
-        Encerrar é uma decisão sua: o projeto e as tarefas ficam como estão, e a guilda guarda o legado
-        do que foi feito. Você pode reabrir depois.
+        Encerrar é uma decisão sua: o projeto vai para "Arquivado", as tarefas abertas saem do mural e a
+        guilda guarda o legado do que foi feito. Reabrir devolve o projeto e as tarefas.
       </p>
       <label>
         <span>Decisões que você tomou</span>
@@ -61,8 +63,19 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { closedCycleOf, useCycles } from '~/composables/useCycles';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useProjectStore } from '~/stores/project';
 
 const props = defineProps<{ projectId: string }>();
+/** O projeto mudou de situação (arquivado ou de volta): quem mostra o projeto recarrega. */
+const emit = defineEmits<{ changed: [] }>();
+
+/** A lista de projetos (o mural esconde as tarefas abertas dos arquivados) e o projeto aberto se atualizam. */
+async function refreshProject() {
+  await useProjectStore()
+    .loadProjects(true)
+    .catch(() => undefined);
+  emit('changed');
+}
 
 const { cycles, fetchCycles, closeCycle, reopenCycle } = useCycles();
 
@@ -90,6 +103,7 @@ async function close() {
       formOpen.value = false;
       legacyOpen.value = true;
       Object.assign(form, { decisions: '', causes: '', learnings: '', keepProgress: true });
+      await refreshProject();
     }
   } finally {
     busy.value = false;
@@ -100,8 +114,9 @@ async function reopen() {
   if (!closed.value) return;
   busy.value = true;
   try {
-    await reopenCycle(closed.value._id);
+    const reopened = await reopenCycle(closed.value._id);
     legacyOpen.value = false;
+    if (reopened) await refreshProject();
   } finally {
     busy.value = false;
   }
