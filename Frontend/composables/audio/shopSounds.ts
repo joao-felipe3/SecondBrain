@@ -201,3 +201,23 @@ export function playLuteSound() {
     });
   });
 }
+
+/**
+ * Moedas jogadas do monte: um tilintar quando saem e, para cada uma, a batida na mesa no instante em que ela cai
+ * (`landTimes`, em s desde agora) e o tinido curto do pulinho logo depois.
+ */
+export function playCoinTossSound(landTimes: number[]) {
+  withRunningContext((ctx) => {
+    const now = ctx.currentTime + 0.01;
+    const out = shopOutput(ctx);
+    bell(ctx, out, now, 2950, 0.05, 0.3);
+    bell(ctx, out, now + 0.04, 3420, 0.035, 0.25);
+    landTimes.forEach((t, i) => {
+      const at = now + t;
+      const pitch = 2300 + ((i * 613) % 1500);
+      knock(ctx, out, at, 420 + (i % 3) * 60, 0.06);
+      bell(ctx, out, at, pitch, 0.07, 0.4);
+      bell(ctx, out, at + 0.11, pitch * 1.06, 0.03, 0.22);
+    });
+  });
+}

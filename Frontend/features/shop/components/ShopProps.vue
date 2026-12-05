@@ -19,13 +19,13 @@
       />
     </div>
 
-    <!-- Moedas: a do topo treme; no clique três saltam girando e caem de volta -->
+    <!-- Moedas: o monte cintila no hover; no clique, moedas saltam girando e caem na mesa -->
     <div
       class="coins"
       :class="{ 'is-hover': hovered === 'coins', 'is-jumping': coinsJumping }"
       data-prop="coins"
     >
-      <span v-for="(coin, i) in COINS" :key="i" class="coin" :style="coin" />
+      <ShopCoins ref="coinsFx" :hover="hovered === 'coins'" @done="coinsJumping = false" />
     </div>
 
     <!-- Alaúde: cordas desenhadas por cima das pintadas, que vibram -->
@@ -49,20 +49,13 @@
       />
     </svg>
 
-    <!-- Livro: a folha de cima da página direita vira por cima do lombo -->
+    <!-- Livro: o canto da folha levanta no hover; no clique, a folha vira por cima do lombo -->
     <div
       class="shop-book"
       :class="{ 'is-hover': hovered === 'book', 'is-turning': turning }"
       data-prop="book"
     >
-      <img
-        class="book-leaf"
-        :src="BOOK.src"
-        :style="BOOK.style"
-        alt=""
-        draggable="false"
-        @animationend="turning = false"
-      />
+      <ShopBook ref="bookFx" :hover="hovered === 'book'" @done="turning = false" />
     </div>
 
     <button
@@ -84,7 +77,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import {
   SHOP_COINS,
@@ -96,8 +89,10 @@ import {
 } from '~/features/shop/composables/useShopScene';
 import { SCALE_TIP, scaleIdle, scalePose } from '~/features/shop/composables/useShopMotion';
 import sprites from '~/features/shop/data/shop-sprites.json';
+import ShopBook from '~/features/shop/components/ShopBook.vue';
+import ShopCoins from '~/features/shop/components/ShopCoins.vue';
 
-const { playScaleSound, playCoinsSound, playLuteSound, playPaperFlipSound } = useGuildAudio();
+const { playScaleSound, playCoinTossSound, playLuteSound, playPaperFlipSound } = useGuildAudio();
 
 type PropName = 'scale' | 'coins' | 'lute' | 'book';
 const hovered = ref<PropName | null>(null);
@@ -163,22 +158,14 @@ function tipScale() {
 }
 
 // ---------- moedas ----------
-const COINS = SHOP_COINS.jumpers.map((c, i) => ({
-  ...shopBoxStyle({ x: c.x - c.size / 2, y: c.y - c.size * 0.35, w: c.size, h: c.size * 0.7 }),
-  '--hop': shopCqw(70 + i * 18),
-  '--drift': shopCqw((i - 1) * 16),
-  animationDelay: `${i * 0.07}s`,
-}));
+const coinsFx = ref<InstanceType<typeof ShopCoins> | null>(null);
 const coinsJumping = ref(false);
-let coinsTimer: ReturnType<typeof setTimeout> | undefined;
 
 function jumpCoins() {
-  playCoinsSound();
-  coinsJumping.value = false;
-  clearTimeout(coinsTimer);
-  // força a animação a recomeçar num clique repetido
-  requestAnimationFrame(() => (coinsJumping.value = true));
-  coinsTimer = setTimeout(() => (coinsJumping.value = false), 1300);
+  const landTimes = coinsFx.value?.toss();
+  if (!landTimes) return;
+  coinsJumping.value = true;
+  playCoinTossSound(landTimes);
 }
 
 // ---------- alaúde ----------
@@ -205,15 +192,11 @@ function strum() {
 }
 
 // ---------- livro ----------
-const bp = sprites.bookPage;
-const BOOK = {
-  src: shopSpriteUrl('book-page'),
-  style: { ...shopBoxStyle(bp), transformOrigin: originIn(bp, bp.spine, bp.h * 0.75) },
-};
+const bookFx = ref<InstanceType<typeof ShopBook> | null>(null);
 const turning = ref(false);
 
 function turnPage() {
-  if (turning.value) return;
+  if (turning.value || !bookFx.value?.turn()) return;
   playPaperFlipSound();
   turning.value = true;
 }
@@ -260,9 +243,17 @@ function leave(name: PropName) {
   if (hovered.value === name) hovered.value = null;
 }
 
+onMounted(() => {
+  // ?propsDebug=1: `__shopBook(p)` e `__shopCoins(s)` desenham a folha e as moedas paradas (para conferir)
+  if (new URLSearchParams(window.location.search).has('propsDebug')) {
+    const w = window as unknown as Record<string, unknown>;
+    w.__shopBook = (p: number) => bookFx.value?.preview(p);
+    w.__shopCoins = (t: number) => coinsFx.value?.preview(t);
+  }
+});
+
 onBeforeUnmount(() => {
   cancelAnimationFrame(scaleRaf);
-  clearTimeout(coinsTimer);
   clearTimeout(strumTimer);
 });
 
@@ -288,8 +279,7 @@ defineExpose({
 }
 
 .plate,
-.part,
-.book-leaf {
+.part {
   position: absolute;
   max-width: none;
   user-select: none;
@@ -311,67 +301,11 @@ defineExpose({
   will-change: transform;
 }
 
-/* ---------- moedas ---------- */
-.coin {
+/* ---------- moedas e livro: desenhados nos seus canvas ---------- */
+.coins,
+.shop-book {
   position: absolute;
-  border-radius: 50%;
-  background: radial-gradient(ellipse at 40% 35%, #ffe28a 0%, #f2b33d 45%, #c97a1c 100%);
-  box-shadow: 0 0 0 0.09cqw #4a1d08;
-  opacity: 0;
-}
-
-.coins.is-hover .coin:first-child {
-  opacity: 1;
-  animation: coinWobble 0.9s ease-in-out infinite;
-}
-
-.coins.is-jumping .coin {
-  opacity: 1;
-  animation: coinHop 1.05s cubic-bezier(0.3, 0, 0.7, 1) both;
-}
-
-@keyframes coinWobble {
-  0%,
-  100% {
-    transform: rotate(0) translateY(0);
-  }
-  30% {
-    transform: rotate(-7deg) translateY(-8%);
-  }
-  60% {
-    transform: rotate(6deg) translateY(0);
-  }
-}
-
-/* sobe girando (scaleX vira a moeda de lado), cai no lugar e some na pilha */
-@keyframes coinHop {
-  0% {
-    transform: translate(0, 0) scaleX(1);
-    opacity: 1;
-  }
-  18% {
-    transform: translate(calc(var(--drift) * 0.4), calc(var(--hop) * -0.8)) scaleX(-0.2);
-  }
-  36% {
-    transform: translate(calc(var(--drift) * 0.7), calc(var(--hop) * -1)) scaleX(0.9);
-  }
-  54% {
-    transform: translate(calc(var(--drift) * 0.9), calc(var(--hop) * -0.7)) scaleX(-0.6);
-  }
-  72% {
-    transform: translate(var(--drift), 0) scaleX(0.4);
-  }
-  80% {
-    transform: translate(var(--drift), calc(var(--hop) * -0.12)) scaleX(1);
-  }
-  88% {
-    transform: translate(var(--drift), 0) scaleX(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--drift), 0) scaleX(1);
-    opacity: 0;
-  }
+  inset: 0;
 }
 
 /* ---------- alaúde ---------- */
@@ -453,63 +387,6 @@ defineExpose({
     transform: translateX(0);
     opacity: 0;
     filter: blur(0);
-  }
-}
-
-/* ---------- livro ---------- */
-.shop-book {
-  position: absolute;
-  inset: 0;
-}
-
-.book-leaf {
-  opacity: 0;
-  backface-visibility: visible;
-  transform-style: preserve-3d;
-}
-
-.shop-book.is-hover .book-leaf {
-  opacity: 1;
-  transform: scaleX(0.95) translateY(-5%) skewY(-2deg);
-  transition: transform 0.35s ease-out;
-}
-
-.shop-book.is-turning .book-leaf {
-  opacity: 1;
-  animation: pageTurn 0.9s cubic-bezier(0.45, 0, 0.55, 1) both;
-}
-
-/*
- * A folha sobe, fica em pé sobre o lombo (estreita e alta: vista de lado) e deita do outro lado, mais escura de
- * costas. Em 2D (escala em volta do lombo): uma rotação 3D de verdade projetaria a folha para fora do livro, que
- * está pintado em perspectiva.
- */
-@keyframes pageTurn {
-  0% {
-    transform: scaleX(1) scaleY(1) translateY(0) skewY(0);
-    filter: brightness(1);
-  }
-  28% {
-    transform: scaleX(0.6) scaleY(1.5) translateY(-22%) skewY(-8deg);
-    filter: brightness(1.06);
-  }
-  50% {
-    transform: scaleX(0.1) scaleY(2.2) translateY(-30%) skewY(0);
-    filter: brightness(0.95);
-  }
-  72% {
-    transform: scaleX(-0.6) scaleY(1.5) translateY(-22%) skewY(8deg);
-    filter: brightness(0.84);
-  }
-  92% {
-    transform: scaleX(-1) scaleY(1) translateY(0) skewY(0);
-    filter: brightness(0.88);
-    opacity: 1;
-  }
-  100% {
-    transform: scaleX(-1) scaleY(1) translateY(0) skewY(0);
-    filter: brightness(0.88);
-    opacity: 0;
   }
 }
 

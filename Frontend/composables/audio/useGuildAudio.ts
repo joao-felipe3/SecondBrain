@@ -16,6 +16,7 @@ import {
   playChestCloseSound,
   playChestOpenSound,
   playChestRattleSound,
+  playCoinTossSound,
   playLuteSound,
   playScaleSound,
 } from './shopSounds';
@@ -113,6 +114,7 @@ export function useGuildAudio() {
     playChestCloseSound,
     playScaleSound,
     playLuteSound,
+    playCoinTossSound,
     toggleAmbientSound,
     startAmbientSound,
     stopAmbientSound,

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { nextTick } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { identity } from '~/composables/scene/meshMath';
 import {
@@ -23,6 +24,22 @@ import {
   seeded,
 } from '~/features/shop/composables/useLootBurst';
 import { SCALE_TIP, dampedSwing, scalePose } from '~/features/shop/composables/useShopMotion';
+import {
+  BOOK,
+  COIN,
+  COIN_TOSS,
+  LEAF_STRIPS,
+  coinAt,
+  coinLandTimes,
+  coinLook,
+  coinTossSeconds,
+  glintAt,
+  leafAlpha,
+  leafAngle,
+  leafHoverAngle,
+  leafShape,
+  makeCoinToss,
+} from '~/features/shop/composables/useCounterFx';
 import {
   DUST_ZONES,
   dustAt,
@@ -311,39 +328,62 @@ describe('baús da Taverna (componente)', () => {
 
 describe('objetos do balcão (componente)', () => {
   beforeEach(() => {
-    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0));
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
+    // o relógio falso também move requestAnimationFrame e performance.now (os laços do livro e das moedas)
+    vi.useFakeTimers({
+      toFake: [
+        'setTimeout',
+        'clearTimeout',
+        'requestAnimationFrame',
+        'cancelAnimationFrame',
+        'performance',
+      ],
+    });
   });
 
   it('cada objeto toca o seu som e começa a se mexer no clique', async () => {
     const w = mount(ShopProps);
-    const vm = w.vm as unknown as Record<string, unknown>;
 
     await w.find('[data-prop-hit=scale]').trigger('click');
     expect(sound('playScaleSound')).toHaveBeenCalledTimes(1);
     expect(w.find('[data-prop=scale]').classes()).toContain('is-moving');
 
-    await w.find('[data-prop-hit=coins]').trigger('click');
-    expect(sound('playCoinsSound')).toHaveBeenCalledTimes(1);
-    await new Promise((r) => setTimeout(r, 5));
-    expect(vm.coinsJumping).toBe(true);
-    expect(w.find('[data-prop=coins]').classes()).toContain('is-jumping');
-
     await w.find('[data-prop-hit=lute]').trigger('click');
     expect(sound('playLuteSound')).toHaveBeenCalledTimes(1);
-    await new Promise((r) => setTimeout(r, 5));
+    vi.advanceTimersByTime(20);
+    await nextTick();
     expect(w.find('[data-prop=lute]').classes()).toContain('is-strummed');
+    w.unmount();
+  });
 
+  it('as moedas saltam com um tinido para cada uma que cai, e param', async () => {
+    const w = mount(ShopProps);
+    await w.find('[data-prop-hit=coins]').trigger('click');
+    expect(w.find('[data-prop=coins]').classes()).toContain('is-jumping');
+    const toss = sound('playCoinTossSound');
+    expect(toss).toHaveBeenCalledTimes(1);
+    const landTimes = toss.mock.calls[0]![0] as number[];
+    expect(landTimes).toHaveLength(COIN_TOSS.coins);
+    // no ar, outro clique não joga de novo
+    await w.find('[data-prop-hit=coins]').trigger('click');
+    expect(toss).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(4000);
+    await nextTick();
+    expect(w.find('[data-prop=coins]').classes()).not.toContain('is-jumping');
+    w.unmount();
+  });
+
+  it('a página vira uma vez por clique e termina', async () => {
+    const w = mount(ShopProps);
     await w.find('[data-prop-hit=book]').trigger('click');
     expect(sound('playPaperFlipSound')).toHaveBeenCalledTimes(1);
     expect(w.find('[data-prop=book]').classes()).toContain('is-turning');
-    // virando, outro clique não vira de novo
     await w.find('[data-prop-hit=book]').trigger('click');
     expect(sound('playPaperFlipSound')).toHaveBeenCalledTimes(1);
-    await w.find('.book-leaf').trigger('animationend');
+    vi.advanceTimersByTime((BOOK.seconds + BOOK.fade) * 1000 + 100);
+    await nextTick();
     expect(w.find('[data-prop=book]').classes()).not.toContain('is-turning');
+    await w.find('[data-prop-hit=book]').trigger('click');
+    expect(sound('playPaperFlipSound')).toHaveBeenCalledTimes(2);
     w.unmount();
   });
 
@@ -353,8 +393,99 @@ describe('objetos do balcão (componente)', () => {
     expect(w.find('[data-prop=coins]').classes()).toContain('is-hover');
     await w.find('[data-prop-hit=coins]').trigger('mouseleave');
     expect(w.find('[data-prop=coins]').classes()).not.toContain('is-hover');
-    expect(sound('playCoinsSound')).not.toHaveBeenCalled();
+    expect(sound('playCoinTossSound')).not.toHaveBeenCalled();
     w.unmount();
+  });
+});
+
+describe('folha do livro', () => {
+  const last = LEAF_STRIPS;
+  const near = (a: number[], b: readonly number[]) => {
+    expect(a[0]).toBeCloseTo(b[0]!, 6);
+    expect(a[1]).toBeCloseTo(b[1]!, 6);
+  };
+
+  it('começa deitada na página da direita e termina na da esquerda', () => {
+    const start = leafShape((u) => leafAngle(0, u));
+    near(start.far[last]!, [BOOK.spineFar[0] + BOOK.right.far[0], BOOK.spineFar[1] + BOOK.right.far[1]]);
+    near(start.near[last]!, [
+      BOOK.spineNear[0] + BOOK.right.near[0],
+      BOOK.spineNear[1] + BOOK.right.near[1],
+    ]);
+    const end = leafShape((u) => leafAngle(1, u));
+    near(end.far[last]!, [BOOK.spineFar[0] + BOOK.left.far[0], BOOK.spineFar[1] + BOOK.left.far[1]]);
+    near(end.near[last]!, [
+      BOOK.spineNear[0] + BOOK.left.near[0],
+      BOOK.spineNear[1] + BOOK.left.near[1],
+    ]);
+    // presa no lombo o tempo todo
+    for (const p of [0.2, 0.5, 0.8]) {
+      const mid = leafShape((u) => leafAngle(p, u));
+      near(mid.far[0]!, BOOK.spineFar);
+      near(mid.near[0]!, BOOK.spineNear);
+    }
+  });
+
+  it('enrola: na subida a borda vai na frente, na descida fica para trás', () => {
+    expect(leafAngle(0.25, 1)).toBeGreaterThan(leafAngle(0.25, 0.1));
+    expect(leafAngle(0.75, 1)).toBeLessThan(leafAngle(0.75, 0.1));
+    // em pé no meio do caminho, a ponta sobe bem acima do lombo
+    const mid = leafShape((u) => leafAngle(0.5, u));
+    expect(mid.far[last]![1]).toBeLessThan(BOOK.spineFar[1] - 150);
+    for (let p = 0; p <= 1; p += 0.05)
+      for (let u = 0; u <= 1; u += 0.1) {
+        const a = leafAngle(p, u);
+        expect(a).toBeGreaterThanOrEqual(0);
+        expect(a).toBeLessThanOrEqual(Math.PI);
+      }
+  });
+
+  it('no hover só o canto levanta; ao fim, a folha some na pintura', () => {
+    expect(leafHoverAngle(0.3, 0)).toBe(0);
+    expect(leafHoverAngle(0.3, 1)).toBeGreaterThan(0.3);
+    expect(leafHoverAngle(0.3, 1)).toBeLessThan(0.5);
+    expect(leafAlpha(BOOK.seconds)).toBe(1);
+    expect(leafAlpha(BOOK.seconds + BOOK.fade)).toBe(0);
+  });
+});
+
+describe('moedas jogadas do monte', () => {
+  it('voam, caem no lugar certo da mesa, nunca a atravessam e somem', () => {
+    const coins = makeCoinToss(3);
+    const end = coinTossSeconds(coins);
+    coins.forEach((c, i) => {
+      const land = coinLandTimes(coins)[i]!;
+      const atLand = coinAt(c, land);
+      expect(atLand.x).toBeCloseTo(c.to[0], 3);
+      expect(atLand.y).toBeCloseTo(c.to[1], 3);
+      expect(coinAt(c, (c.delay + land) / 2).y).toBeLessThan(c.from[1]); // sobe antes de cair
+      for (let t = 0; t <= end; t += 0.01) {
+        const s = coinAt(c, t);
+        expect(s.y).toBeLessThanOrEqual(c.to[1] + 1e-6);
+        expect([s.x, s.y, s.tilt, s.roll, s.alpha].every(Number.isFinite)).toBe(true);
+      }
+      // deitada e parada antes de sumir
+      const rest = coinAt(c, land + 0.9);
+      expect(rest.tilt).toBe(0);
+      expect(coinAt(c, end).alpha).toBeCloseTo(0, 9);
+    });
+  });
+
+  it('deitada, a moeda é achatada como as pintadas; de pé, quase uma linha', () => {
+    const flat = coinLook(0);
+    expect(flat.squash).toBeGreaterThan(0.35);
+    expect(flat.squash).toBeLessThan(0.45);
+    expect(flat.heads).toBe(true);
+    expect(flat.rim).toBeGreaterThan(0);
+    expect(coinLook(Math.PI / 2 - COIN.view).squash).toBeCloseTo(1, 5);
+    expect(coinLook(-COIN.view).squash).toBeLessThan(0.1);
+    expect(coinLook(Math.PI).heads).toBe(false);
+  });
+
+  it('os brilhos do hover acendem e apagam', () => {
+    const values = Array.from({ length: 40 }, (_, i) => glintAt(i * 0.05, 0));
+    expect(Math.max(...values)).toBeGreaterThan(0.9);
+    expect(Math.min(...values)).toBe(0);
   });
 });
 
@@ -389,6 +520,7 @@ describe('Biblioteca de loot na Taverna', () => {
     w.findComponent(ShopChests).vm.$emit('open-library', 'iron');
     await flushPromises();
     expect(library.props('modelValue')).toBe(true);
+    w.unmount();
   });
 
   it('no celular, o cartão tem o botão do baú', async () => {
@@ -398,5 +530,6 @@ describe('Biblioteca de loot na Taverna', () => {
     expect(w.findComponent(ShopChests).exists()).toBe(false);
     await w.find('.mobile-loot').trigger('click');
     expect(w.findComponent(LootLibrary).props('modelValue')).toBe(true);
+    w.unmount();
   });
 });

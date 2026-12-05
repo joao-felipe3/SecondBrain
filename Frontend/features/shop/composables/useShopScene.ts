@@ -64,15 +64,8 @@ export const shopFlameStyle = (f: LibraryFlame): Record<string, string> =>
 /** Boca da lareira: onde o fogo pintado arde (as línguas sobem até ~1475, as toras ficam em ~1745). */
 export const SHOP_HEARTH = { x: 3340, y: 1440, w: 250, h: 320, base: 1748 } as const;
 
-/** Monte de moedas do balcão: a pilha do topo e duas moedas da beira, que saltam no clique. */
-export const SHOP_COINS = {
-  box: { x: 900, y: 1425, w: 210, h: 105 },
-  jumpers: [
-    { x: 1003, y: 1446, size: 34 },
-    { x: 952, y: 1478, size: 30 },
-    { x: 1058, y: 1482, size: 30 },
-  ],
-} as const;
+/** Monte de moedas do balcão (área de clique; as moedas que saltam ficam em `useCounterFx`). */
+export const SHOP_COINS = { box: { x: 900, y: 1425, w: 210, h: 105 } } as const;
 
 /** Cordas do alaúde: do cavalete à pestana (px da arte). */
 export const SHOP_LUTE = {

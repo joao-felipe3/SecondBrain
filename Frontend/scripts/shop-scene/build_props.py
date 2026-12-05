@@ -198,20 +198,6 @@ def build_scale(art, data):
         'hang': {k: [v['hang'][0] - x0, v['hang'][1] - y0] for k, v in PANS.items()}, 'plate': plate_box}
 
 
-# ---------- Livro: a folha de cima da página direita, que vira por cima do lombo ----------
-PAGE = [(2522, 1414), (2560, 1414), (2602, 1422), (2660, 1440), (2714, 1462), (2700, 1466), (2640, 1461),
-        (2580, 1458), (2540, 1462), (2526, 1474)]
-SPINE_X = 2520
-
-
-def build_book(art, data):
-    box = bbox(PAGE, 4)
-    x0, y0, w, h = box
-    mask = cv2.GaussianBlur(poly_mask(PAGE, box), (0, 0), 0.7)
-    save('book-page', cut(art, box), mask, OUT)
-    data['bookPage'] = {**entry(box), 'spine': SPINE_X - x0}
-
-
 def preview(art, folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
@@ -248,9 +234,6 @@ def preview(art, folder):
     for part in ('beam', 'pan-left', 'pan-right'):
         rebuilt = over(rebuilt, f'scale-{part}', sc)
     tile([region(art, sc['plate']), region(no_scale, sc['plate']), region(rebuilt, sc['plate'])], 'scale.png')
-    page = cv2.imread(str(OUT / 'book-page.webp'), cv2.IMREAD_UNCHANGED)
-    tile([cv2.resize(page, None, fx=3, fy=3)[..., :3] * (page[..., 3:].repeat(3, 2).repeat(3, 0).repeat(3, 1) > 0)],
-         'book.png')
 
 
 def main():
@@ -263,7 +246,6 @@ def main():
     for name, spec in CHESTS.items():
         build_chest(art, data, name, spec)
     build_scale(art, data)
-    build_book(art, data)
     DATA.parent.mkdir(parents=True, exist_ok=True)
     DATA.write_text(json.dumps(data, indent=2) + '\n', encoding='utf-8', newline='\n')
     if '--preview' in sys.argv:
