@@ -37,6 +37,7 @@ import {
   leafAlpha,
   leafAngle,
   leafHoverAngle,
+  leafReveal,
   leafShape,
   makeCoinToss,
 } from '~/features/shop/composables/useCounterFx';
@@ -440,10 +441,16 @@ describe('folha do livro', () => {
       }
   });
 
-  it('no hover só o canto levanta; ao fim, a folha some na pintura', () => {
-    expect(leafHoverAngle(0.3, 0)).toBe(0);
-    expect(leafHoverAngle(0.3, 1)).toBeGreaterThan(0.3);
-    expect(leafHoverAngle(0.3, 1)).toBeLessThan(0.5);
+  it('no hover a metade de fora levanta (mais na frente); ao fim, a folha some na pintura', () => {
+    expect(leafHoverAngle(0.3, 0, 1)).toBe(0);
+    expect(leafHoverAngle(0.3, 1, 1)).toBeGreaterThan(0.35);
+    expect(leafHoverAngle(0.3, 1, 1)).toBeLessThan(0.6);
+    expect(leafHoverAngle(0.3, 1, 0)).toBeLessThan(leafHoverAngle(0.3, 1, 1));
+    // a folha desenhada só aparece onde descolou: deitada, some (sem emenda na página pintada)
+    expect(leafReveal(0)).toBe(0);
+    expect(leafReveal(0.04)).toBe(0);
+    expect(leafReveal(0.2)).toBe(1);
+    expect(leafReveal(Math.PI)).toBe(1);
     expect(leafAlpha(BOOK.seconds)).toBe(1);
     expect(leafAlpha(BOOK.seconds + BOOK.fade)).toBe(0);
   });

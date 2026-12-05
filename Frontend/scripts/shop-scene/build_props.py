@@ -170,7 +170,16 @@ def brass_mask(pixels):
     """Latão (laranja-dourado saturado) e o traço escuro colado nele."""
     hsv = cv2.cvtColor(pixels, cv2.COLOR_BGR2HSV)
     hue, sat, val = [hsv[..., i].astype(int) for i in range(3)]
-    brass = ((hue >= 8) & (hue <= 30) & (sat > 120) & (val > 110)).astype(np.uint8) * 255
+    lit = (sat > 120) & (val > 110)
+    core = (hue >= 8) & (hue <= 30) & lit
+    # a sombra de baixo do latão puxa para o vermelho (matiz 0 a 7); só entra se estiver colada no latão (a parede
+    # avermelhada atrás fica separada dele pelo traço escuro)
+    warm = ((hue <= 30) | (hue >= 172)) & lit
+    count, labels = cv2.connectedComponents(warm.astype(np.uint8))
+    keep = np.zeros(count, bool)
+    keep[np.unique(labels[core])] = True
+    keep[0] = False
+    brass = keep[labels].astype(np.uint8) * 255
     brass = cv2.morphologyEx(brass, cv2.MORPH_CLOSE, np.ones((3, 3), np.uint8))
     ring = cv2.dilate(brass, disk(5)) & ~brass
     dark = ((val < 90) & (ring > 0)).astype(np.uint8) * 255

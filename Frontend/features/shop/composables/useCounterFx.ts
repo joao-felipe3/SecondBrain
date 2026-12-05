@@ -34,17 +34,24 @@ const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
  * Ângulo (rad, 0 = deitada à direita, π = deitada à esquerda) de cada ponto da folha, `u` de 0 (lombo) a 1 (borda).
  * Na subida a borda vai na frente (a folha enrola a partir do canto); na descida ela fica para trás (o ar segura).
  */
-export function leafAngle(p: number, u: number): number {
+export function leafAngle(p: number, u: number, v = 0.5): number {
   const q = clamp(p, 0, 1);
   const base = Math.PI * easeInOut(q);
-  const bend = 0.8 * Math.sin(2 * Math.PI * q) * Math.pow(u, 1.4);
+  // a folha é puxada pelo canto da frente: a borda da frente (v = 1) vai um pouco adiante da do fundo
+  const bend = 0.8 * (0.8 + 0.4 * v) * Math.sin(2 * Math.PI * q) * Math.pow(u, 1.4);
   return clamp(base + bend, 0, Math.PI);
 }
 
-/** Com o mouse em cima: só o canto levanta um pouco e "respira". */
-export function leafHoverAngle(t: number, u: number): number {
+/** Com o mouse em cima: a metade de fora da folha levanta um pouco (mais no canto da frente) e "respira". */
+export function leafHoverAngle(t: number, u: number, v = 1): number {
   const breath = 0.85 + 0.15 * Math.sin(2 * Math.PI * 0.8 * t);
-  return 0.42 * Math.pow(u, 2.2) * breath;
+  return 0.5 * Math.pow(u, 2) * (0.6 + 0.4 * v) * breath;
+}
+
+/** Quanto a folha desenhada aparece num ângulo: some perto da página pintada (sem emenda onde ela descola). */
+export function leafReveal(a: number): number {
+  const u = clamp((a - 0.04) / 0.16, 0, 1);
+  return u * u * (3 - 2 * u);
 }
 
 /** Direção de um trecho da folha no ângulo `a`: deitada à direita, em pé (para cima) ou deitada à esquerda. */
@@ -60,26 +67,34 @@ export interface LeafShape {
   /** pontos da borda do fundo e da borda da frente, do lombo (0) à ponta (LEAF_STRIPS) */
   far: Pt[];
   near: Pt[];
-  /** ângulo de cada faixa */
-  angles: number[];
+  /** ângulo de cada faixa nas bordas do fundo e da frente */
+  farAngles: number[];
+  nearAngles: number[];
 }
 
-/** A folha inteira para uma função de ângulo `angleAt(u)`: soma os trechos a partir do lombo. */
-export function leafShape(angleAt: (u: number) => number): LeafShape {
+/**
+ * A folha inteira para uma função de ângulo `angleAt(u, v)` (v = 0 na borda do fundo, 1 na da frente): soma os
+ * trechos a partir do lombo, uma borda de cada vez.
+ */
+export function leafShape(angleAt: (u: number, v: number) => number): LeafShape {
   const far: Pt[] = [[...BOOK.spineFar]];
   const near: Pt[] = [[...BOOK.spineNear]];
-  const angles: number[] = [];
+  const farAngles: number[] = [];
+  const nearAngles: number[] = [];
   for (let i = 0; i < LEAF_STRIPS; i += 1) {
-    const a = angleAt((i + 0.5) / LEAF_STRIPS);
-    angles.push(a);
-    const df = leafDir(a, BOOK.right.far, BOOK.left.far);
-    const dn = leafDir(a, BOOK.right.near, BOOK.left.near);
+    const u = (i + 0.5) / LEAF_STRIPS;
+    const af = angleAt(u, 0);
+    const an = angleAt(u, 1);
+    farAngles.push(af);
+    nearAngles.push(an);
+    const df = leafDir(af, BOOK.right.far, BOOK.left.far);
+    const dn = leafDir(an, BOOK.right.near, BOOK.left.near);
     const pf = far[i]!;
     const pn = near[i]!;
     far.push([pf[0] + df[0] / LEAF_STRIPS, pf[1] + df[1] / LEAF_STRIPS]);
     near.push([pn[0] + dn[0] / LEAF_STRIPS, pn[1] + dn[1] / LEAF_STRIPS]);
   }
-  return { far, near, angles };
+  return { far, near, farAngles, nearAngles };
 }
 
 /** Transparência da folha: inteira na virada; deitada à esquerda, some na pintura. */
