@@ -2,106 +2,73 @@
 
 > O que ainda não foi implementado porque depende de uma escolha do usuário, e os valores provisórios para revisar.
 > Em cada pendência: o que falta, a pergunta, as opções, a recomendação e o que já está pronto.
-> Gerado durante a execução noturna de 04/12/2026 (`Project/OVERNIGHT_FASE6.md`).
+> Gerado durante a execução noturna de 04/12/2026 (`Project/OVERNIGHT_FASE6.md`). Todas resolvidas em 05/12/2026.
 
 ## Resumo
 
-| #    | Onda · item  | Pendência (curta)                                | Bloqueia o quê                      | Esforço para terminar |
-| ---- | ------------ | ------------------------------------------------ | ----------------------------------- | :-------------------: |
-| P-02 | A · 2        | Check-in também fora do saguão?                  | Check-in no mural e na tela de foco |           P           |
-| P-03 | 0 · migração | Trazer o XP das tarefas já concluídas?           | Histórico antigo na ficha           |           P           |
-| P-04 | C · 10       | Folha do balcão × missões do jogo                | Recompensa na folha do balcão       |           P           |
-| P-05 | D · 13       | O que acontece com o projeto ao encerrar o ciclo | Arquivar projeto e tarefas abertas  |           M           |
-
-## Pendências (não implementado)
-
-### P-02 · Onda A · item 2 — check-in fora do saguão
-
-- **O que ficou de fora:** o check-in no mural de tarefas e na tela de foco. Ele existe no saguão e no painel do
-  pomodoro, como o plano manda.
-- **Pergunta:** o check-in também aparece no mural e na tela de foco?
-- **Opções:**
-  - **Só saguão e pomodoro (como está):** menos interrupção; quem não passa no saguão marca menos.
-  - **Também na tela de foco, ao terminar um foco:** pergunta no momento natural; pode cansar.
-  - **Também no mural:** sempre à mão; mais um controle numa tela já cheia.
-- **Recomendação:** também na tela de foco, no fim de cada foco completo (é quando a pergunta "como está o dia?" faz
-  sentido e não interrompe nada); o mural fica como está.
-- **O que já está pronto:** `CheckInPicker.vue` (`Frontend/components/shared/`), com a opção `compact`, já usado na
-  Ficha do Aventureiro (`GuildReceptionDesk.vue`) e no painel do pomodoro (`PomodoroWidget.vue`). O limite de um por
-  hora é do servidor, então vale em qualquer lugar.
-- **Para terminar:** pôr `<CheckInPicker compact />` no lugar escolhido (na tela de foco, dentro do bloco
-  `.focus-screen` do `PomodoroWidget.vue`). Estimativa P.
-
-### P-03 · Onda 0 · migração — trazer o XP das tarefas já concluídas?
-
-- **O que ficou de fora:** a execução da migração retroativa e qualquer botão na tela para ela. Hoje o personagem
-  começa no nível 1, com 0 XP, e só ganha pelo que for concluído daqui em diante.
-- **Pergunta:** as tarefas concluídas antes da Fase 6 devem virar XP e moedas?
-- **Opções:**
-  - **Rodar uma vez agora** (`POST /character/default-user/backfill`): todo o histórico conta; o nível inicial já
-    sai alto, e a primeira subida de nível perde a graça.
-  - **Não rodar:** todo mundo começa do zero; o esforço antigo não aparece na ficha.
-  - **Botão nas configurações** ("Trazer o XP das tarefas antigas"): você decide quando, uma vez só; mais um
-    controle na seção Jogo.
-- **Recomendação:** o botão nas configurações. A escolha fica com você e é opt-in (item 1); como a chave é a mesma do
-  evento ao vivo, apertar duas vezes ou depois de concluir mais tarefas nunca duplica.
-- **O que já está pronto:** `GameBackfillService` (`Backend/src/gamification/services/backfill.service.ts`) e a rota
-  `POST /character/:userId/backfill`, testados em banco em memória: idempotente, ignora hábitos pulados e tarefas
-  abertas, sem retorno decrescente para tarefas antigas e recusado com o jogo pausado.
-- **Para terminar:** chamar a rota uma vez (ou ligar um botão a ela em `SettingsDialog.vue`). Estimativa P.
-
-### P-04 · Onda C · item 10 — a folha "Missões do Dia" do balcão e as missões do jogo
-
-- **O que ficou de fora:** recompensa nas 3 tarefas da folha pintada no balcão. A folha continua igual (as 3 tarefas
-  pendentes, marcáveis ali); as missões do jogo (do dia e da semana, com XP e moedas) estão na Ficha do Aventureiro,
-  que é o que a folha abre ao clicar.
-- **Pergunta:** a folha do balcão deve mostrar as missões do jogo, ou as 3 tarefas dela devem render como missão?
-- **Opções:**
-  - **Como está:** a folha lista tarefas; as missões de jogo ficam na ficha. Dois "tipos" de missão, cada um no seu
-    lugar.
-  - **A folha mostra as missões do jogo:** some a lista de tarefas do balcão; a folha vira o resumo das missões com
-    progresso (cabe pouco texto na folha pintada).
-  - **As 3 tarefas da folha viram uma missão:** "concluir as missões do balcão" rende XP; precisa fixar quais 3
-    tarefas valem no dia (hoje a lista muda conforme as tarefas mudam).
-- **Recomendação:** a folha mostrar as missões do jogo (título curto e ✓), já que a ficha é aberta por ela; as tarefas
-  urgentes já aparecem no plano do dia e no mural.
-- **O que já está pronto:** as missões no snapshot (`missions.daily` e `missions.weekly`, com progresso) e a seção
-  da ficha (`GuildReceptionDesk.vue`). A folha é `GuildCounterLedger.vue` com `useDailyMissions.ts`.
-- **Para terminar:** trocar a lista de `useDailyMissions` pelas missões do snapshot (ou acrescentar a missão das 3
-  tarefas no catálogo do servidor). Estimativa P.
-
-### P-05 · Onda D · item 13 — o que acontece com o projeto ao encerrar o ciclo
-
-- **O que ficou de fora:** qualquer mudança no projeto e nas tarefas abertas quando o ciclo é encerrado. Hoje o
-  encerramento só registra o ciclo (com número, relatório de legado e a escolha sobre o XP); o projeto continua com a
-  mesma situação e as tarefas abertas continuam no mural.
-- **Pergunta:** ao encerrar o ciclo, o projeto e as tarefas abertas mudam?
-- **Opções:**
-  - **Nada muda (como está):** o encerramento é só um marco do jogo; o mural continua com as tarefas do projeto que
-    falhou, e cabe a você arquivar.
-  - **O projeto vai para "Arquivado" e as tarefas abertas saem do mural:** o "encerrar a instância" do requisito;
-    reabrir o ciclo devolve tudo. Mexe em dados de projetos e tarefas (reversível, mas fora da gamificação).
-  - **Perguntar no formulário:** um item "arquivar o projeto e as tarefas abertas" no encerramento, desmarcado por
-    padrão.
-- **Recomendação:** perguntar no formulário (desmarcado). A decisão continua sua e o caminho do requisito fica a um
-  clique.
-- **O que já está pronto:** `CyclesService` (`Backend/src/gamification/services/cycles.service.ts`), as rotas
-  `/cycles/:userId/projects/:projectId/close` e `/cycles/:userId/:cycleId/reopen`, e o `ProjectCyclePanel.vue` na capa
-  do projeto (`GeneralInfoPage.vue`).
-- **Para terminar:** emitir um evento `cycle.closed` (e `cycle.reopened`) que o módulo de projetos escute para
-  arquivar e desarquivar (a gamificação não chama projetos); mais o campo no formulário. Estimativa M.
+Nenhuma pendência aberta: P-02 a P-05 foram decididas e feitas em 05/12/2026 (detalhes em "Resolvidas").
 
 ## Resolvidas
+
+### P-05 · Onda D · item 13 — o que acontece com o projeto ao encerrar o ciclo (resolvida em 05/12/2026)
+
+- **Decisão:** **sempre arquivar.** Encerrar o ciclo leva o projeto para "Arquivado" e tira as tarefas abertas dele
+  do mural; reabrir o ciclo devolve tudo.
+- **O que foi feito:**
+  - **Eventos:** o `CyclesService` emite `cycle.closed` e `cycle.reopened` (`CycleClosedEvent` / `CycleReopenedEvent`
+    em `game.events.ts`) e espera os ouvintes. A gamificação não chama projetos.
+  - **Ouvinte:** `CycleEventsListener`, no módulo de projetos, arquiva e guarda no projeto `archivedByCycle`
+    (`cycleId` e a situação de antes). Ao reabrir, devolve essa situação.
+  - **Casos de borda:** um projeto que já estava arquivado à mão não é tocado. Se você mudar a situação à mão depois
+    de encerrar, a sua escolha fica. Uma falha do ouvinte não desfaz o ciclo.
+  - **Tarefas:** não mudam. O mural (`TasksMural.vue`, com `withoutArchivedOpenTasks` em `kanbanRules.ts`) esconde
+    as abertas de projeto arquivado, então desarquivar à mão também as traz de volta. As cumpridas seguem a regra das
+    24 h.
+  - **Painel:** o `ProjectCyclePanel.vue` explica isso, avisa "O projeto está arquivado" e recarrega a lista de
+    projetos e o livro do projeto ao encerrar e ao reabrir.
+
+### P-04 · Onda C · item 10 — a folha "Missões do Dia" do balcão (resolvida em 05/12/2026)
+
+- **Decisão:** a folha mostra as **missões do jogo**.
+- **O que foi feito:**
+  - `GuildCounterLedger.vue` lista as missões do dia do snapshot (`missions.daily`). Cada uma tem título curto
+    (`missionShortTitle` em `composables/utils/character.ts`), o progresso ("1/3") e o ✓ quando cumprida, riscada à
+    mão.
+  - As missões se cumprem sozinhas, então a caixa não é botão. Clicar na folha abre a Ficha do Aventureiro.
+  - Com o jogo desligado (ou sem personagem), a folha volta às 3 tarefas pendentes, marcáveis ali.
+
+### P-03 · Onda 0 · migração — trazer o XP das tarefas já concluídas? (resolvida em 05/12/2026)
+
+- **Decisão:** **não trazer.** Tarefas concluídas antes da Fase 6 não viram XP nem moedas, e o XP antigo do herói do
+  notebook (`player_xp`) também não é importado. O personagem começa do zero e ganha pelo que for feito daqui em
+  diante.
+- **O que fica:** o `GameBackfillService` e a importação do `player_xp` continuam no código, testados e sem botão na
+  tela. Ninguém os chama.
+
+### P-02 · Onda A · item 2 — check-in fora do saguão (resolvida em 05/12/2026)
+
+- **Decisão:** também no **fim de cada foco completo**. O mural fica como está.
+- **O que foi feito:**
+  - Na pausa que começa depois de um foco completo, a tela de foco do `PomodoroWidget.vue` mostra o
+    `CheckInPicker` compacto ("Foco completo. Como está o seu dia?") num cartão de pergaminho.
+  - Some depois de marcar, não aparece enquanto vale o limite de um por hora nem com o jogo desligado, e volta no
+    próximo foco.
 
 ### P-06 · Onda D · item 17 — onde a biblioteca de loot abre (resolvida em 05/12/2026)
 
 - **Decisão:** a biblioteca mora nos **baús da Taverna**. Clicar num dos quatro baús pintados abre a Biblioteca de
   loot; no celular, o cartão da Taverna tem o botão "🗝️ Baú de loot". O link em Configurações → Jogo continua.
-- **O que foi feito:** o baú clicado vira um modelo 3D em WebGL (como a esfera armilar do Calendário), com a paleta
-  tirada da pintura: treme, a fechadura salta, a tampa abre, sobe um facho dourado e moedas e faíscas pulam; a
-  biblioteca abre com a tampa no alto, e ao fechá-la a tampa cai e a pintura volta. Sem WebGL, o mesmo roteiro em 2D.
-  Junto, a Taverna ganhou vida: lâmpadas balançando, tochas, velas e lareira acesas, estandartes ao vento, poeira na
-  luz e fagulhas, e balança, moedas, alaúde e livro que reagem ao mouse e ao clique, com sons próprios.
+- **O que foi feito:**
+  - **Baús:** os quatro baús são sempre o modelo 3D em WebGL (como a esfera armilar do Calendário), com câmera
+    oblíqua e medidas tiradas da pintura. No hover o baú treme e a tampa espia. No clique, a fechadura salta, a tampa
+    abre, sobe um facho dourado e moedas e faíscas pulam. A biblioteca abre com a tampa no alto, e ao fechá-la a
+    tampa cai. Sem WebGL, o baú pintado faz o mesmo roteiro em 2D.
+  - **Biblioteca:** virou um cofre do tesouro (veludo, moldura dourada, raios e poeira). Cada loot é um item com
+    raridade (de comum a lendário, pelo tanto de conhecimento guardado) e emblema, e o cofre vazio explica como ganhar
+    loot.
+  - **Taverna:** ganhou vida. Lâmpadas balançam, tochas, velas e lareira estão acesas, os estandartes balançam ao
+    vento, há poeira na luz e fagulhas, e balança, moedas, alaúde e livro reagem ao mouse e ao clique, com sons
+    próprios.
 
 ### P-01 · Onda B · item 7 — onde fica a loja no saguão (resolvida em 05/12/2026)
 
