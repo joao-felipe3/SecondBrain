@@ -2,8 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import {
+  LOOT_MIN_DIFFICULTY,
   deservesLoot,
   draftFromTask,
+  lootEmblem,
+  lootRarity,
   offerLootFor,
   parseTags,
   resetLootState,
@@ -251,11 +254,45 @@ describe('LootLibrary', () => {
     expect(w.findAll('.ll-item')).toHaveLength(0);
   });
 
-  it('explica o baú vazio', async () => {
+  it('explica o baú vazio e como ganhar loot', async () => {
     http.get.mockResolvedValue([]);
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
     await flushPromises();
     expect(w.text()).toContain('O baú está vazio');
+    expect(w.text()).toContain(`dificuldade ${LOOT_MIN_DIFFICULTY} ou mais`);
+    expect(w.text()).toContain('marco');
+  });
+
+  it('cada loot vira um item com raridade e emblema; os passos longos se recolhem', async () => {
+    const steps = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    http.get.mockImplementation(async (url: string) =>
+      url.endsWith('/tags')
+        ? []
+        : [loot({ steps, note: 'Uma nota comprida o bastante para contar dobrado.' })],
+    );
+    const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    const item = w.find('.ll-item');
+    expect(item.classes()).toContain('is-lendario');
+    expect(item.text()).toContain('Lendário');
+    expect(item.findAll('.ll-steps li')).toHaveLength(4);
+    await item.find('.ll-more').trigger('click');
+    expect(w.findAll('.ll-steps li')).toHaveLength(8);
+    expect(w.text()).toContain('1 tesouro');
+    expect(w.text()).toContain('8 passos guardados');
+  });
+
+  it('raridade pelo tanto de conhecimento guardado', () => {
+    const r = (steps: number, note = '', tags: string[] = []) =>
+      lootRarity({ steps: Array.from({ length: steps }, () => 'x'), note, tags }).key;
+    expect(r(0)).toBe('comum');
+    expect(r(1, 'curta')).toBe('incomum');
+    expect(r(4)).toBe('raro');
+    expect(r(4, 'uma nota com mais de quarenta letras, longa.')).toBe('epico');
+    expect(r(7, 'curta', ['a', 'b', 'c'])).toBe('lendario');
+    expect(lootEmblem({ steps: ['a', 'b', 'c'], note: '' })).toBe('scroll');
+    expect(lootEmblem({ steps: [], note: 'n'.repeat(60) })).toBe('tome');
+    expect(lootEmblem({ steps: [], note: '' })).toBe('gem');
   });
 });
 

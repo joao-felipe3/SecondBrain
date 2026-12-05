@@ -83,6 +83,37 @@ export function parseTags(text: string): string[] {
  * Oferece guardar loot depois de concluir a tarefa (chamado pelo store das tarefas). Só com o jogo ligado: sem
  * personagem carregado ou com o jogo desligado, não oferece nada.
  */
+export type LootRarityKey = 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario';
+
+/** Tiers da biblioteca, do mais simples ao mais rico (cor de item de RPG). */
+export const LOOT_RARITIES: Array<{ key: LootRarityKey; label: string; min: number }> = [
+  { key: 'comum', label: 'Comum', min: 0 },
+  { key: 'incomum', label: 'Incomum', min: 2 },
+  { key: 'raro', label: 'Raro', min: 4 },
+  { key: 'epico', label: 'Épico', min: 6 },
+  { key: 'lendario', label: 'Lendário', min: 8 },
+];
+
+/**
+ * Raridade de um loot pelo tanto de conhecimento que ele guarda: cada passo vale 1, a nota vale 1 (2 se for longa)
+ * e as etiquetas valem meio ponto cada (até duas).
+ */
+export function lootRarity(loot: Pick<Loot, 'steps' | 'note' | 'tags'>) {
+  const note = loot.note?.trim() ?? '';
+  const weight =
+    (loot.steps?.length ?? 0) +
+    (note.length >= 40 ? 2 : note ? 1 : 0) +
+    Math.min(loot.tags?.length ?? 0, 2) * 0.5;
+  return [...LOOT_RARITIES].reverse().find((r) => weight >= r.min)!;
+}
+
+/** O emblema do card: pergaminho (receita em passos), tomo (nota longa) ou gema (o resto). */
+export function lootEmblem(loot: Pick<Loot, 'steps' | 'note'>): 'scroll' | 'tome' | 'gem' {
+  if ((loot.steps?.length ?? 0) >= 3) return 'scroll';
+  if ((loot.note?.trim().length ?? 0) >= 60) return 'tome';
+  return 'gem';
+}
+
 export function offerLootFor(task: Record<string, unknown> | null | undefined) {
   if (!deservesLoot(task)) return;
   const status = currentCharacter.value?.status;
