@@ -1,5 +1,5 @@
 // Motor de áudio compartilhado: estado de mudo, contexto Web Audio, saídas por sala e ajudantes dos sons sintetizados.
-// Os sons em si ficam em hallSounds, muralSounds e calendarSounds; `useGuildAudio` junta tudo na mesma API de sempre.
+// Os sons em si ficam em hallSounds, muralSounds, calendarSounds e shopSounds; `useGuildAudio` junta tudo na mesma API de sempre.
 import { ref } from 'vue';
 
 export const isMuted = ref(false);
@@ -22,6 +22,19 @@ export function calendarOutput(ctx: AudioContext): AudioNode {
     calendarBus.connect(ctx.destination);
   }
   return calendarBus;
+}
+
+/** Volume dos sons dos objetos da Taverna (baús, balança, alaúde). */
+export const SHOP_VOLUME = 0.5;
+let shopBus: GainNode | null = null;
+
+export function shopOutput(ctx: AudioContext): AudioNode {
+  if (!shopBus || shopBus.context !== ctx) {
+    shopBus = ctx.createGain();
+    shopBus.gain.value = SHOP_VOLUME;
+    shopBus.connect(ctx.destination);
+  }
+  return shopBus;
 }
 
 /** Saída comum dos sons do mural: um ganho antes do alto-falante. */

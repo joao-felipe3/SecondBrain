@@ -3,6 +3,11 @@
     <!-- Desktop e tablet deitado: a Taverna pintada, com a loja escrita no quadro de preços -->
     <div v-if="layoutMode === 'scene'" class="stage">
       <img class="bg" :src="SHOP_BG_URL" alt="Taverna da Guilda" decoding="async" draggable="false" />
+      <!-- a sala viva: luz e fogo, poeira e fagulhas, objetos do balcão e os baús de loot -->
+      <ShopAmbient />
+      <ShopParticles />
+      <ShopProps />
+      <ShopChests :library-open="lootOpen" @open-library="lootOpen = true" />
 
       <section
         class="board"
@@ -26,9 +31,11 @@
       <button type="button" class="board-manage" @click="manageOpen = true">
         Cadastrar recompensas
       </button>
+      <button type="button" class="mobile-loot" @click="lootOpen = true">🗝️ Baú de loot</button>
     </div>
 
     <RewardsManager v-model="manageOpen" />
+    <LootLibrary v-model="lootOpen" />
   </div>
 </template>
 
@@ -38,12 +45,19 @@ import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import RewardShop from '~/components/shared/RewardShop.vue';
 import RewardsManager from '~/components/shared/RewardsManager.vue';
+import LootLibrary from '~/components/shared/LootLibrary.vue';
+import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
+import ShopParticles from '~/features/shop/components/ShopParticles.vue';
+import ShopProps from '~/features/shop/components/ShopProps.vue';
+import ShopChests from '~/features/shop/components/ShopChests.vue';
 import { rectStyle } from '~/features/calendar/composables/useCalendarScene';
 import { SHOP_BG_URL, SHOP_RECTS, isCompactShop } from '~/features/shop/composables/useShopScene';
 
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const manageOpen = ref(false);
+/** Biblioteca de loot: mora nos baús da Taverna (e num botão no celular) */
+const lootOpen = ref(false);
 
 /** Só decidido no cliente (null no servidor), para o HTML do servidor não divergir do da hidratação. */
 const layoutMode = ref<'scene' | 'mobile' | null>(null);
@@ -62,7 +76,7 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener('resize', checkLayout));
 
-defineExpose({ layoutMode, manageOpen });
+defineExpose({ layoutMode, manageOpen, lootOpen });
 </script>
 
 <style scoped>
@@ -145,6 +159,11 @@ defineExpose({ layoutMode, manageOpen });
   cursor: pointer;
 }
 
+/* o quadro de preços fica por cima de tudo o que se mexe na sala */
+.board {
+  z-index: 2;
+}
+
 /* ---------- celular ---------- */
 .mobile-card {
   position: absolute;
@@ -170,6 +189,19 @@ defineExpose({ layoutMode, manageOpen });
   margin: 0;
   font-family: var(--font-guild-title, 'Cinzel', serif);
   font-size: 1.3rem;
+}
+
+.mobile-loot {
+  align-self: flex-start;
+  min-height: 2.6rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(60, 30, 10, 0.55);
+  border-radius: 6px;
+  background: rgba(120, 70, 20, 0.12);
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .mobile-back {

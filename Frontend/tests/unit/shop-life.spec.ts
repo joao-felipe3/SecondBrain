@@ -1,0 +1,402 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { identity } from '~/composables/scene/meshMath';
+import {
+  CHEST_CLOSE,
+  CHEST_OPEN,
+  MAT,
+  buildChest,
+  chestCanvasBox,
+  chestClosePose,
+  chestGeometry,
+  chestOpenPose,
+  partMatrices,
+  projectChest,
+  type ChestSpec,
+} from '~/features/shop/composables/useChest';
+import {
+  GRAVITY,
+  LOOT_BURST,
+  makeLootBurst,
+  particleAt,
+  seeded,
+} from '~/features/shop/composables/useLootBurst';
+import { SCALE_TIP, dampedSwing, scalePose } from '~/features/shop/composables/useShopMotion';
+import {
+  DUST_ZONES,
+  dustAt,
+  emberAt,
+  makeAmbientParticles,
+} from '~/features/shop/composables/useShopParticles';
+import { SHOP_HEARTH } from '~/features/shop/composables/useShopScene';
+import sprites from '~/features/shop/data/shop-sprites.json';
+import ShopChests from '~/features/shop/components/ShopChests.vue';
+import ShopProps from '~/features/shop/components/ShopProps.vue';
+import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
+import ShopRoom from '~/features/shop/components/ShopRoom.vue';
+import LootLibrary from '~/components/shared/LootLibrary.vue';
+import { resetRewardsState } from '~/composables/useRewards';
+import { resetCharacterState } from '~/composables/useCharacter';
+
+const sounds = vi.hoisted(() => new Map<string, ReturnType<typeof vi.fn>>());
+vi.mock('~/composables/audio/useGuildAudio', () => ({
+  // qualquer som pedido vira um espião (os componentes só desestruturam o que usam)
+  useGuildAudio: () =>
+    new Proxy(
+      {},
+      {
+        get: (_, key: string) => {
+          if (!sounds.has(key)) sounds.set(key, vi.fn());
+          return sounds.get(key);
+        },
+      },
+    ),
+}));
+const sound = (name: string) => {
+  if (!sounds.has(name)) sounds.set(name, vi.fn());
+  return sounds.get(name)!;
+};
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+vi.mock('vue-router', async (orig) => ({
+  ...(await orig<typeof import('vue-router')>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
+const CHESTS = (sprites as unknown as { chests: Record<string, ChestSpec> }).chests;
+const finite = (n: number) => Number.isFinite(n);
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  resetRewardsState();
+  resetCharacterState();
+  http.get.mockReset().mockResolvedValue([]);
+  sounds.forEach((fn) => fn.mockReset());
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  // o jsdom não tem canvas: os componentes seguem o caminho sem desenho (como num navegador sem WebGL)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+
+describe('baú 3D: geometria', () => {
+  it.each(Object.keys(CHESTS))('o modelo do baú %s cai em cima da pintura', (name) => {
+    const spec = CHESTS[name]!;
+    const g = chestGeometry(spec);
+    // o canto de baixo à esquerda da frente do modelo é o mesmo ponto da pintura
+    const corner = projectChest(g, identity(), [-g.width / 2, 0, g.depth / 2]);
+    expect(corner.x).toBeCloseTo(spec.front[0]!, 3);
+    expect(corner.y).toBeCloseTo(spec.front[1]!, 3);
+    // a frente projetada tem a largura pintada, e o lado à vista fica do lado certo
+    const right = projectChest(g, identity(), [g.width / 2, 0, g.depth / 2]);
+    expect(right.x - corner.x).toBeCloseTo(spec.frontW, 1);
+    const back = projectChest(g, identity(), [g.width / 2, 0, -g.depth / 2]);
+    expect(Math.sign(back.x - right.x)).toBe(Math.sign(spec.side));
+    expect(back.x - right.x).toBeCloseTo(spec.side, 1);
+  });
+
+  it('o canvas cabe a tampa aberta: sobra espaço em cima e dos lados', () => {
+    const spec = CHESTS.iron!;
+    const box = chestCanvasBox(spec);
+    expect(box.x).toBeLessThan(spec.x);
+    expect(box.x + box.w).toBeGreaterThan(spec.x + spec.w);
+    expect(box.y).toBeLessThan(spec.y - spec.h);
+  });
+
+  it('a malha tem as quatro partes, com atributos do mesmo tamanho e normais unitárias', () => {
+    const parts = buildChest(chestGeometry(CHESTS.gold!));
+    expect(parts.map((p) => p.role).sort()).toEqual(['body', 'latch', 'lid', 'loot']);
+    for (const { mesh } of parts) {
+      const n = mesh.positions.length / 3;
+      expect(n).toBeGreaterThan(0);
+      expect(n % 3).toBe(0); // triângulos
+      expect(mesh.normals.length).toBe(n * 3);
+      expect(mesh.mats.length).toBe(n);
+      expect(mesh.grains.length).toBe(n);
+      expect(mesh.surfs.length).toBe(n * 4);
+      expect([...mesh.positions].every(finite)).toBe(true);
+      for (let i = 0; i < n; i += 1) {
+        const len = Math.hypot(mesh.normals[i * 3]!, mesh.normals[i * 3 + 1]!, mesh.normals[i * 3 + 2]!);
+        expect(len).toBeCloseTo(1, 3);
+      }
+    }
+    // o tesouro é ouro e joias; o corpo tem madeira, ferro e o forro de dentro
+    const loot = new Set(parts.find((p) => p.role === 'loot')!.mesh.mats);
+    expect([...loot].sort()).toEqual([MAT.gold, MAT.gem]);
+    const body = new Set(parts.find((p) => p.role === 'body')!.mesh.mats);
+    expect(body.has(MAT.wood) && body.has(MAT.iron) && body.has(MAT.inside)).toBe(true);
+  });
+});
+
+describe('baú 3D: linha do tempo', () => {
+  const samples = (until: number, step = 0.01) =>
+    Array.from({ length: Math.round(until / step) + 1 }, (_, i) => i * step);
+
+  it('abre na ordem: tremor, fechadura, tampa, luz', () => {
+    expect(chestOpenPose(0)).toEqual({ lid: 0, tilt: 0, shiftX: 0, hop: 0, latch: 0, glow: 0 });
+    // tremendo: o corpo inclina, a tampa só dá pulinhos, ainda trancada e sem luz
+    const shaking = samples(CHEST_OPEN.shake - 0.02).map(chestOpenPose);
+    expect(Math.max(...shaking.map((p) => Math.abs(p.tilt)))).toBeGreaterThan(1);
+    expect(Math.max(...shaking.map((p) => p.lid))).toBeLessThan(8);
+    expect(Math.max(...shaking.map((p) => p.latch))).toBe(0);
+    // a fechadura cede antes da tampa subir
+    expect(chestOpenPose(CHEST_OPEN.latch + 0.1).latch).toBe(1);
+    expect(CHEST_OPEN.latch + 0.1).toBeLessThan(CHEST_OPEN.lidFrom + 0.05);
+    expect(chestOpenPose(CHEST_OPEN.lidFrom).lid).toBe(0);
+    expect(chestOpenPose(CHEST_OPEN.latch + 0.1).hop).toBeGreaterThan(0);
+    // a tampa passa um pouco do limite (bate na dobradiça) e assenta aberta
+    const lid = samples(CHEST_OPEN.lidTo + 0.3).map((t) => chestOpenPose(t).lid);
+    expect(Math.max(...lid)).toBeGreaterThan(CHEST_OPEN.angle);
+    expect(chestOpenPose(CHEST_OPEN.lidTo + 0.2).lid).toBeCloseTo(CHEST_OPEN.angle, 5);
+    // a luz já subiu quando a biblioteca abre
+    expect(chestOpenPose(CHEST_OPEN.libraryAt).glow).toBeGreaterThan(0.7);
+    expect(CHEST_OPEN.libraryAt).toBeGreaterThan(CHEST_OPEN.lidTo);
+  });
+
+  it('fecha: a tampa cai até 0, a luz apaga, e nada vira NaN', () => {
+    const closing = samples(CHEST_CLOSE.seconds + 0.1).map(chestClosePose);
+    expect(closing[0]!.lid).toBeCloseTo(CHEST_OPEN.angle, 5);
+    const end = chestClosePose(CHEST_CLOSE.seconds);
+    expect(end.lid).toBeCloseTo(0, 5);
+    expect(end.glow).toBe(0);
+    expect(end.latch).toBe(0);
+    for (const p of [...closing, ...samples(3).map(chestOpenPose)])
+      expect(Object.values(p).every(finite)).toBe(true);
+  });
+
+  it('a tampa gira na dobradiça de trás: a dobradiça fica parada, a frente sobe', () => {
+    const g = chestGeometry(CHESTS.mantel!);
+    const open = partMatrices(g, { lid: 90, tilt: 0, shiftX: 0, hop: 0, latch: 1, glow: 1 });
+    const hinge = projectChest(g, open.lid, [0, g.bodyH, -g.depth / 2]);
+    const rest = projectChest(g, identity(), [0, g.bodyH, -g.depth / 2]);
+    expect(hinge.x).toBeCloseTo(rest.x, 3);
+    expect(hinge.y).toBeCloseTo(rest.y, 3);
+    const front = projectChest(g, open.lid, [0, g.bodyH, g.depth / 2]);
+    expect(front.y).toBeLessThan(rest.y - g.depth * 0.8); // Y da arte cresce para baixo
+  });
+});
+
+describe('moedas e faíscas do baú', () => {
+  it('a semente fixa repete o sorteio', () => {
+    const a = seeded(42);
+    const b = seeded(42);
+    expect([a(), a(), a()]).toEqual([b(), b(), b()]);
+    expect(makeLootBurst(160, 3)).toEqual(makeLootBurst(160, 3));
+    expect(makeLootBurst(160, 3)).not.toEqual(makeLootBurst(160, 4));
+  });
+
+  it('moedas sobem, caem até o chão e somem; faíscas sobem e apagam', () => {
+    const parts = makeLootBurst(160);
+    const coins = parts.filter((p) => p.kind === 'coin');
+    const sparks = parts.filter((p) => p.kind === 'spark');
+    expect(coins).toHaveLength(LOOT_BURST.coins);
+    expect(sparks).toHaveLength(LOOT_BURST.sparks);
+    const floor = 60;
+    for (const c of coins) {
+      expect(c.vy).toBeLessThan(0); // para cima
+      const top = -(c.vy * c.vy) / (2 * GRAVITY);
+      expect(particleAt(c, c.delay - c.vy / GRAVITY, floor).y).toBeCloseTo(top, 3);
+      // nunca atravessa o chão
+      for (let t = 0; t < LOOT_BURST.seconds; t += 0.02) {
+        const s = particleAt(c, t, floor);
+        expect(s.y).toBeLessThanOrEqual(floor + 1e-6);
+        expect(s.alpha).toBeGreaterThanOrEqual(0);
+        expect(s.turn).toBeGreaterThanOrEqual(0);
+        expect(s.turn).toBeLessThanOrEqual(1);
+      }
+      expect(particleAt(c, LOOT_BURST.seconds + c.delay, floor).alpha).toBe(0);
+    }
+    for (const s of sparks) {
+      expect(particleAt(s, s.delay + 0.5, floor).y).toBeLessThan(0);
+      expect(particleAt(s, s.delay + 1.5, floor).alive).toBe(false);
+    }
+  });
+});
+
+describe('balança da Taverna', () => {
+  it('a oscilação começa parada, vai para o lado e se apaga', () => {
+    expect(dampedSwing(0, 7, 1.1, 1.7)).toBe(0);
+    expect(dampedSwing(0.2, 7, 1.1, 1.7)).toBeGreaterThan(0);
+    const peaks = [0.2, 1.1, 2.0].map((t) => Math.abs(dampedSwing(t, 7, 1.1, 1.7)));
+    expect(peaks[1]).toBeLessThan(peaks[0]!);
+    expect(peaks[2]).toBeLessThan(peaks[1]!);
+  });
+
+  it('os pratos sobem e descem com a ponta do braço e param no fim', () => {
+    const p = scalePose(0.2, 140, 145);
+    expect(p.beam).toBeGreaterThan(0);
+    // braço girando no sentido horário: o prato direito desce, o esquerdo sobe
+    expect(p.right).toBeGreaterThan(0);
+    expect(p.left).toBeLessThan(0);
+    expect(p.right).toBeCloseTo(145 * Math.sin((p.beam * Math.PI) / 180), 6);
+    expect(scalePose(SCALE_TIP.seconds, 140, 145)).toEqual({ beam: 0, left: 0, right: 0 });
+  });
+});
+
+describe('poeira e fagulhas', () => {
+  const { dust, embers } = makeAmbientParticles();
+
+  it('a poeira fica dentro dos cones de luz e é discreta', () => {
+    for (const p of dust) {
+      const zone = DUST_ZONES[p.zone]!;
+      for (let t = 0; t < 60; t += 0.7) {
+        const s = dustAt(p, t);
+        expect(s.y).toBeGreaterThanOrEqual(zone.y);
+        expect(s.y).toBeLessThanOrEqual(zone.y + zone.h);
+        expect(s.alpha).toBeGreaterThanOrEqual(0);
+        expect(s.alpha).toBeLessThanOrEqual(0.5);
+      }
+    }
+  });
+
+  it('as fagulhas nascem na lareira, sobem e apagam', () => {
+    for (const p of embers) {
+      for (let t = 0; t < 10; t += 0.13) {
+        const s = emberAt(p, t, SHOP_HEARTH);
+        expect(s.y).toBeLessThanOrEqual(SHOP_HEARTH.base);
+        expect(s.x).toBeGreaterThan(SHOP_HEARTH.x - 20);
+        expect(s.x).toBeLessThan(SHOP_HEARTH.x + SHOP_HEARTH.w + 20);
+        expect(s.alpha).toBeGreaterThanOrEqual(0);
+        expect(s.alpha).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+});
+
+describe('baús da Taverna (componente)', () => {
+  it('sem WebGL, o clique ainda faz o roteiro e abre a biblioteca; fechar a biblioteca fecha o baú', async () => {
+    vi.useFakeTimers();
+    const w = mount(ShopChests, { props: { libraryOpen: false } });
+    const chest = () => w.find('[data-chest=gold]');
+
+    await w.find('[data-chest-hit=gold]').trigger('mouseenter');
+    expect(chest().classes()).toContain('is-hover');
+    expect(chest().classes()).toContain('is-rattling');
+
+    await w.find('[data-chest-hit=gold]').trigger('click');
+    expect(sound('playChestRattleSound')).toHaveBeenCalledTimes(1);
+    expect(sound('playChestOpenSound')).toHaveBeenCalledTimes(1);
+    expect(chest().classes()).toContain('is-open');
+    expect(chest().classes()).not.toContain('is-3d');
+
+    // um segundo clique enquanto abre não faz nada
+    await w.find('[data-chest-hit=iron]').trigger('click');
+    expect(sound('playChestOpenSound')).toHaveBeenCalledTimes(1);
+
+    vi.advanceTimersByTime(CHEST_OPEN.lidFrom * 1000);
+    expect((w.vm as unknown as { lit: boolean }).lit).toBe(true);
+    expect(w.emitted('open-library')).toBeUndefined();
+    vi.advanceTimersByTime((CHEST_OPEN.libraryAt - CHEST_OPEN.lidFrom) * 1000);
+    expect(w.emitted('open-library')).toEqual([['gold']]);
+
+    await w.setProps({ libraryOpen: true });
+    await w.setProps({ libraryOpen: false });
+    expect(sound('playChestCloseSound')).toHaveBeenCalledTimes(1);
+    expect(chest().classes()).not.toContain('is-open');
+    expect((w.vm as unknown as { lit: boolean }).lit).toBe(false);
+  });
+
+  it('cada baú tem uma área de clique com o nome do loot', () => {
+    const w = mount(ShopChests, { props: { libraryOpen: false } });
+    const hits = w.findAll('[data-chest-hit]');
+    expect(hits.map((h) => h.attributes('data-chest-hit')).sort()).toEqual(Object.keys(CHESTS).sort());
+    for (const h of hits) expect(h.attributes('aria-label')).toMatch(/Baú de loot/);
+  });
+});
+
+describe('objetos do balcão (componente)', () => {
+  beforeEach(() => {
+    vi.stubGlobal('requestAnimationFrame', (fn: FrameRequestCallback) => setTimeout(() => fn(0), 0));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('cada objeto toca o seu som e começa a se mexer no clique', async () => {
+    const w = mount(ShopProps);
+    const vm = w.vm as unknown as Record<string, unknown>;
+
+    await w.find('[data-prop-hit=scale]').trigger('click');
+    expect(sound('playScaleSound')).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-prop=scale]').classes()).toContain('is-moving');
+
+    await w.find('[data-prop-hit=coins]').trigger('click');
+    expect(sound('playCoinsSound')).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(vm.coinsJumping).toBe(true);
+    expect(w.find('[data-prop=coins]').classes()).toContain('is-jumping');
+
+    await w.find('[data-prop-hit=lute]').trigger('click');
+    expect(sound('playLuteSound')).toHaveBeenCalledTimes(1);
+    await new Promise((r) => setTimeout(r, 5));
+    expect(w.find('[data-prop=lute]').classes()).toContain('is-strummed');
+
+    await w.find('[data-prop-hit=book]').trigger('click');
+    expect(sound('playPaperFlipSound')).toHaveBeenCalledTimes(1);
+    expect(w.find('[data-prop=book]').classes()).toContain('is-turning');
+    // virando, outro clique não vira de novo
+    await w.find('[data-prop-hit=book]').trigger('click');
+    expect(sound('playPaperFlipSound')).toHaveBeenCalledTimes(1);
+    await w.find('.book-leaf').trigger('animationend');
+    expect(w.find('[data-prop=book]').classes()).not.toContain('is-turning');
+    w.unmount();
+  });
+
+  it('com o mouse em cima o objeto reage, sem som', async () => {
+    const w = mount(ShopProps);
+    await w.find('[data-prop-hit=coins]').trigger('mouseenter');
+    expect(w.find('[data-prop=coins]').classes()).toContain('is-hover');
+    await w.find('[data-prop-hit=coins]').trigger('mouseleave');
+    expect(w.find('[data-prop=coins]').classes()).not.toContain('is-hover');
+    expect(sound('playCoinsSound')).not.toHaveBeenCalled();
+    w.unmount();
+  });
+});
+
+describe('luz e fogo da Taverna (decorativos)', () => {
+  it('não têm área de clique nem reagem ao mouse', async () => {
+    const w = mount(ShopAmbient);
+    expect(w.findAll('button')).toHaveLength(0);
+    const before = w.html();
+    await w.trigger('mouseenter');
+    await w.trigger('click');
+    expect(w.html()).toBe(before);
+  });
+});
+
+describe('Biblioteca de loot na Taverna', () => {
+  const stubs = {
+    'v-dialog': { template: '<div><slot /></div>', props: ['modelValue'] },
+    ScrollPanel: { template: '<section><slot /></section>', props: ['title', 'subtitle'] },
+  };
+  const setWindow = (w: number, h: number) => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: w });
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: h });
+  };
+  afterEach(() => setWindow(1024, 768));
+
+  it('na cena, o baú abre a biblioteca', async () => {
+    setWindow(1920, 1080);
+    const w = mount(ShopRoom, { global: { stubs } });
+    await flushPromises();
+    const library = w.findComponent(LootLibrary);
+    expect(library.props('modelValue')).toBe(false);
+    w.findComponent(ShopChests).vm.$emit('open-library', 'iron');
+    await flushPromises();
+    expect(library.props('modelValue')).toBe(true);
+  });
+
+  it('no celular, o cartão tem o botão do baú', async () => {
+    setWindow(390, 844);
+    const w = mount(ShopRoom, { global: { stubs } });
+    await flushPromises();
+    expect(w.findComponent(ShopChests).exists()).toBe(false);
+    await w.find('.mobile-loot').trigger('click');
+    expect(w.findComponent(LootLibrary).props('modelValue')).toBe(true);
+  });
+});

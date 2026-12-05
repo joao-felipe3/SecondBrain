@@ -12,7 +12,6 @@
 | P-03 | 0 · migração | Trazer o XP das tarefas já concluídas?           | Histórico antigo na ficha           |           P           |
 | P-04 | C · 10       | Folha do balcão × missões do jogo                | Recompensa na folha do balcão       |           P           |
 | P-05 | D · 13       | O que acontece com o projeto ao encerrar o ciclo | Arquivar projeto e tarefas abertas  |           M           |
-| P-06 | D · 17       | Onde a biblioteca de loot abre no saguão         | Acesso fora das configurações       |           P           |
 
 ## Pendências (não implementado)
 
@@ -92,22 +91,17 @@
 - **Para terminar:** emitir um evento `cycle.closed` (e `cycle.reopened`) que o módulo de projetos escute para
   arquivar e desarquivar (a gamificação não chama projetos); mais o campo no formulário. Estimativa M.
 
-### P-06 · Onda D · item 17 — onde a biblioteca de loot abre no saguão
-
-- **O que ficou de fora:** um ponto de entrada no saguão para a biblioteca de loot. Ela abre em Configurações → Jogo →
-  Biblioteca de loot (junto do cadastro de recompensas), que é o caminho mais discreto possível.
-- **Pergunta:** de onde a biblioteca de loot abre?
-- **Opções:**
-  - **Configurações (como está):** fácil de achar para quem sabe; esquecida pelos demais.
-  - **Ficha do Aventureiro:** um botão "Baú de loot" na ficha do balcão; tudo do personagem num lugar.
-  - **Portal da biblioteca do saguão:** combina com "biblioteca", mas o portal hoje leva aos projetos.
-- **Recomendação:** um botão na Ficha do Aventureiro (junto da loja, se a P-01 seguir a recomendação).
-- **O que já está pronto:** `LootLibrary.vue` (`Frontend/components/shared/`), com busca, etiquetas, "usar numa tarefa
-  nova" e apagar; `useLoot`; rotas `/loot/:userId`.
-- **Para terminar:** montar `<LootLibrary v-model="..." />` no lugar escolhido e tirar o link das configurações, se
-  quiser. Estimativa P.
-
 ## Resolvidas
+
+### P-06 · Onda D · item 17 — onde a biblioteca de loot abre (resolvida em 05/12/2026)
+
+- **Decisão:** a biblioteca mora nos **baús da Taverna**. Clicar num dos quatro baús pintados abre a Biblioteca de
+  loot; no celular, o cartão da Taverna tem o botão "🗝️ Baú de loot". O link em Configurações → Jogo continua.
+- **O que foi feito:** o baú clicado vira um modelo 3D em WebGL (como a esfera armilar do Calendário), com a paleta
+  tirada da pintura: treme, a fechadura salta, a tampa abre, sobe um facho dourado e moedas e faíscas pulam; a
+  biblioteca abre com a tampa no alto, e ao fechá-la a tampa cai e a pintura volta. Sem WebGL, o mesmo roteiro em 2D.
+  Junto, a Taverna ganhou vida: lâmpadas balançando, tochas, velas e lareira acesas, estandartes ao vento, poeira na
+  luz e fagulhas, e balança, moedas, alaúde e livro que reagem ao mouse e ao clique, com sons próprios.
 
 ### P-01 · Onda B · item 7 — onde fica a loja no saguão (resolvida em 05/12/2026)
 

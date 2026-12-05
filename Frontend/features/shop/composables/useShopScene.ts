@@ -1,7 +1,9 @@
 // Geometria da Taverna da Guilda (/shop). O palco tem exatamente a proporção da arte `Shop-expandido.webp`
 // (3840×2143), então frações da imagem = frações do palco. Medidas por cor a partir do centro do pergaminho
-// (scripts/shop-scene/build_shop.py); refaça-as se a imagem for trocada.
-import type { SceneRect } from '~/features/calendar/composables/useCalendarScene';
+// (scripts/shop-scene/build_shop.py) e, para os objetos animados, em scripts/shop-scene/build_props.py;
+// refaça-as se a imagem for trocada.
+import { rectStyle, type SceneRect } from '~/features/calendar/composables/useCalendarScene';
+import { sceneFlameStyle, type LibraryFlame } from '~/composables/scene/useLibraryScene';
 
 export const SHOP_IMAGE = { w: 3840, h: 2143 } as const;
 export const SHOP_BG_URL = '/imagens/Shop-expandido.webp';
@@ -17,3 +19,63 @@ export const SHOP_RECTS = {
 export function isCompactShop(width: number, height: number): boolean {
   return width < 960 || height > width;
 }
+
+export interface ArtBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** Posição e tamanho (em % do palco) de uma caixa em px da arte de 3840. */
+export function shopBoxStyle(box: ArtBox): Record<string, string> {
+  return rectStyle({
+    x: box.x / SHOP_IMAGE.w,
+    y: box.y / SHOP_IMAGE.h,
+    w: box.w / SHOP_IMAGE.w,
+    h: box.h / SHOP_IMAGE.h,
+  });
+}
+
+/** Uma medida em px da arte, em cqw (largura do palco): tamanhos de partículas, amplitudes, sombras. */
+export const shopCqw = (px: number): string => `${+((px / SHOP_IMAGE.w) * 100).toFixed(4)}cqw`;
+
+export const shopSpriteUrl = (name: string): string => `/imagens/shop/${name}.webp`;
+
+/** Ponto da caixa em % dela (para `transform-origin`). */
+export const originIn = (box: { w: number; h: number }, x: number, y: number): string =>
+  `${+((x / box.w) * 100).toFixed(3)}% ${+((y / box.h) * 100).toFixed(3)}%`;
+
+/** Tochas e velas pintadas (topo um pouco acima das línguas pintadas: a chama animada as cobre). */
+export const SHOP_FLAMES: LibraryFlame[] = [
+  { kind: 'torch', x: 365, top: 615, base: 756 }, // tocha da coluna da esquerda
+  { kind: 'torch', x: 1278, top: 545, base: 661 }, // tocha ao lado das garrafas
+  { kind: 'torch', x: 2502, top: 565, base: 666 }, // tocha ao lado dos pergaminhos
+  { kind: 'candle', x: 3085, top: 866, base: 945 }, // vela da esquerda do consolo
+  { kind: 'candle', x: 3500, top: 836, base: 919 }, // vela da direita do consolo
+];
+
+export const shopFlameStyle = (f: LibraryFlame): Record<string, string> =>
+  sceneFlameStyle(f, SHOP_IMAGE);
+
+/** Boca da lareira: onde o fogo pintado arde (as línguas sobem até ~1475, as toras ficam em ~1745). */
+export const SHOP_HEARTH = { x: 3340, y: 1440, w: 250, h: 320, base: 1748 } as const;
+
+/** Monte de moedas do balcão: a pilha do topo e duas moedas da beira, que saltam no clique. */
+export const SHOP_COINS = {
+  box: { x: 900, y: 1425, w: 210, h: 105 },
+  jumpers: [
+    { x: 1003, y: 1446, size: 34 },
+    { x: 952, y: 1478, size: 30 },
+    { x: 1058, y: 1482, size: 30 },
+  ],
+} as const;
+
+/** Cordas do alaúde: do cavalete à pestana (px da arte). */
+export const SHOP_LUTE = {
+  box: { x: 2560, y: 960, w: 230, h: 360 },
+  strings: Array.from({ length: 4 }, (_, i) => ({
+    from: [2643 + i * 7, 1252 + i] as const,
+    to: [2732 + i * 5, 999 + i * 2] as const,
+  })),
+} as const;
