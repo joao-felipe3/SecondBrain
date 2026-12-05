@@ -229,7 +229,24 @@ Padrões espelhados no Front (`useSettings.ts`) e no Back (`settings.defaults.ts
 - [ ] Onde fica a loja no saguão (balcão, caneca ou outro ponto).
 - [ ] O check-in também aparece fora do saguão (mural, tela de foco)?
 
-## 12. Resumo dos itens
+## 12. O herói do notebook e a unificação (05/12/2026)
+
+Em paralelo, no notebook, a "onda 1" ganhou o **herói**: arte por tier (Aprendiz a Lendário), equipamento, corpo vivo
+(peso, energia e exercício só no navegador), medalhão no estandarte e a ficha do herói, mais um módulo `player` com
+o próprio livro de XP e check-in. As duas linhas foram unidas assim (decisões do usuário):
+
+| Tema            | Decisão                                                                                                                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fonte do XP     | **A gamificação daqui** (`game_ledger`): XP, moedas, HP, check-in, streak, missões e conquistas. O `player` não dá mais XP.                                                           |
+| Herói           | `GET /player/:userId` virou a **vista do herói**: nível, XP, humor e últimos ganhos vêm do snapshot; o **equipamento** continua lá.                                                   |
+| Curva de nível  | A do herói, **100·nível^1,35**, dentro do motor de regras (`xpToNextLevel`); Backend e Frontend conferem a mesma tabela.                                                              |
+| Valor das ações | O **XP por impacto** daqui (dificuldade, foco real, tarefa-chave, retorno decrescente): itens 23 a 25.                                                                                |
+| Ficha           | **Uma só, a do herói** (medalhão): ganhou vida, moedas e Loja, streak, missões, conquistas, vitórias pequenas e histórico (`HeroGameSections.vue`). O balcão voltou a ser o Registro. |
+| Check-in        | O da gamificação (no máximo um por hora); o herói usa as palavras dele (`produtivo`, `neutro`, `distracao`) e o servidor traduz.                                                      |
+| XP antigo       | Importação idempotente do `player_xp` (`POST /character/:userId/import-player-xp`, simula por padrão; `?dryRun=false` grava).                                                         |
+| Sessão repetida | A chave do XP de foco é usuário + tipo + início (a fila do pomodoro pode reenviar a mesma sessão), a mesma do livro antigo do herói.                                                  |
+
+## 13. Resumo dos itens
 
 | #   | Item                                       | Onda | Esforço |
 | --- | ------------------------------------------ | :--: | :-----: |

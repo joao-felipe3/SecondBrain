@@ -34,6 +34,8 @@ const complete = (day: string, over: Record<string, unknown> = {}) =>
       at(day, 15),
     ),
   );
+// cada foco começa num minuto diferente: o mesmo início é a mesma sessão (a fila pode reenviar)
+let focusMinute = 0;
 const focus = (day: string, over: Record<string, unknown> = {}) =>
   h.listener.onSessionLogged(
     new PomodoroSessionLoggedEvent(U, {
@@ -43,7 +45,7 @@ const focus = (day: string, over: Record<string, unknown> = {}) =>
       plannedSeconds: 1500,
       actualSeconds: 1500,
       completed: true,
-      startedAt: at(day, 14),
+      startedAt: new Date(at(day, 14).getTime() + (focusMinute += 1) * 60_000),
       endedAt: at(day, 14),
       ...over,
     } as any),

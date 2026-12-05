@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import CheckInPicker from '~/components/shared/CheckInPicker.vue';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
@@ -9,6 +10,7 @@ vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 const base = { status: 'active', level: 1, xp: 0, hp: 100, maxHp: 100, modifiers: [] };
 
 beforeEach(() => {
+  setActivePinia(createPinia());
   resetCharacterState();
   http.post.mockReset();
   vi.spyOn(console, 'error').mockImplementation(() => {});

@@ -5,6 +5,7 @@ import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
+import { usePlayerStore } from '~/stores/player';
 import { notifyUser } from '~/composables/ui/browserNotify';
 import {
   playBreakEndSound,
@@ -101,15 +102,24 @@ export function usePomodoro() {
 
   // ---- registro das sessões ----
   async function flushQueue() {
-    while (queue.value.length) {
-      const item = queue.value[0]!;
-      try {
-        await post(`/pomodoro/sessions/${item.userId}`, item.record);
-        queue.value = queue.value.slice(1);
-        saveQueue();
+    let sent = 0;
+    try {
+      while (queue.value.length) {
+        const item = queue.value[0]!;
+        try {
+          await post(`/pomodoro/sessions/${item.userId}`, item.record);
+          queue.value = queue.value.slice(1);
+          saveQueue();
+          sent += 1;
+        } catch {
+          return; // servidor fora do ar: tenta de novo na próxima vez
+        }
+      }
+    } finally {
+      // foco e sprint concluídos rendem XP no servidor: o herói e a ficha (HP, missões) se atualizam
+      if (sent) {
+        void usePlayerStore().refreshSoon();
         scheduleCharacterRefresh();
-      } catch {
-        return; // servidor fora do ar: tenta de novo na próxima vez
       }
     }
   }

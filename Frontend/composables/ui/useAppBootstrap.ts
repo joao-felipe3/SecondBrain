@@ -7,6 +7,7 @@ import {
 } from '~/features/hall/composables/useHallLife';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { usePlayerStore } from '~/stores/player';
 
 const BOOTSTRAP_ROUTES = ['/', '/tasks', '/projects', '/calendar'] as const;
 const SCENE_IMAGES = [
@@ -103,7 +104,7 @@ export function useAppBootstrap() {
       new Set<string>([...SCENE_IMAGES, ...preloadHallAssetPlan().essential]),
     );
 
-    const apiStepCount = 3;
+    const apiStepCount = 4;
     totalSteps.value = BOOTSTRAP_ROUTES.length + essentialImages.length + apiStepCount;
     completedSteps.value = 0;
     isBootstrapping.value = true;
@@ -127,6 +128,9 @@ export function useAppBootstrap() {
           ),
           withTimeout(Promise.resolve(taskStore.loadHabitsDashboard()), API_TIMEOUT_MS).finally(() =>
             bump('Verificando missões e hábitos...'),
+          ),
+          withTimeout(Promise.resolve(usePlayerStore().load()), API_TIMEOUT_MS).finally(() =>
+            bump('Chamando o herói da guilda...'),
           ),
           withTimeout(Promise.resolve(projectStore.loadProjects()), API_TIMEOUT_MS).finally(() => {
             bump('Organizando os grimórios...');

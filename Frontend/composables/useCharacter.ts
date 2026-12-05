@@ -5,7 +5,6 @@ import { computed, ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
-import { playFocusEndSound } from './audio/focusSounds';
 import { newlyDoneMissions, newlyUnlocked, surpriseBonusLine } from './utils/character';
 import type { CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
 
@@ -44,18 +43,6 @@ export function scheduleCharacterRefresh(delayMs: number = REFRESH_DELAY_MS) {
       .fetchCharacter()
       .catch(() => undefined);
   }, delayMs);
-}
-
-/** Subiu de nível entre dois snapshots? Avisa com um pergaminho e um sino (item 9). */
-function announceLevelUp(previous: CharacterSnapshot | null, next: CharacterSnapshot) {
-  if (!previous || next.status !== 'active') return;
-  if (!(next.level > previous.level)) return;
-  notify(`✦ Subiu para o nível ${next.level}! ✦`, 'success');
-  try {
-    playFocusEndSound();
-  } catch {
-    // sem áudio (aba sem permissão, testes): o aviso escrito basta
-  }
 }
 
 /** Avisos que dependem de comparar dois snapshots: bônus surpresa (item 11) e ruído (item 24). */
@@ -105,7 +92,6 @@ export const useCharacter = () => {
       );
       snapshot.value = next;
       failed.value = false;
-      announceLevelUp(previous, next);
       announceChanges(previous, next);
     } catch (error) {
       failed.value = true;

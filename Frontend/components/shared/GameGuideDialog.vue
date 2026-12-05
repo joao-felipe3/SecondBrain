@@ -141,7 +141,7 @@ const ruleRows = computed(() => {
   }
   add('Tarefas triviais por dia com valor cheio', t.trivialFreePerDay);
   add('XP por minuto de foco completo', t.focusXpPerMinute);
-  add('XP para o nível 2 (cada nível pede mais)', t.levelStepXp);
+  add('XP para o nível 2 (cada nível pede mais)', t.levelBaseXp);
   add('Vida máxima', t.maxHp, ' HP');
   return rows;
 });

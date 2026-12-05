@@ -18,6 +18,8 @@ import { ProjectSchema } from '@src/projects/schemas/project.schema';
 import { PomodoroSession, PomodoroSessionSchema } from '@src/pomodoro/pomodoro-session.schema';
 import { TaskTemplate, TaskTemplateSchema } from '@src/templates/task-template.schema';
 import { TemplatesService } from '@src/templates/templates.service';
+import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '@src/player/player.schema';
+import { PlayerXpImportService } from '@src/gamification/services/player-xp-import.service';
 import { RewardsService } from '@src/gamification/services/rewards.service';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
@@ -37,6 +39,9 @@ export interface GameHarness {
   lootModel: Model<GameLoot>;
   cycles: CyclesService;
   loot: LootService;
+  oldXpModel: Model<XpEntry>;
+  oldCheckinModel: Model<Checkin>;
+  playerXpImport: PlayerXpImportService;
   emitter: { emit: jest.Mock };
   settings: Record<string, any>;
   ledger: GameLedgerService;
@@ -61,6 +66,8 @@ export async function startGameHarness(): Promise<GameHarness> {
   const templateModel = conn.model<TaskTemplate>(TaskTemplate.name, TaskTemplateSchema);
   const cycleModel = conn.model<GameCycle>(GameCycle.name, GameCycleSchema);
   const lootModel = conn.model<GameLoot>(GameLoot.name, GameLootSchema);
+  const oldXpModel = conn.model<XpEntry>(XpEntry.name, XpEntrySchema);
+  const oldCheckinModel = conn.model<Checkin>(Checkin.name, CheckinSchema);
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
 
@@ -76,6 +83,8 @@ export async function startGameHarness(): Promise<GameHarness> {
     templateModel,
     cycleModel,
     lootModel,
+    oldXpModel,
+    oldCheckinModel,
     emitter,
     settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
   } as GameHarness;
@@ -103,6 +112,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.character,
   );
   harness.loot = new LootService(lootModel, new TemplatesService(templateModel));
+  harness.playerXpImport = new PlayerXpImportService(oldXpModel, oldCheckinModel, harness.ledger);
   harness.listener = new GameEventsListener(
     harness.ledger,
     harness.character,
@@ -122,6 +132,8 @@ export async function startGameHarness(): Promise<GameHarness> {
       templateModel.deleteMany({}),
       cycleModel.deleteMany({}),
       lootModel.deleteMany({}),
+      oldXpModel.deleteMany({}),
+      oldCheckinModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
     harness.settings = { ...SETTINGS_DEFAULTS };

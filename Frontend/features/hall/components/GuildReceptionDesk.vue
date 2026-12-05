@@ -27,177 +27,6 @@
               </svg>
             </header>
 
-            <!-- Ficha do Aventureiro (Fase 6): tudo vem do snapshot do personagem, sem arte nova -->
-            <section v-if="character" class="ficha" aria-label="Ficha do Aventureiro">
-              <div class="ficha-top">
-                <UiRibbonMedal
-                  color="gold"
-                  size="md"
-                  :icon="String(character.level)"
-                  :label="`Nível ${character.level}`"
-                />
-                <div class="ficha-state">
-                  <UiWaxSeal :color="state.seal" size="sm" icon="✦" />
-                  <span class="ficha-state-label">{{ state.label }}</span>
-                  <small v-if="character.status !== 'active'" class="ficha-status">
-                    {{ STATUS_LABELS[character.status] }}
-                  </small>
-                </div>
-                <span class="ficha-coins" :aria-label="`${character.coins} moedas`">
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="8" />
-                    <path d="M12 8v8M9.5 10h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4" />
-                  </svg>
-                  {{ character.coins }}
-                </span>
-                <!-- a loja mora na Taverna (porta do fundo do salão); daqui é um atalho -->
-                <NuxtLink to="/shop" class="ficha-shop" @click="close">Loja</NuxtLink>
-              </div>
-
-              <div
-                class="ficha-bar is-xp"
-                role="progressbar"
-                aria-label="Experiência do nível"
-                aria-valuemin="0"
-                :aria-valuemax="character.xpForNextLevel"
-                :aria-valuenow="character.xpIntoLevel"
-              >
-                <span :style="{ width: `${levelPercent(character)}%` }"></span>
-              </div>
-              <p class="ficha-bar-label">
-                {{ character.xpIntoLevel }}/{{ character.xpForNextLevel }} XP no nível · faltam
-                {{ character.xpToNext }}
-              </p>
-
-              <div
-                class="ficha-bar is-hp"
-                role="progressbar"
-                aria-label="Vida"
-                aria-valuemin="0"
-                :aria-valuemax="character.maxHp"
-                :aria-valuenow="character.hp"
-              >
-                <span :style="{ width: `${hpPercent(character)}%` }"></span>
-              </div>
-              <p class="ficha-bar-label">
-                Vida {{ character.hp }}/{{ character.maxHp }}
-                <span v-if="character.modifiers?.includes('gentle')"> · modo Gentil (sem perdas)</span>
-              </p>
-
-              <!-- transparência da sorte (item 18): sempre visível quando o sorteio está ligado -->
-              <p v-if="character.variableRewards" class="ficha-luck">
-                Recompensas aleatórias ligadas (faixa {{ character.variableRewards.label }}): cerca de
-                {{ Math.round(character.variableRewards.chance * 100) }}% das conclusões rendem um bônus.
-              </p>
-
-              <!-- aviso de ruído (item 24, opt-in): muitas triviais hoje; sugere uma missão profunda -->
-              <div v-if="character.noise?.warning" class="ficha-noise" role="status">
-                <p>
-                  Isso está virando ruído: {{ character.noise.trivialsToday }} tarefas triviais hoje,
-                  cada uma rendendo menos.
-                </p>
-                <p v-if="character.noise.suggestion">
-                  Que tal uma missão profunda? <strong>{{ character.noise.suggestion.name }}</strong>
-                  <button type="button" class="ficha-noise-btn" @click="startSuggestion">
-                    Encarar agora
-                  </button>
-                </p>
-              </div>
-
-              <!-- modo vitórias pequenas (item 20): oferta opt-in depois de dias difíceis -->
-              <div v-if="character.smallWins?.active" class="ficha-small-wins is-active" role="status">
-                <p>
-                  Modo vitórias pequenas ligado {{ untilLabel(character.smallWins.until) }}: missões
-                  fáceis e tarefas fáceis valendo o dobro.
-                </p>
-                <button type="button" class="ficha-mini-btn" @click="stopSmallWins()">
-                  Encerrar agora
-                </button>
-              </div>
-              <div v-else-if="character.smallWins?.offered" class="ficha-small-wins" role="status">
-                <p>
-                  Os últimos dias foram difíceis. Quer ligar o modo vitórias pequenas? Missões bem fáceis
-                  e tarefas fáceis valendo o dobro, por um tempo.
-                </p>
-                <div class="ficha-small-wins-actions">
-                  <button
-                    v-for="hours in character.smallWins.durations"
-                    :key="hours"
-                    type="button"
-                    class="ficha-mini-btn"
-                    @click="startSmallWins(hours)"
-                  >
-                    {{ hours }} h
-                  </button>
-                  <button type="button" class="ficha-mini-btn is-quiet" @click="stopSmallWins()">
-                    Agora não
-                  </button>
-                </div>
-              </div>
-
-              <CheckInPicker class="ficha-check-in" />
-
-              <!-- missões do dia e da semana (item 10): sugestões, nunca obrigatórias -->
-              <div v-if="character.missions" class="ficha-missions">
-                <div v-for="group in missionGroups" :key="group.title" class="ficha-mission-group">
-                  <p class="ficha-mission-title">{{ group.title }}</p>
-                  <ul>
-                    <li
-                      v-for="mission in group.items"
-                      :key="mission.id"
-                      class="ficha-mission"
-                      :class="{ 'is-done': mission.done }"
-                    >
-                      <span class="ficha-mission-name">{{ mission.title }}</span>
-                      <span class="ficha-mission-progress">
-                        {{ mission.done ? '✓' : `${mission.current}/${mission.target}` }}
-                      </span>
-                      <small>+{{ mission.xp }} XP · +{{ mission.coins }} moedas</small>
-                    </li>
-                  </ul>
-                </div>
-              </div>
-
-              <!-- conquistas por evidência (item 8) -->
-              <details v-if="character.achievements?.length" class="ficha-achievements">
-                <summary>Conquistas ({{ unlockedCount }}/{{ character.achievements.length }})</summary>
-                <ul>
-                  <li
-                    v-for="achievement in character.achievements"
-                    :key="achievement.id"
-                    class="ficha-achievement"
-                    :class="{ 'is-locked': !achievement.unlocked }"
-                  >
-                    <UiRibbonMedal
-                      :color="achievement.unlocked ? 'gold' : 'blue'"
-                      size="sm"
-                      :icon="achievement.unlocked ? '★' : '·'"
-                    />
-                    <span>
-                      <strong>{{ achievement.name }}</strong>
-                      <small>
-                        {{ achievement.description }}
-                        <template v-if="!achievement.unlocked">
-                          ({{ achievement.current }}/{{ achievement.target }})
-                        </template>
-                      </small>
-                    </span>
-                  </li>
-                </ul>
-              </details>
-
-              <details class="ficha-history" @toggle="onHistoryToggle">
-                <summary>Últimos registros</summary>
-                <p v-if="!history.length" class="ficha-history-empty">Nada registrado ainda.</p>
-                <ul v-else>
-                  <li v-for="(entry, index) in history" :key="entry._id ?? index">
-                    <strong>{{ deltaLabel(entry.deltas) || '—' }}</strong>
-                    <span>{{ entry.explanation.join(' · ') }}</span>
-                  </li>
-                </ul>
-              </details>
-            </section>
-
             <div class="streak">
               <span class="streak-ring">
                 <svg class="streak-flame" viewBox="0 0 24 24" aria-hidden="true">
@@ -234,12 +63,12 @@
             <!-- XP e nível vêm do snapshot do personagem (Fase 6), não de uma conta local -->
             <div class="xp-ribbon">
               <span class="xp-label">
-                {{ character ? `Nível ${character.level}` : 'Experiência acumulada' }}
+                {{ player.synced ? `Nível ${player.level}` : 'Experiência acumulada' }}
                 <small v-if="character && character.status !== 'active'" class="xp-status">
                   · {{ STATUS_LABELS[character.status] }}
                 </small>
               </span>
-              <span class="xp-value">{{ character ? character.xp : '—' }} <small>XP</small></span>
+              <span class="xp-value">{{ player.synced ? totalXp : '—' }} <small>XP</small></span>
             </div>
 
             <nav class="sheet-actions" aria-label="Atalhos do registro">
@@ -269,21 +98,10 @@ import { computed, nextTick, ref, watch } from 'vue';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
+import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
-import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
-import CheckInPicker from '~/components/shared/CheckInPicker.vue';
-import { playTask } from '~/composables/usePlayTask';
-import { notify } from '~/composables/ui/useNotice';
 import { useCharacter } from '~/composables/useCharacter';
-import {
-  STATUS_LABELS,
-  characterState,
-  deltaLabel,
-  hpPercent,
-  levelPercent,
-  untilLabel,
-  type LedgerEntryView,
-} from '~/composables/utils/character';
+import { STATUS_LABELS } from '~/composables/utils/character';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
 const ICONS = {
@@ -301,33 +119,10 @@ const taskStore = useTaskStore();
 const projectStore = useProjectStore();
 
 const isOpen = computed(() => uiGuildStore.isReceptionOpen);
-const {
-  snapshot: character,
-  refreshCharacter,
-  fetchLedger,
-  startSmallWins,
-  stopSmallWins,
-} = useCharacter();
-const state = computed(() => characterState(character.value));
-
-/** "Encarar agora": começa um foco na missão profunda sugerida e fecha a folha. */
-function startSuggestion() {
-  const suggestion = character.value?.noise?.suggestion;
-  if (!suggestion) return;
-  const task = taskStore.tasks.find((t) => (t._id ?? t.id) === suggestion.id) ?? {
-    _id: suggestion.id,
-    name: suggestion.name,
-  };
-  const result = playTask(task);
-  if (result === 'busy') notify('Já há um foco em andamento: termine ou pare antes.', 'info');
-  else close();
-}
-
-/** "Últimos registros": o que rendeu ou custou, com a explicação (carrega ao abrir). */
-const history = ref<LedgerEntryView[]>([]);
-async function onHistoryToggle(event: Event) {
-  if ((event.target as HTMLDetailsElement | null)?.open) history.value = await fetchLedger(5);
-}
+// o Registro do balcão: os números das tarefas, o streak e o XP do herói. A ficha completa (vida, moedas, missões,
+// conquistas) é a do herói, aberta pelo medalhão do estandarte (uma ficha só, 05/12/2026).
+const { snapshot: character, refreshCharacter } = useCharacter();
+const player = usePlayerStore();
 const closeBtn = ref<HTMLButtonElement | null>(null);
 
 function close() {
@@ -343,6 +138,7 @@ watch(isOpen, async (open) => {
   if (open) {
     // a folha sempre mostra o personagem atualizado (o XP entra pelo servidor, depois de cada conclusão)
     void refreshCharacter();
+    void player.load();
     document.addEventListener('keydown', onKeydown);
     await nextTick();
     closeBtn.value?.focus();
@@ -366,6 +162,9 @@ const todoTasksCount = computed(
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);
 
+// o mesmo XP do herói (servidor: tarefas concluídas e pomodoros), não uma conta própria do balcão
+const totalXp = computed(() => player.totalXp);
+
 /** Streak do personagem (fonte única no servidor); sem ele, o dos hábitos, e nunca um número inventado. */
 const streakDays = computed(
   () => character.value?.streak?.current ?? taskStore.habitsDashboard?.streaksOver7Days ?? 0,
@@ -375,17 +174,6 @@ const freezesText = computed(() => {
   if (!character.value?.streak?.freezesPerMonth) return 'sem congelamentos';
   return left === 1 ? '1 congelamento no mês' : `${left} congelamentos no mês`;
 });
-
-const missionGroups = computed(() => [
-  {
-    title: character.value?.smallWins?.active ? 'Missões do dia (fáceis)' : 'Missões do dia',
-    items: character.value?.missions?.daily ?? [],
-  },
-  { title: 'Missões da semana', items: character.value?.missions?.weekly ?? [] },
-]);
-const unlockedCount = computed(
-  () => (character.value?.achievements ?? []).filter((a) => a.unlocked).length,
-);
 
 const ledgerRows = computed(() => [
   {
@@ -540,278 +328,6 @@ const ledgerRows = computed(() => [
 .flourish-gem {
   fill: var(--gilt-dark);
   stroke: none;
-}
-
-/* ===================== FICHA DO AVENTUREIRO ===================== */
-.ficha {
-  display: flex;
-  flex-direction: column;
-  gap: 0.35rem;
-  margin-bottom: 0.6rem;
-  padding: 0.8rem 0.9rem;
-  border: 1px solid var(--ink-faint);
-  border-radius: 6px;
-  background: rgba(255, 248, 230, 0.35);
-}
-
-.ficha-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 0.9rem;
-  margin-bottom: 0.3rem;
-}
-
-.ficha-state {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: 0.45rem;
-  min-width: 9rem;
-}
-
-.ficha-state-label {
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-weight: 700;
-}
-
-.ficha-status {
-  font-style: italic;
-  color: var(--ink-soft);
-}
-
-.ficha-shop {
-  padding: 0.2rem 0.65rem;
-  border: 1px solid rgba(60, 30, 10, 0.55);
-  border-radius: 5px;
-  color: #fff3d6;
-  background: linear-gradient(180deg, hsl(40, 60%, 36%), hsl(36, 62%, 26%));
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.ficha-shop:hover,
-.ficha-shop:focus-visible {
-  filter: brightness(1.1);
-}
-
-.ficha-coins {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.2rem;
-  font-weight: 800;
-}
-
-.ficha-coins svg {
-  width: 1.3rem;
-  height: 1.3rem;
-  fill: hsl(42, 75%, 55%);
-  stroke: var(--gilt-dark);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-}
-
-.ficha-bar {
-  height: 0.6rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(92, 58, 30, 0.18);
-  box-shadow: inset 0 1px 2px rgba(40, 14, 4, 0.35);
-}
-
-.ficha-bar span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  transition: width 0.6s ease;
-}
-
-.ficha-bar.is-xp span {
-  background: linear-gradient(90deg, hsl(40, 70%, 42%), hsl(45, 85%, 58%));
-}
-
-.ficha-bar.is-hp span {
-  background: linear-gradient(90deg, hsl(355, 60%, 36%), hsl(5, 70%, 50%));
-}
-
-.ficha-bar-label {
-  margin: 0 0 0.2rem;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-}
-
-.ficha-check-in {
-  margin-top: 0.4rem;
-}
-
-.ficha-small-wins {
-  margin-top: 0.3rem;
-  padding: 0.5rem 0.7rem;
-  border-left: 3px solid hsl(145, 45%, 32%);
-  background: rgba(40, 120, 70, 0.1);
-  font-size: 0.88rem;
-}
-
-.ficha-small-wins p {
-  margin: 0 0 0.35rem;
-}
-
-.ficha-small-wins-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-}
-
-.ficha-mini-btn {
-  min-height: 2rem;
-  padding: 0.15rem 0.7rem;
-  border: 1px solid rgba(60, 30, 10, 0.55);
-  border-radius: 5px;
-  background: rgba(255, 248, 230, 0.7);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ficha-mini-btn.is-quiet {
-  font-weight: 400;
-  background: transparent;
-}
-
-.ficha-missions {
-  display: grid;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
-}
-
-.ficha-mission-title {
-  margin: 0 0 0.2rem;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.ficha-missions ul,
-.ficha-achievements ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ficha-mission {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.5rem;
-  padding: 0.25rem 0;
-  border-bottom: 1px dotted var(--ink-faint);
-  font-size: 0.88rem;
-}
-
-.ficha-mission small {
-  grid-column: 1 / -1;
-  color: var(--ink-soft);
-}
-
-.ficha-mission-progress {
-  font-weight: 700;
-}
-
-.ficha-mission.is-done .ficha-mission-name {
-  text-decoration: line-through;
-  color: var(--ink-soft);
-}
-
-.ficha-achievements {
-  margin-top: 0.5rem;
-  font-size: 0.88rem;
-}
-
-.ficha-achievements summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.ficha-achievement {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.3rem 0;
-  border-bottom: 1px dotted var(--ink-faint);
-}
-
-.ficha-achievement span {
-  display: flex;
-  flex-direction: column;
-}
-
-.ficha-achievement small {
-  color: var(--ink-soft);
-}
-
-.ficha-achievement.is-locked {
-  opacity: 0.6;
-}
-
-.ficha-luck {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-  font-style: italic;
-  color: var(--ink-soft);
-}
-
-.ficha-noise {
-  margin-top: 0.3rem;
-  padding: 0.5rem 0.7rem;
-  border-left: 3px solid hsl(36, 75%, 42%);
-  background: rgba(180, 120, 30, 0.12);
-  font-size: 0.88rem;
-}
-
-.ficha-noise p {
-  margin: 0 0 0.3rem;
-}
-
-.ficha-noise-btn {
-  margin-left: 0.4rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid rgba(60, 30, 10, 0.55);
-  border-radius: 5px;
-  background: rgba(255, 248, 230, 0.7);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.ficha-history {
-  margin-top: 0.4rem;
-  font-size: 0.85rem;
-}
-
-.ficha-history summary {
-  cursor: pointer;
-  font-weight: 700;
-}
-
-.ficha-history ul {
-  margin: 0.4rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.ficha-history li {
-  display: flex;
-  flex-direction: column;
-  padding: 0.25rem 0;
-  border-bottom: 1px dotted var(--ink-faint);
-}
-
-.ficha-history li span,
-.ficha-history-empty {
-  color: var(--ink-soft);
 }
 
 /* ===================== CONSISTÊNCIA ===================== */

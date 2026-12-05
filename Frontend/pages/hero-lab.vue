@@ -1,0 +1,226 @@
+<template>
+  <!-- Laboratório do corpo vivo do herói (só em desenvolvimento): julgar o morph, a postura e os gestos -->
+  <main class="hero-lab">
+    <header class="lab-head">
+      <h1>Laboratório do herói</h1>
+      <p>
+        Boneco do aprendiz com os parâmetros na mão. <code>?grid=1</code> mostra massa × energia;
+        <code>?massa=0.5&amp;energia=0.2</code> começa nesses valores.
+        <span v-if="synthetic" class="warn"
+          >Corpo pesado SINTÉTICO (teste do caminho, não commitar).</span
+        >
+      </p>
+    </header>
+
+    <section v-if="grid" class="lab-grid" aria-label="Massa × energia">
+      <figure v-for="cell in gridCells" :key="cell.key" class="lab-cell">
+        <HeroAvatar :level="1" :live="cell.params" />
+        <figcaption>massa {{ cell.massa }} · energia {{ cell.energia }}</figcaption>
+      </figure>
+    </section>
+
+    <section v-else class="lab-main">
+      <div class="lab-stage">
+        <HeroAvatar ref="avatar" :level="1" :live="params" />
+      </div>
+
+      <div class="lab-controls">
+        <label class="lab-field">
+          <span
+            >Massa <strong>{{ fmt(massa) }}</strong></span
+          >
+          <v-slider v-model="massa" :min="0" :max="1" :step="0.01" hide-details color="brown" />
+        </label>
+        <label class="lab-field">
+          <span
+            >Energia <strong>{{ fmt(energia) }}</strong></span
+          >
+          <v-slider v-model="energia" :min="0" :max="1" :step="0.01" hide-details color="brown" />
+        </label>
+
+        <dl class="lab-derived">
+          <dt>cansaço</dt>
+          <dd>{{ fmt(params.cansaco) }}</dd>
+          <dt>ânimo</dt>
+          <dd>{{ fmt(params.animo) }}</dd>
+        </dl>
+
+        <div class="lab-buttons">
+          <button type="button" @click="avatar?.play('bocejo')">Bocejar</button>
+          <button type="button" @click="avatar?.play('animado')">Gesto animado</button>
+          <button type="button" @click="preset(0, 0.6)">Repouso</button>
+          <button type="button" @click="preset(0, 0.1)">Exausto</button>
+          <button type="button" @click="preset(0, 0.95)">Disposto</button>
+          <button type="button" @click="preset(1, 0.6)">Pesado</button>
+        </div>
+        <p class="lab-note">
+          O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a
+          cabeça e o tronco.
+        </p>
+      </div>
+    </section>
+  </main>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import { heroBodyParams } from '~/features/hero/composables/useWellbeing';
+
+definePageMeta({ layout: false });
+
+if (!import.meta.dev) await navigateTo('/', { replace: true });
+
+const route = useRoute();
+const num = (v: unknown, fallback: number) => {
+  const n = Number(Array.isArray(v) ? v[0] : v);
+  return v !== undefined && v !== null && v !== '' && Number.isFinite(n) ? n : fallback;
+};
+
+const grid = computed(() => route.query.grid === '1');
+const massa = ref(num(route.query.massa, 0));
+const energia = ref(num(route.query.energia, 0.6));
+const params = computed(() => ({ ...heroBodyParams(massa.value, energia.value) }));
+const avatar = ref<InstanceType<typeof HeroAvatar> | null>(null);
+
+const gridCells = computed(() =>
+  [0, 0.5, 1].flatMap((m) =>
+    [0.1, 0.6, 0.9].map((e) => ({
+      key: `${m}-${e}`,
+      massa: m,
+      energia: e,
+      params: { ...heroBodyParams(m, e) },
+    })),
+  ),
+);
+
+const synthetic = ref(false);
+onMounted(async () => {
+  try {
+    const p = await (await fetch('/imagens/hero/puppet/aprendiz/puppet.json')).json();
+    synthetic.value = !!p.synthetic;
+  } catch {
+    /* sem boneco: o avatar mostra a pintura */
+  }
+});
+
+function preset(m: number, e: number) {
+  massa.value = m;
+  energia.value = e;
+}
+
+const fmt = (x: number) => x.toFixed(2);
+</script>
+
+<style scoped>
+.hero-lab {
+  min-height: 100vh;
+  padding: 1.5rem;
+  color: hsl(38, 60%, 88%);
+  font-family: var(--font-guild-body, sans-serif);
+  background: radial-gradient(ellipse at 50% 30%, hsl(25, 30%, 18%), hsl(20, 30%, 8%));
+}
+
+.lab-head h1 {
+  margin: 0;
+  font-family: var(--font-guild-title, serif);
+}
+
+.lab-head p {
+  margin: 0.3rem 0 1rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.warn {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.5rem;
+  border-radius: 4px;
+  color: hsl(0, 0%, 100%);
+  background: hsl(0, 65%, 40%);
+}
+
+.lab-main {
+  display: grid;
+  grid-template-columns: minmax(0, 460px) minmax(0, 340px);
+  gap: 2rem;
+  align-items: start;
+}
+
+.lab-stage,
+.lab-cell :deep(.hero-avatar) {
+  border: 4px solid hsl(20, 45%, 15%);
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px hsl(38, 55%, 55%);
+  overflow: hidden;
+}
+
+.lab-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.lab-field span {
+  font-size: 0.9rem;
+}
+
+.lab-derived {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.lab-derived dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.lab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lab-buttons button {
+  padding: 0.35rem 0.8rem;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.85rem;
+  color: hsl(25, 45%, 16%);
+  background: linear-gradient(180deg, hsl(45, 85%, 72%), hsl(40, 75%, 56%));
+  border: 1px solid hsl(38, 70%, 30%);
+  cursor: pointer;
+}
+
+.lab-note {
+  margin: 0;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+.lab-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 260px));
+  gap: 1rem;
+}
+
+.lab-cell {
+  margin: 0;
+}
+
+.lab-cell figcaption {
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .lab-main {
+    grid-template-columns: 1fr;
+  }
+}
+</style>

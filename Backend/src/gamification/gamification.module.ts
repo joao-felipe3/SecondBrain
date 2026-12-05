@@ -6,6 +6,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { TemplatesModule } from '../templates/templates.module';
 import { ProjectSchema } from '../projects/schemas/project.schema';
 import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '../player/player.schema';
 import { TaskSchema } from '../tasks/schemas/task.schema';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
@@ -16,6 +17,7 @@ import { HpService } from './services/hp.service';
 import { ConsistencyService } from './services/consistency.service';
 import { CyclesService } from './services/cycles.service';
 import { LootService } from './services/loot.service';
+import { PlayerXpImportService } from './services/player-xp-import.service';
 import { GameCycle, GameCycleSchema } from './schemas/game-cycle.schema';
 import { GameLoot, GameLootSchema } from './schemas/game-loot.schema';
 import { CyclesController, LootController } from './controllers/cycles-loot.controller';
@@ -35,6 +37,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: 'Task', schema: TaskSchema },
   { name: 'Project', schema: ProjectSchema },
   { name: PomodoroSession.name, schema: PomodoroSessionSchema },
+  { name: XpEntry.name, schema: XpEntrySchema },
+  { name: Checkin.name, schema: CheckinSchema },
 ]);
 
 @Module({
@@ -54,6 +58,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     RewardsService,
     CyclesService,
     LootService,
+    PlayerXpImportService,
     GameBackfillService,
     GameEventsListener,
   ],

@@ -39,8 +39,12 @@ export const REWARD_TUNING = {
   /** Sprint de 2 minutos ("começar em 2 minutos"). */
   sprintXp: 2,
 
-  /** Curva de nível: para ir do nível n ao n+1 são `levelStepXp × n` de XP (nível 2 em 100, 3 em 300, 4 em 600). */
-  levelStepXp: 100,
+  /**
+   * Curva de nível (decisão de 05/12/2026, a mesma da arte do herói): para ir do nível n ao n+1 são
+   * `round(levelBaseXp × n^levelExponent)` de XP (100, 255, 441, 652...). O Frontend confere a mesma tabela.
+   */
+  levelBaseXp: 100,
+  levelExponent: 1.35,
 
   /** HP máximo e inicial. */
   maxHp: 100,
@@ -181,17 +185,27 @@ export function rewardForFocus(
 
 // ------------------------------------------------------------------------------------------------ nível
 
+/** XP para passar do nível `level` ao seguinte. */
+export function xpToNextLevel(level: number, tuning: RewardTuning = REWARD_TUNING): number {
+  return Math.round(tuning.levelBaseXp * Math.pow(Math.max(1, Math.floor(level)), tuning.levelExponent));
+}
+
 /** XP total para chegar ao nível `level` (nível 1 = 0). */
 export function xpForLevel(level: number, tuning: RewardTuning = REWARD_TUNING): number {
   const n = Math.max(1, Math.floor(level));
-  return (tuning.levelStepXp * (n - 1) * n) / 2;
+  let total = 0;
+  for (let k = 1; k < n; k += 1) total += xpToNextLevel(k, tuning);
+  return total;
 }
 
 /** Nível de quem tem `xp` de XP total. */
 export function levelForXp(xp: number, tuning: RewardTuning = REWARD_TUNING): number {
-  const total = Math.max(0, Number(xp) || 0);
+  let rest = Math.max(0, Math.floor(Number(xp) || 0));
   let level = 1;
-  while (xpForLevel(level + 1, tuning) <= total) level += 1;
+  while (rest >= xpToNextLevel(level, tuning)) {
+    rest -= xpToNextLevel(level, tuning);
+    level += 1;
+  }
   return level;
 }
 

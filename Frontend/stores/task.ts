@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
+import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import { offerLootFor } from '~/composables/useLoot';
@@ -448,7 +449,8 @@ export const useTaskStore = defineStore('task', {
         if (index !== -1) {
           this.tasks[index] = withBothIds(data);
         }
-        // o XP entra no servidor logo depois: a ficha (e o aviso de nível) se atualizam sozinhos
+        // a tarefa concluída rende XP no servidor: o herói e a ficha se atualizam sozinhos
+        void usePlayerStore().refreshSoon();
         scheduleCharacterRefresh();
         // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
         offerLootFor(data as unknown as Record<string, unknown>);
@@ -509,6 +511,7 @@ export const useTaskStore = defineStore('task', {
             this.tasks[index] = withBothIds(data);
           }
           if (toStatus === 'done') {
+            void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
             scheduleCharacterRefresh();
             offerLootFor(data as unknown as Record<string, unknown>);
           }

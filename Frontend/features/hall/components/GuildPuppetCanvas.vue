@@ -4,27 +4,46 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onBeforeUnmount } from 'vue';
+import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import {
+  applyParamOpacity,
+  applyParamPose,
   applyVars,
   boneWorlds,
   cuesBetween,
   createPuppetRenderGate,
   evalPose,
   meshUv,
+  morphMesh,
   pickNext,
+  playbackRate,
+  resolveParams,
+  resolveSharedMeshes,
   skinMesh,
   varsAt,
   type Puppet,
   type PuppetAnim,
   type PuppetCue,
+  type PuppetParams,
   type PuppetState,
 } from '~/features/hall/composables/puppet';
 import { getHallPuppetDpr } from '~/features/hall/composables/useHallLife';
 import { getBrowserHallFallbackProfile } from '~/features/hall/composables/useHallLife';
 import { hallFrameScheduler } from '~/features/hall/composables/useHallFrameScheduler';
 
-const props = defineProps<{ src: string }>();
+const props = defineProps<{
+  src: string;
+  /**
+   * Parâmetros contínuos do boneco (0..1, ex.: `massa`, `cansaco`). Mudanças chegam suavizadas (~1,2 s).
+   * `?puppet_<param>=x` na URL fixa um valor (inspeção), por cima do que vier aqui.
+   */
+  params?: PuppetParams;
+  /**
+   * Fora do saguão (ficha do herói, laboratório): ignora o perfil leve do saguão, anima no seu próprio
+   * requestAnimationFrame (até 30 fps, não o agendador do saguão) e respeita `prefers-reduced-motion`.
+   */
+  standalone?: boolean;
+}>();
 const emit = defineEmits<{
   (e: 'ready'): void;
   (e: 'failed'): void;
@@ -46,6 +65,50 @@ let stopLoopGlobal: (() => void) | null = null;
 let startLoopGlobal: (() => void) | null = null;
 let puppetVisibilityHandler: (() => void) | null = null;
 let unsubscribeFrame: (() => void) | null = null;
+// alvo dos parâmetros e pedido de gesto vindos de fora (o loop lê a cada quadro)
+let paramTarget: PuppetParams = {};
+let requestedGesture: string | null = null;
+let wake: (() => void) | null = null;
+
+// segundos para os parâmetros chegarem ~95% do alvo (corpo e postura mudam devagar, sem pulo)
+const PARAM_EASE_S = 1.2;
+
+/**
+ * Laço próprio (fora do saguão): no máximo `fps` quadros por segundo. Respiração e gestos são lentos; 30 fps
+ * basta e é o ritmo do saguão, e a ficha costuma abrir por cima do saguão, que continua animando atrás.
+ */
+function rafScheduler(fps = 30) {
+  const minGap = 1000 / fps - 2; // folga: um monitor de 60 Hz cai em quadros alternados, sem pular dois
+  return {
+    subscribe(cb: (now: number) => void) {
+      let last = -Infinity;
+      let id = requestAnimationFrame(function tick(now) {
+        if (now - last >= minGap) {
+          last = now;
+          cb(now);
+        }
+        id = requestAnimationFrame(tick);
+      });
+      return () => cancelAnimationFrame(id);
+    },
+  };
+}
+
+/** Toca um gesto agora (laboratório do herói): `bocejo` toca `gesto_bocejo`. */
+function play(name: string) {
+  requestedGesture = name;
+  wake?.();
+}
+defineExpose({ play });
+
+watch(
+  () => props.params,
+  (v) => {
+    paramTarget = { ...(v ?? {}) };
+    wake?.();
+  },
+  { deep: true },
+);
 
 // passo 1: peças desenhadas na resolução da arte (1:1, sem reamostrar a pintura)
 const VS = `attribute vec2 aPos; attribute vec2 aUv; uniform vec2 uSize; varying vec2 vUv;
@@ -84,6 +147,12 @@ interface Part {
   count: number;
   skin?: Float32Array;
   mesh?: Puppet['draw'][number]['mesh'];
+  /** posições com os alvos de forma (`morphMesh`), antes do skinning */
+  morphed?: Float32Array;
+  /** peça dona da geometria (`meshFrom`): o buffer de posição é o dela, deformado uma vez por quadro */
+  owner?: Part;
+  /** quadro em que a geometria foi deformada por último */
+  skinnedAt?: number;
 }
 
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -121,7 +190,8 @@ function compile(
 onMounted(async () => {
   const el = canvas.value;
   if (!el) return;
-  if (!getBrowserHallFallbackProfile().allowPuppets) {
+  paramTarget = { ...(props.params ?? {}) };
+  if (!props.standalone && !getBrowserHallFallbackProfile().allowPuppets) {
     emit('failed');
     return;
   }
@@ -136,6 +206,10 @@ onMounted(async () => {
       ),
     );
     if (stopped) return;
+    resolveSharedMeshes(puppet);
+    const reducedMotion =
+      !!props.standalone && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scheduler = props.standalone ? rafScheduler() : hallFrameScheduler;
     const opts = { premultipliedAlpha: true, alpha: true, antialias: false };
     gl =
       (el.getContext('webgl2', opts) as WebGL2RenderingContext | null) ??
@@ -159,23 +233,34 @@ onMounted(async () => {
       return b;
     };
 
+    // geometria compartilhada (`meshFrom`): mesmo `v`, um buffer de posição e um skinning por quadro
+    const geometryOwner = new Map<number[], Part>();
     const parts: Part[] = puppet.draw.map((d) => {
       const tex = g.createTexture()!;
       g.bindTexture(g.TEXTURE_2D, tex);
       g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, imgs[d.image]!);
       linear();
       if (d.mesh) {
+        const uv = buf(g.ARRAY_BUFFER, meshUv(d.mesh, puppet.images[d.image]!), g.STATIC_DRAW);
+        const owner = geometryOwner.get(d.mesh.v);
+        if (owner) {
+          return { ...owner, id: d.id, tex, uv, mesh: d.mesh, owner };
+        }
         const skin = new Float32Array(d.mesh.v);
-        return {
+        const part: Part = {
           id: d.id,
           tex,
           pos: buf(g.ARRAY_BUFFER, skin, g.DYNAMIC_DRAW),
-          uv: buf(g.ARRAY_BUFFER, meshUv(d.mesh, puppet.images[d.image]!), g.STATIC_DRAW),
+          uv,
           idx: buf(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(d.mesh.tri), g.STATIC_DRAW),
           count: d.mesh.tri.length,
           skin,
           mesh: d.mesh,
+          morphed: d.mesh.morphs ? new Float32Array(d.mesh.v.length) : undefined,
+          skinnedAt: -1,
         };
+        geometryOwner.set(d.mesh.v, part);
+        return part;
       }
       // imagem simples (corpo, olhos, espuma): um retângulo no lugar dela
       const [, x, y, w, h] = puppet.images[d.image]!;
@@ -211,7 +296,9 @@ onMounted(async () => {
     // medir antes da ampliação desenhava o Gloin pequeno e o navegador esticava (borrado)
     const fit = () => {
       const mobile = window.matchMedia('(max-width: 960px)').matches;
-      const dpr = getHallPuppetDpr(window.devicePixelRatio || 1, mobile);
+      const dpr = props.standalone
+        ? Math.min(window.devicePixelRatio || 1, 2)
+        : getHallPuppetDpr(window.devicePixelRatio || 1, mobile);
       const box = el.getBoundingClientRect();
       const w = Math.min(AW, Math.round(box.width * dpr)) || AW;
       const h = Math.min(AH, Math.round(box.height * dpr)) || AH;
@@ -235,6 +322,7 @@ onMounted(async () => {
     window.addEventListener('resize', fit);
     stopFit = () => window.removeEventListener('resize', fit);
     let fitTick = 0;
+    let frameNo = 0;
 
     // vida: parado (tempo sorteado) -> sorteia parado de novo ou um gesto, como antes no Rive
     let anim: PuppetAnim | null = null;
@@ -248,10 +336,56 @@ onMounted(async () => {
     );
     let lastF = -1e-6; // último quadro do trecho atual já "tocado"
     let paused = false; // voltou de uma pausa: não dispara de uma vez as notas do tempo parado
+
+    // parâmetros contínuos: `current` anda até o alvo (props + URL) com suavização exponencial
+    const pinned: PuppetParams = {};
+    for (const k of Object.keys(puppet.params ?? {})) {
+      const q = query.get(`puppet_${k}`);
+      if (q !== null && q !== '' && Number.isFinite(Number(q))) pinned[k] = Number(q);
+    }
+    const target = () => resolveParams(puppet, { ...paramTarget, ...pinned });
+    let params = target();
+    let paramsFrom = -1; // último instante (relógio real) em que os parâmetros foram suavizados
+    const easeParams = (now: number): boolean => {
+      const goal = target();
+      const dt = paramsFrom < 0 ? 0 : Math.min(0.25, (now - paramsFrom) / 1000);
+      paramsFrom = now;
+      const a = reducedMotion ? 1 : 1 - Math.exp((-3 * dt) / PARAM_EASE_S);
+      let moving = false;
+      const nextParams: PuppetParams = {};
+      for (const [k, v] of Object.entries(goal)) {
+        const cur = params[k] ?? v;
+        const step = cur + (v - cur) * a;
+        nextParams[k] = Math.abs(v - step) < 1e-3 ? v : step;
+        if (nextParams[k] !== cur) moving = true;
+      }
+      params = nextParams;
+      return moving;
+    };
+
+    // relógio da marionete: anda no ritmo do `rateBy` (cansado respira mais devagar). Sem `rateBy` anda
+    // junto com o relógio real (mesmo comportamento de antes para os NPCs do saguão).
+    let clock = performance.now();
+    let clockFrom = clock;
+    const tick = (now: number) => {
+      if (!puppet.rateBy) return now;
+      clock += (now - clockFrom) * playbackRate(puppet, params);
+      clockFrom = now;
+      return clock;
+    };
+
     const next = (now: number) => {
       if (anim) state = varsAt(puppet, anim, anim.frames, state); // fim do gesto: efeito fica
+      // movimento reduzido: fica na pose de repouso (só os parâmetros mudam a figura)
+      if (reducedMotion) {
+        anim = null;
+        renderGate.invalidate();
+        until = Infinity;
+        return;
+      }
       // sem peso de "parado" (ex.: bardo em loop): emenda um trecho no outro, sem pausa
-      const k = anim && puppet.weights.idle > 0 ? -1 : pickNext(puppet, Math.random, state);
+      const k =
+        anim && puppet.weights.idle > 0 ? -1 : pickNext(puppet, Math.random, { ...state, ...params });
       // emenda: o próximo trecho começa quando o anterior TERMINOU (until), não quando o quadro percebeu (now);
       // senão cada emenda perde até um quadro e repete a pose (um tranco a cada troca de gesto).
       // Depois de muito atraso (aba em segundo plano), recomeça do agora.
@@ -268,7 +402,7 @@ onMounted(async () => {
     const freeze = query.get('puppetT')?.split('@');
     const frozen = freeze ? puppet.anims.find((a) => a.name === `gesto_${freeze[0]}`) : undefined;
 
-    const frame = (now: number) => {
+    const frame = (realNow: number) => {
       if (!running || stopped) return;
       // aba oculta ou marionete fora da tela: para o loop (depois do primeiro quadro, que avisa "ready").
       // `running` volta a false para o startLoop() da visibilidade / IntersectionObserver religar.
@@ -279,6 +413,20 @@ onMounted(async () => {
       }
       // a escala do saguão pode mudar sem redimensionar a janela (zoom do palco): confere de vez em quando
       if (++fitTick % 30 === 0) fit();
+      if (easeParams(realNow)) renderGate.invalidate();
+      const now = tick(realNow);
+      if (requestedGesture && !reducedMotion) {
+        const k = puppet.anims.findIndex((a) => a.name === `gesto_${requestedGesture}`);
+        requestedGesture = null;
+        if (k >= 0) {
+          if (anim) state = varsAt(puppet, anim, anim.frames, state);
+          anim = puppet.anims[k]!;
+          started = now;
+          lastF = -1e-6;
+          until = started + (anim.frames / puppet.fps) * 1000;
+          renderGate.invalidate();
+        }
+      }
       if (!frozen && now >= until) next(now);
       if (!renderGate.shouldRender(!!anim && !frozen)) return;
       const playing = frozen ?? anim;
@@ -296,8 +444,11 @@ onMounted(async () => {
         for (const cue of cuesBetween(puppet.music, puppet.fps, lastF, f)) emit('cue', cue);
         lastF = f;
       }
+      applyParamPose(puppet, pose, params);
       applyVars(puppet, varsAt(puppet, playing, f, state), pose.opacity);
+      applyParamOpacity(puppet, params, pose.opacity);
       const worlds = boneWorlds(puppet, pose);
+      frameNo++;
 
       // passo 1: peças no quadro da arte
       g.bindFramebuffer(g.FRAMEBUFFER, fbo);
@@ -315,9 +466,12 @@ onMounted(async () => {
         const alpha = pose.opacity[p.id] ?? 1;
         if (alpha <= 0.001) continue;
         g.bindBuffer(g.ARRAY_BUFFER, p.pos);
-        if (p.mesh && p.skin) {
-          skinMesh(p.mesh, worlds, p.skin);
-          g.bufferSubData(g.ARRAY_BUFFER, 0, p.skin);
+        const geo = p.owner ?? p;
+        if (geo.mesh && geo.skin && geo.skinnedAt !== frameNo) {
+          const positions = geo.morphed ? morphMesh(geo.mesh, params, geo.morphed) : geo.mesh.v;
+          skinMesh(geo.mesh, worlds, geo.skin, positions);
+          g.bufferSubData(g.ARRAY_BUFFER, 0, geo.skin);
+          geo.skinnedAt = frameNo;
         }
         g.enableVertexAttribArray(draw.loc.aPos);
         g.vertexAttribPointer(draw.loc.aPos, 2, g.FLOAT, false, 0, 0);
@@ -366,7 +520,9 @@ onMounted(async () => {
     function startLoop() {
       if (running || stopped || document.hidden || (!onScreen && ready.value)) return;
       running = true;
-      unsubscribeFrame ??= hallFrameScheduler.subscribe(frame);
+      // volta de uma pausa: o relógio da marionete não conta o tempo parado como tempo de gesto
+      clockFrom = performance.now();
+      unsubscribeFrame ??= scheduler.subscribe(frame);
     }
     function handleVisibility() {
       if (document.hidden) stopLoop();
@@ -376,8 +532,12 @@ onMounted(async () => {
     startLoopGlobal = startLoop;
     puppetVisibilityHandler = handleVisibility;
     document.addEventListener('visibilitychange', handleVisibility);
+    wake = () => {
+      renderGate.invalidate();
+      startLoop();
+    };
     running = true;
-    unsubscribeFrame = hallFrameScheduler.subscribe(frame);
+    unsubscribeFrame = scheduler.subscribe(frame);
   } catch {
     emit('failed');
   }
@@ -385,6 +545,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   stopped = true;
+  wake = null;
   stopLoopGlobal?.();
   if (puppetVisibilityHandler) {
     document.removeEventListener('visibilitychange', puppetVisibilityHandler);

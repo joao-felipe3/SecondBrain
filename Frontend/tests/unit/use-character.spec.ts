@@ -143,20 +143,12 @@ describe('useCharacter: check-in, nível e atualização', () => {
     expect(notice.notify).toHaveBeenLastCalledWith('Não foi possível marcar o check-in agora.', 'info');
   });
 
-  it('avisa a subida de nível só quando o nível sobe entre dois snapshots', async () => {
-    http.get
-      .mockResolvedValueOnce(snap({ level: 2 }))
-      .mockResolvedValueOnce(snap({ level: 2 }))
-      .mockResolvedValueOnce(snap({ level: 3 }))
-      .mockResolvedValueOnce(snap({ level: 5, status: 'paused' }));
+  it('não avisa a subida de nível (quem anuncia é o herói, com a animação)', async () => {
+    http.get.mockResolvedValueOnce(snap({ level: 2 })).mockResolvedValueOnce(snap({ level: 3 }));
     const { fetchCharacter } = useCharacter();
-    await fetchCharacter('u'); // primeiro: sem comparação
-    await fetchCharacter('u'); // igual
-    expect(notice.notify).not.toHaveBeenCalled();
     await fetchCharacter('u');
-    expect(notice.notify).toHaveBeenCalledWith('✦ Subiu para o nível 3! ✦', 'success');
-    await fetchCharacter('u'); // pausado: não comemora
-    expect(notice.notify).toHaveBeenCalledTimes(1);
+    await fetchCharacter('u');
+    expect(notice.notify).not.toHaveBeenCalled();
   });
 
   it('comemora o bônus surpresa uma vez por ganho novo', async () => {

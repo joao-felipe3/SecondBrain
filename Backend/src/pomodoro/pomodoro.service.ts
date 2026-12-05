@@ -1,8 +1,8 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
+import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { PomodoroSessionLoggedEvent } from './pomodoro.events';
+import { POMODORO_SESSION_LOGGED, PomodoroSessionLoggedEvent } from './pomodoro.events';
 import {
   PomodoroSession,
   SESSION_KINDS,
@@ -91,15 +91,16 @@ export function sanitizeSession(input: SessionInput): CleanSession {
 export class PomodoroService {
   constructor(
     @InjectModel(PomodoroSession.name) private readonly model: Model<PomodoroSession>,
-    private readonly eventEmitter: EventEmitter2,
+    @Optional() private readonly eventEmitter?: EventEmitter2,
   ) {}
 
   /** Grava a sessão e avisa quem escuta (`pomodoro.session_logged`): a gamificação dá XP pelo foco. */
   async create(userId: string, input: SessionInput) {
     const clean = sanitizeSession(input);
     const saved = await this.model.create({ userId: String(userId), ...clean });
-    this.eventEmitter.emit(
-      'pomodoro.session_logged',
+    // a gamificação dá XP pelo foco em outro módulo; aqui só avisa
+    this.eventEmitter?.emit(
+      POMODORO_SESSION_LOGGED,
       new PomodoroSessionLoggedEvent(String(userId), {
         id: String(saved._id),
         taskId: clean.taskId,

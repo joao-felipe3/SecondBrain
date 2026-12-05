@@ -5,6 +5,7 @@ import { GameLedgerService } from '../services/game-ledger.service';
 import { GameBackfillService } from '../services/backfill.service';
 import { CharacterQueryDto, CheckInDto, LedgerQueryDto, SmallWinsDto } from '../dto/character.dto';
 import { ConsistencyService } from '../services/consistency.service';
+import { PlayerXpImportService } from '../services/player-xp-import.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -14,7 +15,17 @@ export class CharacterController {
     private readonly ledger: GameLedgerService,
     private readonly backfill: GameBackfillService,
     private readonly consistency: ConsistencyService,
+    private readonly playerXpImport: PlayerXpImportService,
   ) {}
+
+  @Post(':userId/import-player-xp')
+  @ApiOperation({
+    summary:
+      'Importar o XP do livro antigo do herói (player_xp). Simula por padrão; ?dryRun=false grava (idempotente).',
+  })
+  importPlayerXp(@Param('userId') userId: string, @Query('dryRun') dryRun?: string) {
+    return this.playerXpImport.run(userId, dryRun !== 'false');
+  }
 
   @Get(':userId')
   @ApiOperation({ summary: 'Snapshot versionado do personagem (nível, XP, moedas, HP, estado do jogo)' })

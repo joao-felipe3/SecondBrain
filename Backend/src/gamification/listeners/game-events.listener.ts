@@ -22,6 +22,17 @@ import {
 const idOf = (value: unknown): string =>
   value === null || value === undefined ? '' : (value as { toString(): string }).toString();
 
+/**
+ * Chave do XP de uma sessão: usuário + tipo + início. A fila de reenvio do pomodoro pode mandar a MESMA sessão duas
+ * vezes, e o servidor grava cada envio com um id novo; o início identifica a sessão de verdade. É o formato do livro
+ * antigo do herói (`tipo:início`), então a importação dele cai na mesma chave.
+ */
+export function focusSessionKey(userId: string, kind: string, startedAt: Date | string): string {
+  const start = new Date(startedAt);
+  const iso = Number.isNaN(start.getTime()) ? String(startedAt) : start.toISOString();
+  return `pomodoro.session_logged:${userId}:${kind}:${iso}`;
+}
+
 /** O que a regra lê de uma tarefa (o documento do Mongo ou um objeto simples). */
 export function taskRewardFacts(task: Record<string, unknown> | null | undefined): TaskRewardInput {
   const n = (value: unknown) => (value === null || value === undefined ? null : Number(value));
@@ -114,7 +125,7 @@ export class GameEventsListener {
       const tz = await this.character.tzOf(userId);
       const occurredAt = new Date(session.endedAt ?? Date.now());
       const dayKey = localDayKey(occurredAt, tz);
-      const key = `pomodoro.session_logged:${session.id}`;
+      const key = focusSessionKey(userId, session.kind, session.startedAt);
       const { reward: final, applied } = applyModifiers(
         reward,
         { source: 'focus-session', dayKey, seed: key, facts: { ...session } },

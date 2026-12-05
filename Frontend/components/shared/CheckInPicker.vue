@@ -30,6 +30,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useCharacter } from '~/composables/useCharacter';
+import { usePlayerStore } from '~/stores/player';
 import { MOOD_OPTIONS, type Mood } from '~/composables/utils/character';
 
 withDefaults(defineProps<{ compact?: boolean; title?: string }>(), {
@@ -50,7 +51,11 @@ async function pick(mood: Mood) {
   if (busy.value) return;
   busy.value = true;
   try {
-    if (await checkIn(mood)) emit('checked', mood);
+    if (await checkIn(mood)) {
+      emit('checked', mood);
+      // o semblante do herói acompanha o check-in
+      void usePlayerStore().load();
+    }
   } finally {
     busy.value = false;
   }
