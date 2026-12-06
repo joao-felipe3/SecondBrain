@@ -1,9 +1,9 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { tasksConfig, TasksConfig } from '../../config/tasks.config';
 import { CPMService } from './cpm.service';
 import { DependencyInferenceService } from './dependency-inference.service';
 import { TaskQueryService } from '../workflow/task-query.service';
 import { AutoInferDependenciesDto, UpsertDependencyDto } from '../../dto';
-import { envFlag, envNumber } from '../../../config/env';
 import { DependencyCycleService } from './dependency-cycle.service';
 
 /**
@@ -19,6 +19,7 @@ export class DependencyInferenceOrchestrator {
     private readonly tasksService: TaskQueryService,
     private readonly dependencyInference: DependencyInferenceService,
     private readonly cycles: DependencyCycleService,
+    @Inject(tasksConfig.KEY) private readonly config: TasksConfig,
   ) {}
 
   async run(projectId: string, body: AutoInferDependenciesDto) {
@@ -42,11 +43,8 @@ export class DependencyInferenceOrchestrator {
 
     const maxInterLeafEdges = Math.max(2, Math.min(Number(body?.maxInterLeafEdges ?? 28), 120));
 
-    const inferConcurrency = Math.max(1, Math.min(envNumber('CPM_DEP_INFER_CONCURRENCY') ?? 2, 6));
-    const inferTimeoutMs = Math.max(
-      5_000,
-      Math.min(envNumber('CPM_DEP_INFER_TIMEOUT_MS') ?? 45_000, 180_000),
-    );
+    const inferConcurrency = this.config.dependencyInference.concurrency;
+    const inferTimeoutMs = this.config.dependencyInference.timeoutMs;
 
     const withTimeout = async <T>(promise: Promise<T>, ms: number): Promise<T> => {
       let timer: NodeJS.Timeout | undefined;
@@ -432,13 +430,9 @@ export class DependencyInferenceOrchestrator {
       // If IA returned a sparse inter-leaf graph, optionally supplement with a small number
       // of deterministic edges to reduce disconnected "islands". This helps inter-leaf
       // constraints propagate meaningfully without forcing a single fully-serial chain.
-      const supplementEnabled = envFlag('CPM_INTERLEAF_SUPPLEMENT', true);
+      const supplementEnabled = this.config.dependencyInference.interLeafSupplement;
 
-      const targetChainsRaw = envNumber('CPM_INTERLEAF_TARGET_CHAINS') ?? 3;
-      const targetChains = Math.max(
-        1,
-        Math.min(Number.isFinite(targetChainsRaw) ? Math.floor(targetChainsRaw) : 3, 6),
-      );
+      const targetChains = this.config.dependencyInference.interLeafTargetChains;
 
       if (interLeafMode === 'ai' && supplementEnabled && sortedLeaves.length >= 6) {
         const edgeKey = (taskId: string, dependsOnTaskId: string) => `${taskId}<-${dependsOnTaskId}`;

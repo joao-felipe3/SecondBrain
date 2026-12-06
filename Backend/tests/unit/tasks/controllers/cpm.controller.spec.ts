@@ -1,3 +1,4 @@
+import { tasksConfig } from '@src/tasks/config/tasks.config';
 import { Types } from 'mongoose';
 import { CPMController } from '@src/tasks/controllers/cpm.controller';
 import {
@@ -139,6 +140,7 @@ describe('CPMController', () => {
         mockTasksService,
         mockDependencyInference,
         cycles,
+        tasksConfig(),
       ),
       cycles,
       new CriticalPathReportService(mockCpmService, mockTasksService, mockBufferService),

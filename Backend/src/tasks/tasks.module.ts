@@ -1,3 +1,5 @@
+import { ConfigModule } from '@nestjs/config';
+import { tasksConfig } from './config/tasks.config';
 import { QuickAddController } from './controllers/quick-add.controller';
 import { SettingsModule } from '../settings/settings.module';
 import { Module } from '@nestjs/common';
@@ -52,7 +54,14 @@ const mongooseFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [mongooseFeature, TaskStoreModule, ProjectStoreModule, SettingsModule],
+  imports: [
+    mongooseFeature,
+    // configuração do módulo agrupada com registerAs (Fase 7, onda B)
+    ConfigModule.forFeature(tasksConfig),
+    TaskStoreModule,
+    ProjectStoreModule,
+    SettingsModule,
+  ],
   controllers: [
     TasksController,
     QuickAddController,
