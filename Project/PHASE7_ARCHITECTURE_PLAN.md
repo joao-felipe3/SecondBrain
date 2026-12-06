@@ -187,7 +187,11 @@ Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
 ## 8. Onda E: qualidade e documentação (itens 12 a 14, ~15h, contínua)
 
 - [x] **Item 12:** subir a cobertura do Backend para 85%+ e travar com `coverageThreshold` no `jest` do `package.json`, para o CI falhar se cair. Medido em 06/12 depois da Onda D: linhas 95,1%, instruções 93,8%, funções 91,8%, ramos 79,2%. O limite agora cobre funções (85%) e o `analyze.yml` usa os mesmos números (estava em 80/50/75/80)
-- [ ] **Item 13:** teste de carga do barramento (rajada de 500 conclusões), concorrência nas projeções (duas conclusões no mesmo projeto ao mesmo tempo) e SSE com vários clientes. Comparar com a linha de base
+- [x] **Item 13:** teste de carga do barramento (rajada de 500 conclusões), concorrência nas projeções (duas conclusões no mesmo projeto ao mesmo tempo) e SSE com vários clientes. Comparar com a linha de base
+  - Em `Backend/tests/load/` (`npm run test:load`, ~1,5 min, fora da suíte comum). Sobe o app inteiro contra um Mongo em memória e fala por HTTP. Os números saem em `tests/load/results.json`
+  - **Achado e conserto:** `incrementHoursWorked` lia, somava e gravava. Com conclusões ao mesmo tempo as horas se perdiam: 500 conclusões deixavam o projeto em 2,6%, e 20 de 20 pares simultâneos perdiam uma. Agora a soma é feita no banco num passo só (`ProjectRepository.addHoursWorked`), e o recálculo do progresso roda um por vez por projeto, com os pedidos que chegam juntos dividindo o mesmo recálculo
+  - Medido em 06/12 (Mongo em memória, 50 conclusões em paralelo): antes 9 req/s, p50 6.143 ms, p95 6.720 ms; depois 79 req/s, p50 553 ms, p95 680 ms, todos os 500 eventos tratados em 10,2 s, zero falhas de ouvinte. SSE: 100 clientes recebem o aviso em ~195 ms (p95 199 ms); 100 gravações seguidas viram 2 avisos por cliente; ao fechar, nenhum assinante fica pendurado
+  - A linha de base (`PHASE7_BASELINE.md`) mediu GETs contra o Atlas, então os números não se comparam direto. Rodar a carga contra uma cópia do Atlas fica para o usuário (a rodada da noite não aponta testes para o Atlas)
 - [ ] **Item 14:** `Project/ARCHITECTURE.md` com C4 em Mermaid (contexto, contêineres, componentes do Backend), catálogo de eventos e mapa de bounded contexts
 - [ ] ADRs: 007 barramento de eventos, 008 contextos e repositórios, 009 projeções e SSE, 010 `PromptRegistry` e guardrails
 - [ ] Atualizar o `REQUISITOS.md`. Nos itens só de Backend, marcar Protótipo e Frontend como "não se aplica"

@@ -29,6 +29,11 @@ export abstract class ProjectRepository {
    * mudança feita no meio). Devolve se mudou.
    */
   abstract updateIfStatus(id: string, expectedStatus: string, patch: ProjectPatch): Promise<boolean>;
+  /**
+   * Soma `hours` às horas trabalhadas num passo só no banco (nunca abaixo de zero), para duas conclusões ao mesmo
+   * tempo não se perderem. Devolve o projeto como ficou, ou `null` se não existe.
+   */
+  abstract addHoursWorked(id: string, hours: number): Promise<ProjectRecord | null>;
 
   /** Liga ou desliga uma tarefa no campo legado `tasks`, sem repetir. */
   abstract linkTask(projectId: string, taskId: string): Promise<void>;

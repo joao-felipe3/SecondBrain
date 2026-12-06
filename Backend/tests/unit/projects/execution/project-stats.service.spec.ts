@@ -43,6 +43,44 @@ describe('ProjectStatsService', () => {
       warn.mockRestore();
     });
 
+    it('um recálculo por vez no mesmo projeto; os que chegam juntos dividem o próximo e veem o último estado', async () => {
+      projects.seed({ id: validProjectId, totalHoursWorked: 0 });
+      tasks.seed({ project: validProjectId, pomodorosPlanned: 4 });
+      const find = jest.spyOn(projects, 'findById');
+
+      const results = await Promise.all([
+        service.incrementHoursWorked(validProjectId, 0.5),
+        service.incrementHoursWorked(validProjectId, 0.5),
+        service.incrementHoursWorked(validProjectId, 0.5),
+        service.incrementHoursWorked(validProjectId, 0.5),
+      ]);
+
+      // 2h de 2h planejadas: a última gravação é a do estado final
+      expect(projects.get(validProjectId)).toMatchObject({
+        totalHoursWorked: 2,
+        progressPercentage: 100,
+      });
+      expect(results.at(-1)?.progressPercentage).toBe(100);
+      // o primeiro roda e os outros três dividem o seguinte
+      expect(find).toHaveBeenCalledTimes(2);
+      // a fila se esvazia: um novo pedido roda de novo
+      await service.recalculateProjectStats(validProjectId);
+      expect(find).toHaveBeenCalledTimes(3);
+    });
+
+    it('um recálculo que falha não trava os seguintes', async () => {
+      projects.seed({ id: validProjectId, totalHoursWorked: 1 });
+      jest.spyOn(projects, 'findById').mockRejectedValueOnce(new Error('caiu'));
+
+      const [first, second] = await Promise.allSettled([
+        service.recalculateProjectStats(validProjectId),
+        service.recalculateProjectStats(validProjectId),
+      ]);
+
+      expect(first.status).toBe('rejected');
+      expect(second).toMatchObject({ status: 'fulfilled' });
+    });
+
     it('deve retornar null se projeto não for encontrado', async () => {
       expect(await service.recalculateProjectStats(validProjectId)).toBeNull();
     });

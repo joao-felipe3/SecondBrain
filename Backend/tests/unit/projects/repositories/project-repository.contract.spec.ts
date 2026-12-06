@@ -107,6 +107,16 @@ describe.each(implementations)('ProjectRepository (%s)', (_label, build) => {
     expect((await repo.findById(p.id))?.status).toBe('archived');
   });
 
+  it('addHoursWorked soma sem perder escritas simultâneas e nunca fica abaixo de zero', async () => {
+    const p = await repo.create(draft('P'));
+
+    await Promise.all(Array.from({ length: 10 }, () => repo.addHoursWorked(p.id, 0.5)));
+    expect((await repo.findById(p.id))?.totalHoursWorked).toBe(5);
+
+    expect((await repo.addHoursWorked(p.id, -8))?.totalHoursWorked).toBe(0);
+    expect(await repo.addHoursWorked(new Types.ObjectId().toHexString(), 1)).toBeNull();
+  });
+
   it('vincula e desvincula tarefas sem repetir', async () => {
     const p = await repo.create(draft('P'));
     const t1 = new Types.ObjectId().toHexString();

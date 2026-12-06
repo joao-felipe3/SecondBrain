@@ -1,0 +1,3 @@
+
+# números dos testes de carga (npm run test:load)
+tests/load/results.json

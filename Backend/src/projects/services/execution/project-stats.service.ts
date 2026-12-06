@@ -23,19 +23,66 @@ export class ProjectStatsService {
     private readonly progressModel: Model<ProjectProgressDocument>,
   ) {}
 
-  /** Soma (ou, com valor negativo, desfaz) horas trabalhadas e recalcula o progresso */
+  /**
+   * Recálculo por projeto: um de cada vez, para um cálculo velho não gravar por cima de um novo. Quem chega com um
+   * recálculo rodando espera o próximo, e os que chegam juntos dividem esse próximo (lê o banco depois de todos).
+   */
+  private readonly recalculating = new Map<
+    string,
+    { running: Promise<unknown>; next?: Promise<ProjectRecord | null> }
+  >();
+
+  /**
+   * Soma (ou, com valor negativo, desfaz) horas trabalhadas e recalcula o progresso. A soma é feita no banco num passo
+   * só: o teste de carga (Fase 7, item 13) mostrou que ler, somar e gravar perdia conclusões feitas ao mesmo tempo.
+   */
   async incrementHoursWorked(id: string, hours: number): Promise<ProjectRecord> {
-    const project = await this.projects.findById(id);
-    if (!project) {
+    const saved = await this.projects.addHoursWorked(id, hours);
+    if (!saved) {
       throw new NotFoundException(`Project with id ${id} not found`);
     }
-    const saved = (await this.projects.update(id, {
-      totalHoursWorked: Math.max(0, (project.totalHoursWorked || 0) + hours),
-    })) as ProjectRecord;
     return (await this.recalculateProjectStats(id)) ?? saved;
   }
 
-  async recalculateProjectStats(projectId: string): Promise<ProjectRecord | null> {
+  recalculateProjectStats(projectId: string): Promise<ProjectRecord | null> {
+    const key = String(projectId);
+    const slot = this.recalculating.get(key);
+    if (slot?.next) return slot.next;
+
+    const start = (): Promise<ProjectRecord | null> => {
+      const run = this.recalculateNow(projectId);
+      const settle = () => {
+        const current = this.recalculating.get(key);
+        // com um próximo na fila, é ele quem assume a vaga quando começar
+        if (current?.running === run && !current.next) this.recalculating.delete(key);
+      };
+      void run.then(settle, settle);
+      return run;
+    };
+
+    if (!slot) {
+      const run = start();
+      this.recalculating.set(key, { running: run });
+      return run;
+    }
+    const next = slot.running
+      .then(
+        () => undefined,
+        () => undefined,
+      )
+      .then(() => {
+        const current = this.recalculating.get(key);
+        if (current) current.next = undefined;
+        const run = start();
+        if (current) current.running = run;
+        else this.recalculating.set(key, { running: run });
+        return run;
+      });
+    slot.next = next;
+    return next;
+  }
+
+  private async recalculateNow(projectId: string): Promise<ProjectRecord | null> {
     if (
       !projectId ||
       projectId === 'null' ||

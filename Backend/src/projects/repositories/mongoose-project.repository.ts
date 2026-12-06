@@ -89,6 +89,26 @@ export class MongooseProjectRepository extends ProjectRepository {
     return result.modifiedCount > 0;
   }
 
+  async addHoursWorked(id: string, hours: number): Promise<ProjectRecord | null> {
+    if (!id || !isId(id)) return null;
+    const delta = Number.isFinite(hours) ? hours : 0;
+    const doc = await this.model
+      .findByIdAndUpdate(
+        String(id),
+        [
+          {
+            $set: {
+              totalHoursWorked: { $max: [0, { $add: [{ $ifNull: ['$totalHoursWorked', 0] }, delta] }] },
+            },
+          },
+        ],
+        { new: true },
+      )
+      .lean()
+      .exec();
+    return doc ? toProjectRecord(doc) : null;
+  }
+
   async linkTask(projectId: string, taskId: string): Promise<void> {
     if (!isId(projectId) || !isId(taskId)) return;
     await this.model

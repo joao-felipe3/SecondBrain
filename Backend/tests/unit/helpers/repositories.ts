@@ -253,6 +253,13 @@ export class InMemoryProjectRepository extends ProjectRepository {
     return next;
   }
 
+  async addHoursWorked(id: string, hours: number): Promise<ProjectRecord | null> {
+    const current = this.rows.get(String(id));
+    if (!current) return null;
+    const delta = Number.isFinite(hours) ? hours : 0;
+    return this.update(id, { totalHoursWorked: Math.max(0, (current.totalHoursWorked || 0) + delta) });
+  }
+
   async updateIfStatus(id: string, expectedStatus: string, patch: ProjectPatch): Promise<boolean> {
     const current = this.rows.get(String(id));
     if (!current || current.status !== expectedStatus) return false;
