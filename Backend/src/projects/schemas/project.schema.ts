@@ -1,5 +1,6 @@
 import { Schema, Document } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export interface SmartObjective {
   specific: string;
@@ -116,3 +117,6 @@ export const ProjectSchema = new Schema<ProjectDocument>({
     default: undefined,
   },
 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+ProjectSchema.plugin(trackChanges('project'));

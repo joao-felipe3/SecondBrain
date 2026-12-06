@@ -1,6 +1,8 @@
 import { Controller, Post, Get, Delete, Body, Param, Query } from '@nestjs/common';
 import { Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ViewCache } from '../../shared/cache/view-cache.service';
+import { viewTag } from '../../shared/live/views';
 import {
   CPMService,
   CriticalPathReportService,
@@ -31,6 +33,7 @@ export class CPMController {
     private readonly inference: DependencyInferenceOrchestrator,
     private readonly cycles: DependencyCycleService,
     private readonly reports: CriticalPathReportService,
+    private readonly views: ViewCache,
   ) {}
 
   @Post('projects/:projectId/dependencies/auto-infer')
@@ -178,7 +181,10 @@ export class CPMController {
     description: 'Projeto não encontrado',
   })
   async calculateCriticalPath(@Param('projectId') projectId: string) {
-    return this.reports.projectReport(projectId);
+    // leitura guardada até a próxima gravação de tarefa ou dependência (Onda C)
+    return this.views.getOrCompute(`critical-path:${projectId}`, [viewTag('critical-path')], () =>
+      this.reports.projectReport(projectId),
+    );
   }
 
   /**

@@ -1,6 +1,7 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
 import { REWARD_TUNING } from '../rules/reward-rules.util';
+import { trackChanges } from '../../shared/live/change-feed';
 
 /**
  * Projeção do personagem: um documento por usuário, recalculável dobrando o razão (`rebuild`). Guarda só totais e o
@@ -41,3 +42,6 @@ export class CharacterState extends Document {
 
 export const CharacterStateSchema = SchemaFactory.createForClass(CharacterState);
 CharacterStateSchema.index({ userId: 1 }, { unique: true });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+CharacterStateSchema.plugin(trackChanges('game'));

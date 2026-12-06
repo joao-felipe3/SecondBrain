@@ -5,6 +5,7 @@ import { MongooseModule, getModelToken } from '@nestjs/mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Types } from 'mongoose';
 import { DomainEventsModule } from '@src/shared/events/domain-events.module';
+import { CacheModule } from '@src/shared/cache/cache.module';
 import { AIModule } from '@src/ai/ai.module';
 import { TraceabilityModule } from '@src/traceability/traceability.module';
 import { TasksModule } from '@src/tasks/tasks.module';
@@ -28,6 +29,7 @@ describe('TraceabilityModule (subir o módulo)', () => {
         EventEmitterModule.forRoot(),
         MongooseModule.forRoot(mongo.getUri()),
         DomainEventsModule,
+        CacheModule,
         AIModule,
         TraceabilityModule,
       ],

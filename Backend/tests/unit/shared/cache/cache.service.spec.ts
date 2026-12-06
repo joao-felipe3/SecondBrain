@@ -1,4 +1,4 @@
-import { CacheService } from '@src/projects/services/wbs/shared/cache.service';
+import { CacheService } from '@src/shared/cache/cache.service';
 
 describe('CacheService', () => {
   let cacheService: CacheService;

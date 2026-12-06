@@ -1,5 +1,6 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Types } from 'mongoose';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export type ProjectWaveDocument = ProjectWave & Document;
 
@@ -79,3 +80,6 @@ export const ProjectWaveSchema = SchemaFactory.createForClass(ProjectWave);
 // Índices para performance
 ProjectWaveSchema.index({ projectId: 1, waveNumber: 1 });
 ProjectWaveSchema.index({ projectId: 1, status: 1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+ProjectWaveSchema.plugin(trackChanges('wave'));

@@ -1,5 +1,6 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
+import { trackChanges } from '../shared/live/change-feed';
 
 export const SESSION_KINDS = ['focus', 'short-break', 'long-break', 'sprint'] as const;
 export type SessionKind = (typeof SESSION_KINDS)[number];
@@ -50,3 +51,6 @@ export class PomodoroSession extends Document {
 export const PomodoroSessionSchema = SchemaFactory.createForClass(PomodoroSession);
 PomodoroSessionSchema.index({ userId: 1, startedAt: -1 });
 PomodoroSessionSchema.index({ userId: 1, taskId: 1, startedAt: -1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+PomodoroSessionSchema.plugin(trackChanges('pomodoro'));

@@ -16,6 +16,8 @@ import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
 import { DomainErrorFilter } from './common/filters/domain-error.filter';
 import { DomainEventsModule } from './shared/events/domain-events.module';
+import { CacheModule } from './shared/cache/cache.module';
+import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
 @Module({
   imports: [
@@ -52,6 +54,9 @@ import { DomainEventsModule } from './shared/events/domain-events.module';
     }),
     // barramento de eventos de domínio e registro de falhas dos ouvintes (Fase 7, item 1)
     DomainEventsModule,
+    // cache das leituras e avisos ao vivo (Fase 7, Onda C)
+    CacheModule,
+    LiveUpdatesModule,
 
     TasksModule,
     ProjectsModule,

@@ -1,7 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import Redis from 'ioredis';
-import { envFlag, envString } from '../../../../config/env';
+import { envFlag, envString } from '../../config/env';
 
+/**
+ * Cache com Redis opcional e reserva em memória (P-01). Nasceu para os rascunhos da WBS e foi para `shared/` na Onda C
+ * da Fase 7, para servir também as leituras das visões (`ViewCache`).
+ */
 @Injectable()
 export class CacheService {
   private draftsCache = new Map<string, { value: unknown; exp: number }>();
@@ -113,13 +117,14 @@ export class CacheService {
     return entry.value as T;
   }
 
-  async set(key: string, value: unknown): Promise<void> {
+  /** Grava com validade de `ttlSeconds` (24 h, se não vier). */
+  async set(key: string, value: unknown, ttlSeconds: number = this.cacheTTLSeconds): Promise<void> {
     try {
       const client = this.redisClient;
       if (client) {
-        await client.set(key, JSON.stringify(value), 'EX', this.cacheTTLSeconds);
+        await client.set(key, JSON.stringify(value), 'EX', ttlSeconds);
         this.logCache('set', key, {
-          ttlSeconds: this.cacheTTLSeconds,
+          ttlSeconds,
           items: Array.isArray(value) ? value.length : 0,
         });
         return;
@@ -128,10 +133,10 @@ export class CacheService {
       // ignore redis errors
     }
 
-    const exp = Date.now() + this.cacheTTLSeconds * 1000;
+    const exp = Date.now() + ttlSeconds * 1000;
     this.draftsCache.set(key, { value, exp });
     this.logCache('set', key, {
-      ttlSeconds: this.cacheTTLSeconds,
+      ttlSeconds,
       items: Array.isArray(value) ? value.length : 0,
     });
   }

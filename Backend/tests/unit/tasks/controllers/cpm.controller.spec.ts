@@ -1,3 +1,5 @@
+import { CacheService } from '@src/shared/cache/cache.service';
+import { ViewCache } from '@src/shared/cache/view-cache.service';
 import { tasksConfig } from '@src/tasks/config/tasks.config';
 import { Types } from 'mongoose';
 import { CPMController } from '@src/tasks/controllers/cpm.controller';
@@ -144,6 +146,7 @@ describe('CPMController', () => {
       ),
       cycles,
       new CriticalPathReportService(mockCpmService, mockTasksService, mockBufferService),
+      new ViewCache(new CacheService()),
     );
   });
 

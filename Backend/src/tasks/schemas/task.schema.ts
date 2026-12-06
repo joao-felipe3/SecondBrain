@@ -11,6 +11,7 @@ import {
   TaskChecklistContext,
 } from '../interfaces/task-contexts.interface';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export { TaskChecklistItem, TaskRecurringRule };
 
@@ -115,3 +116,6 @@ TaskSchema.index({ project: 1, microTaskType: 1 });
 TaskSchema.index({ parentTaskId: 1 });
 TaskSchema.index({ parentRecurringId: 1 });
 TaskSchema.index({ project: 1, status: 1, kanbanOrder: 1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+TaskSchema.plugin(trackChanges('task'));
