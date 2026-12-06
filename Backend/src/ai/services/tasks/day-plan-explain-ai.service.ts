@@ -124,7 +124,9 @@ export class DayPlanExplainAiService {
     });
 
     try {
+      // o saneamento próprio já descarta o que não serve; aqui não há nova tentativa, só o id do registro
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'tasks.day-plan-explain',
         responseMimeType: 'application/json',
         maxOutputTokens: 600,
         temperature: 0.2,

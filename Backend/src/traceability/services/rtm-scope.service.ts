@@ -81,6 +81,7 @@ export class RTMScopeService {
     for (let i = 0; i < items.length; i += LINK_BATCH) {
       const batch = items.slice(i, i + LINK_BATCH);
       const response = await this.ask(
+        'traceability.scope-link',
         buildScopeLinkPrompt(this.describeItems(batch), this.describePackages(packages)),
       );
       for (const entry of parseJsonArray(response) || []) {
@@ -120,6 +121,7 @@ export class RTMScopeService {
     for (let i = 0; i < packages.length; i += LINK_BATCH) {
       const batch = packages.slice(i, i + LINK_BATCH);
       const response = await this.ask(
+        'traceability.orphan-link',
         buildOrphanLinkPrompt(this.describePackages(batch), this.describeItems(items)),
       );
       for (const entry of parseJsonArray(response) || []) {
@@ -187,6 +189,7 @@ export class RTMScopeService {
     );
 
     const response = await this.ask(
+      'traceability.scope-create',
       buildScopeCreatePrompt(
         this.describeItems(items),
         parents.map((d) => `${String(d._id)} | ${d.name}`).join('\n'),
@@ -246,8 +249,12 @@ export class RTMScopeService {
 
   // ===========================================================================
 
-  private async ask(prompt: string): Promise<string> {
+  private async ask(
+    promptId: 'traceability.scope-link' | 'traceability.orphan-link' | 'traceability.scope-create',
+    prompt: string,
+  ): Promise<string> {
     return this.geminiService.generateContent(prompt, {
+      promptId,
       responseMimeType: 'application/json',
       temperature: 0.2,
       maxOutputTokens: 8192,

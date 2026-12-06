@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
+import { ContextWindowManager, shortenText } from '../../../ai/context/context-window';
 import {
   SmartObjectiveDto,
   CatchballRequestDto,
@@ -37,6 +38,9 @@ const FALLBACK_QUESTIONS = [
   'Quantas horas por semana você consegue dedicar a este projeto?',
 ] as const;
 
+/** O que fica no lugar de uma resposta antiga tirada do histórico para caber no limite do prompt. */
+const OMITTED_ANSWER = '(resposta anterior omitida para caber no limite)';
+
 @Injectable()
 export class PlanningService {
   private readonly logger = new Logger(PlanningService.name);
@@ -55,7 +59,9 @@ export class PlanningService {
     const prompt = buildCatchballQuestionsPrompt(projectData);
 
     try {
-      const response = await this.geminiService.generateContent(prompt);
+      const response = await this.geminiService.generateContent(prompt, {
+        promptId: 'projects.catchball-questions',
+      });
       const questions = this.parseQuestionsFromResponse(response);
 
       // Armazena histórico com todos os dados
@@ -77,15 +83,26 @@ export class PlanningService {
     // A conversa vive só na memória do servidor: se ele reiniciou, usa o contexto enviado pelo cliente
     const projectContext = history?.projectContext || dto.projectContext || '';
 
-    const prompt = buildSuggestAnswerPrompt({
-      questionIndex: dto.questionIndex,
-      question: dto.question,
-      projectContext,
-      previousAnswers: (dto.previousAnswers ?? []).filter((answer) => answer && answer.trim()),
+    // histórico longo: as respostas mais antigas viram um marcador (a numeração continua certa) e, se ainda não
+    // couber, cada resposta é encurtada; as instruções do prompt nunca são cortadas (Fase 7, item 11)
+    const { prompt } = await ContextWindowManager.fitHistory({
+      promptId: 'projects.catchball-suggest-answer',
+      history: (dto.previousAnswers ?? []).filter((answer) => answer && answer.trim()),
+      build: (previousAnswers) =>
+        buildSuggestAnswerPrompt({
+          questionIndex: dto.questionIndex,
+          question: dto.question,
+          projectContext,
+          previousAnswers,
+        }),
+      omit: () => OMITTED_ANSWER,
+      shorten: shortenText,
     });
 
     try {
-      const response = await this.geminiService.generateContent(prompt);
+      const response = await this.geminiService.generateContent(prompt, {
+        promptId: 'projects.catchball-suggest-answer',
+      });
       // Some models/providers may still wrap the answer in JSON.
       const parsed = this.tryParseJson<{ suggestedAnswer?: string }>(response);
       const suggestion =
@@ -113,15 +130,25 @@ export class PlanningService {
     // 1) Quanto a meta EXIGE × quanto cabe no prazo pedido (sem isso o SMART promete o impossível)
     const reality = await this.assessReality(projectContext, dto.answers);
 
-    const prompt = buildSmartObjectivePrompt({
-      projectContext,
-      answers: dto.answers,
-      ...(reality ? { reality: reality.context } : {}),
+    // todas as respostas contam para o SMART: acima do orçamento, cada uma é encurtada, nenhuma sai
+    const { prompt } = await ContextWindowManager.fitHistory({
+      promptId: 'projects.smart-objective',
+      history: dto.answers,
+      keepLast: dto.answers.length,
+      build: (answers) =>
+        buildSmartObjectivePrompt({
+          projectContext,
+          answers,
+          ...(reality ? { reality: reality.context } : {}),
+        }),
+      shorten: shortenText,
     });
 
     let response: string;
     try {
-      response = await this.geminiService.generateContent(prompt);
+      response = await this.geminiService.generateContent(prompt, {
+        promptId: 'projects.smart-objective',
+      });
     } catch (error) {
       this.logger.error('Erro ao gerar objetivo SMART:', error instanceof Error ? error.stack : error);
       throw new Error('Não foi possível gerar o objetivo SMART');
@@ -146,9 +173,17 @@ export class PlanningService {
   ): Promise<{ context: SmartRealityContext; fields: Partial<SmartObjectiveDto> } | null> {
     const now = new Date();
     try {
-      const response = await this.geminiService.generateContent(
-        buildEffortEstimatePrompt({ projectContext, answers, today: formatDateBr(now) }),
-      );
+      const { prompt } = await ContextWindowManager.fitHistory({
+        promptId: 'projects.effort-estimate',
+        history: answers,
+        keepLast: answers.length,
+        build: (fitted) =>
+          buildEffortEstimatePrompt({ projectContext, answers: fitted, today: formatDateBr(now) }),
+        shorten: shortenText,
+      });
+      const response = await this.geminiService.generateContent(prompt, {
+        promptId: 'projects.effort-estimate',
+      });
       const parsed = this.extractJson(response) as Record<string, unknown> | null;
       if (!parsed || Array.isArray(parsed)) return null;
 

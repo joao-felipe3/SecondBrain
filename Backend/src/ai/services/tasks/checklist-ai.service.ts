@@ -177,7 +177,9 @@ export class ChecklistAiService {
     const prompt = buildChecklistGenerationPrompt(params);
 
     try {
+      // o parser próprio aceita também lista em texto: aqui não há nova tentativa, só o id do registro
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'tasks.checklist',
         responseMimeType: 'application/json',
         maxOutputTokens: 500,
         temperature: 0.3,
@@ -208,6 +210,7 @@ export class ChecklistAiService {
 
     try {
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'tasks.checklist-with-history',
         responseMimeType: 'application/json',
         maxOutputTokens: 500,
         temperature: 0.3,

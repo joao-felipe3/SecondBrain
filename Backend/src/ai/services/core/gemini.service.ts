@@ -12,6 +12,7 @@ import {
   PertEstimatePromptParams,
   TaskSuggestionsPromptParams,
 } from '../../interfaces';
+import type { GenerateOptions } from '../../guardrails/validated-generation';
 
 @Injectable()
 export class GeminiService {
@@ -86,6 +87,7 @@ export class GeminiService {
     prompt: string;
     maxOutputTokens: number;
     model?: string;
+    promptId?: 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
   }): Promise<any[]> {
     return this.dependencyAiService.inferDependencies(params);
   }
@@ -94,17 +96,7 @@ export class GeminiService {
     return this.geminiExecutor.generateEmbedding(text);
   }
 
-  generateContent(
-    prompt: string,
-    options?: {
-      model?: string;
-      responseMimeType?: string;
-      maxOutputTokens?: number;
-      temperature?: number;
-      topK?: number;
-      topP?: number;
-    },
-  ): Promise<string> {
+  generateContent(prompt: string, options?: GenerateOptions): Promise<string> {
     return this.geminiExecutor.generateContent(prompt, options);
   }
 

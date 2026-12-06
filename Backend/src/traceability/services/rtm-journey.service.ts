@@ -45,6 +45,7 @@ export class RTMJourneyService {
 
   private async _callGemini(prompt: string): Promise<string> {
     return this.geminiService.generateContent(prompt, {
+      promptId: 'traceability.requirements',
       responseMimeType: 'application/json',
       temperature: 0.2,
       // Modelos que "pensam" (Gemma 4) gastam parte do limite no raciocínio: com 3072 o JSON da

@@ -110,6 +110,7 @@ export class DependencyInferenceService {
       prompt,
       maxOutputTokens,
       model,
+      promptId: 'tasks.dependencies',
     });
     const validIds = new Set(tasks.map((t) => t.id));
     let deps = filterInvalidAndSelfEdges(rawDeps, validIds);
@@ -167,6 +168,7 @@ export class DependencyInferenceService {
       prompt,
       maxOutputTokens,
       model,
+      promptId: 'tasks.dependencies-inter-leaf',
     });
     const filtered = filterInvalidAndSelfEdges(rawDeps, validIds);
 
@@ -185,6 +187,7 @@ export class DependencyInferenceService {
     prompt: string;
     maxOutputTokens: number;
     model?: string;
+    promptId: 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
   }): Promise<InferredDependencyDto[]> {
     const raw = await this.dependencyAiService.inferDependencies(params);
     return normalizeDependencies(raw);

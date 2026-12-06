@@ -1,6 +1,5 @@
-import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -10,6 +9,8 @@ import {
   WikiQueryResponseDto,
   WikiSourceDto,
 } from '../../dto/wiki-query.dto';
+import { GeminiExecutorService } from '../core/gemini-executor.service';
+import { buildPrompt } from '../../registry/prompt-registry';
 
 interface GraphNodeData {
   id: string;
@@ -45,18 +46,26 @@ export class AiWikiService implements OnModuleInit {
   private nodes: GraphNodeData[] = [];
   private edges: GraphEdgeData[] = [];
   private vectorItems: VectorItemData[] = [];
-  private genAI: GoogleGenerativeAI | null = null;
 
-  constructor(private readonly configService: ConfigService) {}
+  /**
+   * O wiki usa o executor de sempre (Fase 7, Onda D): antes tinha cliente e prompt próprios, sem as novas tentativas
+   * de quota nem o registro. Sem chave de API o executor não existe e o wiki responde só com a busca local.
+   */
+  constructor(
+    private readonly configService: ConfigService,
+    @Optional() private readonly executor?: GeminiExecutorService,
+  ) {}
 
-  onModuleInit() {
-    this.loadData();
+  /** Há IA para usar (chave configurada)? */
+  private get aiAvailable(): boolean {
     const apiKey =
       this.configService.get<string>('GEMINI_API_KEY') ||
       this.configService.get<string>('GOOGLE_API_KEY');
-    if (apiKey) {
-      this.genAI = new GoogleGenerativeAI(apiKey);
-    }
+    return Boolean(this.executor && apiKey);
+  }
+
+  onModuleInit() {
+    this.loadData();
   }
 
   public loadData() {
@@ -135,14 +144,11 @@ export class AiWikiService implements OnModuleInit {
    */
   private async embedQuery(query: string): Promise<number[]> {
     const indexDim = this.vectorItems[0]?.embedding?.length ?? 0;
-    if (this.genAI && indexDim !== LOCAL_EMBEDDING_DIM) {
+    if (this.aiAvailable && indexDim !== LOCAL_EMBEDDING_DIM) {
       const name = this.configService.get<string>('GEMINI_EMBEDDING_MODEL') || DEFAULT_EMBEDDING_MODEL;
-      try {
-        const res = await this.genAI.getGenerativeModel({ model: name }).embedContent(query);
-        return res.embedding.values;
-      } catch (err) {
-        this.logger.warn(`Embedding da pergunta falhou (${name}): ${String(err)}`);
-      }
+      // o executor avisa a falha no log e devolve lista vazia: aí vale o vetor local
+      const values = await this.executor!.generateEmbedding(query, name);
+      if (values.length) return values;
     }
     return this.generateQueryEmbedding(query);
   }
@@ -196,19 +202,11 @@ export class AiWikiService implements OnModuleInit {
       .join('\n\n');
 
     let answer = '';
-    if (this.genAI) {
+    if (this.aiAvailable) {
       const name = this.configService.get<string>('GEMINI_FALLBACK_MODEL') || DEFAULT_ANSWER_MODEL;
       try {
-        const model = this.genAI.getGenerativeModel({ model: name });
-        const prompt = `Você é um assistente técnico do projeto SecondBrain. Responda à pergunta do usuário utilizando o contexto da documentação e arquitetura fornecido abaixo.
-
-Contexto:
-${contextSnippet}
-
-Pergunta: ${query}
-`;
-        const res = await model.generateContent(prompt);
-        answer = res.response.text();
+        const prompt = buildPrompt('wiki.answer', { contextSnippet, query });
+        answer = await this.executor!.generateContent(prompt, { model: name, promptId: 'wiki.answer' });
       } catch (err) {
         // sem aviso, um modelo descontinuado passava meses devolvendo o texto de reserva
         this.logger.warn(`Resposta do wiki falhou (${name}): ${String(err)}`);

@@ -56,6 +56,7 @@ export class DraftsAiService {
     });
 
     const rawResponse = await this.geminiExecutor.generateContent(prompt, {
+      promptId: 'projects.microtasks-planner',
       model: modelOverride,
       responseMimeType: 'application/json',
       temperature: 0.25,
@@ -91,6 +92,7 @@ export class DraftsAiService {
       });
 
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'projects.microtasks',
         model: modelOverride,
         responseMimeType: 'application/json',
         maxOutputTokens: tokens,
@@ -161,6 +163,7 @@ export class DraftsAiService {
       });
 
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'projects.microtasks-generator',
         model: modelOverride,
         responseMimeType: 'application/json',
         maxOutputTokens: tokens,
@@ -231,6 +234,7 @@ export class DraftsAiService {
       });
 
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'projects.microtasks-outline',
         model: modelOverride,
         responseMimeType: 'application/json',
         maxOutputTokens: tokens,
@@ -301,6 +305,7 @@ export class DraftsAiService {
       });
 
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'projects.microtasks-outline-with-plan',
         model: modelOverride,
         responseMimeType: 'application/json',
         maxOutputTokens: tokens,
@@ -365,6 +370,7 @@ export class DraftsAiService {
     });
 
     const response = await this.geminiExecutor.generateContent(detailsPrompt, {
+      promptId: 'projects.microtask-details',
       model: detailsModelOverride,
       responseMimeType: 'application/json',
       maxOutputTokens: maxTokens,
@@ -399,6 +405,7 @@ export class DraftsAiService {
     });
 
     const response = await this.geminiExecutor.generateContent(batchPrompt, {
+      promptId: 'projects.microtask-details-batch',
       model: detailsModelOverride,
       responseMimeType: 'application/json',
       maxOutputTokens: maxTokens,

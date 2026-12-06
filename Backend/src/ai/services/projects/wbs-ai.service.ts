@@ -19,6 +19,9 @@ import {
   FixMonotonyBatchParams,
 } from '../../../projects/interfaces';
 
+import { AiOutputInvalidError } from '../../guardrails/validated-generation';
+import { promptTag } from '../../registry/prompt-registry';
+
 @Injectable()
 export class WbsAiService {
   constructor(private readonly geminiExecutor: GeminiExecutorService) {}
@@ -36,8 +39,11 @@ export class WbsAiService {
     const packageCount = Number(smartObjective.packageCount) || 0;
     const call = () =>
       packageCount > 12
-        ? this.geminiExecutor.generateContent(prompt, { maxOutputTokens: 8192 })
-        : this.geminiExecutor.generateContent(prompt);
+        ? this.geminiExecutor.generateContent(prompt, {
+            maxOutputTokens: 8192,
+            promptId: 'projects.wbs-generation',
+          })
+        : this.geminiExecutor.generateContent(prompt, { promptId: 'projects.wbs-generation' });
 
     for (let attempt = 1; attempt <= maxParseAttempts; attempt++) {
       const response = await call().catch((error: unknown) => {
@@ -69,7 +75,9 @@ export class WbsAiService {
   }): Promise<string> {
     const prompt = buildWbsDecompositionPrompt(node);
     try {
-      return await this.geminiExecutor.generateContent(prompt);
+      return await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'projects.wbs-decomposition',
+      });
     } catch (error) {
       console.error('[WbsAiService] Erro ao gerar sugestão de decomposição:', error);
       throw new Error('Não foi possível gerar sugestão de decomposição');
@@ -87,6 +95,7 @@ export class WbsAiService {
         responseMimeType: 'application/json',
         maxOutputTokens,
         temperature,
+        promptId: 'projects.wbs-audit',
       });
     };
 
@@ -130,19 +139,7 @@ export class WbsAiService {
   // Regenerate a batch of drafts to resolve monotony issues
   async fixMonotonyBatch(params: FixMonotonyBatchParams): Promise<Record<string, unknown>[]> {
     const prompt = buildFixMonotonyPrompt(params);
-    const isJsonishError = (err: unknown) => {
-      const msg = String(
-        err && typeof err === 'object' && 'message' in err ? err.message : err,
-      ).toLowerCase();
-      return (
-        msg.includes('json') ||
-        msg.includes('truncad') ||
-        msg.includes('incomplet') ||
-        msg.includes('parse') ||
-        msg.includes('array') ||
-        msg.includes('object')
-      );
-    };
+    const tag = promptTag('projects.fix-monotony');
 
     const attempt = async (opts: { maxOutputTokens: number; temperature: number }) => {
       const response = await this.geminiExecutor.generateContent(prompt, {
@@ -150,10 +147,19 @@ export class WbsAiService {
         maxOutputTokens: opts.maxOutputTokens,
         temperature: opts.temperature,
         model: params.modelOverride,
+        promptId: 'projects.fix-monotony',
       });
-      const parsed = extractJsonArray<Record<string, unknown>>(response);
+      // resposta que não dá para ler, ou com a quantidade errada, é saída fora do formato (vale outra tentativa);
+      // falha da chamada em si não (o executor já repetiu)
+      let parsed: Record<string, unknown>[];
+      try {
+        parsed = extractJsonArray<Record<string, unknown>>(response);
+      } catch (error) {
+        throw new AiOutputInvalidError(tag, (error as Error)?.message ?? String(error));
+      }
       if (!Array.isArray(parsed) || parsed.length !== params.indices.length) {
-        throw new Error(
+        throw new AiOutputInvalidError(
+          tag,
           `IA retornou ${Array.isArray(parsed) ? parsed.length : 0} itens; esperado ${params.indices.length}`,
         );
       }
@@ -163,7 +169,7 @@ export class WbsAiService {
     try {
       return await attempt({ maxOutputTokens: 1400, temperature: 0.65 });
     } catch (err: unknown) {
-      if (isJsonishError(err)) {
+      if (err instanceof AiOutputInvalidError) {
         return await attempt({ maxOutputTokens: 2200, temperature: 0.35 });
       } else {
         throw err;

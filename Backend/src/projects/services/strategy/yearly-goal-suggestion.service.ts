@@ -3,7 +3,7 @@ import { ProjectRepository } from '../../repositories/project.repository';
 
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { buildYearlyGoalsPrompt } from '../../../ai/prompts';
-import { extractJsonObject } from '../wbs/utils/json-parser.util';
+import { AiOutputInvalidError, generateValidated } from '../../../ai/guardrails/validated-generation';
 import { PaceService } from './pace.service';
 
 export interface YearlyGoalSuggestion {
@@ -56,25 +56,25 @@ export class YearlyGoalSuggestionService {
       written: plan.filter((y) => y.goal).map((y) => ({ year: y.year, goal: String(y.goal) })),
     });
 
-    const response = await this.geminiService.generateContent(prompt, {
-      responseMimeType: 'application/json',
-      temperature: 0.4,
-      maxOutputTokens: 8192,
-    });
-
     const wanted = new Set(targets.map((y) => y.year));
     const found = new Map<number, string>();
     try {
-      const parsed = extractJsonObject<{ goals?: Array<{ year?: unknown; goal?: unknown }> }>(response);
-      for (const entry of parsed.goals ?? []) {
-        const year = Number(entry?.year);
-        const goal = typeof entry?.goal === 'string' ? entry.goal.trim() : '';
+      const parsed = await generateValidated(this.geminiService, 'projects.yearly-goals', prompt, {
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+        maxOutputTokens: 8192,
+      });
+      for (const entry of parsed.goals) {
+        const year = entry.year;
+        const goal = entry.goal.trim();
         if (wanted.has(year) && goal && !found.has(year)) {
           found.set(year, goal.slice(0, MAX_GOAL_LENGTH));
         }
       }
     } catch (error) {
-      this.logger.warn(`Sugestão de metas ilegível: ${(error as Error).message}`);
+      // falha da chamada (crédito, limite) sobe como antes; só a saída ilegível vira o 502 abaixo
+      if (!(error instanceof AiOutputInvalidError)) throw error;
+      this.logger.warn(`Sugestão de metas ilegível: ${error.issues}`);
     }
     if (found.size === 0) {
       throw new BadGatewayException('A IA não conseguiu sugerir metas agora. Tente novamente.');

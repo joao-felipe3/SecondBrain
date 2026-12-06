@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiService } from '../core/gemini.service';
 import { buildSliceGoalsPrompt, SliceGoalsPromptPackage } from '../../prompts';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { generateValidated } from '../../guardrails/validated-generation';
 import { getWbsGenerationModelOverride } from '../../../projects/services/drafts/utils/draft-generation-helpers.util';
 
 /** Pacotes por chamada: a resposta é curta (só objetivos), mas lotes menores falham menos. */
@@ -34,16 +34,14 @@ export class RollingWaveAIService {
           projectSummary: params.projectSummary,
           packages: batch,
         });
-        const response = await this.geminiService.generateContent(prompt, {
+        // saída fora do formato ganha uma nova tentativa; se falhar de novo, o lote fica com o objetivo provisório
+        const parsed = await generateValidated(this.geminiService, 'projects.slice-goals', prompt, {
           model: getWbsGenerationModelOverride(),
           responseMimeType: 'application/json',
           temperature: 0.3,
         });
-        const parsed = extractJsonObject<{ packages?: Array<{ id?: unknown; goals?: unknown }> }>(
-          response,
-        );
         const expected = new Map(batch.map((p) => [p.id, p.sliceHours.length]));
-        for (const item of parsed?.packages ?? []) {
+        for (const item of parsed.packages) {
           const id = typeof item?.id === 'string' ? item.id : '';
           const list = Array.isArray(item?.goals)
             ? item.goals.map((g) => (typeof g === 'string' ? g.trim() : '')).filter(Boolean)

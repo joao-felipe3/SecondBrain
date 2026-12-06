@@ -50,7 +50,10 @@ describe('PlanningService', () => {
 
       expect(result.questions).toEqual(mockQuestions);
       expect(result.conversationId).toBeDefined();
-      expect(generateContentMock).toHaveBeenCalledWith(expect.stringContaining('E-commerce Platform'));
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.stringContaining('E-commerce Platform'),
+        expect.objectContaining({ promptId: expect.any(String) }),
+      );
     });
 
     it('should handle JSON with code blocks', async () => {
@@ -188,7 +191,10 @@ describe('PlanningService', () => {
       });
 
       expect(result).toBe(mockSuggestion);
-      expect(generateContentMock).toHaveBeenCalledWith(expect.stringContaining('Resposta 1'));
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.stringContaining('Resposta 1'),
+        expect.objectContaining({ promptId: expect.any(String) }),
+      );
     });
 
     it('should use the project context sent by the client when the conversation is not in memory', async () => {
@@ -202,7 +208,10 @@ describe('PlanningService', () => {
         projectContext: 'Nome: Aprender Chinês\nDescrição: estudar mandarim',
       });
 
-      expect(generateContentMock).toHaveBeenCalledWith(expect.stringContaining('Aprender Chinês'));
+      expect(generateContentMock).toHaveBeenCalledWith(
+        expect.stringContaining('Aprender Chinês'),
+        expect.objectContaining({ promptId: expect.any(String) }),
+      );
     });
 
     it('should work without previous answers', async () => {
@@ -288,7 +297,10 @@ describe('PlanningService', () => {
     const result = await service.generateSmartObjective({ conversationId, answers });
 
     expect(result).toEqual(mockSmart);
-    expect(generateContentMock).toHaveBeenCalledWith(expect.stringContaining(answers[0]));
+    expect(generateContentMock).toHaveBeenCalledWith(
+      expect.stringContaining(answers[0]),
+      expect.objectContaining({ promptId: expect.any(String) }),
+    );
   });
 
   it('should handle JSON with code blocks', async () => {

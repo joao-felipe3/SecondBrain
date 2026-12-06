@@ -1,0 +1,575 @@
+import { z } from 'zod';
+import { definePrompt } from './prompt-definition';
+import {
+  aiEnum,
+  aiInt,
+  aiLooseObject,
+  aiNumber,
+  aiRequiredText,
+  aiText,
+  aiTextList,
+} from './output-schemas';
+import {
+  buildChecklistGenerationPrompt,
+  buildChecklistWithHistoryPrompt,
+  buildCompletionFeedbackPrompt,
+  buildGeminiNextStepsPrompt,
+  buildPertEstimatePrompt,
+  buildTaskSuggestionsPrompt,
+} from '../prompts/core/gemini.prompts';
+import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
+import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
+import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
+import {
+  buildAutoMapBatchPrompt,
+  buildGenerateRequirementsPrompt,
+  buildGenerateTasksPrompt,
+  buildOrphanLinkPrompt,
+  buildScopeCreatePrompt,
+  buildScopeLinkPrompt,
+} from '../prompts/tasks/rtm.prompts';
+import { buildQuickAddPrompt } from '../prompts/tasks/quick-add.prompts';
+import { buildDayPlanExplainPrompt } from '../prompts/tasks/day-plan-explain.prompts';
+import {
+  buildCatchballQuestionsPrompt,
+  buildEffortEstimatePrompt,
+  buildSmartObjectivePrompt,
+  buildSuggestAnswerPrompt,
+} from '../prompts/projects/planning.prompts';
+import { buildWbsDecompositionPrompt, buildWbsGenerationPrompt } from '../prompts/projects/wbs.prompts';
+import { buildAuditPrompt } from '../prompts/projects/audit.prompts';
+import { buildFixMonotonyPrompt } from '../prompts/projects/monotony.prompts';
+import { buildSliceGoalsPrompt } from '../prompts/projects/rolling-wave.prompts';
+import { buildYearlyGoalsPrompt } from '../prompts/projects/yearly-goals.prompts';
+import {
+  buildMicroTasksOutlinePrompt,
+  buildMicroTasksOutlineWithPlanPrompt,
+  buildMicroTasksPlannerPrompt,
+  buildMicroTasksPrompt,
+} from '../prompts/projects/microtask-outline.prompts';
+import {
+  buildMicroTaskDetailsBatchPrompt,
+  buildMicroTaskDetailsPrompt,
+  buildMicroTasksGeneratorPrompt,
+} from '../prompts/projects/microtask-detail.prompts';
+import { buildWikiAnswerPrompt } from '../prompts/wiki/wiki.prompts';
+
+/*
+ * Catálogo de prompts (Fase 7, Onda D, itens 9 e 10). A chave é o id (`contexto.nome`) e tem de ser igual ao `id`
+ * da entrada; o teste do registro confere. Os textos não mudaram na migração: todos estão na versão 1.
+ *
+ * Fora do catálogo, de propósito: `buildRetryPrompt` (dependências) e `buildAntiRepetitionBlock` (micro-tarefas)
+ * não são prompts, são pedaços somados a um prompt do catálogo; a chamada usa o id do prompt de origem.
+ */
+
+// --- formas reutilizadas ---------------------------------------------------------------------------------------
+
+const wbsNode: z.ZodType<Record<string, unknown>> = z.lazy(() =>
+  aiLooseObject({
+    name: aiRequiredText(300),
+    description: aiText(4000).optional(),
+    estimatedHours: aiNumber.optional(),
+    children: z.array(wbsNode).optional(),
+  }),
+);
+
+const microTaskOutlineItem = aiLooseObject({ name: aiRequiredText(300) });
+
+const microTaskDraft = aiLooseObject({
+  name: aiRequiredText(300),
+  checklist: z.array(z.string()).optional(),
+  definitionOfDone: aiText(2000).optional(),
+});
+
+const dependencyEdge = z.union([
+  aiLooseObject({
+    taskId: z.string().min(1),
+    dependsOnTaskId: z.string().min(1),
+    relationship: z.string().optional(),
+    reason: z.string().optional(),
+    confidence: aiNumber.pipe(z.number().min(0).max(1)).optional(),
+  }),
+  z.tuple([z.string().min(1), z.string().min(1), z.string().min(1).optional()]),
+]);
+
+const dependenciesOutput = aiLooseObject({
+  dependencies: z.array(dependencyEdge).default([]),
+});
+
+const feedbackFields = aiLooseObject({
+  celebration: aiText(1000).optional(),
+  validation: aiText(1000).optional(),
+  question: aiText(1000).optional(),
+  suggestion: aiText(1000).optional(),
+});
+
+// --- catálogo -----------------------------------------------------------------------------------------------------
+
+export const PROMPT_CATALOG = {
+  // Tarefas
+  'tasks.checklist': definePrompt({
+    id: 'tasks.checklist',
+    version: 1,
+    description: 'Checklist de 3 a 8 itens para uma micro-tarefa',
+    model: 'default',
+    format: 'array',
+    build: buildChecklistGenerationPrompt,
+    output: aiTextList(300, 1, 20),
+    budget: { maxPromptTokens: 2000 },
+  }),
+  'tasks.checklist-with-history': definePrompt({
+    id: 'tasks.checklist-with-history',
+    version: 1,
+    description: 'Checklist de uma micro-tarefa a partir do histórico de tarefas parecidas',
+    model: 'default',
+    format: 'array',
+    build: buildChecklistWithHistoryPrompt,
+    output: aiTextList(300, 1, 20),
+    budget: { maxPromptTokens: 4000 },
+  }),
+  'tasks.pert-estimate': definePrompt({
+    id: 'tasks.pert-estimate',
+    version: 1,
+    description: 'Estimativa PERT (otimista, provável, pessimista) em minutos',
+    model: 'default',
+    format: 'object',
+    build: buildPertEstimatePrompt,
+    output: z
+      .object({
+        optimistic: aiNumber.pipe(z.number().positive()),
+        likely: aiNumber.pipe(z.number().positive()),
+        pessimistic: aiNumber.pipe(z.number().positive()),
+      })
+      .refine((v) => v.optimistic <= v.likely && v.likely <= v.pessimistic, {
+        message: 'a ordem tem de ser otimista ≤ provável ≤ pessimista',
+      }),
+    budget: { maxPromptTokens: 2000 },
+  }),
+  'tasks.completion-feedback': definePrompt({
+    id: 'tasks.completion-feedback',
+    version: 1,
+    description: 'Elogio, aprendizado e próximo passo depois de concluir uma tarefa',
+    model: 'default',
+    format: 'object',
+    build: buildCompletionFeedbackPrompt,
+    output: aiLooseObject({
+      praise: aiText(1000).optional(),
+      learning: aiText(1000).optional(),
+      nextStep: aiText(1000).optional(),
+      finalText: aiText(2000).optional(),
+    }),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.next-steps': definePrompt({
+    id: 'tasks.next-steps',
+    version: 1,
+    description: 'Próximas ações sugeridas depois de uma tarefa',
+    model: 'default',
+    format: 'array',
+    build: buildGeminiNextStepsPrompt,
+    // uma lista de objetos; item sem título de texto é descartado pelo serviço, não invalida a lista
+    output: z.array(aiLooseObject({})),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.feedback-next-steps': definePrompt({
+    id: 'tasks.feedback-next-steps',
+    version: 1,
+    description: 'Três próximos passos a partir do feedback de conclusão (sem chamador hoje)',
+    model: 'default',
+    format: 'array',
+    build: buildNextStepsPrompt,
+    output: z.array(aiLooseObject({ title: aiRequiredText(300), description: aiText(2000).optional() })),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.suggestions': definePrompt({
+    id: 'tasks.suggestions',
+    version: 1,
+    description: 'Sugestões de tarefas para um projeto',
+    model: 'default',
+    format: 'array',
+    build: buildTaskSuggestionsPrompt,
+    output: z.array(aiLooseObject({ name: aiRequiredText(300) })),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'tasks.completion-review': definePrompt({
+    id: 'tasks.completion-review',
+    version: 1,
+    description: 'Celebração, validação, pergunta e sugestão PDCA ao concluir uma tarefa',
+    model: 'default',
+    format: 'object',
+    build: buildFeedbackPrompt,
+    output: feedbackFields,
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.quick-add': definePrompt({
+    id: 'tasks.quick-add',
+    version: 1,
+    description: 'Rascunho de tarefa a partir de uma frase (Quick Add)',
+    model: 'default',
+    format: 'object',
+    build: buildQuickAddPrompt,
+    output: aiLooseObject({
+      name: aiText(500).nullish(),
+      deadline: aiText(40).nullish(),
+      priority: aiNumber.nullish(),
+      difficulty: aiNumber.nullish(),
+      pomodorosPlanned: aiNumber.nullish(),
+      project: aiText(200).nullish(),
+      checklist: z.array(z.string()).nullish(),
+      confidence: aiEnum(['high', 'medium', 'low']).nullish(),
+      reasons: z.array(z.string()).nullish(),
+    }),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.day-plan-explain': definePrompt({
+    id: 'tasks.day-plan-explain',
+    version: 1,
+    description: 'Explicação curta da ordem do plano do dia',
+    model: 'default',
+    format: 'object',
+    build: buildDayPlanExplainPrompt,
+    output: aiLooseObject({
+      summary: aiText(2000).nullish(),
+      items: z.array(aiLooseObject({ id: z.string(), why: aiText(1000) })).nullish(),
+    }),
+    budget: { maxPromptTokens: 4000 },
+  }),
+  'tasks.dependencies': definePrompt({
+    id: 'tasks.dependencies',
+    version: 1,
+    description: 'Dependências entre tarefas (também na nova tentativa com menos arestas)',
+    model: 'default',
+    format: 'object',
+    build: buildInferWithAiPrompt,
+    output: dependenciesOutput,
+    budget: { maxPromptTokens: 24000 },
+  }),
+  'tasks.dependencies-inter-leaf': definePrompt({
+    id: 'tasks.dependencies-inter-leaf',
+    version: 1,
+    description: 'Dependências entre folhas da WBS',
+    model: 'default',
+    format: 'object',
+    build: buildInferInterLeafPrompt,
+    output: dependenciesOutput,
+    budget: { maxPromptTokens: 24000 },
+  }),
+
+  // Projetos: planejamento (Catchball, Fase 1)
+  'projects.catchball-questions': definePrompt({
+    id: 'projects.catchball-questions',
+    version: 1,
+    description: 'Perguntas do Catchball, uma por dimensão SMART',
+    model: 'default',
+    format: 'array',
+    build: buildCatchballQuestionsPrompt,
+    output: aiTextList(1000, 1, 20),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.catchball-suggest-answer': definePrompt({
+    id: 'projects.catchball-suggest-answer',
+    version: 1,
+    description: 'Resposta sugerida para uma pergunta do Catchball, com as respostas anteriores',
+    model: 'default',
+    format: 'text',
+    build: buildSuggestAnswerPrompt,
+    output: aiRequiredText(4000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.effort-estimate': definePrompt({
+    id: 'projects.effort-estimate',
+    version: 1,
+    description: 'Esforço que a meta exige, prazo pedido e horas por semana',
+    model: 'default',
+    format: 'object',
+    build: buildEffortEstimatePrompt,
+    output: aiLooseObject({
+      goal: aiText(1000).nullish(),
+      startingLevel: aiText(1000).nullish(),
+      effort: aiLooseObject({
+        minHours: aiNumber.optional(),
+        likelyHours: aiNumber.optional(),
+        maxHours: aiNumber.optional(),
+        basis: aiText(2000).optional(),
+      }).nullish(),
+      requestedDeadline: aiText(40).nullish(),
+      weeklyHours: aiNumber.nullish(),
+    }),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.smart-objective': definePrompt({
+    id: 'projects.smart-objective',
+    version: 1,
+    description: 'Objetivo SMART a partir das respostas do Catchball',
+    model: 'default',
+    format: 'object',
+    build: buildSmartObjectivePrompt,
+    output: aiLooseObject({
+      specific: aiText(4000).optional(),
+      measurable: aiText(4000).optional(),
+      achievable: aiText(4000).optional(),
+      relevant: aiText(4000).optional(),
+      temporal: aiText(4000).optional(),
+      summary: aiText(4000).optional(),
+    }),
+    budget: { maxPromptTokens: 8000 },
+  }),
+  'projects.yearly-goals': definePrompt({
+    id: 'projects.yearly-goals',
+    version: 1,
+    description: 'Metas anuais sugeridas para um projeto de vários anos',
+    model: 'default',
+    format: 'object',
+    build: buildYearlyGoalsPrompt,
+    output: aiLooseObject({
+      goals: z.array(aiLooseObject({ year: aiInt(1900, 9999), goal: aiText(1000) })),
+    }),
+    budget: { maxPromptTokens: 4000 },
+  }),
+  'projects.risk-assessment': definePrompt({
+    id: 'projects.risk-assessment',
+    version: 1,
+    description: 'Riscos do projeto com gatilho, plano de mitigação e sinal de alerta',
+    model: 'strong',
+    format: 'object',
+    build: buildRiskAssessmentPrompt,
+    output: aiLooseObject({
+      // item sem descrição útil é filtrado pelo serviço; aqui só a forma de cada risco
+      risks: z.array(aiLooseObject({ description: aiText(2000) })),
+    }),
+    budget: { maxPromptTokens: 8000 },
+  }),
+
+  // Projetos: WBS e ondas
+  'projects.wbs-generation': definePrompt({
+    id: 'projects.wbs-generation',
+    version: 1,
+    description: 'WBS completa a partir do objetivo SMART',
+    model: 'default',
+    format: 'array',
+    build: buildWbsGenerationPrompt,
+    output: z.array(wbsNode).min(1),
+    budget: { maxPromptTokens: 8000 },
+    limits: { maxDepth: 12 },
+  }),
+  'projects.wbs-decomposition': definePrompt({
+    id: 'projects.wbs-decomposition',
+    version: 1,
+    description: 'Sub-pacotes sugeridos para um pacote da WBS',
+    model: 'default',
+    format: 'array',
+    build: buildWbsDecompositionPrompt,
+    output: z.array(wbsNode),
+    budget: { maxPromptTokens: 4000 },
+    limits: { maxDepth: 12 },
+  }),
+  'projects.wbs-audit': definePrompt({
+    id: 'projects.wbs-audit',
+    version: 1,
+    description: 'Diagnóstico da diferença entre a estimativa da folha e o trabalho real',
+    model: 'default',
+    format: 'object',
+    build: buildAuditPrompt,
+    output: aiLooseObject({
+      diagnosis: aiText(100),
+      rationale: aiText(4000).optional(),
+      suggestedAction: aiText(100).optional(),
+      suggestedEstimatedHours: aiNumber.optional(),
+    }),
+    budget: { maxPromptTokens: 8000 },
+  }),
+  'projects.fix-monotony': definePrompt({
+    id: 'projects.fix-monotony',
+    version: 1,
+    description: 'Reescreve micro-tarefas repetitivas de uma folha',
+    model: 'default',
+    format: 'array',
+    build: buildFixMonotonyPrompt,
+    output: z.array(microTaskDraft),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.slice-goals': definePrompt({
+    id: 'projects.slice-goals',
+    version: 1,
+    description: 'Objetivos de cada fatia de uma onda (rolling wave)',
+    model: 'default',
+    format: 'object',
+    build: buildSliceGoalsPrompt,
+    output: aiLooseObject({
+      packages: z.array(aiLooseObject({ id: z.string().min(1), goals: z.array(z.string()) })),
+    }),
+    budget: { maxPromptTokens: 8000 },
+  }),
+
+  // Projetos: micro-tarefas das folhas
+  'projects.microtasks-outline': definePrompt({
+    id: 'projects.microtasks-outline',
+    version: 1,
+    description: 'Esboço das micro-tarefas de uma folha',
+    model: 'default',
+    format: 'array',
+    build: buildMicroTasksOutlinePrompt,
+    output: z.array(microTaskOutlineItem),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.microtasks-outline-with-plan': definePrompt({
+    id: 'projects.microtasks-outline-with-plan',
+    version: 1,
+    description: 'Esboço das micro-tarefas seguindo o plano da folha',
+    model: 'default',
+    format: 'array',
+    build: buildMicroTasksOutlineWithPlanPrompt,
+    output: z.array(microTaskOutlineItem),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.microtasks-planner': definePrompt({
+    id: 'projects.microtasks-planner',
+    version: 1,
+    description: 'Plano da folha (temas, fluxo, marcos) antes das micro-tarefas',
+    model: 'default',
+    format: 'object',
+    build: buildMicroTasksPlannerPrompt,
+    output: aiLooseObject({
+      themes: z.array(aiLooseObject({ name: z.string() })).optional(),
+      workflow: z.array(z.string()).min(1),
+    }),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.microtasks': definePrompt({
+    id: 'projects.microtasks',
+    version: 1,
+    description: 'Micro-tarefas completas de uma folha, numa chamada só',
+    model: 'default',
+    format: 'array',
+    build: buildMicroTasksPrompt,
+    output: z.array(microTaskDraft),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.microtasks-generator': definePrompt({
+    id: 'projects.microtasks-generator',
+    version: 1,
+    description: 'Micro-tarefas geradas a partir do plano da folha',
+    model: 'default',
+    format: 'array',
+    build: buildMicroTasksGeneratorPrompt,
+    output: z.array(microTaskDraft),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.microtask-details': definePrompt({
+    id: 'projects.microtask-details',
+    version: 1,
+    description: 'Detalhes (checklist, pronto, esforço) de uma micro-tarefa esboçada',
+    model: 'default',
+    format: 'object',
+    build: buildMicroTaskDetailsPrompt,
+    output: aiLooseObject({ checklist: z.array(z.string()).optional() }),
+    budget: { maxPromptTokens: 8000 },
+  }),
+  'projects.microtask-details-batch': definePrompt({
+    id: 'projects.microtask-details-batch',
+    version: 1,
+    description: 'Detalhes de várias micro-tarefas esboçadas, numa chamada só',
+    model: 'default',
+    format: 'array',
+    build: buildMicroTaskDetailsBatchPrompt,
+    output: z.array(aiLooseObject({})),
+    budget: { maxPromptTokens: 12000 },
+  }),
+
+  // Rastreabilidade (RTM)
+  'traceability.requirements': definePrompt({
+    id: 'traceability.requirements',
+    version: 1,
+    description: 'Jornada de requisitos (objetivo, hábitos, etapas, ações) a partir do SMART',
+    model: 'default',
+    format: 'array',
+    build: buildGenerateRequirementsPrompt,
+    output: z.array(
+      aiLooseObject({
+        ref: z.string().min(1),
+        parentRef: z.string().nullish(),
+        kind: z.string().min(1),
+        description: aiRequiredText(2000),
+      }),
+    ),
+    budget: { maxPromptTokens: 8000 },
+  }),
+  'traceability.auto-map': definePrompt({
+    id: 'traceability.auto-map',
+    version: 1,
+    description: 'Liga tarefas a requisitos (sem chamador na API hoje)',
+    model: 'default',
+    format: 'array',
+    build: buildAutoMapBatchPrompt,
+    output: z.array(
+      aiLooseObject({
+        taskId: z.string().min(1),
+        requirementId: z.string().min(1),
+        confidence: aiNumber.optional(),
+      }),
+    ),
+    budget: { maxPromptTokens: 16000 },
+  }),
+  'traceability.generate-tasks': definePrompt({
+    id: 'traceability.generate-tasks',
+    version: 1,
+    description: 'Tarefas para uma ação da jornada (sem chamador na API hoje)',
+    model: 'default',
+    format: 'array',
+    build: buildGenerateTasksPrompt,
+    output: z.array(aiLooseObject({ title: aiRequiredText(300), description: aiText(2000).optional() })),
+    budget: { maxPromptTokens: 4000 },
+  }),
+  'traceability.scope-link': definePrompt({
+    id: 'traceability.scope-link',
+    version: 1,
+    description: 'Liga itens da jornada aos pacotes da WBS',
+    model: 'default',
+    format: 'array',
+    build: buildScopeLinkPrompt,
+    output: z.array(aiLooseObject({ itemId: z.string().min(1), packageIds: z.array(z.string()) })),
+    budget: { maxPromptTokens: 16000 },
+  }),
+  'traceability.orphan-link': definePrompt({
+    id: 'traceability.orphan-link',
+    version: 1,
+    description: 'Sugere o item da jornada de cada pacote sem vínculo',
+    model: 'default',
+    format: 'array',
+    build: buildOrphanLinkPrompt,
+    output: z.array(aiLooseObject({ packageId: z.string().min(1), itemId: z.string().min(1) })),
+    budget: { maxPromptTokens: 16000 },
+  }),
+  'traceability.scope-create': definePrompt({
+    id: 'traceability.scope-create',
+    version: 1,
+    description: 'Pacotes novos para itens da jornada que a WBS não cobre',
+    model: 'default',
+    format: 'array',
+    build: buildScopeCreatePrompt,
+    output: z.array(
+      aiLooseObject({
+        deliverableId: z.string().min(1),
+        name: aiRequiredText(300),
+        estimatedHours: aiNumber.optional(),
+        itemIds: z.array(z.string()).optional(),
+      }),
+    ),
+    budget: { maxPromptTokens: 16000 },
+  }),
+
+  // Wiki do projeto
+  'wiki.answer': definePrompt({
+    id: 'wiki.answer',
+    version: 1,
+    description: 'Resposta do wiki com os trechos da documentação achados na busca',
+    model: 'default',
+    format: 'text',
+    build: buildWikiAnswerPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 8000 },
+  }),
+} as const;
+
+export type PromptCatalog = typeof PROMPT_CATALOG;
+export type PromptId = keyof PromptCatalog;
