@@ -91,7 +91,7 @@ function checklistOf(value: unknown): Array<string | TaskChecklistEntry> | undef
   return value.map((entry) => {
     if (typeof entry === 'string') return entry;
     const e = (entry ?? {}) as Raw;
-    return { item: String(e.item ?? ''), completed: Boolean(e.completed), order: Number(e.order) || 0 };
+    return { item: textOf(e.item) ?? '', completed: Boolean(e.completed), order: Number(e.order) || 0 };
   });
 }
 
@@ -107,7 +107,7 @@ function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
       })
     : undefined;
   return compact({
-    frequency: String(rule.frequency),
+    frequency: textOf(rule.frequency) as string,
     interval: Number(rule.interval) || 1,
     daysOfWeek: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek.map(Number) : undefined,
     endDate: dateOf(rule.endDate),

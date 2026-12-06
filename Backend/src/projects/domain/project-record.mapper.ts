@@ -103,7 +103,7 @@ export function toProjectCore(raw: Raw): ProjectCoreContext {
     backlogIdeas: backlogOf(raw.backlogIdeas),
     archivedByCycle:
       mark && mark.cycleId
-        ? { cycleId: String(mark.cycleId), previousStatus: String(mark.previousStatus ?? '') }
+        ? { cycleId: idOf(mark.cycleId) as string, previousStatus: textOf(mark.previousStatus) ?? '' }
         : undefined,
   });
 }
@@ -117,7 +117,7 @@ export function toProjectPlanning(raw: Raw): ProjectPlanningContext {
     yearlyGoals: Array.isArray(raw.yearlyGoals)
       ? raw.yearlyGoals.map((g) => ({
           year: Number((g as Raw).year),
-          goal: String((g as Raw).goal ?? ''),
+          goal: textOf((g as Raw).goal) ?? '',
         }))
       : [],
   });

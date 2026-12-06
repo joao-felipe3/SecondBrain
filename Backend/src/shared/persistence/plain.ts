@@ -28,12 +28,32 @@ export function toPlain(source: unknown): unknown {
   return plain;
 }
 
+/**
+ * Valor solto do banco como texto, igual ao `String(valor)` de antes; objeto vira `[object Object]` como antes, só que
+ * dito de propósito (a regra `no-base-to-string` pede).
+ */
+export function scalarText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  if (
+    typeof value === 'number' ||
+    typeof value === 'boolean' ||
+    typeof value === 'bigint' ||
+    typeof value === 'symbol'
+  ) {
+    return value.toString();
+  }
+  if (value instanceof Types.ObjectId) return value.toHexString();
+  if (value instanceof Date) return value.toString();
+  // quem chama já tirou null e undefined: aqui só sobra objeto (ou função)
+  return Object.prototype.toString.call(value) as string;
+}
+
 /** Id (ObjectId, texto ou documento populado) como texto; `undefined` quando não há. */
 export function idOf(value: unknown): string | undefined {
   if (value === null || value === undefined || value === '') return undefined;
   if (value instanceof Types.ObjectId) return value.toHexString();
-  if (typeof value === 'object' && '_id' in value) return idOf((value as { _id: unknown })._id);
-  return String(value);
+  if (typeof value === 'object' && '_id' in value) return idOf(value._id);
+  return scalarText(value);
 }
 
 /** Data lida do banco ou de um texto; `undefined` quando não há ou é inválida. */
@@ -53,7 +73,7 @@ export function numberOf(value: unknown): number | undefined {
 /** Texto lido do banco; `undefined` quando não há. */
 export function textOf(value: unknown): string | undefined {
   if (value === null || value === undefined) return undefined;
-  return String(value);
+  return scalarText(value);
 }
 
 /** Lista de textos lida do banco; `undefined` quando o campo não existe. */

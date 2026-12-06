@@ -4,6 +4,23 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const REPO_HINT = 'use TaskRepository / ProjectRepository; o Model fica só em repositories/ (Fase 7, onda B)';
+const TASK_PROJECT_MODEL = [
+  {
+    selector: "Decorator CallExpression[callee.name='InjectModel'][arguments.0.value=/^(Task|Project)$/]",
+    message: `InjectModel de Task/Project fora de repositories/: ${REPO_HINT}`,
+  },
+  {
+    selector:
+      "Decorator CallExpression[callee.name='InjectModel'][arguments.0.object.name=/^(Task|Project)$/][arguments.0.property.name='name']",
+    message: `InjectModel de Task/Project fora de repositories/: ${REPO_HINT}`,
+  },
+];
+const CONTROLLER_MODEL = {
+  selector: "Decorator CallExpression[callee.name='InjectModel']",
+  message: 'Controller não recebe Model: chame um serviço de caso de uso (Fase 7, onda B)',
+};
+
 export default tseslint.config(
   {
     ignores: ['eslint.config.mjs'],
@@ -30,6 +47,20 @@ export default tseslint.config(
       '@typescript-eslint/no-floating-promises': 'warn',
       '@typescript-eslint/no-unsafe-argument': 'warn',
     },
+  },
+  // ─── Fase 7 (onda B): Task e Project só pelos repositórios ────────────────
+  // Os serviços usam TaskRepository / ProjectRepository (tipos do domínio); só a implementação
+  // Mongoose, em `repositories/`, recebe o Model. Controller não recebe Model nenhum.
+  // As duas regras ficam juntas no bloco dos controllers porque `no-restricted-syntax` não soma:
+  // o último bloco que casa com o arquivo vale sozinho.
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['src/**/repositories/**'],
+    rules: { 'no-restricted-syntax': ['error', ...TASK_PROJECT_MODEL] },
+  },
+  {
+    files: ['src/**/*.controller.ts', 'src/**/controllers/**/*.ts'],
+    rules: { 'no-restricted-syntax': ['error', ...TASK_PROJECT_MODEL, CONTROLLER_MODEL] },
   },
   // ─── Test files: relax strict unsafe-any rules ───────────────────────────
   // jest.fn() returns `any`, mocks don't match full type signatures, and
