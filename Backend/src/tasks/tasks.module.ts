@@ -19,9 +19,8 @@ import {
 import { RTMController } from './controllers/rtm.controller';
 import { HabitsController } from './controllers/habits.controller';
 import { MongooseModule } from '@nestjs/mongoose';
-import { TaskSchema } from './schemas/task.schema';
-import { Task } from './entities/task.entity';
-import { MongooseTaskRepository } from './repositories/mongoose-task.repository';
+import { TaskStoreModule } from './repositories/task-store.module';
+import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { TaskDependencySchema } from './schemas/task-dependency.schema';
 import { TaskDependency } from './schemas/task-dependency.schema';
 import { ProjectBufferSchema, ProjectBuffer } from './schemas/project-buffer.schema';
@@ -41,7 +40,6 @@ import {
 } from './services/intelligence';
 import { TasksHabitsService } from './services/monitoring';
 import { TasksMetricsService, TasksPertService } from './services/analysis';
-import { ProjectSchema } from '../projects/schemas/project.schema';
 import { WBSNodeSchema } from '../projects/schemas/wbs-node.schema';
 import { ProjectWave, ProjectWaveSchema } from '../projects/schemas/project-wave.schema';
 import { TaskAlertSchema } from './schemas/task-alert.schema';
@@ -53,9 +51,6 @@ import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 import { ProjectProgress, ProjectProgressSchema } from '../projects/schemas/project-progress.schema';
 
 const mongooseFeature = MongooseModule.forFeature([
-  { name: Task.name, schema: TaskSchema },
-  { name: 'Task', schema: TaskSchema },
-  { name: 'Project', schema: ProjectSchema },
   { name: TaskDependency.name, schema: TaskDependencySchema },
   { name: ProjectBuffer.name, schema: ProjectBufferSchema },
   { name: Requirement.name, schema: RequirementSchema },
@@ -69,7 +64,7 @@ const mongooseFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [mongooseFeature, SettingsModule],
+  imports: [mongooseFeature, TaskStoreModule, ProjectStoreModule, SettingsModule],
   controllers: [
     TasksController,
     QuickAddController,
@@ -109,10 +104,6 @@ const mongooseFeature = MongooseModule.forFeature([
     // ouvintes de domínio das tarefas (Fase 7, item 3)
     DeviationAlertListener,
     RecurringHabitListener,
-    {
-      provide: 'TaskRepository',
-      useClass: MongooseTaskRepository,
-    },
   ],
   exports: [
     mongooseFeature,
@@ -141,7 +132,8 @@ const mongooseFeature = MongooseModule.forFeature([
     AlertsService,
     DeviationDetectionService,
     TasksRecurringService,
-    'TaskRepository',
+    TaskStoreModule,
+    ProjectStoreModule,
   ],
 })
 export class TasksModule {}

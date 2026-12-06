@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { ProjectsService } from '../../projects.service';
 import { RollingWavePlanningService } from './rolling-wave-planning.service';
 import { DeterministicProjectInput } from '../../interfaces/rolling-wave.interface';
@@ -18,7 +19,7 @@ export class RollingWaveService {
   constructor(
     @InjectModel(ProjectWave.name)
     private waveModel: Model<ProjectWaveDocument>,
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly projectsService: ProjectsService,
     private readonly rollingWavePlanningService: RollingWavePlanningService,
   ) {}
@@ -29,6 +30,13 @@ export class RollingWaveService {
   ): Promise<ProjectWave[]> {
     // O tamanho das ondas é definido por horas (ROLLING_WAVE_TARGET_HOURS), não por dias.
     return this.rollingWavePlanningService.createInitialWaves(projectId, project);
+  }
+
+  /** Gera as ondas do projeto a partir do prazo e do objetivo dele. Devolve null quando o projeto não existe. */
+  async createInitialWavesForProject(projectId: string): Promise<ProjectWave[] | null> {
+    const project = await this.projectsService.findOne(projectId);
+    if (!project) return null;
+    return this.createInitialWaves(projectId, project);
   }
 
   async getWavesByProject(projectId: string): Promise<ProjectWaveDocument[]> {
@@ -141,14 +149,7 @@ export class RollingWaveService {
       };
     }
 
-    const projectQuery = Types.ObjectId.isValid(projectId) ? new Types.ObjectId(projectId) : projectId;
-    const tasks = await this.taskModel
-      .find({
-        project: projectQuery,
-        _id: { $in: uniqueTaskIds.map((taskId) => new Types.ObjectId(taskId)) },
-      })
-      .lean()
-      .exec();
+    const tasks = await this.tasks.find({ projectId, ids: uniqueTaskIds });
 
     const result = calculateReplannedDeadlines({
       waves,
@@ -156,10 +157,8 @@ export class RollingWaveService {
       now: new Date(),
     });
 
-    if (result.bulkOps.length > 0) {
-      await this.taskModel.bulkWrite(result.bulkOps as Parameters<typeof this.taskModel.bulkWrite>[0], {
-        ordered: false,
-      });
+    if (result.changes.length > 0) {
+      await this.tasks.updateEach(result.changes);
       await this.projectsService.recalculateProjectStats(projectId);
     }
 

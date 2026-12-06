@@ -4,12 +4,14 @@ import { getModelToken } from '@nestjs/mongoose';
 import { RTMValidationService } from '@src/tasks/services/traceability/rtm-validation.service';
 import { Requirement as RequirementSchema } from '@src/tasks/schemas/requirement.schema';
 import { ProjectWave } from '@src/projects/schemas/project-wave.schema';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('RTMValidationService', () => {
   let service: RTMValidationService;
   let requirements: Array<Record<string, unknown>>;
   let waves: Array<Record<string, unknown>>;
-  let tasks: Array<Record<string, unknown>>;
+  let tasks: InMemoryTaskRepository;
   const validProjId = '507f1f77bcf86cd799439011';
 
   const leanModel = (data: () => unknown[]) => ({
@@ -33,7 +35,7 @@ describe('RTMValidationService', () => {
       { waveNumber: 2, status: 'planned', slices: [] },
       { waveNumber: 3, status: 'planned', slices: [{ wbsNodeId: 'p2', status: 'planned' }] },
     ];
-    tasks = [];
+    tasks = new InMemoryTaskRepository();
 
     const requirementModel = {
       find: jest.fn(() => ({ sort: jest.fn(() => Promise.resolve(requirements)) })),
@@ -50,7 +52,7 @@ describe('RTMValidationService', () => {
         { provide: getModelToken(RequirementSchema.name), useValue: requirementModel },
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => nodes) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => waves) },
-        { provide: getModelToken('Task'), useValue: leanModel(() => tasks) },
+        { provide: TaskRepository, useValue: tasks },
         { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
       ],
     }).compile();
@@ -94,7 +96,7 @@ describe('RTMValidationService', () => {
         },
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => []) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
-        { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: TaskRepository, useValue: new InMemoryTaskRepository() },
         { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
       ],
     }).compile();

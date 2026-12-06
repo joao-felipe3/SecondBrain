@@ -1,5 +1,5 @@
 import { RequirementType, JourneyKind } from '../../../schemas/requirement.schema';
-import { Task } from '../../../entities/task.entity';
+import type { TaskRecord as Task } from '../../../domain/task.types';
 import { normalizeKind, normalizeType } from './rtm.utils';
 
 // ===========================================================================

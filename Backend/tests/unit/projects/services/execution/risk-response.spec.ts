@@ -7,6 +7,14 @@ import {
 } from '@src/projects/services/execution/utils/risk-signal.util';
 import { RiskResponseService, bucketOf } from '@src/projects/services/execution/risk-response.service';
 import { PaceService } from '@src/projects/services/strategy/pace.service';
+import { InMemoryProjectRepository } from '../../../helpers/repositories';
+
+/** Repositório em memória com um projeto (o id não importa: o serviço recebe o id do teste). */
+const oneProject = (id: string, fields: Record<string, unknown>) => {
+  const projects = new InMemoryProjectRepository();
+  projects.seed({ ...fields, id });
+  return projects;
+};
 
 const DAY = 24 * 60 * 60 * 1000;
 const now = new Date('2026-11-29T12:00:00Z');
@@ -139,7 +147,7 @@ describe('RiskResponseService', () => {
     };
     const service = new RiskResponseService(
       riskModel as any,
-      { findById: () => lean({ smartObjective: { weeklyHours: 4 } }) } as any,
+      oneProject(projectId, { smartObjective: { weeklyHours: 4 } }),
       { find: () => lean([{ _id: 'p1', name: 'Pinyin', estimatedHours: 10 }]) } as any,
       { find: () => lean([]) } as any,
       { find: () => lean([{ date: daysAgo(20), completedHours: 2 }]) } as any,
@@ -232,31 +240,29 @@ describe('PaceService.reviewWeeklyHours', () => {
   });
 
   function setup(smart: Record<string, unknown> | undefined) {
-    const projectModel = {
-      findById: () => lean({ smartObjective: smart }),
-      updateOne: jest.fn().mockResolvedValue({}),
-    };
+    const projects = oneProject(projectId, { smartObjective: smart });
     const service = new PaceService(
-      projectModel as any,
+      projects,
       { find: () => lean([{ _id: 'p1', name: 'P', estimatedHours: 104 }]) } as any,
       { find: () => lean([]) } as any,
       { find: () => lean([]) } as any,
       { findByProjectId: jest.fn().mockResolvedValue([]) } as any,
       { getDependencies: jest.fn().mockResolvedValue([]) } as any,
     );
-    return { service, projectModel };
+    return { service, projects };
   }
   const smart = { weeklyHours: 4, deadline: new Date('2027-03-01T12:00:00Z') };
 
   it('prévia: menos horas empurram o término e sugerem novo prazo, sem gravar', async () => {
-    const { service, projectModel } = setup(smart);
+    const { service, projects } = setup(smart);
+    const update = jest.spyOn(projects, 'update');
     const r = await service.reviewWeeklyHours(projectId, { weeklyHours: 2 }, now);
     // 104h / 2h por semana = 52 semanas
     expect(r.newFinish).toContain('2027-11');
     expect(r.newDeadline).toContain('2027-11-30');
     expect(r.currentWeekly).toBe(4);
     expect(r.applied).toBe(false);
-    expect(projectModel.updateOne).not.toHaveBeenCalled();
+    expect(update).not.toHaveBeenCalled();
   });
 
   it('mais horas dentro do prazo não sugerem prazo novo', async () => {
@@ -266,16 +272,17 @@ describe('PaceService.reviewWeeklyHours', () => {
   });
 
   it('aplicar grava as horas e, se pedido, o prazo', async () => {
-    const { service, projectModel } = setup(smart);
+    const { service, projects } = setup(smart);
     await service.reviewWeeklyHours(
       projectId,
       { weeklyHours: 2, apply: true, updateDeadline: true },
       now,
     );
-    const set = projectModel.updateOne.mock.calls[0][1].$set;
-    expect(set['smartObjective.weeklyHours']).toBe(2);
-    expect(set['smartObjective.deadline']).toBeInstanceOf(Date);
-    expect(set.deadline).toBeInstanceOf(Date);
+    const saved = projects.get(projectId);
+    expect(saved?.smartObjective?.weeklyHours).toBe(2);
+    expect(saved?.smartObjective?.deadline).toBeInstanceOf(Date);
+    expect(saved?.deadline).toBeInstanceOf(Date);
+    expect(saved?.deadline?.getTime()).toBe(saved?.smartObjective?.deadline?.getTime());
   });
 
   it('sem objetivo SMART não aplica', async () => {

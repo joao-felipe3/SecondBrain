@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import type { ProjectDocument } from '../schemas/project.schema';
+import { ProjectRepository } from '../repositories/project.repository';
 import {
   DomainEvents,
   OnDomainEvent,
@@ -22,40 +20,32 @@ const ARCHIVED = 'archived';
  */
 @Injectable()
 export class CycleEventsListener {
-  constructor(@InjectModel('Project') private readonly projects: Model<ProjectDocument>) {}
+  constructor(private readonly projects: ProjectRepository) {}
 
   @OnDomainEvent(DomainEvents.CycleClosed, { async: false })
   async onCycleClosed(event: CycleClosedEvent): Promise<void> {
-    const project = await this.projects
-      .findById(event.projectId)
-      .select({ status: 1 })
-      .lean<{ status?: string }>();
+    const project = await this.projects.findById(event.projectId);
     // já arquivado à mão: não há o que devolver depois
     if (!project || project.status === ARCHIVED) return;
     const previousStatus = project.status || 'in-progress';
-    await this.projects.updateOne(
-      { _id: event.projectId, status: project.status },
-      { $set: { status: ARCHIVED, archivedByCycle: { cycleId: event.cycleId, previousStatus } } },
-    );
+    // só muda se a situação não mudou no meio
+    await this.projects.updateIfStatus(event.projectId, project.status, {
+      status: ARCHIVED,
+      archivedByCycle: { cycleId: event.cycleId, previousStatus },
+    });
   }
 
   @OnDomainEvent(DomainEvents.CycleReopened, { async: false })
   async onCycleReopened(event: CycleReopenedEvent): Promise<void> {
-    const project = await this.projects
-      .findById(event.projectId)
-      .select({ status: 1, archivedByCycle: 1 })
-      .lean<{
-        status?: string;
-        archivedByCycle?: { cycleId: string; previousStatus: string } | null;
-      }>();
+    const project = await this.projects.findById(event.projectId);
     const mark = project?.archivedByCycle;
     if (!project || !mark || mark.cycleId !== event.cycleId) return;
     // se o usuário já mudou a situação à mão depois do encerramento, ela fica; só some a marca
-    await this.projects.updateOne(
-      { _id: event.projectId },
+    await this.projects.update(
+      event.projectId,
       project.status === ARCHIVED
-        ? { $set: { status: mark.previousStatus }, $unset: { archivedByCycle: 1 } }
-        : { $unset: { archivedByCycle: 1 } },
+        ? { status: mark.previousStatus, archivedByCycle: null }
+        : { archivedByCycle: null },
     );
   }
 }

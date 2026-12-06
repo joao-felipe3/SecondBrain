@@ -1,11 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { FeedbackService } from '@src/tasks/services/intelligence/feedback.service';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('FeedbackService', () => {
   let service: FeedbackService;
   let mockGeminiService: any;
-  let mockTaskModel: any;
+  let tasks: InMemoryTaskRepository;
   let mockFeedbackModel: any;
 
   const validTaskId = new Types.ObjectId().toHexString();
@@ -23,18 +24,15 @@ describe('FeedbackService', () => {
       generateNextSteps: jest.fn().mockResolvedValue([{ title: 'Passo 1', description: 'Desc' }]),
     };
 
-    mockTaskModel = {
-      findById: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: validTaskId,
-          name: 'Task Concluída',
-          project: validProjectId,
-          isConcluded: true,
-          pomodorosDid: 2,
-          checklist: [{ item: 'Step 1', completed: true }, 'Step 2'],
-        }),
-      }),
-    };
+    tasks = new InMemoryTaskRepository();
+    tasks.seed({
+      id: validTaskId,
+      name: 'Task Concluída',
+      project: validProjectId,
+      isConcluded: true,
+      pomodorosDid: 2,
+      checklist: [{ item: 'Step 1', completed: true }, 'Step 2'],
+    });
 
     mockFeedbackModel = {
       create: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
@@ -50,7 +48,7 @@ describe('FeedbackService', () => {
       }),
     };
 
-    service = new FeedbackService(mockGeminiService, mockTaskModel, mockFeedbackModel);
+    service = new FeedbackService(mockGeminiService, tasks, mockFeedbackModel);
   });
 
   describe('generateCompletionFeedback', () => {
@@ -61,14 +59,13 @@ describe('FeedbackService', () => {
     });
 
     it('should throw NotFoundException if task is missing', async () => {
-      mockTaskModel.findById.mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(null) });
-      await expect(service.generateCompletionFeedback(validTaskId)).rejects.toThrow(NotFoundException);
+      await expect(
+        service.generateCompletionFeedback(new Types.ObjectId().toHexString()),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should throw BadRequestException if task is not concluded', async () => {
-      mockTaskModel.findById.mockReturnValueOnce({
-        exec: jest.fn().mockResolvedValue({ _id: validTaskId, isConcluded: false }),
-      });
+      tasks.seed({ id: validTaskId, isConcluded: false });
       await expect(service.generateCompletionFeedback(validTaskId)).rejects.toThrow(BadRequestException);
     });
 

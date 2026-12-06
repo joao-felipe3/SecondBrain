@@ -182,7 +182,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
         notification: new Date(),
         isConcluded: false,
         late: false,
-      })) as { _id: Types.ObjectId };
+      })) as { _id: string };
 
       testTaskId = created._id.toString();
     });
@@ -358,7 +358,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
           notification: new Date(),
           isConcluded: false,
           late: false,
-        })) as { _id: Types.ObjectId };
+        })) as { _id: string };
 
         const patchResponse = await request(app.getHttpServer() as App)
           .patch(`/tasks/${created._id.toString()}/pert`)
@@ -390,7 +390,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
         notification: new Date(),
         isConcluded: false,
         late: false,
-      })) as { _id: Types.ObjectId };
+      })) as { _id: string };
 
       // Note: Current implementation doesn't expose pertVariance/pertStdDev in response
       // But we can verify by calling the calculation directly via service

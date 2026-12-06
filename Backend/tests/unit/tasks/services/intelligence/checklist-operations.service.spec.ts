@@ -1,10 +1,11 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { ChecklistOperationsService } from '@src/tasks/services/intelligence/checklist-operations.service';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('ChecklistOperationsService', () => {
   let service: ChecklistOperationsService;
-  let mockTaskModel: any;
+  let tasks: InMemoryTaskRepository;
   let mockChecklistService: any;
   let mockInputService: any;
   let mockGeminiService: any;
@@ -12,23 +13,8 @@ describe('ChecklistOperationsService', () => {
   const validTaskId = new Types.ObjectId().toHexString();
 
   beforeEach(() => {
-    mockTaskModel = {
-      findById: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: validTaskId,
-          name: 'Task 1',
-          checklist: [{ item: 'Step 1', completed: false }],
-          save: jest.fn().mockResolvedValue({
-            _id: validTaskId,
-            name: 'Task 1',
-            checklist: [{ item: 'Step 1', completed: true }],
-          }),
-        }),
-      }),
-      findByIdAndUpdate: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({ _id: validTaskId }),
-      }),
-    };
+    tasks = new InMemoryTaskRepository();
+    tasks.seed({ id: validTaskId, name: 'Task 1', checklist: [{ item: 'Step 1', completed: false }] });
 
     mockChecklistService = {
       validateChecklistStructure: jest.fn().mockReturnValue({ isValid: true }),
@@ -48,7 +34,7 @@ describe('ChecklistOperationsService', () => {
     };
 
     service = new ChecklistOperationsService(
-      mockTaskModel,
+      tasks,
       mockChecklistService,
       mockInputService,
       mockGeminiService,
@@ -68,15 +54,14 @@ describe('ChecklistOperationsService', () => {
     });
 
     it('should throw NotFoundException if task not found on update', async () => {
-      mockTaskModel.findByIdAndUpdate.mockReturnValueOnce({ exec: jest.fn().mockResolvedValue(null) });
-      await expect(service.updateMicroTaskChecklist(validTaskId, ['item 1'])).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(
+        service.updateMicroTaskChecklist(new Types.ObjectId().toHexString(), ['item 1']),
+      ).rejects.toThrow(NotFoundException);
     });
 
     it('should update task checklist items', async () => {
-      const res = await service.updateMicroTaskChecklist(validTaskId, ['item 1']);
-      expect(res).toBeDefined();
+      await service.updateMicroTaskChecklist(validTaskId, ['item 1']);
+      expect(tasks.get(validTaskId)?.checklist).toEqual(['item 1']);
     });
 
     it('should update individual checklist item completed state', async () => {
@@ -87,6 +72,7 @@ describe('ChecklistOperationsService', () => {
       });
 
       expect(res.completionPercentage).toBe(100);
+      expect(tasks.get(validTaskId)?.checklist?.[0]).toMatchObject({ item: 'Step 1', completed: true });
     });
 
     it('should throw BadRequestException if itemIndex is out of range', async () => {

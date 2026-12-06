@@ -1,27 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { ChecklistService } from '../../../../../src/tasks/services/intelligence/checklist.service';
 import { Types } from 'mongoose';
 
 describe('ChecklistService', () => {
   let service: ChecklistService;
-  let mockTaskModel: {
-    find: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
 
   beforeEach(async () => {
-    mockTaskModel = {
-      find: jest.fn(),
-    };
+    tasks = new InMemoryTaskRepository();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ChecklistService,
-        {
-          provide: getModelToken('Task'),
-          useValue: mockTaskModel,
-        },
-      ],
+      providers: [ChecklistService, { provide: TaskRepository, useValue: tasks }],
     }).compile();
 
     service = module.get<ChecklistService>(ChecklistService);
@@ -236,16 +227,12 @@ describe('ChecklistService', () => {
 
     it('should query database for similar completed tasks', async () => {
       const projectId = new Types.ObjectId();
-      const mockExec = jest.fn().mockResolvedValue([
-        {
-          name: 'Similar Task 1',
-          description: 'Desc 1',
-          checklist: [{ item: 'item1', completed: true }],
-        },
-      ]);
-      const mockLimit = jest.fn().mockReturnValue({ exec: mockExec });
-      const mockSelect = jest.fn().mockReturnValue({ limit: mockLimit });
-      mockTaskModel.find.mockReturnValue({ select: mockSelect });
+      const [similar] = tasks.seed({
+        name: 'Similar Task 1',
+        description: 'Desc 1',
+        checklist: [{ item: 'item1', completed: true }],
+      });
+      const find = jest.spyOn(tasks, 'find').mockResolvedValue([similar]);
 
       const result = await service.findSimilarTasksInProject({
         projectId: projectId.toString(),
@@ -253,20 +240,25 @@ describe('ChecklistService', () => {
         limit: 1,
       });
 
-      expect(mockTaskModel.find).toHaveBeenCalled();
-      expect(mockSelect).toHaveBeenCalledWith('name description checklist');
-      expect(mockLimit).toHaveBeenCalledWith(1);
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe('Similar Task 1');
+      // status 'completed' não existe (o certo seria 'done'): comportamento antigo mantido, ver ARCHITECTURE.md
+      expect(find).toHaveBeenCalledWith(
+        expect.objectContaining({
+          projectId: projectId.toString(),
+          microTaskType: 'habit',
+          status: 'completed',
+          withChecklist: true,
+          createdSince: expect.any(Date),
+        }),
+        { limit: 1 },
+      );
+      expect(result).toEqual([
+        { name: 'Similar Task 1', description: 'Desc 1', checklist: [{ item: 'item1' }] },
+      ]);
     });
 
     it('should limit results to specified count', async () => {
       const projectId = new Types.ObjectId();
-      const mockExec = jest.fn().mockResolvedValue([]);
-      const mockLimit = jest.fn().mockReturnValue({ exec: mockExec });
-      mockTaskModel.find.mockReturnValue({
-        select: jest.fn().mockReturnValue({ limit: mockLimit }),
-      });
+      const find = jest.spyOn(tasks, 'find');
 
       await service.findSimilarTasksInProject({
         projectId: projectId.toString(),
@@ -274,14 +266,12 @@ describe('ChecklistService', () => {
         limit: 5,
       });
 
-      expect(mockLimit).toHaveBeenCalledWith(5);
+      expect(find.mock.calls[0][1]).toEqual({ limit: 5 });
     });
 
     it('should handle database errors gracefully', async () => {
       const projectId = new Types.ObjectId();
-      mockTaskModel.find.mockImplementation(() => {
-        throw new Error('DB error');
-      });
+      jest.spyOn(tasks, 'find').mockRejectedValue(new Error('DB error'));
 
       const result = await service.findSimilarTasksInProject({
         projectId: projectId.toString(),

@@ -1,5 +1,4 @@
-import { Model } from 'mongoose';
-import { TaskDocument } from '../../../schemas/task.schema';
+import { TaskRepository } from '../../../repositories/task.repository';
 import { MoveTaskStatusDto } from '../../../dto/task/move-task-status.dto';
 
 // ===========================================================================
@@ -28,7 +27,7 @@ export function calculateNextMaxOrder(maxOrder?: number | null): number {
 // ===========================================================================
 
 export async function resolveTargetOrder(
-  taskModel: Model<TaskDocument>,
+  tasks: TaskRepository,
   projectId: string | undefined,
   status: MoveTaskStatusDto['status'],
   move: MoveTaskStatusDto,
@@ -37,27 +36,14 @@ export async function resolveTargetOrder(
     return move.toOrder;
   }
 
-  const destinationFilter = {
-    project: projectId || null,
-    status: String(status),
-  };
+  const destination = { projectId: projectId || null, status: String(status) };
 
   if (typeof move.toIndex === 'number' && projectId) {
-    const destinationTasks = await taskModel
-      .find(destinationFilter)
-      .sort({ kanbanOrder: 1 })
-      .select('kanbanOrder')
-      .exec();
-
+    const destinationTasks = await tasks.find(destination, { sort: [['kanbanOrder', 1]] });
     const existingOrders = destinationTasks.map((t) => t.kanbanOrder || 0);
     return interpolateOrderAtIndex(existingOrders, move.toIndex);
   }
 
-  const maxOrderDoc = await taskModel
-    .findOne(destinationFilter)
-    .sort({ kanbanOrder: -1 })
-    .select('kanbanOrder')
-    .exec();
-
-  return calculateNextMaxOrder(maxOrderDoc?.kanbanOrder);
+  const last = await tasks.findOne(destination, { sort: [['kanbanOrder', -1]] });
+  return calculateNextMaxOrder(last?.kanbanOrder);
 }

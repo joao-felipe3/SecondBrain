@@ -1,9 +1,10 @@
 import { TasksService } from '@src/tasks/tasks.service';
 import { busOver } from '../helpers/event-bus';
+import { InMemoryTaskRepository } from '../helpers/repositories';
 
 describe('TasksService', () => {
   let service: TasksService;
-  let mockTaskRepo: any;
+  let tasks: InMemoryTaskRepository;
   let mockFeedbackService: any;
   let mockPertService: any;
   let mockWriteService: any;
@@ -16,11 +17,8 @@ describe('TasksService', () => {
   let mockEventEmitter: any;
 
   beforeEach(() => {
-    mockTaskRepo = {
-      findAll: jest.fn().mockResolvedValue([{ id: 't1' }]),
-      findByProjectId: jest.fn().mockResolvedValue([{ id: 't1' }]),
-      findById: jest.fn().mockResolvedValue({ id: 't1' }),
-    };
+    tasks = new InMemoryTaskRepository();
+    tasks.seed({ id: 't1', project: 'p1' }, { id: 't2', project: 'p2' });
 
     mockFeedbackService = {
       generateCompletionFeedback: jest.fn().mockResolvedValue('Feedback AI'),
@@ -95,7 +93,7 @@ describe('TasksService', () => {
     };
 
     service = new TasksService(
-      mockTaskRepo,
+      tasks,
       busOver(mockEventEmitter),
       mockFeedbackService,
       mockPertService,
@@ -135,17 +133,17 @@ describe('TasksService', () => {
         expect.objectContaining({ projectId: 'p1' }),
       );
 
-      const all = await service.findAll();
-      expect(all.length).toBe(1);
+      expect(await service.findAll()).toHaveLength(2);
 
       const projTasks = await service.findByProjectId('p1');
-      expect(projTasks.length).toBe(1);
+      expect(projTasks.map((t) => t.id)).toEqual(['t1']);
+      await expect(service.findByProjectId('null')).rejects.toThrow('Project ID inválido');
 
-      const task = await service.findOne('t1');
-      expect(task).toBeDefined();
+      expect((await service.findOne('t1'))?.id).toBe('t1');
+      expect(await service.findOne('t9')).toBeNull();
 
-      const micro = await service.findMicroTask('t1');
-      expect(micro).toBeDefined();
+      expect((await service.findMicroTask('t1')).id).toBe('t1');
+      await expect(service.findMicroTask('t9')).rejects.toThrow('not found');
     });
 
     it('should delegate checklist & copilot calls', async () => {

@@ -1,9 +1,8 @@
 import { BadGatewayException, Injectable, Logger, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { ProjectRepository } from '../../repositories/project.repository';
+
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { buildYearlyGoalsPrompt } from '../../../ai/prompts';
-import { ProjectDocument } from '../../schemas/project.schema';
 import { extractJsonObject } from '../wbs/utils/json-parser.util';
 import { PaceService } from './pace.service';
 
@@ -32,7 +31,7 @@ export class YearlyGoalSuggestionService {
   private readonly logger = new Logger(YearlyGoalSuggestionService.name);
 
   constructor(
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
     private readonly paceService: PaceService,
     private readonly geminiService: GeminiService,
   ) {}
@@ -43,7 +42,7 @@ export class YearlyGoalSuggestionService {
     const targets = plan.filter((y) => y.state !== 'past' && !y.goal);
     if (targets.length === 0) return { suggestions: [] };
 
-    const project = await this.projectModel.findById(projectId).lean();
+    const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Projeto não encontrado');
 
     const prompt = buildYearlyGoalsPrompt({

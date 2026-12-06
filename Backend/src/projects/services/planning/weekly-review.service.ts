@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { PomodoroSession } from '../../../pomodoro/pomodoro-session.schema';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { PaceService } from '../strategy/pace.service';
 import { WeeklyReviewQueryDto } from '../../dto/day-plan.dto';
 import { userIdOr } from '../../../shared/user/default-user';
@@ -49,8 +51,8 @@ const idOf = (value: unknown): string | undefined =>
 @Injectable()
 export class WeeklyReviewService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    @InjectModel('Project') private readonly projectModel: Model<any>,
+    private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
     @InjectModel(PomodoroSession.name) private readonly sessionModel: Model<PomodoroSession>,
     private readonly pace: PaceService,
   ) {}
@@ -66,24 +68,12 @@ export class WeeklyReviewService {
     const end = toUtc(query.date, 1);
 
     const [doneRows, sessionRows, projectRows] = await Promise.all([
-      this.taskModel
-        .find(
-          {
-            $or: [{ isConcluded: true }, { status: 'done' }],
-            statusUpdatedAt: { $gte: start, $lt: end },
-          },
-          { name: 1, project: 1, statusUpdatedAt: 1 },
-        )
-        .lean()
-        .exec() as unknown as Promise<TaskRow[]>,
+      this.tasks.find({ finishedBetween: { from: start, to: end } }) as Promise<TaskRow[]>,
       this.sessionModel
         .find({ userId: userIdOr(query.userId), startedAt: { $gte: start, $lt: end } })
         .lean()
         .exec() as unknown as Promise<RetroSession[]>,
-      this.projectModel
-        .find({}, { name: 1, color: 1, kind: 1, status: 1 })
-        .lean()
-        .exec() as unknown as Promise<ProjectRow[]>,
+      this.projects.find() as Promise<ProjectRow[]>,
     ]);
 
     const projectInfo = new Map<string, RetroProjectInfo>(
@@ -152,10 +142,7 @@ export class WeeklyReviewService {
     ];
     const map = new Map<string, string | undefined>();
     if (!ids.length) return map;
-    const rows = (await this.taskModel
-      .find({ _id: { $in: ids } }, { project: 1 })
-      .lean()
-      .exec()) as unknown as TaskRow[];
+    const rows: TaskRow[] = await this.tasks.find({ ids: ids.map(String) });
     for (const row of rows) map.set(String(row._id), idOf(row.project));
     return map;
   }

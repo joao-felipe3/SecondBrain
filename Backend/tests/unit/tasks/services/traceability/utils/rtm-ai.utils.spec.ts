@@ -4,7 +4,7 @@ import {
   processMappingResponse,
   applyFallbackMapping,
 } from '@src/tasks/services/traceability/utils/rtm-ai.utils';
-import { Task } from '@src/tasks/entities/task.entity';
+import type { TaskRecord as Task } from '@src/tasks/domain/task.types';
 
 describe('rtm-ai.utils', () => {
   describe('normalizeGeneratedItems', () => {

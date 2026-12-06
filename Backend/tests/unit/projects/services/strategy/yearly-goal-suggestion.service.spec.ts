@@ -1,5 +1,6 @@
 import { BadGatewayException } from '@nestjs/common';
 import { YearlyGoalSuggestionService } from '@src/projects/services/strategy/yearly-goal-suggestion.service';
+import { InMemoryProjectRepository } from '../../../helpers/repositories';
 
 const year = (y: number, over: Record<string, unknown> = {}) => ({
   year: y,
@@ -14,17 +15,15 @@ const year = (y: number, over: Record<string, unknown> = {}) => ({
 });
 
 const setup = (plan: unknown[], answer = '') => {
-  const projectModel = {
-    findById: jest.fn().mockReturnValue({
-      lean: jest.fn().mockResolvedValue({
-        name: 'Chinês',
-        smartObjective: { summary: 'Passar no HSK 4', measurable: '180 pontos' },
-      }),
-    }),
-  };
+  const projects = new InMemoryProjectRepository();
+  projects.seed({
+    id: 'p1',
+    name: 'Chinês',
+    smartObjective: { summary: 'Passar no HSK 4', measurable: '180 pontos' },
+  });
   const pace = { getYearlyPlan: jest.fn().mockResolvedValue(plan) };
   const gemini = { generateContent: jest.fn().mockResolvedValue(answer) };
-  const service = new YearlyGoalSuggestionService(projectModel as any, pace as any, gemini as any);
+  const service = new YearlyGoalSuggestionService(projects, pace as any, gemini as any);
   return { service, gemini };
 };
 

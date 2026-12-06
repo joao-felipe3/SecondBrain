@@ -2,8 +2,8 @@ import { TaskDependency, TaskDependencySchema } from '../tasks/schemas/task-depe
 import { Module } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ProjectSchema } from './schemas/project.schema';
-import { Project } from './entities/project.entity';
+import { ProjectStoreModule } from './repositories/project-store.module';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { ProjectWaveSchema } from './schemas/project-wave.schema';
 import { ProjectWave } from './schemas/project-wave.schema';
@@ -71,8 +71,6 @@ import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
 
 const projectMongooseFeature = MongooseModule.forFeature([
-  { name: Project.name, schema: ProjectSchema },
-  { name: 'Project', schema: ProjectSchema },
   { name: ProjectWave.name, schema: ProjectWaveSchema },
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
@@ -82,7 +80,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
 ]);
 
 @Module({
-  imports: [TasksModule, SettingsModule, projectMongooseFeature],
+  imports: [TasksModule, TaskStoreModule, ProjectStoreModule, SettingsModule, projectMongooseFeature],
   controllers: [
     ProjectsCoreController,
     ProjectsPlanningController,
@@ -136,6 +134,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   ],
   exports: [
     projectMongooseFeature,
+    ProjectStoreModule,
     ProjectsService,
     PlanningService,
     WBSService,

@@ -24,6 +24,8 @@ import { PlayerXpImportService } from '@src/gamification/services/player-xp-impo
 import { RewardsService } from '@src/gamification/services/rewards.service';
 import { GameReward, GameRewardSchema } from '@src/gamification/schemas/game-reward.schema';
 import { TaskSchema, type TaskDocument } from '@src/tasks/schemas/task.schema';
+import { MongooseTaskRepository } from '@src/tasks/repositories/mongoose-task.repository';
+import { MongooseProjectRepository } from '@src/projects/repositories/mongoose-project.repository';
 import { SETTINGS_DEFAULTS } from '@src/settings/settings.defaults';
 import { busOver } from '../../helpers/event-bus';
 
@@ -74,7 +76,10 @@ export async function startGameHarness(): Promise<GameHarness> {
   await stateModel.syncIndexes();
 
   // `emitAsync` leva os eventos de ciclo ao ouvinte real do módulo de projetos (arquivar e desarquivar)
-  const projectCycles = new CycleEventsListener(projectModel as any);
+  // os serviços leem e gravam pelos repositórios de verdade, sobre o banco em memória
+  const taskRepository = new MongooseTaskRepository(taskModel);
+  const projectRepository = new MongooseProjectRepository(projectModel as any);
+  const projectCycles = new CycleEventsListener(projectRepository);
   const emitter = {
     emit: jest.fn(),
     emitAsync: jest.fn(async (name: string, event: any) => {
@@ -104,21 +109,21 @@ export async function startGameHarness(): Promise<GameHarness> {
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);
-  harness.hp = new HpService(harness.ledger, taskModel);
+  harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
     harness.hp,
     bus,
-    taskModel,
+    taskRepository,
     harness.consistency,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
     cycleModel,
-    projectModel as any,
-    taskModel,
+    projectRepository,
+    taskRepository,
     sessionModel,
     ledgerModel,
     harness.ledger,
@@ -133,7 +138,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.hp,
     harness.consistency,
   );
-  harness.backfill = new GameBackfillService(taskModel, harness.listener, harness.character);
+  harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 
   harness.reset = async () => {
     await Promise.all([

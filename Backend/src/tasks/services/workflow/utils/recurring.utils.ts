@@ -3,7 +3,7 @@ import {
   RecurringTaskOccurrenceDto,
   CreateTaskDto,
 } from '../../../dto/task/create-task.dto';
-import { TaskDocument } from '../../../schemas/task.schema';
+import { TaskRecord } from '../../../domain/task.types';
 
 // ===========================================================================
 // Re-export specific utils for backwards compatibility
@@ -17,7 +17,7 @@ export * from './recurring-dates.utils';
 // Task & Payload Normalization Utils
 // ===========================================================================
 
-export function normalizeChecklistFromTask(task: TaskDocument): CreateTaskDto['checklist'] {
+export function normalizeChecklistFromTask(task: TaskRecord): CreateTaskDto['checklist'] {
   if (!Array.isArray(task.checklist)) return [];
 
   return task.checklist
@@ -44,7 +44,7 @@ export function normalizeChecklistFromTask(task: TaskDocument): CreateTaskDto['c
     .filter((item): item is NonNullable<CreateTaskDto['checklist']>[number] => item !== null);
 }
 
-export function computeParentRecurringId(task: TaskDocument): string {
+export function computeParentRecurringId(task: TaskRecord): string {
   return String(task.parentRecurringId || task._id);
 }
 
@@ -53,7 +53,7 @@ export function computeParentRecurringId(task: TaskDocument): string {
  * copia os campos, que ficam em `_doc`: a ocorrência saía sem nome e a validação recusava (bug da linha de base da
  * Fase 7). E sem tirar `_id`, a nova ocorrência colidiria com a de origem.
  */
-export function occurrenceSourceFields(task: TaskDocument): Record<string, unknown> {
+export function occurrenceSourceFields(task: TaskRecord): Record<string, unknown> {
   const withToObject = task as unknown as { toObject?: () => Record<string, unknown> };
   const plain: Record<string, unknown> =
     typeof withToObject.toObject === 'function'
@@ -68,7 +68,7 @@ export function occurrenceSourceFields(task: TaskDocument): Record<string, unkno
 }
 
 export function assembleOccurrencePayload(params: {
-  task: TaskDocument;
+  task: TaskRecord;
   nextDeadline: Date;
   recurringRule: RecurringRuleDto | undefined;
   normalizedChecklist: CreateTaskDto['checklist'];

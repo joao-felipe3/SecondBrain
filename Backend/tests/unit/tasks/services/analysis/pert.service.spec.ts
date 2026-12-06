@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { PertService } from '../../../../../src/tasks/services/analysis/pert.service';
 import { PertEstimateDto } from '../../../../../src/tasks/dto/analysis/pert-estimate.dto';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('PertService', () => {
   let service: PertService;
@@ -210,27 +211,15 @@ describe('PertService', () => {
 
 describe('TasksPertService', () => {
   let tasksPertService: any;
-  let mockTaskModel: any;
+  let tasks: InMemoryTaskRepository;
   let mockPertService: any;
   let mockMetricsService: any;
 
   const validId = '507f1f77bcf86cd799439011';
 
   beforeEach(() => {
-    mockTaskModel = {
-      findById: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: validId,
-          createdAt: new Date('2026-01-01'),
-        }),
-      }),
-      findByIdAndUpdate: jest.fn().mockReturnValue({
-        exec: jest.fn().mockResolvedValue({
-          _id: validId,
-          pertExpectedMinutes: 100,
-        }),
-      }),
-    };
+    tasks = new InMemoryTaskRepository();
+    tasks.seed({ id: validId, createdAt: new Date('2026-01-01') });
 
     mockPertService = {
       calculatePertMetrics: jest.fn().mockReturnValue({
@@ -249,7 +238,7 @@ describe('TasksPertService', () => {
     const { TasksPertService: TasksPertServiceClass } = jest.requireActual(
       '../../../../../src/tasks/services/analysis/pert.service',
     );
-    tasksPertService = new TasksPertServiceClass(mockTaskModel, mockPertService, mockMetricsService);
+    tasksPertService = new TasksPertServiceClass(tasks, mockPertService, mockMetricsService);
   });
 
   it('should update PERT estimate for task', async () => {
@@ -259,8 +248,13 @@ describe('TasksPertService', () => {
       pertPessimisticMinutes: 120,
     });
 
-    expect(res).toBeDefined();
-    expect(mockTaskModel.findByIdAndUpdate).toHaveBeenCalled();
+    expect(res.pertExpectedMinutes).toBe(100);
+    expect(tasks.get(validId)).toMatchObject({
+      pertOptimisticMinutes: 80,
+      pertMostLikelyMinutes: 100,
+      pertPessimisticMinutes: 120,
+      pertExpectedMinutes: 100,
+    });
   });
 
   it('should save PERT estimate directly', async () => {
@@ -268,6 +262,16 @@ describe('TasksPertService', () => {
     const res = await tasksPertService.savePertEstimate(validId, dto);
 
     expect(res.expectedTime).toBe(100);
-    expect(mockTaskModel.findByIdAndUpdate).toHaveBeenCalled();
+    expect(tasks.get(validId)?.pertExpectedMinutes).toBe(100);
+  });
+
+  it('tarefa que não existe -> 404', async () => {
+    await expect(
+      tasksPertService.updatePert('507f1f77bcf86cd799439099', {
+        pertOptimisticMinutes: 80,
+        pertMostLikelyMinutes: 100,
+        pertPessimisticMinutes: 120,
+      }),
+    ).rejects.toThrow();
   });
 });

@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types, FilterQuery } from 'mongoose';
-import { TaskDocument } from '../../schemas/task.schema';
+import { Types } from 'mongoose';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskCriteria, TaskRepository } from '../../repositories/task.repository';
 import { GetHabitsDashboardDto } from '../../dto/monitoring/get-habits-dashboard.dto';
 import { GetHabitsDashboardResponseDto } from '../../dto/monitoring/habits-dashboard.dto';
 
@@ -21,7 +21,7 @@ interface HabitSummary extends StreakData {
 
 @Injectable()
 export class TasksHabitsService {
-  constructor(@InjectModel('Task') private readonly taskModel: Model<TaskDocument>) {}
+  constructor(private readonly tasks: TaskRepository) {}
 
   // ===========================================================================
   // 1. Habit Tracking & Streak Metrics
@@ -58,20 +58,23 @@ export class TasksHabitsService {
   // Private Helper Methods for Streak Calculation
   // ===========================================================================
 
-  private async _fetchTaskSeries(parentRecurringId: string): Promise<TaskDocument[]> {
+  private async _fetchTaskSeries(parentRecurringId: string): Promise<TaskRecord[]> {
     if (!parentRecurringId || !Types.ObjectId.isValid(parentRecurringId)) {
       throw new BadRequestException(`Invalid ID: ${parentRecurringId}`);
     }
 
-    return this.taskModel
-      .find({
-        $or: [{ _id: parentRecurringId }, { parentRecurringId }],
-      })
-      .sort({ deadline: 1, createdAt: 1 })
-      .exec();
+    return this.tasks.find(
+      { recurringSeriesOf: parentRecurringId },
+      {
+        sort: [
+          ['deadline', 1],
+          ['createdAt', 1],
+        ],
+      },
+    );
   }
 
-  private _calculateStreakMetrics(tasks: TaskDocument[]): StreakData {
+  private _calculateStreakMetrics(tasks: TaskRecord[]): StreakData {
     const aderencePercent = this._calculateAdherence(tasks);
     const currentStreak = this._calculateCurrentStreak(tasks);
     const { longestStreak, lastCompletedDate } = this._calculateLongestStreakAndLastCompletedDate(tasks);
@@ -84,7 +87,7 @@ export class TasksHabitsService {
     };
   }
 
-  private _calculateAdherence(tasks: TaskDocument[]): number {
+  private _calculateAdherence(tasks: TaskRecord[]): number {
     if (tasks.length === 0) return 0;
     const maintained = tasks.filter((task) =>
       ['completed', 'skipped'].includes(String(task?.recurringState || '')),
@@ -92,7 +95,7 @@ export class TasksHabitsService {
     return Math.round((maintained / tasks.length) * 100);
   }
 
-  private _calculateCurrentStreak(tasks: TaskDocument[]): number {
+  private _calculateCurrentStreak(tasks: TaskRecord[]): number {
     let currentStreak = 0;
     for (let i = tasks.length - 1; i >= 0; i--) {
       const state = String(tasks[i]?.recurringState || 'pending');
@@ -105,7 +108,7 @@ export class TasksHabitsService {
     return currentStreak;
   }
 
-  private _calculateLongestStreakAndLastCompletedDate(tasks: TaskDocument[]): {
+  private _calculateLongestStreakAndLastCompletedDate(tasks: TaskRecord[]): {
     longestStreak: number;
     lastCompletedDate: Date | null;
   } {
@@ -134,24 +137,21 @@ export class TasksHabitsService {
   // Private Helper Methods for Dashboard Generation
   // ===========================================================================
 
-  private _buildHabitsQuery(filter: GetHabitsDashboardDto): FilterQuery<TaskDocument> {
-    const query: FilterQuery<TaskDocument> = {
-      $or: [{ microTaskType: 'habit' }, { recurringRule: { $exists: true, $ne: null } }],
+  private _buildHabitsQuery(filter: GetHabitsDashboardDto): TaskCriteria {
+    return {
+      habit: true,
+      ...(filter.projectId && Types.ObjectId.isValid(filter.projectId)
+        ? { projectId: filter.projectId }
+        : {}),
     };
-
-    if (filter.projectId && Types.ObjectId.isValid(filter.projectId)) {
-      query.project = new Types.ObjectId(filter.projectId);
-    }
-
-    return query;
   }
 
-  private async _fetchHabits(filter: GetHabitsDashboardDto): Promise<TaskDocument[]> {
+  private async _fetchHabits(filter: GetHabitsDashboardDto): Promise<TaskRecord[]> {
     const query = this._buildHabitsQuery(filter);
-    return this.taskModel.find(query).sort({ createdAt: -1 }).exec();
+    return this.tasks.find(query, { sort: [['createdAt', -1]] });
   }
 
-  private async _createHabitSummaries(habits: TaskDocument[]): Promise<HabitSummary[]> {
+  private async _createHabitSummaries(habits: TaskRecord[]): Promise<HabitSummary[]> {
     const summaryPromises = habits.map(async (habit) => {
       const rootId = String(habit.parentRecurringId || habit._id);
       const streak = await this.getStreakData(rootId);

@@ -1,4 +1,5 @@
 import { DayPlanService } from '@src/projects/services/planning/day-plan.service';
+import { InMemoryProjectRepository, InMemoryTaskRepository } from '../../../helpers/repositories';
 
 const TODAY = '2026-12-03';
 const at = (day: string) => new Date(`${day}T15:00:00.000Z`);
@@ -30,9 +31,22 @@ describe('DayPlanService', () => {
       explain: jest.fn().mockResolvedValue({ available: true, summary: 'ok', items: [], cached: false }),
     };
     settings = { getSettings: jest.fn().mockResolvedValue({ quickAddAiMaxPerDay: 30 }) };
+    // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
+    const taskRepo = new InMemoryTaskRepository();
+    const projectRepo = new InMemoryProjectRepository();
+    jest.spyOn(taskRepo, 'find').mockImplementation((criteria, options) => {
+      taskRepo.rows.clear();
+      taskRepo.seed(...tasks);
+      return InMemoryTaskRepository.prototype.find.call(taskRepo, criteria, options);
+    });
+    jest.spyOn(projectRepo, 'find').mockImplementation((criteria) => {
+      projectRepo.rows.clear();
+      projectRepo.seed(...projects);
+      return InMemoryProjectRepository.prototype.find.call(projectRepo, criteria);
+    });
     service = new DayPlanService(
-      { find: finder(() => tasks) } as any,
-      { find: finder(() => projects) } as any,
+      taskRepo,
+      projectRepo,
       { find: finder(() => waves) } as any,
       { find: finder(() => deps) } as any,
       alerts as any,
@@ -72,6 +86,16 @@ describe('DayPlanService', () => {
     expect(plan.top.map((t) => t.task.id)).toEqual(['b', 'a']);
     expect(plan.risks.map((r) => r.task.id)).toEqual(['b', 'a']);
     expect(plan.today.shown).toHaveLength(2);
+  });
+
+  it('tarefas concluídas ou em "done" não entram no plano', async () => {
+    tasks = [
+      row('a', TODAY),
+      row('feita', TODAY, { isConcluded: true }),
+      row('no-done', TODAY, { status: 'done' }),
+    ];
+    const plan = await service.getPlan(query());
+    expect(plan.today.shown.map((t) => t.task.id)).toEqual(['a']);
   });
 
   it('dependência: bloqueada some do top e diz por quem; quem libera ganha ponto e a razão', async () => {
@@ -137,7 +161,7 @@ describe('DayPlanService', () => {
     tasks = [row('a', TODAY, { priority: 4 })];
     const normal = await service.getPlan(query());
     const noPriority = await service.getPlan(query({ weightPriority: 0 }));
-    expect(normal.top[0]!.score - noPriority.top[0]!.score).toBe(4 * 12);
+    expect(normal.top[0].score - noPriority.top[0].score).toBe(4 * 12);
 
     tasks = Array.from({ length: 9 }, (_, i) => row(`t${i}`, TODAY));
     expect((await service.getPlan(query({ todayMax: 3 }))).today.shown).toHaveLength(3);

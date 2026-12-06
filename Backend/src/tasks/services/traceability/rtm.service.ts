@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequirementType, JourneyKind } from '../../schemas/requirement.schema';
-import { Task } from '../../entities/task.entity';
+import type { TaskRecord as Task } from '../../domain/task.types';
 import { Requirement } from '../../entities/requirement.entity';
 import { RTMValidation, RTMMatrixData } from '../../interfaces/rtm.interface';
 import { RTMCrudService } from './rtm-crud.service';

@@ -1,21 +1,17 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { DomainEventBus } from '@src/shared/events';
 import { busOver } from '../../../helpers/event-bus';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
 import { TasksRecurringService } from '../../../../../src/tasks/services/workflow/recurring.service';
 import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
 import { CreateMicroTaskDto } from '../../../../../src/tasks/dto/task/create-micro-task.dto';
 
 describe('TasksRecurringService', () => {
   let service: TasksRecurringService;
-  let mockTaskModel: {
-    find: jest.Mock;
-    findById: jest.Mock;
-    findByIdAndDelete: jest.Mock;
-    findByIdAndUpdate: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
   let mockEventEmitter: {
     emit: jest.Mock;
   };
@@ -28,12 +24,7 @@ describe('TasksRecurringService', () => {
   const validProjectId = new Types.ObjectId().toString();
 
   beforeEach(async () => {
-    mockTaskModel = {
-      find: jest.fn(),
-      findById: jest.fn(),
-      findByIdAndDelete: jest.fn(),
-      findByIdAndUpdate: jest.fn(),
-    };
+    tasks = new InMemoryTaskRepository();
 
     mockEventEmitter = {
       emit: jest.fn(),
@@ -47,7 +38,7 @@ describe('TasksRecurringService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TasksRecurringService,
-        { provide: getModelToken('Task'), useValue: mockTaskModel },
+        { provide: TaskRepository, useValue: tasks },
         { provide: DomainEventBus, useValue: busOver(mockEventEmitter) },
         { provide: TasksWriteService, useValue: mockTasksWriteService },
       ],
@@ -85,40 +76,25 @@ describe('TasksRecurringService', () => {
     });
 
     it('deve retornar tarefas pertencentes a serie', async () => {
-      const mockTasks = [
-        { _id: validParentId },
-        { _id: new Types.ObjectId(), parentRecurringId: validParentId },
-      ];
-      mockTaskModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(mockTasks),
-        }),
-      });
+      const series = tasks.seed({ id: validParentId }, { parentRecurringId: validParentId });
+      tasks.seed({ parentRecurringId: new Types.ObjectId().toString() });
 
       const result = await service.findRecurringSeries(validParentId);
-      expect(result).toEqual(mockTasks);
+      expect(result.map((t) => t.id).sort()).toEqual(series.map((t) => t.id).sort());
     });
   });
 
   describe('deleteRecurringSeries', () => {
     it('deve deletar tarefas da serie e recalcular estatisticas dos projetos afetados', async () => {
-      const mockTasks = [
-        { _id: new Types.ObjectId().toString(), project: validProjectId },
-        { _id: new Types.ObjectId().toString(), project: validProjectId },
-      ];
-
-      mockTaskModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(mockTasks),
-        }),
-      });
-
-      mockTaskModel.findByIdAndDelete.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(true),
-      });
+      tasks.seed(
+        { id: validParentId, project: validProjectId },
+        { parentRecurringId: validParentId, project: validProjectId },
+        { name: 'Outra', project: validProjectId },
+      );
 
       const result = await service.deleteRecurringSeries(validParentId);
       expect(result.deletedCount).toBe(2);
+      expect(tasks.all().map((t) => t.name)).toEqual(['Outra']);
       expect(mockEventEmitter.emit).toHaveBeenCalledWith(
         'task.deleted',
         expect.objectContaining({ projectId: validProjectId }),
@@ -174,23 +150,17 @@ describe('TasksRecurringService', () => {
     });
 
     it('deve atualizar regra e retornar tarefa', async () => {
-      const mockTask = { _id: validParentId, recurringRule: { frequency: 'daily', interval: 1 } };
-      mockTaskModel.findByIdAndUpdate.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(mockTask),
-      });
+      tasks.seed({ id: validParentId, recurringRule: { frequency: 'weekly', interval: 2 } });
 
       const result = await service.updateRecurringRule(validParentId, {
         frequency: 'daily',
         interval: 1,
       });
-      expect(result).toBe(mockTask);
+      expect(result.recurringRule).toMatchObject({ frequency: 'daily', interval: 1 });
+      expect(tasks.get(validParentId)?.recurringRule).toMatchObject({ frequency: 'daily', interval: 1 });
     });
 
     it('deve lancar NotFoundException se tarefa nao for encontrada', async () => {
-      mockTaskModel.findByIdAndUpdate.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(null),
-      });
-
       await expect(
         service.updateRecurringRule(validParentId, { frequency: 'daily', interval: 1 } as any),
       ).rejects.toThrow(NotFoundException);
@@ -199,14 +169,10 @@ describe('TasksRecurringService', () => {
 
   describe('generateNextOccurrence', () => {
     it('deve buscar tarefa por ID e gerar proxima ocorrencia', async () => {
-      const mockTask = {
-        _id: validParentId,
+      tasks.seed({
+        id: validParentId,
         deadline: new Date('2026-05-01'),
         recurringRule: { frequency: 'daily', interval: 1 },
-      };
-
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(mockTask),
       });
 
       const mockNextOccurrence = { _id: 'next-id' };
@@ -217,10 +183,6 @@ describe('TasksRecurringService', () => {
     });
 
     it('deve lancar NotFoundException se tarefa nao for encontrada por ID', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(null),
-      });
-
       await expect(service.generateNextOccurrence(validParentId)).rejects.toThrow(NotFoundException);
     });
 
@@ -254,18 +216,18 @@ describe('TasksRecurringService', () => {
       expect(result).toEqual({ _id: 'next-occ' });
     });
 
-    it('deve lancar BadRequestException quando taskModel ou tasksWriteService forem ausentes', async () => {
+    it('deve lancar BadRequestException quando o repositório ou tasksWriteService forem ausentes', async () => {
       const uninitializedService = new TasksRecurringService(null as any, null as any, null as any);
 
       await expect(uninitializedService.findRecurringSeries(validParentId)).rejects.toThrow(
-        'TasksRecurringService não está inicializado com taskModel',
+        'TasksRecurringService não está inicializado com o repositório',
       );
       await expect(uninitializedService.deleteRecurringSeries(validParentId)).rejects.toThrow(
-        'TasksRecurringService não está inicializado com taskModel',
+        'TasksRecurringService não está inicializado com o repositório',
       );
       await expect(
         uninitializedService.updateRecurringRule(validParentId, { frequency: 'daily', interval: 1 }),
-      ).rejects.toThrow('TasksRecurringService não está inicializado com taskModel');
+      ).rejects.toThrow('TasksRecurringService não está inicializado com o repositório');
       await expect(
         uninitializedService.createRecurringTemplate({
           name: 'T',

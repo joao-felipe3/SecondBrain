@@ -12,6 +12,8 @@ import { Requirement } from '../../../../../src/tasks/schemas/requirement.schema
 import { GeminiService } from '../../../../../src/ai/services/core/gemini.service';
 import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
 import { Types } from 'mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('RTMService', () => {
   let service: RTMService;
@@ -67,7 +69,7 @@ describe('RTMService', () => {
         },
         { provide: getModelToken('WBSNode'), useValue: leanModel(() => wbsNodes) },
         { provide: getModelToken(ProjectWave.name), useValue: leanModel(() => []) },
-        { provide: getModelToken('Task'), useValue: leanModel(() => []) },
+        { provide: TaskRepository, useValue: new InMemoryTaskRepository() },
         { provide: getModelToken(ProjectProgress.name), useValue: leanModel(() => []) },
         {
           provide: GeminiService,

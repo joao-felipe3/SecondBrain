@@ -4,7 +4,7 @@ import { BufferService, BufferTaskMetrics } from '../services/analysis';
 import { CPMService } from '../services/dependencies';
 import { TasksService } from '../tasks.service';
 import { BufferHistoryDto } from '../dto';
-import { Task } from '../entities/task.entity';
+import type { TaskRecord as Task } from '../domain/task.types';
 import { TaskNodeResponseDto } from '../dto/dependencies/cpm.dto';
 
 @ApiTags('Buffers')

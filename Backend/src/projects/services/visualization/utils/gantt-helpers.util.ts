@@ -1,4 +1,4 @@
-import { ProjectDocument } from '../../../schemas/project.schema';
+import { ProjectRecord } from '../../../domain/project.types';
 import { TaskGanttContext } from '../../../../tasks/interfaces/task-contexts.interface';
 import { ProjectWaveDocument } from '../../../schemas/project-wave.schema';
 import { TaskDependency } from '../../../../tasks/entities/task-dependency.entity';
@@ -38,7 +38,7 @@ export function mapWavesByTaskId(waves: ProjectWaveDocument[]): Map<string, Proj
 }
 
 export function calculateFallbackProjectStart(
-  project: ProjectDocument,
+  project: ProjectRecord,
   firstWave?: ProjectWaveDocument,
 ): Date {
   return project.startDate

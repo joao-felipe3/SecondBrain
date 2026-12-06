@@ -1,8 +1,10 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types, FilterQuery } from 'mongoose';
-import { ProjectDocument } from '../../schemas/project.schema';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+import { Model, Types } from 'mongoose';
+import { ProjectRecord } from '../../domain/project.types';
+import { TaskRecord } from '../../../tasks/domain/task.types';
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { ProjectWave, type ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { CPMService } from '../../../tasks/services/dependencies';
 import { TaskDependency } from '../../../tasks/entities/task-dependency.entity';
@@ -12,10 +14,8 @@ import * as ganttHelpers from './utils/gantt-helpers.util';
 @Injectable()
 export class GanttService {
   constructor(
-    @InjectModel('Project')
-    private readonly projectModel: Model<ProjectDocument>,
-    @InjectModel('Task')
-    private readonly taskModel: Model<TaskDocument>,
+    private readonly projects: ProjectRepository,
+    private readonly tasks: TaskRepository,
     @InjectModel(ProjectWave.name)
     private readonly waveModel: Model<ProjectWaveDocument>,
     private readonly cpmService: CPMService,
@@ -62,7 +62,7 @@ export class GanttService {
     };
   }
 
-  private async validateAndGetProject(projectId: string): Promise<ProjectDocument> {
+  private async validateAndGetProject(projectId: string): Promise<ProjectRecord> {
     if (
       !projectId ||
       projectId === 'null' ||
@@ -72,7 +72,7 @@ export class GanttService {
       throw new BadRequestException(`ID inválido: ${projectId}`);
     }
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projects.findById(projectId);
     if (!project) {
       throw new NotFoundException('Project not found');
     }
@@ -82,14 +82,9 @@ export class GanttService {
   private async fetchGanttRawData(
     projectId: string,
     includeCompleted: boolean,
-  ): Promise<[TaskDocument[], TaskDependency[], ProjectWaveDocument[]]> {
-    const query: FilterQuery<TaskDocument> = {
-      project: projectId,
-      ...(includeCompleted ? {} : { isConcluded: { $ne: true } }),
-    };
-
+  ): Promise<[TaskRecord[], TaskDependency[], ProjectWaveDocument[]]> {
     return Promise.all([
-      this.taskModel.find(query).exec(),
+      this.tasks.find({ projectId, ...(includeCompleted ? {} : { concluded: false }) }),
       this.cpmService.getDependencies(projectId),
       this.waveModel
         .find({ projectId: new Types.ObjectId(projectId) })

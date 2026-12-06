@@ -1,7 +1,5 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import type { TaskDocument } from '../../tasks/schemas/task.schema';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
 import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
@@ -47,7 +45,7 @@ export class CharacterService {
     private readonly settings: SettingsService,
     private readonly hp: HpService,
     private readonly events: DomainEventBus,
-    @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly consistency: ConsistencyService,
   ) {}
 
@@ -60,15 +58,17 @@ export class CharacterService {
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
   async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
-    const rows = (await this.tasks
-      .find({
-        isConcluded: { $ne: true },
-        $or: [{ difficult: { $gte: 3 } }, { pomodorosPlanned: { $gte: 2 } }],
-      })
-      .sort({ priority: -1, deadline: 1, _id: 1 })
-      .limit(10)
-      .select({ name: 1, recurringRule: 1, isRecurringInstance: 1, parentRecurringId: 1 })
-      .lean()) as unknown as Array<Record<string, unknown>>;
+    const rows = (await this.tasks.find(
+      { challenging: { difficult: 3, pomodorosPlanned: 2 } },
+      {
+        sort: [
+          ['priority', -1],
+          ['deadline', 1],
+          ['id', 1],
+        ],
+        limit: 10,
+      },
+    )) as unknown as Array<Record<string, unknown>>;
     const pick = rows.find(
       (t) => !(t.recurringRule && t.isRecurringInstance === false && !t.parentRecurringId),
     );

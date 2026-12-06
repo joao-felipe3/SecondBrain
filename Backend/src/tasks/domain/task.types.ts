@@ -1,0 +1,103 @@
+/**
+ * Tipos de domínio da tarefa, separados por contexto (Fase 7, itens 4 e 5; mapa em `Project/ARCHITECTURE.md`).
+ *
+ * A coleção `tasks` continua uma só (P-02): a separação é no código. Cada serviço lê o contexto de que precisa, e
+ * o repositório devolve o `TaskRecord`, que junta os contextos num objeto puro, sem Mongoose.
+ *
+ * `experience` e `prize` não fazem parte de nenhum contexto: a recompensa sai só do jogo (P-06). Os campos ficam no
+ * banco, como legado, e o repositório não os lê nem grava.
+ */
+
+export type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
+export type RecurringState = 'pending' | 'completed' | 'skipped';
+
+export interface TaskChecklistEntry {
+  item: string;
+  completed: boolean;
+  order: number;
+}
+
+export interface TaskRecurrenceRule {
+  frequency: string;
+  interval: number;
+  daysOfWeek?: number[];
+  endDate?: Date;
+  exceptions?: Array<Date | { date: Date; reason?: string }>;
+}
+
+/** O que o usuário vê e mexe no mural: a tarefa em si, prazo, situação, recorrência e vínculos. */
+export interface TaskCoreContext {
+  /** Id em texto. `_id` repete o mesmo valor porque as respostas da API sempre o trouxeram. */
+  id: string;
+  _id: string;
+  userId: string;
+  name: string;
+  description?: string;
+  definitionOfDone?: string;
+  checklist?: Array<string | TaskChecklistEntry>;
+  deadline: Date;
+  notification?: Date;
+  priority?: number;
+  difficult?: number;
+  status: TaskStatus;
+  statusUpdatedAt?: Date;
+  kanbanOrder: number;
+  isConcluded: boolean;
+  late: boolean;
+  project?: string;
+  parentTaskId?: string;
+  recurrency: string;
+  parentRecurringId?: string;
+  isRecurringInstance: boolean;
+  recurringState: RecurringState;
+  recurringRule?: TaskRecurrenceRule;
+  createdAt?: Date;
+}
+
+/** Como a tarefa entra no plano: estimativa (PERT, pomodoros), WBS, onda, marco, EVM e modo de trabalho. */
+export interface TaskPlanningContext {
+  pomodorosPlanned: number;
+  pomodorosDid: number;
+  pertOptimisticMinutes?: number;
+  pertMostLikelyMinutes?: number;
+  pertPessimisticMinutes?: number;
+  pertExpectedMinutes?: number;
+  pertVariance?: number;
+  parentWbsNodeId?: string;
+  wbsPath?: string;
+  waveId?: string;
+  waveSliceId?: string;
+  generationBatchId?: string;
+  milestoneId?: string;
+  evmProgress?: number;
+  evmPlannedValueMinutes?: number;
+  evmEarnedValueMinutes?: number;
+  evmSchedulePerformanceIndex?: number;
+  evmAlert?: string;
+  microTaskType?: string;
+  cognitiveMode?: string;
+  contextTag?: string;
+  themeTag?: string[];
+}
+
+/** Rastreabilidade (RTM): de quais requisitos e itens de jornada a tarefa vem, e o risco apontado. */
+export interface TaskTraceabilityContext {
+  requirementIds?: string[];
+  journeyItemIds?: string[];
+  rtmRisk?: boolean;
+  rtmRiskReason?: string;
+}
+
+/** A tarefa inteira, como o repositório devolve. */
+export type TaskRecord = TaskCoreContext & TaskPlanningContext & TaskTraceabilityContext;
+
+/** Campos que se pode gravar. `id`, `_id` e `createdAt` são do banco. */
+export type TaskWritableFields = Omit<TaskRecord, 'id' | '_id'>;
+
+/**
+ * Mudança parcial de uma tarefa. `null` apaga o campo do documento (`$unset`); `undefined` ou ausente deixa como está.
+ */
+export type TaskPatch = { [K in keyof TaskWritableFields]?: TaskWritableFields[K] | null };
+
+/** Dados de uma tarefa nova. Só o nome é obrigatório aqui; o schema completa o resto com os padrões. */
+export type TaskDraft = Partial<TaskWritableFields> & { name: string };

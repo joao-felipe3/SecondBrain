@@ -4,7 +4,6 @@ import { ProjectsCoreController } from '@src/projects/controllers/projects-core.
 describe('ProjectsCoreController', () => {
   let controller: ProjectsCoreController;
   let mockProjectsService: any;
-  let mockTaskModel: any;
 
   const validProjId = new Types.ObjectId().toHexString();
 
@@ -19,17 +18,10 @@ describe('ProjectsCoreController', () => {
       getTasksForProject: jest.fn().mockResolvedValue([]),
       incrementHoursWorked: jest.fn().mockResolvedValue({ _id: validProjId }),
       recalculateProjectStats: jest.fn().mockResolvedValue({ _id: validProjId }),
+      getMicroTasks: jest.fn().mockResolvedValue([{ name: 'MicroTask 1' }]),
     };
 
-    mockTaskModel = {
-      find: jest.fn().mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue([{ name: 'MicroTask 1' }]),
-        }),
-      }),
-    };
-
-    controller = new ProjectsCoreController(mockProjectsService, mockTaskModel);
+    controller = new ProjectsCoreController(mockProjectsService);
   });
 
   it('should create, list, and find project', async () => {
@@ -62,5 +54,6 @@ describe('ProjectsCoreController', () => {
 
     const micro = await controller.getMicroTasks(validProjId, 'todo');
     expect(micro.length).toBe(1);
+    expect(mockProjectsService.getMicroTasks).toHaveBeenCalledWith(validProjId, 'todo');
   });
 });

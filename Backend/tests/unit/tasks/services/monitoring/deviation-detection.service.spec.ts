@@ -1,27 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
 import { NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { DeviationDetectionService } from '../../../../../src/tasks/services/monitoring/deviation-detection.service';
 
 describe('DeviationDetectionService', () => {
   let service: DeviationDetectionService;
-  let mockTaskModel: {
-    findById: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
 
   const validTaskId = new Types.ObjectId().toString();
 
   beforeEach(async () => {
-    mockTaskModel = {
-      findById: jest.fn(),
-    };
+    tasks = new InMemoryTaskRepository();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        DeviationDetectionService,
-        { provide: getModelToken('Task'), useValue: mockTaskModel },
-      ],
+      providers: [DeviationDetectionService, { provide: TaskRepository, useValue: tasks }],
     }).compile();
 
     service = module.get<DeviationDetectionService>(DeviationDetectionService);
@@ -29,39 +23,27 @@ describe('DeviationDetectionService', () => {
 
   describe('checkTimeDeviation', () => {
     it('deve lancar NotFoundException se tarefa nao existir', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(null),
-      });
-
       await expect(service.checkTimeDeviation(validTaskId)).rejects.toThrow(NotFoundException);
     });
 
     it('deve retornar isDeviated: false se tempo esperado PERT for 0', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue({ _id: validTaskId, pertExpectedMinutes: 0 }),
-      });
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 0 });
 
       const result = await service.checkTimeDeviation(validTaskId);
       expect(result.isDeviated).toBe(false);
     });
 
     it('deve retornar isDeviated: false se o desvio for inferior a 25%', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest
-          .fn()
-          .mockResolvedValue({ _id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 2 }), // 60m actual vs 60m expected
-      });
+      // 60 min feitos contra 60 esperados
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 2 });
 
       const result = await service.checkTimeDeviation(validTaskId);
       expect(result.isDeviated).toBe(false);
     });
 
     it('deve retornar isDeviated: true com mensagem e recomendacao se o desvio for >= 25%', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest
-          .fn()
-          .mockResolvedValue({ _id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 4 }), // 120m actual vs 60m expected (100% over)
-      });
+      // 120 min feitos contra 60 esperados (100% acima)
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 4 });
 
       const result = await service.checkTimeDeviation(validTaskId);
       expect(result.isDeviated).toBe(true);
@@ -72,25 +54,15 @@ describe('DeviationDetectionService', () => {
 
   describe('generateDeviationAlert', () => {
     it('deve retornar null se nao houver desvio', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest
-          .fn()
-          .mockResolvedValue({ _id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 2 }),
-      });
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 2 });
 
-      const alert = await service.generateDeviationAlert(validTaskId);
-      expect(alert).toBeNull();
+      expect(await service.generateDeviationAlert(validTaskId)).toBeNull();
     });
 
     it('deve retornar o resultado de desvio se houver desvio >= 25%', async () => {
-      mockTaskModel.findById.mockReturnValue({
-        exec: jest
-          .fn()
-          .mockResolvedValue({ _id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 4 }),
-      });
+      tasks.seed({ id: validTaskId, pertExpectedMinutes: 60, pomodorosDid: 4 });
 
       const alert = await service.generateDeviationAlert(validTaskId);
-      expect(alert).not.toBeNull();
       expect(alert?.isDeviated).toBe(true);
     });
   });

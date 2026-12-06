@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { TasksService } from './tasks.service';
-import { TaskDocument } from './schemas/task.schema';
+import { TaskRecord } from './domain/task.types';
 import { CreateTaskDto } from './dto/task/create-task.dto';
 import { CreateMicroTaskDto } from './dto/task/create-micro-task.dto';
 import { CreateBulkTasksDto } from './dto/task/create-bulk-tasks.dto';
@@ -71,7 +71,7 @@ export class TasksController {
     let dependencyOps = 0;
     if (mode !== 'none' && inserted.length >= 2) {
       // Build consecutive WBS-leaf groups based on parentWbsNodeId.
-      const groups: Array<{ leafId: string; tasks: TaskDocument[] }> = [];
+      const groups: Array<{ leafId: string; tasks: TaskRecord[] }> = [];
       for (const t of inserted) {
         const leafId = String(t.parentWbsNodeId || '').trim();
         if (!leafId) {

@@ -4,7 +4,8 @@ import { Model, Types } from 'mongoose';
 import { Requirement as RequirementSchema, RequirementDocument } from '../../schemas/requirement.schema';
 import { Requirement } from '../../entities/requirement.entity';
 import { RequirementMapper } from '../../mappers/requirement.mapper';
-import { Task } from '../../entities/task.entity';
+import type { TaskRecord as Task } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { ProjectWave, ProjectWaveDocument } from '../../../projects/schemas/project-wave.schema';
 import { WBSNodeDocument } from '../../../projects/schemas/wbs-node.schema';
 import {
@@ -49,12 +50,7 @@ export class RTMValidationService {
     private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectWave.name)
     private readonly waveModel: Model<ProjectWaveDocument>,
-    @InjectModel('Task')
-    private readonly taskModel: Model<{
-      _id: Types.ObjectId;
-      parentWbsNodeId?: string;
-      isConcluded?: boolean;
-    }>,
+    private readonly tasks: TaskRepository,
     @InjectModel(ProjectProgress.name)
     private readonly progressModel: Model<ProjectProgressDocument>,
   ) {}
@@ -286,13 +282,11 @@ export class RTMValidationService {
 
   private async fetchTasks(projectId: string): Promise<ScopeTask[]> {
     if (!Types.ObjectId.isValid(projectId)) return [];
-    const tasks = await this.taskModel
-      .find({ project: new Types.ObjectId(projectId) }, { parentWbsNodeId: 1, isConcluded: 1 })
-      .lean();
-    return (tasks as unknown as Array<Record<string, unknown>>).map((t) => ({
-      id: String(t._id),
-      parentWbsNodeId: asText(t.parentWbsNodeId) || undefined,
-      isConcluded: Boolean(t.isConcluded),
+    const tasks = await this.tasks.find({ projectId });
+    return tasks.map((t) => ({
+      id: t.id,
+      parentWbsNodeId: t.parentWbsNodeId || undefined,
+      isConcluded: t.isConcluded,
     }));
   }
 

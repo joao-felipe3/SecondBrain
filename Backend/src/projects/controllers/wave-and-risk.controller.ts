@@ -9,8 +9,7 @@ import {
   HttpException,
   HttpStatus,
 } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+
 import {
   PaceService,
   RollingWaveService,
@@ -35,10 +34,9 @@ import {
   UpdateRiskDto,
   WeeklyHoursDto,
 } from '../dto/risk.dto';
-import { ProjectWave } from '../schemas/project-wave.schema';
+
 import { Risk } from '../schemas/risk.schema';
-import { Project } from '../entities/project.entity';
-import { ProjectDocument } from '../schemas/project.schema';
+import { ProjectWave } from '../schemas/project-wave.schema';
 import { RiskSeverity } from '../interfaces';
 
 @Controller('projects/:projectId')
@@ -53,7 +51,6 @@ export class WaveAndRiskController {
     private readonly riskResponseService: RiskResponseService,
     private readonly studySessionService: StudySessionService,
     private readonly yearlyGoalSuggestions: YearlyGoalSuggestionService,
-    @InjectModel(Project.name) private projectModel: Model<ProjectDocument>,
   ) {}
 
   /** Limite/quota do Gemini vira 429 com o tempo de espera, para o Frontend explicar ao usuário. */
@@ -99,14 +96,10 @@ export class WaveAndRiskController {
   @Post('generate-waves')
   async generateWaves(@Param('projectId') projectId: string): Promise<ProjectWave[]> {
     try {
-      // Buscar projeto para obter deadline e smartObjective
-      const project = await this.projectModel.findById(String(projectId)).populate('tasks');
-      if (!project) {
+      const result = await this.waveService.createInitialWavesForProject(String(projectId));
+      if (!result) {
         throw new HttpException('Projeto não encontrado', HttpStatus.NOT_FOUND);
       }
-
-      const result = await this.waveService.createInitialWaves(projectId, project);
-
       return result;
     } catch (error) {
       const errorMessage = error instanceof Error ? error.message : String(error);

@@ -2,13 +2,17 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { MongooseModule } from '@nestjs/mongoose';
-import request from 'supertest';
+import { EventEmitterModule } from '@nestjs/event-emitter';
+import { DomainEventsModule } from '../../src/shared/events/domain-events.module';
+// sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
+import request = require('supertest');
 import { App } from 'supertest/types';
 import { MongoMemoryServer } from 'mongodb-memory-server';
-import { Types } from 'mongoose';
 import { TasksModule } from '../../src/tasks/tasks.module';
 import { ProjectsModule } from '../../src/projects/projects.module';
 import { AIModule } from '../../src/ai/ai.module';
+import { ProjectRepository } from '../../src/projects/repositories/project.repository';
 
 interface ChecklistItemResponse {
   item: string;
@@ -47,7 +51,10 @@ describe('Sprint 2: Checklist Validation & Historical Context (E2E)', () => {
     const moduleFixture: TestingModule = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true }),
+        EventEmitterModule.forRoot(),
         MongooseModule.forRoot(mongoUri),
+        // global no AppModule desde a Fase 7 (onda A): os módulos publicam eventos por ele
+        DomainEventsModule,
         TasksModule,
         ProjectsModule,
         AIModule,
@@ -58,7 +65,21 @@ describe('Sprint 2: Checklist Validation & Historical Context (E2E)', () => {
     await app.init();
 
     // Setup: Create test project
-    projectId = new Types.ObjectId().toString();
+    // a criação de tarefa recusa projeto que não existe (404): o projeto precisa estar no banco
+    projectId = (
+      await app.get(ProjectRepository).create({
+        name: 'Projeto E2E',
+        description: 'Projeto dos testes E2E',
+        status: 'active',
+        color: '#3366ff',
+        longTermGoal: 'Longo',
+        midTermGoal: 'Médio',
+        shortTermGoal: 'Curto',
+        plannedHours: 100,
+        startDate: new Date(),
+        deadline: new Date(Date.now() + 90 * 86400000),
+      })
+    ).id;
   });
 
   afterAll(async () => {

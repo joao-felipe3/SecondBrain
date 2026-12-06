@@ -1,0 +1,225 @@
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import {
+  compact,
+  dateOf,
+  idOf,
+  numberOf,
+  textListOf,
+  textOf,
+  toPlain,
+} from '../../shared/persistence/plain';
+import {
+  RecurringState,
+  TaskChecklistEntry,
+  TaskCoreContext,
+  TaskDraft,
+  TaskPatch,
+  TaskPlanningContext,
+  TaskRecord,
+  TaskRecurrenceRule,
+  TaskStatus,
+  TaskTraceabilityContext,
+} from './task.types';
+
+const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'review', 'done'];
+const RECURRING_STATES: readonly RecurringState[] = ['pending', 'completed', 'skipped'];
+
+const CORE_FIELDS = [
+  'userId',
+  'name',
+  'description',
+  'definitionOfDone',
+  'checklist',
+  'deadline',
+  'notification',
+  'priority',
+  'difficult',
+  'status',
+  'statusUpdatedAt',
+  'kanbanOrder',
+  'isConcluded',
+  'late',
+  'project',
+  'parentTaskId',
+  'recurrency',
+  'parentRecurringId',
+  'isRecurringInstance',
+  'recurringState',
+  'recurringRule',
+  'createdAt',
+] as const;
+
+const PLANNING_FIELDS = [
+  'pomodorosPlanned',
+  'pomodorosDid',
+  'pertOptimisticMinutes',
+  'pertMostLikelyMinutes',
+  'pertPessimisticMinutes',
+  'pertExpectedMinutes',
+  'pertVariance',
+  'parentWbsNodeId',
+  'wbsPath',
+  'waveId',
+  'waveSliceId',
+  'generationBatchId',
+  'milestoneId',
+  'evmProgress',
+  'evmPlannedValueMinutes',
+  'evmEarnedValueMinutes',
+  'evmSchedulePerformanceIndex',
+  'evmAlert',
+  'microTaskType',
+  'cognitiveMode',
+  'contextTag',
+  'themeTag',
+] as const;
+
+const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
+
+/** Todos os campos que o repositório lê e grava. `experience` e `prize` ficam de fora (P-06). */
+export const TASK_FIELDS: readonly string[] = [
+  ...CORE_FIELDS,
+  ...PLANNING_FIELDS,
+  ...TRACEABILITY_FIELDS,
+];
+const WRITABLE = new Set<string>(TASK_FIELDS);
+
+type Raw = Record<string, unknown>;
+
+function checklistOf(value: unknown): Array<string | TaskChecklistEntry> | undefined {
+  if (!Array.isArray(value)) return undefined;
+  return value.map((entry) => {
+    if (typeof entry === 'string') return entry;
+    const e = (entry ?? {}) as Raw;
+    return { item: String(e.item ?? ''), completed: Boolean(e.completed), order: Number(e.order) || 0 };
+  });
+}
+
+function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const rule = value as Raw;
+  if (!rule.frequency) return undefined;
+  const exceptions = Array.isArray(rule.exceptions)
+    ? rule.exceptions.map((ex) => {
+        if (ex instanceof Date || typeof ex === 'string') return dateOf(ex) as Date;
+        const e = ex as Raw;
+        return compact({ date: dateOf(e.date) as Date, reason: textOf(e.reason) });
+      })
+    : undefined;
+  return compact({
+    frequency: String(rule.frequency),
+    interval: Number(rule.interval) || 1,
+    daysOfWeek: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek.map(Number) : undefined,
+    endDate: dateOf(rule.endDate),
+    exceptions,
+  });
+}
+
+/** Lê o contexto principal. Documento antigo sem um campo recebe o mesmo padrão que o schema daria. */
+export function toTaskCore(raw: Raw): TaskCoreContext {
+  const id = idOf(raw._id) ?? idOf(raw.id) ?? '';
+  const status = STATUSES.includes(raw.status as TaskStatus) ? (raw.status as TaskStatus) : 'todo';
+  const recurringState = RECURRING_STATES.includes(raw.recurringState as RecurringState)
+    ? (raw.recurringState as RecurringState)
+    : 'pending';
+  return compact({
+    id,
+    _id: id,
+    userId: textOf(raw.userId) || DEFAULT_USER_ID,
+    name: textOf(raw.name) ?? '',
+    description: textOf(raw.description),
+    definitionOfDone: textOf(raw.definitionOfDone),
+    checklist: checklistOf(raw.checklist),
+    deadline: dateOf(raw.deadline) as Date,
+    notification: dateOf(raw.notification),
+    priority: numberOf(raw.priority),
+    difficult: numberOf(raw.difficult),
+    status,
+    statusUpdatedAt: dateOf(raw.statusUpdatedAt),
+    kanbanOrder: numberOf(raw.kanbanOrder) ?? 0,
+    isConcluded: Boolean(raw.isConcluded),
+    late: Boolean(raw.late),
+    project: idOf(raw.project),
+    parentTaskId: idOf(raw.parentTaskId),
+    recurrency: textOf(raw.recurrency) || 'no-recurrence',
+    parentRecurringId: idOf(raw.parentRecurringId),
+    isRecurringInstance: Boolean(raw.isRecurringInstance),
+    recurringState,
+    recurringRule: recurrenceRuleOf(raw.recurringRule),
+    createdAt: dateOf(raw.createdAt),
+  });
+}
+
+export function toTaskPlanning(raw: Raw): TaskPlanningContext {
+  return compact({
+    pomodorosPlanned: numberOf(raw.pomodorosPlanned) ?? 0,
+    pomodorosDid: numberOf(raw.pomodorosDid) ?? 0,
+    pertOptimisticMinutes: numberOf(raw.pertOptimisticMinutes),
+    pertMostLikelyMinutes: numberOf(raw.pertMostLikelyMinutes),
+    pertPessimisticMinutes: numberOf(raw.pertPessimisticMinutes),
+    pertExpectedMinutes: numberOf(raw.pertExpectedMinutes),
+    pertVariance: numberOf(raw.pertVariance),
+    parentWbsNodeId: idOf(raw.parentWbsNodeId),
+    wbsPath: textOf(raw.wbsPath),
+    waveId: idOf(raw.waveId),
+    waveSliceId: idOf(raw.waveSliceId),
+    generationBatchId: textOf(raw.generationBatchId),
+    milestoneId: idOf(raw.milestoneId),
+    evmProgress: numberOf(raw.evmProgress),
+    evmPlannedValueMinutes: numberOf(raw.evmPlannedValueMinutes),
+    evmEarnedValueMinutes: numberOf(raw.evmEarnedValueMinutes),
+    evmSchedulePerformanceIndex: numberOf(raw.evmSchedulePerformanceIndex),
+    evmAlert: textOf(raw.evmAlert),
+    microTaskType: textOf(raw.microTaskType),
+    cognitiveMode: textOf(raw.cognitiveMode),
+    contextTag: textOf(raw.contextTag),
+    themeTag: textListOf(raw.themeTag),
+  });
+}
+
+export function toTaskTraceability(raw: Raw): TaskTraceabilityContext {
+  return compact({
+    requirementIds: textListOf(raw.requirementIds),
+    journeyItemIds: textListOf(raw.journeyItemIds),
+    rtmRisk: typeof raw.rtmRisk === 'boolean' ? raw.rtmRisk : undefined,
+    rtmRiskReason: textOf(raw.rtmRiskReason),
+  });
+}
+
+/**
+ * Documento (hidratado ou `lean()`) → `TaskRecord`. Estrito: só os campos dos contextos saem; `__v`, `experience`,
+ * `prize` e qualquer campo desconhecido ficam para trás.
+ */
+export function toTaskRecord(source: unknown): TaskRecord {
+  if (!source || typeof source !== 'object') {
+    throw new Error('toTaskRecord: documento vazio');
+  }
+  const raw = toPlain(source) as Raw;
+  return { ...toTaskCore(raw), ...toTaskPlanning(raw), ...toTaskTraceability(raw) };
+}
+
+/** Só os campos graváveis, sem `undefined`. Serve para criar (`TaskDraft`) e para `$set`. */
+function writableOf(input: object): Raw {
+  return Object.fromEntries(
+    Object.entries(input).filter(([key, value]) => WRITABLE.has(key) && value !== undefined),
+  );
+}
+
+/** Dados de criação para o Mongoose. Campos fora dos contextos são descartados. */
+export function toTaskInsert(draft: TaskDraft): Raw {
+  return Object.fromEntries(Object.entries(writableOf(draft)).filter(([, value]) => value !== null));
+}
+
+/** Mudança parcial → `{ $set, $unset }`. `null` apaga o campo; campos fora dos contextos são descartados. */
+export function toTaskUpdate(patch: TaskPatch): { $set?: Raw; $unset?: Record<string, ''> } {
+  const set: Raw = {};
+  const unset: Record<string, ''> = {};
+  for (const [key, value] of Object.entries(writableOf(patch))) {
+    if (value === null) unset[key] = '';
+    else set[key] = value;
+  }
+  return compact({
+    $set: Object.keys(set).length ? set : undefined,
+    $unset: Object.keys(unset).length ? unset : undefined,
+  });
+}

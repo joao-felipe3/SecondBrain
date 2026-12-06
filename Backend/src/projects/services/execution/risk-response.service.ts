@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { Risk, RiskDocument, RiskResponse } from '../../schemas/risk.schema';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { ProjectDocument } from '../../schemas/project.schema';
 import { TasksService } from '../../../tasks/tasks.service';
 import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
 import { RespondRiskDto } from '../../dto/risk.dto';
@@ -53,7 +53,7 @@ export function bucketOf(
 export class RiskResponseService {
   constructor(
     @InjectModel(Risk.name) private readonly riskModel: Model<RiskDocument>,
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(ProjectProgress.name)
@@ -71,7 +71,7 @@ export class RiskResponseService {
       this.progressModel.find({ projectId: pid }).lean(),
       this.waveModel.find({ projectId: pid }).sort({ waveNumber: 1 }).lean(),
       this.wbsNodeModel.find({ projectId: String(projectId) }).lean(),
-      this.projectModel.findById(projectId).lean(),
+      this.projects.findById(projectId),
     ]);
 
     const wave = currentWaveOf(waves);

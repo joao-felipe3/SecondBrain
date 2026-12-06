@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ProjectDocument } from '../../schemas/project.schema';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TasksService } from '../../../tasks/tasks.service';
@@ -29,7 +29,7 @@ export class RiskProjectService {
   private readonly logger = new Logger(RiskProjectService.name);
 
   constructor(
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     private readonly tasksService: TasksService,
@@ -38,7 +38,7 @@ export class RiskProjectService {
 
   async buildContext(projectId: string, note?: string): Promise<RiskProjectContext | null> {
     if (!Types.ObjectId.isValid(projectId)) return null;
-    const project = await this.projectModel.findById(projectId).lean();
+    const project = await this.projects.findById(projectId);
     if (!project) return null;
 
     const [nodes, waves] = await Promise.all([

@@ -5,6 +5,7 @@ import {
   MAX_CALENDAR_RANGE_DAYS,
 } from '@src/projects/services/calendar/calendar-waves.service';
 import { CalendarController } from '@src/projects/controllers/calendar.controller';
+import { InMemoryProjectRepository } from '../../../helpers/repositories';
 
 const query = (rows: unknown[]) => ({
   sort: jest.fn().mockReturnThis(),
@@ -16,7 +17,7 @@ describe('CalendarWavesService', () => {
   const projectA = new Types.ObjectId();
   const projectB = new Types.ObjectId();
   let waveModel: { find: jest.Mock };
-  let projectModel: { find: jest.Mock };
+  let projects: InMemoryProjectRepository;
   let service: CalendarWavesService;
 
   const wave = (projectId: Types.ObjectId, waveNumber: number, start: string, end: string) => ({
@@ -29,15 +30,16 @@ describe('CalendarWavesService', () => {
 
   beforeEach(() => {
     waveModel = { find: jest.fn() };
-    projectModel = { find: jest.fn() };
-    service = new CalendarWavesService(waveModel as never, projectModel as never);
+    projects = new InMemoryProjectRepository();
+    jest.spyOn(projects, 'find');
+    service = new CalendarWavesService(waveModel as never, projects);
   });
 
   it('busca as ondas que cruzam o período e junta nome e cor do projeto', async () => {
     waveModel.find.mockReturnValue(
       query([wave(projectA, 2, '2026-12-20T00:00:00Z', '2027-01-05T00:00:00Z')]),
     );
-    projectModel.find.mockReturnValue(query([{ _id: projectA, name: 'Chinês', color: '#c62828' }]));
+    projects.seed({ id: String(projectA), name: 'Chinês', color: '#c62828' });
 
     const result = await service.list('2026-12-01', '2027-01-10');
 
@@ -65,7 +67,7 @@ describe('CalendarWavesService', () => {
         wave(projectB, 1, '2026-12-01T00:00:00Z', '2026-12-10T00:00:00Z'),
       ]),
     );
-    projectModel.find.mockReturnValue(query([{ _id: projectA, name: 'Chinês', color: '#fff' }]));
+    projects.seed({ id: String(projectA), name: 'Chinês', color: '#fff' });
 
     const result = await service.list('2026-12-01', '2026-12-31');
 
@@ -76,7 +78,7 @@ describe('CalendarWavesService', () => {
     waveModel.find.mockReturnValue(query([]));
 
     expect(await service.list('2026-12-01', '2026-12-31')).toEqual([]);
-    expect(projectModel.find).not.toHaveBeenCalled();
+    expect(projects.find).not.toHaveBeenCalled();
   });
 
   it.each([

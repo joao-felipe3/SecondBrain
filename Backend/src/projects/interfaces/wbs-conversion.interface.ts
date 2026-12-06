@@ -1,9 +1,9 @@
 import { Types } from 'mongoose';
-import { Task } from '../../tasks/entities/task.entity';
+import type { TaskRecord as Task } from '../../tasks/domain/task.types';
 import { WBSNodeDto } from '../dto/wbs.dto';
 import { MicroTaskDraft, WBSLeafProjectContext } from './drafts.interface';
 import { BatchMetricsResult } from './wbs-metrics.interface';
-export { Task };
+export type { Task };
 
 export type GenerationStrategy = 'two-phase' | 'legacy';
 

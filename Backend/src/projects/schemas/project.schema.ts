@@ -87,8 +87,9 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   status: { type: String, required: true },
   kind: { type: String, enum: ['goal', 'routine'], default: 'goal' },
   progressPercentage: { type: Number, required: true, default: 0 },
-  experience: { type: Number, required: true },
-  reward: { type: Number, required: true },
+  // legado (P-06 da Fase 7): a recompensa sai só do jogo; o repositório não lê nem grava estes campos
+  experience: { type: Number, default: 0 },
+  reward: { type: Number, default: 0 },
   tasks: [{ type: Schema.Types.ObjectId, ref: 'Task' }],
   backlogIdeas: [
     {

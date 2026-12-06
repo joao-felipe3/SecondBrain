@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, Inject, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
 
 // DTOs
 import { CreateTaskDto, ChecklistItemDto, RecurringRuleDto } from './dto/task/create-task.dto';
@@ -25,10 +25,9 @@ import {
 } from './dto';
 
 // Schema
-import { TaskDocument } from './schemas/task.schema';
 import { TaskAlertDocument } from './schemas/task-alert.schema';
-import { TaskRepository } from './interfaces/task-repository.interface';
-import { Task } from './entities/task.entity';
+import { TaskRecord } from './domain/task.types';
+import { TaskRepository } from './repositories/task.repository';
 
 // Services
 import {
@@ -47,7 +46,7 @@ import { TasksHierarchyService, TaskDescendantNode, TaskLineageResult } from './
 @Injectable()
 export class TasksService {
   constructor(
-    @Inject('TaskRepository') private readonly taskRepository: TaskRepository,
+    private readonly taskRepository: TaskRepository,
     private readonly events: DomainEventBus,
     private readonly feedbackService: FeedbackService,
     private readonly tasksPertService: TasksPertService,
@@ -71,11 +70,11 @@ export class TasksService {
   public async createMany(
     createTaskDtos: CreateTaskDto[],
     options?: CreateManyTasksOptionsDto,
-  ): Promise<TaskDocument[]> {
+  ): Promise<TaskRecord[]> {
     return this.tasksWriteService.createMany(createTaskDtos, options);
   }
 
-  public async create(createTaskDto: CreateTaskDto): Promise<TaskDocument> {
+  public async create(createTaskDto: CreateTaskDto): Promise<TaskRecord> {
     if (createTaskDto.microTaskType) {
       return this.createMicroTask({
         ...createTaskDto,
@@ -86,24 +85,24 @@ export class TasksService {
     return this.createTaskCore(createTaskDto);
   }
 
-  public async createMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     return this.tasksWriteService.createMicroTask(createMicroTaskDto);
   }
 
-  public async createRecurringTemplate(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createRecurringTemplate(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     return this.tasksRecurringService.createRecurringTemplate(createMicroTaskDto);
   }
 
-  public async createRecurringMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createRecurringMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     return this.tasksRecurringService.createRecurringMicroTask(createMicroTaskDto);
   }
 
-  private async createTaskCore(createTaskDto: CreateTaskDto): Promise<TaskDocument> {
+  private async createTaskCore(createTaskDto: CreateTaskDto): Promise<TaskRecord> {
     return this.tasksWriteService.createTaskCore(createTaskDto);
   }
 
   // ------------------------------ Update / Delete / Move ------------------------------
-  public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskDocument | null> {
+  public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskRecord | null> {
     return this.tasksWriteService.update(id, updateTaskDto);
   }
 
@@ -111,7 +110,7 @@ export class TasksService {
     return this.tasksWriteService.remove(id);
   }
 
-  public async moveTaskStatus(id: string, move: MoveTaskStatusDto): Promise<TaskDocument> {
+  public async moveTaskStatus(id: string, move: MoveTaskStatusDto): Promise<TaskRecord> {
     return this.tasksCompletionService.moveTaskStatus(id, move);
   }
 
@@ -126,14 +125,14 @@ export class TasksService {
     return this.checklistOperationsService.generateChecklistWithHistory(dto);
   }
 
-  public async updateChecklistItem(dto: UpdateChecklistTaskItemDto): Promise<TaskDocument> {
+  public async updateChecklistItem(dto: UpdateChecklistTaskItemDto): Promise<TaskRecord> {
     return this.checklistOperationsService.updateChecklistItem(dto);
   }
 
   public async updateMicroTaskChecklist(
     id: string,
     checklist: Array<string | ChecklistItemDto>,
-  ): Promise<TaskDocument> {
+  ): Promise<TaskRecord> {
     return this.checklistOperationsService.updateMicroTaskChecklist(id, checklist);
   }
 
@@ -148,27 +147,27 @@ export class TasksService {
   }
 
   // ------------------------------ Completion / Feedback ------------------------------
-  public async markAsConcluded(id: string): Promise<TaskDocument> {
+  public async markAsConcluded(id: string): Promise<TaskRecord> {
     // a conclusão de um hábito já agenda a próxima ocorrência dentro do serviço de conclusão
     return this.tasksCompletionService.markAsConcluded(id);
   }
 
-  public async incrementPomodorosDid(id: string): Promise<TaskDocument> {
+  public async incrementPomodorosDid(id: string): Promise<TaskRecord> {
     return this.tasksCompletionService.incrementPomodorosDid(id);
   }
 
-  public async handleTaskCompletion(taskId: string): Promise<TaskDocument | null> {
-    const task: TaskDocument | null = await this.tasksCompletionService.handleTaskCompletion(taskId);
+  public async handleTaskCompletion(taskId: string): Promise<TaskRecord | null> {
+    const task: TaskRecord | null = await this.tasksCompletionService.handleTaskCompletion(taskId);
     return task;
   }
 
-  public async handleTaskSkipped(taskId: string): Promise<TaskDocument> {
-    const task: TaskDocument = await this.tasksCompletionService.handleTaskSkipped(taskId);
+  public async handleTaskSkipped(taskId: string): Promise<TaskRecord> {
+    const task: TaskRecord = await this.tasksCompletionService.handleTaskSkipped(taskId);
     return task;
   }
 
-  public async handleTaskDeferred(taskId: string, newDeadline: Date): Promise<TaskDocument> {
-    const task: TaskDocument = await this.tasksCompletionService.handleTaskDeferred(taskId, newDeadline);
+  public async handleTaskDeferred(taskId: string, newDeadline: Date): Promise<TaskRecord> {
+    const task: TaskRecord = await this.tasksCompletionService.handleTaskDeferred(taskId, newDeadline);
     return task;
   }
 
@@ -191,15 +190,15 @@ export class TasksService {
   }
 
   // ------------------------------ Recurring / Habits ------------------------------
-  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskDocument> {
+  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskRecord> {
     return this.tasksRecurringService.updateRecurringRule(id, recurringRule);
   }
 
-  public async generateNextOccurrence(taskOrId: string | TaskDocument): Promise<TaskDocument | null> {
+  public async generateNextOccurrence(taskOrId: string | TaskRecord): Promise<TaskRecord | null> {
     return this.tasksRecurringService.generateNextOccurrence(taskOrId);
   }
 
-  public async findRecurringSeries(parentRecurringId: string): Promise<TaskDocument[]> {
+  public async findRecurringSeries(parentRecurringId: string): Promise<TaskRecord[]> {
     return this.tasksRecurringService.findRecurringSeries(parentRecurringId);
   }
 
@@ -251,7 +250,7 @@ export class TasksService {
     return estimates;
   }
 
-  public async updatePert(taskId: string, updatePertDto: UpdatePertDto): Promise<TaskDocument> {
+  public async updatePert(taskId: string, updatePertDto: UpdatePertDto): Promise<TaskRecord> {
     return this.tasksPertService.updatePert(taskId, updatePertDto);
   }
 
@@ -263,22 +262,33 @@ export class TasksService {
   }
 
   // ------------------------------ Read / Find operations ------------------------------
-  public async findAll(): Promise<Task[]> {
-    return await this.taskRepository.findAll();
+  public async findAll(): Promise<TaskRecord[]> {
+    return await this.taskRepository.find();
   }
 
-  public async findByProjectId(projectId: string, opts?: FindByProjectIdOptionsDto): Promise<Task[]> {
-    return await this.taskRepository.findByProjectId(projectId, opts);
+  public async findByProjectId(
+    projectId: string,
+    opts?: FindByProjectIdOptionsDto,
+  ): Promise<TaskRecord[]> {
+    if (!projectId || projectId === 'null' || projectId === 'undefined') {
+      throw new BadRequestException(`Project ID inválido: ${projectId}`);
+    }
+    const taskIds = Array.isArray(opts?.taskIds) ? opts.taskIds : [];
+    return await this.taskRepository.find({
+      projectId,
+      ...(taskIds.length > 0 ? { ids: taskIds } : {}),
+      ...(opts?.parentWbsNodeId ? { parentWbsNodeId: String(opts.parentWbsNodeId) } : {}),
+    });
   }
 
-  public async findOne(id: string): Promise<Task | null> {
+  public async findOne(id: string): Promise<TaskRecord | null> {
     if (!id || id === 'null' || id === 'undefined') {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
     return await this.taskRepository.findById(id);
   }
 
-  public async findMicroTask(id: string): Promise<Task> {
+  public async findMicroTask(id: string): Promise<TaskRecord> {
     const task = await this.findOne(id);
     if (!task) {
       throw new NotFoundException(`Task with id ${id} not found`);

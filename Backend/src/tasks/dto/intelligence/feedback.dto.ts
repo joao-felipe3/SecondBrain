@@ -1,7 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsArray, IsOptional, IsNotEmpty } from 'class-validator';
 import { ChecklistItemDto } from '../task/create-task.dto';
-import { TaskDocument } from '../../schemas/task.schema';
+import { TaskRecord } from '../../domain/task.types';
 
 export class CompletionFeedbackPayloadDto {
   @ApiPropertyOptional({
@@ -60,7 +60,7 @@ export class CompletionFeedbackPayloadDto {
 export class GenerateFeedbackOnCompletionDto {
   @ApiProperty({ description: 'Instância do documento da tarefa concluída' })
   @IsNotEmpty()
-  task!: TaskDocument;
+  task!: TaskRecord;
 
   @ApiPropertyOptional({
     description: 'Checklist associado à tarefa (pode conter strings ou objetos ChecklistItemDto)',
@@ -108,14 +108,14 @@ export class NextStepSuggestion {
 }
 
 export class SaveSuccessFeedbackDto {
-  task!: TaskDocument;
+  task!: TaskRecord;
   checklistSummary!: Array<{ item: string; completed: boolean }>;
   timeSpentMinutes?: number;
   feedbackObj!: CompletionFeedbackResult;
 }
 
 export class SaveErrorFeedbackOnCompletionDto {
-  task!: TaskDocument;
+  task!: TaskRecord;
   checklistSummary!: Array<{ item: string; completed: boolean }>;
   timeSpentMinutes?: number;
   error!: Error;

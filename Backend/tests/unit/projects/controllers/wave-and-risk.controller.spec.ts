@@ -10,14 +10,13 @@ describe('WaveAndRiskController', () => {
   let mockPaceService: any;
   let mockRiskService: any;
   let mockYearlyGoals: any;
-  let mockProjectModel: any;
 
   const validProjId = new Types.ObjectId().toHexString();
 
   beforeEach(() => {
     mockWaveService = {
       getWavesByProject: jest.fn().mockResolvedValue([{ id: 'w1' }]),
-      createInitialWaves: jest.fn().mockResolvedValue([{ id: 'w1' }]),
+      createInitialWavesForProject: jest.fn().mockResolvedValue([{ id: 'w1' }]),
       updateWaveStatus: jest.fn().mockResolvedValue({ id: 'w1', status: 'planned' }),
       advanceToNextWave: jest.fn().mockResolvedValue({ id: 'w2' }),
       replanTaskDeadlines: jest.fn().mockResolvedValue({ updatedCount: 5, waveCount: 2 }),
@@ -34,12 +33,6 @@ describe('WaveAndRiskController', () => {
       getRiskInterventions: jest.fn().mockResolvedValue({
         summary: 'low risk',
         interventions: [{ recommendedAction: 'revisar', confidence: 0.9, description: 'Risco alto' }],
-      }),
-    };
-
-    mockProjectModel = {
-      findById: jest.fn().mockReturnValue({
-        populate: jest.fn().mockResolvedValue({ _id: validProjId, name: 'Proj 1', tasks: [] }),
       }),
     };
 
@@ -66,7 +59,6 @@ describe('WaveAndRiskController', () => {
       {} as any,
       {} as any,
       mockYearlyGoals,
-      mockProjectModel,
     );
   });
 
@@ -141,15 +133,14 @@ describe('WaveAndRiskController', () => {
 
       const generated = await controller.generateWaves(validProjId);
       expect(generated.length).toBe(1);
+      expect(mockWaveService.createInitialWavesForProject).toHaveBeenCalledWith(validProjId);
 
       const replanned = await controller.replanTaskDeadlines(validProjId);
       expect(replanned.updatedCount).toBe(5);
     });
 
     it('should throw HttpException when project not found in generateWaves', async () => {
-      mockProjectModel.findById.mockReturnValueOnce({
-        populate: jest.fn().mockResolvedValue(null),
-      });
+      mockWaveService.createInitialWavesForProject.mockResolvedValueOnce(null);
 
       await expect(controller.generateWaves(validProjId)).rejects.toThrow(HttpException);
     });
