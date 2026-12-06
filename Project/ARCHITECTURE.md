@@ -1,6 +1,6 @@
 # Arquitetura do Backend: mapa de contextos
 
-Estado depois da Onda B da Fase 7 (dezembro de 2026). As decisões estão na [ADR-012](adr/012-repositories-and-context-boundaries.md);
+Estado depois da Onda C da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md) e [ADR-013](adr/013-view-cache-and-live-updates.md);
 o plano, em [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md).
 
 ## Contextos e módulos
@@ -65,6 +65,9 @@ Tipos em `src/projects/domain/project.types.ts`.
 - **Erros do domínio.** Os serviços lançam `NotFoundError`, `InvalidInputError`, `ConflictError` e `AiRateLimitError`
   (`src/shared/errors/`); o `DomainErrorFilter` global responde 404, 400, 409 e 429. Controller não lê o texto da
   mensagem para escolher o status.
+- **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). Toda gravação pelo Mongoose nas
+  coleções das visões avisa (`trackChanges`); o aviso derruba o cache por etiqueta (`ViewCache`) e vira um
+  `view.updated` no fluxo SSE (`/events/stream`). Os eventos de domínio seguem sendo como um módulo reage ao outro.
 - **Configuração por módulo.** `registerAs` agrupa as variáveis de um módulo com padrão e limites
   (`src/tasks/config/tasks.config.ts`), sobre a leitura validada de `src/config/env.ts`. Só o módulo de tarefas
   migrou até agora; os outros estão nas pendências do plano.

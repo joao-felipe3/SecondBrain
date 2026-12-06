@@ -16,6 +16,7 @@
 | **ADR-010** | Camada de Consulta Semântica e Graph RAG (LLM Wiki & Knowledge Base)                    | IA & Documentação     | ✅ Aceito | [010-graph-rag-llm-wiki.md](010-graph-rag-llm-wiki.md)                                   |
 | **ADR-011** | Eventos de domínio tipados e barramento interno (Fase 7, Onda A)                        | Backend               | ✅ Aceito | [011-domain-events-bus.md](011-domain-events-bus.md)                                     |
 | **ADR-012** | Repositórios com tipos do domínio e fronteiras entre contextos (Fase 7, Onda B)         | Backend               | ✅ Aceito | [012-repositories-and-context-boundaries.md](012-repositories-and-context-boundaries.md) |
+| **ADR-013** | Cache das leituras e avisos ao vivo, sem projeções gravadas (Fase 7, Onda C)            | Backend e Frontend    | ✅ Aceito | [013-view-cache-and-live-updates.md](013-view-cache-and-live-updates.md)                 |
 
 ---
 

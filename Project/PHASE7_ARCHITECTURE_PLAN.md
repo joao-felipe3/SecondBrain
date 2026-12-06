@@ -129,21 +129,34 @@ Depende da Onda A (eventos tipados) e, de preferência, da B (repositórios).
 
 ### Item 7: projeções
 
-- [ ] Escolher as projeções pelos números da Onda 0. Candidatas: Gantt, PERT/caminho crítico, X-Matrix, ficha e painel do jogo
-- [ ] Coleções `read_*` (uma por visão), com `version` e `updatedAt`, mantidas por ouvintes dos eventos
-- [ ] Comando para reconstruir cada projeção do zero (`npm run projections:rebuild -- gantt`)
-- [ ] GET lê a projeção. Se ela não existir ou for de versão antiga, calcula na hora, grava e responde (nunca quebra)
-- [ ] Teste de consistência: projeção reconstruída é igual ao cálculo síncrono atual para os mesmos dados
+Medido antes de construir (06/12/2026), e a medição mudou o desenho ([ADR-013](adr/013-view-cache-and-live-updates.md)):
+
+- [x] Escolher pelos números da Onda 0. A **ficha** faz 32 consultas em sequência e grava a cada leitura (acertos
+      do dia), então uma cópia mostraria HP e streak velhos: virou leitura em paralelo, de ~1.050 ms para ~355 ms
+      (20 ms por consulta, Mongo local). **Gantt, PERT e caminho crítico** entram no cache por etiqueta (item 8)
+- [x] ~~Coleções `read_*` mantidas por ouvintes~~: não feito. Os eventos não cobrem toda gravação (as ondas são
+      gravadas direto por dez serviços), e a projeção ficaria velha sem aviso. No lugar, a gravação avisa (plugin
+      `trackChanges` nos schemas) e o cache cai na hora
+- [x] ~~`npm run projections:rebuild`~~: sem coleção gravada, não há o que reconstruir
+- [x] GET lê o cache; sem leitura válida, calcula, guarda e responde. Erro não fica guardado
+- [x] Teste de consistência: o Gantt guardado é igual ao calculado na hora, antes e depois de uma gravação
+      (`tests/e2e/live-updates.e2e-spec.ts`)
+- [ ] Achado: o Frontend não chama as rotas do Gantt, do diagrama PERT e do caminho crítico (só o script de carga).
+      As telas de projeto leem `/pace`, `/schedule` e `/dependency-map`. Medir essas no fim da fase
 
 ### Item 8: cache seletivo e SSE
 
-- [ ] Levar o `CacheService` do WBS para `shared/cache/` (Redis opcional, reserva em memória) e usá-lo nas projeções
-- [ ] Invalidação por etiqueta: cada chave tem etiquetas (`project:<id>`, `user:<id>`, `view:gantt`) e cada evento derruba só as suas
-- [ ] `GET /events/stream` (SSE) por usuário: mensagens `{ type: 'view.updated', view, projectId }`, batimento a cada 25s, fechamento limpo
-- [ ] Frontend: composable `useLiveUpdates` com `EventSource`, reconexão com espera crescente e assinatura por store do Pinia
-- [ ] Frontend: não buscar de novo o que a própria tela acabou de mudar (evitar piscar e chamada dupla)
-- [ ] Testes: Backend (fluxo emite após o evento, invalidação certa) e Frontend (Vitest: reconexão e qual store busca de novo)
-- [ ] QA visual: abrir o app em duas janelas, concluir uma tarefa numa e ver a outra se atualizar
+- [x] `CacheService` em `shared/cache/` (Redis opcional, reserva em memória), com validade por chave
+- [x] Invalidação por etiqueta (`ViewCache`): contador em memória por etiqueta, então a leitura seguinte já recalcula.
+      Por ora só etiquetas de visão (`view:gantt`…): a maioria das gravações é por id e não diz o projeto
+- [x] `GET /events/stream` (SSE) por usuário: `ready`, `{ type: 'view.updated', view, projectId?, origin? }`, batimento a
+      cada 25 s; o Nest fecha a assinatura quando o cliente sai. Gravações de 150 ms viram um aviso por visão
+- [x] Frontend: `composables/live/useLiveUpdates.ts` com `EventSource`, espera de 1 s a 30 s para reconectar e busca
+      única de tudo ao voltar; `liveStores.ts` liga mural, projetos e ficha
+- [x] Frontend: a aba manda `X-Client-Id` nas gravações (nos dois clientes HTTP) e ignora o aviso que ela causou
+- [x] Testes: Backend (plugin, junção, fluxo, e2e com o Nest) e Frontend (reconexão, aba de origem, qual store busca)
+- [ ] QA visual: abrir o app em duas janelas, concluir uma tarefa numa e ver a outra se atualizar (usa o banco de
+      verdade; fica para o usuário)
 
 ## 7. Onda D: pipeline de IA e guardrails (itens 9 a 11, ~20h)
 
@@ -237,7 +250,7 @@ Os códigos (B-01, F-01…) remetem à análise.
 - [ ] `XpEntry` e `Checkin` registrados também no `GamificationModule` (importação antiga do XP): some quando a
       importação for removida
 
-**Onda C (somar, antes do SSE):**
+**Onda C (somar, antes do SSE):** o SSE saiu antes; o cabeçalho da aba foi posto nos dois clientes até o F-01.
 
 - [ ] F-01: um cliente HTTP só (`$fetch`), tirar o Axios, um jeito só de tratar erro, e as chamadas só pelos módulos `use*Api`
 - [ ] F-02: tipos do Frontend gerados do OpenAPI do Backend (`openapi-typescript`), no lugar dos tipos escritos à mão
