@@ -9,6 +9,7 @@
     "test:unit": "vitest",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "lint:size": "node scripts/check-file-sizes.mjs",
     "api:types": "openapi-typescript ../Backend/openapi/openapi.json -o types/api/schema.d.ts",
     "postinstall": "nuxt prepare"
   },

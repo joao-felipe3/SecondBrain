@@ -1,0 +1,230 @@
+/* Saguão (`pages/index.vue`): estilos da página, scoped. Saíram do .vue no F-04 da Fase 7. */
+/* VIEWPORT OUTER CONTAINER (100vw x 100vh) */
+.viewport {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #000;
+  z-index: 100;
+}
+
+/* CÂMERA: no desktop só centraliza o palco; no mobile vira o mundo arrastável (estilo inline) */
+.hall-camera {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* CONTAINER SAFE ZONE 16:9 (WORLD SPACE - PROPORÇÃO TRAVADA 16:9) */
+.safe-zone {
+  aspect-ratio: 16 / 9;
+  position: relative;
+  z-index: 2;
+  width: 100vw;
+  max-height: calc(100vw * 9 / 16);
+  height: 100vh;
+  max-width: calc(100vh * 16 / 9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: visible;
+}
+
+.safe-zone.is-camera-zooming {
+  will-change: transform;
+}
+
+.safe-zone.is-camera-zooming .master-bg {
+  will-change: transform;
+}
+
+/* IMAGEM MASTER (5056x3392) DE FUNDO PANORÂMICO COM ZOOM & BLEED OPEN-MATTE */
+.master-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: scale(1.7);
+  transform-origin: 59.5% 66%;
+  object-fit: cover;
+  object-position: 59.5% 66%;
+  pointer-events: none;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+
+/* SUPER ULTRAWIDE (32:9, 5120x1440 e superior - min-aspect-ratio: 2.4/1): Zoom maior para preencher a largura extrema com ancoragem centralizada 50% 50% */
+@media (min-aspect-ratio: 2.4/1) {
+  .master-bg {
+    transform: scale(2.3);
+    transform-origin: 50% 50%;
+    object-position: 50% 50%;
+  }
+}
+
+/* MOBILE: a tela não rola; o dedo arrasta a câmera (useHallPan) */
+.viewport.is-mobile-view {
+  display: block;
+  height: 100dvh;
+  touch-action: none;
+}
+
+/* ESTADO DE ZOOM GPU LEVE NO CLIQUE DO PORTAL */
+.safe-zone.is-camera-zooming {
+  transform: scale(2.15) translate3d(0, 0, 0);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.viewport.is-mobile-view .safe-zone.is-camera-zooming {
+  transform: scale(1.85) translate3d(0, 0, 0);
+}
+
+/* CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) */
+.guild-hud-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+
+/* OVERLAY DE ILUMINAÇÃO TRANSIÇÃO DE TELA (WHITE/GOLD FLASH FADE-IN) */
+.light-transition-overlay {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(
+    circle at 16% 45%,
+    rgba(255, 235, 175, 0.95) 0%,
+    rgba(255, 170, 60, 0.85) 50%,
+    rgba(20, 10, 5, 0.95) 100%
+  );
+  opacity: 0;
+  pointer-events: none;
+  z-index: 99;
+  transition: opacity 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.light-transition-overlay.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* TOOLTIP CONTAINER */
+.diegetic-tooltip-container {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  pointer-events: none;
+}
+
+.tooltip-parchment-box {
+  background: var(--guild-wood-dark, #1c140e) !important;
+  color: var(--guild-parchment-base, #f4e4bc) !important;
+  border: 1.5px solid var(--guild-gold-glow, #d4af37) !important;
+  padding: 0.5rem 1.5rem !important;
+  border-radius: 8px !important;
+}
+
+.tooltip-text {
+  font-family: var(--font-guild-title, serif);
+  font-size: 0.95rem;
+  font-weight: bold;
+}
+
+/* DICA DE ARRASTE (MOBILE) */
+.pan-hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 1rem;
+  border-radius: 999px;
+  background: rgba(28, 20, 14, 0.82);
+  border: 1px solid rgba(212, 175, 55, 0.6);
+  color: var(--guild-parchment-base, #f4e4bc);
+  font-family: var(--font-guild-title, serif);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pan-hint-arrow {
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--guild-gold-glow, #ffc83d);
+  animation: panHintNudge 1.2s ease-in-out infinite alternate;
+}
+
+.hall-asset-loader {
+  position: absolute;
+  left: 50%;
+  bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  transform: translateX(-50%);
+  display: grid;
+  gap: 0.35rem;
+  width: min(240px, calc(100vw - 48px));
+  padding: 0.55rem 0.8rem;
+  border-radius: 8px;
+  background: rgba(28, 20, 14, 0.88);
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  color: var(--guild-parchment-base, #f4e4bc);
+  font-family: var(--font-guild-title, serif);
+  text-align: center;
+  pointer-events: none;
+}
+
+.hall-asset-loader progress {
+  width: 100%;
+  height: 4px;
+  accent-color: var(--guild-gold-glow, #ffc83d);
+}
+
+.pan-hint-arrow:first-child {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes panHintNudge {
+  from {
+    transform: translateX(-3px);
+  }
+  to {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pan-hint-arrow {
+    animation: none;
+  }
+}
+
+.fade-tooltip-enter-active,
+.fade-tooltip-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.fade-tooltip-enter-from,
+.fade-tooltip-leave-to {
+  opacity: 0;
+  transform: translate(-50%, 10px);
+}
