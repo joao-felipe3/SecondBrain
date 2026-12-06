@@ -151,7 +151,7 @@ describe('GameEventsListener', () => {
     const t = task();
     await h.listener.onTaskCompleted(completed(t));
     await h.listener.onTaskCompleted(completed(t));
-    expect(await h.ledgerModel.countDocuments()).toBe(1);
+    expect(await h.ledgerModel.countDocuments({ kind: 'task-completed' })).toBe(1);
   });
 
   it('should give nothing while paused or disabled, and resume after', async () => {
@@ -161,11 +161,11 @@ describe('GameEventsListener', () => {
     h.settings.gamificationPaused = false;
     h.settings.gamificationEnabled = false;
     await h.listener.onTaskCompleted(completed(task()));
-    expect(await h.ledgerModel.countDocuments()).toBe(0);
+    expect(await h.ledgerModel.countDocuments({ kind: 'task-completed' })).toBe(0);
 
     h.settings.gamificationEnabled = true;
     await h.listener.onTaskCompleted(completed(task()));
-    expect(await h.ledgerModel.countDocuments()).toBe(1);
+    expect(await h.ledgerModel.countDocuments({ kind: 'task-completed' })).toBe(1);
   });
 
   it('should pay less for a burst of trivial tasks on the same local day', async () => {
@@ -214,7 +214,10 @@ describe('GameEventsListener', () => {
   it('should treat a task that belongs to a milestone or wave as a key task', async () => {
     await h.listener.onTaskCompleted(completed(task({ _id: new Types.ObjectId() })));
     await h.listener.onTaskCompleted(completed(task({ waveId: 'w1' })));
-    const [plain, key] = await h.ledgerModel.find().sort({ createdAt: 1, _id: 1 }).lean();
+    const [plain, key] = await h.ledgerModel
+      .find({ kind: 'task-completed' })
+      .sort({ createdAt: 1, _id: 1 })
+      .lean();
     expect(key.deltas.xp).toBeGreaterThan(plain.deltas.xp);
     expect(key.explanation).toContain('Tarefa-chave do projeto');
   });

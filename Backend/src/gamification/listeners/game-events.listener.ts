@@ -16,6 +16,7 @@ import { gameStatus } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
 import { applyModifiers } from '../rules/reward-modifiers';
 import { localDayKey } from '../rules/game-days.util';
+import { deservesLootDrop, rollDrop } from '../rules/loot-drop.util';
 import {
   isTrivialTask,
   rewardForFocus,
@@ -198,6 +199,59 @@ export class GameEventsListener {
         ...(options.backfill ? { backfill: true } : {}),
       },
     });
+    if (result !== null && !options.backfill) {
+      await this.grantLoot(userId, task, taskId, completedAt, dayKey);
+    }
     return result !== null;
+  }
+
+  /**
+   * Butim da missão difícil ou de marco: um segundo lançamento (`bonus`) com o prêmio sorteado pela semente da tarefa.
+   * Item que já caiu não cai de novo; sem item livre, o prêmio vira moedas ou XP. A chave é única por tarefa.
+   */
+  private async grantLoot(
+    userId: string,
+    task: Record<string, unknown>,
+    taskId: string,
+    occurredAt: Date,
+    dayKey: string,
+  ): Promise<void> {
+    const difficulty =
+      task.difficult === null || task.difficult === undefined ? null : Number(task.difficult);
+    const milestone = Boolean(task.milestoneId);
+    if (!deservesLootDrop(difficulty, milestone)) return;
+    const key = `loot.drop:${taskId}`;
+    if (await this.ledger.has(key)) return;
+
+    const drop = rollDrop({
+      seed: `task.completed:${taskId}`,
+      difficulty,
+      milestone,
+      ownedItemIds: await this.ledger.lootItemIds(userId),
+    });
+    const prize =
+      drop.kind === 'item'
+        ? `item ${drop.itemId}`
+        : drop.kind === 'coins'
+          ? `+${drop.coins} moedas`
+          : `+${drop.xp} XP`;
+    await this.ledger.record({
+      userId,
+      kind: 'bonus',
+      deltas: { xp: drop.xp ?? 0, coins: drop.coins ?? 0 },
+      idempotencyKey: key,
+      dayKey,
+      occurredAt,
+      source: { event: 'task.completed', refId: taskId },
+      explanation: [`Butim da missão (${drop.rarity}): ${prize}`],
+      meta: {
+        loot: {
+          rarity: drop.rarity,
+          kind: drop.kind,
+          ...(drop.itemId ? { itemId: drop.itemId } : {}),
+          taskName: (typeof task.name === 'string' ? task.name : '').slice(0, 120),
+        },
+      },
+    });
   }
 }
