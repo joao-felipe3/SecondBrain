@@ -12,7 +12,12 @@ Escolhida a opção 1. O `typescript-eslint` foi instalado, o `Frontend/eslint.c
 como aviso, e três de estilo ficaram desligadas. Dá para virar `error` aos poucos, começando por `vue/no-mutating-props`
 (35 casos, props alteradas dentro do filho). O `npm run lint:size` continua existindo e pode sair quando quiser.
 
-## D-02. Carga contra uma cópia do Atlas
+## D-02. Carga contra uma cópia do Atlas (aberta: falta algo seu)
+
+A opção 1 pede um banco de teste no Atlas, que eu não consigo criar, e rodar a carga com a `MONGODB_URI` do `.env`
+escreveria no banco de uso. Quando você tiver a URI de um banco só de teste, rode
+`$env:MONGODB_URI='<uri de teste>'; npm run test:load` (hoje o teste força o Mongo em memória e precisa ser ajustado
+para aceitar uma URI externa).
 
 **Contexto.** O item 13 pede para comparar com a linha de base. A linha de base (`PHASE7_BASELINE.md`) mediu GETs
 contra o Atlas, e os testes de carga rodam contra um Mongo em memória. A rodada da noite não pode apontar testes para
@@ -24,7 +29,10 @@ o Atlas, então os números não se comparam direto.
    `MONGODB_URI` para ele e rodar `npm run test:load`. Mede o efeito da rede no p50 e no p95.
 2. Aceitar os números em memória como medida do código e deixar a rede para o monitoramento da Fase 11.
 
-## D-03. Recálculo do progresso com mais de uma instância
+## D-03. Recálculo do progresso com mais de uma instância (decidido: opção 1)
+
+Decidido em 06/12: deixar como está. A gravação condicional do percentual ficou anotada para a Fase 10, quando houver
+mais de uma instância (item no plano, seção 10).
 
 **Contexto.** O teste de carga achou horas perdidas em conclusões simultâneas. O conserto tem duas partes. A soma das
 horas é atômica no banco e vale sempre. O recálculo do progresso roda um por vez por projeto, mas essa fila fica na
@@ -38,7 +46,10 @@ continuariam certas.
    (só se as horas lidas ainda forem as do banco).
 2. Fazer agora a gravação condicional.
 
-## D-04. "Equipar" na biblioteca de loot
+## D-04. "Equipar" na biblioteca de loot (decidido: opção 1)
+
+Decidido em 06/12: "equipar" saiu do plano e da análise (foi engano). O requisito 17 do `REQUISITOS.md` ainda usa a
+palavra, mas já está entregue com "usar numa tarefa"; o texto do requisito é seu, então não mexi.
 
 **Contexto.** O plano mandava dividir o `LootLibrary.vue` em "lista, filtros, detalhe e equipar". A biblioteca não tem
 equipar: as ações são "usar numa tarefa nova" e "apagar". A divisão seguiu o que existe (casca, busca e etiquetas,
@@ -49,7 +60,10 @@ baú vazio, card). Equipar loot seria funcionalidade nova, e a fase está congel
 1. **Tirar "equipar" do plano** (foi um engano na análise).
 2. Levar "equipar loot" para a Fase 10 (motor RPG), como funcionalidade.
 
-## D-05. Nova tentativa genérica no plano do dia
+## D-05. Nova tentativa genérica no plano do dia (aberta: suas mudanças ainda estão locais)
+
+A opção 1 espera você fechar as mudanças em `day-plan-explain-ai.service.spec.ts` e `day-plan.util.spec.ts`, que
+seguem não commitadas. Ligar o caminho validado mexe nesse mesmo spec e se misturaria com as suas edições.
 
 **Contexto.** O plano do dia (`day-plan`) só passa o `promptId`; não usa `generateValidated`. O teste dele
 (`day-plan-explain-ai.service.spec.ts`) está entre as suas mudanças locais, que a rodada da noite não podia tocar.

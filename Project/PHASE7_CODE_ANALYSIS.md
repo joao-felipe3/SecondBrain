@@ -148,7 +148,7 @@ própria Fase 4 definiu `features/` como o lugar disso.
 
 **Proposta:** mover cada um para a feature dona (`features/loot`, `features/pomodoro`, `features/planning`,
 `features/settings`, `features/shop`, `features/hero`). `components/shared` fica só com o que mais de uma feature usa
-(campos, `NoticeHost`, `ConfirmHost`). `LootLibrary.vue` se divide em lista, filtros, detalhe e equipar.
+(campos, `NoticeHost`, `ConfirmHost`). `LootLibrary.vue` se divide em casca, busca e etiquetas, baú vazio e card (não há "equipar" na biblioteca).
 
 ### F-04. Componentes e store grandes demais (média)
 
