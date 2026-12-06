@@ -7,25 +7,25 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                                | Total | Prototipado | Frontend | Backend  | QA       | Progresso |
-| --------------------------------------------------- | ----- | ----------- | -------- | -------- | -------- | --------- |
-| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅ | 14/14 ✅ | 14/14 ✅ | 🟢 100%   |
-| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅ | 29/29 ✅ | 29/29 ✅ | 🟢 100%   |
-| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅ | 22/22 ✅ | 22/22 ✅ | 🟢 100%   |
-| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅  | 38/38 ✅ | 38/38 ✅ | 🟢 100%   |
-| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114     | 114/114  | 114/114  | 114/114  | 🟢 100%   |
-| Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅ | 11/21    | 21/21 ✅ | 🟢 100%   |
-| Fase 6 - Gamificação Essencial                      | 24    | 23/24       | 23/24    | 23/24    | 0/24     | 🟡 96%    |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅   | 14/14 ✅ | 13/14    | 🟡 96%    |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9      | 0/9      | 0/9      | ⬜ 0%     |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31     | 0/31     | 0/31     | ⬜ 0%     |
-| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42     | 0/42     | 0/42     | ⬜ 0%     |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28     | 0/28     | 0/28     | ⬜ 0%     |
-| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36     | 0/36     | 0/36     | ⬜ 0%     |
-| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44     | 0/44     | 0/44     | ⬜ 0%     |
-| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10     | 0/10     | 0/10     | ⬜ 0%     |
-| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15     | 0/15     | 0/15     | ⬜ 0%     |
+| Fase                                                | Total | Prototipado | Frontend   | Backend    | QA         | Progresso |
+| --------------------------------------------------- | ----- | ----------- | ---------- | ---------- | ---------- | --------- |
+| Fase 0 - MVP                                        | 14    | 14/14 ✅    | 14/14 ✅   | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
+| Fase 1 - Eficiência                                 | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅   | 29/29 ✅   | 🟢 100%   |
+| Fase 2 - Micro-Tarefas                              | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅   | 22/22 ✅   | 🟢 100%   |
+| Fase 3 - DevOps & Refactoring                       | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅   | 38/38 ✅   | 🟢 100%   |
+| Fase 4 - Refatoração & Interface RPG (Frontend)     | 114   | 114/114 ✅  | 114/114 ✅ | 114/114 ✅ | 114/114 ✅ | 🟢 100%   |
+| Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%   |
+| Fase 6 - Gamificação Essencial                      | 24    | 23/24       | 23/24      | 23/24      | 0/24       | 🟡 96%    |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9        | 0/9        | 0/9        | ⬜ 0%     |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
+| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42       | 0/42       | 0/42       | ⬜ 0%     |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
+| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
+| Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
+| Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44       | 0/44       | 0/44       | ⬜ 0%     |
+| Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
+| Fase 16 - Agentes Tutores e Aprendizado Acelerado   | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%     |
 
 ---
 
@@ -633,10 +633,10 @@
 
 ## 🛠️ Fase 7 - Feature Freeze II: Arquitetura de Eventos, Desacoplamento DDD e CQRS
 
-> **Status:** Backend 14/14 e Ondas 0 a F feitas (dezembro de 2026). Falta só o QA visual do SSE (item 8: duas janelas abertas) e conferir na tela a divisão da biblioteca de loot, do saguão e do mural. Sem rodada com a IA de verdade, de propósito (não se gasta crédito do Gemini com teste)  
+> **Status:** concluída em 06/12/2026: Backend 14/14, Ondas 0 a F feitas e QA conferido (SSE com duas janelas e as telas divididas). Sem rodada com a IA de verdade, de propósito (não se gasta crédito do Gemini com teste). O teste de carga contra o Atlas não foi feito; o de memória passa  
 > **Objetivo:** Interromper temporariamente a inclusão de novas funcionalidades para desacoplar a arquitetura monolítica acumulada. Implementar Arquitetura Orientada a Eventos (EDA), segmentação de Bounded Contexts nos schemas de dados e projeções de leitura otimizadas (CQRS) antes de iniciar os Agentes Autônomos das Fases 8+.  
 > **Duração Estimada:** 3-4 sprints (~140h)  
-> **Legenda:** — não se aplica (item só de Backend); 🟡 testes automáticos verdes, falta conferência manual. Plano: [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md)
+> **Legenda:** — não se aplica (item só de Backend). Decisões na pasta `adr/`; mapa em [ARCHITECTURE.md](ARCHITECTURE.md)
 
 ### Arquitetura Orientada a Eventos (EDA)
 
@@ -659,7 +659,7 @@
 | #   | Requisito                                                                                                                                                   | Tipo        | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
 | 7   | Criar projeções de leitura assíncronas denormalizadas para Dashboards (Gantt, PERT, X-Matrix, Gamificação) eliminando cálculos síncronos em requisições GET | Performance |     —     |    —     |   ✅    | ✅  |
-| 8   | Implementar invalidação de cache seletivo via Redis e streaming de visões atualizadas via Server-Sent Events (SSE)                                          | Arquitetura |     —     |    ✅    |   ✅    | 🟡  |
+| 8   | Implementar invalidação de cache seletivo via Redis e streaming de visões atualizadas via Server-Sent Events (SSE)                                          | Arquitetura |     —     |    ✅    |   ✅    | ✅  |
 
 ### Pipeline de Agentes de IA & Guardrails (Preparação para Fase 8)
 
@@ -1198,7 +1198,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 06/12/2026 | Fase 7, Onda F e fechamento: 16 componentes saíram de `components/shared` para as features, a biblioteca de loot, a store de tarefas, o quadro e o saguão foram divididos, o ciclo da árvore da WBS acabou, e o Frontend ganhou ESLint com aviso de 400 linhas. O plano do dia passou pelo caminho validado da IA. O teste de carga aceita um banco de teste no Atlas. Falta o QA visual (SSE e telas divididas).                                                                                                                                                                           |
+| 06/12/2026 | Fase 7, Onda F e fechamento: 16 componentes saíram de `components/shared` para as features, a biblioteca de loot, a store de tarefas, o quadro e o saguão foram divididos, o ciclo da árvore da WBS acabou, e o Frontend ganhou ESLint com aviso de 400 linhas. O plano do dia passou pelo caminho validado da IA. O teste de carga aceita um banco de teste no Atlas.                                                                                                                                                                                                                      |
 | 06/12/2026 | Fase 7, Ondas D e E no Backend: registro de prompts com id e versão, guardrails com Zod e nova tentativa, `ContextWindowManager` no Catchball, a IA sem importar o domínio, cobertura travada em 85% (também funções), testes de carga (`npm run test:load`, que acharam e consertaram horas perdidas em conclusões simultâneas) e `ARCHITECTURE.md` com C4, catálogo de eventos e mapa de contextos. Itens 1 a 14 no Backend.                                                                                                                                                              |
 | 05/12/2026 | Fase 6, pendências P-02 a P-05 decididas e feitas. P-02: a pausa depois de um foco completo pergunta como está o dia. P-03: o XP das tarefas antigas e o do notebook não entram (todos começam do zero). P-04: a folha "Missões do Dia" do balcão mostra as missões do jogo, com progresso. P-05: encerrar o ciclo arquiva o projeto e tira as tarefas abertas do mural; reabrir devolve. Item 13 concluído.                                                                                                                                                                                |
 | 05/12/2026 | Fase 6, pendência P-06: a Biblioteca de loot mora nos baús da Taverna. Clicar num baú pintado o troca por um modelo 3D (WebGL, como a esfera armilar) que treme, destrava, abre a tampa com facho dourado e moedas saltando e então abre a biblioteca; ao fechá-la, a tampa cai. A Taverna ganhou vida: lâmpadas, tochas, velas e lareira animadas, estandartes ao vento, poeira na luz e fagulhas, e balança, moedas, alaúde e livro com hover e clique e sons próprios.                                                                                                                   |

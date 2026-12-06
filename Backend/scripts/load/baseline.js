@@ -6,8 +6,7 @@
  *   node scripts/load/baseline.js                # http://localhost:3000, 2 conexões, 4 s por rota
  *   LOAD_BASE=http://localhost:3001 LOAD_CONNECTIONS=5 LOAD_SECONDS=10 node scripts/load/baseline.js
  *
- * Carga leve de propósito: o banco pode ser o Atlas de uso real. Imprime uma tabela em Markdown para colar em
- * `Project/PHASE7_BASELINE.md`.
+ * Carga leve de propósito: o banco pode ser o Atlas de uso real. Imprime uma tabela em Markdown.
  */
 const autocannon = require('autocannon');
 
