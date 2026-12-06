@@ -233,7 +233,8 @@ import {
   validateWbsNodes,
   type WbsValidation,
 } from '~/features/projects/composables/wbsEditing';
-import { useNuxtApp } from '#app';
+import { apiErrorMessage } from '~/composables/api/http';
+import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
 
 type Project = Record<string, any>;
@@ -281,12 +282,11 @@ watch(
 async function loadWBS() {
   if (!props.project?._id) return;
   try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.get(`/projects/${props.project._id}/wbs`);
+    const saved = await useWbsApi().getWbs(props.project._id);
 
-    if (response.data.nodes && response.data.nodes.length > 0) {
+    if (saved?.nodes && saved.nodes.length > 0) {
       // Criar uma cópia profunda para evitar mutações inesperadas
-      wbsNodes.value = JSON.parse(JSON.stringify(response.data.nodes));
+      wbsNodes.value = JSON.parse(JSON.stringify(saved.nodes));
       revalidate();
     }
   } catch (error) {
@@ -300,10 +300,9 @@ async function generateWBS() {
 
   generating.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
     const smart = props.project.smartObjective;
 
-    const response = await $api.post(`/projects/${props.project._id}/generate-wbs`, {
+    const generated = await useWbsApi().generateWbs(props.project._id, {
       specific: smart.specific,
       measurable: smart.measurable,
       achievable: smart.achievable,
@@ -313,15 +312,14 @@ async function generateWBS() {
       weeklyHours: Number.isFinite(Number(smart.weeklyHours)) ? Number(smart.weeklyHours) : undefined,
     });
 
-    wbsNodes.value = response.data.nodes;
-    validation.value = response.data.validation;
+    wbsNodes.value = generated.nodes;
+    validation.value = generated.validation;
 
     // Auto-save after generation
     await saveWBS();
   } catch (error) {
     console.error('Erro ao gerar WBS:', error);
-    const message = (error as any)?.response?.data?.message;
-    notify(typeof message === 'string' ? message : 'Erro ao gerar WBS. Tente novamente.', 'error');
+    notify(apiErrorMessage(error, 'Erro ao gerar WBS. Tente novamente.'), 'error');
   } finally {
     generating.value = false;
   }
@@ -333,11 +331,7 @@ async function saveWBS(): Promise<boolean> {
 
   savingWBS.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
-
-    await $api.post(`/projects/${props.project._id}/save-wbs`, {
-      nodes: wbsNodes.value,
-    });
+    await useWbsApi().saveWbs(props.project._id, wbsNodes.value);
     return true;
   } catch (error) {
     console.error('Erro ao salvar WBS:', error);
@@ -352,15 +346,11 @@ async function saveWBS(): Promise<boolean> {
 async function saveWBSBeforePlanning(): Promise<boolean> {
   if (!props.project?._id || wbsNodes.value.length === 0) return false;
   try {
-    const { $api } = useNuxtApp() as any;
-    await $api.post(`/projects/${props.project._id}/save-wbs`, { nodes: wbsNodes.value });
+    await useWbsApi().saveWbs(props.project._id, wbsNodes.value);
     await loadWBS();
     return true;
-  } catch (error: any) {
-    notify(
-      `Erro ao salvar a WBS: ${error?.response?.data?.message || error?.message || error}`,
-      'error',
-    );
+  } catch (error) {
+    notify(`Erro ao salvar a WBS: ${apiErrorMessage(error)}`, 'error');
     return false;
   }
 }
@@ -379,16 +369,15 @@ async function handleSuggestDecomposition(node: WBSNode) {
   suggestionTargetNode.value = null;
 
   try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.project._id}/wbs/suggest-decomposition`, {
+    const suggested = await useWbsApi().suggestDecomposition(props.project._id, {
       name: node.name,
       description: node.description,
       estimatedHours: node.estimatedHours,
     });
 
-    decompositionSuggestion.value = response.data.suggestion;
+    decompositionSuggestion.value = suggested.suggestion;
     suggestionTargetNode.value = node;
-    parsedSuggestion.value = parseSuggestion(response.data.suggestion);
+    parsedSuggestion.value = parseSuggestion(suggested.suggestion);
   } catch (error) {
     console.error('Erro ao gerar sugestão:', error);
     decompositionSuggestion.value = 'Erro ao gerar sugestão de decomposição.';

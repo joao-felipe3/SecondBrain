@@ -1,3 +1,4 @@
+import { isAbortError, toApiError } from '~/composables/api/http';
 import { defineStore } from 'pinia';
 import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
@@ -30,13 +31,7 @@ function cleanPayload<T>(value: T): T {
   return value;
 }
 
-function isRequestAborted(error: any) {
-  return (
-    error?.code === 'ERR_CANCELED' ||
-    error?.name === 'CanceledError' ||
-    error?.message?.includes?.('aborted')
-  );
-}
+const isRequestAborted = (error: unknown) => isAbortError(error);
 
 const taskKey = (task: Partial<Task>) => String(task?._id ?? task?.id ?? '');
 
@@ -517,13 +512,12 @@ export const useTaskStore = defineStore('task', {
           }
           return { success: true, data };
         } else {
-          // Try to extract detailed message from axios error if present
-          const detailed = error?.response?.data?.message || error?.message || 'Unknown error';
+          const detailed = toApiError(error).message || 'Unknown error';
           console.error('Erro ao mover tarefa para status:', detailed, error);
           return { success: false, error: detailed };
         }
       } catch (err: any) {
-        const detailed = err?.response?.data?.message || err?.message || 'Unknown error';
+        const detailed = toApiError(err).message || 'Unknown error';
         console.error('Erro ao setTaskStatus:', detailed, err);
         return { success: false, error: detailed };
       }
@@ -560,7 +554,7 @@ export const useTaskStore = defineStore('task', {
       console.error('Erro ao pular hábito:', error);
       return {
         success: false,
-        error: error?.response?.data?.message || error?.message || 'Unknown error',
+        error: toApiError(error).message || 'Unknown error',
       };
     },
 
@@ -580,7 +574,7 @@ export const useTaskStore = defineStore('task', {
       console.error('Erro ao atualizar regra recorrente:', error);
       return {
         success: false,
-        error: error?.response?.data?.message || error?.message || 'Unknown error',
+        error: toApiError(error).message || 'Unknown error',
       };
     },
 
@@ -648,7 +642,7 @@ export const useTaskStore = defineStore('task', {
       console.error('Erro ao remover série recorrente:', error);
       return {
         success: false,
-        error: error?.response?.data?.message || error?.message || 'Unknown error',
+        error: toApiError(error).message || 'Unknown error',
       };
     },
   },

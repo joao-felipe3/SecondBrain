@@ -125,6 +125,7 @@
 </template>
 
 <script setup lang="ts">
+import { toApiError } from '~/composables/api/http';
 import { ref, computed, watch, toRefs } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useApiFetch } from '~/composables/useApiFetch';
@@ -306,9 +307,8 @@ const suggestEstimates = async () => {
     setTimeout(() => {
       suggestionSuccess.value = false;
     }, 5000);
-  } catch (error: any) {
-    suggestionError.value =
-      error?.data?.message || error?.message || 'Erro ao gerar sugestões. Tente novamente.';
+  } catch (error) {
+    suggestionError.value = toApiError(error).message || 'Erro ao gerar sugestões. Tente novamente.';
     suggestionSuccess.value = false;
   } finally {
     suggestLoading.value = false;

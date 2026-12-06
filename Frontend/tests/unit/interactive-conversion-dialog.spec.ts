@@ -9,10 +9,12 @@ import ModelSelectionDialog from '~/features/projects/components/dialogs/convers
 import ResolutionDialog from '~/features/projects/components/dialogs/conversion/ResolutionDialog.vue';
 import MicroTaskPaperDialog from '~/features/projects/components/dialogs/conversion/MicroTaskPaperDialog.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { stubFakeServer } from '../mocks/fakeServer';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+// o cliente único passa pelo `$fetch`: o servidor falso responde por caminho e corpo
+const api = stubFakeServer();
+
 const confirm = vi.hoisted(() => ({ askConfirm: vi.fn() }));
-vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
 vi.mock('~/composables/ui/useConfirm', () => confirm);
 
 // Os filhos viram caixas vazias: o teste lê as props que recebem e dispara os eventos deles.
@@ -225,7 +227,7 @@ describe('InteractiveConversionDialog: abertura', () => {
   });
 
   it('falha ao carregar mostra o motivo do servidor', async () => {
-    api.get.mockRejectedValue({ response: { data: { message: 'onda sumiu' } } });
+    api.get.mockRejectedValue({ data: { message: 'onda sumiu' } });
     await open();
     expect(notices()).toEqual(['Erro ao preparar o detalhamento da onda: onda sumiu']);
   });
@@ -695,7 +697,7 @@ describe('InteractiveConversionDialog: salvar e cancelar', () => {
   it('falha ao salvar avisa e mantém aberto', async () => {
     const w = await open();
     api.post.mockImplementation(async (url: string) => {
-      if (String(url).endsWith('/tasks/bulk')) throw { response: { data: { message: 'recusou' } } };
+      if (String(url).endsWith('/tasks/bulk')) throw { data: { message: 'recusou' } };
       return { data: {} };
     });
     await actions(w).vm.$emit('save-all');

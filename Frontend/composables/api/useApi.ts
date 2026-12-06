@@ -1,71 +1,33 @@
 // composables/api/useApi.ts
-import { useNuxtApp } from "#app";
-import type { AxiosInstance } from "axios";
+// Chamadas que devolvem `{ data, error }` em vez de lançar. Passa pelo cliente único (`http.ts`, F-01): o erro é
+// sempre um `ApiError` (`status`, `message` do Backend, `data`).
+import { apiRequest, toApiError, type ApiError, type HttpMethod } from './http';
+
+export interface ApiResult<T = any> {
+  data: T | null;
+  error: ApiError | null;
+}
+
+async function settle<T>(path: string, method: HttpMethod, body?: unknown): Promise<ApiResult<T>> {
+  try {
+    return { data: await apiRequest<T>(path, { method, body }), error: null };
+  } catch (error) {
+    return { data: null, error: toApiError(error) };
+  }
+}
+
 /**
- * Composable para requisições HTTP usando o plugin $api (Axios).
  * @param endpoint Endpoint da API (ex: '/tasks')
- * @returns Métodos get, post, patch, remove para requisições assíncronas.
  * @example
  * const { get, post } = useApi('/tasks');
  * const { data, error } = await get();
  */
-
-export const useApi = (endpoint: string) => {
-  const api = useNuxtApp().$api as AxiosInstance; // tipagem explícita
-  const url = `${endpoint}`; // endpoint já será adicionado à baseURL
-
-  /**
-   * Realiza uma requisição GET no endpoint informado.
-   */
-  const get = async () => {
-    try {
-      const { data } = await api.get(url);
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  /**
-   * Realiza uma requisição POST no endpoint informado.
-   * @param body Corpo da requisição
-   */
-  const post = async (body: any) => {
-    try {
-      const { data } = await api.post(url, body);
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  /**
-   * Realiza uma requisição PATCH no endpoint informado.
-   * @param body Corpo da requisição
-   */
-  const patch = async (body: any = {}) => {
-    try {
-      const { data } = await api.patch(url, body);
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  /**
-   * Realiza uma requisição DELETE no endpoint informado.
-   */
-  const remove = async () => {
-    try {
-      const { data } = await api.delete(url);
-      return { data, error: null };
-    } catch (error: any) {
-      return { data: null, error };
-    }
-  };
-
-  return { get, post, patch, remove };
-};
+export const useApi = (endpoint: string) => ({
+  get: <T = any>() => settle<T>(endpoint, 'GET'),
+  post: <T = any>(body?: unknown) => settle<T>(endpoint, 'POST', body),
+  patch: <T = any>(body: unknown = {}) => settle<T>(endpoint, 'PATCH', body),
+  remove: <T = any>() => settle<T>(endpoint, 'DELETE'),
+});
 
 // Factory para endpoints com ID dinâmico (e.g., useApiResource('/projects'))
 export const useApiResource = (baseEndpoint: string) => {

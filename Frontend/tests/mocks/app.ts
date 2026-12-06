@@ -1,13 +1,7 @@
 import { vi } from 'vitest';
 
-export const useNuxtApp = () => ({
-  $api: {
-    get: vi.fn().mockResolvedValue({ data: null }),
-    post: vi.fn().mockResolvedValue({ data: null }),
-    patch: vi.fn().mockResolvedValue({ data: null }),
-    delete: vi.fn().mockResolvedValue({ data: null }),
-  },
-});
+// o Axios saiu (F-01): as chamadas passam pelo `$fetch` (ver `fakeServer.ts`)
+export const useNuxtApp = () => ({});
 
 export const useRuntimeConfig = () => ({
   public: {

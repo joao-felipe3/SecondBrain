@@ -1,15 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 
-const api = {
-  get: vi.fn(),
-  post: vi.fn(),
-};
-vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
-
 import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
+import { stubFakeServer } from '../mocks/fakeServer';
+
+// o cliente único passa pelo `$fetch`: o servidor falso responde por caminho e corpo
+const api = stubFakeServer();
 
 const item = (sliceId: string, hours: number) => ({
   sliceId,
@@ -42,7 +40,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await flushPromises();
 
     expect(api.get).toHaveBeenCalledWith('/projects/p1/waves/w1/detail-items');
-    const [url, body] = api.post.mock.calls[0];
+    const [url, body] = api.post.mock.calls[0]!;
     expect(url).toBe('/projects/p1/waves/w1/slices/s1/generate-tasks');
     expect(body.prefetchSliceIds).toEqual(['s2']);
     expect(wrapper.text()).toContain('Forja de Missões · Onda 1');
@@ -95,7 +93,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     const urls = api.post.mock.calls.map((c) => c[0]);
     expect(urls).toContain('/tasks/bulk');
     expect(urls).toContain('/projects/p1/waves/w1/commit-tasks');
-    const bulk = api.post.mock.calls.find((c) => c[0] === '/tasks/bulk')[1];
+    const bulk = api.post.mock.calls.find((c) => c[0] === '/tasks/bulk')![1];
     expect(bulk.tasks).toHaveLength(1);
     expect(bulk.tasks[0]).toMatchObject({ waveId: 'w1', waveSliceId: 's1', project: 'p1' });
   });

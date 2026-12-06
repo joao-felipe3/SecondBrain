@@ -95,7 +95,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import type { PropType } from 'vue';
-import { useNuxtApp } from '#app';
+import { apiErrorMessage } from '~/composables/api/http';
+import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
 import { buildAuditResolution as buildAuditResolutionFor } from '~/features/projects/composables/useConversionHelpers';
 import type { LeafNode, ResolutionPayload } from '~/features/projects/composables/useConversionHelpers';
@@ -137,8 +138,7 @@ async function runAudit() {
   resolutionProcessing.value = true;
   auditResult.value = null;
   try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.projectId}/wbs/audit-leaf-discrepancy`, {
+    auditResult.value = await useWbsApi().auditLeafDiscrepancy(props.projectId, {
       leafNode: props.currentLeaf.node,
       nodePath: props.currentLeaf.path,
       generatedHours: props.currentGeneratedResult.generatedHours,
@@ -152,10 +152,9 @@ async function runAudit() {
         cognitiveMode: t.cognitiveMode,
       })),
     });
-    auditResult.value = response.data;
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao auditar discrepância:', error);
-    notify(`Erro ao auditar: ${error?.response?.data?.message || error.message}`, 'error');
+    notify(`Erro ao auditar: ${apiErrorMessage(error)}`, 'error');
   } finally {
     resolutionProcessing.value = false;
   }

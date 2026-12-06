@@ -5,9 +5,10 @@ import WBSPage from '~/features/projects/components/pages/WBSPage.vue';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { stubFakeServer } from '../mocks/fakeServer';
 
-const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
-vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
+// o cliente único passa pelo `$fetch`: o servidor falso responde por caminho e corpo
+const api = stubFakeServer();
 
 // Os dois filhos grandes viram caixas simples: o teste conduz a página pelos eventos deles.
 vi.mock('~/features/projects/components/sections/WBSTreeView.vue', async () => {
@@ -235,7 +236,7 @@ describe('WBSPage: gerar e salvar', () => {
   });
 
   it('mostra a mensagem do servidor quando a geração falha', async () => {
-    api.post.mockRejectedValue({ response: { data: { message: 'IA fora do ar' } } });
+    api.post.mockRejectedValue({ data: { message: 'IA fora do ar' } });
     const w = await mountPage({}, null);
     await button(w, 'Gerar WBS Automaticamente')!.trigger('click');
     await flushPromises();
@@ -276,7 +277,7 @@ describe('WBSPage: gerar e salvar', () => {
     expect(saved()).toHaveLength(1);
     expect(api.get).toHaveBeenCalledTimes(1);
 
-    api.post.mockRejectedValueOnce({ response: { data: { message: 'sem espaço' } } });
+    api.post.mockRejectedValueOnce({ data: { message: 'sem espaço' } });
     expect(await before()).toBe(false);
     expect(useNotices().notices.value.map((n) => n.text)).toEqual(['Erro ao salvar a WBS: sem espaço']);
   });

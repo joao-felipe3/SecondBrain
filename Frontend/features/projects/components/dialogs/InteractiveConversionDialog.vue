@@ -133,7 +133,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
-import { useNuxtApp } from '#app';
+import { apiErrorMessage } from '~/composables/api/http';
+import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { buildAuditResolution } from '~/features/projects/composables/useConversionHelpers';
@@ -327,12 +328,9 @@ function handleResolution(payload: ResolutionPayload) {
 async function initializeLeafNodes() {
   processing.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
     if (!props.wave?._id) return;
-    const response = await $api.get(
-      `/projects/${props.project._id}/waves/${props.wave._id}/detail-items`,
-    );
-    leafNodes.value = response.data.items;
+    const detail = await useWbsApi().waveDetailItems(props.project._id, props.wave._id);
+    leafNodes.value = detail.items;
     wbsUpdates.value = [];
     currentIndex.value = 0;
     approvedTasks.value = [];
@@ -345,10 +343,7 @@ async function initializeLeafNodes() {
     await generateCurrentLeaf();
   } catch (error: any) {
     console.error('Erro ao inicializar leafs:', error);
-    notify(
-      `Erro ao preparar o detalhamento da onda: ${error?.response?.data?.message || error.message}`,
-      'error',
-    );
+    notify(`Erro ao preparar o detalhamento da onda: ${apiErrorMessage(error)}`, 'error');
   } finally {
     processing.value = false;
   }
@@ -363,8 +358,7 @@ async function runAutoAudit() {
   autoAudit.value = null;
   autoAuditing.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.project._id}/wbs/audit-leaf-discrepancy`, {
+    const audit = await useWbsApi().auditLeafDiscrepancy(props.project._id, {
       leafNode: leaf.node,
       nodePath: leaf.path,
       generatedHours: result.generatedHours,
@@ -379,9 +373,9 @@ async function runAutoAudit() {
       })),
     });
     // O usuário pode ter avançado de pacote enquanto a auditoria rodava.
-    if (currentIndex.value === leafIndex) autoAudit.value = response.data;
+    if (currentIndex.value === leafIndex) autoAudit.value = audit;
   } catch (error: any) {
-    console.warn('Auditoria automática falhou:', error?.response?.data?.message || error.message);
+    console.warn('Auditoria automática falhou:', apiErrorMessage(error));
   } finally {
     autoAuditing.value = false;
   }
@@ -395,13 +389,14 @@ function applyAutoAudit() {
 
 // Gera (pré-visualiza) as micro-tarefas da fatia atual e pré-carrega as duas próximas.
 async function requestSliceTasks(preferences: Record<string, unknown>) {
-  const { $api } = useNuxtApp() as any;
   const prefetchSliceIds = leafNodes.value
     .slice(currentIndex.value + 1, currentIndex.value + 3)
     .map((l) => l.sliceId)
     .filter(Boolean);
-  return $api.post(
-    `/projects/${props.project._id}/waves/${props.wave?._id}/slices/${currentLeaf.value?.sliceId}/generate-tasks`,
+  return useWbsApi().generateSliceTasks(
+    props.project._id,
+    String(props.wave?._id),
+    String(currentLeaf.value?.sliceId),
     { preferences, prefetchSliceIds },
   );
 }
@@ -413,15 +408,15 @@ async function generateCurrentLeaf(fresh = false) {
   currentGeneratedResult.value = null;
   autoAudit.value = null;
   try {
-    const response = await requestSliceTasks(
+    const generated = await requestSliceTasks(
       fresh ? { ...props.preferences, regenerateNonce: String(Date.now()) } : props.preferences,
     );
-    currentGeneratedResult.value = response.data;
-    storeGenerated(response.data.tasks, response.data.generatedHours);
+    currentGeneratedResult.value = generated;
+    storeGenerated(generated.tasks, generated.generatedHours);
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao gerar as missões:', error);
-    notify(`Erro ao gerar as missões: ${error?.response?.data?.message || error.message}`, 'error');
+    notify(`Erro ao gerar as missões: ${apiErrorMessage(error)}`, 'error');
   } finally {
     processing.value = false;
   }
@@ -436,15 +431,14 @@ async function completeCurrentLeaf() {
   if (missingHours < 0.5) return;
   processing.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
-    const response = await $api.post(`/projects/${props.project._id}/wbs/complete-leaf-tasks`, {
+    const completed = await useWbsApi().completeLeafTasks(props.project._id, {
       leafNode: currentLeaf.value.node,
       nodePath: currentLeaf.value.path,
       existingTaskNames: (current.tasks || []).map((t: any) => String(t?.name || '')).filter(Boolean),
       missingHours,
       preferences: props.preferences,
     });
-    const added = (response.data.tasks || []).map((t: any) => ({
+    const added = (completed.tasks || []).map((t: any) => ({
       ...t,
       waveId: props.wave?._id,
       waveSliceId: currentLeaf.value?.sliceId,
@@ -453,10 +447,7 @@ async function completeCurrentLeaf() {
     void runAutoAudit();
   } catch (error: any) {
     console.error('Erro ao completar tasks:', error);
-    notify(
-      `Erro ao gerar as missões que faltam: ${error?.response?.data?.message || error.message}`,
-      'error',
-    );
+    notify(`Erro ao gerar as missões que faltam: ${apiErrorMessage(error)}`, 'error');
   } finally {
     processing.value = false;
   }
@@ -467,14 +458,14 @@ async function regenerateWithModel(model: string) {
   currentGeneratedResult.value = null;
   autoAudit.value = null;
   try {
-    const response = await requestSliceTasks({ ...props.preferences, modelOverride: model });
-    currentGeneratedResult.value = response.data;
-    storeGenerated(response.data.tasks, response.data.generatedHours);
+    const generated = await requestSliceTasks({ ...props.preferences, modelOverride: model });
+    currentGeneratedResult.value = generated;
+    storeGenerated(generated.tasks, generated.generatedHours);
     void runAutoAudit();
     modelSelectionDialogOpen.value = false;
   } catch (error: any) {
     console.error('Erro ao gerar tasks com modelo:', error);
-    notify(`Erro ao gerar as missões: ${error?.response?.data?.message || error.message}`, 'error');
+    notify(`Erro ao gerar as missões: ${apiErrorMessage(error)}`, 'error');
     modelSelectionDialogOpen.value = false;
   } finally {
     processing.value = false;
@@ -526,7 +517,7 @@ async function handleSaveAll() {
   if (!ok) return;
   processing.value = true;
   try {
-    const { $api } = useNuxtApp() as any;
+    const wbsApi = useWbsApi();
     const projectId = props.project?._id;
     const finalTasks = [...approvedTasks.value];
     if (currentGeneratedResult.value) finalTasks.push(...currentGeneratedResult.value.tasks);
@@ -536,7 +527,7 @@ async function handleSaveAll() {
       project: taskData?.project ?? taskData?.projectId ?? projectId,
     }));
 
-    const bulkResp = await $api.post('/tasks/bulk', {
+    await wbsApi.saveTasksBulk({
       tasks: payloadTasks,
       autoDependencies: {
         mode: 'heuristic-phases',
@@ -547,7 +538,7 @@ async function handleSaveAll() {
 
     // Vincula as tarefas salvas às fatias da onda e aplica os re-baselines feitos na revisão.
     const sliceHours = buildSliceHoursPayload(wbsUpdates.value);
-    await $api.post(`/projects/${projectId}/waves/${props.wave?._id}/commit-tasks`, { sliceHours });
+    await wbsApi.commitWaveTasks(projectId, String(props.wave?._id), sliceHours);
 
     emit('complete', {
       totalTasks: finalTasks.length,
@@ -558,7 +549,7 @@ async function handleSaveAll() {
     isOpen.value = false;
   } catch (error: any) {
     console.error('Erro ao salvar as missões:', error);
-    notify(`Erro ao salvar as missões: ${error?.response?.data?.message || error.message}`, 'error');
+    notify(`Erro ao salvar as missões: ${apiErrorMessage(error)}`, 'error');
   } finally {
     processing.value = false;
   }
