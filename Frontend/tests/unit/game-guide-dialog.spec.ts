@@ -157,3 +157,36 @@ describe('SettingsDialog: seção Jogo', () => {
     ]);
   });
 });
+
+describe('GameGuideDialog: mapa dos impulsos', () => {
+  const open = async () => {
+    http.get.mockImplementation(async (url: string) => (url === '/game/rules' ? RULES : MAP));
+    const w = mount(GameGuideDialog, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    return w;
+  };
+
+  it('mostra os 8 impulsos com quantas mecânicas usam cada um', async () => {
+    const w = await open();
+    expect(w.findAll('.gg-drive')).toHaveLength(8);
+    const accomplishment = w.findAll('.gg-drive')[1]!;
+    expect(accomplishment.text()).toContain('Desenvolvimento e realização');
+    expect(accomplishment.findAll('.is-white')).toHaveLength(1);
+    expect(w.findAll('.gg-drive')[7]!.findAll('.is-black')).toHaveLength(1);
+  });
+
+  it('tocar num impulso filtra as mecânicas; tocar de novo ou "ver todas" volta', async () => {
+    const w = await open();
+    await w.findAll('.gg-drive')[7]!.trigger('click');
+    expect(w.findAll('.gg-mechanic')).toHaveLength(1);
+    expect(w.find('.gg-mechanic').text()).toContain('Vida');
+    await w.find('.gg-clear').trigger('click');
+    expect(w.findAll('.gg-mechanic')).toHaveLength(2);
+  });
+
+  it('a barra de equilíbrio divide White Hat e Black Hat', async () => {
+    const w = await open();
+    expect(w.find('.gg-balance-bar .is-white').text()).toBe('1');
+    expect(w.find('.gg-balance-bar .is-black').text()).toBe('1');
+  });
+});

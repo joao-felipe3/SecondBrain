@@ -18,26 +18,67 @@
           <section class="gg-section" aria-label="Princípios">
             <h3>Princípios</h3>
             <ul class="gg-principles">
-              <li>Nada aqui usa IA: XP, moedas, vida e conquistas vêm de regras fixas e visíveis.</li>
-              <li>Fazer algo difícil e com foco vale mais que muitas tarefas triviais.</li>
-              <li>
-                Primeiro o que faz bem (progresso, significado, criatividade). O que pressiona (perda,
-                surpresa) é pouco, explicado e pode ser desligado.
-              </li>
-              <li>
-                Você pode pausar ou desligar o jogo a qualquer hora nas configurações; nada se perde.
+              <li v-for="principle in PRINCIPLES" :key="principle.icon">
+                <span class="gg-principle-icon" aria-hidden="true">{{ principle.icon }}</span>
+                <span>{{ principle.text }}</span>
               </li>
             </ul>
+          </section>
+
+          <section class="gg-section" aria-label="Equilíbrio">
+            <h3>Equilíbrio do jogo</h3>
+            <div class="gg-balance-bar" role="img" :aria-label="balanceLabel">
+              <span class="is-white" :style="{ flexGrow: map.balance.white }">
+                {{ map.balance.white }}
+              </span>
+              <span class="is-black" :style="{ flexGrow: map.balance.black }">
+                {{ map.balance.black }}
+              </span>
+            </div>
             <p class="gg-balance">
               <strong>{{ map.balance.white }}</strong> mecânicas que motivam pelo progresso (White Hat) e
               <strong>{{ map.balance.black }}</strong> que pressionam (Black Hat).
             </p>
           </section>
 
+          <section class="gg-section" aria-label="Mapa de motivação">
+            <h3>O mapa dos 8 impulsos</h3>
+            <p class="gg-hint">Toque num impulso para ver só as mecânicas que o usam.</p>
+            <ul class="gg-drives">
+              <li v-for="drive in drives" :key="drive.id">
+                <button
+                  type="button"
+                  class="gg-drive"
+                  :class="{ 'is-active': activeDrive === drive.id, 'is-empty': !drive.count }"
+                  :aria-pressed="activeDrive === drive.id"
+                  @click="toggleDrive(drive.id)"
+                >
+                  <span class="gg-drive-icon" aria-hidden="true">{{ drive.icon }}</span>
+                  <span class="gg-drive-name">{{ drive.name }}</span>
+                  <span class="gg-drive-count">
+                    <i v-for="n in drive.white" :key="`w${n}`" class="is-white" />
+                    <i v-for="n in drive.black" :key="`b${n}`" class="is-black" />
+                    <em v-if="!drive.count">nenhuma</em>
+                  </span>
+                </button>
+              </li>
+            </ul>
+          </section>
+
           <section class="gg-section" aria-label="Mecânicas">
-            <h3>Mecânicas</h3>
+            <h3>
+              Mecânicas
+              <button v-if="activeDrive" type="button" class="gg-clear" @click="activeDrive = null">
+                ver todas
+              </button>
+            </h3>
             <ul class="gg-mechanics">
-              <li v-for="mechanic in map.mechanics" :key="mechanic.id" class="gg-mechanic">
+              <li
+                v-for="mechanic in shownMechanics"
+                :key="mechanic.id"
+                class="gg-mechanic"
+                :class="`is-${mechanic.hat}`"
+              >
                 <div class="gg-mechanic-head">
                   <strong>{{ mechanic.name }}</strong>
                   <span class="gg-hat" :class="`is-${mechanic.hat}`">
@@ -47,7 +88,14 @@
                 <p>{{ mechanic.description }}</p>
                 <p class="gg-meta">
                   <span>Motivação: {{ driveNames(mechanic.drives) }}</span>
-                  <span>Intensidade: {{ INTENSITY[mechanic.intensity] }}</span>
+                  <span class="gg-intensity" :title="`Intensidade ${INTENSITY[mechanic.intensity]}`">
+                    Intensidade: {{ INTENSITY[mechanic.intensity] }}
+                    <i
+                      v-for="n in 3"
+                      :key="n"
+                      :class="{ 'is-on': n <= INTENSITY_LEVEL[mechanic.intensity] }"
+                    />
+                  </span>
                   <span v-if="mechanic.brain && BRAIN[mechanic.brain]">{{ BRAIN[mechanic.brain] }}</span>
                 </p>
                 <p class="gg-off"><em>Como desligar:</em> {{ mechanic.howToTurnOff }}</p>
@@ -104,6 +152,35 @@ const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
 const INTENSITY = { low: 'baixa', medium: 'média', high: 'alta' } as const;
+const INTENSITY_LEVEL = { low: 1, medium: 2, high: 3 } as const;
+
+const PRINCIPLES = [
+  {
+    icon: '🧭',
+    text: 'Nada aqui usa IA: XP, moedas, vida e conquistas vêm de regras fixas e visíveis.',
+  },
+  { icon: '⚔️', text: 'Fazer algo difícil e com foco vale mais que muitas tarefas triviais.' },
+  {
+    icon: '🌱',
+    text: 'Primeiro o que faz bem (progresso, significado, criatividade). O que pressiona (perda, surpresa) é pouco, explicado e pode ser desligado.',
+  },
+  {
+    icon: '⏸️',
+    text: 'Você pode pausar ou desligar o jogo a qualquer hora nas configurações; nada se perde.',
+  },
+];
+
+/** Os 8 Core Drives do Octalysis, na ordem. */
+const DRIVE_ICON: Record<number, string> = {
+  1: '⚔️',
+  2: '🏆',
+  3: '🎨',
+  4: '💰',
+  5: '👥',
+  6: '⏳',
+  7: '🎲',
+  8: '🛡️',
+};
 /** Octalysis: Left Brain = motivação extrínseca (lógica, posse); Right Brain = intrínseca (criatividade, curiosidade). */
 const BRAIN: Record<string, string> = {
   left: 'Left Brain (extrínseca)',
@@ -118,6 +195,38 @@ const loading = ref(false);
 const failed = ref(false);
 
 const close = () => emit('update:modelValue', false);
+
+const activeDrive = ref<number | null>(null);
+const toggleDrive = (id: number) => {
+  activeDrive.value = activeDrive.value === id ? null : id;
+};
+
+const balanceLabel = computed(
+  () =>
+    `${map.value?.balance.white ?? 0} mecânicas White Hat e ${map.value?.balance.black ?? 0} Black Hat`,
+);
+
+/** Cada impulso com quantas mecânicas o usam (verde = progresso, vermelho = pressão). */
+const drives = computed(() =>
+  Array.from({ length: 8 }, (_, i) => {
+    const id = i + 1;
+    const using = (map.value?.mechanics ?? []).filter((m) => m.drives.includes(id));
+    return {
+      id,
+      icon: DRIVE_ICON[id],
+      name: map.value?.coreDrives?.[String(id)] ?? `Impulso ${id}`,
+      count: using.length,
+      white: using.filter((m) => m.hat === 'white').length,
+      black: using.filter((m) => m.hat === 'black').length,
+    };
+  }),
+);
+
+const shownMechanics = computed(() =>
+  (map.value?.mechanics ?? []).filter(
+    (m) => activeDrive.value === null || m.drives.includes(activeDrive.value),
+  ),
+);
 
 const driveNames = (drives: number[]) =>
   drives.map((d) => map.value?.coreDrives?.[String(d)] ?? `Core Drive ${d}`).join(', ');
@@ -190,115 +299,4 @@ watch(
 }
 </style>
 
-<style scoped>
-.gg-scroll {
-  height: 100%;
-}
-
-.gg-empty {
-  margin: 2rem 0;
-  text-align: center;
-  font-style: italic;
-}
-
-.gg-section {
-  margin-bottom: 1.4rem;
-}
-
-.gg-section h3 {
-  margin: 0 0 0.6rem;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.15rem;
-}
-
-.gg-principles {
-  margin: 0;
-  padding-left: 1.2rem;
-  line-height: 1.6;
-}
-
-.gg-balance {
-  margin: 0.6rem 0 0;
-}
-
-.gg-mechanics {
-  display: grid;
-  gap: 0.8rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gg-mechanic {
-  padding: 0.7rem 0.9rem;
-  border-left: 3px solid rgba(120, 70, 20, 0.45);
-  background: rgba(120, 70, 20, 0.06);
-}
-
-.gg-mechanic p {
-  margin: 0.25rem 0 0;
-  line-height: 1.5;
-}
-
-.gg-mechanic-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-
-.gg-hat {
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.03em;
-}
-
-.gg-hat.is-white {
-  color: hsl(145, 45%, 22%);
-  background: hsla(145, 45%, 40%, 0.16);
-}
-
-.gg-hat.is-black {
-  color: hsl(355, 55%, 28%);
-  background: hsla(355, 55%, 40%, 0.14);
-}
-
-.gg-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.2rem;
-  font-size: 0.9rem;
-  opacity: 0.85;
-}
-
-.gg-off {
-  font-size: 0.92rem;
-}
-
-.gg-rules {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gg-rules li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.35rem 0;
-  border-bottom: 1px dotted rgba(92, 58, 30, 0.35);
-}
-
-.gg-close {
-  padding: 0.45rem 1.1rem;
-  border: 1px solid rgba(60, 30, 10, 0.55);
-  border-radius: 6px;
-  background: transparent;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-weight: 700;
-  cursor: pointer;
-}
-</style>
+<style scoped src="./GameGuideDialog.css"></style>
