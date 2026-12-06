@@ -295,8 +295,8 @@ describe('pesos ajustáveis (%)', () => {
     expect(topForToday(tasks, ctx(deps)).map((t) => t.task.id)).toEqual(['a']); // padrão: b bloqueada
     const off = w({ dependencies: 0 }, deps);
     expect(topForToday(tasks, off).map((t) => t.task.id)).toEqual(['a', 'b']);
-    expect(base(tasks[0]!, off)).toBe(base(tasks[0]!));
-    expect(scoreTask(tasks[1]!, off).reasons).toContain('Bloqueada por “Tarefa a”'); // a razão segue aparecendo
+    expect(base(tasks[0], off)).toBe(base(tasks[0]));
+    expect(scoreTask(tasks[1], off).reasons).toContain('Bloqueada por “Tarefa a”'); // a razão segue aparecendo
   });
 
   it('peso negativo ou ausente vira 0 / 100', () => {
