@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 
 // DTOs
 import { CreateTaskDto, ChecklistItemDto, RecurringRuleDto } from './dto/task/create-task.dto';
@@ -28,6 +28,7 @@ import {
 import { TaskAlertDocument } from './schemas/task-alert.schema';
 import { TaskRecord } from './domain/task.types';
 import { TaskRepository } from './repositories/task.repository';
+import { TaskQueryService } from './services/workflow/task-query.service';
 
 // Services
 import {
@@ -58,7 +59,12 @@ export class TasksService {
     private readonly tasksHierarchyService: TasksHierarchyService,
     private readonly checklistOperationsService: ChecklistOperationsService,
     private readonly tasksCompletionService: TasksCompletionService,
-  ) {}
+  ) {
+    this.query = new TaskQueryService(taskRepository);
+  }
+
+  /** As leituras ficam no `TaskQueryService` (B-04); a fachada só repassa enquanto houver quem a use para isso. */
+  private readonly query: TaskQueryService;
 
   public async recalculateProjectStats(projectId: string): Promise<void> {
     await Promise.resolve(
@@ -270,22 +276,11 @@ export class TasksService {
     projectId: string,
     opts?: FindByProjectIdOptionsDto,
   ): Promise<TaskRecord[]> {
-    if (!projectId || projectId === 'null' || projectId === 'undefined') {
-      throw new BadRequestException(`Project ID inválido: ${projectId}`);
-    }
-    const taskIds = Array.isArray(opts?.taskIds) ? opts.taskIds : [];
-    return await this.taskRepository.find({
-      projectId,
-      ...(taskIds.length > 0 ? { ids: taskIds } : {}),
-      ...(opts?.parentWbsNodeId ? { parentWbsNodeId: String(opts.parentWbsNodeId) } : {}),
-    });
+    return this.query.findByProjectId(projectId, opts);
   }
 
   public async findOne(id: string): Promise<TaskRecord | null> {
-    if (!id || id === 'null' || id === 'undefined') {
-      throw new BadRequestException(`ID inválido: ${id}`);
-    }
-    return await this.taskRepository.findById(id);
+    return this.query.findOne(id);
   }
 
   public async findMicroTask(id: string): Promise<TaskRecord> {
