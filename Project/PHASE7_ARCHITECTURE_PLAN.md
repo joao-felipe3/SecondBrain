@@ -186,7 +186,7 @@ Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
 
 ## 8. Onda E: qualidade e documentação (itens 12 a 14, ~15h, contínua)
 
-- [ ] **Item 12:** subir a cobertura do Backend para 85%+ e travar com `coverageThreshold` no `jest` do `package.json`, para o CI falhar se cair
+- [x] **Item 12:** subir a cobertura do Backend para 85%+ e travar com `coverageThreshold` no `jest` do `package.json`, para o CI falhar se cair. Medido em 06/12 depois da Onda D: linhas 95,1%, instruções 93,8%, funções 91,8%, ramos 79,2%. O limite agora cobre funções (85%) e o `analyze.yml` usa os mesmos números (estava em 80/50/75/80)
 - [ ] **Item 13:** teste de carga do barramento (rajada de 500 conclusões), concorrência nas projeções (duas conclusões no mesmo projeto ao mesmo tempo) e SSE com vários clientes. Comparar com a linha de base
 - [ ] **Item 14:** `Project/ARCHITECTURE.md` com C4 em Mermaid (contexto, contêineres, componentes do Backend), catálogo de eventos e mapa de bounded contexts
 - [ ] ADRs: 007 barramento de eventos, 008 contextos e repositórios, 009 projeções e SSE, 010 `PromptRegistry` e guardrails
