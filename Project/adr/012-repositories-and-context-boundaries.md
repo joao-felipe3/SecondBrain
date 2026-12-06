@@ -62,7 +62,8 @@ O levantamento da Fase 7 (`PHASE7_CODE_ANALYSIS.md`) achou estes problemas no Ba
 - **Positivas:**
   - Os testes de serviço preparam dados (`tasks.seed(...)`) em vez de simular consultas.
   - O compilador acusa campo desconhecido.
-  - Os controllers grandes caíram para 250 a 450 linhas.
+  - Os controllers grandes caíram para 250 a 320 linhas. O de ondas perdeu os `try/catch` por rota, que viravam
+    todo erro em 500: agora o filtro global dá o status certo.
   - O mapa de contextos tem dono para cada coleção e para cada campo.
 - **Trade-offs:**
   - Os repositórios só falam a língua dos critérios que já existem (`TaskCriteria`). Consulta nova pede critério novo

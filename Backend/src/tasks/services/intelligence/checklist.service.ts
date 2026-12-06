@@ -38,7 +38,8 @@ export class ChecklistService {
         {
           projectId: String(projectId),
           microTaskType: String(microTaskType),
-          status: 'completed',
+          // tarefa terminada tem status 'done'; o 'completed' de antes não casava com nada e o histórico vinha vazio
+          done: true,
           createdSince: thirtyDaysAgo,
           withChecklist: true,
         },

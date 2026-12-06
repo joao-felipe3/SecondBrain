@@ -225,34 +225,44 @@ describe('ChecklistService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should query database for similar completed tasks', async () => {
-      const projectId = new Types.ObjectId();
-      const [similar] = tasks.seed({
-        name: 'Similar Task 1',
-        description: 'Desc 1',
-        checklist: [{ item: 'item1', completed: true }],
-      });
-      const find = jest.spyOn(tasks, 'find').mockResolvedValue([similar]);
+    it('acha as tarefas terminadas do mesmo tipo, no projeto, com checklist', async () => {
+      const projectId = new Types.ObjectId().toString();
+      const base = { project: projectId, microTaskType: 'habit', createdAt: new Date() };
+      tasks.seed(
+        {
+          ...base,
+          name: 'Terminada',
+          description: 'Desc 1',
+          status: 'done',
+          isConcluded: true,
+          checklist: [{ item: 'item1', completed: true, order: 0 }],
+        },
+        // ainda aberta, de outro tipo, sem checklist e de outro projeto: nenhuma entra no histórico
+        {
+          ...base,
+          name: 'Aberta',
+          status: 'doing',
+          checklist: [{ item: 'x', completed: false, order: 0 }],
+        },
+        { ...base, name: 'Outro tipo', microTaskType: 'quick', status: 'done', checklist: ['y'] },
+        { ...base, name: 'Sem checklist', status: 'done', checklist: [] },
+        {
+          ...base,
+          name: 'Outro projeto',
+          project: new Types.ObjectId().toString(),
+          status: 'done',
+          checklist: ['z'],
+        },
+      );
 
       const result = await service.findSimilarTasksInProject({
-        projectId: projectId.toString(),
+        projectId,
         microTaskType: 'habit',
-        limit: 1,
+        limit: 3,
       });
 
-      // status 'completed' não existe (o certo seria 'done'): comportamento antigo mantido, ver ARCHITECTURE.md
-      expect(find).toHaveBeenCalledWith(
-        expect.objectContaining({
-          projectId: projectId.toString(),
-          microTaskType: 'habit',
-          status: 'completed',
-          withChecklist: true,
-          createdSince: expect.any(Date),
-        }),
-        { limit: 1 },
-      );
       expect(result).toEqual([
-        { name: 'Similar Task 1', description: 'Desc 1', checklist: [{ item: 'item1' }] },
+        { name: 'Terminada', description: 'Desc 1', checklist: [{ item: 'item1' }] },
       ]);
     });
 

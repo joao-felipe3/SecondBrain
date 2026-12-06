@@ -214,7 +214,7 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda B (somar):**
 
-- [x] B-01: esvaziar o `cpm.controller.ts` (1.377 linhas): `DependencyInferenceOrchestrator` e `DependencyCycleService`. Fazer o mesmo no `rtm.controller.ts` e no `wave-and-risk.controller.ts`. Saíram também `CriticalPathReportService`, `RTMWorkflowService` e `WaveSliceTasksService`; o CPM caiu para ~250 linhas e a RTM para 261. O de ondas ficou em ~450, quase todo tratamento de erro por rota
+- [x] B-01: esvaziar o `cpm.controller.ts` (1.377 linhas): `DependencyInferenceOrchestrator` e `DependencyCycleService`. Fazer o mesmo no `rtm.controller.ts` e no `wave-and-risk.controller.ts`. Saíram também `CriticalPathReportService`, `RTMWorkflowService` e `WaveSliceTasksService`; o CPM caiu para ~250 linhas e a RTM para 261. O de ondas caiu para 319 depois que o tratamento de erro por rota saiu
 - [x] B-01: regra de lint, controller não injeta Model
 - [x] B-02: cada coleção só registrada no módulo dono. Tirar `Project`, `ProjectProgress`, `ProjectWave` e `WbsNode` do `TasksModule`, e decidir se a RTM vira contexto próprio. A RTM virou o `TraceabilityModule` (`src/traceability/`); `TaskDependency` saiu do `ProjectsModule` e `PomodoroSession` passou a vir só do `PomodoroModule`. Exceção registrada no mapa: `XpEntry` e `Checkin` na importação antiga do XP
 - [x] B-04: controllers chamam os serviços de caso de uso direto e a fachada `TasksService` encolhe (309 → 191 linhas; saíram os 22 métodos que só repassavam)
@@ -224,10 +224,11 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 - [ ] `registerAs` nos módulos `ai`, `projects` e `shared/events`. Só `tasks` migrou: nos outros, parte das leituras
       está em funções puras e há testes que mudam `process.env` no meio, então ler na subida muda o comportamento deles
-- [ ] _decidir_: `checklist.service` procura tarefas com `status: 'completed'`, que não existe (o status é `done`); a
-      busca nunca acha nada. O comportamento antigo foi mantido e o teste o registra
-- [ ] _decidir_: tirar os `try/catch` por rota do `wave-and-risk.controller` e deixar o filtro global responder. Muda o
-      texto das mensagens de erro ("Erro ao atualizar onda: …"), que o Frontend pode exibir
+- [x] _decidido_: `checklist.service` procurava tarefas com `status: 'completed'`, que não existe (o status é `done`), e
+      a busca nunca achava nada. Agora filtra `done: true`, e o teste semeia terminadas, abertas e de outro tipo
+- [x] _decidido_: os 13 `try/catch` por rota do `wave-and-risk.controller` saíram e o filtro global responde. Antes todo
+      erro, 404 e 400 inclusive, virava 500 "Erro ao …: …"; agora sai o status certo com a mensagem do domínio, e erro
+      inesperado sai como o 500 padrão do Nest. O controller caiu para 319 linhas
 - [ ] e2e `checklist` e `foundation`: agora sobem (faltava o `DomainEventsModule`), mas foram escritos contra a IA de
       verdade, que fica bloqueada em teste, e esperam mensagens antigas. Precisam de um gerador de checklist falso no módulo
       de teste. Já falhavam antes da Onda B
