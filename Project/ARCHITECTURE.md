@@ -1,6 +1,6 @@
 # Arquitetura do Backend: mapa de contextos
 
-Estado depois da Onda C da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md) e [ADR-013](adr/013-view-cache-and-live-updates.md);
+Estado depois da Onda D da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md);
 o plano, em [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md).
 
 ## Contextos e módulos
@@ -25,7 +25,9 @@ no `eslint.config.mjs`.
 - `TraceabilityModule` importa `TasksModule` e `ProjectsModule`; ninguém importa a rastreabilidade.
 - `GamificationModule` importa `PomodoroModule` (os ciclos leem as sessões).
 - `PlayerModule` importa `GamificationModule`.
-- `AIModule` é global: qualquer módulo usa os serviços de IA sem importá-lo.
+- `AIModule` é global: qualquer módulo usa os serviços de IA sem importá-lo. A IA não importa o domínio (regra
+  `ai-not-to-domain` do `lint:deps`): os casos de uso de IA com regra de projeto (rascunhos, WBS, ondas) moram em
+  `projects/`.
 
 Os módulos não chamam o jogo: tarefas, projetos e pomodoro publicam eventos de domínio (ADR-011) e o jogo ouve.
 
@@ -68,6 +70,10 @@ Tipos em `src/projects/domain/project.types.ts`.
 - **Cache e avisos ao vivo** ([ADR-013](adr/013-view-cache-and-live-updates.md)). Toda gravação pelo Mongoose nas
   coleções das visões avisa (`trackChanges`); o aviso derruba o cache por etiqueta (`ViewCache`) e vira um
   `view.updated` no fluxo SSE (`/events/stream`). Os eventos de domínio seguem sendo como um módulo reage ao outro.
+- **IA com registro e guardrails** ([ADR-014](adr/014-prompt-registry-and-ai-guardrails.md)). Toda chamada leva o
+  `promptId` do registro (`src/ai/registry/`) e o log grava `id@versão`. Os fluxos de resposta curta usam
+  `generateValidated`: saneia, valida com o esquema do prompt, tenta mais uma vez com o erro anexado e, se falhar,
+  deixa a regra local da funcionalidade responder. Histórico longo passa pelo `ContextWindowManager`.
 - **Configuração por módulo.** `registerAs` agrupa as variáveis de um módulo com padrão e limites
   (`src/tasks/config/tasks.config.ts`), sobre a leitura validada de `src/config/env.ts`. Só o módulo de tarefas
   migrou até agora; os outros estão nas pendências do plano.

@@ -164,25 +164,25 @@ Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
 
 ### Item 9: `PromptRegistry`
 
-- [ ] Registro com `id`, `version`, modelo preferido, montagem do texto e esquema de saída
-- [ ] Migrar os 17 arquivos de `ai/prompts/` para o registro, sem mudar o texto dos prompts
-- [ ] `ai-wiki.service.ts` passa a usar o `GeminiExecutorService` e o registro (hoje tem cliente e prompt próprios)
-- [ ] O executor recebe `promptId` e registra `promptId@version` em cada chamada, para saber qual versão gerou cada resultado
-- [ ] Teste: todo prompt do registro tem esquema de saída e todos os ids são únicos
+- [x] Registro com `id`, `version`, modelo preferido, montagem do texto e esquema de saída (`src/ai/registry/`, 37 prompts)
+- [x] Migrar os 17 arquivos de `ai/prompts/` para o registro, sem mudar o texto dos prompts. Tudo na versão 1; `buildRetryPrompt` e `buildAntiRepetitionBlock` ficaram fora (são pedaços somados a outro prompt)
+- [x] `ai-wiki.service.ts` passa a usar o `GeminiExecutorService` e o registro (hoje tem cliente e prompt próprios)
+- [x] O executor recebe `promptId` e registra `promptId@version` em cada chamada, para saber qual versão gerou cada resultado. Um teste falha se alguma chamada não levar o id
+- [x] Teste: todo prompt do registro tem esquema de saída e todos os ids são únicos
 
 ### Item 10: guardrails com Zod
 
-- [ ] Um esquema Zod por saída de IA (hoje há só 2), no próprio registro
-- [ ] Saneamento: limite de tamanho, texto sem HTML, enums fechados, números dentro da faixa
-- [ ] Saída inválida: uma nova tentativa com o erro anexado ao prompt e, se falhar de novo, a regra local que cada funcionalidade já tem como plano B
-- [ ] Testes com saídas quebradas de verdade (JSON cortado, campo a mais, texto em vez de número)
+- [x] Um esquema Zod por saída de IA (hoje há só 2), no próprio registro
+- [x] Saneamento: limite de tamanho, texto sem HTML, enums fechados, números dentro da faixa
+- [x] Saída inválida: uma nova tentativa com o erro anexado ao prompt e, se falhar de novo, a regra local que cada funcionalidade já tem como plano B. Entrou em Quick Add, PERT, próximos passos, fatias, metas anuais e riscos; os fluxos com parser tolerante ou nova tentativa própria (rascunhos, WBS, dependências, RTM, checklists, plano do dia) só passam o id, para não dobrar as chamadas (ADR-014)
+- [x] Testes com saídas quebradas de verdade (JSON cortado, campo a mais, texto em vez de número)
 
 ### Item 11: `ContextWindowManager`
 
-- [ ] Estimativa de tokens (heurística por caracteres, com `countTokens` do SDK quando disponível)
-- [ ] Orçamento por prompt no registro e corte do histórico: mantém instruções e as últimas mensagens, resume ou descarta as antigas
-- [ ] Usar no chat de definição de projeto (Catchball, Fase 1) e em toda chamada com histórico
-- [ ] Testes: histórico longo nunca passa do orçamento e as instruções nunca são cortadas
+- [x] Estimativa de tokens (heurística por caracteres, com `countTokens` do SDK quando disponível)
+- [x] Orçamento por prompt no registro e corte do histórico: mantém instruções e as últimas mensagens, resume ou descarta as antigas
+- [x] Usar no chat de definição de projeto (Catchball, Fase 1) e em toda chamada com histórico. O checklist com histórico recebe o histórico já resumido num texto só, montado fora da IA: ficou só com o orçamento no log
+- [x] Testes: histórico longo nunca passa do orçamento e as instruções nunca são cortadas
 
 ## 8. Onda E: qualidade e documentação (itens 12 a 14, ~15h, contínua)
 
@@ -266,7 +266,10 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda D (somar):**
 
-- [ ] B-03: o que é regra de projeto (normalizar WBS, validar rascunho, helpers de rascunho) sai de `ai/` e volta para `projects/`. A camada de IA não importa nada do domínio
+- [x] B-03: o que é regra de projeto (normalizar WBS, validar rascunho, helpers de rascunho) sai de `ai/` e volta para `projects/`. A camada de IA não importa nada do domínio. Os serviços de rascunho, WBS e ondas foram para `projects/`; o parser de JSON para `ai/guardrails/`; o texto puro comum para `shared/text/`. A regra `ai-not-to-domain` do `lint:deps` trava
+- [x] Resto do B-07 na IA: a nova tentativa da monotonia (`wbs-ai`) agora olha o tipo do erro (`AiOutputInvalidError`), não o texto
+- [ ] Resto do B-07 nos rascunhos: `isJsonishError` (`draft-generation-helpers`) ainda decide pelo texto do erro. Os erros vêm de vários lugares (parser, esquemas de rascunho, contagem de itens); trocar por tipo pede que a validação dos rascunhos lance `AiOutputInvalidError`. Fica para quando os rascunhos forem tocados
+- [ ] Rodada de fumaça com a IA de verdade (Quick Add, PERT, Catchball, WBS, rascunhos, wiki), para ver no log o `id@versão` e se a nova tentativa aparece. Fica para o usuário (créditos)
 
 **Onda F, nova: organização do Frontend (~15h, em paralelo depois da Onda 0):**
 
