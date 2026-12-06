@@ -1,4 +1,6 @@
 import { Schema, Document } from 'mongoose';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export interface SmartObjective {
   specific: string;
@@ -17,6 +19,8 @@ export interface SmartObjective {
 }
 
 export interface ProjectDocument extends Document {
+  /** Dono do projeto (P-03 da Fase 7). Opcional: projeto antigo sem o campo é do usuário padrão. */
+  userId?: string;
   name: string;
   description: string;
   color: string;
@@ -43,6 +47,7 @@ export interface ProjectDocument extends Document {
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
+  userId: { type: String, default: DEFAULT_USER_ID },
   name: { type: String, required: true },
   description: { type: String, required: true },
   color: { type: String, required: true },
@@ -83,8 +88,9 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   status: { type: String, required: true },
   kind: { type: String, enum: ['goal', 'routine'], default: 'goal' },
   progressPercentage: { type: Number, required: true, default: 0 },
-  experience: { type: Number, required: true },
-  reward: { type: Number, required: true },
+  // legado (P-06 da Fase 7): a recompensa sai só do jogo; o repositório não lê nem grava estes campos
+  experience: { type: Number, default: 0 },
+  reward: { type: Number, default: 0 },
   tasks: [{ type: Schema.Types.ObjectId, ref: 'Task' }],
   backlogIdeas: [
     {
@@ -111,3 +117,6 @@ export const ProjectSchema = new Schema<ProjectDocument>({
     default: undefined,
   },
 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+ProjectSchema.plugin(trackChanges('project'));

@@ -1,27 +1,19 @@
+// Chamadas que lançam erro (`ApiError`) em vez de devolver `{ data, error }`. Passa pelo cliente único
+// (`composables/api/http.ts`, F-01).
+import { apiBase, apiRequest, type RequestOptions } from './api/http';
+
 export const useApiFetch = () => {
-  const config = useRuntimeConfig();
-  const apiBase = config.public.apiBase || "http://localhost:3000";
-
-  const apiFetch = async <T = unknown>(endpoint: string, options: any = {}) => {
-    const url = `${apiBase}${endpoint.startsWith("/") ? endpoint : "/" + endpoint}`;
-    return $fetch<T>(url, options);
-  };
-
-  const get = async <T = unknown>(endpoint: string) =>
-    apiFetch<T>(endpoint, { method: "GET" });
-  const post = async <T = unknown>(endpoint: string, body?: any) =>
-    apiFetch<T>(endpoint, { method: "POST", body });
-  const patch = async <T = unknown>(endpoint: string, body?: any) =>
-    apiFetch<T>(endpoint, { method: "PATCH", body });
-  const remove = async <T = unknown>(endpoint: string) =>
-    apiFetch<T>(endpoint, { method: "DELETE" });
+  const fetch = <T = unknown>(endpoint: string, options: RequestOptions = {}) =>
+    apiRequest<T>(endpoint, options);
 
   return {
-    apiBase,
-    fetch: apiFetch,
-    get,
-    post,
-    patch,
-    remove,
+    apiBase: apiBase(),
+    fetch,
+    get: <T = unknown>(endpoint: string) => fetch<T>(endpoint, { method: 'GET' }),
+    post: <T = unknown>(endpoint: string, body?: unknown) =>
+      fetch<T>(endpoint, { method: 'POST', body }),
+    patch: <T = unknown>(endpoint: string, body?: unknown) =>
+      fetch<T>(endpoint, { method: 'PATCH', body }),
+    remove: <T = unknown>(endpoint: string) => fetch<T>(endpoint, { method: 'DELETE' }),
   };
 };

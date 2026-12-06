@@ -1,47 +1,37 @@
 import { Injectable } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { z } from 'zod';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { extractJsonObject } from '../../guardrails/json-output';
+import { getPrompt } from '../../registry/prompt-registry';
+import { sanitizeAiValue } from '../../guardrails/sanitize-output';
+
+type DependencyPromptId = 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
 
 @Injectable()
 export class DependencyAiService {
   constructor(private readonly geminiExecutor: GeminiExecutorService) {}
 
+  /**
+   * Dependências inferidas pela IA. A validação usa o esquema do registro, mas a nova tentativa não é a genérica: quem
+   * chama (`DependencyInferenceService`) já repete com menos arestas e menos tokens quando a resposta falha.
+   */
   async inferDependencies(params: {
     prompt: string;
     maxOutputTokens: number;
     model?: string;
+    promptId?: DependencyPromptId;
   }): Promise<any[]> {
     const { prompt, maxOutputTokens, model } = params;
+    const promptId = params.promptId ?? 'tasks.dependencies';
     const response = await this.geminiExecutor.generateContent(prompt, {
       model,
       responseMimeType: 'application/json',
       maxOutputTokens,
       temperature: 0.2,
+      promptId,
     });
-
-    const dependencyObjectSchema = z.object({
-      taskId: z.string().min(1),
-      dependsOnTaskId: z.string().min(1),
-      relationship: z.string().optional(),
-      reason: z.string().optional(),
-      confidence: z.number().min(0).max(1).optional(),
-    });
-
-    const dependencyTupleSchema = z.tuple([
-      z.string().min(1),
-      z.string().min(1),
-      z.string().min(1).optional(),
-    ]);
-
-    const schema = z
-      .object({
-        dependencies: z.array(z.union([dependencyObjectSchema, dependencyTupleSchema])).default([]),
-      })
-      .passthrough();
 
     const parsed = extractJsonObject<Record<string, unknown>>(response);
-    const validated = schema.parse(parsed);
+    const validated = getPrompt(promptId).output.parse(sanitizeAiValue(parsed));
 
     const rawDeps = validated.dependencies || [];
     return rawDeps.map((dep) => {

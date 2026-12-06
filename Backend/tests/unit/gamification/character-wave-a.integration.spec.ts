@@ -2,8 +2,8 @@ import { Types } from 'mongoose';
 import { BadRequestException, HttpException } from '@nestjs/common';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
-import { SettingsUpdatedEvent } from '@src/settings/settings.events';
+import { TaskCompletedEvent } from '@src/shared/events';
+import { SettingsUpdatedEvent } from '@src/shared/events';
 
 jest.setTimeout(60_000);
 
@@ -26,7 +26,7 @@ const hpEntries = () => h.ledgerModel.find({ kind: 'hp-change' }).sort({ dayKey:
 const complete = (day: string, over: Record<string, unknown> = {}) =>
   h.listener.onTaskCompleted(
     new TaskCompletedEvent(
-      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over } as any,
+      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over },
       undefined,
       0,
       at(day, 15),

@@ -1,0 +1,6337 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/events/stream": {
+      "get": {
+        "operationId": "LiveUpdatesController_stream",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Avisos ao vivo: qual visão mudou (SSE)",
+        "tags": ["events"]
+      }
+    },
+    "/tasks/bulk": {
+      "post": {
+        "operationId": "TasksController_createBulk",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateBulkTasksDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Tasks criadas com sucesso."
+          }
+        },
+        "summary": "Criar múltiplas tasks em lote",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks": {
+      "post": {
+        "operationId": "TasksController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Task criada com sucesso."
+          }
+        },
+        "summary": "Criar uma nova task",
+        "tags": ["tasks"]
+      },
+      "get": {
+        "operationId": "TasksController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Lista de tasks retornada com sucesso."
+          }
+        },
+        "summary": "Listar todas as tasks",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/micro": {
+      "post": {
+        "operationId": "TasksController_createMicroTask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMicroTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Micro-task criada com sucesso."
+          }
+        },
+        "summary": "Criar uma micro-task com checklist auto-gerado",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/micro/recurring": {
+      "post": {
+        "operationId": "TasksController_createRecurringMicroTask",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMicroTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Micro-task recorrente criada com sucesso."
+          }
+        },
+        "summary": "Criar micro-task recorrente (base inicial)",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/micro/suggest-estimates": {
+      "post": {
+        "description": "Gera sugestões automáticas de estimativas Otimista, Provável e Pessimista usando IA. Retorna valores em minutos.",
+        "operationId": "TasksController_suggestPertEstimates",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestPertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sugestões geradas com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PertSuggestionResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Sugerir estimativas PERT via LLM",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/ai-suggestions": {
+      "post": {
+        "operationId": "TasksController_generateAiSuggestions",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateAiSuggestionsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sugestões geradas com sucesso."
+          }
+        },
+        "summary": "Gerar sugestões de tarefas usando IA baseado nos objetivos do projeto",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/micro/{id}": {
+      "get": {
+        "operationId": "TasksController_findMicroTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Micro-task retornada com sucesso."
+          }
+        },
+        "summary": "Buscar uma micro-task por id",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/checklist": {
+      "post": {
+        "operationId": "TasksController_updateMicroTaskChecklist",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChecklistDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checklist atualizado com sucesso."
+          }
+        },
+        "summary": "Atualizar checklist de uma micro-task",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/checklist/{itemId}": {
+      "patch": {
+        "operationId": "TasksController_updateChecklistItem",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateChecklistItemDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Item do checklist atualizado com sucesso."
+          },
+          "404": {
+            "description": "Tarefa ou item não encontrado."
+          }
+        },
+        "summary": "Atualizar um item específico do checklist (Sprint 2)",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/recurring-rule": {
+      "patch": {
+        "operationId": "TasksController_updateRecurringRuleCompat",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecurringRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Regra de recorrência atualizada com sucesso."
+          }
+        },
+        "summary": "Atualizar regra de recorrência de uma task (compat)",
+        "tags": ["tasks"]
+      },
+      "put": {
+        "operationId": "TasksController_updateRecurringRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRecurringRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Regra de recorrência atualizada com sucesso."
+          }
+        },
+        "summary": "Atualizar regra de recorrência de uma task",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/habit/create": {
+      "post": {
+        "operationId": "TasksController_createHabit",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateMicroTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Hábito recorrente criado com sucesso."
+          }
+        },
+        "summary": "Criar template recorrente e primeira ocorrência",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/skip": {
+      "post": {
+        "operationId": "TasksController_skipTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ocorrência marcada como pulada."
+          }
+        },
+        "summary": "Marcar ocorrência recorrente como pulada",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{parentRecurringId}/streak": {
+      "get": {
+        "operationId": "TasksController_getRecurringStreak",
+        "parameters": [
+          {
+            "name": "parentRecurringId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dados de streak retornados com sucesso."
+          }
+        },
+        "summary": "Buscar streak de uma série recorrente",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{parentRecurringId}": {
+      "delete": {
+        "operationId": "TasksController_deleteRecurringSeries",
+        "parameters": [
+          {
+            "name": "parentRecurringId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "confirm",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Série recorrente removida com sucesso."
+          }
+        },
+        "summary": "Remover série recorrente inteira (com confirmação)",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/pert": {
+      "patch": {
+        "description": "Permite editar as estimativas PERT (Otimista, Provável, Pessimista) após a criação. Recalcula automaticamente o TE e deadline.",
+        "operationId": "TasksController_updatePert",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePertDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estimativas PERT atualizadas com sucesso."
+          }
+        },
+        "summary": "Atualizar estimativas PERT de uma tarefa",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/ai-suggestions-stream": {
+      "get": {
+        "operationId": "TasksController_generateAiSuggestionsStream",
+        "parameters": [
+          {
+            "name": "projectName",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "shortTermGoal",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "midTermGoal",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "longTermGoal",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userPrompt",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "targetHours",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Stream de progresso da geração de tarefas via Server-Sent Events",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/status": {
+      "patch": {
+        "description": "Move a task entre colunas do Kanban. Se status=\"done\", valida checklist e marca como concluída. Outros status apenas atualizam a ordem.",
+        "operationId": "TasksController_moveTaskStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MoveTaskStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Task movida com sucesso."
+          },
+          "400": {
+            "description": "Validação falhou (checklist incompleto ao mover para done, ou task concluída tentando sair de done)."
+          },
+          "404": {
+            "description": "Task não encontrada."
+          }
+        },
+        "summary": "Mover task para novo status (Kanban board)",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/check-deviation": {
+      "post": {
+        "operationId": "TasksController_checkDeviation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deviation check completed."
+          }
+        },
+        "summary": "Check time deviation and create alert if needed",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/validation-errors": {
+      "get": {
+        "operationId": "TasksController_getValidationErrors",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Validation errors returned."
+          }
+        },
+        "summary": "Return pre-completion validation errors",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/lineage": {
+      "get": {
+        "description": "Retorna cadeia de tasks parentes até a raiz e lista de filhos diretos.",
+        "operationId": "TasksController_getTaskLineage",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "maxDepth",
+            "required": false,
+            "in": "query",
+            "description": "Profundidade máxima para buscar ancestrais",
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lineage retornada com sucesso."
+          },
+          "404": {
+            "description": "Task não encontrada."
+          }
+        },
+        "summary": "Buscar lineage de uma task (ancestrais + filhos)",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/value-contribution": {
+      "get": {
+        "description": "Retorna percentual de contribuição com base em XP de tasks concluídas na árvore do objetivo.",
+        "operationId": "TasksController_getValueContribution",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Contribuição calculada com sucesso."
+          }
+        },
+        "summary": "Calcular contribuição de valor (XP) da task para o objetivo raiz",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/completion-feedback": {
+      "post": {
+        "description": "Gera feedback automático (catchball) para uma task concluída e persiste no banco.",
+        "operationId": "TasksController_generateCompletionFeedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompletionFeedbackPayloadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Feedback gerado com sucesso."
+          },
+          "400": {
+            "description": "Task não está concluída."
+          },
+          "404": {
+            "description": "Task não encontrada."
+          }
+        },
+        "summary": "Gerar feedback de conclusão via LLM",
+        "tags": ["tasks"]
+      },
+      "get": {
+        "description": "Retorna o feedback mais recente de uma task (gerado via LLM).",
+        "operationId": "TasksController_getCompletionFeedback",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Feedback retornado (pode ser null se não existir).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompletionFeedbackResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Task não encontrada."
+          }
+        },
+        "summary": "Buscar último feedback de conclusão",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}": {
+      "get": {
+        "operationId": "TasksController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["tasks"]
+      },
+      "patch": {
+        "operationId": "TasksController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/item/{id}": {
+      "delete": {
+        "operationId": "TasksController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/conclude": {
+      "patch": {
+        "operationId": "TasksController_markAsConcluded",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/increment-pomodoro": {
+      "patch": {
+        "operationId": "TasksController_incrementPomodorosDid",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/{id}/pert-estimate": {
+      "post": {
+        "description": "Recebe estimativas otimista, provável e pessimista e calcula o tempo esperado via fórmula PERT: (O + 4M + P) / 6",
+        "operationId": "TasksController_savePertEstimate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PertEstimateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Estimativa PERT salva com sucesso e métricas calculadas.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PertEstimateResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Estimativas inválidas (deve ser O ≤ M ≤ P)."
+          },
+          "404": {
+            "description": "Tarefa não encontrada."
+          }
+        },
+        "summary": "Salvar estimativa PERT (3 pontos) para uma tarefa",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/quick-add/parse": {
+      "post": {
+        "description": "Devolve um rascunho de tarefa. Se a IA não puder ser usada (limite diário, crédito ou erro), responde `available: false` com o motivo e o cliente segue com as regras locais. A IA nunca cria a tarefa.",
+        "operationId": "QuickAddController_parse",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuickAddParseDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Interpretar uma frase do Quick Add com IA",
+        "tags": ["tasks"]
+      }
+    },
+    "/tasks/projects/{projectId}/dependencies/auto-infer": {
+      "post": {
+        "description": "Gera dependências sugeridas para tarefas do projeto (por leaf/WBS). Pode retornar preview ou persistir (apply=true).",
+        "operationId": "CPMController_autoInferDependencies",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutoInferDependenciesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Dependências inferidas com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutoInferDependenciesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Inferir dependências automaticamente (IA/heurística)",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/projects/{projectId}/dependencies/cycle": {
+      "get": {
+        "description": "Retorna um exemplo de ciclo (lista de taskIds e arestas) para diagnóstico no frontend.",
+        "operationId": "CPMController_getDependencyCycle",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Detectar ciclo em dependências do projeto",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/projects/{projectId}/dependencies/cycle/clear": {
+      "post": {
+        "description": "Remove arestas que formam ciclos. Por padrão, remove apenas dependências auto-identificadas (mais seguro).",
+        "operationId": "CPMController_clearDependencyCycle",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClearDependencyCycleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Quebrar ciclo removendo dependências",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/{projectId}/dependencies": {
+      "post": {
+        "description": "Cria uma nova relação de dependência entre duas tarefas. Por exemplo, a Tarefa B depende da Tarefa A.",
+        "operationId": "CPMController_addDependency",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddDependencyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Dependência criada com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DependencyResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Erro de validação (tarefas não encontradas ou ciclo detectado)"
+          },
+          "409": {
+            "description": "Dependência já existe ou criaria um ciclo"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adicionar dependência entre tarefas",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/{taskId}/dependencies/{dependsOnTaskId}": {
+      "delete": {
+        "description": "Remove a relação de dependência entre Tarefa A (taskId) e sua predecessora (dependsOnTaskId).",
+        "operationId": "CPMController_removeDependency",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dependsOnTaskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dependência removida com sucesso"
+          },
+          "404": {
+            "description": "Dependência não encontrada"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remover dependência entre tarefas",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/projects/{projectId}/critical-path": {
+      "get": {
+        "description": "Analisa todas as tarefas do projeto e calcula o caminho crítico, identificando quais tarefas podem causar atraso no prazo final se atrasarem.",
+        "operationId": "CPMController_calculateCriticalPath",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Análise CPM realizada com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalculateCriticalPathResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Projeto não encontrado"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Calcular Caminho Crítico (CPM)",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/{taskId}/metrics": {
+      "get": {
+        "description": "Retorna as métricas CPM detalhadas de uma tarefa: ES (Início Cedo), EF (Término Cedo), LS (Início Tarde), LF (Término Tarde), Folga e Status Crítico.",
+        "operationId": "CPMController_getTaskMetrics",
+        "parameters": [
+          {
+            "name": "taskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Métricas retornadas com sucesso",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskMetricsResponseDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tarefa não encontrada"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter métricas de uma tarefa",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/tasks/projects/{projectId}/dependencies": {
+      "get": {
+        "description": "Retorna uma lista de todas as relações de dependência entre tarefas do projeto.",
+        "operationId": "CPMController_getDependencies",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lista de dependências",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetDependenciesResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar todas as dependências do projeto",
+        "tags": ["CPM - Critical Path Method"]
+      }
+    },
+    "/buffers/projects/{projectId}/calculate": {
+      "post": {
+        "operationId": "BufferController_calculateProjectBuffer",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Buffers"]
+      }
+    },
+    "/buffers/projects/{projectId}/status": {
+      "get": {
+        "operationId": "BufferController_getBufferStatus",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Buffers"]
+      }
+    },
+    "/buffers/projects/{projectId}/consume": {
+      "post": {
+        "operationId": "BufferController_consumeBuffer",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Buffers"]
+      }
+    },
+    "/buffers/projects/{projectId}/health": {
+      "get": {
+        "operationId": "BufferController_checkBufferHealth",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Buffers"]
+      }
+    },
+    "/buffers/projects/{projectId}/reset": {
+      "post": {
+        "operationId": "BufferController_resetBufferConsumption",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["Buffers"]
+      }
+    },
+    "/buffers/projects/{projectId}/history": {
+      "get": {
+        "operationId": "BufferController_getBufferHistory",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Histórico obtenido exitosamente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BufferHistoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "Obtener el histórico de consumo del buffer del proyecto",
+        "tags": ["Buffers"]
+      }
+    },
+    "/habits/dashboard": {
+      "get": {
+        "operationId": "HabitsController_getHabitsDashboard",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Dashboard retornado com sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetHabitsDashboardResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Retorna dashboard de hábitos e streaks",
+        "tags": ["habits"]
+      }
+    },
+    "/alerts": {
+      "get": {
+        "operationId": "AlertsController_listAlerts",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "unread",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alerts returned."
+          }
+        },
+        "summary": "List alerts (optionally unread only)",
+        "tags": ["alerts"]
+      }
+    },
+    "/alerts/{id}/read": {
+      "patch": {
+        "operationId": "AlertsController_markRead",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "userId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Alert marked as read."
+          }
+        },
+        "summary": "Mark alert as read",
+        "tags": ["alerts"]
+      }
+    },
+    "/settings/{userId}": {
+      "get": {
+        "operationId": "SettingsController_getSettings",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get user settings",
+        "tags": ["settings"]
+      },
+      "patch": {
+        "operationId": "SettingsController_updateSettings",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update user settings",
+        "tags": ["settings"]
+      }
+    },
+    "/settings/{userId}/toggle-silence-notifications": {
+      "post": {
+        "operationId": "SettingsController_toggleSilenceNotifications",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Toggle silence notifications",
+        "tags": ["settings"]
+      }
+    },
+    "/projects": {
+      "post": {
+        "operationId": "ProjectsCoreController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Project created successfully."
+          }
+        },
+        "summary": "Create a new project",
+        "tags": ["projects"]
+      },
+      "get": {
+        "operationId": "ProjectsCoreController_findAll",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List all projects",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/routine": {
+      "post": {
+        "operationId": "ProjectsCoreController_ensureRoutine",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Get (creating it if needed) the default project for everyday tasks without a deadline",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/recalculate-all-stats": {
+      "post": {
+        "operationId": "ProjectsCoreController_recalculateAllStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "All project stats recalculated successfully."
+          }
+        },
+        "summary": "Recalculate stats for all projects",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}": {
+      "get": {
+        "operationId": "ProjectsCoreController_findOne",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Get a project by id",
+        "tags": ["projects"]
+      },
+      "patch": {
+        "operationId": "ProjectsCoreController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateProjectDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Update a project by id",
+        "tags": ["projects"]
+      },
+      "delete": {
+        "operationId": "ProjectsCoreController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "deleteTasks",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Delete a project by id. Use ?deleteTasks=true to delete associated tasks, or ?deleteTasks=false to just unlink them.",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/tasks": {
+      "get": {
+        "operationId": "ProjectsCoreController_getTasksForProject",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/micro-tasks": {
+      "get": {
+        "operationId": "ProjectsCoreController_getMicroTasks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Micro-tasks returned."
+          }
+        },
+        "summary": "Get micro-tasks for project, optionally filtered by status and ordered for Kanban",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/increment-hours": {
+      "patch": {
+        "operationId": "ProjectsCoreController_incrementHours",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "hours",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Increment totalHoursWorked and update progress",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/recalculate-stats": {
+      "post": {
+        "operationId": "ProjectsCoreController_recalculateStats",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Project stats recalculated successfully."
+          }
+        },
+        "summary": "Recalculate plannedHours, experience, and reward based on tasks",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/plan-with-ai": {
+      "post": {
+        "operationId": "ProjectsPlanningController_planProjectWithAI",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatchballRequestDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Catchball questions generated."
+          }
+        },
+        "summary": "Start AI-assisted project planning with Catchball",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/suggest-answer": {
+      "post": {
+        "operationId": "ProjectsPlanningController_suggestAnswer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestAnswerDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Suggested answer generated."
+          }
+        },
+        "summary": "Generate suggested answer for a Catchball question",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/refine-objective": {
+      "post": {
+        "operationId": "ProjectsPlanningController_refineObjective",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefineObjectiveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "SMART objectives generated."
+          }
+        },
+        "summary": "Generate SMART objectives from Catchball answers",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/generate-wbs": {
+      "post": {
+        "operationId": "ProjectsWbsController_generateWBS",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateWBSDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "WBS generated successfully."
+          }
+        },
+        "summary": "Generate WBS from SMART objective using AI",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/save-wbs": {
+      "post": {
+        "operationId": "ProjectsWbsController_saveWBS",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWBSDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "WBS saved successfully."
+          }
+        },
+        "summary": "Save WBS nodes to the project",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs": {
+      "get": {
+        "operationId": "ProjectsWbsController_getWBS",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "WBS tree retrieved."
+          }
+        },
+        "summary": "Get WBS tree for a project",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs/validate": {
+      "post": {
+        "operationId": "ProjectsWbsController_validateWBS",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveWBSDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validation result."
+          }
+        },
+        "summary": "Validate WBS nodes against 8/80 rule",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs/resolve-budget": {
+      "post": {
+        "operationId": "ProjectsWbsController_resolveWBSBudget",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveWBSBudgetDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Budget resolution result."
+          }
+        },
+        "summary": "Resolve over-budget WBS by normalizing or rejecting",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs/suggest-decomposition": {
+      "post": {
+        "operationId": "ProjectsWbsController_suggestDecomposition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestDecompositionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decomposition suggestion."
+          }
+        },
+        "summary": "Suggest decomposition for a WBS node violating 8/80",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs/complete-leaf-tasks": {
+      "post": {
+        "operationId": "ProjectsWbsController_completeLeafTasks",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteLeafTasksDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Additional micro-tasks for the leaf."
+          }
+        },
+        "summary": "Generate only the missing micro-tasks of a leaf (after an audit)",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/wbs/audit-leaf-discrepancy": {
+      "post": {
+        "operationId": "ProjectsWbsController_auditLeafDiscrepancy",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AuditLeafDiscrepancyDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Audit result with diagnosis and suggested action."
+          }
+        },
+        "summary": "Audit a leaf discrepancy (WBS estimate vs generated micro-tasks)",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/gantt-data": {
+      "get": {
+        "operationId": "ProjectsVisualizationController_getGanttData",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeCompleted",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Gantt data retrieved successfully."
+          }
+        },
+        "summary": "Get timeline data for Gantt chart visualization",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{id}/pert-diagram-data": {
+      "get": {
+        "operationId": "ProjectsVisualizationController_getPertDiagramData",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "includeCompleted",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PERT diagram data retrieved successfully."
+          }
+        },
+        "summary": "Get PERT/CPM network data for diagram visualization",
+        "tags": ["projects"]
+      }
+    },
+    "/projects/{projectId}/waves": {
+      "get": {
+        "operationId": "WaveAndRiskController_getWaves",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/generate-waves": {
+      "post": {
+        "operationId": "WaveAndRiskController_generateWaves",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}": {
+      "patch": {
+        "operationId": "WaveAndRiskController_updateWave",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateWaveDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}/advance": {
+      "post": {
+        "operationId": "WaveAndRiskController_advanceWave",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}/detail-items": {
+      "get": {
+        "operationId": "WaveAndRiskController_getWaveDetailItems",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}/slices/{sliceId}/generate-tasks": {
+      "post": {
+        "operationId": "WaveAndRiskController_generateWaveSliceTasks",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sliceId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GenerateWaveSliceTasksDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}/commit-tasks": {
+      "post": {
+        "operationId": "WaveAndRiskController_commitWaveTasks",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommitWaveTasksDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/{waveId}/reset-detail": {
+      "post": {
+        "operationId": "WaveAndRiskController_resetWaveDetail",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "waveId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/replan-task-deadlines": {
+      "post": {
+        "operationId": "WaveAndRiskController_replanTaskDeadlines",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks": {
+      "get": {
+        "operationId": "WaveAndRiskController_getRisks",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      },
+      "post": {
+        "operationId": "WaveAndRiskController_createRisk",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRiskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/assess-risks": {
+      "post": {
+        "operationId": "WaveAndRiskController_assessRisks",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/severity/{severity}": {
+      "get": {
+        "operationId": "WaveAndRiskController_getRisksBySeverity",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "severity",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/{riskId}": {
+      "patch": {
+        "operationId": "WaveAndRiskController_updateRisk",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRiskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      },
+      "delete": {
+        "operationId": "WaveAndRiskController_deleteRisk",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/board": {
+      "get": {
+        "operationId": "WaveAndRiskController_getRiskBoard",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/{riskId}/respond": {
+      "post": {
+        "operationId": "WaveAndRiskController_respondToRisk",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespondRiskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/{riskId}/check": {
+      "post": {
+        "operationId": "WaveAndRiskController_checkRiskSignal",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckRiskSignalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/weekly-hours": {
+      "post": {
+        "operationId": "WaveAndRiskController_reviewWeeklyHours",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyHoursDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/{riskId}/task": {
+      "post": {
+        "operationId": "WaveAndRiskController_createRiskTask",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "riskId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/statistics": {
+      "get": {
+        "operationId": "WaveAndRiskController_getRiskStatistics",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/risks/interventions": {
+      "get": {
+        "operationId": "WaveAndRiskController_getRiskInterventions",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/pace": {
+      "get": {
+        "operationId": "WaveAndRiskController_getPace",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/dependency-map": {
+      "get": {
+        "operationId": "WaveAndRiskController_getDependencyMap",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/waves/spread": {
+      "post": {
+        "operationId": "WaveAndRiskController_spreadWaves",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpreadWavesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/sessions": {
+      "get": {
+        "operationId": "WaveAndRiskController_getStudySessions",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      },
+      "post": {
+        "operationId": "WaveAndRiskController_logStudySession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogStudySessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/sessions/{entryId}": {
+      "delete": {
+        "operationId": "WaveAndRiskController_removeStudySession",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/schedule": {
+      "get": {
+        "operationId": "WaveAndRiskController_getSchedule",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/yearly-plan": {
+      "get": {
+        "operationId": "WaveAndRiskController_getYearlyPlan",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/yearly-goals/suggest": {
+      "post": {
+        "operationId": "WaveAndRiskController_suggestYearlyGoals",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/projects/{projectId}/yearly-goals/{year}": {
+      "patch": {
+        "operationId": "WaveAndRiskController_setYearlyGoal",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetYearlyGoalDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["WaveAndRisk"]
+      }
+    },
+    "/calendar/waves": {
+      "get": {
+        "operationId": "CalendarController_waves",
+        "parameters": [
+          {
+            "name": "from",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Calendar"]
+      }
+    },
+    "/day-plan": {
+      "get": {
+        "description": "Recebe o dia local do cliente (`date`) e nunca calcula \"hoje\" no servidor. A pontuação considera prazo, prioridade, andamento, esforço restante, dependências, a onda do projeto e o prazo do projeto.",
+        "operationId": "DayPlanController_getPlan",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Plano do dia por regras: top tarefas, blocos, tarefas em risco e a lista de hoje",
+        "tags": ["day-plan"]
+      }
+    },
+    "/day-plan/explain": {
+      "post": {
+        "description": "Responde `available: false` com o motivo (limite diário, crédito, erro) quando a IA não pode ser usada; o plano continua valendo.",
+        "operationId": "DayPlanController_explain",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Explica com IA a ordem do plano do dia (sob demanda; só envia nomes e razões)",
+        "tags": ["day-plan"]
+      }
+    },
+    "/day-plan/alerts": {
+      "post": {
+        "operationId": "DayPlanController_syncAlerts",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Cria em /alerts um alerta por tarefa em risco (um por tarefa e por dia; repetir não duplica)",
+        "tags": ["day-plan"]
+      }
+    },
+    "/weekly-review": {
+      "get": {
+        "description": "Recebe o último dia da semana (o dia local do cliente) e o fuso. Devolve o que foi concluído, o foco por dia e por projeto, e o ritmo de cada projeto com meta (previsão de término e horas da semana contra a meta).",
+        "operationId": "WeeklyReviewController_getSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Retrospectiva da semana e ritmo dos projetos para a revisão semanal",
+        "tags": ["weekly-review"]
+      }
+    },
+    "/pomodoro/sessions/{userId}": {
+      "post": {
+        "operationId": "PomodoroController_create",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSessionDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Registrar uma sessão de pomodoro (foco, pausa ou sprint de 2 minutos)",
+        "tags": ["pomodoro"]
+      },
+      "get": {
+        "operationId": "PomodoroController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Listar as sessões do usuário (mais novas primeiro, até 500)",
+        "tags": ["pomodoro"]
+      }
+    },
+    "/projects/{projectId}/requirements/auto-generate": {
+      "post": {
+        "description": "Analisa um Smart Objective e extrai uma estrutura objetivo -> hábito -> etapa -> ação usando Gemini.",
+        "operationId": "RTMController_autoGenerateRequirements",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Itens de jornada gerados e salvos com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Gerar itens da jornada automaticamente com IA",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/rtm-matrix": {
+      "get": {
+        "description": "Retorna uma matriz de jornada × tarefas mostrando quais tarefas rastreiam cada ação.",
+        "operationId": "RTMController_getRTMMatrix",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matriz RTM retornada com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Obter matriz de rastreabilidade (RTM)",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/map": {
+      "post": {
+        "description": "Associa uma tarefa a um item da jornada para rastreabilidade.",
+        "operationId": "RTMController_mapRequirementToTask",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mapeamento realizado com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mapear item da jornada para tarefa",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/unmap": {
+      "post": {
+        "description": "Remove a associação de uma tarefa a um item da jornada.",
+        "operationId": "RTMController_unmapRequirementFromTask",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mapeamento removido com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remover mapeamento de um item da jornada",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/requirements/{requirementId}": {
+      "delete": {
+        "description": "Remove um item da jornada do projeto.",
+        "operationId": "RTMController_deleteRequirement",
+        "parameters": [
+          {
+            "name": "requirementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Item da jornada deletado com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deletar item da jornada",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements": {
+      "delete": {
+        "description": "Remove todos os itens da jornada de um projeto.",
+        "operationId": "RTMController_deleteAllRequirements",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Todos os itens da jornada deletados com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Deletar todos os itens da jornada do projeto",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      },
+      "get": {
+        "description": "Retorna todos os itens da jornada de um projeto.",
+        "operationId": "RTMController_getRequirements",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requisitos retornados com sucesso"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Listar itens da jornada do projeto",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/link-wbs": {
+      "post": {
+        "description": "Rastreabilidade de escopo: indica quais pacotes da WBS executam cada item da jornada. Não cria tarefas.",
+        "operationId": "RTMController_linkRequirementsToWbs",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vincular a jornada aos pacotes da WBS com IA",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/create-missing-packages": {
+      "post": {
+        "description": "Para itens que nenhum pacote contempla, propõe e cria pacotes (8-80h) sob as entregas existentes. As ondas devem ser replanejadas depois.",
+        "operationId": "RTMController_createMissingPackages",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Criar pacotes na WBS para itens da jornada fora do escopo",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/orphans/suggest": {
+      "post": {
+        "operationId": "RTMController_suggestOrphanLinks",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sugerir o item da jornada para pacotes sem vínculo (sem gravar)",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/orphans/link": {
+      "post": {
+        "operationId": "RTMController_linkOrphanPackages",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Vincular pacotes da WBS a itens da jornada",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/projects/{projectId}/requirements/{requirementId}/packages": {
+      "patch": {
+        "operationId": "RTMController_setRequirementPackages",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "requirementId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Definir os pacotes da WBS de um item da jornada",
+        "tags": ["RTM - Rastreabilidade da Jornada Pessoal"]
+      }
+    },
+    "/templates/{userId}": {
+      "get": {
+        "operationId": "TemplatesController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Listar os modelos de tarefa do usuário",
+        "tags": ["templates"]
+      },
+      "post": {
+        "operationId": "TemplatesController_create",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Criar um modelo de tarefa",
+        "tags": ["templates"]
+      }
+    },
+    "/templates/{userId}/{id}": {
+      "patch": {
+        "operationId": "TemplatesController_rename",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenameTemplateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Renomear um modelo",
+        "tags": ["templates"]
+      },
+      "delete": {
+        "operationId": "TemplatesController_remove",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Apagar um modelo",
+        "tags": ["templates"]
+      }
+    },
+    "/player/{userId}": {
+      "get": {
+        "operationId": "PlayerController_getPlayer",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Herói do jogador: nível, XP, humor, equipamento e últimos ganhos",
+        "tags": ["player"]
+      }
+    },
+    "/player/{userId}/checkin": {
+      "post": {
+        "operationId": "PlayerController_checkin",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckinDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Check-in manual de humor (produtivo, neutro, distracao)",
+        "tags": ["player"]
+      }
+    },
+    "/player/{userId}/equipped": {
+      "patch": {
+        "operationId": "PlayerController_setEquipped",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateEquippedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Equipa ou tira itens (texto equipa, null tira)",
+        "tags": ["player"]
+      }
+    },
+    "/character/{userId}/import-player-xp": {
+      "post": {
+        "operationId": "CharacterController_importPlayerXp",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dryRun",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Importar o XP do livro antigo do herói (player_xp). Simula por padrão; ?dryRun=false grava (idempotente).",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}": {
+      "get": {
+        "operationId": "CharacterController_snapshot",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Snapshot versionado do personagem (nível, XP, moedas, HP, estado do jogo)",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/check-in": {
+      "post": {
+        "operationId": "CharacterController_checkIn",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Check-in manual: produtivo, neutro ou distração (no máximo um por hora)",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/small-wins": {
+      "post": {
+        "operationId": "CharacterController_startSmallWins",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SmallWinsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Ligar o modo vitórias pequenas por 24, 48 ou 72 h (opt-in)",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/small-wins/stop": {
+      "post": {
+        "operationId": "CharacterController_stopSmallWins",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Recusar a oferta ou encerrar o modo vitórias pequenas",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/ledger": {
+      "get": {
+        "operationId": "CharacterController_recent",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Últimos lançamentos do razão (por que ganhei ou perdi)",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/rebuild": {
+      "post": {
+        "operationId": "CharacterController_rebuild",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Refazer a projeção do personagem a partir do razão",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/backfill": {
+      "post": {
+        "operationId": "CharacterController_backfillTasks",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Lançar o XP das tarefas já concluídas (idempotente; roda só quando pedido)",
+        "tags": ["character"]
+      }
+    },
+    "/game/motivation-map": {
+      "get": {
+        "operationId": "GameController_motivationMap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Mecânicas do jogo, Core Drives do Octalysis, White/Black Hat e como desligar",
+        "tags": ["game"]
+      }
+    },
+    "/game/rules": {
+      "get": {
+        "operationId": "GameController_rules",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Versão e números das regras de recompensa",
+        "tags": ["game"]
+      }
+    },
+    "/rewards/{userId}": {
+      "get": {
+        "operationId": "RewardsController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Recompensas do usuário, com as compras da semana",
+        "tags": ["rewards"]
+      },
+      "post": {
+        "operationId": "RewardsController_create",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Cadastrar uma recompensa (nome, preço em moedas, limite por semana)",
+        "tags": ["rewards"]
+      }
+    },
+    "/rewards/{userId}/{id}": {
+      "patch": {
+        "operationId": "RewardsController_update",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateRewardDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Editar uma recompensa",
+        "tags": ["rewards"]
+      },
+      "delete": {
+        "operationId": "RewardsController_remove",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Apagar uma recompensa (as compras ficam no histórico)",
+        "tags": ["rewards"]
+      }
+    },
+    "/rewards/{userId}/{id}/redeem": {
+      "post": {
+        "operationId": "RewardsController_redeem",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Comprar uma recompensa com moedas (saldo e limite da semana)",
+        "tags": ["rewards"]
+      }
+    },
+    "/cycles/{userId}": {
+      "get": {
+        "operationId": "CyclesController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Ciclos encerrados do usuário (com o relatório de legado)",
+        "tags": ["cycles"]
+      }
+    },
+    "/cycles/{userId}/projects/{projectId}/close": {
+      "post": {
+        "operationId": "CyclesController_close",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseCycleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Encerrar o ciclo de um projeto, com relatório de legado (o projeto não muda)",
+        "tags": ["cycles"]
+      }
+    },
+    "/cycles/{userId}/{cycleId}/reopen": {
+      "post": {
+        "operationId": "CyclesController_reopen",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cycleId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Reabrir um ciclo encerrado (devolve o XP, se tinha saído)",
+        "tags": ["cycles"]
+      }
+    },
+    "/loot/{userId}": {
+      "get": {
+        "operationId": "LootController_list",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Biblioteca de loot, com busca e etiqueta",
+        "tags": ["loot"]
+      },
+      "post": {
+        "operationId": "LootController_create",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLootDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Guardar um loot (nota + passos + etiquetas); também vira modelo de tarefa",
+        "tags": ["loot"]
+      }
+    },
+    "/loot/{userId}/tags": {
+      "get": {
+        "operationId": "LootController_tags",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Etiquetas do loot, com a contagem",
+        "tags": ["loot"]
+      }
+    },
+    "/loot/{userId}/{id}": {
+      "delete": {
+        "operationId": "LootController_remove",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Apagar um loot (o modelo criado junto continua nos modelos)",
+        "tags": ["loot"]
+      }
+    },
+    "/ai/wiki-query": {
+      "post": {
+        "operationId": "AiWikiController_queryWiki",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WikiQueryDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resposta sintetizada com fontes e subgrafo"
+          }
+        },
+        "summary": "Consulta semântica e Graph RAG na documentação e código do repositório",
+        "tags": ["ai-wiki"]
+      }
+    }
+  },
+  "info": {
+    "title": "Second Brain API",
+    "description": "API para gerenciamento de tarefas e projetos",
+    "version": "1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "schemas": {
+      "CreateBulkTasksDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RecurringRuleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateTaskDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Task title / name"
+          },
+          "description": {
+            "type": "string"
+          },
+          "definitionOfDone": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pomodorosPlanned": {
+            "type": "number"
+          },
+          "pomodorosDid": {
+            "type": "number"
+          },
+          "pertOptimisticMinutes": {
+            "type": "number"
+          },
+          "pertMostLikelyMinutes": {
+            "type": "number"
+          },
+          "pertPessimisticMinutes": {
+            "type": "number"
+          },
+          "pertExpectedMinutes": {
+            "type": "number"
+          },
+          "pertVariance": {
+            "type": "number"
+          },
+          "requirementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "journeyItemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rtmRisk": {
+            "type": "boolean"
+          },
+          "rtmRiskReason": {
+            "type": "string"
+          },
+          "evmProgress": {
+            "type": "number"
+          },
+          "evmPlannedValueMinutes": {
+            "type": "number"
+          },
+          "evmEarnedValueMinutes": {
+            "type": "number"
+          },
+          "evmSchedulePerformanceIndex": {
+            "type": "number"
+          },
+          "evmAlert": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "difficult": {
+            "type": "number"
+          },
+          "project": {
+            "type": "object"
+          },
+          "parentTaskId": {
+            "type": "object"
+          },
+          "parentWbsNodeId": {
+            "type": "string"
+          },
+          "wbsPath": {
+            "type": "string"
+          },
+          "waveId": {
+            "type": "string",
+            "description": "Onda (Rolling Wave) que originou a tarefa"
+          },
+          "waveSliceId": {
+            "type": "string",
+            "description": "Fatia do pacote WBS dentro da onda"
+          },
+          "generationBatchId": {
+            "type": "string"
+          },
+          "milestoneId": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "isConcluded": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "prize": {
+            "type": "number"
+          },
+          "recurrency": {
+            "type": "string"
+          },
+          "notification": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "microTaskType": {
+            "type": "string"
+          },
+          "parentRecurringId": {
+            "type": "object"
+          },
+          "isRecurringInstance": {
+            "type": "boolean"
+          },
+          "recurringState": {
+            "type": "string"
+          },
+          "recurringRule": {
+            "$ref": "#/components/schemas/RecurringRuleDto"
+          },
+          "cognitiveMode": {
+            "type": "string"
+          },
+          "contextTag": {
+            "type": "string"
+          },
+          "themeTag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": ["name"]
+      },
+      "CreateMicroTaskDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Task title / name"
+          },
+          "description": {
+            "type": "string"
+          },
+          "definitionOfDone": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pomodorosPlanned": {
+            "type": "number"
+          },
+          "pomodorosDid": {
+            "type": "number"
+          },
+          "pertOptimisticMinutes": {
+            "type": "number"
+          },
+          "pertMostLikelyMinutes": {
+            "type": "number"
+          },
+          "pertPessimisticMinutes": {
+            "type": "number"
+          },
+          "pertExpectedMinutes": {
+            "type": "number"
+          },
+          "pertVariance": {
+            "type": "number"
+          },
+          "requirementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "journeyItemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rtmRisk": {
+            "type": "boolean"
+          },
+          "rtmRiskReason": {
+            "type": "string"
+          },
+          "evmProgress": {
+            "type": "number"
+          },
+          "evmPlannedValueMinutes": {
+            "type": "number"
+          },
+          "evmEarnedValueMinutes": {
+            "type": "number"
+          },
+          "evmSchedulePerformanceIndex": {
+            "type": "number"
+          },
+          "evmAlert": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "difficult": {
+            "type": "number"
+          },
+          "project": {
+            "type": "object"
+          },
+          "parentTaskId": {
+            "type": "object"
+          },
+          "parentWbsNodeId": {
+            "type": "string"
+          },
+          "wbsPath": {
+            "type": "string"
+          },
+          "waveId": {
+            "type": "string",
+            "description": "Onda (Rolling Wave) que originou a tarefa"
+          },
+          "waveSliceId": {
+            "type": "string",
+            "description": "Fatia do pacote WBS dentro da onda"
+          },
+          "generationBatchId": {
+            "type": "string"
+          },
+          "milestoneId": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "isConcluded": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "prize": {
+            "type": "number"
+          },
+          "recurrency": {
+            "type": "string"
+          },
+          "notification": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "microTaskType": {
+            "type": "string"
+          },
+          "parentRecurringId": {
+            "type": "object"
+          },
+          "isRecurringInstance": {
+            "type": "boolean"
+          },
+          "recurringState": {
+            "type": "string"
+          },
+          "recurringRule": {
+            "$ref": "#/components/schemas/RecurringRuleDto"
+          },
+          "cognitiveMode": {
+            "type": "string"
+          },
+          "contextTag": {
+            "type": "string"
+          },
+          "themeTag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": ["name"]
+      },
+      "SuggestPertDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PertSuggestionResponseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "GenerateAiSuggestionsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateChecklistDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateChecklistItemDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateRecurringRuleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdatePertDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "MoveTaskStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["todo", "doing", "review", "done"]
+          },
+          "toOrder": {
+            "type": "number"
+          },
+          "toIndex": {
+            "type": "number",
+            "minimum": 0
+          },
+          "fromStatus": {
+            "type": "string",
+            "enum": ["todo", "doing", "review", "done"]
+          },
+          "fromOrder": {
+            "type": "number"
+          }
+        },
+        "required": ["status"]
+      },
+      "CompletionFeedbackPayloadDto": {
+        "type": "object",
+        "properties": {
+          "celebration": {
+            "type": "string",
+            "description": "Mensagem de celebração de conclusão da tarefa",
+            "example": "Parabéns por concluir a tarefa!"
+          },
+          "validation": {
+            "type": "string",
+            "description": "Mensagem de validação das tarefas",
+            "example": "Todos os itens foram concluídos."
+          },
+          "question": {
+            "type": "string",
+            "description": "Pergunta reflexiva sobre a execução da tarefa",
+            "example": "O que você achou de realizar essa atividade?"
+          },
+          "impediments": {
+            "description": "Lista de impedimentos encontrados durante a tarefa",
+            "example": ["Falta de internet", "Complexidade imprevista"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "selectedSteps": {
+            "description": "Passos selecionados para as próximas ações",
+            "example": ["Revisar documentação", "Escrever testes unitários"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "action": {
+            "type": "string",
+            "description": "Ação executada",
+            "example": "conclude"
+          }
+        }
+      },
+      "CompletionFeedbackResponse": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "type": "string",
+            "description": "Feedback text"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Feedback generation timestamp"
+          }
+        },
+        "required": ["feedback", "createdAt"]
+      },
+      "UpdateTaskDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Task title / name"
+          },
+          "description": {
+            "type": "string"
+          },
+          "definitionOfDone": {
+            "type": "string"
+          },
+          "checklist": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "pomodorosPlanned": {
+            "type": "number"
+          },
+          "pomodorosDid": {
+            "type": "number"
+          },
+          "pertOptimisticMinutes": {
+            "type": "number"
+          },
+          "pertMostLikelyMinutes": {
+            "type": "number"
+          },
+          "pertPessimisticMinutes": {
+            "type": "number"
+          },
+          "pertExpectedMinutes": {
+            "type": "number"
+          },
+          "pertVariance": {
+            "type": "number"
+          },
+          "requirementIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "journeyItemIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rtmRisk": {
+            "type": "boolean"
+          },
+          "rtmRiskReason": {
+            "type": "string"
+          },
+          "evmProgress": {
+            "type": "number"
+          },
+          "evmPlannedValueMinutes": {
+            "type": "number"
+          },
+          "evmEarnedValueMinutes": {
+            "type": "number"
+          },
+          "evmSchedulePerformanceIndex": {
+            "type": "number"
+          },
+          "evmAlert": {
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "difficult": {
+            "type": "number"
+          },
+          "project": {
+            "type": "object"
+          },
+          "parentTaskId": {
+            "type": "object"
+          },
+          "parentWbsNodeId": {
+            "type": "string"
+          },
+          "wbsPath": {
+            "type": "string"
+          },
+          "waveId": {
+            "type": "string",
+            "description": "Onda (Rolling Wave) que originou a tarefa"
+          },
+          "waveSliceId": {
+            "type": "string",
+            "description": "Fatia do pacote WBS dentro da onda"
+          },
+          "generationBatchId": {
+            "type": "string"
+          },
+          "milestoneId": {
+            "type": "string"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "isConcluded": {
+            "type": "boolean"
+          },
+          "late": {
+            "type": "boolean"
+          },
+          "prize": {
+            "type": "number"
+          },
+          "recurrency": {
+            "type": "string"
+          },
+          "notification": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "microTaskType": {
+            "type": "string"
+          },
+          "parentRecurringId": {
+            "type": "object"
+          },
+          "isRecurringInstance": {
+            "type": "boolean"
+          },
+          "recurringState": {
+            "type": "string"
+          },
+          "recurringRule": {
+            "$ref": "#/components/schemas/RecurringRuleDto"
+          },
+          "cognitiveMode": {
+            "type": "string"
+          },
+          "contextTag": {
+            "type": "string"
+          },
+          "themeTag": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "PertEstimateDto": {
+        "type": "object",
+        "properties": {
+          "optimistic": {
+            "type": "number",
+            "description": "Estimativa otimista (melhor caso) em minutos",
+            "example": 480,
+            "minimum": 1
+          },
+          "mostLikely": {
+            "type": "number",
+            "description": "Estimativa mais provável (caso normal) em minutos",
+            "example": 720,
+            "minimum": 1
+          },
+          "pessimistic": {
+            "type": "number",
+            "description": "Estimativa pessimista (pior caso) em minutos",
+            "example": 1200,
+            "minimum": 1
+          }
+        },
+        "required": ["optimistic", "mostLikely", "pessimistic"]
+      },
+      "PertEstimateResponseDto": {
+        "type": "object",
+        "properties": {
+          "expectedTime": {
+            "type": "number",
+            "description": "Tempo esperado calculado via fórmula PERT: (O + 4M + P) / 6",
+            "example": 760
+          },
+          "variance": {
+            "type": "number",
+            "description": "Variância calculada: ((P - O) / 6)²",
+            "example": 14400
+          },
+          "standardDeviation": {
+            "type": "number",
+            "description": "Desvio padrão: √variância",
+            "example": 120
+          },
+          "formula": {
+            "type": "string",
+            "description": "Fórmula utilizada para o cálculo",
+            "example": "(O + 4M + P) / 6"
+          },
+          "estimate": {
+            "description": "Valores originais da estimativa",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PertEstimateDto"
+              }
+            ]
+          }
+        },
+        "required": ["expectedTime", "variance", "standardDeviation", "formula", "estimate"]
+      },
+      "QuickAddParseDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "AutoInferDependenciesDto": {
+        "type": "object",
+        "properties": {
+          "taskIds": {
+            "description": "IDs específicos de tarefas a serem processadas (opcional)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "parentWbsNodeId": {
+            "type": "string",
+            "description": "Filtrar a inferência por ID de nó WBS pai (opcional)",
+            "example": "wbs-node-1"
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Estratégia de inferência de dependências",
+            "enum": ["heuristic-phases", "ai-per-leaf"],
+            "example": "ai-per-leaf",
+            "default": "ai-per-leaf"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "Se verdadeiro, salva no banco de dados. Se falso, apenas retorna o preview.",
+            "example": true,
+            "default": false
+          },
+          "maxEdgesPerLeaf": {
+            "type": "number",
+            "description": "Limite máximo de dependências (arestas) geradas por nó folha",
+            "example": 60,
+            "default": 60
+          },
+          "includeInterLeafGates": {
+            "type": "boolean",
+            "description": "Se verdadeiro, conecta nós portões de diferentes folhas",
+            "example": true,
+            "default": true
+          },
+          "interLeafStrategy": {
+            "type": "string",
+            "description": "Estratégia para conectar portões inter-folhas",
+            "enum": ["none", "heuristic", "ai"],
+            "example": "ai",
+            "default": "ai"
+          },
+          "maxInterLeafEdges": {
+            "type": "number",
+            "description": "Limite máximo de conexões geradas entre portões de folhas distintas",
+            "example": 28,
+            "default": 28
+          }
+        }
+      },
+      "ApplySummaryDto": {
+        "type": "object",
+        "properties": {
+          "attempted": {
+            "type": "number",
+            "description": "Tentativas de inserção"
+          },
+          "accepted": {
+            "type": "number",
+            "description": "Aceitas"
+          },
+          "rejectedCycle": {
+            "type": "number",
+            "description": "Rejeitadas por criar ciclo"
+          },
+          "skippedExisting": {
+            "type": "number",
+            "description": "Ignoradas por já existirem"
+          },
+          "upserted": {
+            "type": "number",
+            "description": "Adicionadas/Atualizadas no banco"
+          },
+          "existingHasCycle": {
+            "type": "boolean",
+            "description": "Indica se dependências existentes já possuíam ciclo"
+          },
+          "interLeafEdges": {
+            "type": "number",
+            "description": "Total de conexões entre portões"
+          }
+        },
+        "required": [
+          "attempted",
+          "accepted",
+          "rejectedCycle",
+          "skippedExisting",
+          "upserted",
+          "existingHasCycle",
+          "interLeafEdges"
+        ]
+      },
+      "AutoInferDependenciesResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "ID do projeto",
+            "example": "project-123"
+          },
+          "requestId": {
+            "type": "string",
+            "description": "ID único da requisição de inferência",
+            "example": "depinf_xyz"
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Estratégia utilizada",
+            "example": "ai-per-leaf"
+          },
+          "apply": {
+            "type": "boolean",
+            "description": "Indica se foi aplicado no banco"
+          },
+          "includeInterLeafGates": {
+            "type": "boolean",
+            "description": "Conexões entre folhas habilitadas"
+          },
+          "interLeafStrategy": {
+            "type": "string",
+            "description": "Estratégia entre folhas"
+          },
+          "interLeafMode": {
+            "type": "string",
+            "description": "Modo de interligação inter-folhas"
+          },
+          "maxInterLeafEdges": {
+            "type": "number",
+            "description": "Máximo de conexões inter-folhas"
+          },
+          "inferConcurrency": {
+            "type": "number",
+            "description": "Concorrência utilizada"
+          },
+          "inferTimeoutMs": {
+            "type": "number",
+            "description": "Timeout configurado em milissegundos"
+          },
+          "leafGroups": {
+            "type": "number",
+            "description": "Total de grupos folha"
+          },
+          "dependenciesSuggested": {
+            "type": "number",
+            "description": "Quantidade total de dependências sugeridas"
+          },
+          "previewByLeaf": {
+            "type": "object",
+            "description": "Estrutura de dependências sugeridas por nó folha"
+          },
+          "applySummary": {
+            "$ref": "#/components/schemas/ApplySummaryDto"
+          },
+          "durationMs": {
+            "type": "number",
+            "description": "Duração da execução em milissegundos"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Data/Hora de execução",
+            "example": "2026-07-11T00:00:00.000Z"
+          }
+        },
+        "required": [
+          "projectId",
+          "requestId",
+          "strategy",
+          "apply",
+          "includeInterLeafGates",
+          "interLeafStrategy",
+          "interLeafMode",
+          "maxInterLeafEdges",
+          "inferConcurrency",
+          "inferTimeoutMs",
+          "leafGroups",
+          "dependenciesSuggested",
+          "previewByLeaf",
+          "durationMs",
+          "timestamp"
+        ]
+      },
+      "ClearDependencyCycleDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "Modo de quebra de ciclo (auto-only remove apenas geradas por IA, all remove qualquer uma)",
+            "enum": ["auto-only", "all"],
+            "example": "auto-only",
+            "default": "auto-only"
+          },
+          "maxRemovals": {
+            "type": "number",
+            "description": "Limite máximo de arestas a remover para resolver os loops",
+            "example": 25,
+            "default": 25
+          }
+        }
+      },
+      "AddDependencyDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa dependente (sucessora)",
+            "example": "task-123"
+          },
+          "dependsOnTaskId": {
+            "type": "string",
+            "description": "ID da tarefa predecessora",
+            "example": "task-456"
+          },
+          "relationship": {
+            "type": "string",
+            "description": "Tipo de relacionamento da dependência",
+            "enum": ["finish-to-start", "start-to-start", "finish-to-finish"],
+            "example": "FINISH_TO_START",
+            "default": "finish-to-start"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo ou explicação da dependência",
+            "example": "Dependência técnica devido ao fluxo de dados"
+          }
+        },
+        "required": ["taskId", "dependsOnTaskId"]
+      },
+      "DependencyResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID da dependência persistida",
+            "example": "dep-789"
+          },
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa dependente (sucessora)",
+            "example": "task-123"
+          },
+          "dependsOnTaskId": {
+            "type": "string",
+            "description": "ID da tarefa predecessora",
+            "example": "task-456"
+          },
+          "relationship": {
+            "type": "string",
+            "description": "Tipo de relacionamento da dependência",
+            "enum": ["finish-to-start", "start-to-start", "finish-to-finish"],
+            "example": "FINISH_TO_START"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo ou justificativa",
+            "example": "Configuração manual"
+          },
+          "isAutoIdentified": {
+            "type": "boolean",
+            "description": "Indica se foi auto-identificada",
+            "example": false
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data de criação da dependência",
+            "example": "2026-07-11T00:00:00.000Z"
+          }
+        },
+        "required": ["id", "taskId", "dependsOnTaskId", "relationship", "createdAt"]
+      },
+      "TaskDependencyEdgeDto": {
+        "type": "object",
+        "properties": {
+          "predecessorId": {
+            "type": "string",
+            "description": "ID da tarefa predecessora",
+            "example": "task-456"
+          },
+          "relationship": {
+            "type": "string",
+            "description": "Tipo de relacionamento",
+            "enum": ["finish-to-start", "start-to-start", "finish-to-finish"],
+            "example": "FINISH_TO_START"
+          }
+        },
+        "required": ["predecessorId", "relationship"]
+      },
+      "TaskNodeResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID da tarefa",
+            "example": "task-123"
+          },
+          "name": {
+            "type": "string",
+            "description": "Nome ou título da tarefa",
+            "example": "Configurar Servidor"
+          },
+          "duration": {
+            "type": "number",
+            "description": "Duração estimada em horas/minutos conforme unidade do CPM",
+            "example": 120
+          },
+          "dependencies": {
+            "description": "Lista de IDs das tarefas de que esta depende",
+            "example": ["task-456"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "dependencyEdges": {
+            "description": "Lista estruturada das arestas de dependência",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskDependencyEdgeDto"
+            }
+          },
+          "parentWbsNodeId": {
+            "type": "string",
+            "description": "ID do nó WBS pai",
+            "example": "wbs-node-1"
+          },
+          "wbsPath": {
+            "type": "string",
+            "description": "Caminho absoluto do nó no WBS",
+            "example": "1.2.1"
+          },
+          "earlyStart": {
+            "type": "number",
+            "description": "Início mais cedo possível",
+            "example": 0
+          },
+          "earlyFinish": {
+            "type": "number",
+            "description": "Término mais cedo possível",
+            "example": 120
+          },
+          "lateStart": {
+            "type": "number",
+            "description": "Início mais tarde permitido",
+            "example": 10
+          },
+          "lateFinish": {
+            "type": "number",
+            "description": "Término mais tarde permitido",
+            "example": 130
+          },
+          "slack": {
+            "type": "number",
+            "description": "Folga da tarefa (slack)",
+            "example": 10
+          },
+          "isCritical": {
+            "type": "boolean",
+            "description": "Indica se a tarefa está no caminho crítico",
+            "example": false
+          }
+        },
+        "required": ["id", "name", "duration", "dependencies"]
+      },
+      "PackageCriticalityResponseDto": {
+        "type": "object",
+        "properties": {
+          "packageId": {
+            "type": "string",
+            "description": "ID do pacote WBS ou leaf",
+            "example": "wbs-node-1"
+          },
+          "packagePath": {
+            "type": "string",
+            "description": "Caminho WBS do pacote",
+            "example": "1.2"
+          },
+          "taskCount": {
+            "type": "number",
+            "description": "Total de tarefas do pacote"
+          },
+          "criticalTaskCount": {
+            "type": "number",
+            "description": "Quantidade de tarefas críticas do pacote"
+          },
+          "criticalRatio": {
+            "type": "number",
+            "description": "Razão de criticidade (criticalTaskCount / taskCount)"
+          },
+          "minSlack": {
+            "type": "number",
+            "description": "Folga mínima encontrada no pacote"
+          },
+          "criticalDuration": {
+            "type": "number",
+            "description": "Duração crítica agregada em horas/minutos"
+          },
+          "criticalPathTaskCount": {
+            "type": "number",
+            "description": "Quantidade de tarefas no caminho crítico dentro do pacote"
+          },
+          "score": {
+            "type": "number",
+            "description": "Pontuação de criticidade"
+          }
+        },
+        "required": [
+          "packageId",
+          "taskCount",
+          "criticalTaskCount",
+          "criticalRatio",
+          "minSlack",
+          "criticalDuration",
+          "criticalPathTaskCount",
+          "score"
+        ]
+      },
+      "SlackBucketsDto": {
+        "type": "object",
+        "properties": {
+          "negative": {
+            "type": "number",
+            "description": "Quantidade de tarefas com folga negativa"
+          },
+          "critical": {
+            "type": "number",
+            "description": "Quantidade de tarefas críticas (folga menor que 0.1h)"
+          },
+          "nearCritical": {
+            "type": "number",
+            "description": "Quantidade de tarefas quase críticas (folga < 2h)"
+          },
+          "lowSlack": {
+            "type": "number",
+            "description": "Quantidade de tarefas com folga baixa (folga < 8h)"
+          },
+          "comfortable": {
+            "type": "number",
+            "description": "Quantidade de tarefas confortáveis (folga >= 8h)"
+          }
+        },
+        "required": ["negative", "critical", "nearCritical", "lowSlack", "comfortable"]
+      },
+      "TopUnlockerDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa"
+          },
+          "taskName": {
+            "type": "string",
+            "description": "Nome da tarefa"
+          },
+          "outDegree": {
+            "type": "number",
+            "description": "Grau de saída (out-degree) da tarefa"
+          }
+        },
+        "required": ["taskId", "taskName", "outDegree"]
+      },
+      "TopBottleneckDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa"
+          },
+          "taskName": {
+            "type": "string",
+            "description": "Nome da tarefa"
+          },
+          "inDegree": {
+            "type": "number",
+            "description": "Grau de entrada (in-degree) da tarefa"
+          }
+        },
+        "required": ["taskId", "taskName", "inDegree"]
+      },
+      "MissingDependencySampleDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa"
+          },
+          "dependsOnTaskId": {
+            "type": "string",
+            "description": "ID da tarefa de que depende e que está ausente no projeto"
+          }
+        },
+        "required": ["taskId", "dependsOnTaskId"]
+      },
+      "CPMValidationDto": {
+        "type": "object",
+        "properties": {
+          "missingDependencyRefs": {
+            "type": "number",
+            "description": "Quantidade de dependências com referências ausentes no projeto"
+          },
+          "missingDependencySamples": {
+            "description": "Amostras de dependências ausentes",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MissingDependencySampleDto"
+            }
+          },
+          "reliability": {
+            "type": "string",
+            "enum": ["high", "medium", "low"],
+            "description": "Grau de confiabilidade do cálculo"
+          }
+        },
+        "required": ["missingDependencyRefs", "missingDependencySamples", "reliability"]
+      },
+      "CPMDiagnosticsDto": {
+        "type": "object",
+        "properties": {
+          "taskCount": {
+            "type": "number",
+            "description": "Total de tarefas consideradas no cálculo"
+          },
+          "criticalCount": {
+            "type": "number",
+            "description": "Quantidade de tarefas críticas"
+          },
+          "criticalPercent": {
+            "type": "number",
+            "description": "Percentual de tarefas críticas"
+          },
+          "criticalChainTaskCount": {
+            "type": "number",
+            "description": "Quantidade de tarefas no caminho crítico"
+          },
+          "criticalChainDuration": {
+            "type": "number",
+            "description": "Duração total do caminho crítico em horas"
+          },
+          "nearCriticalCount": {
+            "type": "number",
+            "description": "Quantidade de tarefas quase críticas (folga < 2h)"
+          },
+          "totalWork": {
+            "type": "number",
+            "description": "Trabalho total (soma das durações das tarefas) em horas"
+          },
+          "impliedParallelism": {
+            "type": "number",
+            "description": "Paralelismo implícito (totalWork / projectDuration)"
+          },
+          "hasCycle": {
+            "type": "boolean",
+            "description": "Indica se foi detectado algum ciclo (loop) de dependência"
+          },
+          "unprocessedForward": {
+            "type": "number",
+            "description": "Quantidade de nós não processados no forward pass"
+          },
+          "unprocessedBackward": {
+            "type": "number",
+            "description": "Quantidade de nós não processados no backward pass"
+          },
+          "edgeCount": {
+            "type": "number",
+            "description": "Quantidade de conexões (arestas) no grafo"
+          },
+          "startNodeCount": {
+            "type": "number",
+            "description": "Quantidade de nós de início (sem predecessores)"
+          },
+          "endNodeCount": {
+            "type": "number",
+            "description": "Quantidade de nós de término (sem sucessores)"
+          },
+          "avgDependenciesPerTask": {
+            "type": "number",
+            "description": "Média de dependências por tarefa"
+          },
+          "slackBuckets": {
+            "$ref": "#/components/schemas/SlackBucketsDto"
+          },
+          "topUnlockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopUnlockerDto"
+            }
+          },
+          "topBottlenecks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopBottleneckDto"
+            }
+          },
+          "validation": {
+            "$ref": "#/components/schemas/CPMValidationDto"
+          }
+        },
+        "required": [
+          "taskCount",
+          "criticalCount",
+          "criticalPercent",
+          "criticalChainTaskCount",
+          "criticalChainDuration",
+          "nearCriticalCount",
+          "totalWork",
+          "impliedParallelism",
+          "hasCycle",
+          "unprocessedForward",
+          "unprocessedBackward",
+          "edgeCount",
+          "startNodeCount",
+          "endNodeCount",
+          "avgDependenciesPerTask",
+          "slackBuckets",
+          "topUnlockers",
+          "topBottlenecks",
+          "validation"
+        ]
+      },
+      "CPMAnalysisResponseDto": {
+        "type": "object",
+        "properties": {
+          "criticalPath": {
+            "description": "Lista de IDs das tarefas no caminho crítico do projeto",
+            "example": ["task-1", "task-2"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "projectDuration": {
+            "type": "number",
+            "description": "Duração total estimada do projeto",
+            "example": 34.5
+          },
+          "tasksByImpact": {
+            "description": "Lista de tarefas ordenadas por impacto no prazo final",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskNodeResponseDto"
+            }
+          },
+          "alerts": {
+            "description": "Mensagens e alertas gerados na análise",
+            "example": ["⚠️ Caminho crítico possui folga zero"],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "packageCriticality": {
+            "description": "Métricas de criticidade por pacotes/nós WBS",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageCriticalityResponseDto"
+            }
+          },
+          "diagnostics": {
+            "$ref": "#/components/schemas/CPMDiagnosticsDto"
+          }
+        },
+        "required": ["criticalPath", "projectDuration", "tasksByImpact", "alerts"]
+      },
+      "CalculateCriticalPathResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "ID do projeto",
+            "example": "project-123"
+          },
+          "analysis": {
+            "$ref": "#/components/schemas/CPMAnalysisResponseDto"
+          },
+          "timestamp": {
+            "type": "string",
+            "description": "Timestamp da execução",
+            "example": "2026-07-11T00:00:00.000Z"
+          }
+        },
+        "required": ["projectId", "analysis", "timestamp"]
+      },
+      "TaskMetricsResponseDto": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "description": "ID da tarefa",
+            "example": "task-123"
+          },
+          "taskName": {
+            "type": "string",
+            "description": "Nome ou título da tarefa",
+            "example": "Configurar Servidor"
+          },
+          "earlyStart": {
+            "type": "number",
+            "description": "Início mais cedo possível",
+            "example": 0
+          },
+          "earlyFinish": {
+            "type": "number",
+            "description": "Término mais cedo possível",
+            "example": 120
+          },
+          "lateStart": {
+            "type": "number",
+            "description": "Início mais tarde permitido",
+            "example": 10
+          },
+          "lateFinish": {
+            "type": "number",
+            "description": "Término mais tarde permitido",
+            "example": 130
+          },
+          "slack": {
+            "type": "number",
+            "description": "Folga da tarefa (slack)",
+            "example": 10
+          },
+          "isCritical": {
+            "type": "boolean",
+            "description": "Indica se a tarefa está no caminho crítico",
+            "example": false
+          }
+        },
+        "required": [
+          "taskId",
+          "taskName",
+          "earlyStart",
+          "earlyFinish",
+          "lateStart",
+          "lateFinish",
+          "slack",
+          "isCritical"
+        ]
+      },
+      "GetDependenciesResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "ID do projeto",
+            "example": "project-123"
+          },
+          "count": {
+            "type": "number",
+            "description": "Total de dependências"
+          },
+          "dependencies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DependencyResponseDto"
+            }
+          }
+        },
+        "required": ["projectId", "count", "dependencies"]
+      },
+      "BufferHistoryDto": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "format": "date-time",
+            "type": "string",
+            "description": "Data do registro do snapshot do buffer",
+            "example": "2026-07-11T02:36:56.000Z"
+          },
+          "consumed": {
+            "type": "number",
+            "description": "Quantidade de horas consumidas",
+            "example": 5.5
+          },
+          "percentageUsed": {
+            "type": "number",
+            "description": "Porcentagem utilizada do buffer total",
+            "example": 32.5
+          }
+        },
+        "required": ["date", "consumed", "percentageUsed"]
+      },
+      "DueTodayHabitDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "66b1f2c4d8f3a2e9c4f1a111"
+          },
+          "name": {
+            "type": "string",
+            "example": "Ler 20 páginas"
+          },
+          "deadline": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-05-30T00:00:00.000Z"
+          }
+        },
+        "required": ["id", "name"]
+      },
+      "HabitSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "66b1f2c4d8f3a2e9c4f1a111"
+          },
+          "name": {
+            "type": "string",
+            "example": "Treinar"
+          },
+          "status": {
+            "type": "string",
+            "example": "todo"
+          },
+          "currentStreak": {
+            "type": "number",
+            "example": 5
+          },
+          "longestStreak": {
+            "type": "number",
+            "example": 12
+          },
+          "aderencePercent": {
+            "type": "number",
+            "example": 80
+          },
+          "lastCompletedDate": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-05-29T00:00:00.000Z"
+          },
+          "deadline": {
+            "type": "string",
+            "nullable": true,
+            "example": "2026-05-30T00:00:00.000Z"
+          }
+        },
+        "required": ["id", "name", "status", "currentStreak", "longestStreak", "aderencePercent"]
+      },
+      "GetHabitsDashboardResponseDto": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "example": "66b1f2c4d8f3a2e9c4f1a111"
+          },
+          "totalHabits": {
+            "type": "number",
+            "example": 8
+          },
+          "activeHabits": {
+            "type": "number",
+            "example": 6
+          },
+          "averageAderencePercent": {
+            "type": "number",
+            "example": 72
+          },
+          "streaksOver7Days": {
+            "type": "number",
+            "example": 3
+          },
+          "dueTodayCount": {
+            "type": "number",
+            "example": 2
+          },
+          "dueTodayHabits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DueTodayHabitDto"
+            }
+          },
+          "habits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HabitSummaryDto"
+            }
+          }
+        },
+        "required": [
+          "totalHabits",
+          "activeHabits",
+          "averageAderencePercent",
+          "streaksOver7Days",
+          "dueTodayCount",
+          "dueTodayHabits",
+          "habits"
+        ]
+      },
+      "UpdateSettingsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateProjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Project name"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalHoursWorked": {
+            "type": "number"
+          },
+          "plannedHours": {
+            "type": "number"
+          },
+          "shortTermGoal": {
+            "type": "string"
+          },
+          "midTermGoal": {
+            "type": "string"
+          },
+          "longTermGoal": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "progressPercentage": {
+            "type": "number"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "reward": {
+            "type": "number"
+          }
+        },
+        "required": ["name"]
+      },
+      "UpdateProjectDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Project name"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "startDate": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deadline": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "totalHoursWorked": {
+            "type": "number"
+          },
+          "plannedHours": {
+            "type": "number"
+          },
+          "shortTermGoal": {
+            "type": "string"
+          },
+          "midTermGoal": {
+            "type": "string"
+          },
+          "longTermGoal": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "progressPercentage": {
+            "type": "number"
+          },
+          "experience": {
+            "type": "number"
+          },
+          "reward": {
+            "type": "number"
+          }
+        }
+      },
+      "CatchballRequestDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SuggestAnswerDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RefineObjectiveDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "GenerateWBSDto": {
+        "type": "object",
+        "properties": {
+          "specific": {
+            "type": "string",
+            "description": "SMART objective specific field"
+          },
+          "measurable": {
+            "type": "string",
+            "description": "SMART objective measurable field"
+          },
+          "achievable": {
+            "type": "string",
+            "description": "SMART objective achievable field"
+          },
+          "relevant": {
+            "type": "string",
+            "description": "SMART objective relevant field"
+          },
+          "temporal": {
+            "type": "string",
+            "description": "SMART objective temporal field"
+          },
+          "summary": {
+            "type": "string",
+            "description": "Executive summary"
+          },
+          "weeklyHours": {
+            "type": "number",
+            "description": "Weekly available hours for execution capacity"
+          },
+          "budgetHours": {
+            "type": "number",
+            "description": "Optional explicit global budget hours for WBS generation"
+          }
+        },
+        "required": ["specific", "measurable", "achievable", "relevant", "temporal"]
+      },
+      "WBSNodeDto": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the WBS node"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the WBS node"
+          },
+          "level": {
+            "type": "number",
+            "description": "Hierarchy level (1 = project root)"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent node ID"
+          },
+          "estimatedHours": {
+            "type": "number",
+            "description": "Estimated hours for this work package"
+          },
+          "order": {
+            "type": "number",
+            "description": "Sort order"
+          },
+          "children": {
+            "description": "Children nodes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["name", "level", "estimatedHours"]
+      },
+      "SaveWBSDto": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "description": "WBS nodes to save",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WBSNodeDto"
+            }
+          }
+        },
+        "required": ["nodes"]
+      },
+      "ResolveWBSBudgetDto": {
+        "type": "object",
+        "properties": {
+          "nodes": {
+            "description": "WBS nodes to resolve against a budget",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WBSNodeDto"
+            }
+          },
+          "budgetHours": {
+            "type": "number",
+            "description": "Target global budget hours for WBS leaves"
+          },
+          "strategy": {
+            "type": "string",
+            "description": "Resolution strategy for over-budget trees",
+            "enum": ["normalize", "reject"]
+          }
+        },
+        "required": ["nodes", "budgetHours", "strategy"]
+      },
+      "SuggestDecompositionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the node to decompose"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the node"
+          },
+          "estimatedHours": {
+            "type": "number",
+            "description": "Current estimated hours"
+          }
+        },
+        "required": ["name", "estimatedHours"]
+      },
+      "CompleteLeafTasksDto": {
+        "type": "object",
+        "properties": {
+          "leafNode": {
+            "description": "The leaf node that needs more micro-tasks",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WBSNodeDto"
+              }
+            ]
+          },
+          "nodePath": {
+            "type": "string",
+            "description": "Path to this node in the WBS tree"
+          },
+          "existingTaskNames": {
+            "description": "Names of the micro-tasks the leaf already has (to avoid repeating them)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "missingHours": {
+            "type": "number",
+            "description": "Hours still missing to reach the leaf estimate"
+          },
+          "preferences": {
+            "type": "object",
+            "description": "Conversion preferences (model override etc.)"
+          }
+        },
+        "required": ["leafNode", "nodePath", "existingTaskNames", "missingHours"]
+      },
+      "AuditLeafDiscrepancyDto": {
+        "type": "object",
+        "properties": {
+          "leafNode": {
+            "description": "The leaf node being audited",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WBSNodeDto"
+              }
+            ]
+          },
+          "nodePath": {
+            "type": "string",
+            "description": "Path to this node in the WBS tree"
+          },
+          "generatedHours": {
+            "type": "number",
+            "description": "Generated hours total from micro-tasks for this leaf"
+          },
+          "tasks": {
+            "description": "Task summaries for audit",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": ["leafNode", "nodePath", "generatedHours", "tasks"]
+      },
+      "UpdateWaveDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "GenerateWaveSliceTasksDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CommitWaveTasksDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateRiskDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateRiskDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RespondRiskDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CheckRiskSignalDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "WeeklyHoursDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SpreadWavesDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "LogStudySessionDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SetYearlyGoalDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateSessionDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateTemplateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "RenameTemplateDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CheckinDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateEquippedDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CheckInDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "SmallWinsDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateRewardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "UpdateRewardDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CloseCycleDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateLootDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "WikiQueryDto": {
+        "type": "object",
+        "properties": {}
+      }
+    }
+  }
+}

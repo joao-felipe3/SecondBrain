@@ -1,13 +1,13 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ProjectDocument } from '../../schemas/project.schema';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { TasksService } from '../../../tasks/tasks.service';
+import { TaskQueryService } from '../../../tasks/services/workflow/task-query.service';
 import { CPMService } from '../../../tasks/services/dependencies';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import {
   NextSteps,
   PaceCurve,
@@ -63,17 +63,17 @@ export interface WeeklyHoursReview {
 @Injectable()
 export class PaceService {
   constructor(
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(ProjectProgress.name) private readonly progressModel: Model<ProjectProgressDocument>,
-    private readonly tasksService: TasksService,
+    private readonly tasksService: TaskQueryService,
     private readonly cpmService: CPMService,
   ) {}
 
   async getOverview(projectId: string, now = new Date()): Promise<PaceOverview> {
     if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
-    const project = await this.projectModel.findById(projectId).lean();
+    const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Projeto não encontrado');
 
     const [nodes, waves, progress, tasks, dependencies] = await Promise.all([
@@ -164,7 +164,7 @@ export class PaceService {
   /** "Mapa de Dependências": por onda, quem depende de quem, o que está liberado e os gargalos. */
   async getDependencyMap(projectId: string): Promise<DependencyMapOverview> {
     if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
-    const project = await this.projectModel.findById(projectId).lean();
+    const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Projeto não encontrado');
 
     const [nodes, waves, tasks, dependencies] = await Promise.all([
@@ -239,7 +239,7 @@ export class PaceService {
   async getSchedule(projectId: string, now = new Date()): Promise<WaveSchedule> {
     const { forecast } = await this.getOverview(projectId, now);
     const [project, waves, tasks] = await Promise.all([
-      this.projectModel.findById(projectId).lean(),
+      this.projects.findById(projectId),
       this.waveModel
         .find({ projectId: new Types.ObjectId(projectId) })
         .sort({ waveNumber: 1 })
@@ -286,7 +286,7 @@ export class PaceService {
   /** "Metas por Ano": horas planejadas × feitas por ano, pacotes, marcos e a meta escrita de cada ano */
   async getYearlyPlan(projectId: string, now = new Date()): Promise<YearPlan[]> {
     if (!Types.ObjectId.isValid(projectId)) throw new NotFoundException('Projeto não encontrado');
-    const project = await this.projectModel.findById(projectId).lean();
+    const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Projeto não encontrado');
     const [waves, progress] = await Promise.all([
       this.waveModel
@@ -335,17 +335,8 @@ export class PaceService {
       throw new BadRequestException('Ano inválido');
     }
     const text = String(goal || '').trim();
-    const pull = await this.projectModel.updateOne(
-      { _id: new Types.ObjectId(projectId) },
-      { $pull: { yearlyGoals: { year } } },
-    );
-    if (!pull.matchedCount) throw new NotFoundException('Projeto não encontrado');
-    if (text) {
-      await this.projectModel.updateOne(
-        { _id: new Types.ObjectId(projectId) },
-        { $push: { yearlyGoals: { year, goal: text } } },
-      );
-    }
+    if (!(await this.projects.exists(projectId))) throw new NotFoundException('Projeto não encontrado');
+    await this.projects.setYearlyGoal(projectId, year, text || null);
     return this.getYearlyPlan(projectId);
   }
   /** Efeito de mudar as horas por semana no término; com `apply`, grava no SMART (e no prazo) */
@@ -369,16 +360,20 @@ export class PaceService {
 
     let applied = false;
     if (input.apply) {
-      const project = await this.projectModel.findById(projectId).lean();
-      if (!(project as { smartObjective?: unknown } | null)?.smartObjective) {
+      const project = await this.projects.findById(projectId);
+      const smart = project?.smartObjective;
+      if (!smart) {
         throw new BadRequestException('Defina o objetivo SMART antes de rever as horas por semana.');
       }
-      const update: Record<string, unknown> = { 'smartObjective.weeklyHours': input.weeklyHours };
-      if (input.updateDeadline && suggested) {
-        update['smartObjective.deadline'] = suggested;
-        update.deadline = suggested;
-      }
-      await this.projectModel.updateOne({ _id: new Types.ObjectId(projectId) }, { $set: update });
+      const moveDeadline = Boolean(input.updateDeadline && suggested);
+      await this.projects.update(projectId, {
+        smartObjective: {
+          ...smart,
+          weeklyHours: input.weeklyHours,
+          ...(moveDeadline ? { deadline: suggested as Date } : {}),
+        },
+        ...(moveDeadline ? { deadline: suggested } : {}),
+      });
       applied = true;
     }
 

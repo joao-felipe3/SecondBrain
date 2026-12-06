@@ -12,6 +12,13 @@ import {
   type RiskProjectContext,
 } from '@src/projects/services/execution/utils/risk-context.util';
 import { buildRiskAssessmentPrompt } from '@src/ai/prompts/tasks/risk.prompts';
+import { InMemoryProjectRepository } from '../../../helpers/repositories';
+
+const oneProject = (id: string, fields: Record<string, unknown>) => {
+  const projects = new InMemoryProjectRepository();
+  projects.seed({ ...fields, id });
+  return projects;
+};
 
 const projectId = new Types.ObjectId().toHexString();
 
@@ -220,14 +227,11 @@ describe('RiskProjectService', () => {
   ];
 
   function setup() {
-    const projectModel = {
-      findById: () =>
-        lean({
-          name: 'Aprender Chinês',
-          smartObjective: { summary: 'HSK 4', weeklyHours: 5, effort: { likelyHours: 1200 } },
-          deadline: new Date('2030-06-30T12:00:00Z'),
-        }),
-    };
+    const projectModel = oneProject(projectId, {
+      name: 'Aprender Chinês',
+      smartObjective: { summary: 'HSK 4', weeklyHours: 5, effort: { likelyHours: 1200 } },
+      deadline: new Date('2030-06-30T12:00:00Z'),
+    });
     const wbsNodeModel = {
       find: () =>
         lean([
@@ -250,7 +254,7 @@ describe('RiskProjectService', () => {
       }),
     };
     const service = new RiskProjectService(
-      projectModel as any,
+      projectModel,
       wbsNodeModel as any,
       waveModel as any,
       tasksService as any,

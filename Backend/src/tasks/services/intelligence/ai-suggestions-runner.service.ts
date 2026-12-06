@@ -1,7 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { TaskDocument } from '../../schemas/task.schema';
+
+import { TaskRepository } from '../../repositories/task.repository';
 import { SuggestionsAiService } from '../../../ai/services/tasks/suggestions-ai.service';
 import {
   GenerateAiSuggestionsDto,
@@ -22,7 +21,7 @@ export class TasksAiSuggestionsLoopRunner {
   private readonly logger = new Logger(TasksAiSuggestionsLoopRunner.name);
 
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly suggestionsAiService: SuggestionsAiService,
   ) {}
 

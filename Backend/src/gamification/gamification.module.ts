@@ -4,10 +4,10 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { SettingsModule } from '../settings/settings.module';
 import { TemplatesModule } from '../templates/templates.module';
-import { ProjectSchema } from '../projects/schemas/project.schema';
-import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { ProjectStoreModule } from '../projects/repositories/project-store.module';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '../player/player.schema';
-import { TaskSchema } from '../tasks/schemas/task.schema';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
 import { GameLedgerService } from './services/game-ledger.service';
@@ -34,15 +34,20 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameReward.name, schema: GameRewardSchema },
   { name: GameCycle.name, schema: GameCycleSchema },
   { name: GameLoot.name, schema: GameLootSchema },
-  { name: 'Task', schema: TaskSchema },
-  { name: 'Project', schema: ProjectSchema },
-  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
   { name: XpEntry.name, schema: XpEntrySchema },
   { name: Checkin.name, schema: CheckinSchema },
 ]);
 
 @Module({
-  imports: [SettingsModule, TemplatesModule, gameMongooseFeature],
+  imports: [
+    SettingsModule,
+    TemplatesModule,
+    TaskStoreModule,
+    ProjectStoreModule,
+    // as sessões de pomodoro são do PomodoroModule; os ciclos só as leem
+    PomodoroModule,
+    gameMongooseFeature,
+  ],
   controllers: [
     CharacterController,
     GameController,

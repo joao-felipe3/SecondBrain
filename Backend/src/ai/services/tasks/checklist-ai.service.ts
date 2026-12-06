@@ -4,6 +4,7 @@ import Redis from 'ioredis';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildChecklistGenerationPrompt, buildChecklistWithHistoryPrompt } from '../../prompts';
 import { ChecklistPromptParams, ChecklistWithHistoryPromptParams } from '../../interfaces';
+import { envString } from '../../../config/env';
 
 @Injectable()
 export class ChecklistAiService {
@@ -20,7 +21,7 @@ export class ChecklistAiService {
 
   private initializeChecklistRedis(): void {
     try {
-      const redisUrl = this.configService.get<string>('REDIS_URL') || process.env.REDIS_URL;
+      const redisUrl = this.configService.get<string>('REDIS_URL') || envString('REDIS_URL');
       if (!redisUrl) return;
 
       const redisClient = new Redis(redisUrl, {
@@ -176,7 +177,9 @@ export class ChecklistAiService {
     const prompt = buildChecklistGenerationPrompt(params);
 
     try {
+      // o parser próprio aceita também lista em texto: aqui não há nova tentativa, só o id do registro
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'tasks.checklist',
         responseMimeType: 'application/json',
         maxOutputTokens: 500,
         temperature: 0.3,
@@ -207,6 +210,7 @@ export class ChecklistAiService {
 
     try {
       const response = await this.geminiExecutor.generateContent(prompt, {
+        promptId: 'tasks.checklist-with-history',
         responseMimeType: 'application/json',
         maxOutputTokens: 500,
         temperature: 0.3,

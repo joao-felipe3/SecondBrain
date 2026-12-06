@@ -1,6 +1,11 @@
 import { ConflictException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { WaveDetailingService } from '@src/projects/services/strategy/wave-detailing.service';
+import { toTaskRecord } from '@src/tasks/domain/task-record.mapper';
+import type { TaskRecord } from '@src/tasks/domain/task.types';
+
+/** Tarefa como o repositório devolve (ids em texto, padrões do mapeador). */
+const rec = (raw: Record<string, unknown>): TaskRecord => toTaskRecord({ name: 'Tarefa', ...raw });
 
 const projectId = new Types.ObjectId().toString();
 const oid = () => new Types.ObjectId();
@@ -39,7 +44,7 @@ describe('WaveDetailingService', () => {
   let waves: any[];
   let tasks: any[];
   let waveModel: any;
-  let taskModel: any;
+  let taskRepo: { find: jest.Mock; updateEach: jest.Mock; deleteMany: jest.Mock };
   let dependencyModel: any;
   let projectsService: any;
   let wbsService: any;
@@ -56,12 +61,11 @@ describe('WaveDetailingService', () => {
         exec: () => Promise.resolve(waves.find((w) => String(w._id) === String(q._id)) ?? null),
       })),
     };
-    taskModel = {
-      find: jest.fn().mockImplementation(() => ({
-        lean: () => ({ exec: () => Promise.resolve(tasks) }),
-      })),
-      bulkWrite: jest.fn().mockResolvedValue({}),
-      deleteMany: jest.fn().mockReturnValue({ exec: () => Promise.resolve({}) }),
+    // o filtro (projeto, onda, pacote) é do repositório; aqui ele devolve as tarefas do teste
+    taskRepo = {
+      find: jest.fn().mockImplementation(async () => tasks.map(rec)),
+      updateEach: jest.fn().mockImplementation(async (changes: unknown[]) => changes.length),
+      deleteMany: jest.fn().mockResolvedValue(0),
     };
     dependencyModel = { deleteMany: jest.fn().mockReturnValue({ exec: () => Promise.resolve({}) }) };
     projectsService = {
@@ -90,7 +94,7 @@ describe('WaveDetailingService', () => {
     };
     service = new WaveDetailingService(
       waveModel,
-      taskModel,
+      taskRepo as never,
       projectsService,
       wbsService,
       dependencyModel,
@@ -151,6 +155,7 @@ describe('WaveDetailingService', () => {
         modelOverride: 'gemini-3.8-flash',
       });
 
+      expect(taskRepo.find).toHaveBeenCalledWith({ projectId, parentWbsNodeId: 'anki' });
       const call = wbsService.generateTasksForSingleLeaf.mock.calls[0][0];
       expect(call.avoidTaskTitles).toEqual(['Criar deck do cap. 1', 'Revisar cap. 2']);
       expect(call.saveTasks).toBe(false);
@@ -178,7 +183,8 @@ describe('WaveDetailingService', () => {
       ]);
 
       expect(s1.status).toBe('detailed');
-      expect(s1.taskIds).toEqual([t1, t2]);
+      expect(taskRepo.find).toHaveBeenCalledWith({ projectId, waveId: String(w1._id) });
+      expect(s1.taskIds.map(String)).toEqual([String(t1), String(t2)]);
       expect(s1.hours).toBe(23.5);
       expect(s2.status).toBe('planned');
       expect(saved.taskIds.map(String)).toEqual([String(t1), String(t2)]);
@@ -205,14 +211,11 @@ describe('WaveDetailingService', () => {
       const d = mk(s2, 2);
       tasks = [a, b, c, d];
 
-      await service.scheduleWaveTasks(projectId, w1, tasks, NOW);
+      await service.scheduleWaveTasks(projectId, w1, tasks.map(rec), NOW);
 
-      const ops = taskModel.bulkWrite.mock.calls[0][0];
+      const ops = taskRepo.updateEach.mock.calls[0][0];
       const dayById = new Map(
-        ops.map((op: any) => [
-          String(op.updateOne.filter._id),
-          op.updateOne.update.$set.deadline.toISOString().slice(0, 10),
-        ]),
+        ops.map((op: any) => [op.id, op.patch.deadline.toISOString().slice(0, 10)]),
       );
       const order = [b, c, a, d].map((t) => dayById.get(String(t._id)) as string);
       expect(order).toEqual([...order].sort());
@@ -225,9 +228,9 @@ describe('WaveDetailingService', () => {
       const w1 = makeWave(1, 'active', [makeSlice()]);
       const done = { _id: oid(), isConcluded: true, pomodorosPlanned: 2 };
       const open = { _id: oid(), pomodorosPlanned: 2 };
-      const count = await service.scheduleWaveTasks(projectId, w1, [done, open], NOW);
+      const count = await service.scheduleWaveTasks(projectId, w1, [rec(done), rec(open)], NOW);
       expect(count).toBe(1);
-      expect(taskModel.bulkWrite.mock.calls[0][0][0].updateOne.filter._id).toBe(open._id);
+      expect(taskRepo.updateEach.mock.calls[0][0][0].id).toBe(String(open._id));
     });
 
     it('commitTasks agenda as tarefas da onda', async () => {
@@ -239,7 +242,7 @@ describe('WaveDetailingService', () => {
         { _id: oid(), waveSliceId: String(s1._id), pomodorosPlanned: 1 },
       ];
       await service.commitTasks(projectId, String(w1._id), []);
-      expect(taskModel.bulkWrite).toHaveBeenCalledTimes(1);
+      expect(taskRepo.updateEach).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -266,10 +269,7 @@ describe('WaveDetailingService', () => {
       const res = await service.resetWaveDetailing(projectId, String(w1._id));
 
       expect(res).toMatchObject({ removed: 2, kept: 2 });
-      expect(taskModel.deleteMany.mock.calls[0][0]._id.$in.map(String)).toEqual([
-        String(fresh),
-        String(freshToo),
-      ]);
+      expect(taskRepo.deleteMany).toHaveBeenCalledWith({ ids: [String(fresh), String(freshToo)] });
       expect(dependencyModel.deleteMany).toHaveBeenCalled();
       expect(s1.status).toBe('planned');
       expect(s1.taskIds).toEqual([]);
@@ -284,7 +284,7 @@ describe('WaveDetailingService', () => {
       tasks = [];
       const res = await service.resetWaveDetailing(projectId, String(w1._id));
       expect(res.removed).toBe(0);
-      expect(taskModel.deleteMany).not.toHaveBeenCalled();
+      expect(taskRepo.deleteMany).not.toHaveBeenCalled();
     });
 
     it('recusa onda fora do horizonte', async () => {

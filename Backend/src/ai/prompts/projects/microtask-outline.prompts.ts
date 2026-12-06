@@ -1,11 +1,11 @@
 import { buildAntiRepetitionBlock } from './anti-repetition.prompts';
-import { WBSNodeDto } from '../../../projects/dto/wbs.dto';
-import { normalizeWorkflowTypes } from '../../../projects/services/wbs/utils/normalizers.util';
-import { WBSLeafProjectContext } from '../../../projects/interfaces/drafts.interface';
+import { normalizeWorkflowTypes } from '../../../shared/text/micro-task-types';
+import type { PromptProjectContext, PromptWbsNode } from '../prompt-inputs.types';
+import { envFlag } from '../../../config/env';
 
 export function buildMicroTasksOutlinePrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -59,8 +59,8 @@ Use hoje como ${today}.`;
 }
 
 export function buildMicroTasksOutlineWithPlanPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -132,8 +132,8 @@ Use hoje como ${today}.`;
 }
 
 export function buildMicroTasksPlannerPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -188,8 +188,8 @@ FORMATO DE RESPOSTA OBRIGATÓRIO (JSON válido, sem markdown):
 }
 
 export function buildMicroTasksPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -198,11 +198,7 @@ export function buildMicroTasksPrompt(params: {
   const today = new Date().toISOString().split('T')[0];
   const projectSummary = params.project?.smartObjective?.summary || params.project?.description || '';
 
-  const compact = ['1', 'true', 'yes', 'on'].includes(
-    String(process.env.WBS_COMPACT_OUTPUT || '')
-      .trim()
-      .toLowerCase(),
-  );
+  const compact = envFlag('WBS_COMPACT_OUTPUT');
 
   const minutesList = JSON.stringify(params.chunkMinutes);
 

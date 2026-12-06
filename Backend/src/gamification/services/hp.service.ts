@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import type { TaskDocument } from '../../tasks/schemas/task.schema';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { GameLedgerService } from './game-ledger.service';
-import type { GameSettings } from './character.service';
+import type { GameSettings } from '../game-settings.types';
 import { gameStatus } from '../rules/character-snapshot.util';
 import { activeModifiers } from '../rules/active-modifiers';
 import { applyModifiers } from '../rules/reward-modifiers';
@@ -22,7 +20,7 @@ const isRecurringTemplate = (task: Record<string, unknown>) =>
 export class HpService {
   constructor(
     private readonly ledger: GameLedgerService,
-    @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
   ) {}
 
   /** Marca até ontem como acertado, sem perdas (início do jogo, pausa, penalidades desligadas, volta da pausa). */
@@ -105,20 +103,12 @@ export class HpService {
   private async openDeadlines(days: string[], tz: number): Promise<Map<string, string[]>> {
     const first = days[0];
     const last = days[days.length - 1];
-    const rows = (await this.tasks
-      .find({
-        deadline: { $lte: noonOf(addDays(last, 1)) },
-        $or: [{ isConcluded: { $ne: true } }, { statusUpdatedAt: { $gte: noonOf(addDays(first, -1)) } }],
-      })
-      .select({
-        deadline: 1,
-        isConcluded: 1,
-        statusUpdatedAt: 1,
-        recurringRule: 1,
-        isRecurringInstance: 1,
-        parentRecurringId: 1,
-      })
-      .lean()) as unknown as Array<Record<string, unknown>>;
+    const rows = (await this.tasks.find({
+      dueUntil: {
+        until: noonOf(addDays(last, 1)),
+        openOrTouchedSince: noonOf(addDays(first, -1)),
+      },
+    })) as unknown as Array<Record<string, unknown>>;
 
     const map = new Map<string, string[]>();
     for (const task of rows) {

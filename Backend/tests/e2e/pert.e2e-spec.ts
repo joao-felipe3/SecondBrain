@@ -4,7 +4,8 @@ import request from 'supertest';
 import { App } from 'supertest/types';
 import { Types } from 'mongoose';
 import { AppModule } from '../../src/app.module';
-import { TasksService } from '../../src/tasks/tasks.service';
+import { TasksWriteService } from '../../src/tasks/services/workflow/write.service';
+import { TasksPertService } from '../../src/tasks/services/analysis/pert.service';
 
 interface PertSuggestionResponse {
   optimistic?: number;
@@ -30,7 +31,9 @@ interface TaskPertResponse {
 
 describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
   let app: INestApplication;
-  let tasksService: TasksService;
+  // casos de uso direto, sem a fachada (Fase 7, B-04)
+  let writeService: TasksWriteService;
+  let pertService: TasksPertService;
   let testTaskId: string;
 
   beforeAll(async () => {
@@ -42,7 +45,8 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
     app.useGlobalPipes(new ValidationPipe());
     await app.init();
 
-    tasksService = moduleFixture.get<TasksService>(TasksService);
+    writeService = moduleFixture.get(TasksWriteService);
+    pertService = moduleFixture.get(TasksPertService);
   });
 
   afterAll(async () => {
@@ -169,7 +173,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
   describe('PATCH /tasks/:id/pert', () => {
     beforeEach(async () => {
       // Create a test task
-      const created = (await tasksService.createMicroTask({
+      const created = (await writeService.createMicroTask({
         name: 'Test PERT Task',
         description: 'Task for PERT estimation testing',
         microTaskType: 'quick',
@@ -182,7 +186,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
         notification: new Date(),
         isConcluded: false,
         late: false,
-      })) as { _id: Types.ObjectId };
+      })) as { _id: string };
 
       testTaskId = created._id.toString();
     });
@@ -345,7 +349,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
 
         // Note: LLM might suggest different values, so we test with direct PATCH
         // to verify calculation is accurate
-        const created = (await tasksService.createMicroTask({
+        const created = (await writeService.createMicroTask({
           name: `PERT Test ${testCase.O}-${testCase.M}-${testCase.P}`,
           description: 'PERT calculation test',
           microTaskType: 'quick',
@@ -358,7 +362,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
           notification: new Date(),
           isConcluded: false,
           late: false,
-        })) as { _id: Types.ObjectId };
+        })) as { _id: string };
 
         const patchResponse = await request(app.getHttpServer() as App)
           .patch(`/tasks/${created._id.toString()}/pert`)
@@ -377,7 +381,7 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
     it('should calculate standard deviation correctly', async () => {
       // σ = (P - O) / 6
       // For O=10, M=20, P=50: σ = (50-10)/6 = 40/6 = 6.67
-      const created = (await tasksService.createMicroTask({
+      const created = (await writeService.createMicroTask({
         name: 'Sigma Test',
         description: 'Standard deviation calculation',
         microTaskType: 'quick',
@@ -390,11 +394,11 @@ describe('Sprint 3: PERT Suggestions and Estimation (e2e)', () => {
         notification: new Date(),
         isConcluded: false,
         late: false,
-      })) as { _id: Types.ObjectId };
+      })) as { _id: string };
 
       // Note: Current implementation doesn't expose pertVariance/pertStdDev in response
       // But we can verify by calling the calculation directly via service
-      const result = (await tasksService.updatePert(created._id.toString(), {
+      const result = (await pertService.updatePert(created._id.toString(), {
         pertOptimisticMinutes: 10,
         pertMostLikelyMinutes: 20,
         pertPessimisticMinutes: 50,

@@ -1,8 +1,8 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
-import { ProjectDocument } from '../../schemas/project.schema';
 
 /** Janela máxima pedida de uma vez: um ano e pouco (o calendário pede um mês por vez) */
 export const MAX_CALENDAR_RANGE_DAYS = 400;
@@ -23,7 +23,7 @@ export interface CalendarWave {
 export class CalendarWavesService {
   constructor(
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
   ) {}
 
   /** Aceita "2027-01-31" ou uma data completa; qualquer outra coisa é erro do pedido. */
@@ -55,11 +55,8 @@ export class CalendarWavesService {
     if (!waves.length) return [];
 
     const ids = [...new Set(waves.map((wave) => String(wave.projectId)))];
-    const projects = await this.projectModel
-      .find({ _id: { $in: ids } }, { name: 1, color: 1 })
-      .lean()
-      .exec();
-    const byId = new Map(projects.map((project) => [String(project._id), project]));
+    const projects = await this.projects.find({ ids });
+    const byId = new Map(projects.map((project) => [project.id, project]));
 
     return waves.flatMap((wave) => {
       const project = byId.get(String(wave.projectId));

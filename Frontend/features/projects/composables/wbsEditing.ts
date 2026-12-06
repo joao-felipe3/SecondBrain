@@ -1,6 +1,6 @@
 // Contas da WBS editada na página (sem tela): regra 8/80, edição da árvore, troca de filhos pela sugestão da IA
 // e leitura do bloco JSON da resposta. Usado por `WBSPage.vue`.
-import type { WBSNode } from '~/features/projects/components/sections/WBSTreeView.vue';
+import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
 export interface WbsViolation {
   path: string;

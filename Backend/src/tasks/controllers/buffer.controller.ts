@@ -2,9 +2,9 @@ import { Controller, Get, Post, Param, Body, Logger } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { BufferService, BufferTaskMetrics } from '../services/analysis';
 import { CPMService } from '../services/dependencies';
-import { TasksService } from '../tasks.service';
+import { TaskQueryService } from '../services/workflow/task-query.service';
 import { BufferHistoryDto } from '../dto';
-import { Task } from '../entities/task.entity';
+import type { TaskRecord as Task } from '../domain/task.types';
 import { TaskNodeResponseDto } from '../dto/dependencies/cpm.dto';
 
 @ApiTags('Buffers')
@@ -15,7 +15,7 @@ export class BufferController {
   constructor(
     private bufferService: BufferService,
     private cpmService: CPMService,
-    private tasksService: TasksService,
+    private tasksService: TaskQueryService,
   ) {}
 
   /**

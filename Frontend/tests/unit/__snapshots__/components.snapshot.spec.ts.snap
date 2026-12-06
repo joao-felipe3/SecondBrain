@@ -2,7 +2,7 @@
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with default habit data 1`] = `
 "<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Morning Exercise</strong></div><em data-v-3afa931a="" class="description">Daily 30-minute workout</em><br data-v-3afa931a=""> - 50 EXP &amp; 100 Coins<br data-v-3afa931a=""><!-- Próxima data do hábito -->
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Morning Exercise</strong></div><em data-v-3afa931a="" class="description">Daily 30-minute workout</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
   <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
   <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">7 dias</span></div><!-- PERT summary (se houver) -->
   <!--v-if-->
@@ -14,7 +14,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with high streak 1`] = `
 "<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Meditation</strong></div><em data-v-3afa931a="" class="description">Daily meditation practice</em><br data-v-3afa931a=""> - 30 EXP &amp; 60 Coins<br data-v-3afa931a=""><!-- Próxima data do hábito -->
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Meditation</strong></div><em data-v-3afa931a="" class="description">Daily meditation practice</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
   <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
   <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">45 dias</span></div><!-- PERT summary (se houver) -->
   <!--v-if-->
@@ -26,7 +26,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with no streak data 1`] = `
 "<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">New Habit</strong></div><em data-v-3afa931a="" class="description">Just started</em><br data-v-3afa931a=""> - 10 EXP &amp; 20 Coins<br data-v-3afa931a=""><!-- Próxima data do hábito -->
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">New Habit</strong></div><em data-v-3afa931a="" class="description">Just started</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
   <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
   <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">0 dias</span></div><!-- PERT summary (se houver) -->
   <!--v-if-->
@@ -38,7 +38,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with weekly schedule 1`] = `
 "<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Gym Days</strong></div><em data-v-3afa931a="" class="description">Mon, Wed, Fri</em><br data-v-3afa931a=""> - 75 EXP &amp; 150 Coins<br data-v-3afa931a=""><!-- Próxima data do hábito -->
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Gym Days</strong></div><em data-v-3afa931a="" class="description">Mon, Wed, Fri</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
   <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
   <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">5 dias</span></div><!-- PERT summary (se houver) -->
   <!--v-if-->

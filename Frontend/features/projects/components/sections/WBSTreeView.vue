@@ -24,17 +24,7 @@
 
 <script setup lang="ts">
 import WBSTreeNode from '~/features/projects/components/sections/WBSTreeNode.vue';
-
-export interface WBSNode {
-  _id?: string;
-  name: string;
-  description?: string;
-  level: number;
-  parentId?: string;
-  estimatedHours: number;
-  order?: number;
-  children?: WBSNode[];
-}
+import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
 defineProps<{
   nodes: WBSNode[];

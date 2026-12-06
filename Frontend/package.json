@@ -9,12 +9,14 @@
     "test:unit": "vitest",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "lint": "eslint .",
+    "lint:size": "node scripts/check-file-sizes.mjs",
+    "api:types": "openapi-typescript ../Backend/openapi/openapi.json -o types/api/schema.d.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
     "@mdi/js": "^7.4.47",
     "@vueuse/nuxt": "^12.3.0",
-    "axios": "^1.20.0",
     "echarts": "^6.0.0",
     "lucide-vue-next": "^0.510.0",
     "nuxt": "^4.6.4",
@@ -33,10 +35,12 @@
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-vue": "^10.10.0",
     "jsdom": "^26.1.0",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8.4.49",
     "prettier": "3.9.6",
     "rollup-plugin-visualizer": "^5.14.0",
     "tailwindcss": "^3.4.17",
+    "typescript-eslint": "^8.74.0",
     "vite-plugin-vuetify": "^2.1.1",
     "vitest": "^4.1.12"
   },

@@ -117,7 +117,7 @@ import GrimoireBookViewer from '~/features/projects/components/GrimoireBookViewe
 import BookModal from '~/features/projects/components/BookModal.vue';
 import LibraryLights from '~/features/projects/components/LibraryLights.vue';
 import LibraryProps from '~/features/projects/components/LibraryProps.vue';
-import DeleteProjectDialog from '../../components/shared/dialogs/DeleteProjectDialog.vue';
+import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useProjects } from '~/features/projects/composables/useProjects';
 import { useProjectModal } from '~/features/projects/composables/useProjectModal';
 import { useProjectDelete } from '~/features/projects/composables/useProjectDelete';

@@ -1,4 +1,4 @@
-import { ProjectDocument } from '../schemas/project.schema';
+import { ProjectRecord } from '../domain/project.types';
 import { ProjectWaveDocument } from '../schemas/project-wave.schema';
 import { TaskGanttContext } from '../../tasks/interfaces/task-contexts.interface';
 import { TaskDependency } from '../../tasks/entities/task-dependency.entity';
@@ -23,7 +23,7 @@ export interface ResolveWindowParams {
   task: TaskGanttContext;
   durationHours: number;
   wave: ProjectWaveDocument | null;
-  project: ProjectDocument;
+  project: ProjectRecord;
 }
 
 export interface BuildTaskNodesParams {
@@ -36,12 +36,12 @@ export interface MapSingleTaskItemParams {
   task: TaskGanttContext;
   metric: TaskNode | undefined;
   wave: ProjectWaveDocument | null;
-  project: ProjectDocument;
+  project: ProjectRecord;
 }
 
 export interface MapTaskItemsParams {
   tasks: TaskGanttContext[];
   metricsById: Map<string, TaskNode>;
   waveByTaskId: Map<string, ProjectWaveDocument>;
-  project: ProjectDocument;
+  project: ProjectRecord;
 }

@@ -241,7 +241,7 @@ const loadFeedback = async () => {
     const { data, error: apiError } = await get();
 
     if (apiError) {
-      if (apiError.statusCode !== 404) {
+      if (apiError.status !== 404) {
         error.value = apiError.message || 'Falha ao carregar feedback';
       }
       return;

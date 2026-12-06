@@ -1,4 +1,4 @@
-import { Task } from '../../tasks/entities/task.entity';
+import type { TaskRecord as Task } from '../../tasks/domain/task.types';
 
 export class Project {
   id!: string;

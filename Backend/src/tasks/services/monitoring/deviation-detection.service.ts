@@ -1,7 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { TaskDocument } from '../../schemas/task.schema';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 
 export interface DeviationResult {
   isDeviated: boolean;
@@ -14,14 +13,14 @@ export interface DeviationResult {
 
 @Injectable()
 export class DeviationDetectionService {
-  constructor(@InjectModel('Task') private readonly taskModel: Model<TaskDocument>) {}
+  constructor(private readonly tasks: TaskRepository) {}
 
   // ===========================================================================
   // 1. Deviation Detection Analysis
   // ===========================================================================
 
   async checkTimeDeviation(taskId: string): Promise<DeviationResult> {
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
@@ -73,7 +72,7 @@ export class DeviationDetectionService {
   // 2. Private Helpers
   // ===========================================================================
 
-  private getActualMinutes(task: TaskDocument): number {
+  private getActualMinutes(task: TaskRecord): number {
     const pomodorosDid = Math.max(0, Number(task.pomodorosDid || 0));
     return pomodorosDid * 30;
   }

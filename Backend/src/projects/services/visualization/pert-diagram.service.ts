@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types, FilterQuery } from 'mongoose';
-import { ProjectDocument } from '../../schemas/project.schema';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+import { ProjectRepository } from '../../repositories/project.repository';
+import { Types } from 'mongoose';
+
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { CPMService, type TaskNode } from '../../../tasks/services/dependencies';
 import type { PertDiagramDataResponse } from '../../dto/pert-diagram.dto';
 import * as pertHelpers from './utils/pert-helpers.util';
@@ -10,10 +10,8 @@ import * as pertHelpers from './utils/pert-helpers.util';
 @Injectable()
 export class PertDiagramService {
   constructor(
-    @InjectModel('Project')
-    private readonly projectModel: Model<ProjectDocument>,
-    @InjectModel('Task')
-    private readonly taskModel: Model<TaskDocument>,
+    private readonly projects: ProjectRepository,
+    private readonly tasks: TaskRepository,
     private readonly cpmService: CPMService,
   ) {}
 
@@ -30,17 +28,14 @@ export class PertDiagramService {
       throw new BadRequestException(`ID inválido: ${projectId}`);
     }
 
-    const project = await this.projectModel.findById(projectId).exec();
+    const project = await this.projects.findById(projectId);
     if (!project) {
       throw new NotFoundException('Project not found');
     }
 
     const includeCompleted = options?.includeCompleted ?? true;
-    const query: FilterQuery<TaskDocument> = { project: projectId };
-    if (!includeCompleted) query.isConcluded = { $ne: true };
-
     const [tasks, dependencies] = await Promise.all([
-      this.taskModel.find(query).exec(),
+      this.tasks.find({ projectId, ...(includeCompleted ? {} : { concluded: false }) }),
       this.cpmService.getDependencies(projectId),
     ]);
 

@@ -3,7 +3,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { WBSNodeDocument } from '../../../schemas/wbs-node.schema';
 import { WBSNodeDto } from '../../../dto/wbs.dto';
-import { CacheService } from '../shared/cache.service';
+import { CacheService } from '../../../../shared/cache/cache.service';
 
 @Injectable()
 export class WbsPersistenceService {

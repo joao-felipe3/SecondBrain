@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { normalizeTitle, templateTitle } from '../utils/normalizers.util';
 import { MAX_MONOTONY_FIX_ROUNDS, MONOTONY_FIX_BATCH_SIZE } from '../constants/wbs.constants';
-import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { WbsAiService } from './wbs-ai.service';
 import { AutoFixMonotonyParams } from '../../../interfaces/wbs-conversion.interface';
 import { MicroTaskDraft } from '../../../interfaces/drafts.interface';
 

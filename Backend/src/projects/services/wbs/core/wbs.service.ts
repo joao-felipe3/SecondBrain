@@ -5,7 +5,7 @@ import { WbsPersistenceService } from './wbs-persistence.service';
 import { WbsGenerationService } from './wbs-generation.service';
 import { WbsConversionOrchestrationService } from '../conversion/wbs-conversion-orchestrator.service';
 import { getLeafNodesWithPaths } from '../utils/wbs-helpers.util';
-import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { WbsAiService } from './wbs-ai.service';
 import {
   CompleteLeafTasksParams,
   CompleteLeafTasksResult,

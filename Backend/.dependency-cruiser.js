@@ -16,9 +16,21 @@ module.exports = {
       comment: 'Find files that are not referenced by any other file',
       from: {
         orphan: true,
-        pathNot: ['^src/main\\.ts$', '^src/app\\.module\\.ts$'],
+        // `*.types.ts` só tem tipos: o import deles some na compilação e o arquivo pareceria órfão
+        pathNot: ['^src/main\\.ts$', '^src/app\\.module\\.ts$', '\\.types\\.ts$'],
       },
       to: {},
+    },
+    {
+      name: 'ai-not-to-domain',
+      severity: 'error',
+      comment:
+        'A camada de IA é infraestrutura: recebe um promptId e devolve dados validados, sem importar o domínio ' +
+        '(Fase 7, B-03). O que é regra de projeto mora em projects/; texto puro comum, em shared/.',
+      from: { path: '^src/ai/' },
+      to: {
+        path: '^src/(projects|tasks|traceability|gamification|player|pomodoro|settings|templates)/',
+      },
     },
     {
       name: 'no-deprecated-core',

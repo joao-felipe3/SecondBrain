@@ -1,5 +1,13 @@
+import { CacheService } from '@src/shared/cache/cache.service';
+import { ViewCache } from '@src/shared/cache/view-cache.service';
+import { tasksConfig } from '@src/tasks/config/tasks.config';
 import { Types } from 'mongoose';
 import { CPMController } from '@src/tasks/controllers/cpm.controller';
+import {
+  CriticalPathReportService,
+  DependencyCycleService,
+  DependencyInferenceOrchestrator,
+} from '@src/tasks/services/dependencies';
 
 describe('CPMController', () => {
   let controller: CPMController;
@@ -7,6 +15,7 @@ describe('CPMController', () => {
   let mockTasksService: any;
   let mockDependencyInference: any;
   let mockBufferService: any;
+  let cycles: DependencyCycleService;
 
   const validProjId = new Types.ObjectId().toHexString();
   const validTaskId1 = new Types.ObjectId().toHexString();
@@ -123,11 +132,21 @@ describe('CPMController', () => {
       calculateProjectBuffer: jest.fn().mockResolvedValue({ bufferMinutes: 30 }),
     };
 
+    // os serviços que saíram do controller (B-01) rodam de verdade sobre os mesmos mocks
+    cycles = new DependencyCycleService(mockCpmService, mockTasksService);
     controller = new CPMController(
       mockCpmService,
       mockTasksService,
-      mockDependencyInference,
-      mockBufferService,
+      new DependencyInferenceOrchestrator(
+        mockCpmService,
+        mockTasksService,
+        mockDependencyInference,
+        cycles,
+        tasksConfig(),
+      ),
+      cycles,
+      new CriticalPathReportService(mockCpmService, mockTasksService, mockBufferService),
+      new ViewCache(new CacheService()),
     );
   });
 
@@ -847,8 +866,8 @@ describe('CPMController', () => {
       const res = await controller.getDependencyCycle(validProjId);
       expect(res.hasCycle).toBe(false);
 
-      // Directly invoke private findCycleInDependencies method
-      const privateCycle = (controller as any).findCycleInDependencies([]);
+      // o detector de ciclo agora é público, no DependencyCycleService
+      const privateCycle = cycles.findCycle([]);
       expect(privateCycle.hasCycle).toBe(false);
     });
   });

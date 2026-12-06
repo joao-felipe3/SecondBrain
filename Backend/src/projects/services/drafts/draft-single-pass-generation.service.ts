@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CacheService } from '../wbs/shared/cache.service';
+import { CacheService } from '../../../shared/cache/cache.service';
 import {
   WBSLeafGenerationContext,
   MicroTaskDraft,
@@ -20,7 +20,7 @@ import {
   safeString,
   safeStringOrUndefined,
 } from './utils/draft-generation-helpers.util';
-import { DraftsAiService } from '../../../ai/services/tasks/drafts-ai.service';
+import { DraftsAiService } from './drafts-ai.service';
 
 @Injectable()
 export class DraftSinglePassGenerationService {

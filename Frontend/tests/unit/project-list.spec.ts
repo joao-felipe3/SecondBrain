@@ -64,7 +64,8 @@ describe('Lista de tomos', () => {
     const w = open([p]);
     expect(w.text()).toContain('1 projeto');
     expect(w.text()).toContain('Prazo 30/06/2037');
-    expect(w.text()).toContain('959 moedas · 1001 EXP');
+    // recompensa e EXP do projeto são legado (P-06): a API não manda mais, o tomo não mostra
+    expect(w.text()).not.toContain('moedas');
     expect(w.find('input.tome-search').exists()).toBe(false);
 
     await w.find('.tome-open').trigger('click');

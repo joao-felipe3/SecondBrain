@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { CacheService } from '../wbs/shared/cache.service';
+import { CacheService } from '../../../shared/cache/cache.service';
 import { ThemeExtractionService } from '../wbs/shared/theme-extraction.service';
 import {
   isCacheDebugEnabled,
@@ -8,7 +8,7 @@ import {
   hashKey,
 } from './utils/draft-generation-helpers.util';
 import { WBSLeafPlanParamsDto, WBSLeafPlanResultDto } from '../../interfaces/drafts.interface';
-import { DraftsAiService } from '../../../ai/services/tasks/drafts-ai.service';
+import { DraftsAiService } from './drafts-ai.service';
 
 @Injectable()
 export class DraftPlanGenerationService {

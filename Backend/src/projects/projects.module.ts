@@ -1,9 +1,8 @@
-import { TaskDependency, TaskDependencySchema } from '../tasks/schemas/task-dependency.schema';
 import { Module } from '@nestjs/common';
 import { ProjectsService } from './projects.service';
 import { MongooseModule } from '@nestjs/mongoose';
-import { ProjectSchema } from './schemas/project.schema';
-import { Project } from './entities/project.entity';
+import { ProjectStoreModule } from './repositories/project-store.module';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { ProjectWaveSchema } from './schemas/project-wave.schema';
 import { ProjectWave } from './schemas/project-wave.schema';
@@ -26,6 +25,7 @@ import {
   RollingWaveService,
   RollingWavePlanningService,
   WaveDetailingService,
+  WaveSliceTasksService,
   PaceService,
   WaveSpreadService,
   YearlyGoalSuggestionService,
@@ -43,7 +43,6 @@ import {
   WBSService,
   MonotonyService,
   ThemeExtractionService,
-  CacheService,
   WbsValidationService,
   WbsPersistenceService,
   WbsGenerationService,
@@ -65,24 +64,32 @@ import { SettingsModule } from '../settings/settings.module';
 import { DayPlanService } from './services/planning/day-plan.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
-import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
+import { DraftsAiService } from './services/drafts/drafts-ai.service';
+import { PromptBuilderService } from './services/drafts/prompt-builder.service';
+import { RollingWaveAIService } from './services/strategy/rolling-wave-ai.service';
+import { WbsAiService } from './services/wbs/core/wbs-ai.service';
 
 const projectMongooseFeature = MongooseModule.forFeature([
-  { name: Project.name, schema: ProjectSchema },
-  { name: 'Project', schema: ProjectSchema },
   { name: ProjectWave.name, schema: ProjectWaveSchema },
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
-  { name: TaskDependency.name, schema: TaskDependencySchema },
-  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
 @Module({
-  imports: [TasksModule, SettingsModule, projectMongooseFeature],
+  imports: [
+    TasksModule,
+    TaskStoreModule,
+    ProjectStoreModule,
+    SettingsModule,
+    // as sessões de pomodoro são do PomodoroModule; a revisão semanal só as lê
+    PomodoroModule,
+    projectMongooseFeature,
+  ],
   controllers: [
     ProjectsCoreController,
     ProjectsPlanningController,
@@ -94,12 +101,19 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WeeklyReviewController,
   ],
   providers: [
+    // os casos de uso de IA do projeto (rascunhos, WBS, ondas) aplicam regras de projeto: moram aqui, não em ai/
+    // (Fase 7, B-03). A IA (GeminiService, executor) vem do AIModule global.
+    DraftsAiService,
+    PromptBuilderService,
+    RollingWaveAIService,
+    WbsAiService,
     ProjectsService,
     PlanningService,
     EVMProgressService,
     RollingWaveService,
     RollingWavePlanningService,
     WaveDetailingService,
+    WaveSliceTasksService,
     PaceService,
     WaveSpreadService,
     DayPlanService,
@@ -115,7 +129,6 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WBSService,
     MonotonyService,
     ThemeExtractionService,
-    CacheService,
     WbsValidationService,
     WbsPersistenceService,
     WbsGenerationService,
@@ -136,6 +149,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   ],
   exports: [
     projectMongooseFeature,
+    ProjectStoreModule,
     ProjectsService,
     PlanningService,
     WBSService,

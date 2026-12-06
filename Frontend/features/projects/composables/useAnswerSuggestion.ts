@@ -1,3 +1,4 @@
+import { toApiError } from '~/composables/api/http';
 import { ref } from 'vue';
 
 export interface AnswerSuggestionRequest {
@@ -20,8 +21,9 @@ function hasValidProjectId(projectId: string): boolean {
 
 /** Traduz a falha da chamada em uma mensagem que o usuário entende e sabe como contornar. */
 export function friendlySuggestionError(error: unknown): string {
-  const status = (error as { response?: { status?: number } } | null)?.response?.status;
-  const hasResponse = Boolean((error as { response?: unknown } | null)?.response);
+  // status 0: o pedido não chegou a ter resposta (rede, servidor fora)
+  const { status } = toApiError(error);
+  const hasResponse = status > 0;
 
   if (status === 404) return 'Projeto não encontrado. Salve o projeto e tente de novo.';
   if (status === 402 || status === 429) {

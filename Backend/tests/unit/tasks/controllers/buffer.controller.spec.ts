@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BufferController } from '../../../../src/tasks/controllers/buffer.controller';
 import { BufferService } from '../../../../src/tasks/services/analysis/buffer.service';
 import { CPMService } from '../../../../src/tasks/services/dependencies/cpm.service';
-import { TasksService } from '../../../../src/tasks/tasks.service';
+import { TaskQueryService } from '../../../../src/tasks/services/workflow/task-query.service';
 
 describe('BufferController', () => {
   let controller: BufferController;
@@ -63,7 +63,7 @@ describe('BufferController', () => {
       providers: [
         { provide: BufferService, useValue: bufferServiceMock },
         { provide: CPMService, useValue: cpmServiceMock },
-        { provide: TasksService, useValue: tasksServiceMock },
+        { provide: TaskQueryService, useValue: tasksServiceMock },
       ],
     }).compile();
 

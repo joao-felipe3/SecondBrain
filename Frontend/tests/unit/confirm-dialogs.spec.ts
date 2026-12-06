@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { answerConfirm, askConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
-import DeleteProjectDialog from '~/components/shared/dialogs/DeleteProjectDialog.vue';
+import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 
 describe('Confirmação do app', () => {

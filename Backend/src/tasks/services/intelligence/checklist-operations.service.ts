@@ -1,7 +1,7 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { TaskDocument, TaskChecklistItem } from '../../schemas/task.schema';
+import { Types } from 'mongoose';
+import { TaskChecklistEntry, TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { ChecklistItemDto } from '../../dto/task/create-task.dto';
 import { TasksInputService } from '../workflow/input.service';
 import { ChecklistAiService } from '../../../ai/services/tasks/checklist-ai.service';
@@ -16,7 +16,7 @@ import {
 @Injectable()
 export class ChecklistOperationsService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly checklistService: ChecklistService,
     private readonly inputService: TasksInputService,
     private readonly checklistAiService: ChecklistAiService,
@@ -35,7 +35,7 @@ export class ChecklistOperationsService {
   async updateMicroTaskChecklist(
     id: string,
     checklist: Array<string | ChecklistItemDto>,
-  ): Promise<TaskDocument> {
+  ): Promise<TaskRecord> {
     if (!id || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
@@ -45,9 +45,9 @@ export class ChecklistOperationsService {
       throw new BadRequestException('Checklist inválido: informe pelo menos um item.');
     }
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(id, { checklist: normalizedChecklist }, { new: true })
-      .exec();
+    const updatedTask = await this.tasks.update(id, {
+      checklist: normalizedChecklist,
+    });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${id} not found`);
@@ -58,7 +58,7 @@ export class ChecklistOperationsService {
 
   async updateChecklistItem(
     dto: UpdateChecklistTaskItemDto,
-  ): Promise<TaskDocument & { completionPercentage: number }> {
+  ): Promise<TaskRecord & { completionPercentage: number }> {
     const { taskId, itemIndex, completed } = dto;
     const index = this.parseAndValidateItemIndex(itemIndex);
     const task = await this.getTaskByIdOrThrow(taskId);
@@ -82,12 +82,15 @@ export class ChecklistOperationsService {
     checklistItem.completed = Boolean(completed);
 
     const checklistObjects = checklist.filter(
-      (item): item is TaskChecklistItem => typeof item !== 'string',
+      (item): item is TaskChecklistEntry => typeof item !== 'string',
     );
     const completionPercentage = this.checklistService.calculateCompletionPercentage(checklistObjects);
 
-    const updatedTask = await task.save();
-    return Object.assign(updatedTask, { completionPercentage });
+    const updatedTask = await this.tasks.update(task.id, { checklist });
+    if (!updatedTask) {
+      throw new NotFoundException(`Task with id ${taskId} not found`);
+    }
+    return { ...updatedTask, completionPercentage };
   }
 
   private parseAndValidateItemIndex(itemIndex: string): number {
@@ -98,11 +101,11 @@ export class ChecklistOperationsService {
     return index;
   }
 
-  private async getTaskByIdOrThrow(taskId: string): Promise<TaskDocument> {
+  private async getTaskByIdOrThrow(taskId: string): Promise<TaskRecord> {
     if (!taskId || !Types.ObjectId.isValid(taskId)) {
       throw new BadRequestException(`ID inválido: ${taskId}`);
     }
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
@@ -121,7 +124,7 @@ export class ChecklistOperationsService {
       };
     }
 
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       return {
         isValid: false,
@@ -147,7 +150,7 @@ export class ChecklistOperationsService {
       return { valid: false, errors: [`Invalid id: ${taskId}`] };
     }
 
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       return { valid: false, errors: [`Task not found: ${taskId}`] };
     }
@@ -164,7 +167,7 @@ export class ChecklistOperationsService {
     return { valid: errors.length === 0, errors };
   }
 
-  private checkChecklistErrors(task: TaskDocument, errors: string[]): void {
+  private checkChecklistErrors(task: TaskRecord, errors: string[]): void {
     const checklist = task.checklist;
     if (Array.isArray(checklist) && checklist.length > 0) {
       const checklistItems = checklist.map((entry) => {
@@ -179,7 +182,7 @@ export class ChecklistOperationsService {
     }
   }
 
-  private checkPertErrors(task: TaskDocument, errors: string[]): void {
+  private checkPertErrors(task: TaskRecord, errors: string[]): void {
     if (task.microTaskType && !Number.isFinite(task.pertExpectedMinutes || 0)) {
       errors.push('PERT estimate missing');
     }

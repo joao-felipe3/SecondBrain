@@ -1,6 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
+import { envString, isTestEnv } from '../../../config/env';
+import { AiRateLimitError } from '../../../shared/errors';
+import { getPrompt, isPromptId, promptTag } from '../../registry/prompt-registry';
+import { estimateTokens } from '../../context/context-window';
+import type { GenerateOptions } from '../../guardrails/validated-generation';
 
 interface ResponseWithParts {
   text: () => string;
@@ -25,6 +30,7 @@ export function visibleResponseText(response: ResponseWithParts): string {
 
 @Injectable()
 export class GeminiExecutorService {
+  private readonly logger = new Logger('GeminiExecutor');
   private readonly genAI: GoogleGenerativeAI;
   private readonly model: string;
   private readonly fallbackModel?: string;
@@ -43,8 +49,8 @@ export class GeminiExecutorService {
     const apiKey =
       this.configService.get<string>('GEMINI_API_KEY') ||
       this.configService.get<string>('GOOGLE_API_KEY') ||
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_API_KEY;
+      envString('GEMINI_API_KEY') ||
+      envString('GOOGLE_API_KEY');
 
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY or GOOGLE_API_KEY não está definida no .env');
@@ -54,31 +60,31 @@ export class GeminiExecutorService {
 
     // Modelo padrão: gratuito. Se ele falhar, o fallback é usado imediatamente.
     this.model =
-      this.configService.get<string>('GEMINI_MODEL') || process.env.GEMINI_MODEL || 'gemma-4-31b-it';
+      this.configService.get<string>('GEMINI_MODEL') || envString('GEMINI_MODEL') || 'gemma-4-31b-it';
 
     // Fallback imediato: o mais barato entre os modelos Gemini.
     const fallbackRaw =
       this.configService.get<string>('GEMINI_FALLBACK_MODEL') ||
-      process.env.GEMINI_FALLBACK_MODEL ||
+      envString('GEMINI_FALLBACK_MODEL') ||
       'gemini-2.5-flash-lite';
     const fallbackNormalized = String(fallbackRaw).trim();
     this.fallbackModel = fallbackNormalized || undefined;
 
     // Modelo forte: usado apenas quando uma chamada pede explicitamente por ele.
     const strongRaw =
-      this.configService.get<string>('GEMINI_STRONG_MODEL') || process.env.GEMINI_STRONG_MODEL;
+      this.configService.get<string>('GEMINI_STRONG_MODEL') || envString('GEMINI_STRONG_MODEL');
     const strongNormalized = String(strongRaw ?? '').trim();
     this.strongModel = strongNormalized || undefined;
 
     const strongLimitRaw =
       this.configService.get<string>('GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY') ||
-      process.env.GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY;
+      envString('GEMINI_STRONG_MODEL_MAX_CALLS_PER_DAY');
     const parsedLimit = Number(strongLimitRaw);
     this.strongModelMaxCallsPerDay =
       Number.isFinite(parsedLimit) && parsedLimit > 0 ? Math.floor(parsedLimit) : 3;
 
     const embeddingRaw =
-      this.configService.get<string>('GEMINI_EMBEDDING_MODEL') ?? process.env.GEMINI_EMBEDDING_MODEL;
+      this.configService.get<string>('GEMINI_EMBEDDING_MODEL') ?? envString('GEMINI_EMBEDDING_MODEL');
     const embeddingNormalized = String(embeddingRaw ?? '').trim();
     const embeddingOffValues = new Set(['0', 'false', 'off', 'none', 'disable', 'disabled']);
     if (!embeddingNormalized || embeddingOffValues.has(embeddingNormalized.toLowerCase())) {
@@ -88,7 +94,8 @@ export class GeminiExecutorService {
       this.embeddingModel = embeddingNormalized;
     }
 
-    const forceJson = this.configService.get<string>('GEMINI_JSON_MODE') || process.env.GEMINI_JSON_MODE;
+    const forceJson =
+      this.configService.get<string>('GEMINI_JSON_MODE') || envString('GEMINI_JSON_MODE');
     if (forceJson !== undefined && forceJson !== null && String(forceJson).trim() !== '') {
       const normalized = String(forceJson).toLowerCase().trim();
       this.jsonModeForced =
@@ -199,7 +206,7 @@ export class GeminiExecutorService {
     if (!match || Number(match[1]) < 3) return {};
     const raw = String(
       this.configService.get<string>('GEMINI_THINKING_LEVEL') ??
-        process.env.GEMINI_THINKING_LEVEL ??
+        envString('GEMINI_THINKING_LEVEL') ??
         'low',
     )
       .trim()
@@ -221,8 +228,13 @@ export class GeminiExecutorService {
     return undefined;
   }
 
-  async generateEmbedding(text: string): Promise<number[]> {
+  /**
+   * Embedding do texto. `model` troca o modelo só nesta chamada (o wiki usa o próprio padrão); sem ele, o
+   * `GEMINI_EMBEDDING_MODEL`, que fica desligado se não estiver definido.
+   */
+  async generateEmbedding(text: string, model?: string): Promise<number[]> {
     if (!text || !text.trim()) return [];
+    if (model) return this.embedWith(model, text);
     if (this.embeddingDisabled || !this.embeddingModel) return [];
 
     try {
@@ -253,22 +265,65 @@ export class GeminiExecutorService {
     }
   }
 
-  async generateContent(
-    prompt: string,
-    options?: {
-      model?: string;
-      responseMimeType?: string;
-      maxOutputTokens?: number;
-      temperature?: number;
-      topK?: number;
-      topP?: number;
-    },
-  ): Promise<string> {
-    if (process.env.NODE_ENV === 'test') {
+  /** Embedding com um modelo dado. Falha vira lista vazia (quem chama tem a reserva local). */
+  private async embedWith(modelName: string, text: string): Promise<number[]> {
+    if (isTestEnv()) return [];
+    try {
+      const result = await this.genAI.getGenerativeModel({ model: modelName }).embedContent(text);
+      return result.embedding.values || [];
+    } catch (error) {
+      const message = (error as { message?: string })?.message ?? String(error);
+      this.logger.warn(
+        `Embedding falhou (${this.sanitizeModelNameForLog(modelName)}): ${this.sanitizeForLog(message, 120)}`,
+      );
+      return [];
+    }
+  }
+
+  /**
+   * Tokens do texto pelo SDK (`countTokens`), para a janela de contexto confirmar a estimativa. Não gasta crédito de
+   * geração, mas é uma chamada de rede: em teste, e se falhar, devolve a estimativa por caracteres.
+   */
+  async countTokens(text: string, modelName?: string): Promise<number> {
+    if (isTestEnv()) return estimateTokens(text);
+    try {
+      const model = this.genAI.getGenerativeModel({ model: modelName ?? this.model });
+      const result = await model.countTokens(text);
+      return result.totalTokens;
+    } catch {
+      return estimateTokens(text);
+    }
+  }
+
+  /**
+   * O modelo de uma chamada: o que quem chama pediu; sem pedido, o preferido do prompt no registro (`strong` vira o
+   * modelo forte, dentro da cota do dia); sem prompt, o padrão.
+   */
+  private requestedModelFor(options?: GenerateOptions): string | undefined {
+    if (options?.model) return options.model;
+    if (options?.promptId && isPromptId(options.promptId)) {
+      if (getPrompt(options.promptId).model === 'strong') return this.strongModel;
+    }
+    return undefined;
+  }
+
+  async generateContent(prompt: string, options?: GenerateOptions): Promise<string> {
+    // `id@versão` em toda chamada: dá para saber qual versão do prompt gerou cada resultado
+    const tag =
+      options?.promptId && isPromptId(options.promptId) ? promptTag(options.promptId) : 'sem-registro';
+    if (options?.promptId && isPromptId(options.promptId)) {
+      const budget = getPrompt(options.promptId).budget.maxPromptTokens;
+      const tokens = estimateTokens(prompt);
+      if (tokens > budget) {
+        this.logger.warn(`[${tag}] prompt com ~${tokens} tokens, acima do orçamento de ${budget}`);
+      }
+    }
+
+    if (isTestEnv()) {
       throw new Error('Gemini desabilitado em ambiente de teste');
     }
 
-    const baseModelName = this.pickModel(options?.model);
+    const baseModelName = this.pickModel(this.requestedModelFor(options));
     let currentModelName = baseModelName;
     let model = this.genAI.getGenerativeModel({ model: currentModelName });
     let triedFallback = false;
@@ -323,6 +378,7 @@ export class GeminiExecutorService {
           safetySettings,
         });
         this.trackModelUsage(currentModelName);
+        this.logger.log(`[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)}`);
         return visibleResponseText(result.response);
       } catch (err: unknown) {
         const errObj = err as { status?: number; code?: number; message?: string };
@@ -364,10 +420,10 @@ export class GeminiExecutorService {
       }
     }
 
+    this.logger.warn(`[${tag}] falhou depois das tentativas`);
     if (lastError && (lastError.status === 429 || lastError.code === 429)) {
-      const rateError = new Error('Gemini rate limit after retries') as Error & { code?: string };
-      rateError.code = 'RATE_LIMIT';
-      throw rateError;
+      // o filtro global responde 429; `code: 'RATE_LIMIT'` continua no erro para quem já o lia
+      throw new AiRateLimitError('Gemini rate limit after retries');
     }
 
     throw new Error('Falha ao gerar conteúdo com a IA do Gemini');

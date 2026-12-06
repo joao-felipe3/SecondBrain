@@ -18,6 +18,7 @@ import {
   InferenceLeafGatesDto,
   InferredDependencyDto,
 } from '../../dto/dependencies';
+import { envString } from '../../../config/env';
 
 // Re-export interfaces for backwards compatibility
 export {
@@ -109,6 +110,7 @@ export class DependencyInferenceService {
       prompt,
       maxOutputTokens,
       model,
+      promptId: 'tasks.dependencies',
     });
     const validIds = new Set(tasks.map((t) => t.id));
     let deps = filterInvalidAndSelfEdges(rawDeps, validIds);
@@ -166,6 +168,7 @@ export class DependencyInferenceService {
       prompt,
       maxOutputTokens,
       model,
+      promptId: 'tasks.dependencies-inter-leaf',
     });
     const filtered = filterInvalidAndSelfEdges(rawDeps, validIds);
 
@@ -184,6 +187,7 @@ export class DependencyInferenceService {
     prompt: string;
     maxOutputTokens: number;
     model?: string;
+    promptId: 'tasks.dependencies' | 'tasks.dependencies-inter-leaf';
   }): Promise<InferredDependencyDto[]> {
     const raw = await this.dependencyAiService.inferDependencies(params);
     return normalizeDependencies(raw);
@@ -255,7 +259,7 @@ export class DependencyInferenceService {
   }
 
   private safeEnv(name: string): string {
-    return String(process.env[name] ?? '').trim();
+    return envString(name) ?? '';
   }
 
   private isVerbose(): boolean {

@@ -4,16 +4,15 @@
  * No NestJS decorators, no side effects — only string construction.
  */
 
-import { MicroTaskDraft, WBSLeafProjectContext } from '../../../projects/interfaces';
-import { WBSNodeDto } from '../../../projects/dto/wbs.dto';
-import { extractVerb, templateTitle } from '../../../projects/services/wbs/utils/normalizers.util';
+import { extractVerb, templateTitle } from '../../../shared/text/title-keys';
+import type { PromptMicroTaskDraft, PromptProjectContext, PromptWbsNode } from '../prompt-inputs.types';
 
 export function buildFixMonotonyPrompt(params: {
-  project: WBSLeafProjectContext | null | undefined;
-  node: WBSNodeDto;
+  project: PromptProjectContext | null | undefined;
+  node: PromptWbsNode;
   currentPath: string;
   chunkMinutes: number[];
-  drafts: MicroTaskDraft[];
+  drafts: PromptMicroTaskDraft[];
   indices: number[];
   round: number;
 }): string {
@@ -24,7 +23,7 @@ export function buildFixMonotonyPrompt(params: {
 
   const fixedTargets = params.indices
     .map((idx) => {
-      const d = (params.drafts[idx] || {}) as Partial<MicroTaskDraft>;
+      const d = (params.drafts[idx] || {}) as Partial<PromptMicroTaskDraft>;
       const minutes = params.chunkMinutes[idx];
       return {
         chunkIndex: idx,

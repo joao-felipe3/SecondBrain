@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import WeeklyReviewDialog from '~/components/shared/WeeklyReviewDialog.vue';
-import DayPlanDialog from '~/components/shared/DayPlanDialog.vue';
+import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
+import DayPlanDialog from '~/features/planning/components/DayPlanDialog.vue';
 import {
   closeWeeklyReview,
   handleWeeklyReviewShortcut,

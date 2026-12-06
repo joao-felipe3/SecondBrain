@@ -1,14 +1,11 @@
 import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import type { TaskDocument } from '../../tasks/schemas/task.schema';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
 import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
-import { CharacterCheckedInEvent } from '../events/game.events';
+import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
   MOOD_LABELS,
   isMood,
@@ -27,25 +24,13 @@ import { levelForXp } from '../rules/reward-rules.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { RewardWeights } from '../rules/reward-rules.util';
 
-/** Usuário dos eventos que não trazem `userId` (tarefas são globais; espelha o `DEFAULT_USER_ID` do Frontend). */
-export const DEFAULT_GAME_USER_ID = 'default-user';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import type { GameSettings } from '../game-settings.types';
 
-/** Configurações que o jogo lê (o resto do documento passa junto, sem tipo). */
-export interface GameSettings {
-  gamificationEnabled?: boolean;
-  gamificationPaused?: boolean;
-  penaltiesEnabled?: boolean;
-  gentleMode?: boolean;
-  hpGraceHours?: number;
-  hpLossPerDay?: number;
-  variableRewardsTier?: string;
-  streakFreezesPerMonth?: number;
-  rewardWeightEffort?: number;
-  rewardWeightFocus?: number;
-  deepFocusBonus?: number;
-  noiseWarnings?: boolean;
-  [key: string]: unknown;
-}
+export type { GameSettings } from '../game-settings.types';
+
+/** Usuário dos eventos que não trazem `userId`. É o usuário padrão do app (`shared/user`). */
+export const DEFAULT_GAME_USER_ID = DEFAULT_USER_ID;
 
 export interface SnapshotOptions {
   /** `Date#getTimezoneOffset()` do cliente; guardado para as regras de dia local. */
@@ -59,8 +44,8 @@ export class CharacterService {
     private readonly ledger: GameLedgerService,
     private readonly settings: SettingsService,
     private readonly hp: HpService,
-    private readonly eventEmitter: EventEmitter2,
-    @InjectModel('Task') private readonly tasks: Model<TaskDocument>,
+    private readonly events: DomainEventBus,
+    private readonly tasks: TaskRepository,
     private readonly consistency: ConsistencyService,
   ) {}
 
@@ -73,15 +58,17 @@ export class CharacterService {
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
   async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
-    const rows = (await this.tasks
-      .find({
-        isConcluded: { $ne: true },
-        $or: [{ difficult: { $gte: 3 } }, { pomodorosPlanned: { $gte: 2 } }],
-      })
-      .sort({ priority: -1, deadline: 1, _id: 1 })
-      .limit(10)
-      .select({ name: 1, recurringRule: 1, isRecurringInstance: 1, parentRecurringId: 1 })
-      .lean()) as unknown as Array<Record<string, unknown>>;
+    const rows = (await this.tasks.find(
+      { challenging: { difficult: 3, pomodorosPlanned: 2 } },
+      {
+        sort: [
+          ['priority', -1],
+          ['deadline', 1],
+          ['id', 1],
+        ],
+        limit: 10,
+      },
+    )) as unknown as Array<Record<string, unknown>>;
     const pick = rows.find(
       (t) => !(t.recurringRule && t.isRecurringInstance === false && !t.parentRecurringId),
     );
@@ -128,8 +115,10 @@ export class CharacterService {
     options: SnapshotOptions = {},
     now: Date = new Date(),
   ): Promise<CharacterSnapshot> {
-    const settings = await this.settingsOf(userId);
-    const current = await this.ledger.getState(userId);
+    const [settings, current] = await Promise.all([
+      this.settingsOf(userId),
+      this.ledger.getState(userId),
+    ]);
     if (options.tzOffsetMinutes !== undefined) {
       const tz = normalizeTzOffset(options.tzOffsetMinutes);
       if (tz !== current.tzOffsetMinutes) {
@@ -137,8 +126,12 @@ export class CharacterService {
         await current.save();
       }
     }
-    await this.hp.settle(userId, settings, now);
-    const streak = await this.consistency.settleStreak(userId, settings, now);
+    // HP e streak se acertam juntos: cada um grava o próprio tipo de lançamento e o próprio campo de `extra`, e o
+    // razão já enfileira as gravações por usuário
+    const [, streak] = await Promise.all([
+      this.hp.settle(userId, settings, now),
+      this.consistency.settleStreak(userId, settings, now),
+    ]);
     const missions = await this.consistency.evaluateMissions(userId, settings, now);
     const leveled = await this.ledger.getState(userId);
     const achievements = await this.consistency.evaluateAchievements(
@@ -147,9 +140,11 @@ export class CharacterService {
       { level: levelForXp(leveled.xp), streakBest: streak.best },
       now,
     );
-    const smallWins = await this.consistency.smallWins(userId, settings, now);
-
-    const state = await this.ledger.getState(userId);
+    // daqui em diante só há leitura: o estado final e as medidas do aviso e das vitórias pequenas saem juntos
+    const [smallWins, state] = await Promise.all([
+      this.consistency.smallWins(userId, settings, now),
+      this.ledger.getState(userId),
+    ]);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const extra = state.extra ?? {};
     const today = localDayKey(now, tz);
@@ -167,10 +162,12 @@ export class CharacterService {
       );
       noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
     }
+    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
 
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
-      modifiers: activeModifiers(settings, await this.modifierState(userId, now)).map((m) => m.id),
+      // o mesmo que `modifierState`, sem ler o estado de novo
+      modifiers: activeModifiers(settings, { smallWinsUntil, now }).map((m) => m.id),
       streak,
       missions,
       achievements,
@@ -225,7 +222,7 @@ export class CharacterService {
       meta: { mood },
     });
     await this.ledger.setExtra(userId, { mood: { value: mood, at } });
-    this.eventEmitter.emit('character.checked_in', new CharacterCheckedInEvent(userId, mood, now));
+    this.events.publish(DomainEvents.CharacterCheckedIn, new CharacterCheckedInEvent(userId, mood, now));
     return this.snapshot(userId, {}, now);
   }
 }

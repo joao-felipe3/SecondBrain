@@ -1,10 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { PertEstimateDto, PertEstimateResponseDto } from '../../dto/analysis/pert-estimate.dto';
-import { TaskDocument } from '../../schemas/task.schema';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { TasksMetricsService } from './metrics.service';
+import { InvalidInputError } from '../../../shared/errors';
 import { UpdatePertDto } from '../../dto/analysis/suggest-pert.dto';
 
 @Injectable()
@@ -30,7 +31,7 @@ export class PertService {
 
   calculatePertMetrics(estimate: PertEstimateDto): PertEstimateResponseDto {
     if (!this.validateEstimate(estimate)) {
-      throw new Error('Estimativas inválidas: deve ser Otimista ≤ Provável ≤ Pessimista');
+      throw new InvalidInputError('Estimativas inválidas: deve ser Otimista ≤ Provável ≤ Pessimista');
     }
 
     const expectedTime = this.calculateExpectedTime(estimate);
@@ -84,7 +85,7 @@ export class PertService {
 @Injectable()
 export class TasksPertService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly pertService: PertService,
     private readonly metricsService: TasksMetricsService,
   ) {}
@@ -93,13 +94,13 @@ export class TasksPertService {
   // 1. Database Operations
   // ===========================================================================
 
-  async updatePert(taskId: string, updatePertDto: UpdatePertDto): Promise<TaskDocument> {
+  async updatePert(taskId: string, updatePertDto: UpdatePertDto): Promise<TaskRecord> {
     const pertEstimate = this.validateInputs(taskId, updatePertDto);
     const { optimistic, mostLikely, pessimistic } = pertEstimate;
 
     const pertMetrics = this.pertService.calculatePertMetrics(pertEstimate);
 
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
@@ -107,20 +108,14 @@ export class TasksPertService {
     const createdAt = task.createdAt || new Date();
     const deadline = this.metricsService.calculateDeadline(createdAt, pertMetrics.expectedTime);
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(
-        taskId,
-        {
-          pertOptimisticMinutes: optimistic,
-          pertMostLikelyMinutes: mostLikely,
-          pertPessimisticMinutes: pessimistic,
-          pertExpectedMinutes: pertMetrics.expectedTime,
-          pertVariance: pertMetrics.variance,
-          deadline,
-        },
-        { new: true },
-      )
-      .exec();
+    const updatedTask = await this.tasks.update(taskId, {
+      pertOptimisticMinutes: optimistic,
+      pertMostLikelyMinutes: mostLikely,
+      pertPessimisticMinutes: pessimistic,
+      pertExpectedMinutes: pertMetrics.expectedTime,
+      pertVariance: pertMetrics.variance,
+      deadline,
+    });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
@@ -161,28 +156,20 @@ export class TasksPertService {
     taskId: string,
     pertEstimateDto: PertEstimateDto,
   ): Promise<PertEstimateResponseDto> {
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       throw new NotFoundException(`Tarefa com ID ${taskId} não encontrada`);
     }
 
     const pertMetrics = this.pertService.calculatePertMetrics(pertEstimateDto);
 
-    await this.taskModel
-      .findByIdAndUpdate(
-        String(taskId),
-        {
-          $set: {
-            pertOptimisticMinutes: pertEstimateDto.optimistic,
-            pertMostLikelyMinutes: pertEstimateDto.mostLikely,
-            pertPessimisticMinutes: pertEstimateDto.pessimistic,
-            pertExpectedMinutes: Math.round(pertMetrics.expectedTime),
-            pertVariance: pertMetrics.variance,
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    await this.tasks.update(String(taskId), {
+      pertOptimisticMinutes: pertEstimateDto.optimistic,
+      pertMostLikelyMinutes: pertEstimateDto.mostLikely,
+      pertPessimisticMinutes: pertEstimateDto.pessimistic,
+      pertExpectedMinutes: Math.round(pertMetrics.expectedTime),
+      pertVariance: pertMetrics.variance,
+    });
 
     return pertMetrics;
   }

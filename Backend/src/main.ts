@@ -6,6 +6,7 @@ import * as express from 'express';
 import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
 import { corsOptions } from './common/config/cors.config';
+import { envFlag, envNumber, envString } from './config/env';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -20,7 +21,7 @@ async function bootstrap() {
   );
 
   // Enable Mongoose Debug mode dynamically when requested
-  if (process.env.MONGOOSE_DEBUG === 'true') {
+  if (envFlag('MONGOOSE_DEBUG')) {
     mongoose.set('debug', true);
     console.log('🔍 Mongoose Debug mode enabled');
   }
@@ -30,11 +31,11 @@ async function bootstrap() {
 
   // Increase body size limits to support bulk task saves (e.g. /tasks/bulk)
   // Default express/json limit (100kb) is too small for dozens/hundreds of tasks.
-  app.use(express.json({ limit: process.env.BODY_LIMIT || '10mb' }));
+  app.use(express.json({ limit: envString('BODY_LIMIT') ?? '10mb' }));
   app.use(
     express.urlencoded({
       extended: true,
-      limit: process.env.BODY_LIMIT || '10mb',
+      limit: envString('BODY_LIMIT') ?? '10mb',
     }),
   );
 
@@ -50,7 +51,7 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api', app, document); // http://localhost:3000/api
 
-  const port = process.env.PORT || 3000;
+  const port = envNumber('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 Backend running on http://localhost:${port}`);
 }

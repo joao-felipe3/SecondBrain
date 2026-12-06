@@ -3,6 +3,7 @@ import {
   calculateNextMaxOrder,
   resolveTargetOrder,
 } from '@src/tasks/services/workflow/utils/kanban.utils';
+import { InMemoryTaskRepository } from '../../../../helpers/repositories';
 
 describe('kanban.utils', () => {
   describe('interpolateOrderAtIndex', () => {
@@ -30,8 +31,7 @@ describe('kanban.utils', () => {
     });
 
     it('should resolve explicit toOrder if provided', async () => {
-      const mockTaskModel: any = {};
-      const order = await resolveTargetOrder(mockTaskModel, 'p1', 'doing', {
+      const order = await resolveTargetOrder(new InMemoryTaskRepository(), 'p1', 'doing', {
         status: 'doing',
         toOrder: 42,
       });
@@ -39,35 +39,36 @@ describe('kanban.utils', () => {
     });
 
     it('should resolve order via destination tasks when toIndex is provided', async () => {
-      const mockTaskModel: any = {
-        find: jest.fn().mockReturnValue({
-          sort: jest.fn().mockReturnValue({
-            select: jest.fn().mockReturnValue({
-              exec: jest.fn().mockResolvedValue([{ kanbanOrder: 10 }, { kanbanOrder: 20 }]),
-            }),
-          }),
-        }),
-      };
+      const tasks = new InMemoryTaskRepository();
+      tasks.seed(
+        { project: 'p1', status: 'todo', kanbanOrder: 20 },
+        { project: 'p1', status: 'todo', kanbanOrder: 10 },
+        { project: 'p1', status: 'doing', kanbanOrder: 99 },
+      );
 
-      const order = await resolveTargetOrder(mockTaskModel, 'p1', 'todo', {
+      const order = await resolveTargetOrder(tasks, 'p1', 'todo', {
         status: 'todo',
         toIndex: 1,
       });
       expect(order).toBe(15);
     });
 
-    it('should query unprojected tasks without casting an undefined project id', async () => {
-      const exec = jest.fn().mockResolvedValue(null);
-      const select = jest.fn().mockReturnValue({ exec });
-      const sort = jest.fn().mockReturnValue({ select });
-      const findOne = jest.fn().mockReturnValue({ sort });
-      const mockTaskModel: any = { findOne };
+    it('sem projeto, olha só as tarefas sem projeto', async () => {
+      const tasks = new InMemoryTaskRepository();
+      tasks.seed(
+        { status: 'doing', kanbanOrder: 4 },
+        { project: 'p1', status: 'doing', kanbanOrder: 50 },
+      );
 
-      const order = await resolveTargetOrder(mockTaskModel, undefined, 'doing', {
+      const order = await resolveTargetOrder(tasks, undefined, 'doing', { status: 'doing' });
+
+      expect(order).toBe(5);
+    });
+
+    it('coluna vazia começa em 1', async () => {
+      const order = await resolveTargetOrder(new InMemoryTaskRepository(), undefined, 'doing', {
         status: 'doing',
       });
-
-      expect(findOne).toHaveBeenCalledWith({ project: null, status: 'doing' });
       expect(order).toBe(1);
     });
   });

@@ -10,6 +10,8 @@ import {
   TaskRecurrence,
   TaskChecklistContext,
 } from '../interfaces/task-contexts.interface';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export { TaskChecklistItem, TaskRecurringRule };
 
@@ -21,9 +23,13 @@ export type TaskContexts = TaskOperationalInfo &
   TaskRecurrence &
   TaskChecklistContext;
 
-export interface TaskDocument extends Document, TaskContexts {}
+export interface TaskDocument extends Document, TaskContexts {
+  /** Dono da tarefa (P-03 da Fase 7). Opcional: tarefa antiga sem o campo é do usuário padrão. */
+  userId?: string;
+}
 
 export const TaskSchema = new Schema<TaskDocument>({
+  userId: { type: String, default: DEFAULT_USER_ID },
   name: { type: String, required: true },
   description: { type: String },
   definitionOfDone: { type: String },
@@ -110,3 +116,6 @@ TaskSchema.index({ project: 1, microTaskType: 1 });
 TaskSchema.index({ parentTaskId: 1 });
 TaskSchema.index({ parentRecurringId: 1 });
 TaskSchema.index({ project: 1, status: 1, kanbanOrder: 1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+TaskSchema.plugin(trackChanges('task'));

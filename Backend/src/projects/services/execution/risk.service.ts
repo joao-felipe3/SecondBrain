@@ -5,7 +5,7 @@ import { Risk, RiskDocument } from '../../schemas/risk.schema';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { buildRiskAssessmentPrompt } from '../../../ai/prompts';
 import { CreateRiskDto, UpdateRiskDto } from '../../dto/risk.dto';
-import { extractJsonObject } from '../wbs/utils/json-parser.util';
+import { AiOutputInvalidError, generateValidated } from '../../../ai/guardrails/validated-generation';
 import { RiskProjectService } from './risk-project.service';
 import { riskContextBlock } from './utils/risk-context.util';
 import { normalizeSignal } from './utils/risk-signal.util';
@@ -19,6 +19,7 @@ import {
   RiskStatistics,
   RiskInterventionsResponse,
 } from '../../interfaces/risk.interface';
+import { envString } from '../../../config/env';
 
 @Injectable()
 export class RiskService {
@@ -43,19 +44,23 @@ export class RiskService {
         : `Projeto pessoal.${note.trim() ? ` ${note.trim()}` : ''}`;
       const prompt = buildRiskAssessmentPrompt(contextText);
 
-      const responseText = await this.geminiService.generateContent(prompt, {
-        model: process.env.GEMINI_STRONG_MODEL || 'gemini-2.5-flash-lite',
-        responseMimeType: 'application/json',
-        temperature: 0.4,
-        // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON
-        maxOutputTokens: 8192,
-      });
-
       let parsedResponse: LLMRiskAssessmentResponse;
       try {
-        parsedResponse = extractJsonObject<LLMRiskAssessmentResponse>(responseText);
-      } catch {
-        this.logger.warn(`Erro ao parsear resposta do LLM: ${String(responseText).slice(0, 300)}`);
+        parsedResponse = (await generateValidated(
+          this.geminiService,
+          'projects.risk-assessment',
+          prompt,
+          {
+            model: envString('GEMINI_STRONG_MODEL') ?? 'gemini-2.5-flash-lite',
+            responseMimeType: 'application/json',
+            temperature: 0.4,
+            // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON
+            maxOutputTokens: 8192,
+          },
+        )) as unknown as LLMRiskAssessmentResponse;
+      } catch (error) {
+        if (!(error instanceof AiOutputInvalidError)) throw error;
+        this.logger.warn(`Resposta do LLM fora do formato: ${error.issues}`);
         return [];
       }
 

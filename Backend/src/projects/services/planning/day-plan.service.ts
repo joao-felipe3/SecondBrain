@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { TaskDependency, TaskDependencyDocument } from '../../../tasks/schemas/task-dependency.schema';
 import { AlertsService } from '../../../tasks/services/monitoring';
 import {
@@ -11,6 +13,7 @@ import {
 import { SettingsService } from '../../../settings/settings.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
+import { userIdOr } from '../../../shared/user/default-user';
 import {
   DayPlan,
   PlanContext,
@@ -62,8 +65,8 @@ interface ProjectRow {
 @Injectable()
 export class DayPlanService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    @InjectModel('Project') private readonly projectModel: Model<any>,
+    private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(TaskDependency.name) private readonly dependencyModel: Model<TaskDependencyDocument>,
     private readonly alerts: AlertsService,
@@ -82,7 +85,7 @@ export class DayPlanService {
    */
   async explain(query: DayPlanQueryDto): Promise<ExplainResult> {
     const plan = await this.getPlan(query);
-    const userId = query.userId?.trim() || 'default-user';
+    const userId = userIdOr(query.userId);
     const settings = await this.settings.getSettings(userId).catch(() => null);
     const aiEnabled = (settings?.quickAddAiMaxPerDay ?? 30) > 0;
     return this.explainAi.explain(
@@ -129,10 +132,7 @@ export class DayPlanService {
 
   private async load(query: DayPlanQueryDto): Promise<{ tasks: PlanTask[]; context: PlanContext }> {
     const tzOffsetMinutes = query.tzOffsetMinutes ?? 0;
-    const rows = (await this.taskModel
-      .find({ isConcluded: { $ne: true }, status: { $ne: 'done' } })
-      .lean()
-      .exec()) as unknown as TaskRow[];
+    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false });
 
     const tasks: PlanTask[] = rows.map((row) => ({
       id: String(row._id),
@@ -245,10 +245,7 @@ export class DayPlanService {
       ...new Set(tasks.map((t) => t.projectId).filter((id): id is string => Boolean(id))),
     ];
     if (!projectIds.length) return result;
-    const projects = (await this.projectModel
-      .find({ _id: { $in: projectIds } }, { deadline: 1, kind: 1 })
-      .lean()
-      .exec()) as unknown as ProjectRow[];
+    const projects: ProjectRow[] = await this.projects.find({ ids: projectIds.map(String) });
     for (const project of projects) {
       if (project.kind === 'routine') continue; // o Cotidiano não tem prazo de verdade
       const day = deadlineDayKey(project.deadline, tzOffsetMinutes);

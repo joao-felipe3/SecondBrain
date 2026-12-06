@@ -4,6 +4,7 @@ import {
   type ScheduleWaveInput,
 } from '@src/projects/services/strategy/utils/wave-schedule.util';
 import { PaceService } from '@src/projects/services/strategy/pace.service';
+import { InMemoryProjectRepository } from '../../../../helpers/repositories';
 
 const d = (iso: string) => new Date(`${iso}T12:00:00.000Z`);
 
@@ -191,7 +192,11 @@ describe('PaceService.getSchedule', () => {
       },
     };
     const service = new PaceService(
-      { findById: () => lean(project) } as any,
+      (() => {
+        const projects = new InMemoryProjectRepository();
+        projects.seed({ ...project, id: projectId });
+        return projects;
+      })(),
       { find: () => lean([{ _id: 'p1', name: 'P1', estimatedHours: 40 }]) } as any,
       {
         find: () =>

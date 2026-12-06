@@ -2,18 +2,22 @@
 
 Índice central de todas as Decisões de Arquitetura tomadas no **SecondBrain**, organizadas por identificador e domínio:
 
-| ADR         | Título                                                                                  | Domínio               |  Status   | Arquivo                                                                      |
-| :---------- | :-------------------------------------------------------------------------------------- | :-------------------- | :-------: | :--------------------------------------------------------------------------- |
-| **ADR-001** | Backend com NestJS + Mongoose                                                           | Backend               | ✅ Aceito | [001-why-nestjs-mongoose.md](001-why-nestjs-mongoose.md)                     |
-| **ADR-002** | Separação de Módulos por Domínio                                                        | Arquitetura           | ✅ Aceito | [002-module-separation.md](002-module-separation.md)                         |
-| **ADR-003** | Integração com Gemini API                                                               | Inteligência / IA     | ✅ Aceito | [003-gemini-integration.md](003-gemini-integration.md)                       |
-| **ADR-004** | Estratégia de Validação em 3 Camadas                                                    | Segurança & Validação | ✅ Aceito | [004-validation-strategy.md](004-validation-strategy.md)                     |
-| **ADR-005** | Motores de Visualização Gráfica (ECharts, Cytoscape & Dagre)                            | Visualização          | ✅ Aceito | [005-visualization-engine.md](005-visualization-engine.md)                   |
-| **ADR-006** | Arquitetura Diegética de UI em 3 Camadas no Nuxt 3 (RPG UI)                             | Frontend              | ✅ Aceito | [006-diegetic-ui-architecture.md](006-diegetic-ui-architecture.md)           |
-| **ADR-007** | Gestão de Estado Global no Frontend (Pinia + Composables)                               | Frontend              | ✅ Aceito | [007-frontend-state-management.md](007-frontend-state-management.md)         |
-| **ADR-008** | Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser) | DevOps & Qualidade    | ✅ Aceito | [008-cicd-quality-guardrails.md](008-cicd-quality-guardrails.md)             |
-| **ADR-009** | Observabilidade de Banco de Dados e Logging de Queries Lentas (Mongoose Interceptor)    | Observabilidade       | ✅ Aceito | [009-database-observability-logger.md](009-database-observability-logger.md) |
-| **ADR-010** | Camada de Consulta Semântica e Graph RAG (LLM Wiki & Knowledge Base)                    | IA & Documentação     | ✅ Aceito | [010-graph-rag-llm-wiki.md](010-graph-rag-llm-wiki.md)                       |
+| ADR         | Título                                                                                  | Domínio               |  Status   | Arquivo                                                                                  |
+| :---------- | :-------------------------------------------------------------------------------------- | :-------------------- | :-------: | :--------------------------------------------------------------------------------------- |
+| **ADR-001** | Backend com NestJS + Mongoose                                                           | Backend               | ✅ Aceito | [001-why-nestjs-mongoose.md](001-why-nestjs-mongoose.md)                                 |
+| **ADR-002** | Separação de Módulos por Domínio                                                        | Arquitetura           | ✅ Aceito | [002-module-separation.md](002-module-separation.md)                                     |
+| **ADR-003** | Integração com Gemini API                                                               | Inteligência / IA     | ✅ Aceito | [003-gemini-integration.md](003-gemini-integration.md)                                   |
+| **ADR-004** | Estratégia de Validação em 3 Camadas                                                    | Segurança & Validação | ✅ Aceito | [004-validation-strategy.md](004-validation-strategy.md)                                 |
+| **ADR-005** | Motores de Visualização Gráfica (ECharts, Cytoscape & Dagre)                            | Visualização          | ✅ Aceito | [005-visualization-engine.md](005-visualization-engine.md)                               |
+| **ADR-006** | Arquitetura Diegética de UI em 3 Camadas no Nuxt 3 (RPG UI)                             | Frontend              | ✅ Aceito | [006-diegetic-ui-architecture.md](006-diegetic-ui-architecture.md)                       |
+| **ADR-007** | Gestão de Estado Global no Frontend (Pinia + Composables)                               | Frontend              | ✅ Aceito | [007-frontend-state-management.md](007-frontend-state-management.md)                     |
+| **ADR-008** | Automações CI/CD e Guardrails de Qualidade (GitHub Actions, Husky & Dependency-Cruiser) | DevOps & Qualidade    | ✅ Aceito | [008-cicd-quality-guardrails.md](008-cicd-quality-guardrails.md)                         |
+| **ADR-009** | Observabilidade de Banco de Dados e Logging de Queries Lentas (Mongoose Interceptor)    | Observabilidade       | ✅ Aceito | [009-database-observability-logger.md](009-database-observability-logger.md)             |
+| **ADR-010** | Camada de Consulta Semântica e Graph RAG (LLM Wiki & Knowledge Base)                    | IA & Documentação     | ✅ Aceito | [010-graph-rag-llm-wiki.md](010-graph-rag-llm-wiki.md)                                   |
+| **ADR-011** | Eventos de domínio tipados e barramento interno (Fase 7, Onda A)                        | Backend               | ✅ Aceito | [011-domain-events-bus.md](011-domain-events-bus.md)                                     |
+| **ADR-012** | Repositórios com tipos do domínio e fronteiras entre contextos (Fase 7, Onda B)         | Backend               | ✅ Aceito | [012-repositories-and-context-boundaries.md](012-repositories-and-context-boundaries.md) |
+| **ADR-013** | Cache das leituras e avisos ao vivo, sem projeções gravadas (Fase 7, Onda C)            | Backend e Frontend    | ✅ Aceito | [013-view-cache-and-live-updates.md](013-view-cache-and-live-updates.md)                 |
+| **ADR-014** | Registro de prompts, guardrails da saída da IA e janela de contexto (Fase 7, Onda D)    | Backend               | ✅ Aceito | [014-prompt-registry-and-ai-guardrails.md](014-prompt-registry-and-ai-guardrails.md)     |
 
 ---
 

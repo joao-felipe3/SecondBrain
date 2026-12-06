@@ -2,7 +2,9 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument, WaveSlice } from '../../schemas/project-wave.schema';
-import { TaskDocument } from '../../../tasks/schemas/task.schema';
+
+import { TaskRepository } from '../../../tasks/repositories/task.repository';
+import type { TaskRecord } from '../../../tasks/domain/task.types';
 import { ProjectsService } from '../../projects.service';
 import { WBSService } from '../wbs/core/wbs.service';
 import { WBSNodeDto } from '../../dto/wbs.dto';
@@ -44,7 +46,7 @@ export interface GenerateSliceTasksPreferences {
 export class WaveDetailingService {
   constructor(
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly projectsService: ProjectsService,
     private readonly wbsService: WBSService,
     @InjectModel(TaskDependency.name)
@@ -106,10 +108,7 @@ export class WaveDetailingService {
     );
 
     // Títulos já existentes no pacote (fatias anteriores): a geração não deve repeti-los.
-    const existing = await this.taskModel
-      .find({ project: new Types.ObjectId(projectId), parentWbsNodeId: slice.wbsNodeId }, { name: 1 })
-      .lean()
-      .exec();
+    const existing = await this.tasks.find({ projectId, parentWbsNodeId: slice.wbsNodeId });
     const avoidTaskTitles = existing.map((t) => String(t.name || '')).filter(Boolean);
 
     const result = await this.wbsService.generateTasksForSingleLeaf({
@@ -140,17 +139,14 @@ export class WaveDetailingService {
     sliceHours: Array<{ sliceId: string; hours: number }> = [],
   ): Promise<ProjectWaveDocument> {
     const wave = await this.getWave(projectId, waveId);
-    const tasks = await this.taskModel
-      .find({ project: new Types.ObjectId(projectId), waveId })
-      .lean()
-      .exec();
+    const tasks = await this.tasks.find({ projectId, waveId });
 
     const idsBySlice = new Map<string, Types.ObjectId[]>();
     for (const task of tasks) {
       const key = String(task.waveSliceId || '');
       if (!key) continue;
       const list = idsBySlice.get(key) ?? [];
-      list.push(task._id);
+      list.push(new Types.ObjectId(task.id));
       idsBySlice.set(key, list);
     }
     const hoursBySlice = new Map(sliceHours.map((s) => [String(s.sliceId), Number(s.hours)]));
@@ -186,7 +182,7 @@ export class WaveDetailingService {
   async scheduleWaveTasks(
     projectId: string,
     wave: ProjectWaveDocument,
-    tasks: Array<Record<string, any>>,
+    tasks: TaskRecord[],
     now: Date = new Date(),
   ): Promise<number> {
     const sliceOrder = new Map<string, number>();
@@ -209,21 +205,15 @@ export class WaveDetailingService {
     const ops = pending.map((task) => {
       const deadline = new Date(dayToDeadlineIso(days.get(String(task._id)) as string));
       return {
-        updateOne: {
-          filter: { _id: task._id as Types.ObjectId },
-          update: {
-            $set: {
-              deadline,
-              late: deadline.getTime() < now.getTime(),
-              ...buildTaskScheduleMetrics(task, deadline),
-            },
-          },
+        id: task.id,
+        patch: {
+          deadline,
+          late: deadline.getTime() < now.getTime(),
+          ...buildTaskScheduleMetrics(task, deadline),
         },
       };
     });
-    await this.taskModel.bulkWrite(ops as Parameters<typeof this.taskModel.bulkWrite>[0], {
-      ordered: false,
-    });
+    await this.tasks.updateEach(ops);
     return ops.length;
   }
 
@@ -236,21 +226,14 @@ export class WaveDetailingService {
     waveId: string,
   ): Promise<{ removed: number; kept: number; wave: ProjectWaveDocument }> {
     const wave = await this.getWaveInHorizon(projectId, waveId);
-    const tasks = await this.taskModel
-      .find(
-        { project: new Types.ObjectId(projectId), waveId },
-        { _id: 1, isConcluded: 1, pomodorosDid: 1 },
-      )
-      .lean()
-      .exec();
+    const tasks = await this.tasks.find({ projectId, waveId });
 
     const removable = tasks.filter((task) => !task.isConcluded && !(Number(task.pomodorosDid) > 0));
     const removedIds = new Set(removable.map((task) => String(task._id)));
 
     if (removable.length > 0) {
-      const ids = removable.map((task) => task._id);
-      await this.taskModel.deleteMany({ _id: { $in: ids } }).exec();
-      const textIds = ids.map(String);
+      const textIds = removable.map((task) => task.id);
+      await this.tasks.deleteMany({ ids: textIds });
       await this.dependencyModel
         .deleteMany({ $or: [{ taskId: { $in: textIds } }, { dependsOnTaskId: { $in: textIds } }] })
         .exec();

@@ -3,8 +3,8 @@ import { BadRequestException } from '@nestjs/common';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
 import { levelForXp, xpForLevel } from '@src/gamification/rules/reward-rules.util';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
+import { TaskCompletedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
 
 jest.setTimeout(60_000);
 
@@ -41,7 +41,7 @@ const task = (over: Record<string, unknown> = {}) => ({
 });
 
 const completed = (t: Record<string, unknown>, at = '2026-12-04T15:00:00Z') =>
-  new TaskCompletedEvent(t as any, undefined, 0, new Date(at));
+  new TaskCompletedEvent(t, undefined, 0, new Date(at));
 
 const session = (over: Record<string, unknown> = {}) =>
   new PomodoroSessionLoggedEvent(U, {

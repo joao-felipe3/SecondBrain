@@ -128,6 +128,67 @@ describe('GeminiExecutorService', () => {
     expect(res).toBe('Response text');
   });
 
+  describe('registro de prompts (Fase 7, Onda D)', () => {
+    const fakeModel = () => {
+      const getGenerativeModel = jest.fn().mockReturnValue({
+        generateContent: jest.fn().mockResolvedValue({ response: { text: () => 'ok' } }),
+      });
+      (service as any).genAI = { getGenerativeModel };
+      return getGenerativeModel;
+    };
+
+    it('grava id@versão e o modelo em cada chamada', async () => {
+      process.env.NODE_ENV = 'development';
+      fakeModel();
+      const log = jest.spyOn((service as any).logger, 'log').mockImplementation(() => undefined);
+      await service.generateContent('oi', { promptId: 'tasks.quick-add' });
+      expect(log).toHaveBeenCalledWith('[tasks.quick-add@v1] model=gemma-4-31b-it');
+    });
+
+    it('avisa o prompt acima do orçamento, mesmo em teste (antes de recusar a chamada)', async () => {
+      process.env.NODE_ENV = 'test';
+      const warn = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+      await expect(
+        service.generateContent('x'.repeat(4 * 3000 + 40), { promptId: 'tasks.quick-add' }),
+      ).rejects.toThrow('desabilitado');
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('acima do orçamento de 3000'));
+    });
+
+    it('prompt `strong` sem modelo pedido usa o modelo forte; com modelo pedido, o pedido', async () => {
+      process.env.NODE_ENV = 'development';
+      const getGenerativeModel = fakeModel();
+      await service.generateContent('oi', { promptId: 'projects.risk-assessment' });
+      expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'gemini-2.5-pro' });
+      await service.generateContent('oi', { promptId: 'projects.risk-assessment', model: 'outro' });
+      expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'outro' });
+      await service.generateContent('oi', { promptId: 'tasks.quick-add' });
+      expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'gemma-4-31b-it' });
+    });
+
+    it('countTokens: em teste e em falha, a estimativa por caracteres', async () => {
+      process.env.NODE_ENV = 'test';
+      await expect(service.countTokens('abcdefgh')).resolves.toBe(2);
+      process.env.NODE_ENV = 'development';
+      (service as any).genAI = {
+        getGenerativeModel: () => ({ countTokens: jest.fn().mockResolvedValue({ totalTokens: 7 }) }),
+      };
+      await expect(service.countTokens('abcdefgh')).resolves.toBe(7);
+      (service as any).genAI = {
+        getGenerativeModel: () => ({ countTokens: jest.fn().mockRejectedValue(new Error('x')) }),
+      };
+      await expect(service.countTokens('abcdefgh')).resolves.toBe(2);
+    });
+
+    it('embedding com modelo dado: falha vira lista vazia', async () => {
+      process.env.NODE_ENV = 'development';
+      (service as any).genAI = {
+        getGenerativeModel: () => ({ embedContent: jest.fn().mockRejectedValue(new Error('404')) }),
+      };
+      jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+      await expect(service.generateEmbedding('texto', 'gemini-embedding-001')).resolves.toEqual([]);
+    });
+  });
+
   it('should switch to the fallback model immediately when the default model fails', async () => {
     process.env.NODE_ENV = 'development';
 

@@ -349,6 +349,7 @@
 </template>
 
 <script setup lang="ts">
+import { apiErrorMessage } from '~/composables/api/http';
 import { ref, computed, onMounted } from 'vue';
 import type { Ref } from 'vue';
 import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
@@ -672,9 +673,9 @@ const generateWaves = async () => {
       },
     });
     await refreshProjectData(response);
-  } catch (error: any) {
+  } catch (error) {
     console.error('Erro ao gerar ondas:', error);
-    notify(`Erro ao planejar ondas: ${error?.data?.message || error?.message || error}`, 'error');
+    notify(`Erro ao planejar ondas: ${apiErrorMessage(error)}`, 'error');
   } finally {
     loading.value = false;
   }

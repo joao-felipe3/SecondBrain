@@ -184,6 +184,7 @@ describe('QuickAddAiService', () => {
     const [prompt, options] = generate.mock.calls[0]!;
     expect(prompt).toContain('quinta-feira, 2026-12-03');
     expect(options).toEqual({
+      promptId: 'tasks.quick-add',
       responseMimeType: 'application/json',
       maxOutputTokens: 400,
       temperature: 0.1,
@@ -271,9 +272,10 @@ describe('QuickAddAiService', () => {
   });
 
   it('should treat a broken or empty answer as a failure, and not cache failures', async () => {
-    generate.mockResolvedValueOnce('isto não é json');
+    // a resposta fora do formato ganha uma nova tentativa (Fase 7, item 10): as duas vêm quebradas
+    generate.mockResolvedValueOnce('isto não é json').mockResolvedValueOnce('{"name": ');
     expect(await service.parse(req(), 30)).toEqual({ available: false, reason: 'ai-error' });
-    generate.mockResolvedValueOnce('');
+    generate.mockResolvedValueOnce('').mockResolvedValueOnce('');
     expect((await service.parse(req(), 30)).available).toBe(false);
     generate.mockResolvedValueOnce(JSON.stringify(good));
     expect((await service.parse(req(), 30)).available).toBe(true); // a falha anterior não ficou no cache
@@ -282,5 +284,15 @@ describe('QuickAddAiService', () => {
   it('should keep the cache bounded', async () => {
     for (let i = 0; i < 205; i++) await service.parse(req({ text: `tarefa ${i}` }), 1000);
     expect((service as any).cache.size).toBeLessThanOrEqual(200);
+  });
+
+  it('should retry once with the problem attached when the answer breaks the format, and use the second answer', async () => {
+    generate.mockResolvedValueOnce('{"name": "Estudar", "priority": "alta"}');
+    const res = await service.parse(req(), 30);
+    expect(res).toMatchObject({ available: true, cached: false });
+    expect(generate).toHaveBeenCalledTimes(2);
+    const [retryPrompt] = generate.mock.calls[1]!;
+    expect(retryPrompt).toContain('a resposta anterior foi rejeitada');
+    expect(retryPrompt).toContain('priority');
   });
 });

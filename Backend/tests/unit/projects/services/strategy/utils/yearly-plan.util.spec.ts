@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { buildYearlyPlan, splitByYear } from '@src/projects/services/strategy/utils/yearly-plan.util';
 import { PaceService } from '@src/projects/services/strategy/pace.service';
+import { InMemoryProjectRepository } from '../../../../helpers/repositories';
 
 const d = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
 
@@ -96,12 +97,10 @@ describe('PaceService: metas por ano', () => {
   });
 
   function setup(project: Record<string, unknown>) {
-    const projectModel = {
-      findById: () => lean(project),
-      updateOne: jest.fn().mockResolvedValue({ matchedCount: 1 }),
-    };
+    const projects = new InMemoryProjectRepository();
+    projects.seed({ ...project, id: projectId });
     const service = new PaceService(
-      projectModel as any,
+      projects,
       {} as any,
       {
         find: () =>
@@ -118,7 +117,7 @@ describe('PaceService: metas por ano', () => {
       {} as any,
       {} as any,
     );
-    return { service, projectModel };
+    return { service, projects };
   }
 
   it('monta o plano com prazo, data pedida e metas do projeto', async () => {
@@ -141,18 +140,27 @@ describe('PaceService: metas por ano', () => {
   });
 
   it('gravar a meta troca a do ano; texto vazio só apaga', async () => {
-    const { service, projectModel } = setup({});
+    const { service, projects } = setup({
+      yearlyGoals: [
+        { year: 2027, goal: 'Antiga' },
+        { year: 2028, goal: 'Outra' },
+      ],
+    });
     await service.setYearlyGoal(projectId, 2027, '  Passar no HSK 2 ');
-    expect(projectModel.updateOne).toHaveBeenNthCalledWith(1, expect.anything(), {
-      $pull: { yearlyGoals: { year: 2027 } },
-    });
-    expect(projectModel.updateOne).toHaveBeenNthCalledWith(2, expect.anything(), {
-      $push: { yearlyGoals: { year: 2027, goal: 'Passar no HSK 2' } },
-    });
+    expect(projects.get(projectId)?.yearlyGoals).toEqual([
+      { year: 2028, goal: 'Outra' },
+      { year: 2027, goal: 'Passar no HSK 2' },
+    ]);
 
-    projectModel.updateOne.mockClear();
     await service.setYearlyGoal(projectId, 2027, '');
-    expect(projectModel.updateOne).toHaveBeenCalledTimes(1);
+    expect(projects.get(projectId)?.yearlyGoals).toEqual([{ year: 2028, goal: 'Outra' }]);
+  });
+
+  it('projeto que não existe -> 404', async () => {
+    const { service } = setup({});
+    await expect(service.setYearlyGoal(new Types.ObjectId().toHexString(), 2027, 'x')).rejects.toThrow(
+      'Projeto não encontrado',
+    );
   });
 
   it('ano inválido → 400', async () => {

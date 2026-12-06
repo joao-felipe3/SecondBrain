@@ -57,9 +57,6 @@
               </span>
               <span class="tome-foot">
                 <span>{{ item.hours }}</span>
-                <span v-if="item.reward || item.experience">
-                  {{ item.reward }} moedas · {{ item.experience }} EXP
-                </span>
               </span>
             </span>
           </button>

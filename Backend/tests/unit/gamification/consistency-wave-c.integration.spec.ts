@@ -2,9 +2,9 @@ import { Types } from 'mongoose';
 import { BadRequestException } from '@nestjs/common';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent, TaskRecurringSkippedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
-import { SettingsUpdatedEvent } from '@src/settings/settings.events';
+import { TaskCompletedEvent, TaskRecurringSkippedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
+import { SettingsUpdatedEvent } from '@src/shared/events';
 
 jest.setTimeout(90_000);
 
@@ -28,7 +28,7 @@ const snap = (day: string, hour = 20): Promise<any> => h.character.snapshot(U, {
 const complete = (day: string, over: Record<string, unknown> = {}) =>
   h.listener.onTaskCompleted(
     new TaskCompletedEvent(
-      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over } as any,
+      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over },
       undefined,
       0,
       at(day, 15),
@@ -99,7 +99,7 @@ describe('daily streak with freezes (items 10 and 19)', () => {
     await snap('2026-12-01');
     await complete('2026-12-01');
     await h.listener.onRecurringSkipped(
-      new TaskRecurringSkippedEvent({ _id: new Types.ObjectId() } as any, undefined, at('2026-12-02')),
+      new TaskRecurringSkippedEvent({ _id: new Types.ObjectId() }, undefined, at('2026-12-02')),
     );
     await complete('2026-12-03');
     const s = await snap('2026-12-03');

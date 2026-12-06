@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { DraftPlanGenerationService } from '../../../../../src/projects/services/drafts/draft-plan-generation.service';
-import { DraftsAiService } from '../../../../../src/ai/services/tasks/drafts-ai.service';
+import { DraftsAiService } from '../../../../../src/projects/services/drafts/drafts-ai.service';
 import { ThemeExtractionService, CacheService } from '../../../../../src/projects/services/wbs';
 
 describe('DraftPlanGenerationService', () => {

@@ -1,5 +1,6 @@
+import { AiRateLimitError, NotFoundError } from '@src/shared/errors';
+import { WaveSliceTasksService } from '@src/projects/services/strategy/wave-slice-tasks.service';
 import { Types } from 'mongoose';
-import { HttpException } from '@nestjs/common';
 import { WaveAndRiskController } from '@src/projects/controllers/wave-and-risk.controller';
 
 describe('WaveAndRiskController', () => {
@@ -10,14 +11,13 @@ describe('WaveAndRiskController', () => {
   let mockPaceService: any;
   let mockRiskService: any;
   let mockYearlyGoals: any;
-  let mockProjectModel: any;
 
   const validProjId = new Types.ObjectId().toHexString();
 
   beforeEach(() => {
     mockWaveService = {
       getWavesByProject: jest.fn().mockResolvedValue([{ id: 'w1' }]),
-      createInitialWaves: jest.fn().mockResolvedValue([{ id: 'w1' }]),
+      createInitialWavesForProject: jest.fn().mockResolvedValue([{ id: 'w1' }]),
       updateWaveStatus: jest.fn().mockResolvedValue({ id: 'w1', status: 'planned' }),
       advanceToNextWave: jest.fn().mockResolvedValue({ id: 'w2' }),
       replanTaskDeadlines: jest.fn().mockResolvedValue({ updatedCount: 5, waveCount: 2 }),
@@ -37,12 +37,6 @@ describe('WaveAndRiskController', () => {
       }),
     };
 
-    mockProjectModel = {
-      findById: jest.fn().mockReturnValue({
-        populate: jest.fn().mockResolvedValue({ _id: validProjId, name: 'Proj 1', tasks: [] }),
-      }),
-    };
-
     mockWaveDetailing = {
       getDetailItems: jest.fn().mockResolvedValue([
         { sliceId: 's1', node: { name: 'Anki', estimatedHours: 20 }, path: 'A > Anki', level: 2 },
@@ -59,14 +53,13 @@ describe('WaveAndRiskController', () => {
     controller = new WaveAndRiskController(
       mockWaveService,
       mockWaveDetailing,
-      mockLeafBuffer,
+      new WaveSliceTasksService(mockWaveDetailing, mockLeafBuffer),
       mockRiskService,
       mockPaceService,
       {} as any,
       {} as any,
       {} as any,
       mockYearlyGoals,
-      mockProjectModel,
     );
   });
 
@@ -74,8 +67,10 @@ describe('WaveAndRiskController', () => {
     it('pede as sugestões à IA e traduz o limite de uso em 429', async () => {
       await expect(controller.suggestYearlyGoals(validProjId)).resolves.toEqual({ suggestions: [] });
 
-      mockYearlyGoals.suggest.mockRejectedValueOnce({ code: 'RATE_LIMIT', retryAfterMs: 1000 });
-      await expect(controller.suggestYearlyGoals(validProjId)).rejects.toMatchObject({ status: 429 });
+      // o erro passa direto; quem responde 429 é o DomainErrorFilter (coberto no spec do filtro)
+      const limit = new AiRateLimitError('limite', { retryAfterMs: 1000 });
+      mockYearlyGoals.suggest.mockRejectedValueOnce(limit);
+      await expect(controller.suggestYearlyGoals(validProjId)).rejects.toBe(limit);
     });
   });
 
@@ -112,16 +107,9 @@ describe('WaveAndRiskController', () => {
     });
 
     it('limite do Gemini vira 429', async () => {
-      mockWaveDetailing.generateSliceTasks.mockRejectedValueOnce({
-        code: 'RATE_LIMIT',
-        retryAfterMs: 5000,
-        isQuotaExceeded: true,
-      });
-      await expect(controller.generateWaveSliceTasks(validProjId, 'w1', 's1', {})).rejects.toMatchObject(
-        {
-          status: 429,
-        },
-      );
+      const limit = new AiRateLimitError('quota', { retryAfterMs: 5000, isQuotaExceeded: true });
+      mockWaveDetailing.generateSliceTasks.mockRejectedValueOnce(limit);
+      await expect(controller.generateWaveSliceTasks(validProjId, 'w1', 's1', {})).rejects.toBe(limit);
     });
 
     it('commit repassa os re-baselines', async () => {
@@ -141,17 +129,16 @@ describe('WaveAndRiskController', () => {
 
       const generated = await controller.generateWaves(validProjId);
       expect(generated.length).toBe(1);
+      expect(mockWaveService.createInitialWavesForProject).toHaveBeenCalledWith(validProjId);
 
       const replanned = await controller.replanTaskDeadlines(validProjId);
       expect(replanned.updatedCount).toBe(5);
     });
 
-    it('should throw HttpException when project not found in generateWaves', async () => {
-      mockProjectModel.findById.mockReturnValueOnce({
-        populate: jest.fn().mockResolvedValue(null),
-      });
+    it('lança NotFoundError (404) quando o projeto não existe em generateWaves', async () => {
+      mockWaveService.createInitialWavesForProject.mockResolvedValueOnce(null);
 
-      await expect(controller.generateWaves(validProjId)).rejects.toThrow(HttpException);
+      await expect(controller.generateWaves(validProjId)).rejects.toThrow(NotFoundError);
     });
 
     it('should update wave and advance wave', async () => {
@@ -191,44 +178,43 @@ describe('WaveAndRiskController', () => {
       expect(interventions.interventions.length).toBe(1);
     });
 
-    it('should handle error catch blocks with HttpException in controller methods', async () => {
-      mockWaveService.getWavesByProject.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getWaves(validProjId)).rejects.toThrow(HttpException);
+    it('deixa o erro do serviço passar sem virar 500 (os filtros globais escolhem o status)', async () => {
+      const err = new NotFoundError('Projeto não encontrado');
+      mockWaveService.getWavesByProject.mockRejectedValueOnce(err);
+      await expect(controller.getWaves(validProjId)).rejects.toBe(err);
 
-      mockWaveService.updateWaveStatus.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.updateWave(validProjId, 'w1', {} as any)).rejects.toThrow(HttpException);
+      mockWaveService.updateWaveStatus.mockRejectedValueOnce(err);
+      await expect(controller.updateWave(validProjId, 'w1', {} as any)).rejects.toBe(err);
 
-      mockWaveService.advanceToNextWave.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.advanceWave(validProjId)).rejects.toThrow(HttpException);
+      mockWaveService.advanceToNextWave.mockRejectedValueOnce(err);
+      await expect(controller.advanceWave(validProjId)).rejects.toBe(err);
 
-      mockWaveService.replanTaskDeadlines.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.replanTaskDeadlines(validProjId)).rejects.toThrow(HttpException);
+      mockWaveService.replanTaskDeadlines.mockRejectedValueOnce(err);
+      await expect(controller.replanTaskDeadlines(validProjId)).rejects.toBe(err);
 
-      mockRiskService.getRisksByProject.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getRisks(validProjId)).rejects.toThrow(HttpException);
+      mockRiskService.getRisksByProject.mockRejectedValueOnce(err);
+      await expect(controller.getRisks(validProjId)).rejects.toBe(err);
 
-      mockRiskService.assessRisks.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.assessRisks(validProjId, {})).rejects.toThrow(HttpException);
+      mockRiskService.assessRisks.mockRejectedValueOnce(err);
+      await expect(controller.assessRisks(validProjId, {})).rejects.toBe(err);
 
-      mockRiskService.getRisksBySeverity.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getRisksBySeverity(validProjId, 'LOW' as any)).rejects.toThrow(
-        HttpException,
-      );
+      mockRiskService.getRisksBySeverity.mockRejectedValueOnce(err);
+      await expect(controller.getRisksBySeverity(validProjId, 'LOW' as any)).rejects.toBe(err);
 
-      mockRiskService.createRisk.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.createRisk(validProjId, {} as any)).rejects.toThrow(HttpException);
+      mockRiskService.createRisk.mockRejectedValueOnce(err);
+      await expect(controller.createRisk(validProjId, {} as any)).rejects.toBe(err);
 
-      mockRiskService.updateRisk.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.updateRisk(validProjId, 'r1', {} as any)).rejects.toThrow(HttpException);
+      mockRiskService.updateRisk.mockRejectedValueOnce(err);
+      await expect(controller.updateRisk(validProjId, 'r1', {} as any)).rejects.toBe(err);
 
-      mockRiskService.deleteRisk.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.deleteRisk(validProjId, 'r1')).rejects.toThrow(HttpException);
+      mockRiskService.deleteRisk.mockRejectedValueOnce(err);
+      await expect(controller.deleteRisk(validProjId, 'r1')).rejects.toBe(err);
 
-      mockRiskService.getRiskStatistics.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getRiskStatistics(validProjId)).rejects.toThrow(HttpException);
+      mockRiskService.getRiskStatistics.mockRejectedValueOnce(err);
+      await expect(controller.getRiskStatistics(validProjId)).rejects.toBe(err);
 
-      mockRiskService.getRiskInterventions.mockRejectedValueOnce(new Error('err'));
-      await expect(controller.getRiskInterventions(validProjId)).rejects.toThrow(HttpException);
+      mockRiskService.getRiskInterventions.mockRejectedValueOnce(err);
+      await expect(controller.getRiskInterventions(validProjId)).rejects.toBe(err);
     });
   });
 });

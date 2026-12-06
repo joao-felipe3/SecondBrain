@@ -1,15 +1,17 @@
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
 import { MoveTaskStatusDto } from '../../dto/task/move-task-status.dto';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import { TaskDocument } from '../../schemas/task.schema';
+import { Types } from 'mongoose';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { TaskAlertDocument } from '../../schemas/task-alert.schema';
 import {
+  DomainEventBus,
+  DomainEvents,
   TaskCompletedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
-} from '../../events/task.events';
+  TaskStatusMovedEvent,
+} from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { DeviationDetectionService, AlertsService } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
@@ -19,8 +21,8 @@ import { resolveTargetOrder } from './utils/kanban.utils';
 @Injectable()
 export class TasksCompletionService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly tasks: TaskRepository,
+    private readonly events: DomainEventBus,
     private readonly metricsService: TasksMetricsService,
     private readonly deviationDetectionService: DeviationDetectionService,
     private readonly alertsService: AlertsService,
@@ -32,7 +34,7 @@ export class TasksCompletionService {
   // 1. Public API: Lifecycle / Completion
   // ===========================================================================
 
-  async markAsConcluded(id: string): Promise<TaskDocument> {
+  async markAsConcluded(id: string): Promise<TaskRecord> {
     this.validateTaskId(id);
 
     const task = await this.getTaskOrThrow(id);
@@ -42,17 +44,17 @@ export class TasksCompletionService {
 
     const { remainingHours } = this.calculateRemainingPomodorosAndHours(task);
 
-    await this.updateTaskToConcludedStatus(task);
-    this.metricsService.applyEvmMetrics(task, task);
-    const updatedTask = await task.save();
+    const concluded = { ...task, ...(await this.concludedFields(task)) };
+    this.metricsService.applyEvmMetrics(concluded, concluded);
+    const updatedTask = await this.saveChanges(id, task, concluded);
 
+    // Espera só os ouvintes síncronos: o do hábito (`RecurringHabitListener`) agenda a próxima ocorrência antes da
+    // resposta, como o Frontend espera. XP, estatísticas do projeto e alerta de desvio rodam depois.
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.completed',
+    await this.events.publishAndWait(
+      DomainEvents.TaskCompleted,
       new TaskCompletedEvent(updatedTask, projectId, remainingHours),
     );
-
-    await this.checkDeviationAndCreateAlert(id);
 
     return updatedTask;
   }
@@ -61,22 +63,18 @@ export class TasksCompletionService {
   // 2. Public API: Pomodoro Management
   // ===========================================================================
 
-  async incrementPomodorosDid(id: string): Promise<TaskDocument> {
+  async incrementPomodorosDid(id: string): Promise<TaskRecord> {
     this.validateTaskId(id);
 
     const task = await this.getTaskOrThrow(id);
+    const progressed = { ...task, pomodorosDid: (task.pomodorosDid || 0) + 1 };
 
-    if (task.pomodorosDid === undefined || task.pomodorosDid === null) {
-      task.pomodorosDid = 0;
-    }
-    task.pomodorosDid += 1;
-
-    this.metricsService.applyEvmMetrics(task, task);
-    const updatedTask = await task.save();
+    this.metricsService.applyEvmMetrics(progressed, progressed);
+    const updatedTask = await this.saveChanges(id, task, progressed);
 
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.progress_updated',
+    this.events.publish(
+      DomainEvents.TaskProgressUpdated,
       new TaskProgressUpdatedEvent(id, projectId, updatedTask.pomodorosDid, 0.5, 'pomodoro'),
     );
 
@@ -87,16 +85,15 @@ export class TasksCompletionService {
   // 3. Public API: Recurring / Deferred Workflows
   // ===========================================================================
 
-  async handleTaskCompletion(taskId: string): Promise<TaskDocument | null> {
-    const task = await this.taskModel.findById(taskId).exec();
+  /** Ocorrência de hábito concluída: marca `completed` e agenda a próxima. Chamado pelo `RecurringHabitListener`. */
+  async handleTaskCompletion(taskId: string): Promise<TaskRecord | null> {
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       return null;
     }
 
     if (task.recurringRule) {
-      await this.taskModel
-        .findByIdAndUpdate(taskId, { recurringState: 'completed' }, { new: true })
-        .exec();
+      await this.tasks.update(taskId, { recurringState: 'completed' });
 
       await this.scheduleNextRecurringOccurrence(task);
     }
@@ -104,38 +101,37 @@ export class TasksCompletionService {
     return task;
   }
 
-  async handleTaskSkipped(taskId: string): Promise<TaskDocument> {
+  /** Agenda a ocorrência seguinte de um hábito (depois de pular). Chamado pelo `RecurringHabitListener`. */
+  async scheduleNextOccurrenceOf(taskId: string): Promise<void> {
+    const task = await this.tasks.findById(taskId);
+    if (task) await this.scheduleNextRecurringOccurrence(task);
+  }
+
+  async handleTaskSkipped(taskId: string): Promise<TaskRecord> {
     await this.getTaskOrThrow(taskId);
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(
-        taskId,
-        {
-          recurringState: 'skipped',
-          isConcluded: true,
-          status: 'done',
-          statusUpdatedAt: new Date(),
-        },
-        { new: true },
-      )
-      .exec();
+    const updatedTask = await this.tasks.update(taskId, {
+      recurringState: 'skipped',
+      isConcluded: true,
+      status: 'done',
+      statusUpdatedAt: new Date(),
+    });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
 
+    // O `RecurringHabitListener` agenda a próxima ocorrência antes da resposta; o jogo registra o pulo depois.
     const projectId = updatedTask.project ? String(updatedTask.project) : undefined;
-    this.eventEmitter.emit(
-      'task.recurring_skipped',
+    await this.events.publishAndWait(
+      DomainEvents.TaskRecurringSkipped,
       new TaskRecurringSkippedEvent(updatedTask, projectId),
     );
-
-    await this.scheduleNextRecurringOccurrence(updatedTask);
 
     return updatedTask;
   }
 
-  async handleTaskDeferred(taskId: string, newDeadline: Date): Promise<TaskDocument> {
+  async handleTaskDeferred(taskId: string, newDeadline: Date): Promise<TaskRecord> {
     this.validateTaskId(taskId);
 
     const parsedDeadline = new Date(newDeadline);
@@ -146,16 +142,10 @@ export class TasksCompletionService {
     // Check if task exists first
     await this.getTaskOrThrow(taskId);
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(
-        taskId,
-        {
-          deadline: parsedDeadline,
-          statusUpdatedAt: new Date(),
-        },
-        { new: true },
-      )
-      .exec();
+    const updatedTask = await this.tasks.update(taskId, {
+      deadline: parsedDeadline,
+      statusUpdatedAt: new Date(),
+    });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
@@ -177,13 +167,13 @@ export class TasksCompletionService {
       return { alertCreated: false };
     }
 
-    const task = await this.taskModel.findById(taskId).exec();
+    const task = await this.tasks.findById(taskId);
     if (!task) {
       return { alertCreated: false };
     }
 
     const created = await this.alertsService.createAlert({
-      taskId: task._id,
+      taskId: task.id,
       projectId: task.project,
       type: 'warning',
       message: deviation.message || 'Time deviation detected',
@@ -197,7 +187,7 @@ export class TasksCompletionService {
   // 5. Public API: Kanban Status Movement
   // ===========================================================================
 
-  public async moveTaskStatus(id: string, move: MoveTaskStatusDto): Promise<TaskDocument> {
+  public async moveTaskStatus(id: string, move: MoveTaskStatusDto): Promise<TaskRecord> {
     this.validateTaskId(id);
 
     const task = await this.getTaskOrThrow(id);
@@ -211,26 +201,24 @@ export class TasksCompletionService {
       return this.markAsConcluded(id);
     }
 
-    const projectId = task.project?.toString();
-    const targetOrder = await resolveTargetOrder(this.taskModel, projectId, toStatus, move);
+    const projectId = task.project;
+    const targetOrder = await resolveTargetOrder(this.tasks, projectId, toStatus, move);
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(
-        String(id),
-        {
-          $set: {
-            status: String(toStatus),
-            statusUpdatedAt: new Date(),
-            kanbanOrder: targetOrder,
-          },
-        },
-        { new: true },
-      )
-      .exec();
+    const updatedTask = await this.tasks.update(String(id), {
+      status: toStatus,
+      statusUpdatedAt: new Date(),
+      kanbanOrder: targetOrder,
+    });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${id} not found`);
     }
+
+    // Antes nenhum evento saía ao mover no mural (inventário da linha de base da Fase 7).
+    this.events.publish(
+      DomainEvents.TaskStatusMoved,
+      new TaskStatusMovedEvent(updatedTask, task.status || 'todo', String(toStatus), projectId),
+    );
 
     return updatedTask;
   }
@@ -245,15 +233,32 @@ export class TasksCompletionService {
     }
   }
 
-  private async getTaskOrThrow(id: string): Promise<TaskDocument> {
-    const task = await this.taskModel.findById(id).exec();
+  private async getTaskOrThrow(id: string): Promise<TaskRecord> {
+    const task = await this.tasks.findById(id);
     if (!task) {
       throw new NotFoundException(`Task with id ${id} not found`);
     }
     return task;
   }
 
-  private calculateRemainingPomodorosAndHours(task: TaskDocument): {
+  /** Grava os campos que mudaram entre `before` e `after` (o EVM recalculado entra junto). */
+  private async saveChanges(id: string, before: TaskRecord, after: TaskRecord): Promise<TaskRecord> {
+    const patch = Object.fromEntries(
+      Object.entries(after).filter(
+        ([key, value]) =>
+          key !== 'id' &&
+          key !== '_id' &&
+          JSON.stringify(value) !== JSON.stringify((before as unknown as Record<string, unknown>)[key]),
+      ),
+    );
+    const saved = await this.tasks.update(id, patch);
+    if (!saved) {
+      throw new NotFoundException(`Task with id ${id} not found`);
+    }
+    return saved;
+  }
+
+  private calculateRemainingPomodorosAndHours(task: TaskRecord): {
     remainingPomodoros: number;
     remainingHours: number;
   } {
@@ -265,52 +270,31 @@ export class TasksCompletionService {
     return { remainingPomodoros, remainingHours };
   }
 
-  private async updateTaskToConcludedStatus(task: TaskDocument): Promise<void> {
+  private async concludedFields(task: TaskRecord): Promise<Partial<TaskRecord>> {
     const currentPomodorosDid = Math.max(0, task.pomodorosDid || 0);
     const plannedPomodoros = Math.max(0, task.pomodorosPlanned || 0);
     const remainingPomodoros = Math.max(0, plannedPomodoros - currentPomodorosDid);
 
-    task.isConcluded = true;
-    if (remainingPomodoros > 0) {
-      task.pomodorosDid = plannedPomodoros;
-    }
-
-    const projectId = task.project?.toString();
-    if (projectId) {
-      const maxOrder = await this.taskModel
-        .findOne({ project: projectId, status: 'done' })
-        .sort({ kanbanOrder: -1 })
-        .select('kanbanOrder')
-        .exec();
-      task.status = 'done';
-      task.kanbanOrder = (maxOrder?.kanbanOrder || 0) + 1;
-      task.statusUpdatedAt = new Date();
-    }
+    // Com ou sem projeto, concluída vai para "done" (antes a tarefa solta ficava concluída em "todo"). Sem projeto, a
+    // ordem conta entre as tarefas soltas (`projectId: null` também pega o campo ausente).
+    const lastDone = await this.tasks.findOne(
+      { projectId: task.project ?? null, status: 'done' },
+      { sort: [['kanbanOrder', -1]] },
+    );
+    return {
+      isConcluded: true,
+      ...(remainingPomodoros > 0 ? { pomodorosDid: plannedPomodoros } : {}),
+      status: 'done',
+      kanbanOrder: (lastDone?.kanbanOrder || 0) + 1,
+      statusUpdatedAt: new Date(),
+    };
   }
 
   // ===========================================================================
-  // 7. Private Helpers: Monitoring & Scheduling
-  // ===========================================================================
-  // 8. Private Helpers: Monitoring & Scheduling
+  // 7. Private Helpers: Scheduling
   // ===========================================================================
 
-  private async checkDeviationAndCreateAlert(taskId: string): Promise<void> {
-    const deviation = await this.deviationDetectionService.generateDeviationAlert(taskId);
-    if (!deviation) return;
-
-    const task = await this.taskModel.findById(taskId).exec();
-    if (!task) return;
-
-    await this.alertsService.createAlert({
-      taskId: task._id,
-      projectId: task.project,
-      type: 'warning',
-      message: deviation.message || 'Time deviation detected',
-      recommendation: deviation.recommendation,
-    });
-  }
-
-  private async scheduleNextRecurringOccurrence(task: TaskDocument): Promise<void> {
+  private async scheduleNextRecurringOccurrence(task: TaskRecord): Promise<void> {
     if (!task.recurringRule) return;
 
     const recurringRule = this.tasksRecurringService.normalizeRecurringRule(task.recurringRule);

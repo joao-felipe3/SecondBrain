@@ -15,7 +15,7 @@ import {
 } from '@nestjs/common';
 import { Observable } from 'rxjs';
 import { TasksService } from './tasks.service';
-import { TaskDocument } from './schemas/task.schema';
+import { TaskRecord } from './domain/task.types';
 import { CreateTaskDto } from './dto/task/create-task.dto';
 import { CreateMicroTaskDto } from './dto/task/create-micro-task.dto';
 import { CreateBulkTasksDto } from './dto/task/create-bulk-tasks.dto';
@@ -32,8 +32,17 @@ import {
 } from './dto/analysis/suggest-pert.dto';
 import { MoveTaskStatusDto } from './dto/task/move-task-status.dto'; // Sprint 4
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { CPMService, DependencyInferenceService } from './services/dependencies';
+import { CPMService, DependencyInferenceService, TasksHierarchyService } from './services/dependencies';
+import {
+  TaskQueryService,
+  TasksCompletionService,
+  TasksRecurringService,
+  TasksWriteService,
+} from './services/workflow';
+import { ChecklistOperationsService, FeedbackService } from './services/intelligence';
+import { TasksPertService } from './services/analysis';
 import { TaskLineageQueryDto, CompletionFeedbackPayloadDto, CompletionFeedbackResponse } from './dto';
+import { envNumber } from '../config/env';
 
 @ApiTags('tasks')
 @Controller('tasks')
@@ -42,6 +51,15 @@ export class TasksController {
     private readonly tasksService: TasksService,
     private readonly cpmService: CPMService,
     private readonly dependencyInference: DependencyInferenceService,
+    // casos de uso chamados direto, sem passar pela fachada (Fase 7, B-04)
+    private readonly write: TasksWriteService,
+    private readonly recurring: TasksRecurringService,
+    private readonly completion: TasksCompletionService,
+    private readonly checklists: ChecklistOperationsService,
+    private readonly feedback: FeedbackService,
+    private readonly pert: TasksPertService,
+    private readonly hierarchy: TasksHierarchyService,
+    private readonly query: TaskQueryService,
   ) {}
 
   @Post('bulk')
@@ -57,7 +75,7 @@ export class TasksController {
     }
 
     // Inserção em lote, preservando a ordem para que possamos gerar dependências coerentes.
-    const inserted = await this.tasksService.createMany(tasks, {
+    const inserted = await this.write.createMany(tasks, {
       resolveProject: true,
       recalculateProjectStats: true,
       ordered: true,
@@ -70,7 +88,7 @@ export class TasksController {
     let dependencyOps = 0;
     if (mode !== 'none' && inserted.length >= 2) {
       // Build consecutive WBS-leaf groups based on parentWbsNodeId.
-      const groups: Array<{ leafId: string; tasks: TaskDocument[] }> = [];
+      const groups: Array<{ leafId: string; tasks: TaskRecord[] }> = [];
       for (const t of inserted) {
         const leafId = String(t.parentWbsNodeId || '').trim();
         if (!leafId) {
@@ -130,7 +148,7 @@ export class TasksController {
               ? this.dependencyInference.inferHeuristicPhases(inferenceTasks)
               : await this.dependencyInference.inferWithAi({
                   tasks: inferenceTasks,
-                  maxEdges: Number(process.env.CPM_DEP_INFER_MAX_EDGES || 60),
+                  maxEdges: envNumber('CPM_DEP_INFER_MAX_EDGES') || 60,
                 });
 
           for (const d of inferred) {
@@ -185,7 +203,7 @@ export class TasksController {
   @ApiOperation({ summary: 'Criar uma micro-task com checklist auto-gerado' })
   @ApiResponse({ status: 201, description: 'Micro-task criada com sucesso.' })
   createMicroTask(@Body() createMicroTaskDto: CreateMicroTaskDto) {
-    return this.tasksService.createMicroTask(createMicroTaskDto);
+    return this.write.createMicroTask(createMicroTaskDto);
   }
 
   @Post('micro/recurring')
@@ -195,7 +213,7 @@ export class TasksController {
     description: 'Micro-task recorrente criada com sucesso.',
   })
   createRecurringMicroTask(@Body() createMicroTaskDto: CreateMicroTaskDto) {
-    return this.tasksService.createRecurringMicroTask(createMicroTaskDto);
+    return this.recurring.createRecurringMicroTask(createMicroTaskDto);
   }
 
   @Post('micro/suggest-estimates')
@@ -255,7 +273,7 @@ export class TasksController {
     description: 'Checklist atualizado com sucesso.',
   })
   updateMicroTaskChecklist(@Param('id') id: string, @Body() body: UpdateChecklistDto) {
-    return this.tasksService.updateMicroTaskChecklist(id, body.checklist);
+    return this.checklists.updateMicroTaskChecklist(id, body.checklist);
   }
 
   @Patch(':id/checklist/:itemId')
@@ -272,7 +290,7 @@ export class TasksController {
     @Param('itemId') itemId: string,
     @Body() body: UpdateChecklistItemDto,
   ) {
-    return this.tasksService.updateChecklistItem({
+    return this.checklists.updateChecklistItem({
       taskId,
       itemIndex: itemId,
       completed: body.completed,
@@ -288,7 +306,7 @@ export class TasksController {
     description: 'Regra de recorrência atualizada com sucesso.',
   })
   updateRecurringRuleCompat(@Param('id') id: string, @Body() body: UpdateRecurringRuleDto) {
-    return this.tasksService.updateRecurringRule(id, body.recurringRule);
+    return this.recurring.updateRecurringRule(id, body.recurringRule);
   }
 
   @Put(':id/recurring-rule')
@@ -298,7 +316,7 @@ export class TasksController {
     description: 'Regra de recorrência atualizada com sucesso.',
   })
   updateRecurringRule(@Param('id') id: string, @Body() body: UpdateRecurringRuleDto) {
-    return this.tasksService.updateRecurringRule(id, body.recurringRule);
+    return this.recurring.updateRecurringRule(id, body.recurringRule);
   }
 
   @Post('habit/create')
@@ -308,7 +326,7 @@ export class TasksController {
     description: 'Hábito recorrente criado com sucesso.',
   })
   createHabit(@Body() createMicroTaskDto: CreateMicroTaskDto) {
-    return this.tasksService.createRecurringMicroTask(createMicroTaskDto);
+    return this.recurring.createRecurringMicroTask(createMicroTaskDto);
   }
 
   @Post(':id/skip')
@@ -358,7 +376,7 @@ export class TasksController {
     description: 'Estimativas PERT atualizadas com sucesso.',
   })
   updatePert(@Param('id') id: string, @Body() updatePertDto: UpdatePertDto) {
-    return this.tasksService.updatePert(id, updatePertDto);
+    return this.pert.updatePert(id, updatePertDto);
   }
 
   @Sse('ai-suggestions-stream')
@@ -427,7 +445,7 @@ export class TasksController {
   })
   @ApiResponse({ status: 404, description: 'Task não encontrada.' })
   async moveTaskStatus(@Param('id') id: string, @Body() body: MoveTaskStatusDto) {
-    return this.tasksService.moveTaskStatus(id, body);
+    return this.completion.moveTaskStatus(id, body);
   }
 
   @Post(':id/check-deviation')
@@ -452,7 +470,7 @@ export class TasksController {
   @ApiResponse({ status: 200, description: 'Lineage retornada com sucesso.' })
   @ApiResponse({ status: 404, description: 'Task não encontrada.' })
   async getTaskLineage(@Param('id') id: string, @Query() query?: TaskLineageQueryDto) {
-    return this.tasksService.getTaskLineage(id, query);
+    return this.hierarchy.getTaskLineage(id, query);
   }
 
   @Get(':id/value-contribution')
@@ -466,7 +484,7 @@ export class TasksController {
     description: 'Contribuição calculada com sucesso.',
   })
   async getValueContribution(@Param('id') id: string) {
-    return this.tasksService.calculateValueContribution(id);
+    return this.hierarchy.calculateValueContribution(id);
   }
 
   @Post(':id/completion-feedback')
@@ -478,7 +496,7 @@ export class TasksController {
   @ApiResponse({ status: 400, description: 'Task não está concluída.' })
   @ApiResponse({ status: 404, description: 'Task não encontrada.' })
   async generateCompletionFeedback(@Param('id') id: string, @Body() body: CompletionFeedbackPayloadDto) {
-    const feedback = await this.tasksService.generateCompletionFeedback(id, body);
+    const feedback = await this.feedback.generateCompletionFeedback(id, body);
     return { feedback };
   }
 
@@ -494,30 +512,30 @@ export class TasksController {
   })
   @ApiResponse({ status: 404, description: 'Task não encontrada.' })
   async getCompletionFeedback(@Param('id') id: string) {
-    const task = await this.tasksService.findOne(id);
+    const task = await this.query.findOne(id);
     if (!task) throw new NotFoundException('Task not found');
 
-    const feedback = await this.tasksService.getCompletionFeedback(id);
+    const feedback = await this.feedback.getCompletionFeedback(id);
     return feedback;
   }
 
   @Get(':id')
   async findOne(@Param('id') id: string) {
-    const task = await this.tasksService.findOne(id);
+    const task = await this.query.findOne(id);
     if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 
   @Patch(':id')
   async update(@Param('id') id: string, @Body() updateTaskDto: UpdateTaskDto) {
-    const task = await this.tasksService.update(id, updateTaskDto);
+    const task = await this.write.update(id, updateTaskDto);
     if (!task) throw new NotFoundException('Task not found');
     return task;
   }
 
   @Delete('item/:id')
   async remove(@Param('id') id: string) {
-    const removed = await this.tasksService.remove(id);
+    const removed = await this.write.remove(id);
     if (!removed) throw new NotFoundException('Task not found');
     return { message: 'Task removed successfully' };
   }
@@ -529,7 +547,7 @@ export class TasksController {
 
   @Patch(':id/increment-pomodoro')
   incrementPomodorosDid(@Param('id') id: string) {
-    return this.tasksService.incrementPomodorosDid(id);
+    return this.completion.incrementPomodorosDid(id);
   }
 
   @Post(':id/pert-estimate')
@@ -552,15 +570,7 @@ export class TasksController {
     @Param('id') id: string,
     @Body() pertEstimateDto: PertEstimateDto,
   ): Promise<PertEstimateResponseDto> {
-    try {
-      return await this.tasksService.savePertEstimate(id, pertEstimateDto);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Erro ao salvar estimativa PERT';
-
-      if (message.includes('não encontrada')) {
-        throw new NotFoundException(message);
-      }
-      throw new BadRequestException(message);
-    }
+    // tarefa que não existe sai como 404 e estimativa fora de ordem como 400 (InvalidInputError, filtro global)
+    return this.pert.savePertEstimate(id, pertEstimateDto);
   }
 }

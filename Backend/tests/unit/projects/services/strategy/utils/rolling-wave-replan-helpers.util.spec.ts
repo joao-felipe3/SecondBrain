@@ -52,7 +52,7 @@ describe('rolling-wave-replan-helpers.util', () => {
 
     expect(result.updatedCount).toBeGreaterThan(0);
     expect(result.skippedConcludedCount).toBe(1);
-    expect(result.bulkOps.length).toBeGreaterThan(0);
+    expect(result.changes.length).toBeGreaterThan(0);
     expect(result.summaries.length).toBe(2);
     expect(result.summaries[0].waveNumber).toBe(1);
     expect(result.summaries[0].skippedConcludedTasks).toBe(1);
@@ -81,7 +81,7 @@ describe('rolling-wave-replan-helpers.util', () => {
 
     expect(result.updatedCount).toBe(0);
     expect(result.skippedConcludedCount).toBe(0);
-    expect(result.bulkOps).toEqual([]);
+    expect(result.changes).toEqual([]);
     expect(result.summaries[0].effectiveStartDate).toBeNull();
   });
 
@@ -202,7 +202,7 @@ describe('rolling-wave-replan-helpers.util', () => {
     const result = calculateReplannedDeadlines({ waves, tasks, now });
     // Since currentDeadlineTime === nextDeadline.getTime(), returns null and updatedCount is 0
     expect(result.updatedCount).toBe(0);
-    expect(result.bulkOps.length).toBe(0);
+    expect(result.changes.length).toBe(0);
   });
 
   it('should adjust effectiveEnd when cursor pushes wave start past originalEnd', () => {

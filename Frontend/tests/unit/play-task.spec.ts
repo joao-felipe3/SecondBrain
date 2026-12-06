@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import PomodoroWidget from '~/components/shared/PomodoroWidget.vue';
+import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import { playTask } from '~/composables/usePlayTask';
 import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';

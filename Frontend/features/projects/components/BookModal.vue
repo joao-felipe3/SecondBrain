@@ -180,7 +180,7 @@ import RiskPage from '~/features/projects/components/pages/RiskPage.vue';
 import WaveSchedulePage from '~/features/projects/components/pages/WaveSchedulePage.vue';
 import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
-import DeleteProjectDialog from '~/components/shared/dialogs/DeleteProjectDialog.vue';
+import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import type { PropType } from 'vue';
 import { useCarousel } from '~/features/projects/composables/useCarousel';

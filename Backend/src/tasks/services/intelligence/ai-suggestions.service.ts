@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
 import {
   GenerateAiSuggestionsDto,
   AiSuggestionsResponseDto,
   AiSuggestionsProgressDto,
 } from '../../dto/intelligence/generate-ai-suggestions.dto';
-import { TaskDocument } from '../../schemas/task.schema';
+
+import { TaskRepository } from '../../repositories/task.repository';
 import { SuggestionState } from '../../interfaces';
 import {
   calculateSuggestionsHours,
@@ -23,7 +22,7 @@ export class TasksAiSuggestionsService {
   private readonly logger = new Logger(TasksAiSuggestionsService.name);
 
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     private readonly suggestionsAiService: SuggestionsAiService,
     private readonly loopRunner: TasksAiSuggestionsLoopRunner,
   ) {}
@@ -177,10 +176,7 @@ export class TasksAiSuggestionsService {
   private async getExistingTasksHoursAndNames(
     projectId: string,
   ): Promise<{ hours: number; names: string[] }> {
-    const existingTasks = await this.taskModel
-      .find({ project: String(projectId) })
-      .select('name pomodorosPlanned')
-      .exec();
+    const existingTasks = await this.tasks.find({ projectId: String(projectId) });
     return calculateExistingTasksHoursAndNames(existingTasks);
   }
 }

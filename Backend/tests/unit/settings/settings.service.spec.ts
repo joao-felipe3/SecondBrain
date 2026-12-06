@@ -242,7 +242,7 @@ describe('SettingsService', () => {
         planWeightDeadline: 300,
         planWeightWave: 50,
         minimalToday: false,
-      } as any);
+      });
       expect(out).toEqual({ planWeightDeadline: 200, planWeightWave: 50, minimalToday: false });
       const bad = await service.updateSettings('u', { minimalToday: 'não' } as any);
       expect(bad).toEqual({});

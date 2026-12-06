@@ -5,6 +5,8 @@ import { RollingWaveService } from '../../../../../src/projects/services/strateg
 import { ProjectWave } from '../../../../../src/projects/schemas/project-wave.schema';
 import { ProjectsService } from '../../../../../src/projects/projects.service';
 import { RollingWavePlanningService } from '../../../../../src/projects/services/strategy/rolling-wave-planning.service';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('RollingWaveService', () => {
   let service: RollingWaveService;
@@ -14,10 +16,7 @@ describe('RollingWaveService', () => {
     findByIdAndUpdate: jest.Mock;
     updateMany: jest.Mock;
   };
-  let mockTaskModel: {
-    find: jest.Mock;
-    bulkWrite: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
   let mockProjectsService: {
     recalculateProjectStats: jest.Mock;
   };
@@ -37,10 +36,7 @@ describe('RollingWaveService', () => {
       updateMany: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
     };
 
-    mockTaskModel = {
-      find: jest.fn(),
-      bulkWrite: jest.fn().mockResolvedValue({ modifiedCount: 1 }),
-    };
+    tasks = new InMemoryTaskRepository();
 
     mockProjectsService = {
       recalculateProjectStats: jest.fn().mockResolvedValue(undefined),
@@ -54,7 +50,7 @@ describe('RollingWaveService', () => {
       providers: [
         RollingWaveService,
         { provide: getModelToken(ProjectWave.name), useValue: mockWaveModel },
-        { provide: getModelToken('Task'), useValue: mockTaskModel },
+        { provide: TaskRepository, useValue: tasks },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: RollingWavePlanningService, useValue: mockRollingWavePlanningService },
       ],

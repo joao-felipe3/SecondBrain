@@ -1,0 +1,19 @@
+/**
+ * Configurações que o jogo lê (o resto do documento passa junto, sem tipo). Fica fora dos serviços para que `hp` e
+ * `consistency` não importem `character.service`, que importa os dois: era o ciclo B-08 da Fase 7.
+ */
+export interface GameSettings {
+  gamificationEnabled?: boolean;
+  gamificationPaused?: boolean;
+  penaltiesEnabled?: boolean;
+  gentleMode?: boolean;
+  hpGraceHours?: number;
+  hpLossPerDay?: number;
+  variableRewardsTier?: string;
+  streakFreezesPerMonth?: number;
+  rewardWeightEffort?: number;
+  rewardWeightFocus?: number;
+  deepFocusBonus?: number;
+  noiseWarnings?: boolean;
+  [key: string]: unknown;
+}

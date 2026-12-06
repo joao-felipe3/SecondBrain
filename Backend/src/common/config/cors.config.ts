@@ -6,7 +6,8 @@ export const corsOptions = {
     'http://localhost:8080',
   ],
   credentials: true,
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  // x-client-id: a aba que gravou, para ela não buscar de novo o que acabou de mudar (Onda C)
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Client-Id'],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   maxAge: 3600,
 };

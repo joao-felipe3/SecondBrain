@@ -1,0 +1,36 @@
+/**
+ * O que os prompts recebem (Fase 7, B-03). A camada de IA não importa tipos do domínio: declara só os campos que cada
+ * prompt lê. Os tipos do domínio (`WBSNodeDto`, `MicroTaskDraft`, `InferenceTask`…) servem aqui pela forma.
+ */
+
+/** O pacote (folha) da WBS de que saem as micro-tarefas. */
+export interface PromptWbsNode {
+  name: string;
+  description?: string;
+  estimatedHours?: number;
+}
+
+/** O projeto da folha: o resumo do objetivo SMART ou, sem ele, a descrição. */
+export interface PromptProjectContext {
+  description?: string;
+  smartObjective?: {
+    summary?: string;
+  };
+}
+
+/** Uma micro-tarefa já gerada, no pedido de correção de monotonia. */
+export interface PromptMicroTaskDraft {
+  name: string;
+  microTaskType?: string;
+  themeTag?: string;
+  contextTag?: string;
+  cognitiveMode?: string;
+}
+
+/** Uma tarefa no pedido de dependências. */
+export interface PromptInferenceTask {
+  id: string;
+  name: string;
+  microTaskType?: string;
+  description?: string;
+}

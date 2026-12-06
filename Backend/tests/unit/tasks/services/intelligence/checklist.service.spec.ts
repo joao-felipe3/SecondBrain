@@ -1,27 +1,18 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { ChecklistService } from '../../../../../src/tasks/services/intelligence/checklist.service';
 import { Types } from 'mongoose';
 
 describe('ChecklistService', () => {
   let service: ChecklistService;
-  let mockTaskModel: {
-    find: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
 
   beforeEach(async () => {
-    mockTaskModel = {
-      find: jest.fn(),
-    };
+    tasks = new InMemoryTaskRepository();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        ChecklistService,
-        {
-          provide: getModelToken('Task'),
-          useValue: mockTaskModel,
-        },
-      ],
+      providers: [ChecklistService, { provide: TaskRepository, useValue: tasks }],
     }).compile();
 
     service = module.get<ChecklistService>(ChecklistService);
@@ -234,39 +225,50 @@ describe('ChecklistService', () => {
       expect(result).toEqual([]);
     });
 
-    it('should query database for similar completed tasks', async () => {
-      const projectId = new Types.ObjectId();
-      const mockExec = jest.fn().mockResolvedValue([
+    it('acha as tarefas terminadas do mesmo tipo, no projeto, com checklist', async () => {
+      const projectId = new Types.ObjectId().toString();
+      const base = { project: projectId, microTaskType: 'habit', createdAt: new Date() };
+      tasks.seed(
         {
-          name: 'Similar Task 1',
+          ...base,
+          name: 'Terminada',
           description: 'Desc 1',
-          checklist: [{ item: 'item1', completed: true }],
+          status: 'done',
+          isConcluded: true,
+          checklist: [{ item: 'item1', completed: true, order: 0 }],
         },
-      ]);
-      const mockLimit = jest.fn().mockReturnValue({ exec: mockExec });
-      const mockSelect = jest.fn().mockReturnValue({ limit: mockLimit });
-      mockTaskModel.find.mockReturnValue({ select: mockSelect });
+        // ainda aberta, de outro tipo, sem checklist e de outro projeto: nenhuma entra no histórico
+        {
+          ...base,
+          name: 'Aberta',
+          status: 'doing',
+          checklist: [{ item: 'x', completed: false, order: 0 }],
+        },
+        { ...base, name: 'Outro tipo', microTaskType: 'quick', status: 'done', checklist: ['y'] },
+        { ...base, name: 'Sem checklist', status: 'done', checklist: [] },
+        {
+          ...base,
+          name: 'Outro projeto',
+          project: new Types.ObjectId().toString(),
+          status: 'done',
+          checklist: ['z'],
+        },
+      );
 
       const result = await service.findSimilarTasksInProject({
-        projectId: projectId.toString(),
+        projectId,
         microTaskType: 'habit',
-        limit: 1,
+        limit: 3,
       });
 
-      expect(mockTaskModel.find).toHaveBeenCalled();
-      expect(mockSelect).toHaveBeenCalledWith('name description checklist');
-      expect(mockLimit).toHaveBeenCalledWith(1);
-      expect(result).toHaveLength(1);
-      expect(result[0].name).toBe('Similar Task 1');
+      expect(result).toEqual([
+        { name: 'Terminada', description: 'Desc 1', checklist: [{ item: 'item1' }] },
+      ]);
     });
 
     it('should limit results to specified count', async () => {
       const projectId = new Types.ObjectId();
-      const mockExec = jest.fn().mockResolvedValue([]);
-      const mockLimit = jest.fn().mockReturnValue({ exec: mockExec });
-      mockTaskModel.find.mockReturnValue({
-        select: jest.fn().mockReturnValue({ limit: mockLimit }),
-      });
+      const find = jest.spyOn(tasks, 'find');
 
       await service.findSimilarTasksInProject({
         projectId: projectId.toString(),
@@ -274,14 +276,12 @@ describe('ChecklistService', () => {
         limit: 5,
       });
 
-      expect(mockLimit).toHaveBeenCalledWith(5);
+      expect(find.mock.calls[0][1]).toEqual({ limit: 5 });
     });
 
     it('should handle database errors gracefully', async () => {
       const projectId = new Types.ObjectId();
-      mockTaskModel.find.mockImplementation(() => {
-        throw new Error('DB error');
-      });
+      jest.spyOn(tasks, 'find').mockRejectedValue(new Error('DB error'));
 
       const result = await service.findSimilarTasksInProject({
         projectId: projectId.toString(),

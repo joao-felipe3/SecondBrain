@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { extractJsonObject } from '../../guardrails/json-output';
+import { generateValidated } from '../../guardrails/validated-generation';
 import {
   buildTaskSuggestionsPrompt,
   buildCompletionFeedbackPrompt,
@@ -24,6 +25,7 @@ export class SuggestionsAiService {
     const prompt = buildTaskSuggestionsPrompt(params);
 
     return this.geminiExecutor.generateContent(prompt, {
+      promptId: 'tasks.suggestions',
       temperature: 0.8,
       topK: 1,
       topP: 1,
@@ -36,6 +38,7 @@ export class SuggestionsAiService {
     const prompt = buildCompletionFeedbackPrompt(params);
 
     const raw = await this.geminiExecutor.generateContent(prompt, {
+      promptId: 'tasks.completion-feedback',
       responseMimeType: 'application/json',
       temperature: 0.4,
       topK: 1,
@@ -72,6 +75,7 @@ export class SuggestionsAiService {
     suggestion: string;
   }> {
     const raw = await this.geminiExecutor.generateContent(prompt, {
+      promptId: 'tasks.completion-review',
       responseMimeType: this.geminiExecutor.supportsJsonMode() ? 'application/json' : undefined,
       temperature: 0.3,
       maxOutputTokens: 400,
@@ -95,15 +99,13 @@ export class SuggestionsAiService {
     const prompt = buildGeminiNextStepsPrompt(params);
 
     try {
-      const raw = await this.geminiExecutor.generateContent(prompt, {
+      const parsed = await generateValidated(this.geminiExecutor, 'tasks.next-steps', prompt, {
         responseMimeType: this.geminiExecutor.supportsJsonMode() ? 'application/json' : undefined,
         temperature: 0.4,
         maxOutputTokens: 600,
       });
-
-      const parsed = this.safeParseJson(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) {
-        return (parsed as Array<Record<string, unknown>>)
+      if (parsed.length > 0) {
+        return parsed
           .map((item) => ({
             title: typeof item.title === 'string' ? item.title.trim() : '',
             description: typeof item.description === 'string' ? item.description.trim() : '',

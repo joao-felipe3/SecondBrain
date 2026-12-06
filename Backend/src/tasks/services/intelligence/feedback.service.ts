@@ -2,7 +2,8 @@ import { Injectable, BadRequestException, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { SuggestionsAiService } from '../../../ai/services/tasks/suggestions-ai.service';
-import { TaskDocument } from '../../schemas/task.schema';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { TaskCompletionFeedbackDocument } from '../../schemas/task-completion-feedback.schema';
 import {
   CompletionFeedbackPayloadDto,
@@ -22,7 +23,7 @@ export { CompletionFeedbackPayloadDto as CompletionFeedbackPayload, CompletionFe
 export class FeedbackService {
   constructor(
     private readonly suggestionsAiService: SuggestionsAiService,
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly tasks: TaskRepository,
     @InjectModel('TaskCompletionFeedback')
     private readonly feedbackModel: Model<TaskCompletionFeedbackDocument>,
   ) {}
@@ -117,7 +118,7 @@ export class FeedbackService {
   }
 
   async suggestNextSteps(
-    task: TaskDocument,
+    task: TaskRecord,
     feedback: string | Record<string, unknown>,
   ): Promise<NextStepSuggestion[]> {
     if (!task || !task._id) {
@@ -131,12 +132,12 @@ export class FeedbackService {
   // 2. Private Helper Methods: Validation & Snapshotting
   // ===========================================================================
 
-  private async validateAndGetTask(id: string): Promise<TaskDocument> {
+  private async validateAndGetTask(id: string): Promise<TaskRecord> {
     if (!id || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
 
-    const task = await this.taskModel.findById(id).exec();
+    const task = await this.tasks.findById(id);
     if (!task) throw new NotFoundException(`Task with id ${id} not found`);
 
     if (!task.isConcluded) {
@@ -146,13 +147,12 @@ export class FeedbackService {
     return task;
   }
 
-  private createInputSnapshot(task: TaskDocument): Record<string, any> {
+  private createInputSnapshot(task: TaskRecord): Record<string, any> {
     return {
       name: task.name,
       description: task.description,
       checklist: task.checklist,
       pomodoros: task.pomodorosDid,
-      experience: task.experience,
       difficulty: task.difficult,
     };
   }
@@ -176,7 +176,7 @@ export class FeedbackService {
   // ===========================================================================
 
   private async saveUserFeedback(
-    task: TaskDocument,
+    task: TaskRecord,
     inputSnapshot: Record<string, any>,
     payload: CompletionFeedbackPayloadDto,
   ): Promise<string> {
@@ -198,7 +198,7 @@ export class FeedbackService {
   }
 
   private async saveErrorFeedback(
-    task: TaskDocument,
+    task: TaskRecord,
     inputSnapshot: Record<string, any>,
     error: Error,
   ): Promise<void> {

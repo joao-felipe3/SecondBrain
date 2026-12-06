@@ -1,14 +1,13 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { TasksAiSuggestionsService } from '../../../../../src/tasks/services/intelligence/ai-suggestions.service';
 import { SuggestionsAiService } from '../../../../../src/ai/services/tasks/suggestions-ai.service';
 import { TasksAiSuggestionsLoopRunner } from '../../../../../src/tasks/services/intelligence/ai-suggestions-runner.service';
 
 describe('TasksAiSuggestionsService', () => {
   let service: TasksAiSuggestionsService;
-  let mockTaskModel: {
-    find: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
   let mockSuggestionsAiService: {
     generateContent?: jest.Mock;
     getTaskSuggestions?: jest.Mock;
@@ -20,14 +19,7 @@ describe('TasksAiSuggestionsService', () => {
   };
 
   beforeEach(async () => {
-    mockTaskModel = {
-      find: jest.fn().mockReturnValue({
-        select: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue([]),
-        }),
-        exec: jest.fn().mockResolvedValue([]),
-      }),
-    };
+    tasks = new InMemoryTaskRepository();
 
     mockSuggestionsAiService = {
       getTaskSuggestions: jest.fn().mockResolvedValue({
@@ -48,7 +40,7 @@ describe('TasksAiSuggestionsService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         TasksAiSuggestionsService,
-        { provide: getModelToken('Task'), useValue: mockTaskModel },
+        { provide: TaskRepository, useValue: tasks },
         { provide: SuggestionsAiService, useValue: mockSuggestionsAiService },
         { provide: TasksAiSuggestionsLoopRunner, useValue: mockLoopRunner },
       ],
@@ -99,9 +91,7 @@ describe('TasksAiSuggestionsService', () => {
     });
 
     it('deve disparar callback onError se ocorrer uma excecao', async () => {
-      mockTaskModel.find.mockImplementation(() => {
-        throw new Error('Fatal error');
-      });
+      jest.spyOn(tasks, 'find').mockRejectedValue(new Error('Fatal error'));
 
       const onProgress = jest.fn();
       const onComplete = jest.fn();

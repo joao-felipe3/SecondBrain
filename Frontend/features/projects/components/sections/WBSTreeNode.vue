@@ -171,7 +171,7 @@
 <script setup lang="ts">
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { ref, computed } from 'vue';
-import type { WBSNode } from '~/features/projects/components/sections/WBSTreeView.vue';
+import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 
 const props = defineProps<{
   node: WBSNode;

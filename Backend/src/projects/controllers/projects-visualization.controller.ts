@@ -1,6 +1,8 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { GanttService, PertDiagramService } from '../services/visualization';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ViewCache } from '../../shared/cache/view-cache.service';
+import { viewTag } from '../../shared/live/views';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -8,6 +10,7 @@ export class ProjectsVisualizationController {
   constructor(
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
+    private readonly views: ViewCache,
   ) {}
 
   @Get(':id/gantt-data')
@@ -22,9 +25,10 @@ export class ProjectsVisualizationController {
         ? true
         : !['false', '0', 'no'].includes(String(includeCompleted).toLowerCase());
 
-    return this.ganttService.getGanttData(id, {
-      includeCompleted: include,
-    });
+    // leitura guardada até a próxima gravação de tarefa, dependência, onda ou projeto (Onda C)
+    return this.views.getOrCompute(`gantt:${id}:${include}`, [viewTag('gantt')], () =>
+      this.ganttService.getGanttData(id, { includeCompleted: include }),
+    );
   }
 
   @Get(':id/pert-diagram-data')
@@ -44,8 +48,8 @@ export class ProjectsVisualizationController {
         ? true
         : !['false', '0', 'no'].includes(String(includeCompleted).toLowerCase());
 
-    return this.pertDiagramService.getPertDiagramData(id, {
-      includeCompleted: include,
-    });
+    return this.views.getOrCompute(`pert:${id}:${include}`, [viewTag('pert')], () =>
+      this.pertDiagramService.getPertDiagramData(id, { includeCompleted: include }),
+    );
   }
 }

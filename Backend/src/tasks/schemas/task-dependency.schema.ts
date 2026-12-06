@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { ApiProperty } from '@nestjs/swagger';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export type TaskDependencyDocument = TaskDependency & Document;
 
@@ -76,3 +77,6 @@ export const TaskDependencySchema = SchemaFactory.createForClass(TaskDependency)
 TaskDependencySchema.index({ taskId: 1, projectId: 1 });
 TaskDependencySchema.index({ dependsOnTaskId: 1, projectId: 1 });
 TaskDependencySchema.index({ projectId: 1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+TaskDependencySchema.plugin(trackChanges('task-dependency'));

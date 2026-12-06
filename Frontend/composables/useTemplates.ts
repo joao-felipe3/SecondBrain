@@ -1,4 +1,5 @@
 // Modelos de tarefa do usuário (`/templates/:userId`): estado único para o app inteiro, como o `useSettings`.
+import { apiErrorMessage } from './api/http';
 import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { notify } from '~/composables/ui/useNotice';
@@ -38,10 +39,7 @@ export function resetTemplatesState() {
 }
 
 /** Mensagem que o servidor mandou (ou a padrão) para mostrar na tela. */
-const messageOf = (error: unknown, fallback: string): string => {
-  const message = (error as { data?: { message?: unknown } })?.data?.message;
-  return typeof message === 'string' && message ? message : fallback;
-};
+const messageOf = (error: unknown, fallback: string): string => apiErrorMessage(error, fallback);
 
 export function useTemplates() {
   const { get, post, patch, remove: del } = useApiFetch();

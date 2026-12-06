@@ -4,6 +4,8 @@ import { ConfigModule } from '@nestjs/config';
 import { MongooseModule, getConnectionToken } from '@nestjs/mongoose';
 import type { Connection } from 'mongoose';
 import { EventEmitterModule } from '@nestjs/event-emitter';
+import { DomainEventsModule } from '../../src/shared/events/domain-events.module';
+import { CacheModule } from '../../src/shared/cache/cache.module';
 // sem esModuleInterop no tsconfig: o import padrão do supertest vira undefined
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- ver o comentário acima (sem esModuleInterop)
 import request = require('supertest');
@@ -55,6 +57,9 @@ describe('Player: XP loop (E2E)', () => {
         ConfigModule.forRoot({ isGlobal: true }),
         EventEmitterModule.forRoot(),
         MongooseModule.forRoot(mongoServer.getUri()),
+        // global no AppModule desde a Fase 7 (onda A): os módulos publicam eventos por ele
+        DomainEventsModule,
+        CacheModule,
         TasksModule,
         ProjectsModule,
         AIModule,

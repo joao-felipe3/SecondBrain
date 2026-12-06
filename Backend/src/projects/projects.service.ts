@@ -1,10 +1,11 @@
-import { InjectModel } from '@nestjs/mongoose';
-import { TaskDocument } from '../tasks/schemas/task.schema';
 import { Injectable, BadRequestException } from '@nestjs/common';
-import { Model, Types } from 'mongoose';
+import { Types } from 'mongoose';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
-import { ProjectDocument } from './schemas/project.schema';
+import { TaskRecord } from '../tasks/domain/task.types';
+import { TaskRepository } from '../tasks/repositories/task.repository';
+import { ProjectPatch, ProjectRecord } from './domain/project.types';
+import { ProjectRepository } from './repositories/project.repository';
 import type { GanttDataResponse } from './dto/gantt.dto';
 import type { PertDiagramDataResponse } from './dto/pert-diagram.dto';
 import { GanttService, PertDiagramService } from './services/visualization';
@@ -13,9 +14,8 @@ import { ProjectStatsService } from './services/execution';
 @Injectable()
 export class ProjectsService {
   constructor(
-    @InjectModel('Project')
-    private readonly projectModel: Model<ProjectDocument>,
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
+    private readonly projects: ProjectRepository,
+    private readonly tasks: TaskRepository,
     private readonly ganttService: GanttService,
     private readonly pertDiagramService: PertDiagramService,
     private readonly projectStatsService: ProjectStatsService,
@@ -35,7 +35,7 @@ export class ProjectsService {
     return this.pertDiagramService.getPertDiagramData(projectId, options);
   }
 
-  async getTasksForProject(projectId: string): Promise<TaskDocument[]> {
+  async getTasksForProject(projectId: string): Promise<TaskRecord[]> {
     if (
       !projectId ||
       projectId === 'null' ||
@@ -44,74 +44,76 @@ export class ProjectsService {
     ) {
       throw new BadRequestException(`ID inválido: ${projectId}`);
     }
-    return this.taskModel.find({ project: projectId }).exec();
+    return this.tasks.find({ projectId });
   }
 
-  async create(dto: CreateProjectDto): Promise<ProjectDocument> {
-    const created = new this.projectModel(dto);
-    return await created.save();
+  /** Tarefas do projeto na ordem do mural, opcionalmente só de um status. */
+  async getMicroTasks(projectId: string, status?: string): Promise<TaskRecord[]> {
+    return this.tasks.find(
+      { projectId, ...(status ? { status: String(status) } : {}) },
+      {
+        sort: [
+          ['kanbanOrder', 1],
+          ['priority', -1],
+          ['deadline', 1],
+        ],
+      },
+    );
+  }
+
+  async create(dto: CreateProjectDto): Promise<ProjectRecord> {
+    return this.projects.create(dto);
   }
 
   /**
    * O projeto padrão das tarefas do dia a dia ("lavar a louça"): um só, criado na primeira vez que é pedido.
    * Não tem prazo de verdade, ondas nem WBS; as telas de metas o escondem.
    */
-  async ensureRoutineProject(): Promise<ProjectDocument> {
+  async ensureRoutineProject(): Promise<ProjectRecord> {
     const now = new Date();
     const farAway = new Date(now);
     farAway.setFullYear(farAway.getFullYear() + 100);
-    const project = await this.projectModel
-      .findOneAndUpdate(
-        { kind: 'routine' },
-        {
-          $setOnInsert: {
-            kind: 'routine',
-            name: 'Cotidiano',
-            description: 'Tarefas do dia a dia, sem prazo próprio.',
-            color: '#8a6d3b',
-            startDate: now,
-            deadline: farAway,
-            plannedHours: 0,
-            shortTermGoal: '-',
-            midTermGoal: '-',
-            longTermGoal: '-',
-            status: 'active',
-          },
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
-      )
-      .exec();
-    return project;
+    return this.projects.findOrCreate(
+      { kind: 'routine' },
+      {
+        kind: 'routine',
+        name: 'Cotidiano',
+        description: 'Tarefas do dia a dia, sem prazo próprio.',
+        color: '#8a6d3b',
+        startDate: now,
+        deadline: farAway,
+        plannedHours: 0,
+        shortTermGoal: '-',
+        midTermGoal: '-',
+        longTermGoal: '-',
+        status: 'active',
+      },
+    );
   }
 
-  async findAll(): Promise<ProjectDocument[]> {
-    return await this.projectModel.find().exec();
+  async findAll(): Promise<ProjectRecord[]> {
+    return await this.projects.find();
   }
 
-  async findOne(id: string): Promise<ProjectDocument | null> {
+  async findOne(id: string): Promise<ProjectRecord | null> {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    return await this.projectModel.findById(new Types.ObjectId(id)).exec();
+    return await this.projects.findById(id);
   }
 
-  async update(id: string, dto: UpdateProjectDto): Promise<ProjectDocument | null> {
+  async update(id: string, dto: UpdateProjectDto): Promise<ProjectRecord | null> {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    const project = await this.projectModel.findById(new Types.ObjectId(id)).exec();
-    if (!project) return null;
-
-    Object.assign(project, dto);
-    return await project.save();
+    return this.projects.update(id, dto as unknown as ProjectPatch);
   }
 
   async remove(id: string): Promise<boolean> {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
-    const result = await this.projectModel.findByIdAndDelete(new Types.ObjectId(id)).exec();
-    return result !== null;
+    return this.projects.delete(id);
   }
 
   async removeWithOptions(
@@ -122,8 +124,7 @@ export class ProjectsService {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
 
-    const projectObjectId = new Types.ObjectId(id);
-    const project = await this.projectModel.findById(projectObjectId).exec();
+    const project = await this.projects.findById(id);
     if (!project) return { deleted: false, tasksAffected: 0 };
     if (project.kind === 'routine') {
       throw new BadRequestException(
@@ -131,20 +132,18 @@ export class ProjectsService {
       );
     }
 
-    const tasks = await this.taskModel.find({ project: projectObjectId }).exec();
-    const tasksAffected = tasks.length;
+    const tasksAffected = await this.tasks.count({ projectId: id });
 
     if (deleteTasks) {
-      await this.taskModel.deleteMany({ project: projectObjectId }).exec();
+      await this.tasks.deleteMany({ projectId: id });
     } else {
-      await this.taskModel.updateMany({ project: projectObjectId }, { $unset: { project: '' } }).exec();
+      await this.tasks.updateMany({ projectId: id }, { project: null });
     }
 
-    const result = await this.projectModel.findByIdAndDelete(projectObjectId).exec();
-    return { deleted: result !== null, tasksAffected };
+    return { deleted: await this.projects.delete(id), tasksAffected };
   }
 
-  async incrementHoursWorked(id: string, hours: number): Promise<ProjectDocument> {
+  async incrementHoursWorked(id: string, hours: number): Promise<ProjectRecord> {
     if (!id || id === 'null' || id === 'undefined' || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
@@ -152,17 +151,11 @@ export class ProjectsService {
   }
 
   async addTaskToProject(projectId: string, taskId: string): Promise<void> {
-    const projId = Types.ObjectId.isValid(projectId) ? new Types.ObjectId(projectId) : projectId;
-    const tId = Types.ObjectId.isValid(taskId) ? new Types.ObjectId(taskId) : taskId;
-    await this.projectModel
-      .findByIdAndUpdate(projId, { $addToSet: { tasks: tId } }, { new: true })
-      .exec();
+    await this.projects.linkTask(projectId, taskId);
   }
 
   async removeTaskFromProject(projectId: string, taskId: string): Promise<void> {
-    const projId = Types.ObjectId.isValid(projectId) ? new Types.ObjectId(projectId) : projectId;
-    const tId = Types.ObjectId.isValid(taskId) ? new Types.ObjectId(taskId) : taskId;
-    await this.projectModel.findByIdAndUpdate(projId, { $pull: { tasks: tId } }, { new: true }).exec();
+    await this.projects.unlinkTask(projectId, taskId);
   }
 
   async moveTaskToProject(taskId: string, oldProjectId: string, newProjectId: string): Promise<void> {
@@ -174,7 +167,7 @@ export class ProjectsService {
     await this.recalculateProjectStats(newProjectId);
   }
 
-  async recalculateProjectStats(projectId: string): Promise<ProjectDocument | null> {
+  async recalculateProjectStats(projectId: string): Promise<ProjectRecord | null> {
     return this.projectStatsService.recalculateProjectStats(projectId);
   }
 }

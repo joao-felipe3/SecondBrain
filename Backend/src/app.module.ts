@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
+import { APP_FILTER } from '@nestjs/core';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TasksModule } from './tasks/tasks.module';
 import { ProjectsModule } from './projects/projects.module';
+import { TraceabilityModule } from './traceability/traceability.module';
 import { SettingsModule } from './settings/settings.module';
 import { TemplatesModule } from './templates/templates.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
@@ -10,16 +12,20 @@ import { PlayerModule } from './player/player.module';
 import { AIModule } from './ai/ai.module';
 import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
-import * as Joi from 'joi';
+import { validateEnv } from './config/env';
+import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
+import { DomainErrorFilter } from './common/filters/domain-error.filter';
+import { DomainEventsModule } from './shared/events/domain-events.module';
+import { CacheModule } from './shared/cache/cache.module';
+import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
 @Module({
   imports: [
     EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true, // permite usar sem precisar importar em outros módulos
-      validationSchema: Joi.object({
-        MONGODB_URI: Joi.string().required(),
-      }),
+      // obrigatórias barram a subida; números inválidos e variáveis sem uso viram aviso (src/config/env.ts)
+      validate: validateEnv,
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
@@ -46,15 +52,26 @@ import * as Joi from 'joi';
         retryDelay: 2000,
       }),
     }),
+    // barramento de eventos de domínio e registro de falhas dos ouvintes (Fase 7, item 1)
+    DomainEventsModule,
+    // cache das leituras e avisos ao vivo (Fase 7, Onda C)
+    CacheModule,
+    LiveUpdatesModule,
 
     TasksModule,
     ProjectsModule,
+    TraceabilityModule,
     SettingsModule,
     TemplatesModule,
     PomodoroModule,
     PlayerModule,
     AIModule,
     GamificationModule,
+  ],
+  // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
+  providers: [
+    { provide: APP_FILTER, useClass: MongooseValidationFilter },
+    { provide: APP_FILTER, useClass: DomainErrorFilter },
   ],
 })
 export class AppModule {}

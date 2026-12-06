@@ -1,0 +1,18 @@
+import type { ChangeSource } from './change-feed';
+
+/** As visões que o Frontend recarrega quando avisado. O nome vai no aviso (`view.updated`). */
+export type LiveView =
+  'tasks' | 'projects' | 'gantt' | 'pert' | 'critical-path' | 'waves' | 'character' | 'pomodoro';
+
+/** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
+export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
+  task: ['tasks', 'projects', 'gantt', 'pert', 'critical-path'],
+  'task-dependency': ['gantt', 'pert', 'critical-path'],
+  wave: ['waves', 'gantt', 'pert'],
+  project: ['projects', 'gantt', 'pert'],
+  game: ['character'],
+  pomodoro: ['pomodoro'],
+};
+
+/** Etiqueta de cache de uma visão. */
+export const viewTag = (view: LiveView): string => `view:${view}`;

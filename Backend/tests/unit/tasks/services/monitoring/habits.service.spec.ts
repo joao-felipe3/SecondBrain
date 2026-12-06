@@ -1,24 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException } from '@nestjs/common';
 import { Types } from 'mongoose';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { InMemoryTaskRepository } from '../../../helpers/repositories';
 import { TasksHabitsService } from '../../../../../src/tasks/services/monitoring/habits.service';
 
 describe('TasksHabitsService', () => {
   let service: TasksHabitsService;
-  let mockTaskModel: {
-    find: jest.Mock;
-  };
+  let tasks: InMemoryTaskRepository;
 
   const validParentId = new Types.ObjectId().toString();
 
   beforeEach(async () => {
-    mockTaskModel = {
-      find: jest.fn(),
-    };
+    tasks = new InMemoryTaskRepository();
 
     const module: TestingModule = await Test.createTestingModule({
-      providers: [TasksHabitsService, { provide: getModelToken('Task'), useValue: mockTaskModel }],
+      providers: [TasksHabitsService, { provide: TaskRepository, useValue: tasks }],
     }).compile();
 
     service = module.get<TasksHabitsService>(TasksHabitsService);
@@ -30,14 +27,7 @@ describe('TasksHabitsService', () => {
     });
 
     it('deve retornar metricas zeradas se a serie estiver vazia', async () => {
-      mockTaskModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue([]),
-        }),
-      });
-
-      const streak = await service.getStreakData(validParentId);
-      expect(streak).toEqual({
+      expect(await service.getStreakData(validParentId)).toEqual({
         currentStreak: 0,
         longestStreak: 0,
         aderencePercent: 0,
@@ -45,62 +35,52 @@ describe('TasksHabitsService', () => {
       });
     });
 
-    it('deve calcular streaks e taxa de adesao corretamente', async () => {
-      const mockTasks = [
+    it('deve calcular streaks e taxa de adesao só com as ocorrências da série', async () => {
+      const rule = { frequency: 'daily', interval: 1 };
+      tasks.seed(
         {
-          _id: '1',
+          id: validParentId,
+          recurringRule: rule,
           isConcluded: true,
           recurringState: 'completed',
           statusUpdatedAt: new Date('2026-05-01'),
+          deadline: new Date('2026-05-01'),
         },
         {
-          _id: '2',
+          parentRecurringId: validParentId,
           isConcluded: true,
           recurringState: 'completed',
           statusUpdatedAt: new Date('2026-05-02'),
+          deadline: new Date('2026-05-02'),
         },
-        { _id: '3', isConcluded: false, recurringState: 'pending', statusUpdatedAt: null },
-      ];
-
-      mockTaskModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(mockTasks),
-        }),
-      });
+        {
+          parentRecurringId: validParentId,
+          recurringState: 'pending',
+          deadline: new Date('2026-05-03'),
+        },
+        // de outra série: não conta
+        { parentRecurringId: new Types.ObjectId().toString(), recurringState: 'skipped' },
+      );
 
       const streak = await service.getStreakData(validParentId);
-      expect(streak.currentStreak).toBeGreaterThanOrEqual(0);
+      expect(streak.longestStreak).toBe(2);
       expect(streak.aderencePercent).toBeGreaterThan(0);
     });
   });
 
   describe('getHabitsDashboard', () => {
-    it('deve montar o dashboard de habitos', async () => {
-      const mockHabits = [
-        {
-          _id: new Types.ObjectId(),
-          name: 'Habito 1',
-          status: 'todo',
-          deadline: new Date(),
-          microTaskType: 'habit',
-        },
-      ];
-
-      mockTaskModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue(mockHabits),
-        }),
-      });
+    it('monta o painel só com hábitos', async () => {
+      tasks.seed(
+        { name: 'Habito 1', status: 'todo', microTaskType: 'habit' },
+        { name: 'Tarefa comum', status: 'todo' },
+      );
 
       const dashboard = await service.getHabitsDashboard();
-      expect(dashboard).toBeDefined();
-      expect(dashboard.habits).toBeDefined();
+      expect(dashboard.habits.map((h) => h.name)).toEqual(['Habito 1']);
     });
 
     it('deve capturar erro e lancar BadRequestException', async () => {
-      mockTaskModel.find.mockImplementation(() => {
-        throw new Error('DB Error');
-      });
+      jest.spyOn(tasks, 'find').mockRejectedValue(new Error('DB Error'));
 
       await expect(service.getHabitsDashboard()).rejects.toThrow(BadRequestException);
     });

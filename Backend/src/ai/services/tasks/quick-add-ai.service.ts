@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildQuickAddPrompt } from '../../prompts/tasks/quick-add.prompts';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { generateValidated } from '../../guardrails/validated-generation';
 
 export interface QuickAddProjectRef {
   id: string;
@@ -193,12 +193,12 @@ export class QuickAddAiService {
     });
 
     try {
-      const response = await this.geminiExecutor.generateContent(prompt, {
+      // formato errado ganha uma nova tentativa; se falhar de novo, o cliente segue com as regras locais
+      const parsed = await generateValidated(this.geminiExecutor, 'tasks.quick-add', prompt, {
         responseMimeType: 'application/json',
         maxOutputTokens: 400,
         temperature: 0.1,
       });
-      const parsed = extractJsonObject<Record<string, unknown>>(response);
       const clean = sanitizeQuickAddDraft(parsed, {
         text: req.text,
         today: req.today,

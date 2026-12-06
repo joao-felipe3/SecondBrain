@@ -14,11 +14,11 @@ import {
 } from '~/composables/useLoot';
 import { closedCycleOf, useCycles, type Cycle } from '~/composables/useCycles';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
-import LootOfferDialog from '~/components/shared/LootOfferDialog.vue';
-import LootLibrary from '~/components/shared/LootLibrary.vue';
-import ProjectCyclePanel from '~/components/shared/ProjectCyclePanel.vue';
+import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
+import LootLibrary from '~/features/loot/components/LootLibrary.vue';
+import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import { useProjectStore } from '~/stores/project';
-import LootBurst from '~/components/shared/LootBurst.vue';
+import LootBurst from '~/features/loot/components/LootBurst.vue';
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));

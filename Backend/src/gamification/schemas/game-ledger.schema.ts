@@ -1,5 +1,6 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document, Schema as MongooseSchema } from 'mongoose';
+import { trackChanges } from '../../shared/live/change-feed';
 
 /** O que gerou o lançamento. */
 export const LEDGER_KINDS = [
@@ -73,3 +74,6 @@ export const GameLedgerSchema = SchemaFactory.createForClass(GameLedgerEntry);
 GameLedgerSchema.index({ idempotencyKey: 1 }, { unique: true });
 GameLedgerSchema.index({ userId: 1, createdAt: 1, _id: 1 });
 GameLedgerSchema.index({ userId: 1, dayKey: 1, kind: 1 });
+
+// avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)
+GameLedgerSchema.plugin(trackChanges('game'));

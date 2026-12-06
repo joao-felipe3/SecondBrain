@@ -5,7 +5,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
+import { TaskCompletedEvent } from '@src/shared/events';
 import { cleanSteps, cleanTags } from '@src/gamification/services/loot.service';
 import { buildLegacyReport } from '@src/gamification/rules/legacy-report.util';
 import { CloseCycleDto, CreateLootDto } from '@src/gamification/dto/cycle-loot.dto';

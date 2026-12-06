@@ -1,11 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Types } from 'mongoose';
 import { RecurringRuleDto, RecurringTaskOccurrenceDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
-import { TaskDeletedEvent } from '../../events/task.events';
-import { TaskDocument } from '../../schemas/task.schema';
+import { DomainEventBus, DomainEvents, TaskDeletedEvent } from '../../../shared/events';
+import { TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import {
   normalizeChecklistFromTask,
   computeParentRecurringId,
@@ -19,8 +18,8 @@ import { TasksWriteService } from './write.service';
 @Injectable()
 export class TasksRecurringService {
   constructor(
-    @InjectModel('Task') private readonly taskModel?: Model<TaskDocument>,
-    private readonly eventEmitter?: EventEmitter2,
+    private readonly tasks?: TaskRepository,
+    private readonly events?: DomainEventBus,
     private readonly tasksWriteService?: TasksWriteService,
   ) {}
 
@@ -46,21 +45,16 @@ export class TasksRecurringService {
   // 4. Series Management
   // ===========================================================================
 
-  public async findRecurringSeries(parentRecurringId: string): Promise<TaskDocument[]> {
+  public async findRecurringSeries(parentRecurringId: string): Promise<TaskRecord[]> {
     if (!parentRecurringId || !Types.ObjectId.isValid(parentRecurringId)) {
       throw new BadRequestException(`ID inválido: ${parentRecurringId}`);
     }
 
-    if (!this.taskModel) {
-      throw new BadRequestException('TasksRecurringService não está inicializado com taskModel');
+    if (!this.tasks) {
+      throw new BadRequestException('TasksRecurringService não está inicializado com o repositório');
     }
 
-    return this.taskModel
-      .find({
-        $or: [{ _id: parentRecurringId }, { parentRecurringId }],
-      })
-      .sort({ createdAt: 1 })
-      .exec();
+    return this.tasks.find({ recurringSeriesOf: parentRecurringId }, { sort: [['createdAt', 1]] });
   }
 
   public async deleteRecurringSeries(parentRecurringId: string): Promise<{ deletedCount: number }> {
@@ -68,21 +62,24 @@ export class TasksRecurringService {
     let deletedCount = 0;
     const affectedProjects = new Set<string>();
 
-    if (!this.taskModel) {
-      throw new BadRequestException('TasksRecurringService não está inicializado com taskModel');
+    if (!this.tasks) {
+      throw new BadRequestException('TasksRecurringService não está inicializado com o repositório');
     }
 
     for (const task of tasks) {
-      const projectId = task.project?.toString();
+      const projectId = task.project;
       if (projectId) affectedProjects.add(projectId);
 
-      const removed = await this.taskModel.findByIdAndDelete(task._id).exec();
+      const removed = await this.tasks.delete(task.id);
       if (removed) deletedCount += 1;
     }
 
-    if (this.eventEmitter) {
+    if (this.events) {
       for (const projectId of affectedProjects) {
-        this.eventEmitter.emit('task.deleted', new TaskDeletedEvent(parentRecurringId, projectId));
+        this.events.publish(
+          DomainEvents.TaskDeleted,
+          new TaskDeletedEvent(parentRecurringId, projectId),
+        );
       }
     }
 
@@ -93,7 +90,7 @@ export class TasksRecurringService {
   // 5. Template & Occurrence Creation
   // ===========================================================================
 
-  public async createRecurringTemplate(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createRecurringTemplate(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     const recurringRule = this.normalizeRecurringRule(createMicroTaskDto.recurringRule);
     if (!this.tasksWriteService) {
       throw new BadRequestException('TasksRecurringService não está inicializado com tasksWriteService');
@@ -109,7 +106,7 @@ export class TasksRecurringService {
     return this.tasksWriteService.createMicroTask(payload);
   }
 
-  public async createRecurringMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createRecurringMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     const template = await this.createTemplateForRecurring(createMicroTaskDto);
 
     const recurringRule = this.getRecurringRuleFromTemplate(template);
@@ -125,7 +122,7 @@ export class TasksRecurringService {
     return firstOccurrence || template;
   }
 
-  private async createTemplateForRecurring(dto: CreateMicroTaskDto): Promise<TaskDocument> {
+  private async createTemplateForRecurring(dto: CreateMicroTaskDto): Promise<TaskRecord> {
     const templatePayload: CreateMicroTaskDto = {
       ...dto,
       isRecurringInstance: false,
@@ -134,11 +131,11 @@ export class TasksRecurringService {
     return this.createRecurringTemplate(templatePayload);
   }
 
-  private getRecurringRuleFromTemplate(template: TaskDocument): RecurringRuleDto | undefined {
+  private getRecurringRuleFromTemplate(template: TaskRecord): RecurringRuleDto | undefined {
     return template.recurringRule ? this.normalizeRecurringRule(template.recurringRule) : undefined;
   }
 
-  private getReferenceStart(dto: CreateMicroTaskDto, template: TaskDocument): Date {
+  private getReferenceStart(dto: CreateMicroTaskDto, template: TaskRecord): Date {
     return new Date(dto.deadline || template.deadline || template.createdAt || new Date());
   }
 
@@ -153,13 +150,13 @@ export class TasksRecurringService {
   }
 
   private async createFirstOccurrenceFromTemplate(
-    template: TaskDocument,
+    template: TaskRecord,
     firstDeadline: Date,
-  ): Promise<TaskDocument | null> {
+  ): Promise<TaskRecord | null> {
     return this.tasksWriteService!.createTaskCore(this.buildOccurrencePayload(template, firstDeadline));
   }
 
-  public buildOccurrencePayload(task: TaskDocument, nextDeadline: Date): RecurringTaskOccurrenceDto {
+  public buildOccurrencePayload(task: TaskRecord, nextDeadline: Date): RecurringTaskOccurrenceDto {
     const recurringRule = task.recurringRule
       ? this.normalizeRecurringRule(task.recurringRule)
       : undefined;
@@ -175,30 +172,28 @@ export class TasksRecurringService {
     });
   }
 
-  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskDocument> {
+  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskRecord> {
     if (!id || !Types.ObjectId.isValid(id)) {
       throw new BadRequestException(`ID inválido: ${id}`);
     }
 
     const normalized = this.normalizeRecurringRule(recurringRule);
 
-    if (!this.taskModel) {
-      throw new BadRequestException('TasksRecurringService não está inicializado com taskModel');
+    if (!this.tasks) {
+      throw new BadRequestException('TasksRecurringService não está inicializado com o repositório');
     }
 
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(String(id), { $set: { recurringRule: normalized } }, { new: true })
-      .exec();
+    const updatedTask = await this.tasks.update(String(id), { recurringRule: normalized });
 
     if (!updatedTask) throw new NotFoundException(`Task with id ${id} not found`);
 
     return updatedTask;
   }
 
-  public async generateNextOccurrence(taskOrId: string | TaskDocument): Promise<TaskDocument | null> {
-    const task: TaskDocument | null =
+  public async generateNextOccurrence(taskOrId: string | TaskRecord): Promise<TaskRecord | null> {
+    const task: TaskRecord | null =
       typeof taskOrId === 'string'
-        ? await (this.taskModel ? this.taskModel.findById(taskOrId).exec() : null)
+        ? await (this.tasks ? this.tasks.findById(taskOrId) : null)
         : taskOrId;
     if (!task) throw new NotFoundException('Task not found');
 

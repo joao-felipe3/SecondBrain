@@ -30,7 +30,7 @@
       </div>
 
       <div style="padding: 12px 14px">
-        <ValueContributionIndicator :xp="task?.experience ?? 0" :totalXp="totalXpForDisplay" />
+        <ValueContributionIndicator :xp="valueWeight(task)" :totalXp="totalXpForDisplay" />
       </div>
 
       <div style="padding: 0 14px 8px; font-size: 11px; color: #a6794a">
@@ -114,6 +114,12 @@ const formatNumber = (value: unknown) => {
 
 const clampPercent = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
 
+/**
+ * Peso de valor da tarefa: prioridade x 2 + dificuldade x 5, a mesma conta do Backend (`taskValueWeight`). Antes vinha
+ * de `experience`, que a tarefa não grava mais (a recompensa sai do jogo, P-06 da Fase 7).
+ */
+const valueWeight = (t: any) => (Number(t?.priority) || 0) * 2 + (Number(t?.difficult) || 0) * 5;
+
 const asFinite = (value: unknown) => {
   const numeric = Number(value);
   return Number.isFinite(numeric) ? numeric : 0;
@@ -135,7 +141,7 @@ const parentTotalXp = computed(() => {
     const parentId = normalizeId(props.task.parentId);
     return props.tasks
       .filter((t: any) => normalizeId(t.parentId) === parentId)
-      .reduce((sum: number, t: any) => sum + (Number(t?.experience) || 0), 0);
+      .reduce((sum: number, t: any) => sum + valueWeight(t), 0);
   } catch (e) {
     console.warn('[ValueTab] Error calculating parentTotalXp:', e);
     return 0;
@@ -149,7 +155,7 @@ const projectTotalXp = computed(() => {
     const projectId = normalizeId(props.task.project);
     return props.tasks
       .filter((t: any) => normalizeId(t.project) === projectId && !t.parentId)
-      .reduce((sum: number, t: any) => sum + (Number(t?.experience) || 0), 0);
+      .reduce((sum: number, t: any) => sum + valueWeight(t), 0);
   } catch (e) {
     console.warn('[ValueTab] Error calculating projectTotalXp:', e);
     return 0;
@@ -162,7 +168,7 @@ const totalXpForDisplay = computed(() => {
 });
 
 const impactPercent = computed(() => {
-  const xp = asFinite(props.task?.experience);
+  const xp = valueWeight(props.task);
   const total = asFinite(totalXpForDisplay.value);
   if (total <= 0) return 0;
   return clampPercent((xp / total) * 100);
@@ -239,9 +245,7 @@ const impactRank = computed(() => {
   if (!scopeTasks.value.length || !props.task) return 1;
 
   const currentId = normalizeId(props.task._id || props.task.id);
-  const sorted = [...scopeTasks.value].sort(
-    (a: any, b: any) => asFinite(b?.experience) - asFinite(a?.experience),
-  );
+  const sorted = [...scopeTasks.value].sort((a: any, b: any) => valueWeight(b) - valueWeight(a));
   const idx = sorted.findIndex((t: any) => normalizeId(t._id || t.id) === currentId);
   return idx >= 0 ? idx + 1 : 1;
 });

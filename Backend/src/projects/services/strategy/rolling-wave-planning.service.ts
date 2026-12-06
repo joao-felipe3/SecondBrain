@@ -5,7 +5,7 @@ import { ProjectWave, ProjectWaveDocument, WaveSlice } from '../../schemas/proje
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { ProjectsService } from '../../projects.service';
 import { WBSService } from '../wbs/core/wbs.service';
-import { RollingWaveAIService } from '../../../ai/services/projects/rolling-wave-ai.service';
+import { RollingWaveAIService } from './rolling-wave-ai.service';
 import { DeterministicProjectInput } from '../../interfaces/rolling-wave.interface';
 import { UpdateProjectDto } from '../../dto/update-project.dto';
 import { WBSNodeDto } from '../../dto/wbs.dto';
@@ -21,6 +21,7 @@ import {
   sliceWbsPackagesIntoWaves,
 } from './utils/wave-slicing.util';
 import { PackageSession, packageSessions } from './utils/pace.util';
+import { envNumber, envString } from '../../../config/env';
 
 /** Horas abaixo disso não viram fatia (sobra de arredondamento). */
 const MIN_REMAINING_HOURS = 0.5;
@@ -59,8 +60,8 @@ export class RollingWavePlanningService {
     projectId: string,
     project: DeterministicProjectInput,
   ): Promise<ProjectWave[]> {
-    const dailyCapacityHours = Number(process.env.ROLLING_WAVE_DAILY_CAPACITY_HOURS || 6);
-    const waveTargetHours = resolveWaveTargetHours(process.env.ROLLING_WAVE_TARGET_HOURS);
+    const dailyCapacityHours = envNumber('ROLLING_WAVE_DAILY_CAPACITY_HOURS') || 6;
+    const waveTargetHours = resolveWaveTargetHours(envString('ROLLING_WAVE_TARGET_HOURS'));
     const projectObjectId = new Types.ObjectId(projectId);
 
     const existing = await this.waveModel

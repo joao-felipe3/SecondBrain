@@ -1,10 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ProjectDocument } from '../../schemas/project.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { LogStudySessionDto } from '../../dto/study-session.dto';
 import { ProjectStatsService } from './project-stats.service';
 
@@ -31,7 +31,7 @@ export interface StudySessionOverview {
 @Injectable()
 export class StudySessionService {
   constructor(
-    @InjectModel('Project') private readonly projectModel: Model<ProjectDocument>,
+    private readonly projects: ProjectRepository,
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectProgress.name) private readonly progressModel: Model<ProjectProgressDocument>,
     private readonly projectStatsService: ProjectStatsService,
@@ -113,8 +113,7 @@ export class StudySessionService {
   }
 
   private async assertProject(projectId: string): Promise<void> {
-    const exists =
-      Types.ObjectId.isValid(projectId) && (await this.projectModel.exists({ _id: projectId }));
+    const exists = Types.ObjectId.isValid(projectId) && (await this.projects.exists(projectId));
     if (!exists) throw new NotFoundException('Projeto não encontrado');
   }
 

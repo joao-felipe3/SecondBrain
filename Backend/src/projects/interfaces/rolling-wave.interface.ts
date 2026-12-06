@@ -1,7 +1,7 @@
-import { AnyBulkWriteOperation, Types, Model } from 'mongoose';
+import { Types, Model } from 'mongoose';
+import type { TaskPatch } from '../../tasks/domain/task.types';
 import { Logger } from '@nestjs/common';
 import { Collection } from 'mongodb';
-import { TaskDomainEntity } from '../../tasks/interfaces/task-contexts.interface';
 
 export interface WaveReplanSummary {
   waveNumber: number;
@@ -21,7 +21,7 @@ export interface ReplanTaskDeadlinesResult {
 export interface ReplanCalculationResult {
   updatedCount: number;
   skippedConcludedCount: number;
-  bulkOps: AnyBulkWriteOperation<TaskDomainEntity>[];
+  changes: TaskChange[];
   summaries: ReplanTaskDeadlinesResult['summaries'];
 }
 
@@ -32,7 +32,7 @@ export interface WaveDates {
 
 export interface PendingTasksResult {
   waveUpdatedCount: number;
-  bulkOps: AnyBulkWriteOperation<TaskDomainEntity>[];
+  changes: TaskChange[];
 }
 
 export interface FreshMongoExecuteDto<T> {
@@ -108,6 +108,12 @@ export interface CalculateEffectiveWaveDatesOptions {
   dayMs: number;
 }
 
+/** Nova data de uma tarefa, para o TaskRepository.updateEach (antes era uma operação de bulkWrite). */
+export interface TaskChange {
+  id: string;
+  patch: TaskPatch;
+}
+
 export interface GenerateBulkOpsForPendingTasksOptions {
   pendingTasks: ReplanTaskInput[];
   effectiveStart: Date;
@@ -135,7 +141,7 @@ export interface ProcessWaveReplanOptions {
 export interface WaveReplanResult {
   waveUpdatedCount: number;
   skippedConcludedTasks: number;
-  bulkOps: AnyBulkWriteOperation<TaskDomainEntity>[];
+  changes: TaskChange[];
   summary: WaveReplanSummary;
   nextCursor: Date;
 }

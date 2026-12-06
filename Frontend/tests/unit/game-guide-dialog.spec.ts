@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
-import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
-import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
+import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
+import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));

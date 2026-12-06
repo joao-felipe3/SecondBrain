@@ -1,5 +1,4 @@
 import { Types } from 'mongoose';
-import { AnyBulkWriteOperation } from 'mongoose';
 import {
   ReplanTaskDeadlinesResult,
   ReplanCalculationResult,
@@ -9,13 +8,14 @@ import {
   CalculateReplannedDeadlinesDto,
   CalculateEffectiveWaveDatesOptions,
   GenerateBulkOpsForPendingTasksOptions,
+  TaskChange,
   BuildTaskUpdateOpOptions,
   ProcessWaveReplanOptions,
   WaveReplanResult,
   WaveReplanSummary,
   BuildWaveSummaryOptions,
 } from '../../../interfaces/rolling-wave.interface';
-import { TaskDomainEntity } from '../../../../tasks/interfaces/task-contexts.interface';
+
 import {
   startOfDay,
   endOfDay,
@@ -68,9 +68,7 @@ function calculateEffectiveWaveDates(options: CalculateEffectiveWaveDatesOptions
   return { effectiveStart, effectiveEnd };
 }
 
-function buildUpdateOperationForTask(
-  options: BuildTaskUpdateOpOptions,
-): AnyBulkWriteOperation<TaskDomainEntity> | null {
+function buildUpdateOperationForTask(options: BuildTaskUpdateOpOptions): TaskChange | null {
   const { task, cumulativeHours, totalHours, availableDays, effectiveStart } = options;
   const dayOffset = Math.min(
     availableDays - 1,
@@ -84,15 +82,11 @@ function buildUpdateOperationForTask(
   }
 
   return {
-    updateOne: {
-      filter: { _id: task._id },
-      update: {
-        $set: {
-          deadline: nextDeadline,
-          late: !task?.isConcluded && nextDeadline.getTime() < Date.now(),
-          ...buildTaskScheduleMetrics(task, nextDeadline),
-        },
-      },
+    id: String(task._id ?? task.id),
+    patch: {
+      deadline: nextDeadline,
+      late: !task?.isConcluded && nextDeadline.getTime() < Date.now(),
+      ...buildTaskScheduleMetrics(task, nextDeadline),
     },
   };
 }
@@ -110,7 +104,7 @@ function generateBulkOpsForPendingTasks(
     0,
   );
 
-  const bulkOps: AnyBulkWriteOperation<TaskDomainEntity>[] = [];
+  const changes: TaskChange[] = [];
   let cumulativeHours = 0;
   let waveUpdatedCount = 0;
 
@@ -126,12 +120,12 @@ function generateBulkOpsForPendingTasks(
     });
 
     if (op) {
-      bulkOps.push(op);
+      changes.push(op);
       waveUpdatedCount++;
     }
   }
 
-  return { waveUpdatedCount, bulkOps };
+  return { waveUpdatedCount, changes };
 }
 
 function categorizeWaveTasks(
@@ -167,7 +161,7 @@ function processSingleWaveReplan(options: ProcessWaveReplanOptions): WaveReplanR
     return {
       waveUpdatedCount: 0,
       skippedConcludedTasks,
-      bulkOps: [],
+      changes: [],
       summary: buildWaveSummary({
         waveNumber: wave.waveNumber,
         updatedTasks: 0,
@@ -187,7 +181,7 @@ function processSingleWaveReplan(options: ProcessWaveReplanOptions): WaveReplanR
     dayMs,
   });
 
-  const { waveUpdatedCount, bulkOps } = generateBulkOpsForPendingTasks({
+  const { waveUpdatedCount, changes } = generateBulkOpsForPendingTasks({
     pendingTasks,
     effectiveStart,
     effectiveEnd,
@@ -197,7 +191,7 @@ function processSingleWaveReplan(options: ProcessWaveReplanOptions): WaveReplanR
   return {
     waveUpdatedCount,
     skippedConcludedTasks,
-    bulkOps,
+    changes,
     summary: buildWaveSummary({
       waveNumber: wave.waveNumber,
       updatedTasks: waveUpdatedCount,
@@ -223,7 +217,7 @@ export function calculateReplannedDeadlines(
   let cursor = startOfDay(now);
   let updatedCount = 0;
   let skippedConcludedCount = 0;
-  const bulkOps: AnyBulkWriteOperation<TaskDomainEntity>[] = [];
+  const changes: TaskChange[] = [];
   const summaries: ReplanTaskDeadlinesResult['summaries'] = [];
 
   for (let index = 0; index < waves.length; index++) {
@@ -237,8 +231,8 @@ export function calculateReplannedDeadlines(
       dayMs,
     });
 
-    for (const operation of result.bulkOps) {
-      bulkOps.push(operation);
+    for (const operation of result.changes) {
+      changes.push(operation);
     }
     updatedCount += result.waveUpdatedCount;
     skippedConcludedCount += result.skippedConcludedTasks;
@@ -249,7 +243,7 @@ export function calculateReplannedDeadlines(
   return {
     updatedCount,
     skippedConcludedCount,
-    bulkOps,
+    changes,
     summaries,
   };
 }

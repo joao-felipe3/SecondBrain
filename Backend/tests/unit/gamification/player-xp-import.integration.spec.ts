@@ -1,8 +1,8 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/tasks/events/task.events';
-import { PomodoroSessionLoggedEvent } from '@src/pomodoro/pomodoro.events';
+import { TaskCompletedEvent } from '@src/shared/events';
+import { PomodoroSessionLoggedEvent } from '@src/shared/events';
 import { focusSessionKey } from '@src/gamification/listeners/game-events.listener';
 
 jest.setTimeout(60_000);
@@ -71,12 +71,7 @@ describe('importar o XP do livro antigo do herói (player_xp)', () => {
     const taskId = new Types.ObjectId().toString();
     await h.oldXpModel.create(oldRows(taskId));
     await h.listener.onTaskCompleted(
-      new TaskCompletedEvent(
-        { _id: taskId, difficult: 2, pomodorosPlanned: 1 } as any,
-        undefined,
-        0,
-        AT,
-      ),
+      new TaskCompletedEvent({ _id: taskId, difficult: 2, pomodorosPlanned: 1 }, undefined, 0, AT),
     );
     await h.listener.onSessionLogged(
       new PomodoroSessionLoggedEvent(U, {

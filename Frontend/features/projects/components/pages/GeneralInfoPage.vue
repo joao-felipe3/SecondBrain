@@ -182,11 +182,6 @@
             :long-term-goal="local.longTermGoal"
           />
         </details>
-
-        <p v-if="project.reward || project.experience" class="cover-note">
-          Recompensa das tarefas criadas: {{ project.reward || 0 }} moedas ·
-          {{ project.experience || 0 }} EXP
-        </p>
       </template>
     </v-sheet>
 
@@ -199,7 +194,7 @@ import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
-import ProjectCyclePanel from '~/components/shared/ProjectCyclePanel.vue';
+import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
 import {
   currentWaveText,

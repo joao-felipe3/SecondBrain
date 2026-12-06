@@ -1,4 +1,5 @@
 import { WeeklyReviewService } from '@src/projects/services/planning/weekly-review.service';
+import { InMemoryProjectRepository, InMemoryTaskRepository } from '../../../helpers/repositories';
 
 const TODAY = '2026-12-03';
 const at = (day: string, hour = 15) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00.000Z`);
@@ -12,11 +13,10 @@ const finder = (rows: () => unknown[]) =>
 
 describe('WeeklyReviewService', () => {
   let service: WeeklyReviewService;
-  let done: any[];
   let sessions: any[];
-  let projects: any[];
-  let taskRows: any[];
-  let taskFind: jest.Mock;
+  let tasks: InMemoryTaskRepository;
+  let projects: InMemoryProjectRepository;
+  let taskFind: jest.SpyInstance;
   let sessionFind: jest.Mock;
   let getOverview: jest.Mock;
 
@@ -36,26 +36,19 @@ describe('WeeklyReviewService', () => {
   });
 
   beforeEach(() => {
-    done = [];
     sessions = [];
-    taskRows = [];
-    projects = [
-      { _id: oid(1), name: 'Chinês', color: '#aa0000' },
-      { _id: oid(2), name: 'Cotidiano', color: '#8a6d3b', kind: 'routine' },
-    ];
-    // o mesmo `find` do modelo de tarefas atende as feitas (com $or) e os projetos das sessões (com _id)
-    taskFind = jest.fn().mockImplementation((filter: Record<string, unknown>) => {
-      const chain: any = {
-        lean: () => chain,
-        exec: () => Promise.resolve('$or' in filter ? done : taskRows),
-      };
-      return chain;
-    });
+    tasks = new InMemoryTaskRepository();
+    projects = new InMemoryProjectRepository();
+    projects.seed(
+      { id: oid(1), name: 'Chinês', color: '#aa0000' },
+      { id: oid(2), name: 'Cotidiano', color: '#8a6d3b', kind: 'routine' },
+    );
+    taskFind = jest.spyOn(tasks, 'find');
     sessionFind = finder(() => sessions);
     getOverview = jest.fn().mockResolvedValue(forecast());
     service = new WeeklyReviewService(
-      { find: taskFind } as any,
-      { find: finder(() => projects) } as any,
+      tasks,
+      projects,
       { find: sessionFind } as any,
       { getOverview } as any,
     );
@@ -69,14 +62,28 @@ describe('WeeklyReviewService', () => {
 
   it('pede só o que está na semana, pela meia-noite local do cliente', async () => {
     await service.getSummary(query({ userId: 'ana' }));
-    const doneFilter = taskFind.mock.calls[0]![0];
-    expect(doneFilter.statusUpdatedAt.$gte).toEqual(new Date('2026-11-27T03:00:00.000Z'));
-    expect(doneFilter.statusUpdatedAt.$lt).toEqual(new Date('2026-12-04T03:00:00.000Z'));
+    expect(taskFind.mock.calls[0]![0]).toEqual({
+      finishedBetween: {
+        from: new Date('2026-11-27T03:00:00.000Z'),
+        to: new Date('2026-12-04T03:00:00.000Z'),
+      },
+    });
     expect(sessionFind.mock.calls[0]![0]).toMatchObject({ userId: 'ana' });
   });
 
   it('retrospectiva: tarefas feitas e foco por projeto (a tarefa da sessão dá o projeto)', async () => {
-    done = [{ _id: oid(10), name: 'Ler cap. 1', project: oid(1), statusUpdatedAt: at('2026-12-02') }];
+    tasks.seed(
+      {
+        id: oid(10),
+        name: 'Ler cap. 1',
+        project: oid(1),
+        status: 'done',
+        statusUpdatedAt: at('2026-12-02'),
+      },
+      // feita fora da semana: não conta
+      { name: 'Antiga', project: oid(1), status: 'done', statusUpdatedAt: at('2026-11-20') },
+      { id: oid(11), project: oid(1) },
+    );
     sessions = [
       {
         taskId: oid(11),
@@ -93,7 +100,6 @@ describe('WeeklyReviewService', () => {
         startedAt: at('2026-12-02'),
       },
     ];
-    taskRows = [{ _id: oid(11), project: oid(1) }];
     const { retrospective } = await service.getSummary(query());
     expect(retrospective).toMatchObject({
       completedCount: 1,
@@ -116,7 +122,7 @@ describe('WeeklyReviewService', () => {
         startedAt: at('2026-12-01'),
       },
     ];
-    taskRows = [{ _id: oid(11), project: oid(1) }];
+    tasks.seed({ id: oid(11), project: oid(1) });
     const { projects: rhythm } = await service.getSummary(query());
     expect(getOverview).toHaveBeenCalledTimes(1);
     expect(getOverview).toHaveBeenCalledWith(oid(1));
@@ -132,10 +138,8 @@ describe('WeeklyReviewService', () => {
   });
 
   it('projeto sem dados de ritmo (erro) fica de fora e os outros seguem', async () => {
-    projects = [
-      { _id: oid(1), name: 'A' },
-      { _id: oid(3), name: 'B' },
-    ];
+    projects.rows.clear();
+    projects.seed({ id: oid(1), name: 'A' }, { id: oid(3), name: 'B' });
     getOverview
       .mockRejectedValueOnce(new Error('sem WBS'))
       .mockResolvedValueOnce(forecast({ status: 'late', requiredWeekly: 14 }));

@@ -1,6 +1,3 @@
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { TaskDocument } from '../../tasks/schemas/task.schema';
 import {
   Controller,
   Get,
@@ -20,10 +17,7 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectsCoreController {
-  constructor(
-    private readonly projectsService: ProjectsService,
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-  ) {}
+  constructor(private readonly projectsService: ProjectsService) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new project' })
@@ -63,8 +57,6 @@ export class ProjectsCoreController {
           id: updated._id,
           name: updated.name,
           plannedHours: updated.plannedHours,
-          experience: updated.experience,
-          reward: updated.reward,
         });
       }
     }
@@ -124,9 +116,7 @@ export class ProjectsCoreController {
   })
   @ApiResponse({ status: 200, description: 'Micro-tasks returned.' })
   async getMicroTasks(@Param('id') id: string, @Query('status') status?: string) {
-    const query: Record<string, unknown> = { project: id };
-    if (status) query.status = String(status);
-    return this.taskModel.find(query).sort({ kanbanOrder: 1, priority: -1, deadline: 1 }).exec();
+    return this.projectsService.getMicroTasks(id, status);
   }
 
   @Patch(':id/increment-hours')

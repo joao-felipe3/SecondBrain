@@ -1,30 +1,33 @@
 import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
 import { CreateTaskDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
-import { TaskDocument } from '../../schemas/task.schema';
-import { ProjectDocument } from '../../../projects/schemas/project.schema';
+import { TaskDraft, TaskPatch, TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
+import { ProjectRepository } from '../../../projects/repositories/project.repository';
 import {
+  DomainEventBus,
+  DomainEvents,
   TaskCreatedEvent,
   TaskDeletedEvent,
   TaskUpdatedEvent,
   BulkTasksCreatedEvent,
-} from '../../events/task.events';
+} from '../../../shared/events';
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { CreateManyTasksOptionsDto } from '../../dto/task/create-many-tasks-options.dto';
 import { TasksInputService } from './input.service';
 import { ChecklistOperationsService } from '../intelligence/checklist-operations.service';
-import { InsertManyError } from '../../interfaces/db-errors';
+
+/**
+ * O DTO já passou pela validação da rota; o mapeador do repositório só aproveita os campos da tarefa (Fase 7, item 5).
+ */
+const asDraft = (dto: CreateTaskDto): TaskDraft => dto as unknown as TaskDraft;
 
 @Injectable()
 export class TasksWriteService {
   constructor(
-    @InjectModel('Task') private readonly taskModel: Model<TaskDocument>,
-    @InjectModel('Project')
-    private readonly projectModel: Model<ProjectDocument>,
-    private readonly eventEmitter: EventEmitter2,
+    private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
+    private readonly events: DomainEventBus,
     private readonly metricsService: TasksMetricsService,
     private readonly tasksInputService: TasksInputService,
     private readonly checklistOperationsService: ChecklistOperationsService,
@@ -37,7 +40,7 @@ export class TasksWriteService {
   public async createMany(
     createTaskDtos: CreateTaskDto[],
     options?: CreateManyTasksOptionsDto,
-  ): Promise<TaskDocument[]> {
+  ): Promise<TaskRecord[]> {
     const tasks = Array.isArray(createTaskDtos) ? createTaskDtos : [];
     if (tasks.length === 0) return [];
 
@@ -53,7 +56,7 @@ export class TasksWriteService {
     return inserted;
   }
 
-  public async createMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskDocument> {
+  public async createMicroTask(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
     this.tasksInputService.validatePertInput(createMicroTaskDto);
 
     const normalizedChecklist = this.tasksInputService.normalizeChecklist(createMicroTaskDto.checklist);
@@ -66,15 +69,14 @@ export class TasksWriteService {
     return this.createTaskCore(payload);
   }
 
-  public async createTaskCore(createTaskDto: CreateTaskDto): Promise<TaskDocument> {
+  public async createTaskCore(createTaskDto: CreateTaskDto): Promise<TaskRecord> {
     await this.resolveProject(createTaskDto);
     this.applyDerivedFields(createTaskDto);
 
-    const createdTask = new this.taskModel(createTaskDto);
-    const savedTask = await createdTask.save();
+    const savedTask = await this.tasks.create(asDraft(createTaskDto));
 
-    const projectId = savedTask.project ? savedTask.project.toString() : undefined;
-    this.eventEmitter.emit('task.created', new TaskCreatedEvent(savedTask, projectId));
+    const projectId = savedTask.project;
+    this.events.publish(DomainEvents.TaskCreated, new TaskCreatedEvent(savedTask, projectId));
 
     return savedTask;
   }
@@ -83,25 +85,23 @@ export class TasksWriteService {
   // 2. Update
   // ===========================================================================
 
-  public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskDocument | null> {
+  public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskRecord | null> {
     this.assertValidObjectId(id);
 
-    const oldTask = await this.taskModel.findById(String(id)).exec();
-    const oldProjectId = oldTask?.project?.toString();
+    const oldTask = await this.tasks.findById(String(id));
+    const oldProjectId = oldTask?.project;
 
     await this.resolveProject(updateTaskDto as CreateTaskDto);
 
     this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
     const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto);
-    const updatedTask = await this.taskModel
-      .findByIdAndUpdate(String(id), { $set: sanitizedPayload }, { new: true })
-      .exec();
+    const updatedTask = await this.tasks.update(String(id), sanitizedPayload as TaskPatch);
 
     if (updatedTask) {
-      const newProjectId = updatedTask.project?.toString();
-      this.eventEmitter.emit(
-        'task.updated',
+      const newProjectId = updatedTask.project;
+      this.events.publish(
+        DomainEvents.TaskUpdated,
         new TaskUpdatedEvent(updatedTask, newProjectId, oldProjectId),
       );
     }
@@ -118,11 +118,11 @@ export class TasksWriteService {
 
     const task = await this.getTaskOrThrow(id);
 
-    const projectId = task?.project?.toString();
-    const result = await this.taskModel.findByIdAndDelete(id).exec();
+    const projectId = task?.project;
+    const result = await this.tasks.delete(id);
 
     if (result && projectId) {
-      this.eventEmitter.emit('task.deleted', new TaskDeletedEvent(id, projectId));
+      this.events.publish(DomainEvents.TaskDeleted, new TaskDeletedEvent(id, projectId));
     }
 
     return result !== null;
@@ -139,30 +139,24 @@ export class TasksWriteService {
 
     const project = createTaskDto.project;
     const isObjectId = /^[a-f\d]{24}$/i.test(project);
-    let projectDoc: ProjectDocument | null = null;
-
-    if (isObjectId) {
-      projectDoc = await this.projectModel.findById(project).exec();
-    }
-    if (!projectDoc) {
-      projectDoc = await this.projectModel.findOne({ name: project }).exec();
-    }
-    if (!projectDoc) {
+    const found =
+      (isObjectId ? await this.projects.findById(project) : null) ??
+      (await this.projects.findOne({ name: project }));
+    if (!found) {
       throw new NotFoundException(`Project not found by id or name '${project}'`);
     }
 
-    createTaskDto.project = projectDoc._id;
+    createTaskDto.project = found.id;
   }
 
+  /**
+   * Métricas de planejamento (PERT, risco, EVM). A recompensa não é mais calculada aqui: `prize` e `experience` da
+   * tarefa ficaram como campos antigos, sem uso, e o XP e as moedas saem só do jogo (P-06 da Fase 7).
+   */
   private applyDerivedFields(dto: Partial<CreateTaskDto>): void {
     this.metricsService.applyPertEstimates(dto);
     this.metricsService.applyRtmRisk(dto);
     this.metricsService.applyEvmMetrics(dto);
-
-    const priority = (dto.priority as number) || 0;
-    const difficult = (dto.difficult as number) || 0;
-    dto.prize = priority * 5 + difficult * 2;
-    dto.experience = priority * 2 + difficult * 5;
   }
 
   private async resolveProjects(tasks: CreateTaskDto[]): Promise<void> {
@@ -173,9 +167,9 @@ export class TasksWriteService {
 
   /**
    * Atualização parcial: só recalcula o que o corpo recebido de fato toca, usando a tarefa antiga para
-   * completar o resto. Sem isso, um PATCH só com `deadline` zerava prêmio e experiência e marcava risco.
+   * completar o resto. Sem isso, um PATCH só com `deadline` marcava risco.
    */
-  private applyDerivedFieldsOnUpdate(dto: Partial<CreateTaskDto>, oldTask: TaskDocument | null): void {
+  private applyDerivedFieldsOnUpdate(dto: Partial<CreateTaskDto>, oldTask: TaskRecord | null): void {
     this.metricsService.applyPertEstimates(dto);
     this.metricsService.applyEvmMetrics(dto, oldTask);
 
@@ -185,13 +179,6 @@ export class TasksWriteService {
     if (touches('requirementIds', 'journeyItemIds', 'parentWbsNodeId', 'wbsPath')) {
       this.metricsService.applyRtmRisk(dto, oldTask);
     }
-
-    if (touches('priority', 'difficult')) {
-      const priority = Number(dto.priority ?? oldTask?.priority) || 0;
-      const difficult = Number(dto.difficult ?? oldTask?.difficult) || 0;
-      dto.prize = priority * 5 + difficult * 2;
-      dto.experience = priority * 2 + difficult * 5;
-    }
   }
 
   private applyDerivedFieldsBatch(tasks: CreateTaskDto[]): void {
@@ -200,13 +187,16 @@ export class TasksWriteService {
     }
   }
 
-  private recalculateProjectsStats(tasks: TaskDocument[]): void {
+  private recalculateProjectsStats(tasks: TaskRecord[]): void {
     const uniqueProjectIds = Array.from(
-      new Set(tasks.map((task) => task.project?.toString?.() ?? task.project).filter(Boolean)),
-    ) as string[];
+      new Set(tasks.map((task) => task.project).filter((id): id is string => Boolean(id))),
+    );
 
     if (uniqueProjectIds.length > 0) {
-      this.eventEmitter.emit('task.bulk_created', new BulkTasksCreatedEvent(tasks, uniqueProjectIds));
+      this.events.publish(
+        DomainEvents.TasksBulkCreated,
+        new BulkTasksCreatedEvent(tasks, uniqueProjectIds),
+      );
     }
   }
 
@@ -248,10 +238,9 @@ export class TasksWriteService {
     'waveSliceId',
     'generationBatchId',
     'milestoneId',
-    'experience',
+    // `experience` e `prize` saíram: são campos antigos e a recompensa vem do jogo (P-06)
     'isConcluded',
     'late',
-    'prize',
     'recurrency',
     'notification',
     'microTaskType',
@@ -275,8 +264,8 @@ export class TasksWriteService {
     return sanitized;
   }
 
-  private async getTaskOrThrow(id: string): Promise<TaskDocument> {
-    const task = await this.taskModel.findById(id).exec();
+  private async getTaskOrThrow(id: string): Promise<TaskRecord> {
+    const task = await this.tasks.findById(id);
     if (!task) throw new NotFoundException(`Task com ID ${id} não encontrada`);
 
     return task;
@@ -354,28 +343,19 @@ export class TasksWriteService {
     this.applyDerivedFieldsBatch(tasks);
   }
 
-  private async performInsertMany(tasks: CreateTaskDto[], ordered: boolean): Promise<TaskDocument[]> {
-    let inserted: TaskDocument[] = [];
-    try {
-      inserted = await this.taskModel.insertMany(tasks, { ordered });
-    } catch (err: unknown) {
-      const insertError = err as InsertManyError;
-      inserted = insertError.insertedDocs || [];
-
-      const writeErrors = Array.isArray(insertError.writeErrors)
-        ? insertError.writeErrors.length
-        : undefined;
-
+  private async performInsertMany(tasks: CreateTaskDto[], ordered: boolean): Promise<TaskRecord[]> {
+    const { inserted, error } = await this.tasks.createMany(tasks.map(asDraft), { ordered });
+    if (error) {
       console.warn('[TasksWriteService][createMany] insertMany error (partial inserts possible)', {
-        message: insertError.message,
+        message: error.message,
         inserted: inserted.length,
-        writeErrors,
+        writeErrors: error.failed,
       });
     }
     return inserted;
   }
 
-  private postInsertProcessing(inserted: TaskDocument[], shouldRecalculateStats: boolean): void {
+  private postInsertProcessing(inserted: TaskRecord[], shouldRecalculateStats: boolean): void {
     if (!shouldRecalculateStats) return;
     this.recalculateProjectsStats(inserted);
   }

@@ -4,6 +4,8 @@ import Redis from 'ioredis';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildPertEstimatePrompt } from '../../prompts';
 import { PertEstimatePromptParams } from '../../interfaces';
+import { envString } from '../../../config/env';
+import { generateValidated } from '../../guardrails/validated-generation';
 
 @Injectable()
 export class PertAiService {
@@ -20,7 +22,7 @@ export class PertAiService {
 
   private initializeChecklistRedis(): void {
     try {
-      const redisUrl = this.configService.get<string>('REDIS_URL') || process.env.REDIS_URL;
+      const redisUrl = this.configService.get<string>('REDIS_URL') || envString('REDIS_URL');
       if (!redisUrl) return;
 
       const redisClient = new Redis(redisUrl, {
@@ -167,16 +169,13 @@ export class PertAiService {
     const prompt = buildPertEstimatePrompt(params);
 
     try {
-      const response = await this.geminiExecutor.generateContent(prompt, {
+      // o esquema do registro já exige três números positivos em ordem; o teste abaixo fica como defesa
+      const parsed = await generateValidated(this.geminiExecutor, 'tasks.pert-estimate', prompt, {
         responseMimeType: 'application/json',
         maxOutputTokens: 200,
         temperature: 0.3,
       });
-
-      const parsed = JSON.parse(response) as Record<string, unknown>;
-      const optimistic = Number(parsed?.optimistic);
-      const likely = Number(parsed?.likely);
-      const pessimistic = Number(parsed?.pessimistic);
+      const { optimistic, likely, pessimistic } = parsed;
 
       if (
         !Number.isFinite(optimistic) ||

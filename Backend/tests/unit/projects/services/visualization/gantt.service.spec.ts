@@ -2,20 +2,18 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { getModelToken } from '@nestjs/mongoose';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { GanttService } from '../../../../../src/projects/services/visualization/gantt.service';
-import { CPMService } from '../../../../../src/tasks/services/dependencies';
+import { GanttService } from '@src/projects/services/visualization/gantt.service';
+import { ProjectWave } from '@src/projects/schemas/project-wave.schema';
+import { CPMService } from '@src/tasks/services/dependencies/cpm.service';
+import { TaskRepository } from '@src/tasks/repositories/task.repository';
+import { ProjectRepository } from '@src/projects/repositories/project.repository';
+import { InMemoryProjectRepository, InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('GanttService', () => {
   let service: GanttService;
-  let mockProjectModel: {
-    findById: jest.Mock;
-  };
-  let mockTaskModel: {
-    find: jest.Mock;
-  };
-  let mockWaveModel: {
-    find: jest.Mock;
-  };
+  let projects: InMemoryProjectRepository;
+  let tasks: InMemoryTaskRepository;
+  let mockWaveModel: { find: jest.Mock };
   let mockCpmService: {
     normalizeRelationship: jest.Mock;
     calculateCriticalPath: jest.Mock;
@@ -25,27 +23,28 @@ describe('GanttService', () => {
   const validProjectId = new Types.ObjectId().toString();
 
   beforeEach(async () => {
-    mockProjectModel = {
-      findById: jest.fn(),
-    };
-
-    mockTaskModel = {
-      find: jest.fn(),
-    };
-
+    projects = new InMemoryProjectRepository();
+    tasks = new InMemoryTaskRepository();
+    projects.seed({
+      id: validProjectId,
+      name: 'Projeto Teste',
+      startDate: new Date('2026-01-01'),
+      deadline: new Date('2026-12-31'),
+    });
     mockWaveModel = {
-      find: jest.fn(),
+      find: jest.fn().mockReturnValue({
+        sort: jest.fn().mockReturnValue({ exec: jest.fn().mockResolvedValue([]) }),
+      }),
     };
-
     mockCpmService = {
-      normalizeRelationship: jest.fn().mockReturnValue('FINISH_TO_START'),
+      normalizeRelationship: jest.fn().mockReturnValue('FS'),
       calculateCriticalPath: jest.fn().mockReturnValue({
-        tasksByImpact: [],
         criticalPath: [],
         alerts: [],
-        diagnostics: [],
+        diagnostics: {},
         packageCriticality: [],
-        projectDuration: 0,
+        projectDuration: 2,
+        tasksByImpact: [],
       }),
       getDependencies: jest.fn().mockResolvedValue([]),
     };
@@ -53,9 +52,9 @@ describe('GanttService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         GanttService,
-        { provide: getModelToken('Project'), useValue: mockProjectModel },
-        { provide: getModelToken('Task'), useValue: mockTaskModel },
-        { provide: getModelToken('ProjectWave'), useValue: mockWaveModel },
+        { provide: ProjectRepository, useValue: projects },
+        { provide: TaskRepository, useValue: tasks },
+        { provide: getModelToken(ProjectWave.name), useValue: mockWaveModel },
         { provide: CPMService, useValue: mockCpmService },
       ],
     }).compile();
@@ -64,44 +63,30 @@ describe('GanttService', () => {
   });
 
   describe('getGanttData', () => {
-    it('deve rejeitar ID de projeto invalido', async () => {
+    it('deve retornar os dados do gráfico Gantt com as tarefas do projeto', async () => {
+      tasks.seed(
+        { name: 'Tarefa 1', project: validProjectId, pertExpectedMinutes: 120 },
+        { name: 'De outro projeto', project: new Types.ObjectId().toString() },
+      );
+
+      const result = await service.getGanttData(validProjectId);
+
+      expect(result.projectId).toBe(validProjectId);
+      expect(result.projectName).toBe('Projeto Teste');
+      expect(result.projectDurationHours).toBe(2);
+      expect(mockCpmService.calculateCriticalPath).toHaveBeenCalled();
+      const analysed = mockCpmService.calculateCriticalPath.mock.calls[0][0] as unknown[];
+      expect(analysed).toHaveLength(1);
+    });
+
+    it('deve rejeitar ID de projeto inválido', async () => {
       await expect(service.getGanttData('invalid-id')).rejects.toThrow(BadRequestException);
     });
 
-    it('deve lancar NotFoundException se o projeto nao for encontrado', async () => {
-      mockProjectModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(null),
-      });
-
-      await expect(service.getGanttData(validProjectId)).rejects.toThrow(NotFoundException);
-    });
-
-    it('deve retornar dados do diagrama de Gantt com sucesso', async () => {
-      const mockProject = {
-        _id: validProjectId,
-        name: 'Projeto Gantt',
-        createdAt: new Date(),
-      };
-
-      mockProjectModel.findById.mockReturnValue({
-        exec: jest.fn().mockResolvedValue(mockProject),
-      });
-
-      mockTaskModel.find.mockReturnValue({
-        exec: jest.fn().mockResolvedValue([]),
-      });
-
-      mockWaveModel.find.mockReturnValue({
-        sort: jest.fn().mockReturnValue({
-          exec: jest.fn().mockResolvedValue([]),
-        }),
-      });
-
-      const result = await service.getGanttData(validProjectId);
-      expect(result).toBeDefined();
-      expect(result.projectId).toBe(validProjectId);
-      expect(result.projectName).toBe('Projeto Gantt');
-      expect(mockCpmService.calculateCriticalPath).toHaveBeenCalled();
+    it('deve lançar NotFoundException se o projeto não for encontrado', async () => {
+      await expect(service.getGanttData(new Types.ObjectId().toString())).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 });

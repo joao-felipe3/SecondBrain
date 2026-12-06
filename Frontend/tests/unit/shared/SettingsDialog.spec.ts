@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { mount } from '@vue/test-utils';
-import SettingsDialog from '~/components/shared/dialogs/SettingsDialog.vue';
+import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import * as useSettingsModule from '~/composables/useSettings';
 
 vi.mock('~/composables/useSettings', () => ({

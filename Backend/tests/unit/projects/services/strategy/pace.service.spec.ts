@@ -1,5 +1,13 @@
 import { Types } from 'mongoose';
 import { PaceService, estimateTaskHours } from '@src/projects/services/strategy/pace.service';
+import { InMemoryProjectRepository } from '../../../helpers/repositories';
+
+/** Repositório com o projeto do teste (ou vazio, sem `fields`). */
+const projectsWith = (id: string, fields?: Record<string, unknown>) => {
+  const projects = new InMemoryProjectRepository();
+  if (fields) projects.seed({ ...fields, id });
+  return projects;
+};
 
 const lean = (data: unknown) => ({
   lean: () => Promise.resolve(data),
@@ -17,9 +25,9 @@ describe('PaceService', () => {
 
   it('monta previsão e próximos passos a partir do projeto, WBS, ondas, progresso e dependências', async () => {
     const service = new PaceService(
-      {
-        findById: () => lean({ smartObjective: { weeklyHours: 10, deadline: new Date(2027, 5, 30) } }),
-      } as any,
+      projectsWith(projectId, {
+        smartObjective: { weeklyHours: 10, deadline: new Date(2027, 5, 30) },
+      }),
       {
         find: () =>
           lean([
@@ -61,7 +69,7 @@ describe('PaceService', () => {
 
   it('projeto inexistente → 404', async () => {
     const service = new PaceService(
-      { findById: () => lean(null) } as any,
+      projectsWith(projectId),
       {} as any,
       {} as any,
       {} as any,
@@ -77,7 +85,7 @@ describe('PaceService.getDependencyMap', () => {
 
   it('monta um mapa por onda, marca a atual e agrupa tarefas sem onda', async () => {
     const service = new PaceService(
-      { findById: () => lean({}) } as any,
+      projectsWith(projectId, {}),
       { find: () => lean([{ _id: 'p1', name: 'Vocabulário' }]) } as any,
       {
         find: () =>

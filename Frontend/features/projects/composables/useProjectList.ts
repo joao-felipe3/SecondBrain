@@ -15,8 +15,6 @@ export interface ProjectListItem {
   progress: number;
   /** "2.190 h no total" */
   hours: string;
-  reward: number;
-  experience: number;
   project: Project;
 }
 
@@ -56,8 +54,6 @@ export function toListItem(project: Project, now = new Date()): ProjectListItem 
     overdue: !closed && day !== '' && day < isoDay(now),
     progress: Math.max(0, Math.min(100, Number(project.progressPercentage) || 0)),
     hours: planned > 0 ? `${formatNumber(planned)} h no total` : 'Sem horas planejadas',
-    reward: Number(project.reward) || 0,
-    experience: Number(project.experience) || 0,
     project,
   };
 }

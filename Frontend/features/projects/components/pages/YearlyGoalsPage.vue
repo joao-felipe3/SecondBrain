@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+import { apiErrorMessage } from '~/composables/api/http';
 import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import { notify } from '~/composables/ui/useNotice';
@@ -246,8 +247,7 @@ async function suggest() {
     const { data, error: err } = await useApi(`/projects/${id}/yearly-goals/suggest`).post({});
     if (id !== projectId.value) return;
     if (err) {
-      const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
-      notify(typeof message === 'string' ? message : 'A IA não conseguiu sugerir metas agora.', 'error');
+      notify(apiErrorMessage(err, 'A IA não conseguiu sugerir metas agora.'), 'error');
       return;
     }
     const list = (data as { suggestions?: Array<{ year: number; goal: string }> } | null)?.suggestions;

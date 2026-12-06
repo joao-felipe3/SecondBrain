@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
-import { TaskDocument } from '../../schemas/task.schema';
+import { Types } from 'mongoose';
+
+import { TaskRepository } from '../../repositories/task.repository';
 import { ChecklistItemDto } from '../../dto/task/create-task.dto';
 import {
   ChecklistValidationResult,
@@ -14,7 +14,7 @@ export { ChecklistValidationResult, TaskHistorySummary, ChecklistHistoryProjectR
 
 @Injectable()
 export class ChecklistService {
-  constructor(@InjectModel('Task') private readonly taskModel: Model<TaskDocument>) {}
+  constructor(private readonly tasks: TaskRepository) {}
 
   // ===========================================================================
   // 1. Historical Similarity Analysis
@@ -34,18 +34,17 @@ export class ChecklistService {
     thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
 
     try {
-      const similars = await this.taskModel
-        .find({
-          project: new Types.ObjectId(String(projectId)),
+      const similars = await this.tasks.find(
+        {
+          projectId: String(projectId),
           microTaskType: String(microTaskType),
-          status: 'completed',
-          createdAt: { $gte: thirtyDaysAgo },
-          checklist: { $exists: true, $ne: null, $type: 'array' },
-          'checklist.0': { $exists: true },
-        })
-        .select('name description checklist')
-        .limit(limit)
-        .exec();
+          // tarefa terminada tem status 'done'; o 'completed' de antes não casava com nada e o histórico vinha vazio
+          done: true,
+          createdSince: thirtyDaysAgo,
+          withChecklist: true,
+        },
+        { limit },
+      );
 
       return similars.map((task) => ({
         name: task.name,

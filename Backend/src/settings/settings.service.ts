@@ -1,7 +1,6 @@
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { EventEmitter2 } from '@nestjs/event-emitter';
-import { SettingsUpdatedEvent } from './settings.events';
+import { DomainEventBus, DomainEvents, SettingsUpdatedEvent } from '../shared/events';
 import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
@@ -86,7 +85,7 @@ export function sanitizeSavedViews(input: unknown): SavedView[] {
 export class SettingsService {
   constructor(
     @InjectModel(Settings.name) private settingsModel: Model<Settings>,
-    @Optional() private readonly eventEmitter?: EventEmitter2,
+    @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   async getSettings(userId: string): Promise<Settings> {
@@ -138,7 +137,7 @@ export class SettingsService {
 
     const watched = WATCHED_SETTING_KEYS.filter((key) => key in sanitizedUpdate);
     const before =
-      this.eventEmitter && watched.length
+      this.events && watched.length
         ? await this.settingsModel.findOne({ userId: String(userId) })
         : null;
 
@@ -151,14 +150,17 @@ export class SettingsService {
       },
     );
 
-    if (this.eventEmitter && watched.length) {
+    if (this.events && watched.length) {
       const changed: Record<string, unknown> = {};
       for (const key of watched) {
         const previous = before?.[key] ?? SETTINGS_DEFAULTS[key];
         if (previous !== sanitizedUpdate[key]) changed[key] = sanitizedUpdate[key];
       }
       if (Object.keys(changed).length) {
-        this.eventEmitter.emit('settings.updated', new SettingsUpdatedEvent(String(userId), changed));
+        this.events.publish(
+          DomainEvents.SettingsUpdated,
+          new SettingsUpdatedEvent(String(userId), changed),
+        );
       }
     }
     return settings;

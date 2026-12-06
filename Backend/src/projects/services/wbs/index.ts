@@ -17,6 +17,6 @@ export { WbsConversionOrchestrationService } from './conversion/wbs-conversion-o
 export { MonotonyService } from './core/monotony.service';
 
 // Shared / Utility Services
-export { CacheService } from './shared/cache.service';
+export { CacheService } from '../../../shared/cache/cache.service';
 export { ConfigService } from './shared/config.service';
 export { ThemeExtractionService } from './shared/theme-extraction.service';
