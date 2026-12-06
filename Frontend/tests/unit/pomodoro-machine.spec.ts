@@ -204,3 +204,13 @@ describe('finish', () => {
     expect(next).toEqual(initialState());
   });
 });
+
+describe('finish: terminar antes do tempo', () => {
+  it('conta como completo, com o tempo que passou, e começa a pausa', () => {
+    const s = running();
+    const { record, next } = finish(s, T + 600_000, true, CFG, null, true);
+    expect(record).toMatchObject({ completed: true, actualSeconds: 600 });
+    expect(next.kind).toBe('short-break');
+    expect(next.focusDone).toBe(1);
+  });
+});

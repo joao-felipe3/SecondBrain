@@ -334,12 +334,41 @@ describe('PomodoroWidget: modo foco', () => {
     await click('Iniciar foco');
     await click('Pausar');
     expect(wrapper!.findAll('.focus-actions button').map((b) => b.text())).toEqual([
+      'Terminei',
       'Retomar',
       'Parar',
       'Sair do foco (Esc)',
     ]);
     await click('Sair do foco');
     expect(useFocusMode().isFocusMode.value).toBe(false);
+  });
+
+  it('"Terminei" conclui a missão e registra o foco com o tempo real', async () => {
+    const conclude = vi.fn().mockResolvedValue({});
+    useTaskStore().concludeTask = conclude as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    vi.setSystemTime(T0 + 600_000);
+    await click('Terminei');
+    expect(conclude).toHaveBeenCalledWith('b');
+    expect(sessions().at(-1)).toMatchObject({ kind: 'focus', completed: true, actualSeconds: 600 });
+  });
+
+  it('com todos os passos marcados, oferece "Concluir missão"', async () => {
+    const store = useTaskStore();
+    store.concludeTask = vi.fn().mockResolvedValue({}) as any;
+    store.tasks = [
+      { _id: 'b', name: 'Andando', status: 'doing', checklist: [{ item: 'x', completed: true }] },
+    ] as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    expect(wrapper!.find('.focus-finish').exists()).toBe(true);
+    await click('Concluir missão');
+    expect(store.concludeTask).toHaveBeenCalledWith('b');
   });
 
   it('parar a sessão no modo foco também sai dele', async () => {

@@ -120,7 +120,8 @@ export const breakAfterFocus = (focusDone: number, config: PomodoroConfig): Pomo
 
 /**
  * Encerra a sessão atual. `completed` = chegou ao fim do tempo previsto; senão foi pulada, parada ou trocada
- * (`switchReason` guarda por quê). Devolve o registro para o servidor e o estado seguinte: após um foco completo,
+ * (`switchReason` guarda por quê). `early` = a tarefa ficou pronta antes do fim: conta como completa, mas com o
+ * tempo que de fato passou. Devolve o registro para o servidor e o estado seguinte: após um foco completo,
  * a pausa certa já rodando; após qualquer outra coisa, parado (e, depois de uma pausa, volta a pedir o foco).
  */
 export function finish(
@@ -129,13 +130,15 @@ export function finish(
   completed: boolean,
   config: PomodoroConfig,
   switchReason: SwitchReason | null = null,
+  early = false,
 ): { record: SessionRecord | null; next: PomodoroState } {
   if (state.status === 'idle' || state.startedAt === null) return { record: null, next: state };
 
   const left = remaining(state, now);
-  const actual = completed
-    ? state.plannedSeconds
-    : Math.max(0, Math.min(state.plannedSeconds, state.plannedSeconds - left));
+  const actual =
+    completed && !early
+      ? state.plannedSeconds
+      : Math.max(0, Math.min(state.plannedSeconds, state.plannedSeconds - left));
   const record: SessionRecord = {
     kind: state.kind,
     taskId: state.taskId,
