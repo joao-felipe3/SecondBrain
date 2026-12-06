@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
-import QuickAddDialog from '~/components/shared/QuickAddDialog.vue';
+import QuickAddDialog from '~/features/planning/components/QuickAddDialog.vue';
 import {
   closeQuickAdd,
   openQuickAdd,

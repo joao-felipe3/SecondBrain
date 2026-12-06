@@ -52,7 +52,7 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
-import LootBurst from '~/components/shared/LootBurst.vue';
+import LootBurst from '~/features/loot/components/LootBurst.vue';
 import { parseTags, useLoot, type LootDraft } from '~/composables/useLoot';
 
 /** Tempo da chuva de moedas antes de fechar. */

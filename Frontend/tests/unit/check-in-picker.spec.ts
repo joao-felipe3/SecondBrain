@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
-import CheckInPicker from '~/components/shared/CheckInPicker.vue';
+import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));

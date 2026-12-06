@@ -175,7 +175,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
-import CheckInPicker from '~/components/shared/CheckInPicker.vue';
+import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';

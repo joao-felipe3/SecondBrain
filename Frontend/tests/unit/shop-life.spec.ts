@@ -59,7 +59,7 @@ import ShopChests from '~/features/shop/components/ShopChests.vue';
 import ShopProps from '~/features/shop/components/ShopProps.vue';
 import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
 import ShopRoom from '~/features/shop/components/ShopRoom.vue';
-import LootLibrary from '~/components/shared/LootLibrary.vue';
+import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { resetRewardsState } from '~/composables/useRewards';
 import { resetCharacterState } from '~/composables/useCharacter';
 

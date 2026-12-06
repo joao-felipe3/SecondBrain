@@ -218,7 +218,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useProjectStore } from '~/stores/project';
 import { useQuickAdd, type DraftField } from '~/composables/useQuickAdd';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
-import TemplatesManager from '~/components/shared/TemplatesManager.vue';
+import TemplatesManager from '~/features/planning/components/TemplatesManager.vue';
 import { habitRuleLabel as ruleLabel } from '~/composables/utils/templateFields';
 import { MAX_QUICK_CHECKLIST } from '~/composables/utils/quickAddParser';
 import {

@@ -351,9 +351,9 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
-import GameGuideDialog from '~/components/shared/GameGuideDialog.vue';
-import RewardsManager from '~/components/shared/RewardsManager.vue';
-import LootLibrary from '~/components/shared/LootLibrary.vue';
+import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
+import RewardsManager from '~/features/shop/components/RewardsManager.vue';
+import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 

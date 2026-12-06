@@ -277,7 +277,7 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda F, nova: organização do Frontend (~15h, em paralelo depois da Onda 0):**
 
-- [ ] F-03: mover os componentes de feature que estão em `components/shared` para `features/` (loot, pomodoro, planejamento, configurações, loja, herói)
+- [x] F-03: mover os componentes de feature que estão em `components/shared` para `features/` (loot, pomodoro, planejamento, configurações, loja, herói). 16 componentes foram para `features/{loot,pomodoro,planning,settings,shop,projects,tasks}`; nenhum era do herói. Ficaram em `components/shared` os campos, `NoticeHost`, `ConfirmHost`, `ReminderHost` e `SearchPalette` (usados por várias salas)
 - [ ] F-04: dividir `LootLibrary.vue` (1.407 linhas) em lista, filtros, detalhe e equipar
 - [ ] F-04: dividir a store `task.ts` (655 linhas, 50 importadores) em leitura e ações
 - [ ] F-04: `max-lines` como aviso no lint (~400 por componente) e quebrar os maiores de 600 aos poucos, começando pelos que a Onda C toca (`KanbanBoard.vue`, `pages/index.vue`)

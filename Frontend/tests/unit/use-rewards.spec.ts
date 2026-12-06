@@ -2,8 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { purchaseBlocker, resetRewardsState, useRewards, type Reward } from '~/composables/useRewards';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
-import RewardShop from '~/components/shared/RewardShop.vue';
-import RewardsManager from '~/components/shared/RewardsManager.vue';
+import RewardShop from '~/features/shop/components/RewardShop.vue';
+import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));

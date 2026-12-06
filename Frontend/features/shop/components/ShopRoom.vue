@@ -43,9 +43,9 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
-import RewardShop from '~/components/shared/RewardShop.vue';
-import RewardsManager from '~/components/shared/RewardsManager.vue';
-import LootLibrary from '~/components/shared/LootLibrary.vue';
+import RewardShop from '~/features/shop/components/RewardShop.vue';
+import RewardsManager from '~/features/shop/components/RewardsManager.vue';
+import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import ShopAmbient from '~/features/shop/components/ShopAmbient.vue';
 import ShopParticles from '~/features/shop/components/ShopParticles.vue';
 import ShopProps from '~/features/shop/components/ShopProps.vue';
