@@ -9,6 +9,7 @@
     "test:unit": "vitest",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "api:types": "openapi-typescript ../Backend/openapi/openapi.json -o types/api/schema.d.ts",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-vue": "^10.10.0",
     "jsdom": "^26.1.0",
+    "openapi-typescript": "^7.13.0",
     "postcss": "^8.4.49",
     "prettier": "3.9.6",
     "rollup-plugin-visualizer": "^5.14.0",

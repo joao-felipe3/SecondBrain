@@ -252,8 +252,17 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda C (somar, antes do SSE):** o SSE saiu antes; o cabeçalho da aba foi posto nos dois clientes até o F-01.
 
-- [ ] F-01: um cliente HTTP só (`$fetch`), tirar o Axios, um jeito só de tratar erro, e as chamadas só pelos módulos `use*Api`
-- [ ] F-02: tipos do Frontend gerados do OpenAPI do Backend (`openapi-typescript`), no lugar dos tipos escritos à mão
+- [x] F-01: um cliente HTTP só (`composables/api/http.ts`, sobre o `$fetch`), o Axios saiu, e todo erro é um
+      `ApiError` (`status`, mensagem do Backend, `data`) com `apiErrorMessage`. As chamadas diretas ao `$api` foram para
+      `useWbsApi`. Ficam dois estilos sobre o mesmo cliente: `useApi` devolve `{ data, error }` e `useApiFetch` lança
+- [ ] F-01 (resto): ~35 componentes ainda montam o caminho na hora (`useApi('/projects/...')`); levar cada um para um
+      módulo `use*Api` quando a tela for tocada
+- [x] F-02: `npm run openapi:export` (Backend, modo de prévia, sem banco) grava `Backend/openapi/openapi.json`, e
+      `npm run api:types` (Frontend) gera `types/api/schema.d.ts`. Os corpos dos módulos usam `ApiBody<'...Dto'>`, e
+      um teste confere que toda chamada dos módulos casa com uma rota e um método do OpenAPI. Já achou um erro: o
+      `moveTaskStatus` apontava para `/tasks/:id/move`, que não existe
+- [ ] F-02 (resto): o Backend documenta só 9 respostas, então `Task` e `Project` do Frontend seguem escritos à mão.
+      Falta criar as classes de resposta no Backend (com `@ApiOkResponse`) para gerar esses tipos também
 
 **Onda D (somar):**
 

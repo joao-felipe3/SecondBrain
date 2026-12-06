@@ -1,8 +1,9 @@
 // composables/api/useTasksApi.ts
-import { useApi, useApiResource } from "./useApi";
+import { useApi, useApiResource } from './useApi';
+import type { ApiBody } from '~/types/api';
 
 export const useTasksApi = () => {
-  const resource = useApiResource("/tasks");
+  const resource = useApiResource('/tasks');
 
   const concludeTask = async (taskId: string) => {
     const { patch } = useApi(`/tasks/${taskId}/conclude`);
@@ -14,41 +15,37 @@ export const useTasksApi = () => {
     return patch({});
   };
 
-  const updatePertEstimate = async (
-    taskId: string,
-    estimate: { optimistic: number; mostLikely: number; pessimistic: number },
-  ) => {
+  const updatePertEstimate = async (taskId: string, estimate: ApiBody<'PertEstimateDto'>) => {
     const { post } = useApi(`/tasks/${taskId}/pert-estimate`);
     return post(estimate);
   };
 
   const createBulkTasks = async (tasks: any[]) => {
-    const { post } = useApi("/tasks/bulk");
+    const { post } = useApi('/tasks/bulk');
     return post({ tasks });
   };
 
   const fetchAiSuggestions = async (context?: string) => {
-    const { post } = useApi("/tasks/ai-suggestions");
+    const { post } = useApi('/tasks/ai-suggestions');
     return post({ context });
   };
 
   const createMicroTask = async (payload: any) => {
-    const { post } = useApi("/tasks/micro");
+    const { post } = useApi('/tasks/micro');
     return post(payload);
   };
 
-  const moveTaskStatus = async (
-    taskId: string,
-    payload: { targetStatus: string; newOrder?: number },
-  ) => {
-    const { patch } = useApi(`/tasks/${taskId}/move`);
+  // a rota é PATCH /tasks/:id/status com { status, toOrder }; antes apontava para /move com { targetStatus,
+  // newOrder }, que não existe (o tipo gerado do OpenAPI mostrou, F-02)
+  const moveTaskStatus = async (taskId: string, payload: ApiBody<'MoveTaskStatusDto'>) => {
+    const { patch } = useApi(`/tasks/${taskId}/status`);
     return patch(payload);
   };
 
   const fetchHabitsDashboard = async (projectId?: string) => {
     const endpoint = projectId
       ? `/habits/dashboard?projectId=${encodeURIComponent(projectId)}`
-      : "/habits/dashboard";
+      : '/habits/dashboard';
     const { get } = useApi(endpoint);
     return get();
   };

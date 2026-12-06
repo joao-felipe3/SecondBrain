@@ -29,7 +29,8 @@
     "agent:refactor": "ts-node -r tsconfig-paths/register scripts/refactor-agent.ts",
     "profile:autocannon": "autocannon -c 10 -d 10 http://localhost:3000/api",
     "load:baseline": "node scripts/load/baseline.js",
-    "events:replay": "ts-node -r tsconfig-paths/register scripts/replay-event-failures.ts"
+    "events:replay": "ts-node -r tsconfig-paths/register scripts/replay-event-failures.ts",
+    "openapi:export": "ts-node -r tsconfig-paths/register scripts/export-openapi.ts"
   },
   "overrides": {
     "cross-spawn": "^7.1.2",
