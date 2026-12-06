@@ -46,8 +46,8 @@ describe('sanitizeExplanation', () => {
     );
     expect(out.summary).toHaveLength(300);
     expect(out.items.map((i) => i.id)).toEqual(['a', 'b']);
-    expect(out.items[0]!.why).toHaveLength(160);
-    expect(out.items[1]!.why).toBe('Vem depois.');
+    expect(out.items[0].why).toHaveLength(160);
+    expect(out.items[1].why).toBe('Vem depois.');
   });
 
   it('lixo vira vazio', () => {
@@ -127,7 +127,7 @@ describe('DayPlanExplainAiService', () => {
 
   it('plano diferente (outra razão) não usa o cache', async () => {
     await service.explain(REQ, true);
-    await service.explain({ ...REQ, tasks: [{ ...TASKS[0]!, reasons: ['Atrasada'] }] }, true);
+    await service.explain({ ...REQ, tasks: [{ ...TASKS[0], reasons: ['Atrasada'] }] }, true);
     expect(generate).toHaveBeenCalledTimes(2);
   });
 
@@ -170,9 +170,21 @@ describe('DayPlanExplainAiService', () => {
     expect(generate).toHaveBeenCalledTimes(3); // uma chamada por falha, nenhuma repetição
   });
 
-  it('resposta sem nada aproveitável (JSON quebrado ou vazio) vira erro da IA e não entra no cache', async () => {
+  it('Resposta sem JSON na primeira vez ganha uma nova tentativa com o problema anexado, e a segunda resposta vale', async () => {
     generate.mockResolvedValueOnce('isto não é json');
+    const result = await service.explain(REQ, true);
+    expect(result).toMatchObject({ available: true, cached: false });
+    expect(generate).toHaveBeenCalledTimes(2);
+    const retryPrompt = generate.mock.calls[1]![0] as string;
+    expect(retryPrompt.startsWith(generate.mock.calls[0]![0] as string)).toBe(true);
+    expect(retryPrompt.length).toBeGreaterThan((generate.mock.calls[0]![0] as string).length);
+  });
+
+  it('resposta sem nada aproveitável (JSON quebrado ou vazio) vira erro da IA e não entra no cache', async () => {
+    // formato errado ganha uma nova tentativa: duas respostas ruins seguidas é que viram erro
+    generate.mockResolvedValueOnce('isto não é json').mockResolvedValueOnce('continua sem ser json');
     expect(await service.explain(REQ, true)).toEqual({ available: false, reason: 'ai-error' });
+    expect(generate).toHaveBeenCalledTimes(2);
     generate.mockResolvedValueOnce(JSON.stringify({ summary: '', items: [{ id: 'zzz', why: 'x' }] }));
     expect(await service.explain({ ...REQ, today: '2026-12-07' }, true)).toEqual({
       available: false,

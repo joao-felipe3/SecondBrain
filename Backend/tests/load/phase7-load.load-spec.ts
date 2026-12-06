@@ -28,6 +28,16 @@ import { LiveUpdatesService } from '@src/shared/live/live-updates.service';
 
 jest.setTimeout(300_000);
 
+/**
+ * Por padrão o teste usa um Mongo em memória. Para medir com a rede de verdade (D-02), aponte
+ * `LOAD_TEST_MONGODB_URI` para um banco SÓ de teste no Atlas. Travas: o nome do banco na URI precisa conter "test" ou
+ * "load" (para não escrever no banco de uso por engano), e no fim o banco inteiro é apagado. O `.env` nunca é lido aqui.
+ */
+const EXTERNAL_URI = process.env.LOAD_TEST_MONGODB_URI?.trim() || '';
+const EXTERNAL_DB = EXTERNAL_URI
+  ? decodeURIComponent(new URL(EXTERNAL_URI).pathname.replace(/^\//, ''))
+  : '';
+
 const BURST = 500;
 const BURST_PARALLEL = 50;
 const PAIRS = 20;
@@ -101,16 +111,25 @@ function openStream(port: number) {
 }
 
 describe('Carga da Fase 7 (Onda E, item 13)', () => {
-  let mongo: MongoMemoryServer;
+  let mongo: MongoMemoryServer | undefined;
   let app: INestApplication;
   let conn: Connection;
   let port: number;
   const api = () => request(app.getHttpServer());
 
   beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
-    // o ambiente do processo vence o .env no ConfigModule: nunca o banco de verdade
-    process.env.MONGODB_URI = mongo.getUri('load');
+    if (EXTERNAL_URI) {
+      if (!/test|load/i.test(EXTERNAL_DB)) {
+        throw new Error(
+          'LOAD_TEST_MONGODB_URI precisa apontar para um banco cujo nome tenha "test" ou "load".',
+        );
+      }
+      process.env.MONGODB_URI = EXTERNAL_URI;
+    } else {
+      mongo = await MongoMemoryServer.create();
+      // o ambiente do processo vence o .env no ConfigModule: nunca o banco de verdade
+      process.env.MONGODB_URI = mongo.getUri('load');
+    }
     process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-key-not-used';
     delete process.env.REDIS_URL;
 
@@ -121,14 +140,16 @@ describe('Carga da Fase 7 (Onda E, item 13)', () => {
     await app.listen(0);
     port = (app.getHttpServer().address() as AddressInfo).port;
     conn = app.get<Connection>(getConnectionToken());
-    // trava de segurança: parar antes de escrever se não for o Mongo em memória
-    expect(['127.0.0.1', 'localhost']).toContain(conn.host);
+    // trava de segurança: sem URI externa, parar antes de escrever se não for o Mongo em memória
+    if (EXTERNAL_URI) expect(conn.name).toBe(EXTERNAL_DB);
+    else expect(['127.0.0.1', 'localhost']).toContain(conn.host);
   });
 
   afterAll(async () => {
     const out = path.join(__dirname, 'results.json');
     fs.writeFileSync(out, JSON.stringify({ measuredAt: new Date().toISOString(), ...results }, null, 2));
     console.log('Resultados da carga:\n' + JSON.stringify(results, null, 2));
+    if (EXTERNAL_URI && conn?.name === EXTERNAL_DB) await conn.dropDatabase();
     await app?.close();
     await mongo?.stop();
   });
@@ -207,6 +228,7 @@ describe('Carga da Fase 7 (Onda E, item 13)', () => {
     );
 
     latencies.sort((a, b) => a - b);
+    results.target = EXTERNAL_URI ? `atlas:${EXTERNAL_DB}` : 'memória';
     results.burst = {
       completions: BURST,
       parallel: BURST_PARALLEL,

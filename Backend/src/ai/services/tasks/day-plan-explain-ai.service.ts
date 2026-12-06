@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildDayPlanExplainPrompt } from '../../prompts/tasks/day-plan-explain.prompts';
-import { extractJsonObject } from '../../guardrails/json-output';
+import { generateValidated } from '../../guardrails/validated-generation';
 import { classifyAiFailure } from './quick-add-ai.service';
 
 export interface ExplainTask {
@@ -124,14 +124,13 @@ export class DayPlanExplainAiService {
     });
 
     try {
-      // o saneamento próprio já descarta o que não serve; aqui não há nova tentativa, só o id do registro
-      const response = await this.geminiExecutor.generateContent(prompt, {
-        promptId: 'tasks.day-plan-explain',
+      // formato errado ganha uma nova tentativa; se falhar de novo, cai no erro e o plano segue sem a explicação
+      const parsed = await generateValidated(this.geminiExecutor, 'tasks.day-plan-explain', prompt, {
         responseMimeType: 'application/json',
         maxOutputTokens: 600,
         temperature: 0.2,
       });
-      const clean = sanitizeExplanation(extractJsonObject<Record<string, unknown>>(response), tasks);
+      const clean = sanitizeExplanation(parsed, tasks);
       if (!clean.summary && !clean.items.length) return { available: false, reason: 'ai-error' };
 
       const value = { available: true as const, ...clean, cached: false };
