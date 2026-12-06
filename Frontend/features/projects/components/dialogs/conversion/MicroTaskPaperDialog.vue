@@ -57,12 +57,6 @@
               ><span style="font-weight: normal">{{ task.difficult || 'N/A' }}</span>
             </div>
           </div>
-          <div v-if="task.experience" class="field-display mt-2">
-            <strong>- Experiência: {{ task.experience }} XP</strong>
-          </div>
-          <div v-if="task.prize" class="field-display">
-            <strong>- Prêmio: {{ task.prize }} pontos</strong>
-          </div>
           <div class="dialog-grid">
             <div class="field-display" style="display: flex; align-items: center; gap: 0.25rem">
               <strong>- Tipo de Task:</strong

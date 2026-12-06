@@ -182,11 +182,6 @@
             :long-term-goal="local.longTermGoal"
           />
         </details>
-
-        <p v-if="project.reward || project.experience" class="cover-note">
-          Recompensa das tarefas criadas: {{ project.reward || 0 }} moedas ·
-          {{ project.experience || 0 }} EXP
-        </p>
       </template>
     </v-sheet>
 
