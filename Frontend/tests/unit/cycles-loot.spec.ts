@@ -19,6 +19,18 @@ import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import { useProjectStore } from '~/stores/project';
 import LootBurst from '~/features/loot/components/LootBurst.vue';
+import { resetLootDrops, useLootDrops } from '~/features/loot/composables/useLootDrops';
+
+const DROP = {
+  id: 'loot.drop:t1',
+  rarity: 'raro' as const,
+  kind: 'coins' as const,
+  itemId: null,
+  coins: 60,
+  xp: 0,
+  taskName: 'Escrever o capítulo',
+  at: null,
+};
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
@@ -39,6 +51,7 @@ const stubs = {
 beforeEach(() => {
   setActivePinia(createPinia());
   resetLootState();
+  resetLootDrops();
   resetCharacterState();
   for (const fn of [http.get, http.post, http.patch, http.remove, notice.notify, confirm.askConfirm]) {
     fn.mockReset();
@@ -164,9 +177,12 @@ describe('LootOfferDialog', () => {
       checklist: [{ item: 'Esboço' }, { item: 'Revisar' }],
     });
     http.post.mockResolvedValue({ _id: 'l1', title: 'Escrever o capítulo', templateId: 'tpl' });
+    useLootDrops().pendingDrop.value = DROP;
     const w = mount(LootOfferDialog, { global: { stubs } });
     const vm = w.vm as any;
     expect(vm.draft.title).toBe('Escrever o capítulo');
+    expect(vm.canSaveModel).toBe(true);
+    vm.revealed = true;
     expect(vm.stepsText).toBe('Esboço\nRevisar');
     vm.tagsText = 'escrita, #livro';
     vm.stepsText = 'Esboço\n\nRevisar\nPublicar';
@@ -181,19 +197,74 @@ describe('LootOfferDialog', () => {
     await vi.advanceTimersByTimeAsync(2000);
     await saving;
     expect(useLoot().offer.value).toBeNull();
+    expect(useLootDrops().pendingDrop.value).toBeNull();
   });
 
   it('"Agora não" fecha sem guardar; sem título não guarda', async () => {
     activeGame();
     offerLootFor({ _id: 't1', name: 'X', difficult: 5 });
+    useLootDrops().pendingDrop.value = { ...DROP, taskName: 'X' };
     const w = mount(LootOfferDialog, { global: { stubs } });
     const vm = w.vm as any;
     vm.draft.title = '  ';
     expect(vm.canSave).toBe(false);
     await vm.save();
     expect(http.post).not.toHaveBeenCalled();
-    vm.dismissOffer();
+    vm.close();
     expect(useLoot().offer.value).toBeNull();
+    expect(useLootDrops().pendingDrop.value).toBeNull();
+  });
+
+  it('mostra o prêmio sorteado e só oferece o modelo da mesma missão', async () => {
+    offerLootFor({ _id: 't9', name: 'Outra missão', difficult: 4 });
+    useLootDrops().pendingDrop.value = DROP;
+    const w = mount(LootOfferDialog, { global: { stubs } });
+    expect(w.text()).toContain('+60 moedas');
+    expect(w.text()).toContain('Raro');
+    expect((w.vm as any).canSaveModel).toBe(false);
+    expect(w.find('.lo-link').exists()).toBe(false);
+  });
+});
+
+describe('LootLibrary: coleção de butins', () => {
+  it('abre na coleção e lista os butins ganhos, com o melhor e os itens que faltam', async () => {
+    http.get.mockResolvedValue([
+      {
+        id: 'loot.drop:b',
+        rarity: 'epico',
+        kind: 'coins',
+        itemId: null,
+        coins: 120,
+        xp: 0,
+        taskName: 'Missão B',
+        at: '2026-12-06T12:00:00.000Z',
+      },
+      {
+        id: 'loot.drop:a',
+        rarity: 'incomum',
+        kind: 'xp',
+        itemId: null,
+        coins: 0,
+        xp: 20,
+        taskName: 'Missão A',
+        at: null,
+      },
+    ]);
+    const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    expect(w.find('.ll-tab.is-active').text()).toBe('Butins');
+    expect(w.findAll('.lc-drop')).toHaveLength(2);
+    expect(w.text()).toContain('+120 moedas');
+    expect(w.text()).toContain('+20 XP');
+    expect(w.text()).toContain('melhor: Épico');
+    expect(w.findAll('.lc-item').length).toBeGreaterThan(0);
+  });
+
+  it('sem butim, diz como ganhar o primeiro', async () => {
+    http.get.mockResolvedValue([]);
+    const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    expect(w.text()).toContain('Nenhum butim ainda');
   });
 });
 
@@ -216,6 +287,7 @@ describe('LootLibrary', () => {
       url.endsWith('/tags') ? [{ tag: 'chinês', count: 1 }] : [loot()],
     );
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await w.findAll('.ll-tab')[1]!.trigger('click');
     await flushPromises();
     expect(w.findAll('.ll-item')).toHaveLength(1);
     expect(w.text()).toContain('De: Estudar tons');
@@ -244,6 +316,7 @@ describe('LootLibrary', () => {
     http.get.mockImplementation(async (url: string) => (url.endsWith('/tags') ? [] : [loot()]));
     http.remove.mockResolvedValue({ deleted: true });
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await w.findAll('.ll-tab')[1]!.trigger('click');
     await flushPromises();
     confirm.askConfirm.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     await w.find('.ll-btn--danger').trigger('click');
@@ -258,6 +331,7 @@ describe('LootLibrary', () => {
   it('explica o baú vazio e como ganhar loot', async () => {
     http.get.mockResolvedValue([]);
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await w.findAll('.ll-tab')[1]!.trigger('click');
     await flushPromises();
     expect(w.text()).toContain('O baú está vazio');
     expect(w.text()).toContain(`dificuldade ${LOOT_MIN_DIFFICULTY} ou mais`);
@@ -272,6 +346,7 @@ describe('LootLibrary', () => {
         : [loot({ steps, note: 'Uma nota comprida o bastante para contar dobrado.' })],
     );
     const w = mount(LootLibrary, { props: { modelValue: true }, global: { stubs } });
+    await w.findAll('.ll-tab')[1]!.trigger('click');
     await flushPromises();
     const item = w.find('.ll-item');
     expect(item.classes()).toContain('is-lendario');

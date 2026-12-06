@@ -29,6 +29,7 @@
           <template v-if="entry.progress">
             ({{ entry.progress.current }}/{{ entry.progress.target }})
           </template>
+          <em class="alt">Ou cair em um butim de missão difícil.</em>
         </p>
         <button
           v-else
@@ -44,7 +45,7 @@
 
     <div class="loot">
       <button type="button" class="loot-btn" @click="emit('open-loot')">🗝️ Biblioteca de loot</button>
-      <span class="loot-note">conhecimento guardado das suas tarefas</span>
+      <span class="loot-note">modelos guardados das suas missões</span>
     </div>
   </section>
 </template>
@@ -69,6 +70,7 @@ const entries = computed(() =>
   inventoryEntries({
     level: player.level,
     achievements: currentCharacter.value?.achievements,
+    lootItems: currentCharacter.value?.lootItems,
     equipped: player.equipped,
   }),
 );

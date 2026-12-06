@@ -43,6 +43,7 @@ import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';
 import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
+import { useLootDrops } from '~/features/loot/composables/useLootDrops';
 
 const { isFocusMode } = useFocusMode();
 const userId = getUserId();
@@ -53,6 +54,7 @@ onMounted(() => {
   void useCharacter().ensureCharacter();
   // o herói reage ao que acontece no app (tarefa feita, nível novo, foco em andamento)
   useHeroReactions();
+  useLootDrops();
 });
 </script>
 

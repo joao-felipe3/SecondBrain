@@ -71,6 +71,8 @@ export interface InventoryEntry {
 
 export interface InventoryContext {
   level: number;
+  /** itens que já caíram como butim de missão */
+  lootItems?: string[];
   /** as conquistas do personagem; `undefined` enquanto o servidor não respondeu */
   achievements: AchievementView[] | undefined;
   equipped: HeroEquipped;
@@ -104,7 +106,11 @@ function checkUnlock(
 export function inventoryEntries(ctx: InventoryContext): InventoryEntry[] {
   const entries = HERO_ITEMS.map((item): InventoryEntry => {
     const meta = metaOf(item.id);
-    const { unlocked, requirement, progress } = checkUnlock(meta.unlock, ctx);
+    const checked = checkUnlock(meta.unlock, ctx);
+    // o butim de missão também libera o item, sem cumprir a regra
+    const dropped = ctx.lootItems?.includes(item.id) === true;
+    const unlocked = checked.unlocked || dropped;
+    const { requirement, progress } = checked;
     const equipped = ctx.equipped[item.slot] === item.id;
     const state: InventoryState = equipped ? 'equipped' : unlocked ? 'available' : 'locked';
     return {

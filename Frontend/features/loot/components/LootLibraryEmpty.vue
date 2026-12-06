@@ -79,7 +79,8 @@
     </svg>
     <h3 class="ll-empty-title">O baú está vazio</h3>
     <p class="ll-empty-text">
-      Ao concluir uma missão difícil, a guilda oferece guardar o que ela ensinou.
+      Aqui ficam os modelos que você guarda das missões. Ao ganhar um butim, use “Guardar o caminho desta
+      missão como modelo”.
     </p>
     <ul class="ll-ways">
       <li>
