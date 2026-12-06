@@ -9,6 +9,7 @@
     "test:unit": "vitest",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "lint": "eslint .",
     "lint:size": "node scripts/check-file-sizes.mjs",
     "api:types": "openapi-typescript ../Backend/openapi/openapi.json -o types/api/schema.d.ts",
     "postinstall": "nuxt prepare"
@@ -39,6 +40,7 @@
     "prettier": "3.9.6",
     "rollup-plugin-visualizer": "^5.14.0",
     "tailwindcss": "^3.4.17",
+    "typescript-eslint": "^8.74.0",
     "vite-plugin-vuetify": "^2.1.1",
     "vitest": "^4.1.12"
   },

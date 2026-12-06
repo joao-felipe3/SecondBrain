@@ -4,21 +4,13 @@ A rodada da noite fez as Ondas D, E e F sem decidir nada de produto. O que depen
 contexto e as opções. A recomendação vem primeiro em cada lista. O relatório da noite está em
 [PHASE7_OVERNIGHT_REPORT.md](PHASE7_OVERNIGHT_REPORT.md).
 
-## D-01. ESLint no Frontend
+## D-01. ESLint no Frontend (feito)
 
-**Contexto.** O F-04 pedia `max-lines` como aviso "no lint". Só que o Frontend não tem configuração de ESLint. O
-`eslint` e o `eslint-plugin-vue` estão no `package.json`, mas falta o parser de TypeScript (`typescript-eslint`), que
-os `<script lang="ts">` exigem. Por isso o aviso saiu como script, `npm run lint:size`, que lista os arquivos acima
-de 400 linhas e nunca falha.
-
-**Opções:**
-
-1. **Ligar o ESLint de verdade:** instalar `typescript-eslint`, criar `Frontend/eslint.config.mjs` com o
-   `eslint-plugin-vue`, o `max-lines` como aviso e o `prettier` no fim, e pôr `npm run lint` no CI. Na primeira
-   rodada devem aparecer muitos avisos antigos (o `vue-tsc` já mostra 171 erros de tipo). Então as regras entrariam
-   como aviso e virariam erro aos poucos.
-2. Ficar só com o `lint:size` e ligar o ESLint numa fase de polimento (Fase 15).
-3. Pôr o `lint:size` no CI como aviso (sem falhar), sem ESLint.
+Escolhida a opção 1. O `typescript-eslint` foi instalado, o `Frontend/eslint.config.mjs` usa o `eslint-plugin-vue` e o
+`max-lines` (400) como aviso, e o `lint.yml` ganhou o job `lint-frontend`. Primeira rodada: 0 erros e 784 avisos
+(548 `any`, 49 arquivos acima de 400 linhas, 43 props sem tipo…). Cinco regras que dariam erro no código antigo ficaram
+como aviso, e três de estilo ficaram desligadas. Dá para virar `error` aos poucos, começando por `vue/no-mutating-props`
+(35 casos, props alteradas dentro do filho). O `npm run lint:size` continua existindo e pode sair quando quiser.
 
 ## D-02. Carga contra uma cópia do Atlas
 
