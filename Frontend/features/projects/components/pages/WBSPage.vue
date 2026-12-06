@@ -221,7 +221,7 @@ import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
-import type { WBSNode } from '~/features/projects/components/sections/WBSTreeView.vue';
+import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
 import { countLeaves, sumHours } from '~/features/projects/composables/planningTree';
 import {
   addChildNode,

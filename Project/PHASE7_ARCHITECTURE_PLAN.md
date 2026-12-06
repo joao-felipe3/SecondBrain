@@ -281,7 +281,7 @@ Os códigos (B-01, F-01…) remetem à análise.
 - [ ] F-04: dividir `LootLibrary.vue` (1.407 linhas) em lista, filtros, detalhe e equipar
 - [ ] F-04: dividir a store `task.ts` (655 linhas, 50 importadores) em leitura e ações
 - [ ] F-04: `max-lines` como aviso no lint (~400 por componente) e quebrar os maiores de 600 aos poucos, começando pelos que a Onda C toca (`KanbanBoard.vue`, `pages/index.vue`)
-- [ ] F-05: conferir o ciclo `WBSTreeNode.vue` ↔ `WBSTreeView.vue` (o nó deve importar a si mesmo, não o pai)
+- [x] F-05: conferir o ciclo `WBSTreeNode.vue` ↔ `WBSTreeView.vue` (o nó deve importar a si mesmo, não o pai). O nó já se usava pelo próprio nome; o ciclo vinha do tipo `WBSNode`, que morava na árvore. O tipo foi para `sections/wbs-tree.types.ts`
 
 Com isso a fase passa de ~145h para **~180h**. Se o tempo apertar, a Onda F e os itens de prioridade baixa (B-07,
 B-08, F-05) são os primeiros a esperar.
