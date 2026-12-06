@@ -1,10 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { PromptBuilderService } from '../projects/prompt-builder.service';
-import {
-  extractJsonArray,
-  extractJsonObject,
-} from '../../../projects/services/wbs/utils/json-parser.util';
+import { GeminiExecutorService } from '../../../ai/services/core/gemini-executor.service';
+import { PromptBuilderService } from './prompt-builder.service';
+import { extractJsonArray, extractJsonObject } from '../../../ai/guardrails/json-output';
 import {
   MicroTaskOutline,
   MicroTaskDetails,
@@ -15,17 +12,14 @@ import {
   WBSLeafWithPlanGenerationContext,
   SingleDetailsParamsDto,
   MultipleDetailsParamsDto,
-} from '../../../projects/interfaces/drafts.interface';
+} from '../../interfaces/drafts.interface';
 import {
   plannerSchema,
   draftsSchema,
   draftOutlinesSchema,
   draftDetailsSchema,
-} from '../../../projects/schemas/drafts-validation.schema';
-import {
-  getNumericEnv,
-  isJsonishError,
-} from '../../../projects/services/drafts/utils/draft-generation-helpers.util';
+} from '../../schemas/drafts-validation.schema';
+import { getNumericEnv, isJsonishError } from './utils/draft-generation-helpers.util';
 
 /**
  * Resposta cortada ou incompleta: JSON quebrado, menos outlines que o pedido (o parser salva

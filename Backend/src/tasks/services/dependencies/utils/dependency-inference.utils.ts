@@ -1,4 +1,7 @@
 import { InferredDependencyDto, InferenceTaskDto } from '../../../dto/dependencies/inference.dto';
+import { safeStringify } from '../../../../shared/text/truncate';
+
+export { truncateText } from '../../../../shared/text/truncate';
 
 const PHASE_ORDER = ['prepare', 'produce', 'test', 'consolidate', 'practice'];
 
@@ -137,30 +140,6 @@ export function keepAcyclic(taskIds: string[], deps: InferredDependencyDto[]): I
     accepted.push(d);
   }
   return accepted;
-}
-
-function safeStringify(val: unknown): string {
-  if (val === null || val === undefined) {
-    return '';
-  }
-  if (typeof val === 'string') {
-    return val;
-  }
-  if (
-    typeof val === 'number' ||
-    typeof val === 'boolean' ||
-    typeof val === 'bigint' ||
-    typeof val === 'symbol'
-  ) {
-    return String(val);
-  }
-  return '';
-}
-
-export function truncateText(input: unknown, maxLen: number): string | undefined {
-  const s = safeStringify(input).trim();
-  if (!s) return undefined;
-  return s.length <= maxLen ? s : s.slice(0, maxLen) + '…';
 }
 
 export function previewText(input: unknown, maxLen: number): string {

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { extractJsonArray, extractJsonObject } from '../../projects/services/wbs/utils/json-parser.util';
+import { extractJsonArray, extractJsonObject } from './json-output';
 import { getPrompt, promptTag, type PromptId, type PromptOutput } from '../registry/prompt-registry';
 import type { PromptDefinition } from '../registry/prompt-definition';
 import { sanitizeAiValue } from './sanitize-output';

@@ -4,17 +4,14 @@
  * No NestJS decorators, no side effects — only string construction.
  */
 
-import {
-  InferenceTask,
-  InferenceLeafGates,
-} from '../../../tasks/interfaces/dependency-inference.interface';
-import { truncateText } from '../../../tasks/services/dependencies/utils/dependency-inference.utils';
+import { truncateText } from '../../../shared/text/truncate';
+import type { PromptInferenceTask } from '../prompt-inputs.types';
 
 export function buildInferWithAiPrompt(params: {
   hardMaxEdges: number;
   wbsPath?: string;
   leafName?: string;
-  tasks: InferenceTask[];
+  tasks: PromptInferenceTask[];
 }): string {
   return [
     'Você é um assistente de gerenciamento de projetos. Sua tarefa é sugerir dependências entre micro-tarefas.',
@@ -61,7 +58,8 @@ export function buildRetryPrompt(originalPrompt: string, retryEdges: number): st
 export function buildInferInterLeafPrompt(params: {
   hardMaxEdges: number;
   projectId?: string;
-  leaves: InferenceLeafGates[];
+  /** Só a contagem entra no texto; a tabela vai em `leafTable`. */
+  leaves: readonly unknown[];
   leafTable: any[];
 }): string {
   const minEdgesHint = params.leaves.length >= 6 ? 1 : 0;

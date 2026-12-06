@@ -2,7 +2,7 @@ import {
   repairJsonString,
   extractJsonArray,
   extractJsonObject,
-} from '@src/projects/services/wbs/utils/json-parser.util';
+} from '../../../../src/ai/guardrails/json-output';
 
 describe('json-parser.util', () => {
   describe('repairJsonString', () => {

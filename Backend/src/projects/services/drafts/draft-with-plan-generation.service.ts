@@ -21,7 +21,7 @@ import {
   safeString,
   safeStringOrUndefined,
 } from './utils/draft-generation-helpers.util';
-import { DraftsAiService } from '../../../ai/services/tasks/drafts-ai.service';
+import { DraftsAiService } from './drafts-ai.service';
 import { taskTitleKey } from '../wbs/utils/normalizers.util';
 
 // Quantas vezes pedir de novo só as micro-tarefas cujo título repete um já usado.

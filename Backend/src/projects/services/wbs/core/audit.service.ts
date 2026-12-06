@@ -9,7 +9,7 @@ import {
   AuditDiagnosis,
   BatchMetricsResult,
 } from '../../../interfaces';
-import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { WbsAiService } from './wbs-ai.service';
 import { envString } from '../../../../config/env';
 
 // Diferença (em %) a partir da qual a discrepância é enviada à IA.

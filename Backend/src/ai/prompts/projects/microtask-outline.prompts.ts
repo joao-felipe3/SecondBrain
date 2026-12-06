@@ -1,12 +1,11 @@
 import { buildAntiRepetitionBlock } from './anti-repetition.prompts';
-import { WBSNodeDto } from '../../../projects/dto/wbs.dto';
-import { normalizeWorkflowTypes } from '../../../projects/services/wbs/utils/normalizers.util';
-import { WBSLeafProjectContext } from '../../../projects/interfaces/drafts.interface';
+import { normalizeWorkflowTypes } from '../../../shared/text/micro-task-types';
+import type { PromptProjectContext, PromptWbsNode } from '../prompt-inputs.types';
 import { envFlag } from '../../../config/env';
 
 export function buildMicroTasksOutlinePrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -60,8 +59,8 @@ Use hoje como ${today}.`;
 }
 
 export function buildMicroTasksOutlineWithPlanPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -133,8 +132,8 @@ Use hoje como ${today}.`;
 }
 
 export function buildMicroTasksPlannerPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];
@@ -189,8 +188,8 @@ FORMATO DE RESPOSTA OBRIGATÓRIO (JSON válido, sem markdown):
 }
 
 export function buildMicroTasksPrompt(params: {
-  project?: WBSLeafProjectContext | null;
-  node: WBSNodeDto;
+  project?: PromptProjectContext | null;
+  node: PromptWbsNode;
   currentPath: string;
   level: number;
   chunkMinutes: number[];

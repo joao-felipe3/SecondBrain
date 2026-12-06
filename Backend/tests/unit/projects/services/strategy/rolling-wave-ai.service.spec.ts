@@ -1,4 +1,4 @@
-import { RollingWaveAIService } from '@src/ai/services/projects/rolling-wave-ai.service';
+import { RollingWaveAIService } from '@src/projects/services/strategy/rolling-wave-ai.service';
 
 describe('RollingWaveAIService.describeSlices', () => {
   let service: RollingWaveAIService;

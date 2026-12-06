@@ -1,4 +1,4 @@
-import { taskTitleKey } from '../../../projects/services/wbs/utils/normalizers.util';
+import { taskTitleKey } from '../../../shared/text/title-keys';
 import { envNumber } from '../../../config/env';
 
 const DEFAULT_MAX_TITLES = 150;

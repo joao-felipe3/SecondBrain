@@ -68,6 +68,10 @@ import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
+import { DraftsAiService } from './services/drafts/drafts-ai.service';
+import { PromptBuilderService } from './services/drafts/prompt-builder.service';
+import { RollingWaveAIService } from './services/strategy/rolling-wave-ai.service';
+import { WbsAiService } from './services/wbs/core/wbs-ai.service';
 
 const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectWave.name, schema: ProjectWaveSchema },
@@ -97,6 +101,12 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WeeklyReviewController,
   ],
   providers: [
+    // os casos de uso de IA do projeto (rascunhos, WBS, ondas) aplicam regras de projeto: moram aqui, não em ai/
+    // (Fase 7, B-03). A IA (GeminiService, executor) vem do AIModule global.
+    DraftsAiService,
+    PromptBuilderService,
+    RollingWaveAIService,
+    WbsAiService,
     ProjectsService,
     PlanningService,
     EVMProgressService,

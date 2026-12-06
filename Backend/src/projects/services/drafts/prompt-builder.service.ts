@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { WBSNodeDto } from '../../../projects/dto/wbs.dto';
-import * as prompts from '../../prompts';
+import { WBSNodeDto } from '../../dto/wbs.dto';
+import * as prompts from '../../../ai/prompts';
 
 /**
  * Service for building AI prompts for WBS and micro-task generation

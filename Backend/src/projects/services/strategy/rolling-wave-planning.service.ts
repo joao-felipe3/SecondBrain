@@ -5,7 +5,7 @@ import { ProjectWave, ProjectWaveDocument, WaveSlice } from '../../schemas/proje
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { ProjectsService } from '../../projects.service';
 import { WBSService } from '../wbs/core/wbs.service';
-import { RollingWaveAIService } from '../../../ai/services/projects/rolling-wave-ai.service';
+import { RollingWaveAIService } from './rolling-wave-ai.service';
 import { DeterministicProjectInput } from '../../interfaces/rolling-wave.interface';
 import { UpdateProjectDto } from '../../dto/update-project.dto';
 import { WBSNodeDto } from '../../dto/wbs.dto';

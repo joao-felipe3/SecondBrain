@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { WBSNodeDto, ValidateWBSResponseDto } from '../../../dto/wbs.dto';
 import { BudgetValidationSummary } from '../../../interfaces';
-import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { WbsAiService } from './wbs-ai.service';
 
 /** Abaixo de 90% do orçamento, a WBS não cobre o esforço necessário */
 const UNDER_BUDGET_RATIO = 0.9;

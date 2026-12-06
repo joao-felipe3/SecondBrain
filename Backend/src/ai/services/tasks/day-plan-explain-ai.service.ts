@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildDayPlanExplainPrompt } from '../../prompts/tasks/day-plan-explain.prompts';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { extractJsonObject } from '../../guardrails/json-output';
 import { classifyAiFailure } from './quick-add-ai.service';
 
 export interface ExplainTask {

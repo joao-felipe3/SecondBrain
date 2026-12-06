@@ -1,4 +1,4 @@
-import { DraftsAiService } from '@src/ai/services/tasks/drafts-ai.service';
+import { DraftsAiService } from '@src/projects/services/drafts/drafts-ai.service';
 
 describe('DraftsAiService', () => {
   let service: DraftsAiService;

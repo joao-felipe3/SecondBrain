@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { WbsAiService } from '../../../../ai/services/projects/wbs-ai.service';
+import { WbsAiService } from './wbs-ai.service';
 import { WBSNodeDto } from '../../../dto/wbs.dto';
 import { GenerateWbsInput } from '../../../interfaces';
 

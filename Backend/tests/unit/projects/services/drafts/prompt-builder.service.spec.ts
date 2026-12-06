@@ -1,5 +1,5 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { PromptBuilderService } from '../../../../../src/ai/services/projects/prompt-builder.service';
+import { PromptBuilderService } from '../../../../../src/projects/services/drafts/prompt-builder.service';
 
 describe('PromptBuilderService', () => {
   let service: PromptBuilderService;

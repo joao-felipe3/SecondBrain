@@ -1,8 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GeminiService } from '../core/gemini.service';
-import { buildSliceGoalsPrompt, SliceGoalsPromptPackage } from '../../prompts';
-import { generateValidated } from '../../guardrails/validated-generation';
-import { getWbsGenerationModelOverride } from '../../../projects/services/drafts/utils/draft-generation-helpers.util';
+import { GeminiService } from '../../../ai/services/core/gemini.service';
+import { buildSliceGoalsPrompt, SliceGoalsPromptPackage } from '../../../ai/prompts';
+import { generateValidated } from '../../../ai/guardrails/validated-generation';
+import { getWbsGenerationModelOverride } from '../drafts/utils/draft-generation-helpers.util';
 
 /** Pacotes por chamada: a resposta é curta (só objetivos), mas lotes menores falham menos. */
 const PACKAGES_PER_CALL = 12;

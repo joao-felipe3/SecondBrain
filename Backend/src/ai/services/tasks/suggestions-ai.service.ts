@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { extractJsonObject } from '../../../projects/services/wbs/utils/json-parser.util';
+import { extractJsonObject } from '../../guardrails/json-output';
 import { generateValidated } from '../../guardrails/validated-generation';
 import {
   buildTaskSuggestionsPrompt,

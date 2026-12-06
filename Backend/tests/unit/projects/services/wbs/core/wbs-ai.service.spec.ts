@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { WbsAiService } from '../../../../../src/ai/services/projects/wbs-ai.service';
-import { GeminiExecutorService } from '../../../../../src/ai/services/core/gemini-executor.service';
+import { WbsAiService } from '../../../../../../src/projects/services/wbs/core/wbs-ai.service';
+import { GeminiExecutorService } from '../../../../../../src/ai/services/core/gemini-executor.service';
 
 describe('WbsAiService', () => {
   let service: WbsAiService;

@@ -1,15 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { GeminiExecutorService } from '../core/gemini-executor.service';
+import { GeminiExecutorService } from '../../../../ai/services/core/gemini-executor.service';
 import {
   buildWbsGenerationPrompt,
   buildWbsDecompositionPrompt,
   buildAuditPrompt,
   buildFixMonotonyPrompt,
-} from '../../prompts';
-import {
-  extractJsonArray,
-  extractJsonObject,
-} from '../../../projects/services/wbs/utils/json-parser.util';
+} from '../../../../ai/prompts';
+import { extractJsonArray, extractJsonObject } from '../../../../ai/guardrails/json-output';
 import {
   AuditAction,
   AuditDiagnosis,
@@ -17,10 +14,10 @@ import {
   AuditLeafDiscrepancyAiResult,
   GenerateWbsInput,
   FixMonotonyBatchParams,
-} from '../../../projects/interfaces';
+} from '../../../interfaces';
 
-import { AiOutputInvalidError } from '../../guardrails/validated-generation';
-import { promptTag } from '../../registry/prompt-registry';
+import { AiOutputInvalidError } from '../../../../ai/guardrails/validated-generation';
+import { promptTag } from '../../../../ai/registry/prompt-registry';
 
 @Injectable()
 export class WbsAiService {
