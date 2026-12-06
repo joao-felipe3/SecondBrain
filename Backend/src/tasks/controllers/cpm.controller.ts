@@ -7,7 +7,7 @@ import {
   DependencyCycleService,
   DependencyInferenceOrchestrator,
 } from '../services/dependencies';
-import { TasksService } from '../tasks.service';
+import { TaskQueryService } from '../services/workflow/task-query.service';
 import {
   AddDependencyDto,
   DependencyResponseDto,
@@ -27,7 +27,7 @@ export class CPMController {
 
   constructor(
     private readonly cpmService: CPMService,
-    private readonly tasksService: TasksService,
+    private readonly tasksService: TaskQueryService,
     private readonly inference: DependencyInferenceOrchestrator,
     private readonly cycles: DependencyCycleService,
     private readonly reports: CriticalPathReportService,

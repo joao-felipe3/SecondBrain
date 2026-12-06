@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HabitsController } from '../../../../src/tasks/controllers/habits.controller';
-import { TasksService } from '../../../../src/tasks/tasks.service';
+import { TasksHabitsService } from '../../../../src/tasks/services/monitoring/habits.service';
 import { GetHabitsDashboardDto } from '../../../../src/tasks/dto/monitoring/get-habits-dashboard.dto';
 
 describe('HabitsController', () => {
   let controller: HabitsController;
-  let tasksService: TasksService;
+  let tasksService: TasksHabitsService;
 
   const mockDashboardResponse = {
     totalHabits: 3,
@@ -18,7 +18,7 @@ describe('HabitsController', () => {
       controllers: [HabitsController],
       providers: [
         {
-          provide: TasksService,
+          provide: TasksHabitsService,
           useValue: {
             getHabitsDashboard: jest.fn().mockResolvedValue(mockDashboardResponse),
           },
@@ -27,7 +27,7 @@ describe('HabitsController', () => {
     }).compile();
 
     controller = module.get<HabitsController>(HabitsController);
-    tasksService = module.get<TasksService>(TasksService);
+    tasksService = module.get(TasksHabitsService);
   });
 
   it('should be defined', () => {

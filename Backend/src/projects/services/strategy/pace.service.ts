@@ -5,7 +5,7 @@ import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { TasksService } from '../../../tasks/tasks.service';
+import { TaskQueryService } from '../../../tasks/services/workflow/task-query.service';
 import { CPMService } from '../../../tasks/services/dependencies';
 import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import {
@@ -67,7 +67,7 @@ export class PaceService {
     @InjectModel('WBSNode') private readonly wbsNodeModel: Model<WBSNodeDocument>,
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(ProjectProgress.name) private readonly progressModel: Model<ProjectProgressDocument>,
-    private readonly tasksService: TasksService,
+    private readonly tasksService: TaskQueryService,
     private readonly cpmService: CPMService,
   ) {}
 

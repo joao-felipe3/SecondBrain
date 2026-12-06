@@ -6,7 +6,7 @@ import { Risk, RiskDocument, RiskResponse } from '../../schemas/risk.schema';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { TasksService } from '../../../tasks/tasks.service';
+import { TasksRecurringService } from '../../../tasks/services/workflow/recurring.service';
 import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { RespondRiskDto } from '../../dto/risk.dto';
 import { RiskProjectService, currentWaveOf, mitigationTaskName } from './risk-project.service';
@@ -58,7 +58,7 @@ export class RiskResponseService {
     @InjectModel(ProjectWave.name) private readonly waveModel: Model<ProjectWaveDocument>,
     @InjectModel(ProjectProgress.name)
     private readonly progressModel: Model<ProjectProgressDocument>,
-    private readonly tasksService: TasksService,
+    private readonly tasksService: TasksRecurringService,
     private readonly riskProjectService: RiskProjectService,
   ) {}
 

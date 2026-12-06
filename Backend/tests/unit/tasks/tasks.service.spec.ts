@@ -118,12 +118,6 @@ describe('TasksService', () => {
 
       await service.createMany([{ name: 'Task' }]);
       expect(mockWriteService.createMany).toHaveBeenCalled();
-
-      await service.createRecurringTemplate({ name: 'Rec' });
-      expect(mockRecurringService.createRecurringTemplate).toHaveBeenCalled();
-
-      await service.createRecurringMicroTask({ name: 'RecMicro' });
-      expect(mockRecurringService.createRecurringMicroTask).toHaveBeenCalled();
     });
 
     it('should delegate read & project stats calls', async () => {
@@ -147,18 +141,6 @@ describe('TasksService', () => {
     });
 
     it('should delegate checklist & copilot calls', async () => {
-      await service.generateChecklistViaCopilot({ taskName: 'T1' });
-      expect(mockChecklistOpsService.generateChecklistForTask).toHaveBeenCalled();
-
-      await service.generateChecklistViaCopilotWithHistory({ taskName: 'T1' });
-      expect(mockChecklistOpsService.generateChecklistWithHistory).toHaveBeenCalled();
-
-      await service.updateChecklistItem({ taskId: 't1', itemIndex: '0', completed: true });
-      expect(mockChecklistOpsService.updateChecklistItem).toHaveBeenCalled();
-
-      await service.updateMicroTaskChecklist('t1', ['item 1']);
-      expect(mockChecklistOpsService.updateMicroTaskChecklist).toHaveBeenCalled();
-
       await service.validateCompletionRequirements('t1');
       expect(mockChecklistOpsService.validateCompletionRequirements).toHaveBeenCalled();
 
@@ -173,9 +155,6 @@ describe('TasksService', () => {
       // agendar a próxima ocorrência do hábito agora é do serviço de conclusão, não da fachada
       expect(mockCompletionService.handleTaskCompletion).not.toHaveBeenCalled();
 
-      await service.incrementPomodorosDid('t1');
-      expect(mockCompletionService.incrementPomodorosDid).toHaveBeenCalled();
-
       await service.handleTaskSkipped('t1');
       expect(mockCompletionService.handleTaskSkipped).toHaveBeenCalled();
 
@@ -184,32 +163,14 @@ describe('TasksService', () => {
 
       await service.checkDeviationAndCreateAlert('t1');
       expect(mockCompletionService.createDeviationAlertForTask).toHaveBeenCalled();
-
-      await service.generateCompletionFeedback('t1');
-      expect(mockFeedbackService.generateCompletionFeedback).toHaveBeenCalled();
-
-      await service.getCompletionFeedback('t1');
-      expect(mockFeedbackService.getCompletionFeedback).toHaveBeenCalled();
     });
 
     it('should delegate recurring, habits, and AI suggestions calls', async () => {
-      await service.updateRecurringRule('t1', {} as any);
-      expect(mockRecurringService.updateRecurringRule).toHaveBeenCalled();
-
-      await service.generateNextOccurrence('t1');
-      expect(mockRecurringService.generateNextOccurrence).toHaveBeenCalled();
-
-      await service.findRecurringSeries('p1');
-      expect(mockRecurringService.findRecurringSeries).toHaveBeenCalled();
-
       await service.deleteRecurringSeries('p1');
       expect(mockRecurringService.deleteRecurringSeries).toHaveBeenCalled();
 
       await service.getStreakData('p1');
       expect(mockHabitsService.getStreakData).toHaveBeenCalled();
-
-      await service.getHabitsDashboard();
-      expect(mockHabitsService.getHabitsDashboard).toHaveBeenCalled();
 
       await service.generateAiSuggestions({ projectName: 'P1' });
       expect(mockAiSuggestionsService.generateAiSuggestions).toHaveBeenCalled();

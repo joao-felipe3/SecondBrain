@@ -1,3 +1,12 @@
+import {
+  TaskQueryService,
+  TasksCompletionService,
+  TasksRecurringService,
+  TasksWriteService,
+} from '@src/tasks/services/workflow';
+import { ChecklistOperationsService, FeedbackService } from '@src/tasks/services/intelligence';
+import { TasksPertService } from '@src/tasks/services/analysis';
+import { TasksHierarchyService } from '@src/tasks/services/dependencies';
 import { InvalidInputError } from '@src/shared/errors';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
@@ -9,7 +18,8 @@ import { DependencyInferenceService } from '../../../../src/tasks/services/depen
 
 describe('TasksController', () => {
   let controller: TasksController;
-  let tasksService: jest.Mocked<TasksService>;
+  // o mesmo mock responde pela fachada e pelos casos de uso (B-04), por isso sem o tipo da fachada
+  let tasksService: Record<string, jest.Mock<(...args: any[]) => any>>;
   let cpmService: jest.Mocked<CPMService>;
   let dependencyInference: jest.Mocked<DependencyInferenceService>;
 
@@ -71,6 +81,17 @@ describe('TasksController', () => {
         { provide: TasksService, useValue: mockTasksService },
         { provide: CPMService, useValue: mockCpmService },
         { provide: DependencyInferenceService, useValue: mockDependencyInference },
+        // B-04: os casos de uso que o controller chama direto respondem pelo mesmo mock (os nomes são os mesmos)
+        ...[
+          TasksWriteService,
+          TasksRecurringService,
+          TasksCompletionService,
+          ChecklistOperationsService,
+          FeedbackService,
+          TasksPertService,
+          TasksHierarchyService,
+          TaskQueryService,
+        ].map((provide) => ({ provide, useValue: mockTasksService })),
       ],
     }).compile();
 
@@ -298,7 +319,7 @@ describe('TasksController', () => {
       tasksService.findOne.mockResolvedValueOnce(null);
       await expect(controller.getCompletionFeedback('t1')).rejects.toThrow(NotFoundException);
 
-      tasksService.findOne.mockResolvedValueOnce({ id: 't1' } as any);
+      tasksService.findOne.mockResolvedValueOnce({ id: 't1' });
       const feedback = await controller.getCompletionFeedback('t1');
       expect(feedback).toBeDefined();
     });
@@ -307,13 +328,13 @@ describe('TasksController', () => {
       tasksService.findOne.mockResolvedValueOnce(null);
       await expect(controller.findOne('t1')).rejects.toThrow(NotFoundException);
 
-      tasksService.findOne.mockResolvedValueOnce({ id: 't1' } as any);
+      tasksService.findOne.mockResolvedValueOnce({ id: 't1' });
       expect(await controller.findOne('t1')).toEqual({ id: 't1' });
 
       tasksService.update.mockResolvedValueOnce(null);
       await expect(controller.update('t1', {} as any)).rejects.toThrow(NotFoundException);
 
-      tasksService.update.mockResolvedValueOnce({ id: 't1' } as any);
+      tasksService.update.mockResolvedValueOnce({ id: 't1' });
       expect(await controller.update('t1', {} as any)).toEqual({ id: 't1' });
 
       tasksService.remove.mockResolvedValueOnce(false);
@@ -333,7 +354,7 @@ describe('TasksController', () => {
     });
 
     it('should save PERT estimate and handle error branches', async () => {
-      tasksService.savePertEstimate.mockResolvedValueOnce({ expectedTime: 10 } as any);
+      tasksService.savePertEstimate.mockResolvedValueOnce({ expectedTime: 10 });
       const res = await controller.savePertEstimate('t1', {
         optimistic: 5,
         mostLikely: 10,
