@@ -1,3 +1,4 @@
+import { RTMWorkflowService } from '@src/tasks/services/traceability';
 import { Types } from 'mongoose';
 import { RTMController } from '@src/tasks/controllers/rtm.controller';
 
@@ -63,7 +64,11 @@ describe('RTMController', () => {
       findByProjectId: jest.fn().mockResolvedValue([{ _id: validTaskId, name: 'Task 1' }]),
     };
 
-    controller = new RTMController(mockRtmService, mockTasksService);
+    // o RTMWorkflowService (B-01) roda de verdade sobre os mesmos mocks
+    controller = new RTMController(
+      mockRtmService,
+      new RTMWorkflowService(mockRtmService, mockTasksService),
+    );
   });
 
   describe('Requirements & RTM Matrix endpoints', () => {

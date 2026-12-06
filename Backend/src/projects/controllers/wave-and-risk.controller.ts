@@ -17,7 +17,7 @@ import {
   WaveDetailingService,
   WaveSpreadService,
 } from '../services/strategy';
-import { LeafTasksBufferService } from '../services/execution/leaf-tasks-buffer.service';
+import { WaveSliceTasksService } from '../services/strategy/wave-slice-tasks.service';
 import { RiskResponseService, RiskService, StudySessionService } from '../services/execution';
 import { LogStudySessionDto } from '../dto/study-session.dto';
 import {
@@ -44,7 +44,7 @@ export class WaveAndRiskController {
   constructor(
     private readonly waveService: RollingWaveService,
     private readonly waveDetailing: WaveDetailingService,
-    private readonly leafBuffer: LeafTasksBufferService,
+    private readonly sliceTasks: WaveSliceTasksService,
     private readonly riskService: RiskService,
     private readonly paceService: PaceService,
     private readonly waveSpreadService: WaveSpreadService,
@@ -52,25 +52,6 @@ export class WaveAndRiskController {
     private readonly studySessionService: StudySessionService,
     private readonly yearlyGoalSuggestions: YearlyGoalSuggestionService,
   ) {}
-
-  /** Limite/quota do Gemini vira 429 com o tempo de espera, para o Frontend explicar ao usuário. */
-  private toRateLimitHttpException(err: unknown): HttpException | null {
-    const e = err as { code?: string; retryAfterMs?: number; isQuotaExceeded?: boolean; model?: string };
-    if (e?.code !== 'RATE_LIMIT') return null;
-    const retryAfterMs = Number(e.retryAfterMs);
-    return new HttpException(
-      {
-        message: e.isQuotaExceeded
-          ? 'Limite/Quota do Gemini atingido. Tente novamente mais tarde ou aumente a quota/billing.'
-          : 'Rate limit do Gemini. Aguarde e tente novamente.',
-        code: 'RATE_LIMIT',
-        isQuotaExceeded: !!e.isQuotaExceeded,
-        retryAfterMs: Number.isFinite(retryAfterMs) ? retryAfterMs : undefined,
-        model: e.model,
-      },
-      HttpStatus.TOO_MANY_REQUESTS,
-    );
-  }
 
   private getErrorMessage(error: unknown): string {
     if (error instanceof Error) return error.message;
@@ -134,7 +115,7 @@ export class WaveAndRiskController {
       return await this.waveService.advanceToNextWave(projectId);
     } catch (error) {
       throw new HttpException(
-        `Erro ao avanÃ§ar onda: ${this.getErrorMessage(error)}`,
+        `Erro ao avançar onda: ${this.getErrorMessage(error)}`,
         HttpStatus.INTERNAL_SERVER_ERROR,
       );
     }
@@ -163,30 +144,8 @@ export class WaveAndRiskController {
     @Param('sliceId') sliceId: string,
     @Body() dto: GenerateWaveSliceTasksDto,
   ) {
-    const preferences = dto?.preferences || {};
-    const keyFor = (id: string) =>
-      `wavebuf:${projectId}:${waveId}:${id}:${preferences.modelOverride || ''}:${preferences.regenerateNonce || ''}`;
-
-    for (const nextId of dto?.prefetchSliceIds || []) {
-      if (nextId === sliceId) continue;
-      this.leafBuffer.prefetch(keyFor(nextId), projectId, () =>
-        this.waveDetailing.generateSliceTasks(projectId, waveId, nextId, preferences),
-      );
-    }
-
-    const buffered = await this.leafBuffer.consume<{ tasks?: unknown[] }>(keyFor(sliceId));
-    let result: Awaited<ReturnType<WaveDetailingService['generateSliceTasks']>> | { tasks?: unknown[] };
-    try {
-      result =
-        buffered ??
-        (await this.waveDetailing.generateSliceTasks(projectId, waveId, sliceId, preferences));
-    } catch (err: unknown) {
-      throw this.toRateLimitHttpException(err) ?? err;
-    }
-    return {
-      ...result,
-      message: `📝 ${result.tasks?.length || 0} micro-tarefas preparadas para revisão`,
-    };
+    // limite da IA (AiRateLimitError) vira 429 no filtro global
+    return this.sliceTasks.preview(projectId, waveId, sliceId, dto);
   }
 
   /**
@@ -452,11 +411,8 @@ export class WaveAndRiskController {
   /** IA: propõe a meta dos anos sem meta. Não grava: o usuário aceita uma a uma */
   @Post('yearly-goals/suggest')
   async suggestYearlyGoals(@Param('projectId') projectId: string) {
-    try {
-      return await this.yearlyGoalSuggestions.suggest(projectId);
-    } catch (error) {
-      throw this.toRateLimitHttpException(error) ?? error;
-    }
+    // limite da IA (AiRateLimitError) vira 429 no filtro global
+    return this.yearlyGoalSuggestions.suggest(projectId);
   }
 
   @Patch('yearly-goals/:year')

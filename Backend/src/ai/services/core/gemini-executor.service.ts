@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { GoogleGenerativeAI, HarmBlockThreshold, HarmCategory } from '@google/generative-ai';
 import { envString, isTestEnv } from '../../../config/env';
+import { AiRateLimitError } from '../../../shared/errors';
 
 interface ResponseWithParts {
   text: () => string;
@@ -367,9 +368,8 @@ export class GeminiExecutorService {
     }
 
     if (lastError && (lastError.status === 429 || lastError.code === 429)) {
-      const rateError = new Error('Gemini rate limit after retries') as Error & { code?: string };
-      rateError.code = 'RATE_LIMIT';
-      throw rateError;
+      // o filtro global responde 429; `code: 'RATE_LIMIT'` continua no erro para quem já o lia
+      throw new AiRateLimitError('Gemini rate limit after retries');
     }
 
     throw new Error('Falha ao gerar conteúdo com a IA do Gemini');

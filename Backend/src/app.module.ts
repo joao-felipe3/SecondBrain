@@ -13,6 +13,7 @@ import { GamificationModule } from './gamification/gamification.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
+import { DomainErrorFilter } from './common/filters/domain-error.filter';
 import { DomainEventsModule } from './shared/events/domain-events.module';
 
 @Module({
@@ -60,7 +61,10 @@ import { DomainEventsModule } from './shared/events/domain-events.module';
     AIModule,
     GamificationModule,
   ],
-  // erro de validação do Mongoose responde 400, não 500
-  providers: [{ provide: APP_FILTER, useClass: MongooseValidationFilter }],
+  // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
+  providers: [
+    { provide: APP_FILTER, useClass: MongooseValidationFilter },
+    { provide: APP_FILTER, useClass: DomainErrorFilter },
+  ],
 })
 export class AppModule {}

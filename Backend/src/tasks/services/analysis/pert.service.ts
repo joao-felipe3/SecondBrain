@@ -5,6 +5,7 @@ import { PertEstimateDto, PertEstimateResponseDto } from '../../dto/analysis/per
 import { TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import { TasksMetricsService } from './metrics.service';
+import { InvalidInputError } from '../../../shared/errors';
 import { UpdatePertDto } from '../../dto/analysis/suggest-pert.dto';
 
 @Injectable()
@@ -30,7 +31,7 @@ export class PertService {
 
   calculatePertMetrics(estimate: PertEstimateDto): PertEstimateResponseDto {
     if (!this.validateEstimate(estimate)) {
-      throw new Error('Estimativas inválidas: deve ser Otimista ≤ Provável ≤ Pessimista');
+      throw new InvalidInputError('Estimativas inválidas: deve ser Otimista ≤ Provável ≤ Pessimista');
     }
 
     const expectedTime = this.calculateExpectedTime(estimate);

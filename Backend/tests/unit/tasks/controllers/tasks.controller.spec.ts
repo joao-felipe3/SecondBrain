@@ -1,3 +1,4 @@
+import { InvalidInputError } from '@src/shared/errors';
 import { Test, TestingModule } from '@nestjs/testing';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
@@ -340,20 +341,20 @@ describe('TasksController', () => {
       });
       expect(res.expectedTime).toBe(10);
 
-      tasksService.savePertEstimate.mockRejectedValueOnce(new Error('Tarefa não encontrada'));
+      // sem ler a mensagem: cada erro sai com o próprio tipo (404 do Nest, 400 do InvalidInputError no filtro)
+      tasksService.savePertEstimate.mockRejectedValueOnce(
+        new NotFoundException('Tarefa não encontrada'),
+      );
       await expect(
         controller.savePertEstimate('t1', { optimistic: 5, mostLikely: 10, pessimistic: 15 }),
       ).rejects.toThrow(NotFoundException);
 
-      tasksService.savePertEstimate.mockRejectedValueOnce(new Error('Estimativas inválidas'));
+      tasksService.savePertEstimate.mockRejectedValueOnce(
+        new InvalidInputError('Estimativas inválidas'),
+      );
       await expect(
         controller.savePertEstimate('t1', { optimistic: 5, mostLikely: 10, pessimistic: 15 }),
-      ).rejects.toThrow(BadRequestException);
-
-      tasksService.savePertEstimate.mockRejectedValueOnce('string error');
-      await expect(
-        controller.savePertEstimate('t1', { optimistic: 5, mostLikely: 10, pessimistic: 15 }),
-      ).rejects.toThrow(BadRequestException);
+      ).rejects.toThrow(InvalidInputError);
     });
 
     it('should stream AI suggestions via SSE Observable', (done) => {

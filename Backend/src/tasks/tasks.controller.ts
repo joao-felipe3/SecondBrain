@@ -553,15 +553,7 @@ export class TasksController {
     @Param('id') id: string,
     @Body() pertEstimateDto: PertEstimateDto,
   ): Promise<PertEstimateResponseDto> {
-    try {
-      return await this.tasksService.savePertEstimate(id, pertEstimateDto);
-    } catch (error: unknown) {
-      const message = error instanceof Error ? error.message : 'Erro ao salvar estimativa PERT';
-
-      if (message.includes('não encontrada')) {
-        throw new NotFoundException(message);
-      }
-      throw new BadRequestException(message);
-    }
+    // tarefa que não existe sai como 404 e estimativa fora de ordem como 400 (InvalidInputError, filtro global)
+    return this.tasksService.savePertEstimate(id, pertEstimateDto);
   }
 }

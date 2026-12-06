@@ -17,6 +17,7 @@ import { CPMController } from './controllers/cpm.controller';
 import { BufferController } from './controllers/buffer.controller';
 import {
   RTMService,
+  RTMWorkflowService,
   RTMCrudService,
   RTMAiService,
   RTMJourneyService,
@@ -105,6 +106,7 @@ const mongooseFeature = MongooseModule.forFeature([
     CriticalPathReportService,
     BufferService,
     RTMService,
+    RTMWorkflowService,
     RTMCrudService,
     RTMAiService,
     RTMJourneyService,

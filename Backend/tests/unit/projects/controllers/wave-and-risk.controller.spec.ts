@@ -1,3 +1,5 @@
+import { AiRateLimitError } from '@src/shared/errors';
+import { WaveSliceTasksService } from '@src/projects/services/strategy/wave-slice-tasks.service';
 import { Types } from 'mongoose';
 import { HttpException } from '@nestjs/common';
 import { WaveAndRiskController } from '@src/projects/controllers/wave-and-risk.controller';
@@ -52,7 +54,7 @@ describe('WaveAndRiskController', () => {
     controller = new WaveAndRiskController(
       mockWaveService,
       mockWaveDetailing,
-      mockLeafBuffer,
+      new WaveSliceTasksService(mockWaveDetailing, mockLeafBuffer),
       mockRiskService,
       mockPaceService,
       {} as any,
@@ -66,8 +68,10 @@ describe('WaveAndRiskController', () => {
     it('pede as sugestões à IA e traduz o limite de uso em 429', async () => {
       await expect(controller.suggestYearlyGoals(validProjId)).resolves.toEqual({ suggestions: [] });
 
-      mockYearlyGoals.suggest.mockRejectedValueOnce({ code: 'RATE_LIMIT', retryAfterMs: 1000 });
-      await expect(controller.suggestYearlyGoals(validProjId)).rejects.toMatchObject({ status: 429 });
+      // o erro passa direto; quem responde 429 é o DomainErrorFilter (coberto no spec do filtro)
+      const limit = new AiRateLimitError('limite', { retryAfterMs: 1000 });
+      mockYearlyGoals.suggest.mockRejectedValueOnce(limit);
+      await expect(controller.suggestYearlyGoals(validProjId)).rejects.toBe(limit);
     });
   });
 
@@ -104,16 +108,9 @@ describe('WaveAndRiskController', () => {
     });
 
     it('limite do Gemini vira 429', async () => {
-      mockWaveDetailing.generateSliceTasks.mockRejectedValueOnce({
-        code: 'RATE_LIMIT',
-        retryAfterMs: 5000,
-        isQuotaExceeded: true,
-      });
-      await expect(controller.generateWaveSliceTasks(validProjId, 'w1', 's1', {})).rejects.toMatchObject(
-        {
-          status: 429,
-        },
-      );
+      const limit = new AiRateLimitError('quota', { retryAfterMs: 5000, isQuotaExceeded: true });
+      mockWaveDetailing.generateSliceTasks.mockRejectedValueOnce(limit);
+      await expect(controller.generateWaveSliceTasks(validProjId, 'w1', 's1', {})).rejects.toBe(limit);
     });
 
     it('commit repassa os re-baselines', async () => {
