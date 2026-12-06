@@ -26,7 +26,7 @@ const hpEntries = () => h.ledgerModel.find({ kind: 'hp-change' }).sort({ dayKey:
 const complete = (day: string, over: Record<string, unknown> = {}) =>
   h.listener.onTaskCompleted(
     new TaskCompletedEvent(
-      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over } as any,
+      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over },
       undefined,
       0,
       at(day, 15),

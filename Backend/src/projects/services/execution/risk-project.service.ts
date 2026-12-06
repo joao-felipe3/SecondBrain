@@ -6,7 +6,7 @@ import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.sch
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TasksService } from '../../../tasks/tasks.service';
 import { PaceService } from '../strategy/pace.service';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { RiskProjectContext } from './utils/risk-context.util';
 
 /** Onda atual: a ativa ou, sem ativa, a primeira ainda não concluída */

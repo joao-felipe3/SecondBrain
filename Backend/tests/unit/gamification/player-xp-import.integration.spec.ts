@@ -71,12 +71,7 @@ describe('importar o XP do livro antigo do herói (player_xp)', () => {
     const taskId = new Types.ObjectId().toString();
     await h.oldXpModel.create(oldRows(taskId));
     await h.listener.onTaskCompleted(
-      new TaskCompletedEvent(
-        { _id: taskId, difficult: 2, pomodorosPlanned: 1 } as any,
-        undefined,
-        0,
-        AT,
-      ),
+      new TaskCompletedEvent({ _id: taskId, difficult: 2, pomodorosPlanned: 1 }, undefined, 0, AT),
     );
     await h.listener.onSessionLogged(
       new PomodoroSessionLoggedEvent(U, {

@@ -28,7 +28,7 @@ const snap = (day: string, hour = 20): Promise<any> => h.character.snapshot(U, {
 const complete = (day: string, over: Record<string, unknown> = {}) =>
   h.listener.onTaskCompleted(
     new TaskCompletedEvent(
-      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over } as any,
+      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over },
       undefined,
       0,
       at(day, 15),
@@ -99,7 +99,7 @@ describe('daily streak with freezes (items 10 and 19)', () => {
     await snap('2026-12-01');
     await complete('2026-12-01');
     await h.listener.onRecurringSkipped(
-      new TaskRecurringSkippedEvent({ _id: new Types.ObjectId() } as any, undefined, at('2026-12-02')),
+      new TaskRecurringSkippedEvent({ _id: new Types.ObjectId() }, undefined, at('2026-12-02')),
     );
     await complete('2026-12-03');
     const s = await snap('2026-12-03');

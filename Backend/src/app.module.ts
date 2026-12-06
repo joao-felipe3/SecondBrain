@@ -4,6 +4,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TasksModule } from './tasks/tasks.module';
 import { ProjectsModule } from './projects/projects.module';
+import { TraceabilityModule } from './traceability/traceability.module';
 import { SettingsModule } from './settings/settings.module';
 import { TemplatesModule } from './templates/templates.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
@@ -54,6 +55,7 @@ import { DomainEventsModule } from './shared/events/domain-events.module';
 
     TasksModule,
     ProjectsModule,
+    TraceabilityModule,
     SettingsModule,
     TemplatesModule,
     PomodoroModule,

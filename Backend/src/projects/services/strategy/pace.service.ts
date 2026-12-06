@@ -7,7 +7,7 @@ import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TasksService } from '../../../tasks/tasks.service';
 import { CPMService } from '../../../tasks/services/dependencies';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import {
   NextSteps,
   PaceCurve,

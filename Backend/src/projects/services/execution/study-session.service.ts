@@ -4,7 +4,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { LogStudySessionDto } from '../../dto/study-session.dto';
 import { ProjectStatsService } from './project-stats.service';
 

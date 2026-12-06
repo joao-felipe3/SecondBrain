@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ProjectWave, ProjectWaveDocument, WaveSlice } from '../../schemas/project-wave.schema';
-import { asText } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText } from '../../utils/wbs-packages.util';
 import { describeWaveFromSlices } from './utils/wave-slicing.util';
 import { SpreadSlice, SpreadSummary, spreadPackagesAcrossWaves } from './utils/wave-spread.util';
 

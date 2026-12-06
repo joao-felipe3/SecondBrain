@@ -6,7 +6,7 @@ import { ProjectRepository } from '../../repositories/project.repository';
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TaskRepository } from '../../../tasks/repositories/task.repository';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { estimateTaskHours, packageSessions, remainingWork } from '../strategy/utils/pace.util';
 
 const pct = (part: number, total: number) =>

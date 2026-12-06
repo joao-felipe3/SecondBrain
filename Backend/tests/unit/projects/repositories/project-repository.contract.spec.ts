@@ -34,20 +34,19 @@ const implementations: Array<[string, () => Promise<ProjectRepository>]> = [
 ];
 
 /** Projeto com todos os campos que o schema exige. */
-const draft = (name: string, extra: Partial<ProjectDraft> = {}): ProjectDraft =>
-  ({
-    name,
-    description: 'd',
-    color: '#000',
-    startDate: new Date('2026-01-01T12:00:00Z'),
-    deadline: new Date('2027-01-01T12:00:00Z'),
-    plannedHours: 10,
-    shortTermGoal: 's',
-    midTermGoal: 'm',
-    longTermGoal: 'l',
-    status: 'active',
-    ...extra,
-  }) as ProjectDraft;
+const draft = (name: string, extra: Partial<ProjectDraft> = {}): ProjectDraft => ({
+  name,
+  description: 'd',
+  color: '#000',
+  startDate: new Date('2026-01-01T12:00:00Z'),
+  deadline: new Date('2027-01-01T12:00:00Z'),
+  plannedHours: 10,
+  shortTermGoal: 's',
+  midTermGoal: 'm',
+  longTermGoal: 'l',
+  status: 'active',
+  ...extra,
+});
 
 describe.each(implementations)('ProjectRepository (%s)', (_label, build) => {
   let repo: ProjectRepository;
@@ -91,7 +90,7 @@ describe.each(implementations)('ProjectRepository (%s)', (_label, build) => {
 
   it('update parcial: null apaga a marca do ciclo; o resto fica', async () => {
     const p = await repo.create(
-      draft('P', { archivedByCycle: { cycleId: 'c1', previousStatus: 'active' } } as never),
+      draft('P', { archivedByCycle: { cycleId: 'c1', previousStatus: 'active' } }),
     );
 
     const updated = await repo.update(p.id, { archivedByCycle: null, progressPercentage: 40 });

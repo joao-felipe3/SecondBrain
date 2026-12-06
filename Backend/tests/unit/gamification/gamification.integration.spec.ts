@@ -41,7 +41,7 @@ const task = (over: Record<string, unknown> = {}) => ({
 });
 
 const completed = (t: Record<string, unknown>, at = '2026-12-04T15:00:00Z') =>
-  new TaskCompletedEvent(t as any, undefined, 0, new Date(at));
+  new TaskCompletedEvent(t, undefined, 0, new Date(at));
 
 const session = (over: Record<string, unknown> = {}) =>
   new PomodoroSessionLoggedEvent(U, {

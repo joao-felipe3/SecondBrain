@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
-import { JourneyKind } from '../../schemas/requirement.schema';
+import { JourneyKind } from '../../../traceability/schemas/requirement.schema';
 
 export class MapRequirementToTaskDto {
   @ApiProperty({

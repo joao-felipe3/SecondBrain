@@ -63,7 +63,7 @@ describe('TaskEventsListener', () => {
       await listener.handleTaskCompleted({
         projectId: 'proj-1',
         remainingHours: 4,
-        task: { _id: 'task-123' } as any,
+        task: { _id: 'task-123' },
       } as TaskCompletedEvent);
 
       expect(projectStatsService.recalculateProjectStats).toHaveBeenCalledWith('proj-1');

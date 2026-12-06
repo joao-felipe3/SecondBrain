@@ -7,7 +7,7 @@ import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.sch
 import { ProjectProgress, ProjectProgressDocument } from '../../schemas/project-progress.schema';
 import { WBSNodeDocument } from '../../schemas/wbs-node.schema';
 import { TasksService } from '../../../tasks/tasks.service';
-import { asText, wbsPackages } from '../../../tasks/services/traceability/utils/rtm-scope.util';
+import { asText, wbsPackages } from '../../utils/wbs-packages.util';
 import { RespondRiskDto } from '../../dto/risk.dto';
 import { RiskProjectService, currentWaveOf, mitigationTaskName } from './risk-project.service';
 import { RiskSignal, SignalReading, evaluateSignal, normalizeSignal } from './utils/risk-signal.util';

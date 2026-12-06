@@ -45,7 +45,7 @@ describe.each(implementations)('TaskRepository (%s)', (_label, build) => {
   let repo: TaskRepository;
 
   const add = async (name: string, fields: Partial<TaskDraft> = {}) =>
-    repo.create({ name, deadline: day('2026-12-10'), pomodorosPlanned: 1, ...fields } as TaskDraft);
+    repo.create({ name, deadline: day('2026-12-10'), pomodorosPlanned: 1, ...fields });
   const names = (tasks: Array<{ name: string }>) => tasks.map((t) => t.name).sort();
 
   beforeEach(async () => {

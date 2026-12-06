@@ -38,7 +38,7 @@ const giveCoins = (coins: number, key = `gift:${coins}:${Math.random()}`) =>
 const complete = (over: Record<string, unknown> = {}, at = NOW) =>
   h.listener.onTaskCompleted(
     new TaskCompletedEvent(
-      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over } as any,
+      { _id: new Types.ObjectId(), difficult: 2, pomodorosPlanned: 1, ...over },
       undefined,
       0,
       at,
