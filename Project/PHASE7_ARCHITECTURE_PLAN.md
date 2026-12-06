@@ -192,9 +192,9 @@ Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
   - **Achado e conserto:** `incrementHoursWorked` lia, somava e gravava. Com conclusões ao mesmo tempo as horas se perdiam: 500 conclusões deixavam o projeto em 2,6%, e 20 de 20 pares simultâneos perdiam uma. Agora a soma é feita no banco num passo só (`ProjectRepository.addHoursWorked`), e o recálculo do progresso roda um por vez por projeto, com os pedidos que chegam juntos dividindo o mesmo recálculo
   - Medido em 06/12 (Mongo em memória, 50 conclusões em paralelo): antes 9 req/s, p50 6.143 ms, p95 6.720 ms; depois 79 req/s, p50 553 ms, p95 680 ms, todos os 500 eventos tratados em 10,2 s, zero falhas de ouvinte. SSE: 100 clientes recebem o aviso em ~195 ms (p95 199 ms); 100 gravações seguidas viram 2 avisos por cliente; ao fechar, nenhum assinante fica pendurado
   - A linha de base (`PHASE7_BASELINE.md`) mediu GETs contra o Atlas, então os números não se comparam direto. Rodar a carga contra uma cópia do Atlas fica para o usuário (a rodada da noite não aponta testes para o Atlas)
-- [ ] **Item 14:** `Project/ARCHITECTURE.md` com C4 em Mermaid (contexto, contêineres, componentes do Backend), catálogo de eventos e mapa de bounded contexts
-- [ ] ADRs: 007 barramento de eventos, 008 contextos e repositórios, 009 projeções e SSE, 010 `PromptRegistry` e guardrails
-- [ ] Atualizar o `REQUISITOS.md`. Nos itens só de Backend, marcar Protótipo e Frontend como "não se aplica"
+- [x] **Item 14:** `Project/ARCHITECTURE.md` com C4 em Mermaid (contexto, contêineres, componentes do Backend), catálogo de eventos e mapa de bounded contexts. O catálogo diz quem publica e quem ouve cada um dos 15 eventos, conferido com o código em 06/12
+- [x] ADRs: 007 barramento de eventos, 008 contextos e repositórios, 009 projeções e SSE, 010 `PromptRegistry` e guardrails. Os números 007 a 010 já estavam em uso (Fases 3 a 5), então saíram como [ADR-011](adr/011-domain-events-bus.md), [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md)
+- [x] Atualizar o `REQUISITOS.md`. Nos itens só de Backend, marcar Protótipo e Frontend como "não se aplica". Usei "—", como nas fases anteriores. O QA ficou 🟡 no item 8 (falta o QA visual com duas janelas) e nos itens 9 a 11 (falta a rodada com a IA de verdade)
 
 ## 9. Ordem, PRs e decisões
 

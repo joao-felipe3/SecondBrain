@@ -1,7 +1,88 @@
 # Arquitetura do Backend: mapa de contextos
 
-Estado depois da Onda D da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md);
+Estado depois da Onda E da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md);
 o plano, em [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md).
+
+## Visão C4
+
+Os diagramas seguem o modelo C4 (contexto, contêineres, componentes), em Mermaid para o GitHub desenhar.
+
+### Nível 1: contexto
+
+```mermaid
+flowchart LR
+  user(["Usuário<br/>uma pessoa só, sem login"])
+  sb["SecondBrain<br/>tarefas, projetos, pomodoro<br/>e o jogo do herói"]
+  gemini[("Google Gemini<br/>geração de texto e embeddings")]
+  user -- "usa pelo navegador" --> sb
+  sb -- "prompts com id e versão<br/>(ADR-014)" --> gemini
+```
+
+### Nível 2: contêineres
+
+```mermaid
+flowchart LR
+  user(["Usuário"])
+  subgraph sb ["SecondBrain"]
+    fe["Frontend<br/>Nuxt 3, Vue 3, Pinia"]
+    be["Backend<br/>NestJS 11, API REST + SSE"]
+    db[("MongoDB<br/>Atlas; em memória nos testes")]
+    redis[("Redis (opcional, P-01)<br/>cache e repasse de eventos")]
+  end
+  gemini[("Google Gemini")]
+  user --> fe
+  fe -- "HTTP JSON<br/>tipos gerados do OpenAPI" --> be
+  be -- "SSE /events/stream<br/>view.updated" --> fe
+  be -- "Mongoose" --> db
+  be -. "se REDIS_URL existir" .-> redis
+  be -- "@google/generative-ai" --> gemini
+```
+
+Sem `REDIS_URL`, o cache fica em memória e o repasse de eventos fica desligado. Nada depende dele para funcionar.
+
+### Nível 3: componentes do Backend
+
+```mermaid
+flowchart TB
+  subgraph http ["Entrada HTTP"]
+    ctrl["Controllers<br/>(sem Model; DomainErrorFilter)"]
+    sse["LiveUpdatesController<br/>/events/stream"]
+  end
+  subgraph domain ["Contextos do domínio"]
+    tasks["Tarefas<br/>TasksModule"]
+    projects["Projetos e planejamento<br/>ProjectsModule"]
+    rtm["Rastreabilidade<br/>TraceabilityModule"]
+    pomodoro["Pomodoro<br/>PomodoroModule"]
+    game["Jogo<br/>GamificationModule"]
+    player["Herói<br/>PlayerModule"]
+    settings["Configurações<br/>SettingsModule"]
+  end
+  subgraph shared ["shared/"]
+    bus["DomainEventBus<br/>@OnDomainEvent, event_failures"]
+    stores["TaskStoreModule, ProjectStoreModule<br/>repositórios com tipos do domínio"]
+    cache["ViewCache<br/>cache por etiqueta"]
+    live["LiveUpdatesService<br/>trackChanges, juntar avisos"]
+  end
+  subgraph ai ["ai/ (infraestrutura, global)"]
+    registry["Registro de prompts<br/>e guardrails"]
+    executor["GeminiExecutorService"]
+  end
+  ctrl --> tasks & projects & rtm & pomodoro & game & player & settings
+  tasks & projects --> stores
+  rtm --> tasks & projects
+  projects --> tasks & pomodoro
+  player --> game
+  game --> pomodoro
+  tasks & pomodoro & settings & game -- "publicam" --> bus
+  bus -- "entrega" --> projects & game & tasks
+  stores -- "gravação" --> live
+  live --> cache
+  live --> sse
+  tasks & projects & rtm --> registry
+  registry --> executor
+```
+
+As setas de `bus` mostram quem ouve. A camada `ai/` não importa nenhum contexto (`ai-not-to-domain`).
 
 ## Contextos e módulos
 
@@ -19,6 +100,32 @@ o plano, em [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md).
 grava. Fora de `repositories/` ninguém injeta o Model deles, e controller nenhum injeta Model: as duas regras estão
 no `eslint.config.mjs`.
 
+### Mapa dos contextos
+
+```mermaid
+flowchart LR
+  tasks["Tarefas"]
+  projects["Projetos e<br/>planejamento"]
+  rtm["Rastreabilidade"]
+  pomodoro["Pomodoro"]
+  game["Jogo"]
+  player["Herói"]
+  settings["Configurações"]
+  ai["IA<br/>(infraestrutura)"]
+  projects -- "importa (cliente)" --> tasks
+  projects -- "lê sessões" --> pomodoro
+  rtm -- "importa" --> tasks & projects
+  player -- "importa" --> game
+  game -- "lê sessões" --> pomodoro
+  tasks -. "eventos task.*" .-> projects & game
+  pomodoro -. "pomodoro.session_logged" .-> game
+  settings -. "settings.updated" .-> game
+  game -. "cycle.*" .-> projects
+  tasks & projects & rtm --> ai
+```
+
+Linha cheia: importação de módulo (o de cima é cliente do de baixo). Pontilhada: evento de domínio, sem importação.
+
 **Quem importa quem** (sem ciclos, conferido pelo `npm run lint:deps`):
 
 - `ProjectsModule` importa `TasksModule` e `PomodoroModule` (a revisão semanal lê as sessões).
@@ -34,6 +141,34 @@ Os módulos não chamam o jogo: tarefas, projetos e pomodoro publicam eventos de
 **Exceção registrada:** `GamificationModule` também registra `XpEntry` e `Checkin`, do herói. Só a importação única
 do XP antigo (`player-xp-import.service.ts`) os lê, e importar o `PlayerModule` ali fecharia um ciclo. A exceção sai
 quando a importação for removida.
+
+## Catálogo de eventos
+
+Nomes em `src/shared/events/catalog.ts` (`contexto.fato_no_passado`); as classes ficam ao lado
+(`task.events.ts`, `game.events.ts`…). Os ouvintes rodam depois da resposta (assíncronos), a não ser os marcados
+"síncrono". Falha de ouvinte vai para `event_failures` e pode ser reprocessada (P-04). Com `REDIS_URL`, todo evento
+também sai no canal do Redis para consumidores de fora.
+
+| Evento                    | Quem publica                                 | Quem ouve                                                                                                     |
+| :------------------------ | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `task.created`            | `TasksWriteService`                          | projetos (`TaskEventsListener`: estatísticas)                                                                 |
+| `task.bulk_created`       | `TasksWriteService`                          | projetos (estatísticas)                                                                                       |
+| `task.updated`            | `TasksWriteService`                          | projetos (estatísticas)                                                                                       |
+| `task.status_moved`       | `TasksCompletionService`                     | projetos (estatísticas)                                                                                       |
+| `task.progress_updated`   | `TasksCompletionService`, `TasksService`     | projetos (horas trabalhadas); tarefas (`DeviationAlertListener`)                                              |
+| `task.completed`          | `TasksCompletionService`                     | jogo (XP e moedas no livro-razão); projetos (horas e progresso); tarefas (alerta de desvio; hábito, síncrono) |
+| `task.recurring_skipped`  | `TasksCompletionService`                     | jogo (quebra da sequência); tarefas (hábito, síncrono)                                                        |
+| `task.deleted`            | `TasksWriteService`, `TasksRecurringService` | projetos (estatísticas)                                                                                       |
+| `pomodoro.session_logged` | `PomodoroService`                            | jogo                                                                                                          |
+| `settings.updated`        | `SettingsService`                            | jogo                                                                                                          |
+| `cycle.closed`            | `CyclesService` (jogo)                       | projetos (`CycleEventsListener`, síncrono: arquiva)                                                           |
+| `cycle.reopened`          | `CyclesService` (jogo)                       | projetos (síncrono: desarquiva)                                                                               |
+| `game.reward_granted`     | `GameLedgerService`                          | ninguém: auditoria e o WebSocket da Fase 10                                                                   |
+| `game.level_up`           | `GameLedgerService`                          | ninguém: auditoria                                                                                            |
+| `character.checked_in`    | `CharacterService`                           | ninguém: auditoria                                                                                            |
+
+Um teste falha se um evento fora da lista de auditoria (`AUDIT_ONLY_EVENTS`) ficar sem ouvinte. O teste de carga
+(`npm run test:load`) confere que 500 `task.completed` seguidos chegam todos ao livro-razão, sem falha de ouvinte.
 
 ## Tarefa: campos por contexto
 
