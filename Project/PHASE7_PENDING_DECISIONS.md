@@ -70,8 +70,9 @@ dos acessos) ficaram no arquivo e foram para o mesmo commit.
 
 Não são decisões, mas a noite não conseguia fazer:
 
-- **Rodada de fumaça com a IA de verdade** (Quick Add, PERT, Catchball, WBS, rascunhos, wiki). Serve para ver no log o
-  `id@versão` e se a nova tentativa aparece. Gasta créditos do Gemini.
+- ~~Rodada de fumaça com a IA de verdade~~ **cancelada**: você não quer gastar crédito do Gemini com testes. O
+  `id@versão` aparece no log no uso normal do app, e a nova tentativa é coberta pelos testes com o executor
+  simulado. O teste de carga também usa sempre uma chave falsa.
 - **QA visual da Onda F.** A biblioteca de loot foi dividida em quatro componentes e o CSS foi repartido por seção. O
   saguão e o quadro de tarefas tiveram o CSS e a lógica movidos de lugar. Os testes e o `nuxt build` passaram, mas a
   tela sem o backend fica no "Preparando a Guilda". Vale abrir a Taverna (biblioteca com e sem loot, busca,

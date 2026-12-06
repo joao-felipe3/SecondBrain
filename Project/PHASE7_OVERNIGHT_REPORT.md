@@ -98,7 +98,7 @@ intocadas:
 - **Nova tentativa genérica no plano do dia.** O teste dele está entre as suas mudanças locais (D-05).
 - **`isJsonishError` nos rascunhos (resto do B-07).** Trocar a decisão pelo texto do erro por uma decisão por tipo
   pede mudar a validação dos rascunhos. Ficou anotado no plano para quando os rascunhos forem tocados.
-- **Rodada de fumaça com a IA de verdade.** Gasta créditos; fica para você.
+- **Rodada de fumaça com a IA de verdade.** Cancelada depois: você não quer gastar crédito com testes.
 - **Carga contra o Atlas.** A noite não aponta testes para o Atlas (D-02).
 - **ESLint no Frontend.** Falta o parser de TypeScript, e instalar dependência nova é escolha sua (D-01). O aviso de
   tamanho saiu como script.

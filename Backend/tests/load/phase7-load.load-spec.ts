@@ -130,7 +130,8 @@ describe('Carga da Fase 7 (Onda E, item 13)', () => {
       // o ambiente do processo vence o .env no ConfigModule: nunca o banco de verdade
       process.env.MONGODB_URI = mongo.getUri('load');
     }
-    process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-key-not-used';
+    // sempre uma chave falsa: o teste de carga nunca gasta crédito do Gemini (e NODE_ENV=test bloqueia o cliente)
+    process.env.GEMINI_API_KEY = 'test-key-not-used';
     delete process.env.REDIS_URL;
 
     const { AppModule } = await import('@src/app.module');

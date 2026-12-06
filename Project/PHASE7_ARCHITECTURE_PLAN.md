@@ -274,7 +274,7 @@ Os códigos (B-01, F-01…) remetem à análise.
 - [x] B-03: o que é regra de projeto (normalizar WBS, validar rascunho, helpers de rascunho) sai de `ai/` e volta para `projects/`. A camada de IA não importa nada do domínio. Os serviços de rascunho, WBS e ondas foram para `projects/`; o parser de JSON para `ai/guardrails/`; o texto puro comum para `shared/text/`. A regra `ai-not-to-domain` do `lint:deps` trava
 - [x] Resto do B-07 na IA: a nova tentativa da monotonia (`wbs-ai`) agora olha o tipo do erro (`AiOutputInvalidError`), não o texto
 - [ ] Resto do B-07 nos rascunhos: `isJsonishError` (`draft-generation-helpers`) ainda decide pelo texto do erro. Os erros vêm de vários lugares (parser, esquemas de rascunho, contagem de itens); trocar por tipo pede que a validação dos rascunhos lance `AiOutputInvalidError`. Fica para quando os rascunhos forem tocados
-- [ ] Rodada de fumaça com a IA de verdade (Quick Add, PERT, Catchball, WBS, rascunhos, wiki), para ver no log o `id@versão` e se a nova tentativa aparece. Fica para o usuário (créditos)
+- [x] Rodada de fumaça com a IA de verdade: **cancelada** (06/12). O usuário não quer gastar crédito do Gemini com testes. O `id@versão` aparece no log do uso normal, e a nova tentativa é coberta pelos testes com o executor simulado
 
 **Onda F, nova: organização do Frontend (~15h, em paralelo depois da Onda 0):**
 

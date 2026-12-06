@@ -90,7 +90,7 @@ A Onda D da Fase 7 tratava da camada de IA. O que havia antes:
   cortadas, o marcador mantém a numeração, e o Catchball de verdade com 40 respostas enormes cabe.
 - `tests/unit/ai/services/core/gemini-executor.service.spec.ts`: `id@versão` no log, aviso de orçamento, modelo forte.
 - `npm run lint:deps`: zero erros com a regra `ai-not-to-domain`.
-- Falta a rodada de fumaça com a IA de verdade (os testes usam o executor falso; o Gemini fica bloqueado em teste).
+- Não há rodada de fumaça com a IA de verdade, de propósito: os testes usam o executor falso, o Gemini fica bloqueado em teste e não se gasta crédito com teste.
 
 ## ADRs relacionadas
 
