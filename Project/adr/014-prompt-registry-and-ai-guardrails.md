@@ -28,8 +28,8 @@ A Onda D da Fase 7 tratava da camada de IA. O que havia antes:
    Se falhar de novo, sai `AiOutputInvalidError` e a funcionalidade usa a regra local que já tinha. Falha da chamada
    em si (crédito, limite de uso) não ganha tentativa aqui: o executor já cuida delas.
 4. **Onde a nova tentativa entra.** Quick Add, estimativa PERT, próximos passos, objetivos das fatias, metas anuais e
-   riscos usam o caminho validado. Os outros (checklists, rascunhos de micro-tarefa, WBS, dependências, RTM, plano do
-   dia) só passam o id: já têm parser tolerante (lista em texto, conserto de JSON cortado) ou a própria nova tentativa
+   riscos usam o caminho validado, e o plano do dia também. Os outros (checklists, rascunhos de micro-tarefa, WBS,
+   dependências, RTM) só passam o id: já têm parser tolerante (lista em texto, conserto de JSON cortado) ou a própria nova tentativa
    com outros parâmetros. Somar a genérica dobraria as chamadas. O esquema deles fica no registro, documentado e
    testado.
 5. **Janela de contexto** (`src/ai/context/`). A conta é de ~4 caracteres por token, com o `countTokens` do SDK como
@@ -76,8 +76,7 @@ A Onda D da Fase 7 tratava da camada de IA. O que havia antes:
     do domínio (`drafts-validation.schema.ts`…).
   - O wiki agora usa os padrões do executor (temperatura 0,8, novas tentativas de quota) e não os do SDK. A resposta
     pode variar um pouco mais.
-  - O plano do dia ficou só com o id e o parser próprio: o teste dele está entre as mudanças locais do usuário, que a
-    rodada da noite não podia tocar.
+  - O plano do dia entrou no caminho validado depois (06/12), junto com Quick Add e os outros fluxos curtos.
   - O orçamento dos prompts sem histórico só avisa no log; não corta nada.
 
 ## Validação

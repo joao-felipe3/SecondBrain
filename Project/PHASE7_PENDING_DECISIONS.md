@@ -12,22 +12,21 @@ Escolhida a opção 1. O `typescript-eslint` foi instalado, o `Frontend/eslint.c
 como aviso, e três de estilo ficaram desligadas. Dá para virar `error` aos poucos, começando por `vue/no-mutating-props`
 (35 casos, props alteradas dentro do filho). O `npm run lint:size` continua existindo e pode sair quando quiser.
 
-## D-02. Carga contra uma cópia do Atlas (aberta: falta algo seu)
+## D-02. Carga contra uma cópia do Atlas (pronto para rodar: falta só a URI no seu terminal)
 
-A opção 1 pede um banco de teste no Atlas, que eu não consigo criar, e rodar a carga com a `MONGODB_URI` do `.env`
-escreveria no banco de uso. Quando você tiver a URI de um banco só de teste, rode
-`$env:MONGODB_URI='<uri de teste>'; npm run test:load` (hoje o teste força o Mongo em memória e precisa ser ajustado
-para aceitar uma URI externa).
+O teste de carga agora aceita `LOAD_TEST_MONGODB_URI`. Travas: o nome do banco na URI precisa ter "test" ou "load", o
+`.env` nunca é lido, e no fim o banco inteiro é apagado. Os números saem em `Backend/tests/load/results.json` com
+`target: atlas:<banco>`. Para rodar (a URI fica só no seu terminal, não cole no chat):
 
-**Contexto.** O item 13 pede para comparar com a linha de base. A linha de base (`PHASE7_BASELINE.md`) mediu GETs
-contra o Atlas, e os testes de carga rodam contra um Mongo em memória. A rodada da noite não pode apontar testes para
-o Atlas, então os números não se comparam direto.
+```powershell
+cd C:\Users\GILSON\Documents\Projetinho\SecondBrain\Backend
+$env:LOAD_TEST_MONGODB_URI = '<uri do banco de teste, com o nome do banco no caminho>'
+$env:NODE_ENV = 'test'
+npm run test:load
+```
 
-**Opções:**
-
-1. **Criar um banco de teste no Atlas** (um cluster ou um banco separado, nunca o de uso), apontar
-   `MONGODB_URI` para ele e rodar `npm run test:load`. Mede o efeito da rede no p50 e no p95.
-2. Aceitar os números em memória como medida do código e deixar a rede para o monitoramento da Fase 11.
+Cuidado: a rajada cria cerca de 600 tarefas e é pesada para um cluster gratuito. Se ficar lento demais, reduza `BURST`
+no topo do arquivo.
 
 ## D-03. Recálculo do progresso com mais de uma instância (decidido: opção 1)
 
@@ -60,19 +59,12 @@ baú vazio, card). Equipar loot seria funcionalidade nova, e a fase está congel
 1. **Tirar "equipar" do plano** (foi um engano na análise).
 2. Levar "equipar loot" para a Fase 10 (motor RPG), como funcionalidade.
 
-## D-05. Nova tentativa genérica no plano do dia (aberta: suas mudanças ainda estão locais)
+## D-05. Nova tentativa genérica no plano do dia (feito: opção 1)
 
-A opção 1 espera você fechar as mudanças em `day-plan-explain-ai.service.spec.ts` e `day-plan.util.spec.ts`, que
-seguem não commitadas. Ligar o caminho validado mexe nesse mesmo spec e se misturaria com as suas edições.
-
-**Contexto.** O plano do dia (`day-plan`) só passa o `promptId`; não usa `generateValidated`. O teste dele
-(`day-plan-explain-ai.service.spec.ts`) está entre as suas mudanças locais, que a rodada da noite não podia tocar.
-
-**Opções:**
-
-1. **Quando você fechar essas mudanças**, ligar o caminho validado no plano do dia e ajustar o teste. São uns 20
-   minutos.
-2. Deixar como está: o plano do dia já tem parser próprio e uma regra local de reserva.
+Feito em 06/12 com a sua liberação para mexer no spec. O plano do dia agora usa `generateValidated`: resposta sem JSON
+ganha uma nova tentativa com o problema anexado, e duas ruins seguidas viram `ai-error`. O erro de crédito e o limite de
+uso continuam sem repetição. O spec ganhou o caso da nova tentativa e o da falha dupla; as suas edições (tirar os `!`
+dos acessos) ficaram no arquivo e foram para o mesmo commit.
 
 ## Conferências que só você pode fazer
 

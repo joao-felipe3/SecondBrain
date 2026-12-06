@@ -174,7 +174,7 @@ Não depende das ondas A a C e pode andar em paralelo depois da Onda 0.
 
 - [x] Um esquema Zod por saída de IA (hoje há só 2), no próprio registro
 - [x] Saneamento: limite de tamanho, texto sem HTML, enums fechados, números dentro da faixa
-- [x] Saída inválida: uma nova tentativa com o erro anexado ao prompt e, se falhar de novo, a regra local que cada funcionalidade já tem como plano B. Entrou em Quick Add, PERT, próximos passos, fatias, metas anuais e riscos; os fluxos com parser tolerante ou nova tentativa própria (rascunhos, WBS, dependências, RTM, checklists, plano do dia) só passam o id, para não dobrar as chamadas (ADR-014)
+- [x] Saída inválida: uma nova tentativa com o erro anexado ao prompt e, se falhar de novo, a regra local que cada funcionalidade já tem como plano B. Entrou em Quick Add, PERT, próximos passos, fatias, metas anuais e riscos; os fluxos com parser tolerante ou nova tentativa própria (rascunhos, WBS, dependências, RTM, checklists) só passam o id; o plano do dia entrou no caminho validado em 06/12 (D-05), para não dobrar as chamadas (ADR-014)
 - [x] Testes com saídas quebradas de verdade (JSON cortado, campo a mais, texto em vez de número)
 
 ### Item 11: `ContextWindowManager`
