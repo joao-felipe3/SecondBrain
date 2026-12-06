@@ -2,7 +2,6 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { ProjectRepository } from '../../repositories/project.repository';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import { ProjectRecord } from '../../domain/project.types';
 import { TaskRecord } from '../../../tasks/domain/task.types';
 import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { ProjectWave, type ProjectWaveDocument } from '../../schemas/project-wave.schema';
@@ -22,9 +21,14 @@ export class GanttService {
   ) {}
 
   async getGanttData(projectId: string, options?: GanttQueryOptions): Promise<GanttDataResponse> {
-    const project = await this.validateAndGetProject(projectId);
     const includeCompleted = options?.includeCompleted ?? true;
-    const [tasks, dependencies, waves] = await this.fetchGanttRawData(projectId, includeCompleted);
+    this.assertValidId(projectId);
+    // o projeto e os dados do gráfico saem juntos; projeto inexistente ainda responde 404
+    const [project, [tasks, dependencies, waves]] = await Promise.all([
+      this.projects.findById(projectId),
+      this.fetchGanttRawData(projectId, includeCompleted),
+    ]);
+    if (!project) throw new NotFoundException('Project not found');
 
     const taskNodes = ganttHelpers.buildTaskNodes({
       tasks,
@@ -62,7 +66,7 @@ export class GanttService {
     };
   }
 
-  private async validateAndGetProject(projectId: string): Promise<ProjectRecord> {
+  private assertValidId(projectId: string): void {
     if (
       !projectId ||
       projectId === 'null' ||
@@ -71,12 +75,6 @@ export class GanttService {
     ) {
       throw new BadRequestException(`ID inválido: ${projectId}`);
     }
-
-    const project = await this.projects.findById(projectId);
-    if (!project) {
-      throw new NotFoundException('Project not found');
-    }
-    return project;
   }
 
   private async fetchGanttRawData(

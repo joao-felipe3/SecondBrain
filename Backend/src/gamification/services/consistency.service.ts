@@ -216,13 +216,17 @@ export class ConsistencyService {
       }
     }
 
-    const actionToday = (await this.ledger.actionDays(userId, today, today)).length > 0;
+    const [todayActions, usedThisMonth] = await Promise.all([
+      this.ledger.actionDays(userId, today, today),
+      this.freezesUsed(userId, monthOf(today)),
+    ]);
+    const actionToday = todayActions.length > 0;
     const shown = displayedStreak(streak, actionToday);
     return {
       ...shown,
       today: actionToday,
       freezesPerMonth: perMonth,
-      freezesLeft: Math.max(0, perMonth - (await this.freezesUsed(userId, monthOf(today)))),
+      freezesLeft: Math.max(0, perMonth - usedThisMonth),
     };
   }
 
@@ -282,23 +286,37 @@ export class ConsistencyService {
     // ontem e a semana passada (só para pagar o que ficou para trás)
     const yesterday = addDays(today, -1);
     const past = this.missionsFor(userId, yesterday, false);
-    for (const mission of past.daily) {
-      if ((await this.progressOf(userId, mission, { from: yesterday, to: yesterday })).done) {
-        await grant(mission, yesterday, yesterday);
-      }
-    }
     const lastWeekEnd = addDays(weekStart(today), -1);
     const lastWeek = weekStart(lastWeekEnd);
     const previous = this.missionsFor(userId, lastWeek, false);
-    for (const mission of previous.weekly) {
-      if ((await this.progressOf(userId, mission, { from: lastWeek, to: lastWeekEnd })).done) {
-        await grant(mission, `semana:${lastWeek}`, lastWeekEnd);
-      }
+    const current = this.missionsFor(userId, today, small);
+    const todayRange = { from: today, to: today };
+    const weekRange = { from: current.week, to: today };
+
+    // As medidas saem todas de uma vez: missão e conquista pagas não entram em métrica nenhuma, então pagar antes
+    // ou depois de medir dá o mesmo número. Os pagamentos seguem um a um, na ordem de antes.
+    const [pastDaily, pastWeekly, daily, weekly] = await Promise.all([
+      Promise.all(past.daily.map((m) => this.progressOf(userId, m, { from: yesterday, to: yesterday }))),
+      Promise.all(
+        previous.weekly.map((m) => this.progressOf(userId, m, { from: lastWeek, to: lastWeekEnd })),
+      ),
+      Promise.all(current.daily.map((m) => this.progressOf(userId, m, todayRange))),
+      Promise.all(current.weekly.map((m) => this.progressOf(userId, m, weekRange))),
+    ]);
+
+    for (const [i, mission] of past.daily.entries()) {
+      if (pastDaily[i].done) await grant(mission, yesterday, yesterday);
+    }
+    for (const [i, mission] of previous.weekly.entries()) {
+      if (pastWeekly[i].done) await grant(mission, `semana:${lastWeek}`, lastWeekEnd);
     }
 
-    const current = this.missionsFor(userId, today, small);
-    const view = async (mission: MissionDef, period: 'day' | 'week', range: DayRange, key: string) => {
-      const progress = await this.progressOf(userId, mission, range);
+    const view = async (
+      mission: MissionDef,
+      progress: { current: number; target: number; done: boolean },
+      period: 'day' | 'week',
+      key: string,
+    ): Promise<MissionView> => {
       if (progress.done) await grant(mission, key, today);
       return {
         id: mission.id,
@@ -311,13 +329,13 @@ export class ConsistencyService {
         coins: mission.coins,
       };
     };
-    const daily: MissionView[] = [];
-    for (const m of current.daily) daily.push(await view(m, 'day', { from: today, to: today }, today));
-    const weekly: MissionView[] = [];
-    for (const m of current.weekly) {
-      weekly.push(await view(m, 'week', { from: current.week, to: today }, `semana:${current.week}`));
+    const dailyViews: MissionView[] = [];
+    for (const [i, m] of current.daily.entries()) dailyViews.push(await view(m, daily[i], 'day', today));
+    const weeklyViews: MissionView[] = [];
+    for (const [i, m] of current.weekly.entries()) {
+      weeklyViews.push(await view(m, weekly[i], 'week', `semana:${current.week}`));
     }
-    return { daily, weekly };
+    return { daily: dailyViews, weekly: weeklyViews };
   }
 
   // ---------------------------------------------------------------------------------------------- conquistas
@@ -336,8 +354,12 @@ export class ConsistencyService {
     const views: AchievementView[] = [];
     let changed = false;
 
-    for (const def of ACHIEVEMENTS) {
-      const progress = criterionProgress(def, await this.metric(userId, def.metric, {}, ctx));
+    // medidas em paralelo; o desbloqueio segue um a um (ver evaluateMissions)
+    const measured = await Promise.all(
+      ACHIEVEMENTS.map((def) => this.metric(userId, def.metric, {}, ctx)),
+    );
+    for (const [i, def] of ACHIEVEMENTS.entries()) {
+      const progress = criterionProgress(def, measured[i]);
       if (!unlocked[def.id] && progress.done && active) {
         await this.ledger.record({
           userId,
@@ -391,11 +413,11 @@ export class ConsistencyService {
     const enoughHistory = diffDays(started, today) >= SMALL_WINS_TUNING.lowDays;
     let offered = false;
     if (gameStatus(settings) === 'active' && !quiet && enoughHistory) {
-      const counts: number[] = [];
-      for (let back = SMALL_WINS_TUNING.lowDays; back >= 1; back -= 1) {
-        const day = addDays(today, -back);
-        counts.push(await this.metric(userId, 'tasks', { from: day, to: day }));
-      }
+      const days: string[] = [];
+      for (let back = SMALL_WINS_TUNING.lowDays; back >= 1; back -= 1) days.push(addDays(today, -back));
+      const counts = await Promise.all(
+        days.map((day) => this.metric(userId, 'tasks', { from: day, to: day })),
+      );
       offered = shouldOfferSmallWins(counts);
     }
     return { active: false, until: null, offered, durations };

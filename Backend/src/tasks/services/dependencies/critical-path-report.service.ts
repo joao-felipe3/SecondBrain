@@ -19,8 +19,11 @@ export class CriticalPathReportService {
   ) {}
 
   async projectReport(projectId: string) {
-    // Buscar todas as tarefas do projeto com suas durações PERT
-    const tasks = await this.tasksService.findByProjectId(projectId);
+    // tarefas (com as durações PERT) e dependências do projeto, lidas juntas
+    const [tasks, dependencies] = await Promise.all([
+      this.tasksService.findByProjectId(projectId),
+      this.cpmService.getDependencies(projectId),
+    ]);
 
     interface ITaskRecord {
       _id?: { toString(): string };
@@ -49,9 +52,6 @@ export class CriticalPathReportService {
       parentWbsNodeId: task.parentWbsNodeId ? task.parentWbsNodeId.toString() : undefined,
       wbsPath: task.wbsPath ? task.wbsPath.toString() : undefined,
     }));
-
-    // Buscar todas as dependências do projeto
-    const dependencies = await this.cpmService.getDependencies(projectId);
 
     // Preencher as dependências nas TaskNodes (Map para eficiência)
     const nodeById = new Map<string, TaskNode>();

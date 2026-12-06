@@ -115,8 +115,10 @@ export class CharacterService {
     options: SnapshotOptions = {},
     now: Date = new Date(),
   ): Promise<CharacterSnapshot> {
-    const settings = await this.settingsOf(userId);
-    const current = await this.ledger.getState(userId);
+    const [settings, current] = await Promise.all([
+      this.settingsOf(userId),
+      this.ledger.getState(userId),
+    ]);
     if (options.tzOffsetMinutes !== undefined) {
       const tz = normalizeTzOffset(options.tzOffsetMinutes);
       if (tz !== current.tzOffsetMinutes) {
@@ -124,8 +126,12 @@ export class CharacterService {
         await current.save();
       }
     }
-    await this.hp.settle(userId, settings, now);
-    const streak = await this.consistency.settleStreak(userId, settings, now);
+    // HP e streak se acertam juntos: cada um grava o próprio tipo de lançamento e o próprio campo de `extra`, e o
+    // razão já enfileira as gravações por usuário
+    const [, streak] = await Promise.all([
+      this.hp.settle(userId, settings, now),
+      this.consistency.settleStreak(userId, settings, now),
+    ]);
     const missions = await this.consistency.evaluateMissions(userId, settings, now);
     const leveled = await this.ledger.getState(userId);
     const achievements = await this.consistency.evaluateAchievements(
@@ -134,9 +140,11 @@ export class CharacterService {
       { level: levelForXp(leveled.xp), streakBest: streak.best },
       now,
     );
-    const smallWins = await this.consistency.smallWins(userId, settings, now);
-
-    const state = await this.ledger.getState(userId);
+    // daqui em diante só há leitura: o estado final e as medidas do aviso e das vitórias pequenas saem juntos
+    const [smallWins, state] = await Promise.all([
+      this.consistency.smallWins(userId, settings, now),
+      this.ledger.getState(userId),
+    ]);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const extra = state.extra ?? {};
     const today = localDayKey(now, tz);
@@ -154,10 +162,12 @@ export class CharacterService {
       );
       noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
     }
+    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
 
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
-      modifiers: activeModifiers(settings, await this.modifierState(userId, now)).map((m) => m.id),
+      // o mesmo que `modifierState`, sem ler o estado de novo
+      modifiers: activeModifiers(settings, { smallWinsUntil, now }).map((m) => m.id),
       streak,
       missions,
       achievements,
