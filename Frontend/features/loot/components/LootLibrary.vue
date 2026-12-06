@@ -68,8 +68,22 @@
           <circle cx="4" cy="10" r="2.5" fill="currentColor" />
           <circle cx="316" cy="10" r="2.5" fill="currentColor" />
         </svg>
-        <p class="ll-subtitle">o que você já aprendeu</p>
-        <div v-if="items.length" class="ll-stats">
+        <p class="ll-subtitle">tudo o que as suas missões renderam</p>
+        <div class="ll-tabs" role="tablist" aria-label="Seções do tesouro">
+          <button
+            v-for="t in TABS"
+            :key="t.id"
+            type="button"
+            role="tab"
+            class="ll-tab"
+            :class="{ 'is-active': tab === t.id }"
+            :aria-selected="tab === t.id"
+            @click="tab = t.id"
+          >
+            {{ t.label }}
+          </button>
+        </div>
+        <div v-if="tab === 'modelos' && items.length" class="ll-stats">
           <span
             ><b>{{ items.length }}</b> {{ items.length === 1 ? 'tesouro' : 'tesouros' }}</span
           >
@@ -84,7 +98,12 @@
         </div>
       </header>
 
+      <div v-if="tab === 'butins'" class="ll-body">
+        <LootCollection />
+      </div>
+
       <LootLibraryToolbar
+        v-if="tab === 'modelos'"
         v-model:query="query"
         :tag="tag"
         :tags="tags"
@@ -92,7 +111,7 @@
         @toggle-tag="toggleTag"
       />
 
-      <div class="ll-body">
+      <div v-if="tab === 'modelos'" class="ll-body">
         <p v-if="loading && !items.length" class="ll-loading">
           <i class="ll-gem ll-gem--spin" aria-hidden="true" />Abrindo o baú…
         </p>
@@ -127,6 +146,7 @@ import { useLoot, type Loot } from '~/composables/useLoot';
 import LootLibraryToolbar from '~/features/loot/components/LootLibraryToolbar.vue';
 import LootLibraryEmpty from '~/features/loot/components/LootLibraryEmpty.vue';
 import LootCard from '~/features/loot/components/LootCard.vue';
+import LootCollection from '~/features/loot/components/LootCollection.vue';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { askConfirm } from '~/composables/ui/useConfirm';
@@ -135,6 +155,12 @@ const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
 const CORNERS = ['tl', 'tr', 'bl', 'br'] as const;
+
+const TABS = [
+  { id: 'butins', label: 'Butins' },
+  { id: 'modelos', label: 'Modelos guardados' },
+] as const;
+const tab = ref<(typeof TABS)[number]['id']>('butins');
 
 /** poeira dourada flutuando na luz do baú: posições fixas (a mesma em toda abertura) */
 const DUST = Array.from({ length: 16 }, (_, i) => {

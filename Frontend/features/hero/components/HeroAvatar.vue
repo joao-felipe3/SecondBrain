@@ -21,10 +21,12 @@
       <!-- corpo vivo (protótipo): o boneco animado cobre a pintura quando fica pronto; sem WebGL, fica a pintura -->
       <GuildPuppetCanvas
         v-if="puppetSrc"
+        :key="puppetKey"
         ref="puppet"
         class="hero-puppet"
         :src="puppetSrc"
         :params="live ?? undefined"
+        :prepare="prepare"
         standalone
       />
     </div>
@@ -46,9 +48,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
-import type { PuppetParams } from '~/features/hall/composables/puppet';
+import type { Puppet, PuppetParams } from '~/features/hall/composables/puppet';
+import { equipmentSignature, prepareHeroPuppet } from '~/features/hero/composables/heroPuppet';
+import { useHeroActorStore } from '~/stores/heroActor';
 import {
   layerStyle,
   layersFor,
@@ -67,8 +71,8 @@ const props = withDefaults(
     crop?: 'full' | 'portrait';
     levelUp?: boolean;
     /**
-     * Corpo vivo: parâmetros do boneco animado (`massa`, `cansaco`, `animo`). Por enquanto só existe o boneco do
-     * aprendiz, sem itens (os itens são recortes parados e não acompanhariam a respiração nem a postura).
+     * Corpo vivo: parâmetros do boneco animado (`massa`, `cansaco`, `animo`, `foco`). Por enquanto só existe o boneco
+     * do aprendiz; os itens equipados vão presos aos ossos dele (`prepareHeroPuppet`) e acompanham o corpo.
      */
     live?: PuppetParams | null;
   }>(),
@@ -86,9 +90,15 @@ const PUPPET_TIERS = new Set(['aprendiz']);
 const puppetSrc = computed(() => {
   if (!props.live || props.crop !== 'full') return null;
   const tier = tierForLevel(props.level).id;
-  if (!PUPPET_TIERS.has(tier) || Object.values(props.equipped).some(Boolean)) return null;
+  if (!PUPPET_TIERS.has(tier)) return null;
   return `/imagens/hero/puppet/${tier}/puppet.json`;
 });
+
+/** O boneco é montado uma vez por carga: trocar o equipamento (ou o nível) remonta com a chave nova. */
+const puppetKey = computed(
+  () => `${tierForLevel(props.level).id}|${equipmentSignature(props.equipped)}`,
+);
+const prepare = (p: Puppet) => prepareHeroPuppet(p, { level: props.level, equipped: props.equipped });
 
 const puppet = ref<InstanceType<typeof GuildPuppetCanvas> | null>(null);
 /** toca um gesto do boneco (`bocejo`, `animado`); sem boneco não faz nada */
@@ -96,6 +106,16 @@ function play(gesture: string) {
   puppet.value?.play(gesture);
 }
 defineExpose({ play, hasPuppet: computed(() => !!puppetSrc.value) });
+
+// o ator manda: uma reação nova (tarefa feita, nível novo...) vira o gesto do boneco
+const actor = useHeroActorStore();
+watch(
+  () => actor.lastReaction?.seq,
+  () => {
+    const gesture = actor.lastReaction?.gesture;
+    if (gesture) play(gesture);
+  },
+);
 
 /** faíscas espalhadas de forma fixa (sem aleatório: o SSR e o cliente desenham igual) */
 function sparkStyle(n: number): Record<string, string> {

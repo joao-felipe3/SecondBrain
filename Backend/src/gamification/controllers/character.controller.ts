@@ -59,6 +59,12 @@ export class CharacterController {
     return this.ledger.recent(userId, query.limit);
   }
 
+  @Get(':userId/loot')
+  @ApiOperation({ summary: 'Coleção de butins das missões difíceis, do mais novo para o mais velho' })
+  loot(@Param('userId') userId: string) {
+    return this.ledger.lootDrops(userId, 200);
+  }
+
   @Post(':userId/rebuild')
   @ApiOperation({ summary: 'Refazer a projeção do personagem a partir do razão' })
   rebuild(@Param('userId') userId: string) {

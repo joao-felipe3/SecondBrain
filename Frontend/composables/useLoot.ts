@@ -4,7 +4,8 @@ import { ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
-import { currentCharacter } from './useCharacter';
+import { currentCharacter, useCharacter } from './useCharacter';
+import type { LootDropView } from './utils/character';
 
 export interface Loot {
   _id: string;
@@ -114,11 +115,22 @@ export function lootEmblem(loot: Pick<Loot, 'steps' | 'note'>): 'scroll' | 'tome
   return 'gem';
 }
 
+/** O servidor grava o butim um instante depois da conclusão: o app olha de novo algumas vezes até ele chegar. */
+export const LOOT_REFRESH_DELAYS_MS = [1500, 3500, 7000];
+
 export function offerLootFor(task: Record<string, unknown> | null | undefined) {
   if (!deservesLoot(task)) return;
   const status = currentCharacter.value?.status;
   if (status !== 'active') return;
   offer.value = draftFromTask(task as Record<string, unknown>);
+  if (typeof window === 'undefined') return;
+  for (const delay of LOOT_REFRESH_DELAYS_MS) {
+    setTimeout(() => {
+      void useCharacter()
+        .fetchCharacter()
+        .catch(() => undefined);
+    }, delay);
+  }
 }
 
 const serverMessage = (error: unknown): string | null => {
@@ -190,5 +202,14 @@ export const useLoot = () => {
     }
   };
 
-  return { offer, dismissOffer, fetchLoot, fetchTags, saveLoot, deleteLoot };
+  /** A coleção de butins ganhos (do mais novo para o mais velho). */
+  const fetchDrops = async (userId: string = getUserId()): Promise<LootDropView[]> => {
+    try {
+      return await get<LootDropView[]>(`/character/${encodeURIComponent(userId)}/loot`);
+    } catch {
+      return [];
+    }
+  };
+
+  return { offer, dismissOffer, fetchLoot, fetchTags, fetchDrops, saveLoot, deleteLoot };
 };

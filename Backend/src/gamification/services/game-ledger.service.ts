@@ -149,6 +149,34 @@ export class GameLedgerService {
     await this.states.updateOne({ userId }, { $set });
   }
 
+  /** Ids dos itens do herói que já caíram como butim (não caem de novo). */
+  async lootItemIds(userId: string): Promise<string[]> {
+    const ids = await this.ledger.distinct('meta.loot.itemId', { userId, kind: 'bonus' });
+    return ids.filter((id): id is string => typeof id === 'string' && id.length > 0);
+  }
+
+  /** Butins mais recentes, do mais novo para o mais velho (o cliente anuncia o que ainda não viu). */
+  async lootDrops(userId: string, limit = 10) {
+    const rows = await this.ledger
+      .find({ userId, kind: 'bonus', 'meta.loot': { $exists: true } })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(Math.min(200, Math.max(1, Math.floor(limit))))
+      .lean();
+    return rows.map((row) => {
+      const loot = (row.meta?.loot ?? {}) as Record<string, unknown>;
+      return {
+        id: row.idempotencyKey,
+        rarity: typeof loot.rarity === 'string' ? loot.rarity : 'comum',
+        kind: typeof loot.kind === 'string' ? loot.kind : 'coins',
+        itemId: typeof loot.itemId === 'string' ? loot.itemId : null,
+        coins: Number(row.deltas?.coins) || 0,
+        xp: Number(row.deltas?.xp) || 0,
+        taskName: typeof loot.taskName === 'string' ? loot.taskName : '',
+        at: (row as { createdAt?: Date }).createdAt?.toISOString() ?? null,
+      };
+    });
+  }
+
   /** Lançamentos mais recentes (para "por que ganhei isso"). */
   recent(userId: string, limit = 20) {
     const safe = Math.min(100, Math.max(1, Math.floor(Number(limit) || 20)));

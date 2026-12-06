@@ -4,6 +4,15 @@
       <div v-if="player.isSheetOpen" class="hero-sheet-overlay" @click.self="player.closeSheet()">
         <div class="hero-sheet" role="dialog" aria-modal="true" aria-labelledby="hero-sheet-title">
           <button
+            type="button"
+            class="settings-btn"
+            title="Configurações: avisos, foco, planejamento e jogo"
+            aria-label="Abrir as configurações"
+            @click="openSettingsFromSheet()"
+          >
+            ⚙️
+          </button>
+          <button
             ref="closeBtn"
             type="button"
             class="close-seal-btn"
@@ -20,7 +29,7 @@
               :equipped="player.equipped"
               :mood="player.mood"
               :level-up="player.leveledUpTo !== null"
-              :live="wellbeing.bodyParams"
+              :live="actorParams"
               @level-up-done="player.clearLevelUp()"
             />
           </div>
@@ -56,138 +65,222 @@
               </p>
             </div>
 
-            <section aria-labelledby="hero-checkin-title">
-              <h3 id="hero-checkin-title" class="section-title">Como foi agora?</h3>
-              <div class="checkin" role="group" aria-labelledby="hero-checkin-title">
-                <button
-                  v-for="c in CHECKINS"
-                  :key="c.mood"
-                  type="button"
-                  class="checkin-btn"
-                  :class="{ 'is-current': player.checkedInToday && player.mood === c.mood }"
-                  :aria-pressed="player.checkedInToday && player.mood === c.mood"
-                  :disabled="checkingIn"
-                  @click="checkin(c.mood)"
-                >
-                  <UiWaxSeal :color="c.color" size="sm" :icon="c.icon" />
-                  <span>{{ c.label }}</span>
-                </button>
-              </div>
-              <p class="empty">
-                <template v-if="player.checkedInToday">
-                  Check-in de hoje feito às {{ checkinTime }}.
-                  {{
-                    checkinWait > 0
-                      ? `Dá para marcar de novo em ${checkinWait} min.`
-                      : 'Pode marcar de novo.'
-                  }}
-                </template>
-                <template v-else
-                  >Sem check-in hoje. O herói muda de semblante com a sua resposta.</template
-                >
-              </p>
-            </section>
+            <!-- abas em vez de uma pilha de seções: a ficha cabe na tela sem rolar -->
+            <div class="sheet-tabs" role="tablist" aria-label="Seções da ficha" @keydown="onTabKey">
+              <button
+                v-for="t in TABS"
+                :id="`hero-tab-${t.id}`"
+                :key="t.id"
+                type="button"
+                role="tab"
+                class="sheet-tab"
+                :class="{ 'is-active': tab === t.id }"
+                :aria-selected="tab === t.id"
+                :aria-controls="`hero-panel-${t.id}`"
+                :tabindex="tab === t.id ? 0 : -1"
+                @click="tab = t.id"
+              >
+                {{ t.label }}
+              </button>
+            </div>
 
-            <!-- o jogo da Fase 6: vida, moedas e loja, streak, missões, conquistas (uma ficha só, 05/12/2026) -->
-            <HeroGameSections @navigate="player.closeSheet()" />
+            <div
+              v-show="tab === 'hoje'"
+              id="hero-panel-hoje"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-hoje"
+            >
+              <section aria-labelledby="hero-checkin-title">
+                <h3 id="hero-checkin-title" class="section-title">Como você está agora?</h3>
+                <!-- duas perguntas, um lugar só: o combustível (energia) e o rendimento (como foi) -->
+                <p class="row-label" id="hero-energy-label">Energia</p>
+                <EnergyCheckin part="levels" />
+                <p class="row-label" id="hero-mood-label">Rendimento</p>
+                <div class="checkin" role="group" aria-labelledby="hero-mood-label">
+                  <button
+                    v-for="c in CHECKINS"
+                    :key="c.mood"
+                    type="button"
+                    class="checkin-btn"
+                    :class="{ 'is-current': player.checkedInToday && player.mood === c.mood }"
+                    :aria-pressed="player.checkedInToday && player.mood === c.mood"
+                    :disabled="checkingIn"
+                    @click="checkin(c.mood)"
+                  >
+                    <UiWaxSeal :color="c.color" size="sm" :icon="c.icon" />
+                    <span>{{ c.label }}</span>
+                  </button>
+                </div>
+                <p class="empty">
+                  <template v-if="player.checkedInToday">
+                    Check-in de hoje feito às {{ checkinTime }}.
+                    {{
+                      checkinWait > 0
+                        ? `Dá para marcar de novo em ${checkinWait} min.`
+                        : 'Pode marcar de novo.'
+                    }}
+                  </template>
+                  <template v-else
+                    >Sem check-in hoje. O herói muda de semblante com a sua resposta.</template
+                  >
+                </p>
+              </section>
 
-            <section aria-labelledby="hero-gear-title">
-              <h3 id="hero-gear-title" class="section-title">Equipamento</h3>
-              <ul class="slots">
-                <li v-for="slot in HERO_SLOTS" :key="slot" class="slot">
-                  <span class="slot-name">{{ SLOT_LABEL[slot] }}</span>
-                  <div class="slot-items">
-                    <button
-                      v-for="item in itemsBySlot[slot]"
-                      :key="item.id"
-                      type="button"
-                      class="slot-item"
-                      :class="{ 'is-equipped': player.equipped[slot] === item.id }"
-                      :aria-pressed="player.equipped[slot] === item.id"
-                      @click="toggle(slot, item.id)"
-                    >
-                      {{ item.name }}
-                    </button>
-                  </div>
-                </li>
-              </ul>
-            </section>
+              <HeroGameSections part="today" @navigate="player.closeSheet()" />
+            </div>
 
-            <section aria-labelledby="hero-body-title">
-              <h3 id="hero-body-title" class="section-title">Corpo e energia</h3>
-              <dl class="body-summary">
-                <dt>Energia</dt>
-                <dd>{{ energyLabel }}</dd>
-                <dt>Exercício</dt>
-                <dd>{{ wellbeing.exercise7d }} min nesta semana</dd>
-                <dt>Peso</dt>
-                <dd>{{ weightLabel }}</dd>
-              </dl>
-              <label class="body-toggle">
-                <input
-                  type="checkbox"
-                  :checked="wellbeing.settings.bodyFollowsLogs"
-                  @change="wellbeing.setBodyFollowsLogs(($event.target as HTMLInputElement).checked)"
-                />
-                Corpo segue meus registros
-              </label>
-              <div class="body-actions">
-                <button type="button" class="slot-item" @click="openWellbeingLog()">
-                  Registrar o dia
-                </button>
-                <button
-                  v-if="wellbeing.entries.length"
-                  type="button"
-                  class="link-btn"
-                  @click="clearLogs"
-                >
-                  Apagar registros
-                </button>
-              </div>
-              <p class="empty">Os registros ficam só neste navegador; nada vai para o servidor.</p>
-            </section>
+            <div
+              v-show="tab === 'missoes'"
+              id="hero-panel-missoes"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-missoes"
+            >
+              <HeroGameSections part="missions" @navigate="player.closeSheet()" />
+            </div>
 
-            <section aria-labelledby="hero-feats-title">
-              <h3 id="hero-feats-title" class="section-title">Últimos ganhos</h3>
-              <ul v-if="player.recent.length" class="gains">
-                <li v-for="g in player.recent" :key="`${g.source}:${g.sourceId}`">
-                  <strong>+{{ g.amount }} XP</strong>
-                  <span>{{ g.label || SOURCE_LABEL[g.source] }}</span>
-                </li>
-              </ul>
-              <p v-else class="empty">
-                Conclua uma tarefa ou um pomodoro de foco para o herói ganhar experiência.
-              </p>
-            </section>
+            <div
+              v-show="tab === 'conquistas'"
+              id="hero-panel-conquistas"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-conquistas"
+            >
+              <HeroGameSections part="achievements" @navigate="player.closeSheet()" />
+            </div>
+
+            <div
+              v-show="tab === 'heroi'"
+              id="hero-panel-heroi"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-heroi"
+            >
+              <EnergyCheckin part="week" />
+
+              <section aria-labelledby="hero-body-title">
+                <h3 id="hero-body-title" class="section-title">Corpo</h3>
+                <dl class="body-summary">
+                  <dt>Exercício</dt>
+                  <dd>{{ wellbeing.exercise7d }} min nesta semana</dd>
+                  <dt>Peso</dt>
+                  <dd>{{ weightLabel }}</dd>
+                </dl>
+                <label class="body-toggle">
+                  <input
+                    type="checkbox"
+                    :checked="wellbeing.settings.bodyFollowsLogs"
+                    @change="wellbeing.setBodyFollowsLogs(($event.target as HTMLInputElement).checked)"
+                  />
+                  Corpo segue meus registros
+                </label>
+                <div class="body-actions">
+                  <button type="button" class="slot-item" @click="openWellbeingLog()">
+                    Registrar peso e exercício
+                  </button>
+                  <button
+                    v-if="wellbeing.entries.length"
+                    type="button"
+                    class="link-btn"
+                    @click="clearLogs"
+                  >
+                    Apagar registros
+                  </button>
+                </div>
+                <p class="empty">Os registros ficam só neste navegador; nada vai para o servidor.</p>
+              </section>
+            </div>
+
+            <div
+              v-show="tab === 'itens'"
+              id="hero-panel-itens"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-itens"
+            >
+              <HeroInventory @open-loot="lootOpen = true" />
+            </div>
+
+            <div
+              v-show="tab === 'historico'"
+              id="hero-panel-historico"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-historico"
+            >
+              <section aria-labelledby="hero-feats-title">
+                <h3 id="hero-feats-title" class="section-title">Últimos ganhos</h3>
+                <ul v-if="player.recent.length" class="gains">
+                  <li v-for="g in player.recent" :key="`${g.source}:${g.sourceId}`">
+                    <strong>+{{ g.amount }} XP</strong>
+                    <span>{{ g.label || SOURCE_LABEL[g.source] }}</span>
+                  </li>
+                </ul>
+                <p v-else class="empty">
+                  Conclua uma tarefa ou um pomodoro de foco para o herói ganhar experiência.
+                </p>
+              </section>
+
+              <HeroGameSections part="history" @navigate="player.closeSheet()" />
+            </div>
           </div>
         </div>
       </div>
     </Transition>
+    <!-- por cima da ficha: o diálogo do Vuetify nasce com z-index menor que o dela -->
+    <LootLibrary v-model="lootOpen" :z-index="10050" />
   </Teleport>
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
+import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
 import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
-  HERO_ITEMS,
-  HERO_SLOTS,
   levelProgress,
   nextTier,
   tierForLevel,
-  type HeroItem,
   type HeroMood,
-  type HeroSlot,
 } from '~/features/hero/composables/useHeroAvatar';
 import { usePlayerStore } from '~/stores/player';
+import { useHeroActorStore } from '~/stores/heroActor';
+import { deriveActorParams } from '~/features/hero/composables/heroActor';
 import { useWellbeingStore } from '~/stores/wellbeing';
 import { openWellbeingLog } from '~/composables/ui/useWellbeingDialog';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDialog';
+import { isTypingTarget } from '~/composables/ui/useSearchPalette';
+import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 
-const SLOT_LABEL: Record<HeroSlot, string> = { arma: 'Arma', capa: 'Capa', familiar: 'Familiar' };
+type SheetTab = 'hoje' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'historico';
+const TABS: { id: SheetTab; label: string }[] = [
+  { id: 'hoje', label: 'Hoje' },
+  { id: 'missoes', label: 'Missões' },
+  { id: 'conquistas', label: 'Conquistas' },
+  { id: 'heroi', label: 'Herói' },
+  { id: 'itens', label: 'Itens' },
+  { id: 'historico', label: 'Histórico' },
+];
+const tab = ref<SheetTab>('hoje');
+/** Setas, Home e End trocam de aba, como num tablist. */
+function onTabKey(event: KeyboardEvent) {
+  const i = TABS.findIndex((t) => t.id === tab.value);
+  let to = i;
+  if (event.key === 'ArrowRight') to = (i + 1) % TABS.length;
+  else if (event.key === 'ArrowLeft') to = (i - 1 + TABS.length) % TABS.length;
+  else if (event.key === 'Home') to = 0;
+  else if (event.key === 'End') to = TABS.length - 1;
+  else return;
+  event.preventDefault();
+  tab.value = TABS[to].id;
+  document.getElementById(`hero-tab-${TABS[to].id}`)?.focus();
+}
+
 const MOOD_LABEL: Record<HeroMood, string> = {
   produtivo: 'Focado',
   neutro: 'Sereno',
@@ -212,13 +305,10 @@ const SOURCE_LABEL: Record<string, string> = {
 
 const player = usePlayerStore();
 const wellbeing = useWellbeingStore();
+const actor = useHeroActorStore();
+/** o corpo (energia e peso) mais o foco: tudo o que move o boneco */
+const actorParams = computed(() => deriveActorParams(wellbeing.bodyParams, actor.focusing));
 
-const energyLabel = computed(() => {
-  const e = wellbeing.energia;
-  const word =
-    e < 0.3 ? 'exausto' : e < 0.45 ? 'cansado' : e > 0.8 ? 'disposto' : e > 0.65 ? 'animado' : 'ok';
-  return `${Math.round(e * 100)} de 100 (${word})`;
-});
 async function clearLogs() {
   const ok = await askConfirm({
     title: 'Apagar os registros?',
@@ -264,27 +354,37 @@ const tier = computed(() => tierForLevel(player.level));
 const next = computed(() => nextTier(player.level));
 const progress = computed(() => levelProgress(player.xp, player.xpForNext));
 
-// Por enquanto todo item do manifesto aparece; quando o inventário da fase 6 chegar, filtra pelo que o jogador tem
-const itemsBySlot = computed(() => {
-  const by = {} as Record<HeroSlot, HeroItem[]>;
-  for (const slot of HERO_SLOTS) by[slot] = HERO_ITEMS.filter((i) => i.slot === slot);
-  return by;
-});
-
-function toggle(slot: HeroSlot, itemId: string) {
-  if (player.equipped[slot] === itemId) player.unequip(slot);
-  else player.equip(itemId);
-}
-
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape') player.closeSheet();
+  // a biblioteca de loot aberta por cima tem o seu próprio Esc
+  if (event.key === 'Escape' && !lootOpen.value && !settingsActive.value) player.closeSheet();
 }
+
+const lootOpen = ref(false);
+const { active: settingsActive } = useSettingsDialog();
+
+/** As configurações abrem por cima da ficha, que continua aberta por baixo. */
+function openSettingsFromSheet() {
+  openSettings();
+}
+
+/** Tecla C: abre e fecha a ficha de qualquer sala (fora de campos de texto e sem modificadores). */
+function onGlobalKey(event: KeyboardEvent) {
+  if (event.defaultPrevented || event.isComposing || event.repeat) return;
+  if (event.key.toLowerCase() !== 'c' || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (isTypingTarget(event.target) || settingsActive.value) return;
+  event.preventDefault();
+  if (player.isSheetOpen) player.closeSheet();
+  else player.openSheet();
+}
+onMounted(() => document.addEventListener('keydown', onGlobalKey));
+onBeforeUnmount(() => document.removeEventListener('keydown', onGlobalKey));
 
 watch(
   () => player.isSheetOpen,
   async (open) => {
     if (typeof document === 'undefined') return;
     if (open) {
+      tab.value = 'hoje';
       scheduleCharacterRefresh(0);
       wellbeing.load();
       wellbeing.touch();
@@ -339,6 +439,33 @@ watch(
     0 22px 40px rgba(0, 0, 0, 0.7);
 }
 
+.settings-btn {
+  position: absolute;
+  top: 0.95rem;
+  right: 3.4rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.1rem;
+  line-height: 1;
+  background: hsla(35, 50%, 70%, 0.45);
+  border: 1px dashed rgba(92, 58, 30, 0.55);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.settings-btn:hover {
+  background: hsla(35, 60%, 65%, 0.7);
+}
+
+.settings-btn:focus-visible {
+  outline: 2px solid var(--guild-wax-gold, hsl(42, 85%, 45%));
+  outline-offset: 2px;
+}
+
 .close-seal-btn {
   position: absolute;
   top: 0.8rem;
@@ -364,7 +491,7 @@ watch(
 .sheet-body {
   display: flex;
   flex-direction: column;
-  gap: 1.1rem;
+  gap: 0.9rem;
   min-width: 0;
 }
 
@@ -437,32 +564,51 @@ watch(
   padding-bottom: 0.2rem;
 }
 
-.slots {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.slot {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.slot-name {
-  width: 4.5rem;
-  flex-shrink: 0;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-}
-
-.slot-items {
+.sheet-tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
+  gap: 0.1rem;
+  border-bottom: 1px solid rgba(92, 58, 30, 0.35);
+}
+
+.sheet-tab {
+  margin-bottom: -1px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0.3rem 0.35rem;
+  font: inherit;
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--ink-soft);
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 6px 6px 0 0;
+  cursor: pointer;
+}
+
+.sheet-tab:hover {
+  background: hsla(35, 60%, 65%, 0.4);
+}
+
+.sheet-tab:focus-visible {
+  outline: 2px solid var(--guild-wax-gold, hsl(42, 85%, 45%));
+  outline-offset: 1px;
+}
+
+.sheet-tab.is-active {
+  color: var(--ink);
+  font-weight: 700;
+  background: hsla(35, 55%, 80%, 0.7);
+  border-color: rgba(92, 58, 30, 0.35);
+  border-bottom-color: transparent;
+}
+
+/* altura fixa: trocar de aba não faz a ficha pular */
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 19rem;
 }
 
 .slot-item {
@@ -486,11 +632,12 @@ watch(
   outline-offset: 2px;
 }
 
-.slot-item.is-equipped {
-  border-style: solid;
-  border-color: hsl(38, 70%, 35%);
-  background: linear-gradient(180deg, hsl(45, 85%, 70%), hsl(40, 75%, 55%));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+.row-label {
+  margin: 0.55rem 0 0.25rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 .checkin {

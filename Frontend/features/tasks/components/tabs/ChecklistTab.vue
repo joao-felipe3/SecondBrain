@@ -39,9 +39,10 @@
                 :model-value="getItemText(item)"
                 variant="solo-filled"
                 density="comfortable"
-                readonly
                 hide-details
                 :class="{ 'item-completed': isItemCompleted(item) }"
+                @update:model-value="(val) => setChecklistItemText(Number(idx), String(val ?? ''))"
+                @blur="persistChecklist"
               />
             </div>
             <div v-if="isItemCompleted(item)" class="item-timestamp">
@@ -175,24 +176,28 @@ const toggleChecklistItem = async (idx: number | string) => {
   await setChecklistItemCompleted(index, !isItemCompleted(current));
 };
 
-const addNewChecklistItem = async () => {
+const persistChecklist = async () => {
   const id = taskId.value;
-  if (!id) return;
-  if (!Array.isArray(props.task?.checklist)) {
+  // tarefa ainda não criada: o checklist vai junto quando ela for salva
+  if (!id || !Array.isArray(props.task?.checklist)) return;
+  await taskStore.updateTask(id, { checklist: props.task.checklist });
+};
+
+const setChecklistItemText = (idx: number, text: string) => {
+  const item = props.task?.checklist?.[idx];
+  if (item == null) return;
+  if (typeof item === 'string') props.task.checklist[idx] = { item: text, completed: false };
+  else item.item = text;
+};
+
+const addNewChecklistItem = async () => {
+  if (!props.task) return;
+  if (!Array.isArray(props.task.checklist)) {
     props.task.checklist = [];
   }
 
-  const newItem = {
-    item: 'Novo item',
-    completed: false,
-  };
-
-  props.task.checklist.push(newItem);
-
-  // Atualizar toda a tarefa com o novo checklist
-  await taskStore.updateTask(id, {
-    checklist: props.task.checklist,
-  });
+  props.task.checklist.push({ item: 'Novo item', completed: false });
+  await persistChecklist();
 };
 </script>
 

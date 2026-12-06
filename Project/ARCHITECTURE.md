@@ -1,7 +1,6 @@
 # Arquitetura do Backend: mapa de contextos
 
-Estado depois da Onda E da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md);
-o plano, em [PHASE7_ARCHITECTURE_PLAN.md](PHASE7_ARCHITECTURE_PLAN.md).
+Estado depois da Onda E da Fase 7 (dezembro de 2026). As decisões estão nas [ADR-012](adr/012-repositories-and-context-boundaries.md), [ADR-013](adr/013-view-cache-and-live-updates.md) e [ADR-014](adr/014-prompt-registry-and-ai-guardrails.md).
 
 ## Visão C4
 
@@ -192,6 +191,46 @@ Tipos em `src/projects/domain/project.types.ts`.
 | **Planejamento** (`ProjectPlanningContext`) | `smartObjective`, `shortTermGoal`, `midTermGoal`, `longTermGoal`, `yearlyGoals`                                                 | criação do projeto, `PaceService` (metas por ano)                                           |
 | **Análise** (`ProjectAnalyticsContext`)     | `plannedHours`, `totalHoursWorked`, `progressPercentage`                                                                        | `ProjectStatsService`. O `plannedHours` entra na criação e é recalculado pelas estatísticas |
 | **Jogo**                                    | nenhum                                                                                                                          | `experience` e `reward` são legado (P-06), como na tarefa                                   |
+
+## Frontend: o herói como ator
+
+Estado da Fase 6/10 no Frontend ([ADR-015](adr/015-hero-actor-and-stage.md)). O app diz o que aconteceu; o ator decide
+a reação; o desenho só executa. A Fase 10 liga a FSM de combate do servidor no mesmo lugar.
+
+```mermaid
+flowchart LR
+  subgraph app["O que o app já sabe"]
+    L["Nível novo<br/>(player.leveledUpTo)"]
+    G["Ganhos do razão<br/>(player.recent)"]
+    P["Foco em andamento<br/>(usePomodoro)"]
+    E["Energia e peso<br/>(wellbeing)"]
+  end
+  subgraph fase10["Fase 10 (a trazer)"]
+    WS["WebSocket: FSM de combate<br/>IDLE, CHARGING, FLOW, INTERRUPTED"]
+  end
+  R["useHeroReactions"]
+  S["stores/heroActor<br/>react() · setFocusing()"]
+  A["heroActor.ts<br/>REACTIONS · COMBAT_STATE_MAP"]
+  H["HeroAvatar<br/>gesto + parâmetros"]
+  PP["prepareHeroPuppet<br/>itens presos aos ossos + foco"]
+  C["GuildPuppetCanvas<br/>(boneco 2D, WebGL)"]
+  L --> R
+  G --> R
+  P --> R
+  R --> S
+  WS -.-> S
+  S --> A
+  E --> H
+  S --> H
+  A --> H
+  H --> C
+  PP --> C
+```
+
+- **Ator** = rig (`puppet.json`) + tabela estado → parâmetros e gesto. Inimigos usam o mesmo `GuildPuppetCanvas` e a
+  mesma ideia de store, cada um com o seu rig.
+- **Palco** = layout: canvases lado a lado e CSS, sem motor de cena.
+- Estados de combate sem arte (dano, ataque, vitória) estão como `pendingArt` na `COMBAT_STATE_MAP`.
 
 ## Regras da camada
 

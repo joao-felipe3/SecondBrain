@@ -2,7 +2,7 @@
 
 ## Contexto
 
-O levantamento da Fase 7 (`PHASE7_CODE_ANALYSIS.md`) achou estes problemas no Backend:
+O levantamento da Fase 7 achou estes problemas no Backend:
 
 - 36 arquivos (serviços e controllers) injetavam `Model<TaskDocument>` ou `Model<ProjectDocument>` e devolviam documentos Mongoose. Os
   testes simulavam a corrente `find().sort().lean().exec()`, e uma mudança de consulta quebrava dezenas de mocks.

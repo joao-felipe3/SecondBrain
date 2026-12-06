@@ -162,6 +162,10 @@ export class CharacterService {
       );
       noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
     }
+    const [lootItems, lootDrops] = await Promise.all([
+      this.ledger.lootItemIds(userId),
+      this.ledger.lootDrops(userId),
+    ]);
     const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
 
     return buildSnapshot(userId, state, settings, {
@@ -183,6 +187,9 @@ export class CharacterService {
         : null,
       noise,
       lastReward: extra.lastReward ?? null,
+      // butim das missões difíceis: os itens ganhos e os últimos prêmios (o cliente anuncia os que ainda não viu)
+      lootItems,
+      lootDrops,
     });
   }
 

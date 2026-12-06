@@ -23,6 +23,18 @@ export const MOOD_OPTIONS: ReadonlyArray<{ value: Mood; label: string; hint: str
   { value: 'distracted', label: 'Distraído', hint: 'Difícil manter o foco' },
 ];
 
+/** O que caiu ao concluir uma missão difícil ou de marco. */
+export interface LootDropView {
+  id: string;
+  rarity: 'comum' | 'incomum' | 'raro' | 'epico' | 'lendario';
+  kind: 'item' | 'coins' | 'xp';
+  itemId: string | null;
+  coins: number;
+  xp: number;
+  taskName: string;
+  at: string | null;
+}
+
 export interface CharacterSnapshot {
   schemaVersion: number;
   rulesVersion: number;
@@ -41,6 +53,10 @@ export interface CharacterSnapshot {
   achievements: AchievementView[];
   missions?: { daily: MissionView[]; weekly: MissionView[] } | null;
   smallWins?: SmallWinsView | null;
+  /** Itens do herói que já caíram como butim de missão. */
+  lootItems?: string[];
+  /** Últimos butins, do mais novo para o mais velho (o cliente anuncia os que ainda não viu). */
+  lootDrops?: LootDropView[];
   modifiers: string[];
   /** Transparência da sorte: a faixa ligada, ou `null`. */
   variableRewards?: { tier: string; label: string; chance: number; bonus: number } | null;

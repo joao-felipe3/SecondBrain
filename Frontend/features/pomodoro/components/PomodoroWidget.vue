@@ -57,7 +57,16 @@
       </ul>
     </aside>
 
+    <!-- todos os passos marcados: oferece concluir a missão e encerrar o foco com o tempo real -->
+    <div v-if="allStepsDone" class="focus-finish" role="status">
+      <p>Todos os passos feitos.</p>
+      <button type="button" class="pw-btn pw-btn--main" @click="onFinishTask">Concluir missão</button>
+    </div>
+
     <div class="focus-actions">
+      <button v-if="canFinishEarly && !allStepsDone" type="button" class="pw-btn" @click="onFinishTask">
+        Terminei
+      </button>
       <button v-if="isRunning" type="button" class="pw-btn" @click="pause">Pausar</button>
       <button v-else-if="isPaused" type="button" class="pw-btn" @click="resume">Retomar</button>
       <button v-if="!isIdle" type="button" class="pw-btn" @click="skip">
@@ -206,6 +215,7 @@ const {
   pause,
   resume,
   skip,
+  finishEarly,
   switchTask,
 } = usePomodoro();
 const { isFocusMode, enter, exit } = useFocusMode();
@@ -260,6 +270,18 @@ const steps = computed(() => {
     .filter((step) => step.text);
 });
 const doneSteps = computed(() => steps.value.filter((step) => step.completed).length);
+const canFinishEarly = computed(() => !isIdle.value && !isBreak.value && !!state.value.taskId);
+const allStepsDone = computed(
+  () => canFinishEarly.value && steps.value.length > 0 && doneSteps.value === steps.value.length,
+);
+
+/** A missão ficou pronta: encerra o foco (completo, com o tempo real) e conclui a tarefa. */
+async function onFinishTask() {
+  const id = state.value.taskId;
+  if (!id) return;
+  await finishEarly();
+  await taskStore.concludeTask(id);
+}
 
 async function toggleStep(step: { index: number; completed: boolean }) {
   const task = activeTask.value;
@@ -694,6 +716,19 @@ onBeforeUnmount(() => {
 }
 
 /* checklist lateral: um papel escrito à tinta ao lado do relógio (embaixo, em tela estreita) */
+.focus-finish {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin: 0.6rem 0 0;
+  color: hsl(40, 75%, 88%);
+  font-family: 'IM Fell English', Georgia, serif;
+}
+
+.focus-finish p {
+  margin: 0;
+}
+
 .focus-checklist {
   position: fixed;
   right: clamp(16px, 3vw, 48px);

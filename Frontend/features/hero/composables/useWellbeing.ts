@@ -20,7 +20,29 @@ export interface WellbeingEntry {
   /** peso em kg, minutos de exercício ou energia 0..100 */
   value: number;
   activity?: string;
+  /**
+   * De onde veio o registro de energia. Hoje só `manual` (os níveis da ficha); a Fase 14 traz `health` (HRV e sono
+   * do celular) para o mesmo campo, sem mudar a conta da energia.
+   */
+  source?: EnergySource;
 }
+
+export type EnergySource = 'manual' | 'health';
+
+/** Os níveis de energia da ficha: o valor gravado (0..100) e o nome que o jogador vê. */
+export interface EnergyLevel {
+  value: number;
+  label: string;
+  /** o que o nível quer dizer, para o tooltip */
+  hint: string;
+}
+export const ENERGY_LEVELS: readonly EnergyLevel[] = [
+  { value: 10, label: 'Esgotado', hint: 'Sem reserva: só o essencial e descanso.' },
+  { value: 30, label: 'Cansado', hint: 'Pouca energia: tarefas leves e curtas.' },
+  { value: 55, label: 'Estável', hint: 'Normal: o ritmo de sempre.' },
+  { value: 75, label: 'Disposto', hint: 'Boa energia: dá para tarefas médias.' },
+  { value: 95, label: 'Pleno', hint: 'No auge: hora das tarefas pesadas.' },
+];
 
 export interface WellbeingSettings {
   /** o corpo do herói segue os registros (opcional; desligado, `massa` fica 0) */
@@ -85,6 +107,56 @@ export function energiaNow(entries: WellbeingEntry[], now: number): number {
   const logged = clamp01(last.value / 100);
   const fade = clamp01((now - last.at) / (ENERGY_FADE_HOURS * 60 * 60 * 1000));
   return logged + (NEUTRAL_ENERGY - logged) * fade;
+}
+
+/** O nível mais próximo de um valor 0..100 (a energia vinda de fora da ficha também cai num nível). */
+export function energyLevelOf(value: number): EnergyLevel {
+  return ENERGY_LEVELS.reduce((best, lv) =>
+    Math.abs(lv.value - value) < Math.abs(best.value - value) ? lv : best,
+  );
+}
+
+/** O último registro de energia até `now`, ou `null`. */
+export function latestEnergy(entries: WellbeingEntry[], now: number): WellbeingEntry | null {
+  return (
+    ofKind(entries, 'energy')
+      .filter((e) => e.at <= now)
+      .pop() ?? null
+  );
+}
+
+export interface EnergyDay {
+  /** início do dia (hora local) */
+  start: number;
+  /** média dos registros do dia (0..100), ou `null` sem registro */
+  value: number | null;
+  level: EnergyLevel | null;
+}
+
+/** A energia dos últimos `days` dias (o mais antigo primeiro, hoje por último), para o histórico da ficha. */
+export function energyWeek(entries: WellbeingEntry[], now: number, days = 7): EnergyDay[] {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  const energy = ofKind(entries, 'energy');
+  const out: EnergyDay[] = [];
+  for (let i = days - 1; i >= 0; i--) {
+    const startDate = new Date(today);
+    startDate.setDate(today.getDate() - i);
+    const endDate = new Date(startDate);
+    endDate.setDate(startDate.getDate() + 1);
+    const day = energy.filter(
+      (e) => e.at >= startDate.getTime() && e.at < endDate.getTime() && e.at <= now,
+    );
+    const value = day.length ? day.reduce((s, e) => s + e.value, 0) / day.length : null;
+    out.push({ start: startDate.getTime(), value, level: value === null ? null : energyLevelOf(value) });
+  }
+  return out;
+}
+
+/** Parte do dia de um instante, para a Fase 14 cruzar energia com horário (cronotipo). */
+export function dayPart(at: number): 'madrugada' | 'manhã' | 'tarde' | 'noite' {
+  const h = new Date(at).getHours();
+  return h < 6 ? 'madrugada' : h < 12 ? 'manhã' : h < 18 ? 'tarde' : 'noite';
 }
 
 /** Minutos de exercício nos últimos 7 dias. */

@@ -18,6 +18,7 @@ import {
   xpToNextLevel,
 } from '~/features/hero/composables/useHeroAvatar';
 import { usePlayerStore } from '~/stores/player';
+import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
 import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
@@ -29,6 +30,7 @@ const PUBLIC = resolve(__dirname, '../../public');
 let wrapper: VueWrapper | null = null;
 
 beforeEach(() => {
+  resetCharacterState();
   setActivePinia(createPinia());
   route.query = {};
 });
@@ -241,16 +243,83 @@ describe('componentes', () => {
     expect(dialog?.getAttribute('role')).toBe('dialog');
     expect(document.body.querySelector('#hero-sheet-title')!.textContent).toBe('Aprendiz');
 
-    const sword = [...document.body.querySelectorAll<HTMLButtonElement>('.slot-item')].find(
-      (b) => b.textContent?.trim() === 'Espada Curta',
-    )!;
+    // sem a conquista, a espada está bloqueada: só a carta com a condição, sem botão
+    const swordCard = () =>
+      [...document.body.querySelectorAll<HTMLElement>('.card')].find((c) =>
+        c.textContent?.includes('Espada Curta'),
+      )!;
+    expect(swordCard().classList.contains('is-locked')).toBe(true);
+    expect(swordCard().querySelector('.action')).toBeNull();
+
+    // liberada a conquista "Quebra-dragões", a carta oferece Equipar
+    useCharacter().snapshot.value = {
+      achievements: [
+        {
+          id: 'hard-5',
+          name: 'Quebra-dragões',
+          description: 'Concluir 5 tarefas difíceis.',
+          unlocked: true,
+          at: null,
+          current: 5,
+          target: 5,
+        },
+      ],
+    } as never;
+    await nextTick();
+    const sword = swordCard().querySelector<HTMLButtonElement>('.action')!;
     sword.click();
     await nextTick();
     expect(p.equipped.arma).toBe('espada-curta');
     expect(sword.getAttribute('aria-pressed')).toBe('true');
+    expect(swordCard().classList.contains('is-equipped')).toBe(true);
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(p.isSheetOpen).toBe(false);
+  });
+
+  it('a tecla C abre e fecha a ficha, menos dentro de um campo de texto ou com modificador', async () => {
+    wrapper = mount(HeroCharacterSheet, { attachTo: document.body });
+    const p = usePlayerStore();
+    const press = (init: KeyboardEventInit, target: EventTarget = document) =>
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: 'c', bubbles: true, ...init }));
+
+    press({});
+    expect(p.isSheetOpen).toBe(true);
+    press({});
+    expect(p.isSheetOpen).toBe(false);
+
+    press({ ctrlKey: true }); // Ctrl+C é copiar
+    expect(p.isSheetOpen).toBe(false);
+
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    press({}, input);
+    expect(p.isSheetOpen).toBe(false);
+    input.remove();
+  });
+
+  it('a energia se registra na ficha por níveis, com hora e origem, e marca o nível atual', async () => {
+    localStorage.clear();
+    wrapper = mount(HeroCharacterSheet, { attachTo: document.body });
+    const p = usePlayerStore();
+    p.openSheet();
+    await nextTick();
+    await nextTick();
+    const levels = [...document.body.querySelectorAll<HTMLButtonElement>('.level')];
+    expect(levels.map((b) => b.querySelector('.level-name')!.textContent)).toEqual([
+      'Esgotado',
+      'Cansado',
+      'Estável',
+      'Disposto',
+      'Pleno',
+    ]);
+    levels[3]!.click();
+    await nextTick();
+    expect(levels[3]!.getAttribute('aria-pressed')).toBe('true');
+    expect(levels[0]!.getAttribute('aria-pressed')).toBe('false');
+    const saved = JSON.parse(localStorage.getItem('secondbrain:wellbeing:entries')!);
+    expect(saved).toHaveLength(1);
+    expect(saved[0]).toMatchObject({ kind: 'energy', value: 75, source: 'manual' });
   });
 
   it('o check-in da ficha muda o humor do herói e marca o botão', async () => {

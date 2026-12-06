@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { reactive } from 'vue';
+import { createPinia, setActivePinia } from 'pinia';
+import { usePlayerStore } from '~/stores/player';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { GUILD_ROOMS, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
 
@@ -52,6 +54,7 @@ describe('GuildRoomNav', () => {
   };
 
   beforeEach(() => {
+    setActivePinia(createPinia());
     route.path = '/calendar';
     push.mockReset();
     sound.mockReset();
@@ -84,6 +87,18 @@ describe('GuildRoomNav', () => {
     expect(links[3]!.attributes('aria-current')).toBe('page');
     expect(links[0]!.attributes('aria-current')).toBeUndefined();
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
+  });
+
+  it('o botão do herói abre a ficha de qualquer sala e mostra o nível', async () => {
+    const nav = mountNav();
+    const hero = nav.find('.hero-link');
+
+    expect(hero.exists()).toBe(true);
+    expect(hero.text()).toContain('Nv 1');
+    expect(hero.attributes('title')).toContain('(C)');
+    expect(usePlayerStore().isSheetOpen).toBe(false);
+    await hero.trigger('click');
+    expect(usePlayerStore().isSheetOpen).toBe(true);
   });
 
   it('some no saguão (que tem os portais) e em telas fora das salas', async () => {

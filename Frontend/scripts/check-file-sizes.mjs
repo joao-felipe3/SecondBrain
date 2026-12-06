@@ -4,7 +4,7 @@
  * Só avisa, nunca falha: a meta é quebrar os maiores aos poucos. Rodar com `npm run lint:size`.
  *
  * Fica num script porque o Frontend ainda não tem ESLint configurado (a regra `max-lines` pediria o parser de
- * TypeScript); ver Project/PHASE7_PENDING_DECISIONS.md.
+ * TypeScript).
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';

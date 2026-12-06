@@ -99,6 +99,25 @@ describe('SettingsDialog.vue', () => {
     expect(['default', 'granted', 'denied', 'unsupported']).toContain(wrapper.vm.permission);
   });
 
+  it('a cópia global abre quando alguém pede (ficha do herói) e zera o pedido; a local ignora', async () => {
+    const { openSettings, useSettingsDialog } = await import('~/composables/ui/useSettingsDialog');
+    const mountWith = (global: boolean) =>
+      mount(SettingsDialog, {
+        props: { userId: 'test-user-123', global },
+        global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
+      });
+
+    const globalCopy = mountWith(true);
+    const localCopy = mountWith(false);
+    expect(globalCopy.vm.dialog).toBe(false);
+
+    openSettings();
+    await globalCopy.vm.$nextTick();
+    expect(globalCopy.vm.dialog).toBe(true);
+    expect(localCopy.vm.dialog).toBe(false);
+    expect(useSettingsDialog().requested.value).toBe(false);
+  });
+
   it('should disable sound when silencing notifications', async () => {
     wrapper.vm.localSettings.silenceNotifications = true;
     wrapper.vm.onSettingsChange();

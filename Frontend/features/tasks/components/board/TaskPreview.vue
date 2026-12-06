@@ -18,15 +18,23 @@
     >
       - {{ formatDeadline(task.deadline) }}
     </span>
-    <div class="d-flex flex-row align-center" style="gap: 2px; width: fit-content">
+    <div class="d-flex flex-row align-center stars-row" style="gap: 2px">
       <template v-for="i in task.pomodorosPlanned" :key="i">
         <v-img
           :src="i <= task.pomodorosDid ? 'svg/star-full.svg' : 'svg/star.svg'"
           alt="Star"
           width="20"
-          style="flex-shrink: 0"
+          style="flex: 0 0 20px; max-width: 20px"
         />
       </template>
+      <div
+        v-if="lootHint"
+        class="loot-hint"
+        :class="`is-${lootHint.key}`"
+        :title="`Ao concluir, cai um butim ${lootHint.label} ou melhor`"
+      >
+        ✦ {{ lootHint.label }}+
+      </div>
     </div>
     <div class="d-flex flex-row align-center" style="gap: 8px; width: fit-content; margin-top: -0.55rem">
       <SvgEffortButton class="mt-2" @click="handleEffort" />
@@ -43,6 +51,7 @@ import SvgEffortButton from '~/components/ui/svg/EffortButton.vue';
 
 import { useTaskStore } from '~/stores/task';
 import { playTask } from '~/composables/usePlayTask';
+import { lootRarityLabel, minLootRarity } from '~/features/loot/composables/lootDrops';
 
 const { task } = defineProps(['task']);
 const emit = defineEmits(['fall-complete']);
@@ -74,6 +83,13 @@ const checklistTotal = computed(() => {
 const checklistCompleted = computed(() => {
   if (!task.checklist || !Array.isArray(task.checklist)) return 0;
   return task.checklist.filter((it) => (typeof it === 'object' ? !!it.completed : false)).length;
+});
+
+/** Missão difícil ou de marco ainda aberta: mostra o butim que se espera ganhar. */
+const lootHint = computed(() => {
+  if (task.isConcluded) return null;
+  const key = minLootRarity(task);
+  return key ? { key, label: lootRarityLabel(key) } : null;
 });
 
 const teDisplay = computed(() => (task.pertExpectedMinutes ? `${task.pertExpectedMinutes}min` : '—'));
@@ -232,5 +248,25 @@ function getDeadlineColor(date) {
   margin-top: 2px;
   margin-left: -6px;
   color: #5d4037;
+}
+
+.stars-row {
+  width: 100%;
+}
+.loot-hint {
+  margin-left: auto;
+  margin-right: 0.2rem;
+  padding: 0 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  color: #8a5a1c;
+}
+.loot-hint.is-raro {
+  color: #2f6fc0;
+}
+.loot-hint.is-epico {
+  color: #8a46c4;
 }
 </style>

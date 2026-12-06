@@ -103,8 +103,11 @@ python Frontend/scripts/hero-avatar/rig_hero.py build --synthetic-heavy   # test
 - **Folha de revisão do morph:** `work/previews/morph.jpg` (massa 0 / 0,25 / 0,5 / 0,75 / 1).
 - **Conferência do build:** malha cobrindo a figura, loops fechando e, com corpo pesado, 97% dos vértices
   caindo na silhueta pesada em massa 1.
-- **Na ficha** o boneco aparece no tier aprendiz sem itens (os itens são recortes parados e não
-  acompanhariam a respiração). Nos outros casos fica a pintura.
+- **Na ficha** o boneco aparece no tier aprendiz, **com os itens**: `prepareHeroPuppet`
+  (`features/hero/composables/heroPuppet.ts`) prende cada recorte a um osso na hora de carregar (manto e espada no
+  `tronco`, o gato no `fixo`) e acrescenta o parâmetro `foco`, sem refazer o `puppet.json`. Nos outros tiers
+  fica a pintura. As reações (tarefa feita, nível novo, foco) vêm do ator: ver
+  [ADR-015](../../../Project/adr/015-hero-actor-and-stage.md).
 
 Armadilhas do corpo vivo:
 

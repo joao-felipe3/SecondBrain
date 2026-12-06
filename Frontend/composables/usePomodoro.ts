@@ -147,9 +147,9 @@ export function usePomodoro() {
   }
 
   /** Encerra a sessão atual, grava o registro e (foco completo) soma um pomodoro à tarefa. */
-  async function end(completed: boolean, switchReason: SwitchReason | null = null) {
+  async function end(completed: boolean, switchReason: SwitchReason | null = null, early = false) {
     const now = Date.now();
-    const { record, next } = finish(state.value, now, completed, config.value, switchReason);
+    const { record, next } = finish(state.value, now, completed, config.value, switchReason, early);
     nowMs.value = now;
     setState(next);
     if (!record) return;
@@ -251,6 +251,12 @@ export function usePomodoro() {
     await end(false);
   }
 
+  /** Terminou a tarefa antes do tempo: o foco conta como completo, com o tempo real, e a pausa começa. */
+  async function finishEarly() {
+    if (state.value.kind !== 'focus' && state.value.kind !== 'sprint') return;
+    await end(true, null, true);
+  }
+
   /**
    * Trocar a tarefa em foco no meio de uma sessão: encerra a atual como não completa, com a razão, e começa outra
    * (item 19). Sem sessão em foco, só começa. Devolve se trocou.
@@ -284,6 +290,7 @@ export function usePomodoro() {
     pause,
     resume,
     skip,
+    finishEarly,
     switchTask,
     flushQueue,
   };

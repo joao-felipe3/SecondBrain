@@ -11,7 +11,7 @@
  *    fechar, o servidor não fica com assinante pendurado.
  *
  * Os números (tempo total, p50, p95, vazão) saem no console e em `tests/load/results.json` (fora do git). Medem o
- * código, não a rede: com o Atlas a latência por consulta é bem maior (ver `Project/PHASE7_BASELINE.md`).
+ * código, não a rede: com o Atlas a latência por consulta é bem maior.
  */
 import { INestApplication, ValidationPipe } from '@nestjs/common';
 import { Test } from '@nestjs/testing';

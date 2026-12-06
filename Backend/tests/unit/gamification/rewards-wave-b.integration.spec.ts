@@ -256,3 +256,54 @@ describe('variable reward, deep focus and noise in the real flow', () => {
     });
   });
 });
+
+describe('butim da missão difícil', () => {
+  const coinsOf = async () => (await h.ledger.getState(U)).coins;
+
+  it('should grant one drop for a hard task, once, and show it in the snapshot', async () => {
+    const task = { _id: new Types.ObjectId(), difficult: 4, pomodorosPlanned: 1 };
+    const event = () => new TaskCompletedEvent(task, undefined, 0, NOW);
+    await h.listener.onTaskCompleted(event());
+    await h.listener.onTaskCompleted(event());
+
+    const snapshot = await h.character.snapshot(U, {}, NOW);
+    const drops = snapshot.lootDrops as Array<{ id: string; rarity: string }>;
+    expect(drops).toHaveLength(1);
+    expect(drops[0].id).toBe(`loot.drop:${String(task._id)}`);
+    expect(['raro', 'epico', 'lendario']).toContain(drops[0].rarity);
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus', 'meta.loot': { $exists: true } })).toBe(
+      1,
+    );
+  });
+
+  it('should not drop for an easy task, nor when the game is off', async () => {
+    await complete({ difficult: 2 });
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
+
+    h.settings.gamificationEnabled = false;
+    await complete({ difficult: 5 });
+    expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
+  });
+
+  it('should add the prize to the totals and never repeat an owned item', async () => {
+    const before = await coinsOf();
+    for (let i = 0; i < 12; i += 1) await complete({ difficult: 5 });
+    const snapshot = await h.character.snapshot(U, {}, NOW);
+    const items = snapshot.lootItems as string[];
+    expect(new Set(items).size).toBe(items.length);
+    expect((await coinsOf()) - before).toBeGreaterThan(0);
+  });
+});
+
+describe('coleção de butins', () => {
+  it('should list every drop, newest first, with what fell and where it came from', async () => {
+    for (let i = 0; i < 3; i += 1) await complete({ difficult: 4, name: `Missão ${i}` });
+    const drops = await h.ledger.lootDrops(U, 200);
+    expect(drops).toHaveLength(3);
+    expect(drops.map((d) => d.taskName)).toEqual(['Missão 2', 'Missão 1', 'Missão 0']);
+    for (const drop of drops) {
+      expect(drop.id).toMatch(/^loot\.drop:/);
+      expect(['item', 'coins', 'xp']).toContain(drop.kind);
+    }
+  });
+});
