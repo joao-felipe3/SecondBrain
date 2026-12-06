@@ -94,29 +94,34 @@ Medir antes de mexer, para provar no fim que nada piorou.
 
 ### Mapa de contextos
 
-- [ ] Tabela de **dono de cada campo** de `Task` e `Project` no `ARCHITECTURE.md`. Proposta para a tarefa:
+- [x] Tabela de **dono de cada campo** de `Task` e `Project` no [`ARCHITECTURE.md`](ARCHITECTURE.md). Proposta para a tarefa:
   - `TaskCore`: nome, descrição, definição de pronto, checklist, prazo, status, ordem no kanban, projeto, tarefa-mãe, recorrência, datas
   - `TaskPlanningContext`: PERT, pomodoros planejados e feitos, WBS, onda, marco, dependências, EVM, modo cognitivo e contexto
   - `TaskGamificationContext`: experiência e prêmio (ou nada, se o item 2 levar isso para o jogo)
   - Rastreabilidade (`requirementIds`, `journeyItemIds`, `rtmRisk`) fica num quarto contexto ou dentro do planejamento: decidir no mapa
-- [ ] Proposta para o projeto:
+  - **Feito:** a rastreabilidade virou quarto contexto (e módulo próprio, B-02). O contexto do jogo ficou vazio:
+    `experience` e `prize` são legado (P-06) e os mapeadores não os leem nem gravam
+- [x] Proposta para o projeto:
   - `ProjectCore`: nome, descrição, cor, tipo, status, datas, ideias, arquivamento por ciclo
   - `ProjectPlanningContext`: objetivo SMART, horas planejadas, metas curta/média/longa, metas anuais, ondas
   - `ProjectAnalyticsContext`: progresso, horas trabalhadas, experiência, recompensa (todos calculados)
+  - **Feito, com dois ajustes:** `plannedHours` ficou em análise (as estatísticas o recalculam), e experiência e
+    recompensa saíram (legado, P-06)
 
 ### Itens 4 e 5: tipos e mapeadores por contexto
 
-- [ ] Tipos de domínio puros (sem Mongoose) para cada contexto
-- [ ] Mapeadores estritos documento → contexto e contexto → atualização parcial, a partir do `task.mapper.ts` que já existe
-- [ ] Testes dos mapeadores com documentos antigos (campos faltando) e novos
+- [x] Tipos de domínio puros (sem Mongoose) para cada contexto
+- [x] Mapeadores estritos documento → contexto e contexto → atualização parcial, a partir do `task.mapper.ts` que já existe
+- [x] Testes dos mapeadores com documentos antigos (campos faltando) e novos
 
 ### Item 6: repositórios
 
-- [ ] Ampliar `ITaskRepository` e criar `IProjectRepository`, devolvendo tipos de domínio, nunca documentos
-- [ ] Migrar os 27 + 16 acessos diretos, **um módulo por PR**: `tasks/workflow`, `tasks/monitoring`, `tasks/traceability`, `projects/execution`, `projects/strategy`, `projects/wbs`, `gamification`, `ai`
-- [ ] Acabar com `task.save()` dentro de serviço: escrita só pelo repositório
-- [ ] Regra de lint (`no-restricted-syntax` ou `no-restricted-imports`) que proíbe `InjectModel('Task')` e `InjectModel('Project')` fora de `repositories/`
-- [ ] Testes de serviço passam a simular o repositório, não o Model
+- [x] Ampliar `ITaskRepository` e criar `IProjectRepository`, devolvendo tipos de domínio, nunca documentos (classes
+      abstratas `TaskRepository` e `ProjectRepository`, com suíte de contrato contra Mongo e memória)
+- [x] Migrar os 27 + 16 acessos diretos, **um módulo por PR**: `tasks/workflow`, `tasks/monitoring`, `tasks/traceability`, `projects/execution`, `projects/strategy`, `projects/wbs`, `gamification`, `ai`. Saiu num commit só, com a suíte inteira verde a cada passo
+- [x] Acabar com `task.save()` dentro de serviço: escrita só pelo repositório
+- [x] Regra de lint (`no-restricted-syntax` ou `no-restricted-imports`) que proíbe `InjectModel('Task')` e `InjectModel('Project')` fora de `repositories/`
+- [x] Testes de serviço passam a simular o repositório, não o Model
 
 ## 6. Onda C: CQRS e projeções de leitura (itens 7 e 8, ~30h)
 
@@ -209,11 +214,27 @@ Os códigos (B-01, F-01…) remetem à análise.
 
 **Onda B (somar):**
 
-- [ ] B-01: esvaziar o `cpm.controller.ts` (1.377 linhas): `DependencyInferenceOrchestrator` e `DependencyCycleService`. Fazer o mesmo no `rtm.controller.ts` e no `wave-and-risk.controller.ts`
-- [ ] B-01: regra de lint, controller não injeta Model
-- [ ] B-02: cada coleção só registrada no módulo dono. Tirar `Project`, `ProjectProgress`, `ProjectWave` e `WbsNode` do `TasksModule`, e decidir se a RTM vira contexto próprio
-- [ ] B-04: controllers chamam os serviços de caso de uso direto e a fachada `TasksService` encolhe
-- [ ] B-07: erros de domínio com classe própria e filtro de exceção global, sem `message.includes(...)`
+- [x] B-01: esvaziar o `cpm.controller.ts` (1.377 linhas): `DependencyInferenceOrchestrator` e `DependencyCycleService`. Fazer o mesmo no `rtm.controller.ts` e no `wave-and-risk.controller.ts`. Saíram também `CriticalPathReportService`, `RTMWorkflowService` e `WaveSliceTasksService`; o CPM caiu para ~250 linhas e a RTM para 261. O de ondas ficou em ~450, quase todo tratamento de erro por rota
+- [x] B-01: regra de lint, controller não injeta Model
+- [x] B-02: cada coleção só registrada no módulo dono. Tirar `Project`, `ProjectProgress`, `ProjectWave` e `WbsNode` do `TasksModule`, e decidir se a RTM vira contexto próprio. A RTM virou o `TraceabilityModule` (`src/traceability/`); `TaskDependency` saiu do `ProjectsModule` e `PomodoroSession` passou a vir só do `PomodoroModule`. Exceção registrada no mapa: `XpEntry` e `Checkin` na importação antiga do XP
+- [x] B-04: controllers chamam os serviços de caso de uso direto e a fachada `TasksService` encolhe (309 → 191 linhas; saíram os 22 métodos que só repassavam)
+- [x] B-07: erros de domínio com classe própria e filtro de exceção global, sem `message.includes(...)`. Os `includes` que sobraram na IA (`wbs-ai`, `draft-generation-helpers`) decidem se vale repetir a chamada pelo texto do erro do modelo, não o status HTTP: ficam para a Onda D
+
+**Pendências da Onda B** (ficaram de fora de propósito; as marcadas com _decidir_ dependem de escolha):
+
+- [ ] `registerAs` nos módulos `ai`, `projects` e `shared/events`. Só `tasks` migrou: nos outros, parte das leituras
+      está em funções puras e há testes que mudam `process.env` no meio, então ler na subida muda o comportamento deles
+- [ ] _decidir_: `checklist.service` procura tarefas com `status: 'completed'`, que não existe (o status é `done`); a
+      busca nunca acha nada. O comportamento antigo foi mantido e o teste o registra
+- [ ] _decidir_: tirar os `try/catch` por rota do `wave-and-risk.controller` e deixar o filtro global responder. Muda o
+      texto das mensagens de erro ("Erro ao atualizar onda: …"), que o Frontend pode exibir
+- [ ] e2e `checklist` e `foundation`: agora sobem (faltava o `DomainEventsModule`), mas foram escritos contra a IA de
+      verdade, que fica bloqueada em teste, e esperam mensagens antigas. Precisam de um gerador de checklist falso no módulo
+      de teste. Já falhavam antes da Onda B
+- [ ] `findByProjectId` e `findOne` (`TaskQueryService`) ainda lançam `BadRequestException`: trocar por
+      `InvalidInputError` quando o caminho for tocado
+- [ ] `XpEntry` e `Checkin` registrados também no `GamificationModule` (importação antiga do XP): some quando a
+      importação for removida
 
 **Onda C (somar, antes do SSE):**
 
