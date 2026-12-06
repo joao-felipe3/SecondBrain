@@ -1,210 +1,32 @@
-import { isAbortError, toApiError } from '~/composables/api/http';
 import { defineStore } from 'pinia';
+import { toApiError } from '~/composables/api/http';
 import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import { offerLootFor } from '~/composables/useLoot';
-
-function isRecurringTemplate(task: Partial<Task> | null | undefined): boolean {
-  // Template recorrente: possui recurringRule, mas NÃO é uma ocorrência.
-  // O backend cria template (isRecurringInstance: false) + ocorrência (isRecurringInstance: true).
-  // O template não deve aparecer no Kanban para não duplicar papers.
-  return Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId;
-}
-
-function cleanPayload<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map((v) => cleanPayload(v)).filter((v) => v !== null && v !== undefined) as any;
-  }
-
-  if (value && typeof value === 'object') {
-    const out: any = {};
-    for (const [key, v] of Object.entries(value as any)) {
-      if (v === null || v === undefined) continue;
-      out[key] = cleanPayload(v);
-    }
-    return out;
-  }
-
-  return value;
-}
-
-const isRequestAborted = (error: unknown) => isAbortError(error);
-
-const taskKey = (task: Partial<Task>) => String(task?._id ?? task?.id ?? '');
+import {
+  cleanPayload,
+  dedupeById,
+  isRecurringTemplate,
+  isRequestAborted,
+  taskKey,
+  withBothIds,
+} from '~/stores/task.helpers';
+import { taskGetters, taskState } from '~/stores/task.read';
 
 /**
- * A API de tarefas devolve o identificador como `id`; a tela usa `_id` (editar, mover, excluir). Sem `_id`, a
- * edição virava uma criação e duplicava a tarefa. Aqui as duas formas ficam sempre preenchidas.
+ * Store de tarefas: as ações (carregar, criar, mover, concluir, recorrência). O estado e os getters estão em
+ * `task.read.ts`, e os auxiliares puros em `task.helpers.ts`.
  */
-function withBothIds<T extends Partial<Task>>(task: T): T {
-  if (!task || typeof task !== 'object') return task;
-  const id = task._id ?? task.id;
-  return id ? { ...task, _id: String(id), id: String(id) } : task;
-}
-
-/** Mantém a primeira ocorrência de cada id; tarefas sem id passam como estão. */
-function dedupeById<T extends Partial<Task>>(list: T[]): T[] {
-  const seen = new Set<string>();
-  return list.filter((task) => {
-    const key = taskKey(task);
-    if (!key) return true;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
 
 let loadTasksPromise: Promise<void> | null = null;
 
 export const useTaskStore = defineStore('task', {
-  state: () => ({
-    tasks: [] as Task[],
-    isLoading: false,
-    lastLoadedAt: 0,
-    habitsDashboard: null as null | {
-      totalHabits: number;
-      activeHabits: number;
-      averageAderencePercent: number;
-      streaksOver7Days: number;
-      dueTodayCount: number;
-      dueTodayHabits: Array<{
-        id: string;
-        name: string;
-        deadline: string | Date | null;
-      }>;
-      habits: Array<{
-        id: string;
-        name: string;
-        status: string;
-        currentStreak: number;
-        longestStreak: number;
-        aderencePercent: number;
-        lastCompletedDate: string | Date | null;
-        deadline: string | Date | null;
-      }>;
-    },
-    isHabitsLoading: false,
-  }),
+  state: taskState,
 
-  getters: {
-    activeTasks: (state) => state.tasks.filter((t) => !isRecurringTemplate(t) && !t.isConcluded),
-
-    completedTasks: (state) => state.tasks.filter((t) => !isRecurringTemplate(t) && t.isConcluded),
-
-    lateTasks: (state) => state.tasks.filter((t) => !isRecurringTemplate(t) && t.late && !t.isConcluded),
-
-    getTaskById: (state) => (id: string) => state.tasks.find((t) => t._id === id),
-
-    tasksByProject: (state) => (projectId: string) =>
-      state.tasks.filter((t) => !isRecurringTemplate(t) && t.project === projectId),
-
-    getMicroTasksForProject: (state) => (projectId: string) =>
-      state.tasks.filter((t) => !isRecurringTemplate(t) && t.project === projectId && !!t.microTaskType),
-
-    /**
-     * Sprint 2: Get completion percentage for a micro-task's checklist
-     */
-    getChecklistProgress: (state) => (taskId: string) => {
-      const task = state.tasks.find((t) => t._id === taskId);
-      if (!task || !Array.isArray(task.checklist) || task.checklist.length === 0) {
-        return 0;
-      }
-
-      const completed = task.checklist.filter((item: any) => item.completed).length;
-      return Math.round((completed / task.checklist.length) * 100);
-    },
-
-    /**
-     * Get tasks filtered by status and optionally by project, sorted by kanban order and priority
-     */
-    getTasksByStatus: (state) => (status: 'todo' | 'doing' | 'review' | 'done', projectId?: string) => {
-      let filtered = state.tasks.filter((t) => !isRecurringTemplate(t) && t.status === status);
-
-      if (projectId) {
-        filtered = filtered.filter((t) => t.project === projectId);
-      }
-
-      // Sort by kanbanOrder (if present), then by priority, then by createdAt
-      return filtered.sort((a, b) => {
-        if (a.kanbanOrder !== undefined && b.kanbanOrder !== undefined) {
-          return a.kanbanOrder - b.kanbanOrder;
-        }
-        const priorityA = a.priority || 0;
-        const priorityB = b.priority || 0;
-        if (priorityA !== priorityB) return priorityB - priorityA;
-        const dateA = new Date(a.createdAt || 0).getTime();
-        const dateB = new Date(b.createdAt || 0).getTime();
-        return dateB - dateA;
-      });
-    },
-
-    /**
-     * Get ancestor chain (lineage) of a task by walking up parent references
-     */
-    getLineage: (state) => (taskId: string) => {
-      const lineage: Task[] = [];
-      let current = state.tasks.find((t) => t._id === taskId);
-
-      while (current) {
-        lineage.unshift(current);
-        if (!current.parentTaskId) break;
-        current = state.tasks.find((t) => t._id === current?.parentTaskId);
-      }
-
-      return lineage;
-    },
-
-    recurringTasks: (state) =>
-      state.tasks.filter(
-        (task) =>
-          !isRecurringTemplate(task) &&
-          Boolean(task.recurringRule || task.parentRecurringId || task.microTaskType === 'habit'),
-      ),
-
-    habitDashboardHabits: (state) => state.habitsDashboard?.habits || [],
-
-    /**
-     * Return habits optionally filtered by project or other simple filters
-     */
-    getHabits: (state) => (filters?: { projectId?: string }) => {
-      let list = state.tasks.filter(
-        (t) =>
-          !isRecurringTemplate(t) &&
-          (t.microTaskType === 'habit' || Boolean(t.recurringRule) || Boolean(t.parentRecurringId)),
-      );
-      if (filters?.projectId) {
-        list = list.filter((t) => t.project === filters.projectId);
-      }
-      return list;
-    },
-
-    /**
-     * Return streak data for a recurring series from the dashboard if available
-     */
-    getStreakForHabit: (state) => (parentRecurringId: string) => {
-      if (!state.habitsDashboard || !Array.isArray(state.habitsDashboard.habits)) {
-        return { currentStreak: 0, longestStreak: 0, aderencePercent: 0 };
-      }
-      const found = state.habitsDashboard.habits.find((h) => String(h.id) === String(parentRecurringId));
-      if (!found) return { currentStreak: 0, longestStreak: 0, aderencePercent: 0 };
-      return {
-        currentStreak: found.currentStreak || 0,
-        longestStreak: found.longestStreak || 0,
-        aderencePercent: found.aderencePercent || 0,
-      };
-    },
-
-    /**
-     * Habits sorted by streak (descending)
-     */
-    getHabitsByStreak: (state) => () => {
-      const list = state.habitsDashboard?.habits ? state.habitsDashboard.habits.slice() : [];
-      return list.sort((a, b) => (b.currentStreak || 0) - (a.currentStreak || 0));
-    },
-  },
+  getters: taskGetters,
 
   actions: {
     /** Entra na lista pelo id: se a tarefa já está lá (a lista carregada chegou antes), só é atualizada. */
