@@ -65,7 +65,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { DayPlanService } from './services/planning/day-plan.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
-import { PomodoroSession, PomodoroSessionSchema } from '../pomodoro/pomodoro-session.schema';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
@@ -75,11 +75,18 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
-  { name: PomodoroSession.name, schema: PomodoroSessionSchema },
 ]);
 
 @Module({
-  imports: [TasksModule, TaskStoreModule, ProjectStoreModule, SettingsModule, projectMongooseFeature],
+  imports: [
+    TasksModule,
+    TaskStoreModule,
+    ProjectStoreModule,
+    SettingsModule,
+    // as sessões de pomodoro são do PomodoroModule; a revisão semanal só as lê
+    PomodoroModule,
+    projectMongooseFeature,
+  ],
   controllers: [
     ProjectsCoreController,
     ProjectsPlanningController,
