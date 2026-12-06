@@ -15,6 +15,10 @@
       <WeeklyReviewDialog />
       <ReminderHost />
       <LootOfferDialog />
+      <!-- a ficha do herói e o inventário abrem de qualquer sala (botão na barra, tecla C, medalhão do saguão) -->
+      <HeroCharacterSheet />
+      <!-- as configurações (avisos, foco, planejamento, jogo) também são globais: abrem pela ficha -->
+      <SettingsDialog global :user-id="userId" />
     </ClientOnly>
   </div>
 </template>
@@ -30,18 +34,25 @@ import DayPlanDialog from '~/features/planning/components/DayPlanDialog.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
 import ReminderHost from '~/components/shared/ReminderHost.vue';
+import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
+import { getUserId } from '~/composables/utils/userId';
+import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
 import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';
+import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
 
 const { isFocusMode } = useFocusMode();
+const userId = getUserId();
 
 onMounted(() => {
   void useAppBootstrap().runBootstrap();
   // o personagem fica carregado desde o início: assim a subida de nível é avisada em qualquer sala
   void useCharacter().ensureCharacter();
+  // o herói reage ao que acontece no app (tarefa feita, nível novo, foco em andamento)
+  useHeroReactions();
 });
 </script>
 

@@ -21,7 +21,7 @@
 
     <section v-else class="lab-main">
       <div class="lab-stage">
-        <HeroAvatar ref="avatar" :level="1" :live="params" />
+        <HeroAvatar ref="avatar" :level="1" :live="params" :equipped="equipped" />
       </div>
 
       <div class="lab-controls">
@@ -53,6 +53,31 @@
           <button type="button" @click="preset(0, 0.95)">Disposto</button>
           <button type="button" @click="preset(1, 0.6)">Pesado</button>
         </div>
+
+        <label class="lab-field">
+          <span
+            >Foco <strong>{{ focusing ? 'ligado' : 'desligado' }}</strong></span
+          >
+          <input v-model="focusing" type="checkbox" />
+        </label>
+
+        <div class="lab-buttons" role="group" aria-label="Itens equipados">
+          <button
+            v-for="item in HERO_ITEMS"
+            :key="item.id"
+            type="button"
+            :aria-pressed="equipped[item.slot] === item.id"
+            @click="toggleItem(item.slot, item.id)"
+          >
+            {{ equipped[item.slot] === item.id ? '✓ ' : '' }}{{ item.name }}
+          </button>
+        </div>
+
+        <div class="lab-buttons" role="group" aria-label="Reações do ator">
+          <button v-for="kind in REACTION_KINDS" :key="kind" type="button" @click="actor.react(kind)">
+            {{ kind }}
+          </button>
+        </div>
         <p class="lab-note">
           O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a
           cabeça e o tronco.
@@ -66,6 +91,9 @@
 import { computed, onMounted, ref } from 'vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import { heroBodyParams } from '~/features/hero/composables/useWellbeing';
+import { deriveActorParams, REACTIONS, type ReactionKind } from '~/features/hero/composables/heroActor';
+import { HERO_ITEMS, type HeroEquipped, type HeroSlot } from '~/features/hero/composables/useHeroAvatar';
+import { useHeroActorStore } from '~/stores/heroActor';
 
 definePageMeta({ layout: false });
 
@@ -80,7 +108,19 @@ const num = (v: unknown, fallback: number) => {
 const grid = computed(() => route.query.grid === '1');
 const massa = ref(num(route.query.massa, 0));
 const energia = ref(num(route.query.energia, 0.6));
-const params = computed(() => ({ ...heroBodyParams(massa.value, energia.value) }));
+const actor = useHeroActorStore();
+const focusing = computed({
+  get: () => actor.focusing,
+  set: (on: boolean) => actor.setFocusing(on),
+});
+const params = computed(() => ({
+  ...deriveActorParams(heroBodyParams(massa.value, energia.value), actor.focusing),
+}));
+const REACTION_KINDS = Object.keys(REACTIONS) as ReactionKind[];
+const equipped = ref<HeroEquipped>({});
+function toggleItem(slot: HeroSlot, id: string) {
+  equipped.value = { ...equipped.value, [slot]: equipped.value[slot] === id ? null : id };
+}
 const avatar = ref<InstanceType<typeof HeroAvatar> | null>(null);
 
 const gridCells = computed(() =>

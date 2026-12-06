@@ -18,6 +18,7 @@
 | **ADR-012** | Repositórios com tipos do domínio e fronteiras entre contextos (Fase 7, Onda B)         | Backend               | ✅ Aceito | [012-repositories-and-context-boundaries.md](012-repositories-and-context-boundaries.md) |
 | **ADR-013** | Cache das leituras e avisos ao vivo, sem projeções gravadas (Fase 7, Onda C)            | Backend e Frontend    | ✅ Aceito | [013-view-cache-and-live-updates.md](013-view-cache-and-live-updates.md)                 |
 | **ADR-014** | Registro de prompts, guardrails da saída da IA e janela de contexto (Fase 7, Onda D)    | Backend               | ✅ Aceito | [014-prompt-registry-and-ai-guardrails.md](014-prompt-registry-and-ai-guardrails.md)     |
+| **ADR-015** | Ator do herói (estados e reações) e palco para a Fase 10                                | Frontend              | ✅ Aceito | [015-hero-actor-and-stage.md](015-hero-actor-and-stage.md)                               |
 
 ---
 

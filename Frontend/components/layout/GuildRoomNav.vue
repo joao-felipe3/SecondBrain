@@ -33,6 +33,18 @@
         <span class="room-icon" aria-hidden="true">{{ room.icon }}</span>
         <span class="room-label">{{ room.label }}</span>
       </NuxtLink>
+
+      <!-- o herói e o inventário, de qualquer sala (tecla C) -->
+      <button
+        type="button"
+        class="hero-link"
+        :title="heroTitle"
+        :aria-label="`Abrir a ficha do herói, nível ${player.level} (tecla C)`"
+        @click="player.openSheet()"
+      >
+        <span class="room-icon" aria-hidden="true">🛡️</span>
+        <span class="room-label">Herói · Nv {{ player.level }}</span>
+      </button>
     </div>
   </nav>
 </template>
@@ -41,7 +53,16 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { currentCharacter } from '~/composables/useCharacter';
+import { usePlayerStore } from '~/stores/player';
 import { GUILD_ROOMS, roomOf, roomOfShortcut, type GuildRoomLink } from '~/composables/ui/useRoomNav';
+
+const player = usePlayerStore();
+const heroTitle = computed(() => {
+  const c = currentCharacter.value;
+  const status = c ? ` · vida ${c.hp}/${c.maxHp} · ${c.coins} moedas` : '';
+  return `Herói e inventário (C): nível ${player.level}${status}`;
+});
 
 const route = useRoute();
 const router = useRouter();
@@ -108,7 +129,8 @@ onBeforeUnmount(() => {
   gap: 0.25rem;
 }
 
-.room-link {
+.room-link,
+.hero-link {
   display: inline-flex;
   align-items: center;
   min-height: 2.1rem;
@@ -149,12 +171,15 @@ onBeforeUnmount(() => {
 }
 
 .room-link:hover,
-.room-link:focus-visible {
+.room-link:focus-visible,
+.hero-link:hover,
+.hero-link:focus-visible {
   background: hsl(28, 40%, 32%);
   color: #fff;
 }
 
-.room-link:focus-visible {
+.room-link:focus-visible,
+.hero-link:focus-visible {
   outline: 2px solid hsl(42, 85%, 58%);
   outline-offset: 1px;
 }
@@ -164,6 +189,24 @@ onBeforeUnmount(() => {
   color: hsl(25, 55%, 12%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   cursor: default;
+}
+
+.hero-link {
+  margin-left: 0.25rem;
+  padding-left: 0.65rem;
+  border: 0;
+  border-left: 1px solid hsla(38, 55%, 85%, 0.3);
+  border-radius: 0 4px 4px 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* o nível fica sempre à vista */
+.hero-link .room-label {
+  max-width: 11rem;
+  margin-left: 0.45rem;
+  opacity: 1;
 }
 
 /* telas estreitas: um botão redondo no canto, acima das barras de baixo; a lista abre para cima */

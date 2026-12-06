@@ -2,10 +2,14 @@ import { defineStore } from 'pinia';
 import {
   baselineKg,
   energiaNow,
+  energyWeek,
+  latestEnergy,
   exerciseMinutes7d,
   heroBodyParams,
   massaFrom,
   weightAvg7d,
+  type EnergyDay,
+  type EnergySource,
   type HeroBodyParams,
   type WellbeingEntry,
   type WellbeingKind,
@@ -60,6 +64,8 @@ export interface WellbeingInput {
   activity?: string | null;
   /** 0..100 (opcional) */
   energy?: number | null;
+  /** de onde veio a energia; sem isso vale `manual` */
+  energySource?: EnergySource;
 }
 
 export const useWellbeingStore = defineStore('wellbeing', {
@@ -81,6 +87,10 @@ export const useWellbeingStore = defineStore('wellbeing', {
         .pop()?.value ?? null,
     exercise7d: (s): number => exerciseMinutes7d(s.entries, s.now),
     energia: (s): number => energiaNow(s.entries, s.now),
+    /** o último registro de energia (valor, hora e origem) */
+    lastEnergy: (s): WellbeingEntry | null => latestEnergy(s.entries, s.now),
+    /** a energia dos últimos 7 dias, um ponto por dia */
+    energyWeek: (s): EnergyDay[] => energyWeek(s.entries, s.now),
     /** corpo pesado (0..1); 0 enquanto o jogador não ligar "corpo segue meus registros" */
     massa(): number {
       return this.settings.bodyFollowsLogs ? massaFrom(this.weightAvg, this.baseline) : 0;
@@ -126,7 +136,13 @@ export const useWellbeingStore = defineStore('wellbeing', {
         });
       const en = Number(input.energy);
       if (input.energy != null && Number.isFinite(en))
-        add.push({ id: newId(), at, kind: 'energy', value: Math.min(100, Math.max(0, Math.round(en))) });
+        add.push({
+          id: newId(),
+          at,
+          kind: 'energy',
+          value: Math.min(100, Math.max(0, Math.round(en))),
+          source: input.energySource ?? 'manual',
+        });
       if (!add.length) return 0;
       this.entries = this.prune([...this.entries, ...add], at);
       this.persist();

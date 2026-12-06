@@ -6,7 +6,12 @@ import {
   animoFrom,
   baselineKg,
   cansacoFrom,
+  dayPart,
+  ENERGY_LEVELS,
   energiaNow,
+  energyLevelOf,
+  energyWeek,
+  latestEnergy,
   exerciseMinutes7d,
   heroBodyParams,
   massaFrom,
@@ -183,5 +188,56 @@ describe('boneco do aprendiz no site', () => {
           expect(Math.abs(keys[0]![1] - keys[keys.length - 1]![1])).toBeLessThan(1e-4);
     const fig = puppet.draw.find((d) => d.id === 'figura')!;
     expect(fig.mesh!.v.length / 2).toBeLessThan(65536); // índices Uint16
+  });
+});
+
+describe('energia por níveis (base da Fase 14)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setActivePinia(createPinia());
+  });
+
+  it('os níveis crescem e cada valor cai no nível mais próximo', () => {
+    const values = ENERGY_LEVELS.map((l) => l.value);
+    expect([...values].sort((a, b) => a - b)).toEqual(values);
+    expect(energyLevelOf(0).label).toBe('Esgotado');
+    expect(energyLevelOf(32).label).toBe('Cansado');
+    expect(energyLevelOf(50).label).toBe('Estável');
+    expect(energyLevelOf(80).label).toBe('Disposto');
+    expect(energyLevelOf(100).label).toBe('Pleno');
+  });
+
+  it('o registro guarda hora e origem; o último vence', () => {
+    const s = useWellbeingStore();
+    s.log({ energy: 30 }, NOW - 5 * H);
+    s.log({ energy: 75, energySource: 'health' }, NOW - 1 * H);
+    s.touch(NOW);
+    const last = s.lastEnergy!;
+    expect(last.value).toBe(75);
+    expect(last.source).toBe('health');
+    expect(s.entries.find((x) => x.value === 30)!.source).toBe('manual');
+    expect(latestEnergy([], NOW)).toBeNull();
+  });
+
+  it('a semana tem 7 dias, hoje por último, com a média de cada dia e vazio sem registro', () => {
+    const entries = [e('energy', 30, 0), e('energy', 70, 0), e('energy', 95, 2 * D)];
+    const week = energyWeek(entries, NOW);
+    expect(week).toHaveLength(7);
+    expect(week[6]!.value).toBe(50);
+    expect(week[6]!.level?.label).toBe('Estável');
+    expect(week[4]!.value).toBe(95);
+    expect(week[5]!.value).toBeNull();
+    expect(week[5]!.level).toBeNull();
+    expect(week[0]!.start).toBeLessThan(week[6]!.start);
+  });
+
+  it('a parte do dia segue a hora local', () => {
+    const at = (h: number) => new Date(2026, 11, 4, h).getTime();
+    expect([at(3), at(9), at(15), at(21)].map(dayPart)).toEqual([
+      'madrugada',
+      'manhã',
+      'tarde',
+      'noite',
+    ]);
   });
 });

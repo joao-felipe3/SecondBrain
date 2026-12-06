@@ -43,6 +43,11 @@ const props = defineProps<{
    * requestAnimationFrame (até 30 fps, não o agendador do saguão) e respeita `prefers-reduced-motion`.
    */
   standalone?: boolean;
+  /**
+   * Ajusta o boneco recém-carregado antes das imagens (ex.: o herói veste os itens e ganha o parâmetro `foco`).
+   * Roda uma vez, na montagem: para mudar o resultado, remonte o componente com outra `key`.
+   */
+  prepare?: (puppet: Puppet) => void;
 }>();
 const emit = defineEmits<{
   (e: 'ready'): void;
@@ -197,6 +202,7 @@ onMounted(async () => {
   }
   try {
     const puppet = (await (await fetch(props.src)).json()) as Puppet;
+    props.prepare?.(puppet);
     const base = props.src.slice(0, props.src.lastIndexOf('/') + 1);
     const imgs = Object.fromEntries(
       await Promise.all(

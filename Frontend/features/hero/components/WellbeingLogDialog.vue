@@ -9,40 +9,12 @@
     @update:model-value="onToggle"
   >
     <div v-if="isOpen" class="wb-scroll">
-      <ScrollPanel title="Registrar o Dia" subtitle="Só neste navegador" @close="close">
+      <ScrollPanel
+        title="Registrar o Dia"
+        subtitle="Peso e exercício · só neste navegador"
+        @close="close"
+      >
         <form class="wb-form" @submit.prevent="save">
-          <section class="wb-section" aria-labelledby="wb-energy-title">
-            <h3 id="wb-energy-title"><span class="wb-seal" aria-hidden="true">☀</span> Energia</h3>
-            <div class="wb-presets" role="group" aria-label="Energia rápida">
-              <button
-                v-for="p in PRESETS"
-                :key="p.value"
-                type="button"
-                class="wb-preset"
-                :class="{ 'is-on': energy === p.value }"
-                :aria-pressed="energy === p.value"
-                @click="energy = energy === p.value ? null : p.value"
-              >
-                <UiWaxSeal :color="p.color" size="sm" :label="String(p.value)" />
-                <span>{{ p.label }}</span>
-              </button>
-            </div>
-            <v-slider
-              :model-value="energy ?? 55"
-              :min="0"
-              :max="100"
-              :step="5"
-              color="brown"
-              thumb-label
-              hide-details
-              aria-label="Energia de 0 a 100"
-              @update:model-value="energy = Number($event)"
-            />
-            <p class="wb-note">
-              {{ energy === null ? 'Sem registro de energia.' : `Energia ${energy} de 100.` }}
-            </p>
-          </section>
-
           <section class="wb-section" aria-labelledby="wb-exercise-title">
             <h3 id="wb-exercise-title"><span class="wb-seal" aria-hidden="true">⚔</span> Exercício</h3>
             <div class="wb-row">
@@ -74,18 +46,12 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
-import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import TextField from '~/components/shared/fields/TextField.vue';
 import Select from '~/components/shared/fields/Select.vue';
 import { notify } from '~/composables/ui/useNotice';
 import { closeWellbeingLog, useWellbeingDialog } from '~/composables/ui/useWellbeingDialog';
 import { useWellbeingStore } from '~/stores/wellbeing';
 
-const PRESETS = [
-  { value: 20, label: 'Exausto', color: 'blue' },
-  { value: 55, label: 'Ok', color: 'amber' },
-  { value: 85, label: 'Disposto', color: 'green' },
-] as const;
 const ACTIVITIES = [
   'Caminhada',
   'Corrida',
@@ -100,7 +66,6 @@ const ACTIVITIES = [
 const store = useWellbeingStore();
 const { isOpen } = useWellbeingDialog();
 
-const energy = ref<number | null>(null);
 const minutes = ref<string | number>('');
 const activity = ref<string | null>(null);
 const weight = ref<string | number>('');
@@ -109,7 +74,6 @@ const error = ref('');
 watch(isOpen, (open) => {
   if (!open) return;
   store.load();
-  energy.value = null;
   minutes.value = '';
   activity.value = null;
   weight.value = '';
@@ -140,7 +104,6 @@ function save() {
     weightKg: kg,
     exerciseMinutes: min,
     activity: activity.value,
-    energy: energy.value,
   });
   if (!added) {
     error.value = 'Preencha ao menos um campo.';
@@ -215,32 +178,6 @@ const onToggle = (open: boolean) => {
   background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
 }
 
-.wb-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 0.3rem;
-}
-
-.wb-preset {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.25rem 0.7rem 0.25rem 0.3rem;
-  border-radius: 999px;
-  font: inherit;
-  color: var(--ink);
-  background: rgba(120, 80, 40, 0.12);
-  border: 1px dashed rgba(92, 58, 30, 0.5);
-  cursor: pointer;
-}
-
-.wb-preset.is-on {
-  border-style: solid;
-  background: rgba(200, 150, 60, 0.35);
-}
-
-.wb-preset:focus-visible,
 .wb-btn:focus-visible {
   outline: 2px solid #b8860b;
   outline-offset: 2px;

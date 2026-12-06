@@ -5,7 +5,7 @@
     check-in ficam no topo da ficha, com o retrato.
   -->
   <div v-if="character" class="game-sections">
-    <section aria-labelledby="hero-vitals-title">
+    <section v-if="show('today')" aria-labelledby="hero-vitals-title">
       <h3 id="hero-vitals-title" class="section-title">Vida e moedas</h3>
       <div class="vitals">
         <div class="vital">
@@ -83,7 +83,7 @@
     </section>
 
     <!-- missões do dia e da semana (item 10): sugestões, nunca obrigatórias -->
-    <section v-if="character.missions" aria-labelledby="hero-missions-title">
+    <section v-if="character.missions && show('missions')" aria-labelledby="hero-missions-title">
       <h3 id="hero-missions-title" class="section-title">Missões</h3>
       <div v-for="group in missionGroups" :key="group.title" class="mission-group">
         <p class="group-title">{{ group.title }}</p>
@@ -105,8 +105,11 @@
     </section>
 
     <!-- conquistas por evidência (item 8) -->
-    <section v-if="character.achievements?.length" aria-labelledby="hero-achievements-title">
-      <details class="achievements">
+    <section
+      v-if="character.achievements?.length && show('achievements')"
+      aria-labelledby="hero-achievements-title"
+    >
+      <details class="achievements" :open="part === 'achievements' || undefined">
         <summary id="hero-achievements-title" class="section-title">
           Conquistas ({{ unlockedCount }}/{{ character.achievements.length }})
         </summary>
@@ -137,7 +140,7 @@
     </section>
 
     <!-- tudo o que mexeu no personagem, perdas de vida incluídas (os "Últimos ganhos" só mostram XP) -->
-    <section aria-label="Histórico do jogo">
+    <section v-if="show('history')" aria-label="Histórico do jogo">
       <details class="history" @toggle="onHistoryToggle">
         <summary class="section-title">Histórico (ganhos e perdas)</summary>
         <p v-if="!history.length" class="caption">Nada registrado ainda.</p>
@@ -160,6 +163,12 @@ import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { deltaLabel, hpPercent, untilLabel, type LedgerEntryView } from '~/composables/utils/character';
+
+/**
+ * `part`: mostra só um pedaço (a ficha usa uma aba por pedaço, para não precisar rolar). Sem `part`, mostra tudo.
+ */
+const props = defineProps<{ part?: 'today' | 'missions' | 'achievements' | 'history' }>();
+const show = (part: string) => !props.part || props.part === part;
 
 /** `navigate`: o usuário saiu da ficha (Loja, foco na missão sugerida); quem monta fecha a ficha. */
 const emit = defineEmits<{ navigate: [] }>();
@@ -368,6 +377,13 @@ async function onHistoryToggle(event: Event) {
 .achievements summary,
 .history summary {
   cursor: pointer;
+}
+
+/* aberta numa aba só dela: duas colunas, sem rolar */
+.achievements[open] ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 1rem;
 }
 
 .achievement {

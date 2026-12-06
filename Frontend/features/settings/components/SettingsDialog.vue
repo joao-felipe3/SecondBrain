@@ -1,12 +1,13 @@
 <template>
   <v-dialog
     v-model="dialog"
-    max-width="820px"
+    max-width="900px"
+    :z-index="global ? OVERLAY_Z : undefined"
     content-class="settings-dialog-content"
-    scrim="rgba(8, 4, 2, 0.6)"
+    scrim="rgba(0, 0, 0, 0.62)"
     @update:model-value="onDialogChange"
   >
-    <template #activator="{ props: activatorProps }">
+    <template v-if="!global" #activator="{ props: activatorProps }">
       <slot name="activator" :props="activatorProps" :open="openDialog" :is-silenced="isSilenced">
         <v-btn
           icon="mdi-bell"
@@ -22,345 +23,412 @@
       </slot>
     </template>
 
-    <div class="settings-scroll">
-      <ScrollPanel
-        title="Configurações"
-        subtitle="avisos, foco, planejamento e jogo"
-        @close="dialog = false"
-      >
-        <section class="cfg-section">
-          <h3 class="cfg-heading">Avisos</h3>
-          <v-checkbox
-            v-model="localSettings.silenceNotifications"
-            label="Silenciar notificações"
-            hint="Desabilita todos os avisos de hábitos e tarefas"
-            persistent-hint
-            :color="ACCENT"
-            @update:model-value="onSettingsChange"
-          />
-          <v-checkbox
-            v-model="localSettings.soundEnabled"
-            label="Habilitar som"
-            hint="Toca um som ao receber avisos"
-            persistent-hint
-            :color="ACCENT"
-            :disabled="localSettings.silenceNotifications"
-            @update:model-value="onSettingsChange"
-          />
-          <div class="cfg-field">
-            <label class="cfg-label">
-              Notificar <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong> minutos
-              antes do prazo
-            </label>
-            <v-slider
-              v-model="localSettings.notificationTimeBeforeDueMinutes"
-              :min="0"
-              :max="1440"
-              :step="10"
+    <div class="cfg-panel" role="dialog" aria-label="Configurações">
+      <header class="cfg-header">
+        <h2 class="cfg-title">Configurações</h2>
+        <button
+          type="button"
+          class="cfg-close"
+          aria-label="Fechar as configurações"
+          @click="dialog = false"
+        >
+          ✕
+        </button>
+      </header>
+
+      <div class="cfg-body">
+        <nav class="cfg-nav" role="tablist" aria-orientation="vertical" aria-label="Categorias">
+          <button
+            v-for="item in SECTIONS"
+            :id="`cfg-tab-${item.id}`"
+            :key="item.id"
+            type="button"
+            role="tab"
+            class="cfg-tab"
+            :class="{ 'is-active': section === item.id }"
+            :aria-selected="section === item.id"
+            :aria-controls="`cfg-panel-${item.id}`"
+            @click="section = item.id"
+          >
+            <span class="cfg-tab-icon" aria-hidden="true">{{ item.icon }}</span>
+            <span>{{ item.label }}</span>
+          </button>
+        </nav>
+
+        <div class="cfg-content">
+          <section
+            v-show="section === 'avisos'"
+            id="cfg-panel-avisos"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-avisos"
+          >
+            <h3 class="cfg-heading">Avisos</h3>
+            <v-checkbox
+              v-model="localSettings.silenceNotifications"
+              label="Silenciar notificações"
+              hint="Desabilita todos os avisos de hábitos e tarefas"
+              persistent-hint
               :color="ACCENT"
-              hide-details
+              @update:model-value="onSettingsChange"
+            />
+            <v-checkbox
+              v-model="localSettings.soundEnabled"
+              label="Habilitar som"
+              hint="Toca um som ao receber avisos"
+              persistent-hint
+              :color="ACCENT"
               :disabled="localSettings.silenceNotifications"
               @update:model-value="onSettingsChange"
             />
-          </div>
-          <p class="cfg-note">
-            Notificações do navegador: <strong>{{ permissionLabel }}</strong
-            >. Os avisos só aparecem com o app aberto; sem permissão, saem em pergaminho dentro do app.
-          </p>
-          <button
-            v-if="permission === 'default'"
-            type="button"
-            class="permission-btn cfg-link"
-            @click="askPermission"
-          >
-            Permitir notificações do navegador
-          </button>
-        </section>
-
-        <section class="cfg-section">
-          <h3 class="cfg-heading">Prazos e foco</h3>
-          <v-checkbox
-            v-model="localSettings.notifyDeadline"
-            label="Lembrar dos prazos"
-            hint="Avisa com o app aberto, uma vez por tarefa"
-            persistent-hint
-            :color="ACCENT"
-            :disabled="localSettings.silenceNotifications"
-          />
-          <div
-            v-if="localSettings.notifyDeadline && !localSettings.silenceNotifications"
-            class="cfg-field"
-          >
-            <label class="cfg-label">
-              Avisar a partir das <strong>{{ localSettings.deadlineReminderHour }}h</strong>
-              <span v-if="localSettings.deadlineReminderLeadDays === 1"> da véspera do prazo</span>
-              <span v-else> do dia do prazo</span>
-            </label>
-            <v-slider
-              v-model="localSettings.deadlineReminderHour"
-              :min="0"
-              :max="23"
-              :step="1"
-              :color="ACCENT"
-              hide-details
-            />
-            <v-checkbox
-              :model-value="localSettings.deadlineReminderLeadDays === 1"
-              label="Avisar na véspera, não no dia"
-              :color="ACCENT"
-              hide-details
-              @update:model-value="localSettings.deadlineReminderLeadDays = $event ? 1 : 0"
-            />
-          </div>
-          <v-checkbox
-            v-model="localSettings.notifyIdle"
-            label="Sugerir voltar ao foco quando eu parar"
-            hint="Só com uma missão em andamento e sem pomodoro rodando"
-            persistent-hint
-            :color="ACCENT"
-            :disabled="localSettings.silenceNotifications"
-          />
-          <div v-if="localSettings.notifyIdle && !localSettings.silenceNotifications" class="cfg-field">
-            <label class="cfg-label">
-              Depois de <strong>{{ localSettings.idleMinutes }}</strong> minutos parado
-            </label>
-            <v-slider
-              v-model="localSettings.idleMinutes"
-              :min="5"
-              :max="120"
-              :step="5"
-              :color="ACCENT"
-              hide-details
-            />
-          </div>
-        </section>
-
-        <section class="cfg-section">
-          <h3 class="cfg-heading">Planejamento</h3>
-          <div class="cfg-field">
-            <label class="cfg-label">
-              Capacidade de trabalho por dia:
-              <strong>{{ Math.floor(localSettings.dailyCapacityMinutes / 30) }} pomodoros</strong>
-              ({{ localSettings.dailyCapacityMinutes / 60 }} h)
-            </label>
-            <v-slider
-              v-model="localSettings.dailyCapacityMinutes"
-              :min="30"
-              :max="720"
-              :step="30"
-              :color="ACCENT"
-              hint="Usada no plano do dia para sugerir blocos e achar um dia livre ao replanejar."
-              persistent-hint
-            />
-          </div>
-          <v-checkbox
-            v-model="localSettings.minimalToday"
-            label="Lista Hoje curta"
-            hint="Mostra só as 7 mais importantes; o resto fica em “mais N”. Desligada, mostra todas."
-            persistent-hint
-            :color="ACCENT"
-          />
-          <div v-for="weight in PLAN_WEIGHTS" :key="weight.key" class="cfg-field">
-            <label class="cfg-label">
-              {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
-            </label>
-            <v-slider
-              v-model="localSettings[weight.key]"
-              :min="0"
-              :max="200"
-              :step="10"
-              :color="ACCENT"
-              :hint="weight.hint"
-              persistent-hint
-            />
-          </div>
-          <button type="button" class="cfg-link" @click="resetPlanWeights">
-            Restaurar pesos do plano
-          </button>
-          <div class="cfg-field">
-            <label class="cfg-label">
-              Limite de missões em andamento:
-              <strong>{{ localSettings.wipLimit === 0 ? 'sem limite' : localSettings.wipLimit }}</strong>
-            </label>
-            <v-slider
-              v-model="localSettings.wipLimit"
-              :min="0"
-              :max="10"
-              :step="1"
-              :color="ACCENT"
-              hint="O mural avisa quando você abre mais uma além do limite. Com 0, não avisa."
-              persistent-hint
-            />
-          </div>
-          <div class="cfg-field">
-            <label class="cfg-label">
-              IA no Quick Add:
-              <strong>{{
-                localSettings.quickAddAiMaxPerDay === 0
-                  ? 'desligada'
-                  : `até ${localSettings.quickAddAiMaxPerDay} chamadas por dia`
-              }}</strong>
-            </label>
-            <v-slider
-              v-model="localSettings.quickAddAiMaxPerDay"
-              :min="0"
-              :max="100"
-              :step="5"
-              :color="ACCENT"
-              hint="Cada chamada usa créditos do Gemini. Com 0, o Quick Add usa só as regras locais."
-              persistent-hint
-            />
-          </div>
-        </section>
-
-        <section class="cfg-section" aria-label="Jogo">
-          <h3 class="cfg-heading">Jogo</h3>
-          <v-checkbox
-            v-model="localSettings.gamificationEnabled"
-            label="Gamificação ligada"
-            hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado."
-            persistent-hint
-            :color="ACCENT"
-          />
-          <v-checkbox
-            v-model="localSettings.gamificationPaused"
-            label="Pausar o jogo"
-            hint="Pausado, nada é ganho nem perdido; tudo o que você tem fica guardado."
-            persistent-hint
-            :color="ACCENT"
-            :disabled="!localSettings.gamificationEnabled"
-          />
-          <v-checkbox
-            v-model="localSettings.gentleMode"
-            label="Modo Gentil"
-            hint="Nenhuma perda de vida; os ganhos continuam. Para fases difíceis."
-            persistent-hint
-            :color="ACCENT"
-            :disabled="!localSettings.gamificationEnabled"
-          />
-          <v-checkbox
-            v-model="localSettings.penaltiesEnabled"
-            label="Penalidades leves"
-            hint="A vida cai devagar por dias parados ou tarefas muito atrasadas, só depois do período de graça."
-            persistent-hint
-            :color="ACCENT"
-            :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
-          />
-          <template v-if="penaltiesActive">
             <div class="cfg-field">
               <label class="cfg-label">
-                Período de graça: <strong>{{ graceText(localSettings.hpGraceHours) }}</strong>
+                Notificar <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong> minutos
+                antes do prazo
               </label>
               <v-slider
-                v-model="localSettings.hpGraceHours"
-                :min="12"
-                :max="168"
-                :step="12"
+                v-model="localSettings.notificationTimeBeforeDueMinutes"
+                :min="0"
+                :max="1440"
+                :step="10"
                 :color="ACCENT"
-                hint="Quanto tempo parado (ou com tarefa vencida) antes de perder vida."
-                persistent-hint
+                hide-details
+                :disabled="localSettings.silenceNotifications"
+                @update:model-value="onSettingsChange"
               />
             </div>
-            <div class="cfg-field">
+            <p class="cfg-note">
+              Notificações do navegador: <strong>{{ permissionLabel }}</strong
+              >. Os avisos só aparecem com o app aberto; sem permissão, saem em pergaminho dentro do app.
+            </p>
+            <button
+              v-if="permission === 'default'"
+              type="button"
+              class="permission-btn cfg-link"
+              @click="askPermission"
+            >
+              Permitir notificações do navegador
+            </button>
+          </section>
+
+          <section
+            v-show="section === 'prazos'"
+            id="cfg-panel-prazos"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-prazos"
+          >
+            <h3 class="cfg-heading">Prazos e foco</h3>
+            <v-checkbox
+              v-model="localSettings.notifyDeadline"
+              label="Lembrar dos prazos"
+              hint="Avisa com o app aberto, uma vez por tarefa"
+              persistent-hint
+              :color="ACCENT"
+              :disabled="localSettings.silenceNotifications"
+            />
+            <div
+              v-if="localSettings.notifyDeadline && !localSettings.silenceNotifications"
+              class="cfg-field"
+            >
               <label class="cfg-label">
-                Vida perdida por dia depois da graça:
-                <strong>{{ localSettings.hpLossPerDay }} HP</strong>
+                Avisar a partir das <strong>{{ localSettings.deadlineReminderHour }}h</strong>
+                <span v-if="localSettings.deadlineReminderLeadDays === 1"> da véspera do prazo</span>
+                <span v-else> do dia do prazo</span>
               </label>
               <v-slider
-                v-model="localSettings.hpLossPerDay"
-                :min="1"
-                :max="25"
+                v-model="localSettings.deadlineReminderHour"
+                :min="0"
+                :max="23"
                 :step="1"
                 :color="ACCENT"
-                hint="A vida nunca chega a zero e volta com tarefas concluídas e focos."
+                hide-details
+              />
+              <v-checkbox
+                :model-value="localSettings.deadlineReminderLeadDays === 1"
+                label="Avisar na véspera, não no dia"
+                :color="ACCENT"
+                hide-details
+                @update:model-value="localSettings.deadlineReminderLeadDays = $event ? 1 : 0"
+              />
+            </div>
+            <v-checkbox
+              v-model="localSettings.notifyIdle"
+              label="Sugerir voltar ao foco quando eu parar"
+              hint="Só com uma missão em andamento e sem pomodoro rodando"
+              persistent-hint
+              :color="ACCENT"
+              :disabled="localSettings.silenceNotifications"
+            />
+            <div
+              v-if="localSettings.notifyIdle && !localSettings.silenceNotifications"
+              class="cfg-field"
+            >
+              <label class="cfg-label">
+                Depois de <strong>{{ localSettings.idleMinutes }}</strong> minutos parado
+              </label>
+              <v-slider
+                v-model="localSettings.idleMinutes"
+                :min="5"
+                :max="120"
+                :step="5"
+                :color="ACCENT"
+                hide-details
+              />
+            </div>
+          </section>
+
+          <section
+            v-show="section === 'planejamento'"
+            id="cfg-panel-planejamento"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-planejamento"
+          >
+            <h3 class="cfg-heading">Planejamento</h3>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Capacidade de trabalho por dia:
+                <strong>{{ Math.floor(localSettings.dailyCapacityMinutes / 30) }} pomodoros</strong>
+                ({{ localSettings.dailyCapacityMinutes / 60 }} h)
+              </label>
+              <v-slider
+                v-model="localSettings.dailyCapacityMinutes"
+                :min="30"
+                :max="720"
+                :step="30"
+                :color="ACCENT"
+                hint="Usada no plano do dia para sugerir blocos e achar um dia livre ao replanejar."
                 persistent-hint
               />
             </div>
-          </template>
-          <div class="cfg-field">
-            <label class="cfg-label" for="cfg-variable-tier"
-              >Recompensas aleatórias (bônus surpresa)</label
-            >
-            <select
-              id="cfg-variable-tier"
-              v-model="localSettings.variableRewardsTier"
-              class="cfg-select"
-              :disabled="!localSettings.gamificationEnabled"
-            >
-              <option v-for="tier in TIER_OPTIONS" :key="tier.value" :value="tier.value">
-                {{ tier.label }}
-              </option>
-            </select>
-            <p class="cfg-note">{{ tierNote(localSettings.variableRewardsTier) }}</p>
-          </div>
-          <div class="cfg-field">
-            <label class="cfg-label">
-              Bônus do foco profundo: <strong>{{ bonusText(localSettings.deepFocusBonus) }}</strong>
-            </label>
-            <v-slider
-              v-model="localSettings.deepFocusBonus"
-              :min="0"
-              :max="200"
-              :step="10"
-              :color="ACCENT"
-              hint="Tarefa com 3 ou mais pomodoros, ou foco completo de 45 min, rende este tanto a mais."
+            <v-checkbox
+              v-model="localSettings.minimalToday"
+              label="Lista Hoje curta"
+              hint="Mostra só as 7 mais importantes; o resto fica em “mais N”. Desligada, mostra todas."
               persistent-hint
-            />
-          </div>
-          <div v-for="weight in REWARD_WEIGHTS" :key="weight.key" class="cfg-field">
-            <label class="cfg-label">
-              {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
-            </label>
-            <v-slider
-              v-model="localSettings[weight.key]"
-              :min="0"
-              :max="200"
-              :step="10"
               :color="ACCENT"
-              :hint="weight.hint"
-              persistent-hint
             />
-          </div>
-          <v-checkbox
-            v-model="localSettings.noiseWarnings"
-            label="Avisar quando o dia virar ruído"
-            hint="Depois de muitas tarefas triviais no mesmo dia, avisa e sugere uma missão profunda."
-            persistent-hint
-            :color="ACCENT"
-            :disabled="!localSettings.gamificationEnabled"
-          />
-          <button type="button" class="cfg-link" @click="rewardsOpen = true">Minhas recompensas</button>
-          <button type="button" class="cfg-link" @click="lootOpen = true">Biblioteca de loot</button>
-          <button type="button" class="cfg-link" @click="guideOpen = true">Como o jogo funciona</button>
-        </section>
+            <div v-for="weight in PLAN_WEIGHTS" :key="weight.key" class="cfg-field">
+              <label class="cfg-label">
+                {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings[weight.key]"
+                :min="0"
+                :max="200"
+                :step="10"
+                :color="ACCENT"
+                :hint="weight.hint"
+                persistent-hint
+              />
+            </div>
+            <button type="button" class="cfg-link" @click="resetPlanWeights">
+              Restaurar pesos do plano
+            </button>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Limite de missões em andamento:
+                <strong>{{
+                  localSettings.wipLimit === 0 ? 'sem limite' : localSettings.wipLimit
+                }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.wipLimit"
+                :min="0"
+                :max="10"
+                :step="1"
+                :color="ACCENT"
+                hint="O mural avisa quando você abre mais uma além do limite. Com 0, não avisa."
+                persistent-hint
+              />
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                IA no Quick Add:
+                <strong>{{
+                  localSettings.quickAddAiMaxPerDay === 0
+                    ? 'desligada'
+                    : `até ${localSettings.quickAddAiMaxPerDay} chamadas por dia`
+                }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.quickAddAiMaxPerDay"
+                :min="0"
+                :max="100"
+                :step="5"
+                :color="ACCENT"
+                hint="Cada chamada usa créditos do Gemini. Com 0, o Quick Add usa só as regras locais."
+                persistent-hint
+              />
+            </div>
+          </section>
 
-        <template #footer>
-          <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
-          <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
-            {{ saving ? 'Salvando…' : '✦ Salvar ✦' }}
-          </button>
-        </template>
-      </ScrollPanel>
+          <section
+            v-show="section === 'jogo'"
+            id="cfg-panel-jogo"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-jogo"
+          >
+            <h3 class="cfg-heading">Jogo</h3>
+            <v-checkbox
+              v-model="localSettings.gamificationEnabled"
+              label="Gamificação ligada"
+              hint="XP, moedas, vida e nível pelo que você faz. Desligada, nada é contado."
+              persistent-hint
+              :color="ACCENT"
+            />
+            <v-checkbox
+              v-model="localSettings.gamificationPaused"
+              label="Pausar o jogo"
+              hint="Pausado, nada é ganho nem perdido; tudo o que você tem fica guardado."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled"
+            />
+            <v-checkbox
+              v-model="localSettings.gentleMode"
+              label="Modo Gentil"
+              hint="Nenhuma perda de vida; os ganhos continuam. Para fases difíceis."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled"
+            />
+            <v-checkbox
+              v-model="localSettings.penaltiesEnabled"
+              label="Penalidades leves"
+              hint="A vida cai devagar por dias parados ou tarefas muito atrasadas, só depois do período de graça."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled || localSettings.gentleMode"
+            />
+            <template v-if="penaltiesActive">
+              <div class="cfg-field">
+                <label class="cfg-label">
+                  Período de graça: <strong>{{ graceText(localSettings.hpGraceHours) }}</strong>
+                </label>
+                <v-slider
+                  v-model="localSettings.hpGraceHours"
+                  :min="12"
+                  :max="168"
+                  :step="12"
+                  :color="ACCENT"
+                  hint="Quanto tempo parado (ou com tarefa vencida) antes de perder vida."
+                  persistent-hint
+                />
+              </div>
+              <div class="cfg-field">
+                <label class="cfg-label">
+                  Vida perdida por dia depois da graça:
+                  <strong>{{ localSettings.hpLossPerDay }} HP</strong>
+                </label>
+                <v-slider
+                  v-model="localSettings.hpLossPerDay"
+                  :min="1"
+                  :max="25"
+                  :step="1"
+                  :color="ACCENT"
+                  hint="A vida nunca chega a zero e volta com tarefas concluídas e focos."
+                  persistent-hint
+                />
+              </div>
+            </template>
+            <div class="cfg-field">
+              <label class="cfg-label" for="cfg-variable-tier"
+                >Recompensas aleatórias (bônus surpresa)</label
+              >
+              <select
+                id="cfg-variable-tier"
+                v-model="localSettings.variableRewardsTier"
+                class="cfg-select"
+                :disabled="!localSettings.gamificationEnabled"
+              >
+                <option v-for="tier in TIER_OPTIONS" :key="tier.value" :value="tier.value">
+                  {{ tier.label }}
+                </option>
+              </select>
+              <p class="cfg-note">{{ tierNote(localSettings.variableRewardsTier) }}</p>
+            </div>
+            <div class="cfg-field">
+              <label class="cfg-label">
+                Bônus do foco profundo: <strong>{{ bonusText(localSettings.deepFocusBonus) }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.deepFocusBonus"
+                :min="0"
+                :max="200"
+                :step="10"
+                :color="ACCENT"
+                hint="Tarefa com 3 ou mais pomodoros, ou foco completo de 45 min, rende este tanto a mais."
+                persistent-hint
+              />
+            </div>
+            <div v-for="weight in REWARD_WEIGHTS" :key="weight.key" class="cfg-field">
+              <label class="cfg-label">
+                {{ weight.label }}: <strong>{{ weightText(localSettings[weight.key]) }}</strong>
+              </label>
+              <v-slider
+                v-model="localSettings[weight.key]"
+                :min="0"
+                :max="200"
+                :step="10"
+                :color="ACCENT"
+                :hint="weight.hint"
+                persistent-hint
+              />
+            </div>
+            <v-checkbox
+              v-model="localSettings.noiseWarnings"
+              label="Avisar quando o dia virar ruído"
+              hint="Depois de muitas tarefas triviais no mesmo dia, avisa e sugere uma missão profunda."
+              persistent-hint
+              :color="ACCENT"
+              :disabled="!localSettings.gamificationEnabled"
+            />
+            <button type="button" class="cfg-link" @click="rewardsOpen = true">
+              Minhas recompensas
+            </button>
+            <button type="button" class="cfg-link" @click="lootOpen = true">Biblioteca de loot</button>
+            <button type="button" class="cfg-link" @click="guideOpen = true">
+              Como o jogo funciona
+            </button>
+          </section>
+        </div>
+      </div>
+
+      <footer class="cfg-footer">
+        <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
+        <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
+          {{ saving ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </footer>
     </div>
-    <GameGuideDialog v-model="guideOpen" />
-    <RewardsManager v-model="rewardsOpen" />
-    <LootLibrary v-model="lootOpen" />
+    <!-- os diálogos abertos daqui ficam por cima das configurações -->
+    <GameGuideDialog v-model="guideOpen" :z-index="global ? OVERLAY_Z + 10 : undefined" />
+    <RewardsManager v-model="rewardsOpen" :z-index="global ? OVERLAY_Z + 10 : undefined" />
+    <LootLibrary v-model="lootOpen" :z-index="global ? OVERLAY_Z + 10 : undefined" />
   </v-dialog>
 </template>
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
-import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
+import { useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
 const props = defineProps({
   userId: {
     type: String,
     required: true,
+  },
+  /** A cópia única do app.vue: sem botão próprio, abre quando alguém chama `openSettings()`. */
+  global: {
+    type: Boolean,
+    default: false,
   },
 });
 
@@ -381,8 +449,19 @@ const askPermission = async () => {
   permission.value = await requestNotificationPermission();
 };
 
-/** vermelho-selo dos controles, o mesmo dos selos de cera */
-const ACCENT = '#8e1408';
+/** cor dos controles: dourado fosco sobre o painel escuro */
+const ACCENT = '#d4a537';
+
+/** Acima da ficha do herói (z-index 9999), de onde o diálogo global abre. */
+const OVERLAY_Z = 10100;
+
+const SECTIONS = [
+  { id: 'avisos', label: 'Avisos', icon: '🔔' },
+  { id: 'prazos', label: 'Prazos e foco', icon: '⏱️' },
+  { id: 'planejamento', label: 'Planejamento', icon: '🗓️' },
+  { id: 'jogo', label: 'Jogo', icon: '🎮' },
+];
+const section = ref('avisos');
 
 const dialog = ref(false);
 const saving = ref(false);
@@ -494,6 +573,16 @@ const openDialog = () => {
   dialog.value = true;
 };
 
+const { requested: openRequested, active: settingsActive } = useSettingsDialog();
+watch(dialog, (value) => {
+  if (props.global) settingsActive.value = value;
+});
+watch(openRequested, (value) => {
+  if (!value || !props.global) return;
+  openRequested.value = false;
+  openDialog();
+});
+
 const onDialogChange = (value) => {
   if (!value) {
     dialog.value = false;
@@ -523,9 +612,9 @@ const saveSettings = async () => {
 </script>
 
 <style>
-/* o diálogo é teleportado: o tamanho da folha vem de uma regra sem escopo */
+/* o diálogo é teleportado: o tamanho vem de uma regra sem escopo */
 .settings-dialog-content {
-  height: min(90vh, 880px);
+  height: min(88vh, 720px);
   overflow: visible !important;
   box-shadow: none !important;
   background: transparent !important;
@@ -553,122 +642,286 @@ const saveSettings = async () => {
   color: var(--v-error-base);
 }
 
-.settings-scroll {
+/* painel sóbrio de configurações: escuro, sem pergaminho, categorias à esquerda */
+.cfg-panel {
+  --ink: #f0e2c4;
+  --ink-soft: #b9a583;
+  --line: rgba(212, 165, 55, 0.22);
+  --accent: #d4a537;
+
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  --ink: #241002;
-  --ink-soft: #3f220a;
-  font-family: 'IM Fell English', Georgia, serif;
+  overflow: hidden;
+  color: var(--ink);
+  font-family: var(--font-guild-body, system-ui, sans-serif);
+  font-size: 0.95rem;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(120, 78, 30, 0.28), transparent 60%),
+    linear-gradient(180deg, hsl(25, 32%, 14%), hsl(22, 36%, 9%));
+  border: 3px solid hsl(28, 40%, 30%);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px rgba(212, 165, 55, 0.4),
+    inset 0 0 40px rgba(0, 0, 0, 0.45),
+    0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
-.cfg-section {
-  margin-bottom: 0.9rem;
+.cfg-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 1.2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.cfg-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.cfg-title::before,
+.cfg-title::after {
+  content: '❦';
+  font-size: 0.95rem;
+  opacity: 0.7;
+}
+
+.cfg-close {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 1rem;
+  cursor: pointer;
+}
+
+.cfg-close:hover,
+.cfg-close:focus-visible {
+  background: rgba(212, 165, 55, 0.15);
+  color: var(--ink);
+}
+
+.cfg-body {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.cfg-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.8rem 0.6rem;
+  border-right: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.cfg-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cfg-tab:hover {
+  background: rgba(212, 165, 55, 0.1);
+  color: var(--ink);
+}
+
+.cfg-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.cfg-tab.is-active {
+  background: linear-gradient(90deg, rgba(212, 165, 55, 0.22), rgba(212, 165, 55, 0.05));
+  box-shadow: inset 3px 0 0 var(--accent);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.cfg-tab-icon {
+  width: 1.3rem;
+  text-align: center;
+}
+
+.cfg-content {
+  min-height: 0;
+  padding: 1rem 1.4rem;
+  overflow-y: auto;
 }
 
 .cfg-heading {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
-  margin: 0 0 0.3rem;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.7rem;
-  font-weight: 400;
-  color: var(--ink-soft);
+  gap: 0.7rem;
+  margin: 0 0 0.9rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--accent);
 }
 
 .cfg-heading::after {
   content: '';
   flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--ink-soft), transparent);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(212, 165, 55, 0.6), transparent);
 }
 
 .cfg-field {
-  margin: 0.5rem 0 0.8rem;
+  margin: 0.6rem 0 0.9rem;
 }
 
 .cfg-label {
   display: block;
-  font-size: 1.4rem;
+  font-size: 0.95rem;
   color: var(--ink);
+}
+
+.cfg-label strong {
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .cfg-select {
   display: block;
   width: 100%;
   max-width: 22rem;
-  min-height: 2.6rem;
-  margin-top: 0.3rem;
+  min-height: 2.4rem;
+  margin-top: 0.35rem;
   padding: 0.3rem 0.6rem;
-  border: 1px solid rgba(60, 30, 10, 0.45);
+  border: 1px solid rgba(212, 165, 55, 0.35);
   border-radius: 6px;
-  background: rgba(255, 250, 235, 0.85);
+  background: hsl(24, 30%, 12%);
   color: var(--ink);
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
+  font: inherit;
 }
 
 .cfg-note {
   margin: 0.4rem 0 0.2rem;
-  font-size: 1.25rem;
-  font-style: italic;
+  font-size: 0.82rem;
   color: var(--ink-soft);
 }
 
 .cfg-section :deep(.v-label),
 .cfg-section :deep(.v-selection-control .v-label) {
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.45rem;
+  font-size: 0.95rem;
   opacity: 1;
   color: var(--ink);
 }
 
 .cfg-section :deep(.v-messages__message) {
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.2rem;
-  font-style: italic;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
 .cfg-section :deep(.v-slider-track__background) {
-  background: rgba(36, 16, 2, 0.35);
+  background: rgba(240, 226, 196, 0.22);
+}
+
+.cfg-section :deep(.v-selection-control .v-icon) {
+  opacity: 1;
 }
 
 .cfg-link {
+  display: inline-block;
+  margin: 0.2rem 1rem 0.2rem 0;
+  padding: 0;
   border: 0;
   background: none;
   font: inherit;
-  font-size: 1.4rem;
-  color: var(--ink-soft);
+  font-size: 0.9rem;
+  color: var(--accent);
   text-decoration: underline;
-  text-underline-offset: 4px;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .cfg-link:hover {
-  color: #8e1408;
+  color: #f0c866;
 }
 
-/* faixa vermelha de pontas recortadas, como o "Novo projeto" da Lista de Tomos */
+.cfg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 0.8rem 1.2rem;
+  border-top: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.cfg-footer .cfg-link {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
 .cfg-save {
-  padding: 0.6rem 1.8rem;
-  border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
-    linear-gradient(180deg, #8f2a1b, #5a130b);
-  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.45rem;
-  color: #f8e3b4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  padding: 0.5rem 1.6rem;
+  border: 1px solid hsl(38, 60%, 62%);
+  border-radius: 6px;
+  background: linear-gradient(180deg, hsl(42, 70%, 52%), hsl(36, 65%, 38%));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  color: hsl(25, 55%, 12%);
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-weight: 700;
+  letter-spacing: 0.06em;
   cursor: pointer;
 }
 
 .cfg-save:hover:not(:disabled) {
-  filter: brightness(1.15);
+  filter: brightness(1.1);
+}
+
+.cfg-save:focus-visible,
+.cfg-close:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .cfg-save:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* telas estreitas: as categorias viram uma fileira no topo */
+@media (max-width: 600px) {
+  .cfg-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .cfg-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0.5rem;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cfg-tab {
+    flex: none;
+  }
 }
 </style>

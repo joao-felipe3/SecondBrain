@@ -77,24 +77,10 @@
 
         <!-- ferramentas do mural: uma ripa de madeira pendurada, com os atalhos gravados -->
         <nav v-if="!zoomed" class="mural-tools" aria-label="Ferramentas do mural">
-          <SettingsDialog :user-id="userId">
-            <template #activator="{ props: dialogProps, open }">
-              <button v-bind="dialogProps" type="button" class="tool-btn tool-reminders" @click="open">
-                <span class="tool-ico" aria-hidden="true">🔔</span>
-                <span class="tool-label">Lembretes</span>
-                <span
-                  v-if="habitsDueTodayCount"
-                  class="filter-dot"
-                  :title="`${habitsDueTodayCount} hábitos hoje`"
-                  >{{ habitsDueTodayCount }}</span
-                >
-              </button>
-            </template>
-          </SettingsDialog>
           <AlertsMenu>
             <template #activator="{ props: menuProps, unreadCount }">
               <button v-bind="menuProps" type="button" class="tool-btn tool-alerts">
-                <span class="tool-ico" aria-hidden="true">📯</span>
+                <span class="tool-ico" aria-hidden="true">🔔</span>
                 <span class="tool-label">Alertas</span>
                 <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
               </button>
@@ -187,18 +173,10 @@
           <button type="button" class="plank-btn plank-quick" @click="openQuickAdd">
             <span aria-hidden="true">✒️</span> Rápida
           </button>
-          <SettingsDialog :user-id="userId">
-            <template #activator="{ props: dialogProps, open }">
-              <button v-bind="dialogProps" type="button" class="plank-btn plank-reminders" @click="open">
-                <span aria-hidden="true">🔔</span> Lembretes
-                <span v-if="habitsDueTodayCount" class="filter-dot">{{ habitsDueTodayCount }}</span>
-              </button>
-            </template>
-          </SettingsDialog>
           <AlertsMenu>
             <template #activator="{ props: menuProps, unreadCount }">
               <button v-bind="menuProps" type="button" class="plank-btn plank-alerts">
-                <span aria-hidden="true">📯</span> Alertas
+                <span aria-hidden="true">🔔</span> Alertas
                 <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
               </button>
             </template>
@@ -248,9 +226,7 @@ import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
-import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import AlertsMenu from '~/features/tasks/components/page/AlertsMenu.vue';
-import { getUserId } from '~/composables/utils/userId';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
@@ -272,7 +248,6 @@ import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 
 // Route
 const route = useRoute();
-const userId = computed(() => getUserId());
 
 // Responsive: `scene` = quadro pintado (desktop/tablet deitado); `journal` = diário com abas.
 // Só é decidido no cliente (null no SSR) para o HTML do servidor não divergir do da hidratação.
@@ -339,10 +314,6 @@ const habitsDueToday = computed(() => {
 
     return deadline.getTime() === startOfToday.getTime();
   });
-});
-
-const habitsDueTodayCount = computed(() => {
-  return taskStore.habitsDashboard?.dueTodayCount ?? habitsDueToday.value.length;
 });
 
 function loadHabitNotificationPreferences() {
