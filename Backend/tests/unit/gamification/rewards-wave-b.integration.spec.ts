@@ -262,15 +262,15 @@ describe('butim da missão difícil', () => {
 
   it('should grant one drop for a hard task, once, and show it in the snapshot', async () => {
     const task = { _id: new Types.ObjectId(), difficult: 4, pomodorosPlanned: 1 };
-    const event = () => new TaskCompletedEvent(task as any, undefined, 0, NOW);
+    const event = () => new TaskCompletedEvent(task, undefined, 0, NOW);
     await h.listener.onTaskCompleted(event());
     await h.listener.onTaskCompleted(event());
 
     const snapshot = await h.character.snapshot(U, {}, NOW);
     const drops = snapshot.lootDrops as Array<{ id: string; rarity: string }>;
     expect(drops).toHaveLength(1);
-    expect(drops[0]!.id).toBe(`loot.drop:${task._id}`);
-    expect(['raro', 'epico', 'lendario']).toContain(drops[0]!.rarity);
+    expect(drops[0].id).toBe(`loot.drop:${String(task._id)}`);
+    expect(['raro', 'epico', 'lendario']).toContain(drops[0].rarity);
     expect(await h.ledgerModel.countDocuments({ kind: 'bonus', 'meta.loot': { $exists: true } })).toBe(
       1,
     );
