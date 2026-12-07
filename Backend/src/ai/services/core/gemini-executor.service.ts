@@ -301,10 +301,19 @@ export class GeminiExecutorService {
       config: {
         tools: [{ googleSearch: {} }],
         temperature: 0.3,
-        maxOutputTokens: options?.maxOutputTokens ?? 3000,
+        // modelos com raciocínio gastam parte disto pensando: com pouco teto a resposta visível vem vazia
+        maxOutputTokens: options?.maxOutputTokens ?? 8192,
       },
     });
     this.trackModelUsage(model);
+    const text = response.text ?? '';
+    if (!text.trim()) {
+      const candidate = response.candidates?.[0];
+      this.logger.warn(
+        `[web-search] model=${this.sanitizeModelNameForLog(model)} sem texto: finishReason=${candidate?.finishReason ?? '?'} ` +
+          `blockReason=${response.promptFeedback?.blockReason ?? '-'} partes=${candidate?.content?.parts?.length ?? 0}`,
+      );
+    }
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
     const seen = new Set<string>();
     const sources: { title: string; url: string }[] = [];
@@ -317,7 +326,7 @@ export class GeminiExecutorService {
     this.logger.log(
       `[web-search] model=${this.sanitizeModelNameForLog(model)} fontes=${sources.length}`,
     );
-    return { text: response.text ?? '', sources: sources.slice(0, 8), model };
+    return { text, sources: sources.slice(0, 8), model };
   }
 
   /**

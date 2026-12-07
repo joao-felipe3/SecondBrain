@@ -34,7 +34,8 @@ export class ProjectPlanReview {
   @Prop({ required: true, type: Types.ObjectId, ref: 'Project', index: true })
   projectId!: Types.ObjectId;
 
-  @Prop({ required: true, default: '' })
+  // sem `required`: a Mongoose trata '' como ausente, e a pesquisa da criação grava sem resumo
+  @Prop({ default: '' })
   summary!: string;
 
   @Prop({ type: [Object], default: [] })
