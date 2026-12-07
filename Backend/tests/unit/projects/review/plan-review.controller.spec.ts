@@ -6,11 +6,13 @@ describe('PlanReviewController', () => {
   const results = { list: jest.fn(), add: jest.fn(), remove: jest.fn() };
   const review = { latestPending: jest.fn(), propose: jest.fn(), decide: jest.fn() };
   const research = { research: jest.fn() };
+  const norms = { propose: jest.fn(), createTask: jest.fn() };
   const controller = new PlanReviewController(
     projects as never,
     results as never,
     review as never,
     research as never,
+    norms as never,
   );
 
   beforeEach(() => {
@@ -25,7 +27,21 @@ describe('PlanReviewController', () => {
       sources: [],
       cached: false,
     });
-    expect(research.research).toHaveBeenCalledWith('p1', { objective: 'passar no HSK' });
+    expect(research.research).toHaveBeenCalledWith('p1', {
+      objective: 'passar no HSK',
+      kind: undefined,
+    });
+  });
+
+  it('norms: propõe o checklist e cria a tarefa com os itens aceitos', async () => {
+    norms.propose.mockResolvedValue({ items: [{ item: 'Pedir visto' }] });
+    norms.createTask.mockResolvedValue({ taskId: 't1', items: 1 });
+    expect(await controller.normsResearch('p1')).toEqual({ items: [{ item: 'Pedir visto' }] });
+    expect(await controller.normsTask('p1', { items: ['Pedir visto'] })).toEqual({
+      taskId: 't1',
+      items: 1,
+    });
+    expect(norms.createTask).toHaveBeenCalledWith('p1', { items: ['Pedir visto'] });
   });
 
   it('encaminha resultados e a revisão ao serviço', async () => {

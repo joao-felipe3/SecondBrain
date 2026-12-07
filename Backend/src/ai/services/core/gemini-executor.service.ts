@@ -289,7 +289,7 @@ export class GeminiExecutorService {
    */
   async searchGrounded(
     prompt: string,
-    options?: { model?: string; maxOutputTokens?: number },
+    options?: { model?: string; maxOutputTokens?: number; promptId?: string },
   ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string }> {
     if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
     const model = options?.model ?? this.strongModel ?? this.fallbackModel ?? this.model;

@@ -163,10 +163,14 @@ export class WaveAndRiskController {
   @Post('assess-risks')
   async assessRisks(
     @Param('projectId') projectId: string,
-    @Body() body: { projectDescription?: string },
+    @Body() body: { projectDescription?: string; useResearch?: boolean },
   ): Promise<Risk[]> {
     // O contexto do projeto é montado no backend; o corpo traz no máximo uma observação extra
-    return this.riskService.assessRisks(String(projectId), body?.projectDescription || '');
+    return this.riskService.assessRisks(
+      String(projectId),
+      body?.projectDescription || '',
+      body?.useResearch === true,
+    );
   }
 
   @Get('risks/severity/:severity')

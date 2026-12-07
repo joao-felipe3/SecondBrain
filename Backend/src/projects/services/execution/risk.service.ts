@@ -19,6 +19,7 @@ import {
   RiskStatistics,
   RiskInterventionsResponse,
 } from '../../interfaces/risk.interface';
+import { MethodResearchService } from '../review/method-research.service';
 import { envString } from '../../../config/env';
 
 @Injectable()
@@ -29,6 +30,7 @@ export class RiskService {
     @InjectModel(Risk.name) private riskModel: Model<RiskDocument>,
     private readonly geminiService: GeminiService,
     private readonly riskProjectService: RiskProjectService,
+    private readonly research: MethodResearchService,
   ) {}
 
   /**
@@ -36,13 +38,19 @@ export class RiskService {
    * do usuário. Reavaliar substitui os riscos gerados por IA que o usuário ainda não tratou; os que
    * ele criou à mão ou já está mitigando, resolveu ou aceitou ficam.
    */
-  async assessRisks(projectId: string, note = ''): Promise<Risk[]> {
+  async assessRisks(projectId: string, note = '', useResearch = false): Promise<Risk[]> {
     try {
       const context = await this.riskProjectService.buildContext(projectId, note);
       const contextText = context
         ? riskContextBlock(context)
         : `Projeto pessoal.${note.trim() ? ` ${note.trim()}` : ''}`;
-      const prompt = buildRiskAssessmentPrompt(contextText);
+      // pré-mortem com pesquisa real: só quando o usuário pediu, e só o texto já guardado no servidor
+      const premortem = useResearch ? await this.research.contextFor(projectId, 'premortem') : null;
+      const prompt = buildRiskAssessmentPrompt(
+        premortem
+          ? `${contextText}\n\n${premortem.text}\nPrefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a este projeto; cada risco com seu sinal de alerta e sua mitigação.`
+          : contextText,
+      );
 
       let parsedResponse: LLMRiskAssessmentResponse;
       try {

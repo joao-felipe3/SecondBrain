@@ -78,4 +78,25 @@ describe('MethodResearchService', () => {
     expect(ctx?.sources).toHaveLength(1);
     expect(await setup().service.contextFor(pid)).toBeNull();
   });
+
+  it('pré-mortem e requisitos usam o próprio prompt, têm cache e teto próprios', async () => {
+    const pre = setup();
+    await pre.service.research(pid, { kind: 'premortem' });
+    expect((pre.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('desistem');
+    expect(pre.reviews.create).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'premortem', fresh: true }),
+    );
+    expect(pre.reviews.findOne.mock.calls[0][0]).toMatchObject({ kind: 'premortem' });
+    expect(pre.reviews.countDocuments.mock.calls[0][0]).toMatchObject({ kind: 'premortem' });
+
+    const norms = setup();
+    await norms.service.research(pid, { kind: 'norms' });
+    expect((norms.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('legais');
+  });
+
+  it('contextFor de cada tipo traz o título certo', async () => {
+    const cached = { method: 'Texto.', sources: [] };
+    const ctx = await setup({ cached }).service.contextFor(pid, 'premortem');
+    expect(ctx?.text).toContain('motivos reais de falha');
+  });
 });

@@ -72,9 +72,26 @@ export class DecidePlanReviewDto {
 }
 
 export class PlanResearchDto {
+  /** O que pesquisar: o método (padrão), os motivos reais de falha ou os requisitos legais */
+  @IsOptional()
+  @IsIn(['method', 'premortem'])
+  kind?: 'method' | 'premortem';
+
   /** O objetivo SMART em texto, quando o projeto ainda não o guardou */
   @IsOptional()
   @IsString()
   @MaxLength(1500)
   objective?: string;
+}
+
+export class CreateNormsTaskDto {
+  @IsArray()
+  @ArrayMaxSize(15)
+  @IsString({ each: true })
+  items!: string[];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  title?: string;
 }

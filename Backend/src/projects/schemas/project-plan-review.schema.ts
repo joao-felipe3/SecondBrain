@@ -41,9 +41,9 @@ export class ProjectPlanReview {
   @Prop({ type: [Object], default: [] })
   diffs!: PlanDiff[];
 
-  /** 'plan': revisão pelos dados do projeto. 'method': pesquisa na web do melhor método (fatia 3). */
+  /** 'plan': revisão pelos dados do projeto. Os demais guardam uma pesquisa na web: 'method' (melhor método), 'premortem' (motivos reais de falha), 'norms' (requisitos legais e logísticos). */
   @Prop({ default: 'plan' })
-  kind!: 'plan' | 'method';
+  kind!: 'plan' | 'method' | 'premortem' | 'norms';
 
   /** Pesquisa de método: o resumo do que a web diz, e as fontes que a busca registrou */
   @Prop({ default: '' })

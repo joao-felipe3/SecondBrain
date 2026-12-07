@@ -1,7 +1,13 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CreateProjectResultDto, DecidePlanReviewDto, PlanResearchDto } from '../dto/project-result.dto';
+import {
+  CreateNormsTaskDto,
+  CreateProjectResultDto,
+  DecidePlanReviewDto,
+  PlanResearchDto,
+} from '../dto/project-result.dto';
 import { ProjectsService } from '../projects.service';
+import { NormsChecklistService } from '../services/review/norms-checklist.service';
 import { MethodResearchService } from '../services/review/method-research.service';
 import { PlanReviewService } from '../services/review/plan-review.service';
 import { ProjectResultsService } from '../services/review/project-results.service';
@@ -14,6 +20,7 @@ export class PlanReviewController {
     private readonly results: ProjectResultsService,
     private readonly review: PlanReviewService,
     private readonly research: MethodResearchService,
+    private readonly norms: NormsChecklistService,
   ) {}
 
   private async assertProject(id: string) {
@@ -66,7 +73,24 @@ export class PlanReviewController {
   })
   async planResearch(@Param('id') id: string, @Body() dto: PlanResearchDto) {
     await this.assertProject(id);
-    return this.research.research(id, { objective: dto.objective });
+    return this.research.research(id, { objective: dto.objective, kind: dto.kind });
+  }
+
+  @Post('norms-research')
+  @ApiOperation({
+    summary:
+      'Pesquisar na web requisitos legais e logísticos e propor itens de checklist (modelo forte; 1 busca por dia; não cria nada)',
+  })
+  async normsResearch(@Param('id') id: string) {
+    await this.assertProject(id);
+    return this.norms.propose(id);
+  }
+
+  @Post('norms-tasks')
+  @ApiOperation({ summary: 'Criar a tarefa com os itens de checklist que o usuário aceitou' })
+  async normsTask(@Param('id') id: string, @Body() dto: CreateNormsTaskDto) {
+    await this.assertProject(id);
+    return this.norms.createTask(id, dto);
   }
 
   @Post('method-research')

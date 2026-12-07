@@ -18,7 +18,15 @@ import {
   buildTaskSuggestionsPrompt,
 } from '../prompts/core/gemini.prompts';
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
-import { buildPlanReviewPrompt } from '../prompts/projects/plan-review.prompts';
+import {
+  buildMethodResearchPrompt,
+  buildPlanReviewPrompt,
+} from '../prompts/projects/plan-review.prompts';
+import {
+  buildNormsChecklistPrompt,
+  buildNormsResearchPrompt,
+  buildPremortemResearchPrompt,
+} from '../prompts/projects/research.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
@@ -367,6 +375,50 @@ export const PROMPT_CATALOG = {
       topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
     }),
     budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.method-research': definePrompt({
+    id: 'projects.method-research',
+    version: 1,
+    description: 'Pesquisa na web: melhor método para o objetivo, comparado ao plano atual',
+    model: 'strong',
+    format: 'text',
+    build: buildMethodResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.premortem-research': definePrompt({
+    id: 'projects.premortem-research',
+    version: 1,
+    description: 'Pesquisa na web: motivos reais de falha em projetos como o do usuário',
+    model: 'strong',
+    format: 'text',
+    build: buildPremortemResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.norms-research': definePrompt({
+    id: 'projects.norms-research',
+    version: 1,
+    description: 'Pesquisa na web: requisitos legais, burocráticos e logísticos do objetivo',
+    model: 'strong',
+    format: 'text',
+    build: buildNormsResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.norms-checklist': definePrompt({
+    id: 'projects.norms-checklist',
+    version: 1,
+    description: 'Transforma a pesquisa de requisitos legais e logísticos em itens de checklist',
+    model: 'default',
+    format: 'object',
+    build: buildNormsChecklistPrompt,
+    output: aiLooseObject({
+      items: z
+        .array(aiLooseObject({ item: aiRequiredText(200), detail: aiText(300).optional() }))
+        .max(20),
+    }),
+    budget: { maxPromptTokens: 5000 },
   }),
   'projects.plan-review': definePrompt({
     id: 'projects.plan-review',

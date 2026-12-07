@@ -28,6 +28,7 @@ import { ProjectPlanReview, ProjectPlanReviewSchema } from './schemas/project-pl
 import { PlanReviewController } from './controllers/plan-review.controller';
 import { PlanReviewService } from './services/review/plan-review.service';
 import { MethodResearchService } from './services/review/method-research.service';
+import { NormsChecklistService } from './services/review/norms-checklist.service';
 import { ProjectResultsService } from './services/review/project-results.service';
 import { ProjectMaterialsController } from './controllers/project-materials.controller';
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
@@ -133,6 +134,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     ProjectResultsService,
     PlanReviewService,
     MethodResearchService,
+    NormsChecklistService,
     ProjectsService,
     PlanningService,
     EVMProgressService,
