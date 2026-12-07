@@ -288,65 +288,8 @@
               <span v-else>⚠️ {{ wbsValidation.violations.length }} pacote(s) fora da regra 8/80.</span>
             </v-alert>
 
-            <!-- WBS Tree -->
-            <div class="wbs-tree-container" style="max-height: 400px; overflow-y: auto">
-              <div v-for="node in wbsNodes" :key="node.name" class="wbs-node mb-2">
-                <div class="d-flex align-center">
-                  <v-icon size="18" class="mr-2" color="primary">mdi-folder-outline</v-icon>
-                  <strong>{{ node.name }}</strong>
-                  <v-chip
-                    v-if="node.estimatedHours"
-                    size="x-small"
-                    class="ml-2"
-                    :color="isValidHours(node.estimatedHours) ? 'success' : 'warning'"
-                  >
-                    {{ node.estimatedHours }}h
-                  </v-chip>
-                </div>
-                <p v-if="node.description" class="text-caption text-medium-emphasis ml-7 mb-1">
-                  {{ node.description }}
-                </p>
-
-                <!-- Children -->
-                <div v-if="node.children && node.children.length > 0" class="ml-6">
-                  <div v-for="child in node.children" :key="child.name" class="wbs-child mb-1">
-                    <div class="d-flex align-center">
-                      <v-icon size="16" class="mr-2" color="secondary">mdi-file-document-outline</v-icon>
-                      <span>{{ child.name }}</span>
-                      <v-chip
-                        v-if="child.estimatedHours"
-                        size="x-small"
-                        class="ml-2"
-                        :color="isValidHours(child.estimatedHours) ? 'success' : 'warning'"
-                      >
-                        {{ child.estimatedHours }}h
-                      </v-chip>
-                    </div>
-                    <p v-if="child.description" class="text-caption text-medium-emphasis ml-7 mb-0">
-                      {{ child.description }}
-                    </p>
-
-                    <!-- Level 3 children -->
-                    <div v-if="child.children && child.children.length > 0" class="ml-6">
-                      <div v-for="leaf in child.children" :key="leaf.name" class="wbs-leaf mb-1">
-                        <div class="d-flex align-center">
-                          <v-icon size="14" class="mr-2" color="grey">mdi-circle-small</v-icon>
-                          <span class="text-body-2">{{ leaf.name }}</span>
-                          <v-chip
-                            v-if="leaf.estimatedHours"
-                            size="x-small"
-                            class="ml-2"
-                            :color="isValidHours(leaf.estimatedHours) ? 'success' : 'warning'"
-                          >
-                            {{ leaf.estimatedHours }}h
-                          </v-chip>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <!-- Validação Total: o usuário revisa o plano (fontes, renomear, recusar) antes de salvar -->
+            <WbsReviewPanel v-model:nodes="wbsNodes" />
 
             <!-- Stats -->
             <v-divider class="my-3" />
@@ -406,6 +349,7 @@
 </template>
 
 <script setup lang="ts">
+import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
 import {
   useProjectPlanner,
@@ -464,7 +408,6 @@ const {
   phaseTitle,
   totalLeafCount,
   totalEstimatedHours,
-  isValidHours,
   generateWBS,
   convertAndClose,
   saveWBSAndClose,

@@ -54,10 +54,10 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
 - [x] Painel opcional "Materiais" no `ProjectPlannerDialog.vue` (fase do SMART, antes da WBS; seletor de arquivos e tipo; arrastar e soltar ainda não)
-- [ ] Painel "Validação Total": roadmap com a fonte de cada item; aceitar, recusar ou editar antes de salvar
+- [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (editar horas fica para depois; o aviso 8/80 do servidor não se atualiza após recusar)
 - [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
 - [ ] Fluxo antigo sem materiais continua igual (teste)
-- [x] Testes de envio, erro e remoção (`project-materials.spec.ts`); validação ainda não
+- [x] Testes de envio, erro e remoção (`project-materials.spec.ts`) e da revisão (`wbs-review.spec.ts`)
 
 ### 1.6 Fechamento da fatia
 
