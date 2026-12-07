@@ -45,7 +45,7 @@ describe('ProjectsPlanningController', () => {
     const res = await controller.planProjectWithAI(validProjId, {
       projectName: 'IA',
       projectDescription: 'prova',
-    } as any);
+    });
     expect(mockTopics.ensureTopics).toHaveBeenCalledWith(validProjId);
     expect(mockPlanningService.startCatchball).toHaveBeenCalledWith(
       expect.objectContaining({ materialsContext: 'MATERIAIS: busca em largura' }),

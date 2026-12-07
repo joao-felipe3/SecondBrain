@@ -8,8 +8,13 @@ import {
   sanitizeDiffs,
 } from '../../../../src/projects/services/review/plan-review.util';
 
-const leaf = (id: string, name: string, hours: number, order: number): WBSNodeDto =>
-  ({ _id: id, name, level: 2, estimatedHours: hours, order }) as WBSNodeDto;
+const leaf = (id: string, name: string, hours: number, order: number): WBSNodeDto => ({
+  _id: id,
+  name,
+  level: 2,
+  estimatedHours: hours,
+  order,
+});
 
 const tree = (): WBSNodeDto[] => [
   {
@@ -19,7 +24,7 @@ const tree = (): WBSNodeDto[] => [
     estimatedHours: 60,
     order: 1,
     children: [leaf('p1', 'Busca', 40, 1), leaf('p2', 'Lógica', 20, 2)],
-  } as WBSNodeDto,
+  },
   {
     _id: 'e2',
     name: 'Aprendizado',
@@ -27,7 +32,7 @@ const tree = (): WBSNodeDto[] => [
     estimatedHours: 30,
     order: 2,
     children: [leaf('p3', 'Redes', 30, 1)],
-  } as WBSNodeDto,
+  },
 ];
 
 const done = new Map([['p1', 15]]);

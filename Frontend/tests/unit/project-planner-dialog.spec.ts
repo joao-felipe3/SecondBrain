@@ -824,3 +824,19 @@ describe('ProjectPlannerDialog: fechar', () => {
     expect(w.findAll('.alert')).toHaveLength(0);
   });
 });
+
+describe('ProjectPlannerDialog: fluxo antigo, sem materiais e sem pesquisa', () => {
+  it('perguntas, SMART, WBS e ondas seguem iguais e nenhum pedido carrega materiais ou pesquisa', async () => {
+    const w = mountDialog();
+    await reachWbs(w);
+    expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
+    await button(w, 'Planejar Ondas e Concluir').trigger('click');
+    await flushPromises();
+
+    const sent = api.post.mock.calls.map(([, body]) => JSON.stringify(body ?? {})).join('');
+    expect(sent).not.toMatch(/materialsContext|materialsUsed|useResearch|researchContext/);
+    expect(calls('/save-wbs')).toHaveLength(1);
+    expect(calls('/generate-waves')).toHaveLength(1);
+    expect(w.emitted('wbs-generated')).toHaveLength(1);
+  });
+});

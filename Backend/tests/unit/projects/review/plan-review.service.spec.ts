@@ -17,7 +17,7 @@ const tree = (): WBSNodeDto[] => [
     estimatedHours: 60,
     order: 1,
     children: [leaf('p1', 'Busca', 40, 1), leaf('p2', 'Lógica', 20, 2)],
-  } as WBSNodeDto,
+  },
 ];
 
 const lean = <T>(value: T) => ({

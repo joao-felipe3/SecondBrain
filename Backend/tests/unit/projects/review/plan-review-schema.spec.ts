@@ -1,14 +1,11 @@
-import { Model, model } from 'mongoose';
+import { model } from 'mongoose';
 import {
   ProjectPlanReview,
   ProjectPlanReviewSchema,
 } from '../../../../src/projects/schemas/project-plan-review.schema';
 
 describe('ProjectPlanReview schema', () => {
-  const Review = model<ProjectPlanReview>(
-    'PlanReviewSchemaSpec',
-    ProjectPlanReviewSchema,
-  ) as Model<ProjectPlanReview>;
+  const Review = model<ProjectPlanReview>('PlanReviewSchemaSpec', ProjectPlanReviewSchema);
 
   it('aceita a pesquisa de método sem resumo (summary vazio)', () => {
     const doc = new Review({
