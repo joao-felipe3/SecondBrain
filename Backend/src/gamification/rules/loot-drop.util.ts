@@ -1,4 +1,4 @@
-// Butim da missão: ao concluir uma tarefa difícil ou de marco, o jogo entrega um prêmio. Tudo determinístico: o sorteio
+// Butim da missão: ao concluir uma tarefa difícil, de marco ou de prevenção de risco, o jogo entrega um prêmio. Tudo determinístico: o sorteio
 // usa a chave do lançamento como semente (como o bônus surpresa), então o `rebuild` e o reprocessamento dão o mesmo
 // prêmio. Os números ficam em `LOOT_TUNING`; o front espelha a tabela de raridade mínima em `lootDrops.ts`.
 import { seededUnit } from './bonus-rules.util';
@@ -46,9 +46,9 @@ export interface LootDrop {
   xp?: number;
 }
 
-/** A conclusão desta tarefa rende butim? Difícil (3+) ou de um marco do projeto. */
-export function deservesLootDrop(difficulty: unknown, milestone: boolean): boolean {
-  return Number(difficulty ?? 0) >= LOOT_TUNING.minDifficulty || milestone;
+/** A conclusão desta tarefa rende butim? Difícil (3+), de um marco do projeto ou ação de mitigação de um risco. */
+export function deservesLootDrop(difficulty: unknown, milestone: boolean, prevention = false): boolean {
+  return Number(difficulty ?? 0) >= LOOT_TUNING.minDifficulty || milestone || prevention;
 }
 
 /** Raridade mínima garantida: dificuldade 3 = incomum, 4 = raro, 5 ou marco = épico. */

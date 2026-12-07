@@ -206,7 +206,7 @@ export class GameEventsListener {
   }
 
   /**
-   * Butim da missão difícil ou de marco: um segundo lançamento (`bonus`) com o prêmio sorteado pela semente da tarefa.
+   * Butim da missão difícil, de marco ou de prevenção: um segundo lançamento (`bonus`) com o prêmio sorteado pela semente da tarefa.
    * Item que já caiu não cai de novo; sem item livre, o prêmio vira moedas ou XP. A chave é única por tarefa.
    */
   private async grantLoot(
@@ -219,7 +219,8 @@ export class GameEventsListener {
     const difficulty =
       task.difficult === null || task.difficult === undefined ? null : Number(task.difficult);
     const milestone = Boolean(task.milestoneId);
-    if (!deservesLootDrop(difficulty, milestone)) return;
+    const prevention = task.prevention === true;
+    if (!deservesLootDrop(difficulty, milestone, prevention)) return;
     const key = `loot.drop:${taskId}`;
     if (await this.ledger.has(key)) return;
 
@@ -243,12 +244,13 @@ export class GameEventsListener {
       dayKey,
       occurredAt,
       source: { event: 'task.completed', refId: taskId },
-      explanation: [`Butim da missão (${drop.rarity}): ${prize}`],
+      explanation: [`Butim ${prevention ? 'de prevenção' : 'da missão'} (${drop.rarity}): ${prize}`],
       meta: {
         loot: {
           rarity: drop.rarity,
           kind: drop.kind,
           ...(drop.itemId ? { itemId: drop.itemId } : {}),
+          ...(prevention ? { prevention: true } : {}),
           taskName: (typeof task.name === 'string' ? task.name : '').slice(0, 120),
         },
       },

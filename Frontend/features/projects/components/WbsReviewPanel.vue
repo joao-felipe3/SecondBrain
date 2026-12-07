@@ -2,7 +2,7 @@
   <div class="wbs-review" data-testid="wbs-review">
     <div class="d-flex align-center mb-2">
       <span class="text-caption text-medium-emphasis">
-        Confira o plano antes de salvar: renomeie ou recuse o que não faz sentido.
+        Confira o plano antes de salvar: renomeie, ajuste as horas ou recuse o que não faz sentido.
       </span>
       <v-spacer />
       <v-btn v-if="undoStack.length" size="x-small" variant="text" data-testid="wbs-undo" @click="undo">
@@ -37,11 +37,32 @@
           {{ row.node.name }}
         </button>
 
-        <v-chip
-          v-if="row.node.estimatedHours"
-          size="x-small"
-          :color="row.isLeaf && !isValidHours(row.node.estimatedHours) ? 'warning' : 'success'"
+        <input
+          v-if="editingHours === row.key"
+          v-model="hoursDraft"
+          type="number"
+          min="1"
+          step="1"
+          class="review-edit review-edit-hours"
+          :aria-label="`Horas de ${row.node.name}`"
+          @keydown.enter.prevent="commitHours(row)"
+          @keydown.esc.prevent="editingHours = ''"
+          @blur="commitHours(row)"
+        />
+        <button
+          v-else-if="row.isLeaf"
+          type="button"
+          class="review-hours"
+          title="Clique para ajustar as horas"
+          :aria-label="`Ajustar horas de ${row.node.name}: ${row.node.estimatedHours}h`"
+          data-testid="wbs-hours"
+          @click="startHours(row)"
         >
+          <v-chip size="x-small" :color="isValidHours(row.node.estimatedHours) ? 'success' : 'warning'">
+            {{ row.node.estimatedHours }}h
+          </v-chip>
+        </button>
+        <v-chip v-else-if="row.node.estimatedHours" size="x-small" color="success">
           {{ row.node.estimatedHours }}h
         </v-chip>
 
@@ -79,6 +100,7 @@ import {
   isValidHours,
   removeAt,
   renameAt,
+  setHoursAt,
   type NodePath,
   type WBSNodeUI,
 } from '~/features/projects/composables/planningTree';
@@ -146,6 +168,21 @@ function commitRename(row: Row) {
     emit('update:nodes', renameAt(props.nodes, row.path, draft.value));
   }
 }
+
+const editingHours = ref('');
+const hoursDraft = ref<string | number>('');
+
+function startHours(row: Row) {
+  editingHours.value = row.key;
+  hoursDraft.value = row.node.estimatedHours;
+}
+
+function commitHours(row: Row) {
+  if (editingHours.value !== row.key) return;
+  editingHours.value = '';
+  const next = setHoursAt(props.nodes, row.path, Number(hoursDraft.value));
+  if (next !== props.nodes) emit('update:nodes', next);
+}
 </script>
 
 <style scoped>
@@ -191,5 +228,17 @@ function commitRename(row: Row) {
   border: 1px solid #94a3b8;
   border-radius: 4px;
   font: inherit;
+}
+.review-edit.review-edit-hours {
+  min-width: 0;
+  width: 5rem;
+}
+.review-hours {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: text;
+  font: inherit;
+  color: inherit;
 }
 </style>

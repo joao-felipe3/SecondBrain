@@ -17,6 +17,12 @@ describe('deservesLootDrop / minRarityFor', () => {
     expect(deservesLootDrop(undefined, false)).toBe(false);
   });
 
+  it('should reward a risk mitigation action, starting at uncommon', () => {
+    expect(deservesLootDrop(undefined, false, true)).toBe(true);
+    expect(deservesLootDrop(1, false, false)).toBe(false);
+    expect(minRarityFor(undefined, false)).toBe('incomum');
+  });
+
   it('should raise the guaranteed rarity with the difficulty', () => {
     expect(minRarityFor(3, false)).toBe('incomum');
     expect(minRarityFor(4, false)).toBe('raro');

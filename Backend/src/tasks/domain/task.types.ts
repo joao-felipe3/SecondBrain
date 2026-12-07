@@ -69,6 +69,8 @@ export interface TaskPlanningContext {
   waveSliceId?: string;
   generationBatchId?: string;
   milestoneId?: string;
+  /** Ação de mitigação de um risco (butim de prevenção); só o servidor marca. */
+  prevention?: boolean;
   evmProgress?: number;
   evmPlannedValueMinutes?: number;
   evmEarnedValueMinutes?: number;

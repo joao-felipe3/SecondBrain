@@ -73,6 +73,10 @@ export class TasksService {
     return this.createTaskCore(createTaskDto);
   }
 
+  public async markAsPrevention(id: string): Promise<void> {
+    return this.tasksWriteService.markAsPrevention(id);
+  }
+
   private async createTaskCore(createTaskDto: CreateTaskDto): Promise<TaskRecord> {
     return this.tasksWriteService.createTaskCore(createTaskDto);
   }

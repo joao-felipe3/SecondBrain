@@ -261,7 +261,10 @@ describe('RiskProjectService', () => {
         ]),
     };
     const waveModel = { find: () => lean(waves), updateOne: jest.fn().mockResolvedValue({}) };
-    const tasksService = { create: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }) };
+    const tasksService = {
+      create: jest.fn().mockResolvedValue({ _id: new Types.ObjectId() }),
+      markAsPrevention: jest.fn().mockResolvedValue(undefined),
+    };
     const paceService = {
       getOverview: jest.fn().mockResolvedValue({
         forecast: {
@@ -331,5 +334,7 @@ describe('RiskProjectService', () => {
       { $addToSet: { taskIds: expect.anything() } },
     );
     expect(result.waveNumber).toBe(2);
+    const created = await tasksService.create.mock.results[0].value;
+    expect(tasksService.markAsPrevention).toHaveBeenCalledWith(String(created._id));
   });
 });

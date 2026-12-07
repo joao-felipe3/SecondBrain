@@ -119,10 +119,12 @@ export function lootEmblem(loot: Pick<Loot, 'steps' | 'note'>): 'scroll' | 'tome
 export const LOOT_REFRESH_DELAYS_MS = [1500, 3500, 7000];
 
 export function offerLootFor(task: Record<string, unknown> | null | undefined) {
-  if (!deservesLoot(task)) return;
+  // a ação de prevenção de um risco rende butim no servidor, mas não pede para guardar um modelo
+  const offersModel = deservesLoot(task);
+  if (!offersModel && task?.prevention !== true) return;
   const status = currentCharacter.value?.status;
   if (status !== 'active') return;
-  offer.value = draftFromTask(task as Record<string, unknown>);
+  if (offersModel) offer.value = draftFromTask(task as Record<string, unknown>);
   if (typeof window === 'undefined') return;
   for (const delay of LOOT_REFRESH_DELAYS_MS) {
     setTimeout(() => {

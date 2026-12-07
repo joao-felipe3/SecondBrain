@@ -10,6 +10,8 @@ import {
   countLeaves,
   extractWbsNodes,
   isValidHours,
+  reviewBudget,
+  reviewValidation,
   sumHours,
   type WBSBudgetValidation,
   type WBSNodeUI,
@@ -269,6 +271,16 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     }
   }
 
+  /** A árvore revisada pelo usuário: os avisos (8/80 e orçamento) acompanham o que está na tela. */
+  function applyReview(nodes: WBSNodeUI[]) {
+    wbsNodes.value = nodes;
+    if (wbsValidation.value) wbsValidation.value = reviewValidation(nodes);
+    if (budgetValidation.value) {
+      budgetValidation.value = reviewBudget(nodes, budgetValidation.value);
+      if (!budgetValidation.value.overBudget) clearError();
+    }
+  }
+
   async function convertAndClose() {
     if (!props.projectId || String(props.projectId).trim() === 'undefined') {
       setError('❌ Erro: Project ID não definido. Salve o projeto antes de planejar as ondas.');
@@ -418,6 +430,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     smartObjective,
     smartReality,
     wbsNodes,
+    applyReview,
     wbsValidation,
     budgetValidation,
     resolvingBudget,

@@ -276,6 +276,17 @@ describe('butim da missão difícil', () => {
     );
   });
 
+  it('should drop for a risk mitigation action, even an easy one, and say it was prevention', async () => {
+    const task = { _id: new Types.ObjectId(), pomodorosPlanned: 1, prevention: true };
+    await h.listener.onTaskCompleted(new TaskCompletedEvent(task, undefined, 0, NOW));
+
+    const snapshot = await h.character.snapshot(U, {}, NOW);
+    const drops = snapshot.lootDrops as Array<{ rarity: string; prevention: boolean }>;
+    expect(drops).toHaveLength(1);
+    expect(drops[0].prevention).toBe(true);
+    expect(drops[0].rarity).not.toBe('comum');
+  });
+
   it('should not drop for an easy task, nor when the game is off', async () => {
     await complete({ difficult: 2 });
     expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);

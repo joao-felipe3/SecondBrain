@@ -172,6 +172,7 @@ export class GameLedgerService {
         coins: Number(row.deltas?.coins) || 0,
         xp: Number(row.deltas?.xp) || 0,
         taskName: typeof loot.taskName === 'string' ? loot.taskName : '',
+        prevention: loot.prevention === true,
         at: (row as { createdAt?: Date }).createdAt?.toISOString() ?? null,
       };
     });

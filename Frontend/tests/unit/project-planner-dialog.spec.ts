@@ -764,6 +764,28 @@ describe('ProjectPlannerDialog: budget da WBS', () => {
     expect(button(w, 'Salvar WBS').attributes('disabled')).toBeUndefined();
   });
 
+  it('ajustar as horas na revisão refaz o budget e o 8/80, libera salvar e salva o ajuste', async () => {
+    overBudgetRoutes();
+    const w = mountDialog();
+    await reachWbs(w);
+
+    // folhas: Item curto 20h, Item longo 90h, Pacote B 40h
+    await w.findAll('[data-testid="wbs-hours"]')[1]!.trigger('click');
+    const input = w.find('.review-edit-hours');
+    await input.setValue('30');
+    await input.trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    expect(w.text()).toContain('90.0h / 100.0h (90.0%)');
+    expect(w.text()).not.toContain('Excesso de');
+    expect(w.text()).toContain('Todos os pacotes de trabalho respeitam a regra 8/80');
+
+    await button(w, 'Salvar WBS').trigger('click');
+    await flushPromises();
+    const saved = calls('/save-wbs')[0]![1] as { nodes: typeof WBS };
+    expect(saved.nodes[0]!.children![0]!.children![1]!.estimatedHours).toBe(30);
+  });
+
   it('rejeitar descarta a WBS e volta ao SMART com o motivo', async () => {
     overBudgetRoutes();
     const w = mountDialog();

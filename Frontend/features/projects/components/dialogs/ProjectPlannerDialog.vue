@@ -319,7 +319,7 @@
               }}
               fonte(s))
             </div>
-            <WbsReviewPanel v-model:nodes="wbsNodes" />
+            <WbsReviewPanel :nodes="wbsNodes" @update:nodes="applyReview" />
 
             <!-- Stats -->
             <v-divider class="my-3" />
@@ -442,6 +442,7 @@ const {
   smartObjective,
   smartReality,
   wbsNodes,
+  applyReview,
   wbsValidation,
   budgetValidation,
   resolvingBudget,
