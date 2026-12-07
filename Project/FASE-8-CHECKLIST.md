@@ -124,6 +124,16 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Teste manual com chamada real (gasta crédito do modelo forte)
 - [x] REQUISITOS
 
+## Fatia 5: calibração PERT por dados (item 3 do REQUISITOS)
+
+- [x] Pesquisa na web de quanto tempo executores reais levam (horas totais: otimista, provável, pessimista): `MethodResearchService` com o tipo `calibration` (1 busca por projeto por dia, cache de 30 dias)
+- [x] A faixa é extraída do texto pelo modelo barato (`projects.calibration-estimate`, sem inventar números) e guardada junto da pesquisa; no cache não há nova chamada de IA
+- [x] `POST /projects/:id/calibration`: compara a faixa com as horas que o plano soma (PERT: esperado (O+4L+P)/6, desvio (P-O)/6) e devolve o veredito (abaixo do otimista, apertado, folga, acima do pessimista); não muda o plano
+- [x] A revisão do plano recebe a calibração no prompt e propõe os ajustes de horas, que o usuário aceita ou recusa
+- [x] Botão "Calibrar horas" na tela do projeto, com a barra da faixa, o seu plano e a pesquisa recolhida
+- [x] Prompts no registro (`projects.calibration-research`, `projects.calibration-estimate`), testes com IA mockada, lint
+- [ ] Teste manual com chamada real (gasta crédito do modelo forte)
+
 ## Segurança e custo (revisar a cada fatia)
 
 - [x] Nenhuma chamada nova de IA sem entrada no registro de prompts e `budget`

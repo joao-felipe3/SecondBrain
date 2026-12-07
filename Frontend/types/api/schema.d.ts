@@ -1887,6 +1887,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/calibration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Calibrar as horas do plano com o tempo que executores reais levam (pesquisa na web; modelo forte; 1 busca por dia; não muda o plano) */
+    post: operations['PlanReviewController_calibrate'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/norms-research': {
     parameters: {
       query?: never;
@@ -6279,6 +6296,25 @@ export interface operations {
         'application/json': components['schemas']['PlanResearchDto'];
       };
     };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_calibrate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       201: {
         headers: {
