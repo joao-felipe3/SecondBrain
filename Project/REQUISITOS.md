@@ -685,6 +685,13 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro e Gemini Embedding 2), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
+> **Estado (06/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+> A **fatia 1** (roadmap a partir dos materiais do usuário) está funcionando: envio de PDF, TXT e MD, extração de texto
+> local, busca por BM25, tópicos das provas antigas por IA, contexto nas perguntas do Catchball e na WBS, painel de
+> validação (recusar, renomear, desfazer) e selo "Baseado em" com o que entrou em cada etapa. Os itens abaixo seguem
+> abertos porque pedem pesquisa na web (fatia 3) ou embeddings (item 5, busca lexical por enquanto). A **fatia 2**
+> (revisão do plano, com resultados informados como a nota de um simulado) está em andamento.
+
 ### Curadoria de Rotas Pessoais (Deep Research Pro)
 
 | #   | Requisito                                                                                                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |

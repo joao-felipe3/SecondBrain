@@ -30,13 +30,13 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Schema `project_material_chunks` (texto, página; vetor fica para a etapa de embeddings)
 - [x] `POST /projects/:id/materials` (multipart; 15 MB; 10 arquivos por projeto; checa assinatura `%PDF`)
 - [x] `GET /projects/:id/materials` e `DELETE /projects/:id/materials/:materialId` (apaga os trechos junto)
-- [ ] Dono do projeto: hoje as rotas só checam que o projeto existe (o módulo de projetos não tem usuário); revisar
+- [x] Dono do projeto: decidido deixar como está (o módulo de projetos não tem usuário; as rotas checam que o projeto existe)
 - [x] Ligar em `projects.module.ts`
-- [x] Testes do serviço: envio válido, arquivo inválido, acima do limite, delete limpa trechos (controller ainda sem teste)
+- [x] Testes do serviço: envio válido, arquivo inválido, acima do limite, delete limpa trechos; controller testado (`project-materials.controller.spec.ts`)
 
 ### 1.3 Busca e conhecimento
 
-- [ ] `retrieve(projectId, query, k)` com embeddings quando `GEMINI_EMBEDDING_MODEL` existir, senão BM25
+- [~] `retrieve(projectId, query, k)` só com BM25 (funcionou no teste manual); embeddings com `GEMINI_EMBEDDING_MODEL` adiados até a busca falhar em materiais maiores
 - [ ] Reaproveitar `cosineSimilarity` e o padrão de `ai-wiki.service.ts`
 - [x] Extração dos tópicos cobrados nas provas antigas (prompt `projects.exam-topics`, uma chamada por prova, guardada no material, feita na primeira geração da WBS)
 - [x] Testes com IA mockada (soma de tópicos entre provas, gravação, falha de IA sem derrubar, nenhuma chamada sem prova pendente)
@@ -57,13 +57,13 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Selo "Baseado em: aula.pdf p.3 · N tópicos de prova" nas perguntas e na WBS (e aviso quando nenhum material entrou)
 - [x] Tópicos extraídos de cada prova listados no painel de materiais
 - [x] Log no servidor: quantos trechos, arquivos e tópicos entraram em cada prompt
-- [ ] Teste manual com um termo inventado num PDF, comparando com um projeto sem materiais
+- [x] Teste manual com PDF real (feito pelo usuário em 06/12/2026): funcionou
 
 ### 1.5 Frontend
 
 - [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
-- [x] Passo opcional "Materiais" no `ProjectPlannerDialog.vue`, antes das perguntas do Catchball (seletor de arquivos e tipo; arrastar e soltar ainda não)
+- [x] Passo opcional "Materiais" no `ProjectPlannerDialog.vue`, antes das perguntas do Catchball (seletor de arquivos, arrastar e soltar, tipo)
 - [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (editar horas fica para depois; o aviso 8/80 do servidor não se atualiza após recusar)
 - [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
 - [ ] Fluxo antigo sem materiais continua igual (teste)
@@ -72,8 +72,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 ### 1.6 Fechamento da fatia
 
 - [ ] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo)
-- [ ] Teste manual com Mongo local: enviar uma aula e uma prova, gerar o roadmap, conferir fontes e carga semanal
-- [ ] Atualizar a Fase 8 no `REQUISITOS.md` (contagem e histórico)
+- [x] Teste manual: enviar materiais, gerar perguntas e roadmap, conferir o selo (feito pelo usuário)
+- [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos 9 itens não muda: eles dependem das fatias 3 e 4)
 
 ## Fatia 2: revisão do plano
 

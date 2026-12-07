@@ -103,3 +103,33 @@ describe('ProjectMaterialsPanel: tópicos das provas', () => {
     expect(topics[1]).toContain('ainda não extraídos');
   });
 });
+
+describe('ProjectMaterialsPanel: arrastar e soltar', () => {
+  beforeEach(() => http.apiRequest.mockReset());
+
+  it('soltar arquivos no painel envia com o tipo escolhido', async () => {
+    http.apiRequest.mockResolvedValueOnce([]).mockResolvedValueOnce({
+      _id: '9',
+      name: 'aula.pdf',
+      kind: 'aula',
+      status: 'indexado',
+      pages: 1,
+      chunks: 1,
+      sizeBytes: 1,
+    });
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+    const file = new File(['x'], 'aula.pdf');
+    await wrapper
+      .find('[data-testid="materials-panel"]')
+      .trigger('drop', { dataTransfer: { files: [file] } });
+    await flushPromises();
+    const [url, opts] = http.apiRequest.mock.calls[1];
+    expect(url).toBe('/projects/p1/materials');
+    expect((opts as { body: FormData }).body.get('kind')).toBe('aula');
+    expect(wrapper.text()).toContain('aula.pdf');
+  });
+});

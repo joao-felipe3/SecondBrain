@@ -1,5 +1,11 @@
 <template>
-  <div class="materials-panel" data-testid="materials-panel">
+  <div
+    :class="['materials-panel', { 'is-dragging': dragging }]"
+    data-testid="materials-panel"
+    @dragover.prevent="dragging = true"
+    @dragleave.prevent="dragging = false"
+    @drop.prevent="onDrop"
+  >
     <div class="smart-label">📚 Materiais de apoio (opcional)</div>
     <p class="text-caption text-medium-emphasis mb-2">
       Envie PDFs de aula e provas antigas. A IA usa o texto deles para escolher os temas e a ordem da
@@ -15,6 +21,7 @@
       <v-btn size="small" variant="tonal" :loading="uploading" @click="picker?.click()">
         Enviar arquivos
       </v-btn>
+      <span class="text-caption text-medium-emphasis">ou arraste os arquivos para cá</span>
       <input
         ref="picker"
         type="file"
@@ -75,8 +82,15 @@ const props = defineProps<{ projectId: string }>();
 const { materials, uploading, error, load, upload, remove } = useProjectMaterials(() => props.projectId);
 const kind = ref<MaterialKind>('aula');
 const picker = ref<HTMLInputElement | null>(null);
+const dragging = ref(false);
 
 onMounted(load);
+
+async function onDrop(event: DragEvent) {
+  dragging.value = false;
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (files.length) await upload(files, kind.value);
+}
 
 async function onPick(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -93,6 +107,10 @@ async function onPick(event: Event) {
   padding: 1rem;
   border-radius: 6px;
   margin-bottom: 0.75rem;
+}
+.materials-panel.is-dragging {
+  outline: 2px dashed #8b5cf6;
+  background: #f5f3ff;
 }
 .materials-list {
   list-style: none;
