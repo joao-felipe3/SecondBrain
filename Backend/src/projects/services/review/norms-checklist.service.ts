@@ -18,7 +18,10 @@ export interface NormsItem {
 export function sanitizeNormsItems(raw: unknown): NormsItem[] {
   const seen = new Set<string>();
   const out: NormsItem[] = [];
-  for (const entry of Array.isArray(raw) ? raw : []) {
+  const entries: Array<{ item?: unknown; detail?: unknown } | null | undefined> = Array.isArray(raw)
+    ? (raw as Array<{ item?: unknown; detail?: unknown } | null | undefined>)
+    : [];
+  for (const entry of entries) {
     const item = typeof entry?.item === 'string' ? entry.item.trim().slice(0, 200) : '';
     const key = item.toLowerCase();
     if (!item || seen.has(key)) continue;
@@ -92,7 +95,7 @@ export class NormsChecklistService {
       pomodorosPlanned: 1,
       priority: 2,
       checklist: items,
-    } as never);
-    return { taskId: String((task as { _id: unknown })._id), items: items.length };
+    });
+    return { taskId: String(task._id), items: items.length };
   }
 }
