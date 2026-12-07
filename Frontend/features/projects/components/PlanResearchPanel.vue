@@ -25,7 +25,7 @@
         </v-btn>
       </div>
     </div>
-    <p v-if="!research && !researching && !error" class="research-note">
+    <p v-if="open && !research && !researching && !error" class="research-note">
       Opcional. A IA busca como especialistas recomendam alcançar esse objetivo e usa isso para montar os
       pacotes (1 pesquisa por dia por projeto).
     </p>

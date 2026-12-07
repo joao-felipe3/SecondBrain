@@ -41,7 +41,12 @@ describe('PlanResearchPanel: ocultar a pesquisa', () => {
     expect(w.find('[data-testid="research-text"]').text()).toContain('Nova pesquisa');
   });
 
-  it('sem pesquisa não mostra o botão de ocultar', () => {
-    expect(make({ research: null }).find('[data-testid="research-toggle"]').exists()).toBe(false);
+  it('sem pesquisa também dá para ocultar a explicação, e começa recolhido na WBS', async () => {
+    const w = make({ research: null });
+    expect(w.find('.research-note').exists()).toBe(true);
+    await w.find('[data-testid="research-toggle"]').trigger('click');
+    expect(w.find('.research-note').exists()).toBe(false);
+    expect(w.find('[data-testid="research-run"]').exists()).toBe(true);
+    expect(make({ research: null, startCollapsed: true }).find('.research-note').exists()).toBe(false);
   });
 });
