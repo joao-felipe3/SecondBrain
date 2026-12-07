@@ -1,4 +1,13 @@
-import { IsString, IsNumber, IsOptional, IsArray, IsIn, IsObject, IsDefined } from 'class-validator';
+import {
+  IsString,
+  IsBoolean,
+  IsNumber,
+  IsOptional,
+  IsArray,
+  IsIn,
+  IsObject,
+  IsDefined,
+} from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -81,6 +90,14 @@ export class GenerateWBSDto {
   @IsOptional()
   @IsNumber()
   budgetHours?: number;
+
+  @ApiPropertyOptional({
+    description:
+      'Usar a pesquisa de método na web já feita para este projeto (o servidor busca o texto)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useResearch?: boolean;
 }
 
 export class SaveWBSDto {

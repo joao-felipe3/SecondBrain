@@ -1,0 +1,101 @@
+<template>
+  <section class="research-panel" data-testid="research-panel">
+    <div class="research-head">
+      <strong>🌐 Melhor método (pesquisa na web)</strong>
+      <v-btn
+        size="small"
+        variant="tonal"
+        data-testid="research-run"
+        :loading="researching"
+        :disabled="researching || disabled"
+        @click="emit('run')"
+      >
+        {{ research ? 'Pesquisar de novo' : 'Pesquisar' }}
+      </v-btn>
+    </div>
+    <p v-if="!research && !researching && !error" class="research-note">
+      Opcional. A IA busca como especialistas recomendam alcançar esse objetivo e usa isso para montar os
+      pacotes (1 pesquisa por dia por projeto).
+    </p>
+    <p v-if="researching" class="research-note">Pesquisando na web... pode levar um minuto.</p>
+    <p v-if="error" class="research-error" role="alert" data-testid="research-error">{{ error }}</p>
+
+    <template v-if="research">
+      <p class="research-text" data-testid="research-text">{{ research.method }}</p>
+      <ul v-if="links.length" class="research-sources">
+        <li v-for="source in links" :key="source.url">
+          <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+        </li>
+      </ul>
+      <p v-if="research.cached" class="research-note">
+        Pesquisa feita há menos de 30 dias, reaproveitada.
+      </p>
+      <label class="research-use">
+        <input
+          type="checkbox"
+          data-testid="research-use"
+          :checked="modelValue"
+          @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
+        />
+        Usar esta pesquisa ao gerar a WBS
+      </label>
+    </template>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { webLinks, type PlanResearchView } from '~/features/projects/composables/usePlanResearch';
+
+const props = defineProps<{
+  research: PlanResearchView | null;
+  researching: boolean;
+  error: string;
+  modelValue: boolean;
+  disabled?: boolean;
+}>();
+const emit = defineEmits<{ run: []; 'update:modelValue': [value: boolean] }>();
+
+const links = computed(() => webLinks(props.research?.sources));
+</script>
+
+<style scoped>
+.research-panel {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px dashed rgba(var(--v-theme-on-surface), 0.35);
+  border-radius: 8px;
+}
+.research-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.research-note,
+.research-text {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+.research-text {
+  white-space: pre-line;
+}
+.research-error {
+  margin: 0.5rem 0 0;
+  font-size: 0.85rem;
+  color: rgb(var(--v-theme-error));
+}
+.research-sources {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
+}
+.research-use {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+}
+</style>

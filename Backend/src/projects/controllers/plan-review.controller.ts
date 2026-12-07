@@ -1,7 +1,8 @@
 import { Body, Controller, Delete, Get, HttpCode, NotFoundException, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { CreateProjectResultDto, DecidePlanReviewDto } from '../dto/project-result.dto';
+import { CreateProjectResultDto, DecidePlanReviewDto, PlanResearchDto } from '../dto/project-result.dto';
 import { ProjectsService } from '../projects.service';
+import { MethodResearchService } from '../services/review/method-research.service';
 import { PlanReviewService } from '../services/review/plan-review.service';
 import { ProjectResultsService } from '../services/review/project-results.service';
 
@@ -12,6 +13,7 @@ export class PlanReviewController {
     private readonly projects: ProjectsService,
     private readonly results: ProjectResultsService,
     private readonly review: PlanReviewService,
+    private readonly research: MethodResearchService,
   ) {}
 
   private async assertProject(id: string) {
@@ -55,6 +57,16 @@ export class PlanReviewController {
   async propose(@Param('id') id: string) {
     await this.assertProject(id);
     return this.review.propose(id);
+  }
+
+  @Post('plan-research')
+  @ApiOperation({
+    summary:
+      'Pesquisar na web o melhor método para o objetivo, antes de gerar a WBS (modelo forte; 1 busca por dia; não muda o plano)',
+  })
+  async planResearch(@Param('id') id: string, @Body() dto: PlanResearchDto) {
+    await this.assertProject(id);
+    return this.research.research(id, { objective: dto.objective });
   }
 
   @Post('method-research')

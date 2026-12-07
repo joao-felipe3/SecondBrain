@@ -107,6 +107,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Teto: 1 pesquisa por projeto por dia; cache de 30 dias (dentro do prazo só refaz as mudanças contra o plano de hoje)
 - [x] Fontes são as que a busca registrou (não as que o modelo escreve); só links http(s) viram link; texto da web entra no prompt como dado
 - [x] Botão "Pesquisar o melhor método" na revisão do plano; nada é aplicado sem aceite
+- [x] Pesquisa também na criação: painel no passo do SMART (antes de gerar a WBS), opcional; o texto entra no prompt da WBS delimitado como dado, só o servidor monta o bloco (`useResearch` liga), selo "Baseado em: pesquisa na web" na WBS
+- [x] Teto e cache valem para os dois usos (`MethodResearchService`: 1 busca real por projeto por dia; reaproveitar o texto de até 30 dias não conta)
 - [x] Testes com IA mockada, lint
 - [ ] Teste manual com uma chamada real (gasta crédito do modelo forte)
 - [ ] REQUISITOS

@@ -48,6 +48,10 @@ export class ProjectPlanReview {
   @Prop({ default: '' })
   method!: string;
 
+  /** true só no registro criado por uma busca na web de verdade (conta no teto diário); os que reaproveitam o texto, não */
+  @Prop({ default: false })
+  fresh!: boolean;
+
   @Prop({ type: [Object], default: [] })
   sources!: { title: string; url: string }[];
 }

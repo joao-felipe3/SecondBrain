@@ -22,6 +22,7 @@ export function buildWbsGenerationPrompt(smartObjective: {
   packageCount?: number;
   summary?: string;
   materialsContext?: string;
+  researchContext?: string;
 }): string {
   const budget = Number(smartObjective.budgetHours);
   const hasBudgetContext = Number.isFinite(budget) && budget > 0;
@@ -49,6 +50,14 @@ ${
     ? `
 ${smartObjective.materialsContext}
 Use os materiais para escolher os temas e a ordem dos pacotes (priorize os tópicos que as provas mais cobram); não invente conteúdo que eles não sustentam. Quando um pacote vier dos materiais, acrescente nele "sources": ["nome do arquivo, p.N"] com a origem.
+`
+    : ''
+}
+${
+  smartObjective.researchContext
+    ? `
+${smartObjective.researchContext}
+Use a pesquisa para decidir a ordem dos assuntos, o tipo de prática e o peso de cada entrega; não copie nada dela que contradiga o objetivo, o prazo ou o orçamento.
 `
     : ''
 }

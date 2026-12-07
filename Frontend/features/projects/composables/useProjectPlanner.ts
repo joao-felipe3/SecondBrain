@@ -2,6 +2,7 @@
 // uma, os avisos de erro e o fechamento. Quem desenha é `ProjectPlannerDialog.vue`.
 import { computed, ref, watch } from 'vue';
 import type { MaterialsUsed } from '~/features/projects/composables/useProjectMaterials';
+import { usePlanResearch, type ResearchUsed } from '~/features/projects/composables/usePlanResearch';
 import { plannerApi } from '~/features/projects/composables/plannerApi';
 import { notify } from '~/composables/ui/useNotice';
 import { usePlannerQuestions } from '~/features/projects/composables/usePlannerQuestions';
@@ -95,6 +96,9 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   // O que os materiais deram à IA em cada etapa (undefined: sem resposta ainda; null: respondeu sem usar)
   const questionsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
   const wbsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
+  // Pesquisa na web do melhor método (opcional, antes da WBS) e o que a WBS recebeu dela
+  const planResearch = usePlanResearch(() => props.projectId);
+  const wbsResearch = ref<ResearchUsed | null | undefined>(undefined);
   watch(
     () => props.modelValue,
     (newValue) => {
@@ -235,11 +239,13 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
         relevant: smartObjective.value.relevant,
         temporal: smartObjective.value.temporal,
         weeklyHours,
+        ...(planResearch.useResearch.value ? { useResearch: true } : {}),
       });
 
       const responseData = response.data || {};
       wbsNodes.value = extractWbsNodes(responseData);
       wbsMaterials.value = responseData.materialsUsed ?? null;
+      wbsResearch.value = responseData.researchUsed ?? null;
       wbsValidation.value = responseData.validation || null;
       budgetValidation.value = responseData.budgetValidation || null;
       phase.value = 3;
@@ -392,6 +398,8 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     materialsStep.value = false;
     questionsMaterials.value = undefined;
     wbsMaterials.value = undefined;
+    wbsResearch.value = undefined;
+    planResearch.resetResearch();
     clearError();
     isOpen.value = false;
   }
@@ -402,6 +410,8 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     materialsStep,
     questionsMaterials,
     wbsMaterials,
+    wbsResearch,
+    ...planResearch,
     startQuestions,
     loading,
     loadingMessage,

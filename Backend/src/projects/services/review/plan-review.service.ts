@@ -10,7 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { GeminiExecutorService } from '../../../ai/services/core/gemini-executor.service';
 import { generateValidated } from '../../../ai/guardrails/validated-generation';
-import { buildMethodResearchPrompt, buildPlanReviewPrompt } from '../../../ai/prompts';
+import { buildPlanReviewPrompt } from '../../../ai/prompts';
 import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { DecidePlanReviewDto } from '../../dto/project-result.dto';
 import { ProjectRepository } from '../../repositories/project.repository';
@@ -24,6 +24,7 @@ import { PaceService } from '../strategy/pace.service';
 import { estimateTaskHours, packageSessions } from '../strategy/utils/pace.util';
 import { WBSService } from '../wbs/core/wbs.service';
 import { ProjectMaterialsService } from '../materials/project-materials.service';
+import { MethodResearchService } from './method-research.service';
 import { ProjectResultsService } from './project-results.service';
 import { applyDiffs, diffFingerprint, reviewPackages, sanitizeDiffs } from './plan-review.util';
 
@@ -31,9 +32,6 @@ import { applyDiffs, diffFingerprint, reviewPackages, sanitizeDiffs } from './pl
 /** O gemma-4-31b-it devolveu resposta vazia nesta revisão; o flash-lite segue o JSON de forma estável e custa pouco. */
 export const PLAN_REVIEW_MODEL = 'gemini-2.5-flash-lite';
 export const MAX_REVIEWS_PER_DAY = 3;
-/** Cada pesquisa na web usa o modelo forte e é cobrada à parte. */
-export const MAX_METHOD_RESEARCH_PER_DAY = 1;
-const METHOD_CACHE_DAYS = 30;
 const RESULTS_IN_REVIEW = 5;
 const REJECTED_MEMORY = 30;
 
@@ -55,6 +53,7 @@ export class PlanReviewService {
     private readonly results: ProjectResultsService,
     private readonly materials: ProjectMaterialsService,
     private readonly executor: GeminiExecutorService,
+    private readonly research: MethodResearchService,
     @InjectModel(ProjectProgress.name) private readonly progressModel: Model<ProjectProgressDocument>,
     @InjectModel(ProjectPlanReview.name) private readonly reviews: Model<ProjectPlanReviewDocument>,
   ) {}
@@ -68,54 +67,10 @@ export class PlanReviewService {
     return last && last.diffs.some((d) => d.decision === 'pending') ? last : null;
   }
 
-  /**
-   * Pesquisa o melhor método na web e propõe mudanças no plano no mesmo formato da revisão. Gasta o modelo forte, por
-   * isso: 1 pesquisa por projeto por dia, e o texto pesquisado vale por 30 dias (dentro do prazo, só refaz as mudanças
-   * contra o plano de hoje, sem nova busca).
-   */
+  /** Pesquisa o melhor método (ou reaproveita a dos últimos 30 dias) e propõe mudanças no plano; não aplica. */
   async researchMethod(projectId: string, now = new Date()) {
-    const project = await this.projects.findById(projectId);
-    if (!project) throw new NotFoundException('Project not found');
-    const pid = new Types.ObjectId(projectId);
-
-    const startOfDay = new Date(`${isoDay(now)}T00:00:00.000Z`);
-    if (
-      (await this.reviews.countDocuments({
-        projectId: pid,
-        kind: 'method',
-        createdAt: { $gte: startOfDay },
-      })) >= MAX_METHOD_RESEARCH_PER_DAY
-    ) {
-      throw new HttpException(
-        'Limite de 1 pesquisa de método por dia neste projeto. Tente amanhã.',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-
-    const since = new Date(now.getTime() - METHOD_CACHE_DAYS * 86_400_000);
-    const cached = await this.reviews
-      .findOne({ projectId: pid, kind: 'method', createdAt: { $gte: since } })
-      .sort({ createdAt: -1 })
-      .lean();
-    if (cached?.method) {
-      this.logger.log(`[method-research] projeto ${projectId}: pesquisa em cache, sem nova busca`);
-      return this.propose(projectId, now, { text: cached.method, sources: cached.sources ?? [] });
-    }
-
-    const tree = await this.wbs.getWBS(projectId);
-    const names = reviewPackages(tree, new Map()).map((p) => p.path);
-    if (names.length === 0)
-      throw new BadRequestException('Gere a WBS do projeto antes de pesquisar o método.');
-    const found = await this.executor.searchGrounded(
-      buildMethodResearchPrompt({
-        projectName: project.name,
-        objective: project.smartObjective?.summary || project.description || '',
-        packageNames: names.slice(0, 40),
-      }),
-    );
-    const text = found.text.trim();
-    if (!text) throw new BadRequestException('A pesquisa não devolveu nada. Tente de novo mais tarde.');
-    return this.propose(projectId, now, { text, sources: found.sources });
+    const found = await this.research.research(projectId, { now });
+    return this.propose(projectId, now, { text: found.method, sources: found.sources });
   }
 
   async propose(

@@ -232,6 +232,15 @@
                 </li>
               </ul>
             </div>
+
+            <PlanResearchPanel
+              v-model="useResearch"
+              :research="research"
+              :researching="researching"
+              :error="researchError"
+              :disabled="loading"
+              @run="runResearch(researchObjective(smartObjective))"
+            />
           </div>
         </div>
 
@@ -304,6 +313,12 @@
 
             <!-- Validação Total: o usuário revisa o plano (fontes, renomear, recusar) antes de salvar -->
             <MaterialsUsedBadge :used="wbsMaterials" />
+            <div v-if="wbsResearch" class="text-caption mb-2" data-testid="research-used">
+              <strong>🌐 Baseado em:</strong> pesquisa na web sobre o melhor método ({{
+                wbsResearch.sources.length
+              }}
+              fonte(s))
+            </div>
             <WbsReviewPanel v-model:nodes="wbsNodes" />
 
             <!-- Stats -->
@@ -364,6 +379,8 @@
 </template>
 
 <script setup lang="ts">
+import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
+import { researchObjective } from '~/features/projects/composables/usePlanResearch';
 import MaterialsUsedBadge from '~/features/projects/components/MaterialsUsedBadge.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
@@ -398,6 +415,12 @@ const {
   materialsStep,
   questionsMaterials,
   wbsMaterials,
+  wbsResearch,
+  research,
+  researching,
+  researchError,
+  useResearch,
+  runResearch,
   startQuestions,
   loading,
   loadingMessage,

@@ -20,6 +20,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
 import { ProjectMaterialsService } from '../services/materials/project-materials.service';
+import { MethodResearchService } from '../services/review/method-research.service';
 import { MaterialTopicsService } from '../services/materials/material-topics.service';
 
 @ApiTags('projects')
@@ -32,6 +33,7 @@ export class ProjectsWbsController {
     private readonly auditService: AuditService,
     private readonly materials: ProjectMaterialsService,
     private readonly topics: MaterialTopicsService,
+    private readonly research: MethodResearchService,
   ) {}
 
   private extractTargetDate(temporal: string | undefined, fallbackDeadline?: Date): Date {
@@ -112,9 +114,14 @@ export class ProjectsWbsController {
       `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,
       { label: 'generate-wbs' },
     );
+    // só o servidor monta este bloco; o cliente apenas diz se quer usar a pesquisa guardada
+    const research = dto.useResearch ? await this.research.contextFor(id) : null;
+    const { useResearch: _useResearch, ...wbsFields } = dto;
+    void _useResearch;
     const generationInput = {
-      ...dto,
+      ...wbsFields,
       materialsContext: materials.text,
+      ...(research ? { researchContext: research.text } : {}),
       weeklyHours,
       budgetHours,
       weeksAvailable: context.weeksAvailable,
@@ -135,6 +142,7 @@ export class ProjectsWbsController {
       validation,
       budgetValidation,
       materialsUsed: materials.used,
+      researchUsed: research ? { sources: research.sources } : null,
     };
   }
 

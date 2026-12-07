@@ -5,11 +5,27 @@ describe('PlanReviewController', () => {
   const projects = { findOne: jest.fn() };
   const results = { list: jest.fn(), add: jest.fn(), remove: jest.fn() };
   const review = { latestPending: jest.fn(), propose: jest.fn(), decide: jest.fn() };
-  const controller = new PlanReviewController(projects as never, results as never, review as never);
+  const research = { research: jest.fn() };
+  const controller = new PlanReviewController(
+    projects as never,
+    results as never,
+    review as never,
+    research as never,
+  );
 
   beforeEach(() => {
     jest.resetAllMocks();
     projects.findOne.mockResolvedValue({ _id: 'p1' });
+  });
+
+  it('pesquisa de método antes da WBS vai ao serviço com o objetivo', async () => {
+    research.research.mockResolvedValue({ method: 'm', sources: [], cached: false });
+    expect(await controller.planResearch('p1', { objective: 'passar no HSK' })).toEqual({
+      method: 'm',
+      sources: [],
+      cached: false,
+    });
+    expect(research.research).toHaveBeenCalledWith('p1', { objective: 'passar no HSK' });
   });
 
   it('encaminha resultados e a revisão ao serviço', async () => {

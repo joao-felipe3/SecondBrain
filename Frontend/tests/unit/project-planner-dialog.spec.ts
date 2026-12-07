@@ -272,6 +272,74 @@ describe('ProjectPlannerDialog: selo dos materiais usados', () => {
   });
 });
 
+describe('ProjectPlannerDialog: pesquisa do melhor método (antes da WBS)', () => {
+  const found = {
+    method: 'Imersão e revisão espaçada primeiro.',
+    sources: [
+      { title: 'exemplo.com', url: 'https://exemplo.com/a' },
+      { title: 'ruim', url: 'javascript:alert(1)' },
+    ],
+    cached: false,
+  };
+
+  it('a WBS vai sem pesquisa quando o usuário não pesquisa', async () => {
+    const w = mountDialog();
+    await reachWbs(w);
+    expect(calls('/plan-research')).toHaveLength(0);
+    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
+    expect(w.find('[data-testid="research-used"]').exists()).toBe(false);
+  });
+
+  it('pesquisa com o texto do SMART, mostra método e fontes seguras, e a WBS leva useResearch', async () => {
+    routes['/plan-research'] = () => ({ data: found });
+    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
+    routes['/generate-wbs'] = () => ({
+      data: { ...base.data, researchUsed: { sources: [found.sources[0]] } },
+    });
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+
+    expect(calls('/plan-research')[0]![1]).toEqual({
+      objective: expect.stringContaining('Passar no HSK 4'),
+    });
+    expect(w.find('[data-testid="research-text"]').text()).toContain('revisão espaçada');
+    const links = w.findAll('[data-testid="research-panel"] a');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.attributes('href')).toBe('https://exemplo.com/a');
+
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')[0]![1]).toMatchObject({ useResearch: true });
+    expect(w.find('[data-testid="research-used"]').text()).toContain('pesquisa na web');
+  });
+
+  it('desmarcar "usar" manda a WBS sem a pesquisa', async () => {
+    routes['/plan-research'] = () => ({ data: found });
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-testid="research-use"]').setValue(false);
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
+  });
+
+  it('se a pesquisa falha, avisa e a WBS continua possível sem ela', async () => {
+    routes['/plan-research'] = () => new Error('limite');
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="research-error"]').exists()).toBe(true);
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')).toHaveLength(1);
+  });
+});
+
 describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
   it('ao abrir, pede as perguntas ao servidor com o contexto do projeto e mostra a primeira', async () => {
     const w = mountDialog({ shortTermGoal: 'Aprender o pinyin', longTermGoal: 'Passar no HSK 4' });

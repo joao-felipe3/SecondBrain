@@ -4,28 +4,28 @@
  */
 
 /* Tablet breakpoint */
-@media (max-width: 960px) { 
-  .container { 
-    --sprite-th: calc(var(--sprite-sh) / 2.2); 
-    padding: 1.5rem 1rem; 
+@media (max-width: 960px) {
+  .container {
+    --sprite-th: calc(var(--sprite-sh) / 2.2);
+    padding: 1.5rem 1rem;
     max-width: 95vw;
-  } 
-  
-  .page-title { 
-    font-size: 1.6rem; 
-  } 
-  
-  .page { 
-    padding: 20px 15px; 
-    font-size: 13px; 
   }
-  
+
+  .page-title {
+    font-size: 1.6rem;
+  }
+
+  .page {
+    padding: 20px 15px;
+    font-size: 13px;
+  }
+
   .nav-arrow {
     width: 40px;
     height: 40px;
     font-size: 1.2rem;
   }
-  
+
   .actions-bar {
     padding: 0.75rem;
     gap: 0.75rem;
@@ -33,29 +33,29 @@
 }
 
 /* Tablet small breakpoint */
-@media (max-width: 768px) { 
-  .container { 
-    --sprite-th: calc(var(--sprite-sh) / 2.5); 
-    padding: 1rem; 
+@media (max-width: 768px) {
+  .container {
+    --sprite-th: calc(var(--sprite-sh) / 2.5);
+    padding: 1rem;
     max-width: 90vw;
-  } 
-  
-  .page-title { 
-    font-size: 1.4rem; 
-  } 
-  
-  .page { 
-    padding: 15px; 
-    font-size: 12px; 
-  } 
-  
-  .icon-floating-close { 
-    width: 50px; 
-    height: 50px; 
-    top: 1rem; 
-    right: 1rem; 
   }
-  
+
+  .page-title {
+    font-size: 1.4rem;
+  }
+
+  .page {
+    padding: 15px;
+    font-size: 12px;
+  }
+
+  .icon-floating-close {
+    width: 50px;
+    height: 50px;
+    top: 1rem;
+    right: 1rem;
+  }
+
   .nav-arrow {
     width: 35px;
     height: 35px;
@@ -63,37 +63,37 @@
 }
 
 /* Mobile breakpoint */
-@media (max-width: 560px) { 
-  .container { 
-    --sprite-th: calc(var(--sprite-sh) / 4); 
+@media (max-width: 560px) {
+  .container {
+    --sprite-th: calc(var(--sprite-sh) / 4);
     padding: 0.75rem;
     max-width: 100vw;
-  } 
-  
-  .page-title { 
-    font-size: 1.2rem; 
-  } 
-  
-  .page { 
-    padding: 12px; 
-    font-size: 10px; 
-  } 
-  
-  .page > div { 
-    font-size: 0.8rem; 
   }
-  
+
+  .page-title {
+    font-size: 1.2rem;
+  }
+
+  .page {
+    padding: 12px;
+    font-size: 10px;
+  }
+
+  .page > div {
+    font-size: 0.8rem;
+  }
+
   .nav-arrow {
     width: 30px;
     height: 30px;
     font-size: 1rem;
   }
-  
+
   .actions-bar {
     flex-wrap: wrap;
     padding: 0.5rem;
   }
-  
+
   .action-btn {
     padding: 0.5rem 1rem;
     font-size: 0.9rem;
@@ -105,11 +105,11 @@
   .container {
     --sprite-th: calc(var(--sprite-sh) / 5);
   }
-  
+
   .page-title {
     font-size: 1rem;
   }
-  
+
   .page {
     padding: 10px;
     font-size: 9px;
@@ -122,37 +122,37 @@
     padding: 0.5rem;
     --sprite-th: calc(var(--sprite-sh) / 3);
   }
-  
+
   .page {
     padding: 10px;
     font-size: 11px;
     max-height: 70vh;
     overflow-y: auto;
   }
-  
+
   .actions-bar {
     padding: 0.5rem;
-    animation: none !important; 
+    animation: none !important;
   }
-  
-  .sparkle { 
-    display: none !important; 
+
+  .sparkle {
+    display: none !important;
   }
-  
-  .book-modal-overlay.is-closing { 
-    opacity: 0 !important; 
+
+  .book-modal-overlay.is-closing {
+    opacity: 0 !important;
   }
 }
 
 /* Fallback for browsers without scroll-timeline support */
-@supports not (scroll-timeline: --dummy x) { 
-  .sprite { 
-    animation-timeline: auto; 
-  } 
-  
-  .carousel::scroll-marker-group, 
-  .carousel::scroll-button(left), 
-  .carousel::scroll-button(right) { 
-    display: none; 
+@supports not (scroll-timeline: --dummy x) {
+  .sprite {
+    animation-timeline: auto;
+  }
+
+  .carousel::scroll-marker-group,
+  .carousel::scroll-button(left),
+  .carousel::scroll-button(right) {
+    display: none;
   }
 }

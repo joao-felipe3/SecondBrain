@@ -70,3 +70,11 @@ export class DecidePlanReviewDto {
   @IsString({ each: true })
   rejected!: string[];
 }
+
+export class PlanResearchDto {
+  /** O objetivo SMART em texto, quando o projeto ainda não o guardou */
+  @IsOptional()
+  @IsString()
+  @MaxLength(1500)
+  objective?: string;
+}
