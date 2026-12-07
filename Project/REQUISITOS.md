@@ -19,7 +19,7 @@
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
 | Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9        | 0/9        | 0/9        | ⬜ 0%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
-| Fase 10 - Narrativa e Motor RPG                     | 42    | 0/42        | 0/42       | 0/42       | 0/42       | ⬜ 0%     |
+| Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
 | Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
@@ -876,6 +876,25 @@
 | 40  | Meta-progressão “Roguelite”: em “Game Over” diário/por projeto, preservar skills/itens essenciais e perder apenas bônus de curto prazo (ex.: combos), com configuração e explicação clara                      | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 41  | Desbloqueios por evidência: skills relevantes devem exigir dados reais (ex.: X sessões, consistência, conclusão de Quests profundas) para evitar grind artificial por micro-tarefas                            | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 42  | A geração narrativa deve consumir **contexto estruturado** (entidades e vínculos entre projetos/tarefas) em vez de depender de histórico longo, preservando consistência de “reinos/facções” e evitando deriva | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### 6) Herói em ação: arte e animação
+
+> Pipeline, programas e decisões em [`FASE-10-PIPELINE-ARTE.md`](FASE-10-PIPELINE-ARTE.md).
+
+| # | Requisito | Tipo | Protótipo | Frontend | Backend | QA |
+| --- | --- | --- | :---: | :---: | :---: | :---: |
+| 43 | Produzir o herói de ação com Mixamo (esqueleto e animações), Blender (modelo e render por script) e Photoshop (texturas), sem créditos de IA e sem ferramentas de licença não comercial | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 44 | Provar o pipeline com um boneco de teste e quatro ações (parado, correr, golpe, agachar) no `/hero-lab` antes de modelar o herói | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 45 | Modelo estilizado do herói (começando pelo Aprendiz), reconhecível em relação ao retrato, com aprovação do usuário | Funcional | ⬜ | ⬜ | — | ⬜ |
+| 46 | Render em lote reproduzível, em um comando: câmera fixa de lado em três quartos e PNG com fundo transparente | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 47 | Empacotar os quadros em folhas WebP com manifesto JSON (quadros, fps, repetição), dentro de um orçamento de tamanho definido na prova do item 44 | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 48 | Player 2D fluido no notebook de referência, que pausa fora da tela e respeita a redução de movimento | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 49 | Ações do herói: parado, correr, atacar, defender, levar dano, vitória, coletar ervas, fugir e esconder-se | Funcional | ⬜ | ⬜ | — | ⬜ |
+| 50 | Ligar os estados do `heroActor` e da `COMBAT_STATE_MAP` às ações, sem pendências de arte (`pendingArt`) | Funcional | ⬜ | ⬜ | — | ⬜ |
+| 51 | Equipamentos como camadas renderizadas pela mesma câmera e tiers como nova roupa no mesmo esqueleto, sem renderizar cada combinação | Funcional | ⬜ | ⬜ | — | ⬜ |
+| 52 | Monstros (começando por goblin e slime), cada um com a própria tabela de estados e ações | Funcional | ⬜ | ⬜ | — | ⬜ |
+| 53 | Registrar origem e licença dos assets e manter fora do git os arquivos crus do Mixamo e as referências pessoais | Não Funcional | ⬜ | ⬜ | — | ⬜ |
+| 54 | Manter o retrato atual na ficha e como alternativa quando uma ação não estiver disponível | Funcional | ⬜ | ⬜ | — | ⬜ |
 
 ---
 
