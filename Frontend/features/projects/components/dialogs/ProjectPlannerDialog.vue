@@ -19,7 +19,22 @@
         </v-alert>
 
         <!-- Fase 1: Perguntas Catchball (uma por vez) -->
-        <div v-if="phase === 1">
+        <!-- Passo 0: materiais (opcional). Vêm antes das perguntas porque direcionam o que a IA pergunta -->
+        <div v-if="phase === 1 && materialsStep" data-testid="materials-step">
+          <p class="text-body-2 mb-3">
+            Tem PDFs de aula, provas antigas ou anotações sobre este projeto? Envie agora: a IA lê o
+            texto e faz perguntas melhores, e depois monta o plano em cima do que eles cobram.
+          </p>
+          <ProjectMaterialsPanel :project-id="projectId" />
+          <div class="d-flex justify-end mt-3">
+            <v-btn color="primary" data-testid="materials-continue" @click="startQuestions">
+              Continuar
+              <v-icon end>mdi-arrow-right</v-icon>
+            </v-btn>
+          </div>
+        </div>
+
+        <div v-if="phase === 1 && !materialsStep">
           <div v-if="questions.length > 0">
             <!-- Indicador de progresso -->
             <v-progress-linear
@@ -216,8 +231,6 @@
                 </li>
               </ul>
             </div>
-
-            <ProjectMaterialsPanel :project-id="projectId" />
           </div>
         </div>
 
@@ -379,6 +392,8 @@ const emit = defineEmits<Emits>();
 // O planejamento (fases, chamadas ao servidor, avisos e fechamento) fica em useProjectPlanner; aqui só se desenha.
 const {
   phase,
+  materialsStep,
+  startQuestions,
   loading,
   loadingMessage,
   questions,

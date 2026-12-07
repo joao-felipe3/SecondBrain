@@ -3,6 +3,8 @@ import { Test } from '@nestjs/testing';
 import * as request from 'supertest';
 import { ProjectsPlanningController } from '../../../../src/projects/controllers/projects-planning.controller';
 import { ProjectsService } from '../../../../src/projects/projects.service';
+import { ProjectMaterialsService } from '../../../../src/projects/services/materials/project-materials.service';
+import { MaterialTopicsService } from '../../../../src/projects/services/materials/material-topics.service';
 import { PlanningService } from '../../../../src/projects/services/strategy';
 import { GeminiService } from '../../../../src/ai/services/core/gemini.service';
 
@@ -25,6 +27,9 @@ describe('ProjectsPlanningController (HTTP)', () => {
       controllers: [ProjectsPlanningController],
       providers: [
         PlanningService,
+        // sem materiais no projeto: o contexto fica vazio e nenhuma IA extra é chamada
+        { provide: ProjectMaterialsService, useValue: { buildPromptContext: async () => '' } },
+        { provide: MaterialTopicsService, useValue: { ensureTopics: async () => undefined } },
         { provide: GeminiService, useValue: { generateContent } },
         {
           provide: ProjectsService,

@@ -116,6 +116,7 @@ const OVER_BUDGET = {
 
 function defaultRoutes(): Record<string, Handler> {
   return {
+    '/materials': () => ({ data: [] }),
     '/plan-with-ai': () => ({ data: { questions: QUESTIONS, conversationId: 'c1' } }),
     '/refine-objective': () => ({ data: { smart: { ...SMART } } }),
     '/generate-wbs': () => ({
@@ -145,8 +146,16 @@ function mountDialog(props: Record<string, unknown> = {}) {
   return wrapper;
 }
 
-async function openDialog(w: VueWrapper) {
+/** Abre no passo dos materiais, sem seguir. */
+async function openAtMaterials(w: VueWrapper) {
   await w.setProps({ modelValue: true });
+  await flushPromises();
+}
+
+/** Abre e segue sem materiais: é aí que as perguntas são pedidas. */
+async function openDialog(w: VueWrapper) {
+  await openAtMaterials(w);
+  await w.find('[data-testid="materials-continue"]').trigger('click');
   await flushPromises();
 }
 
@@ -195,6 +204,37 @@ afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
   vi.restoreAllMocks();
+});
+
+describe('ProjectPlannerDialog: materiais (antes das perguntas)', () => {
+  it('ao abrir, mostra o envio de materiais e ainda não pede as perguntas', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+
+    expect(w.find('[data-testid="materials-step"]').exists()).toBe(true);
+    expect(w.find('[data-testid="materials-panel"]').exists()).toBe(true);
+    expect(w.text()).toContain('Materiais');
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+  });
+
+  it('"Continuar" pede as perguntas e esconde o passo dos materiais', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+    await w.find('[data-testid="materials-continue"]').trigger('click');
+    await flushPromises();
+
+    expect(calls('/plan-with-ai')).toHaveLength(1);
+    expect(w.find('[data-testid="materials-step"]').exists()).toBe(false);
+    expect(w.text()).toContain('1. Qual é a meta?');
+  });
+
+  it('"Cancelar" no passo dos materiais fecha sem pedir perguntas', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+    await button(w, 'Cancelar').trigger('click');
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+  });
 });
 
 describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
@@ -427,8 +467,7 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
   it('"Salvar SMART" entrega o objetivo ao pai e fecha', async () => {
     const w = mountDialog({ modelValue: true });
     await w.setProps({ modelValue: false });
-    await w.setProps({ modelValue: true });
-    await flushPromises();
+    await openDialog(w);
     for (const [i, answer] of ['a1', 'a2', 'a3'].entries()) {
       await type(w, answer);
       await button(w, i < 2 ? 'Próxima' : 'Gerar Objetivo SMART').trigger('click');
@@ -662,7 +701,10 @@ describe('ProjectPlannerDialog: fechar', () => {
 
     await w.setProps({ modelValue: false });
     api.post.mockClear();
-    await w.setProps({ modelValue: true });
+    // recomeça pelo passo dos materiais; as perguntas só são pedidas ao seguir
+    await openAtMaterials(w);
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+    await w.find('[data-testid="materials-continue"]').trigger('click');
     await flushPromises();
     expect(calls('/plan-with-ai')).toHaveLength(1);
     expect(w.text()).toContain('Refinamento (Catchball)');

@@ -5,6 +5,8 @@ describe('ProjectsPlanningController', () => {
   let controller: ProjectsPlanningController;
   let mockProjectsService: any;
   let mockPlanningService: any;
+  let mockMaterials: any;
+  let mockTopics: any;
 
   const validProjId = new Types.ObjectId().toHexString();
 
@@ -20,13 +22,33 @@ describe('ProjectsPlanningController', () => {
       generateSmartObjective: jest.fn().mockResolvedValue({ specific: 'Build' }),
     };
 
-    controller = new ProjectsPlanningController(mockProjectsService, mockPlanningService);
+    mockMaterials = { buildPromptContext: jest.fn().mockResolvedValue('') };
+    mockTopics = { ensureTopics: jest.fn().mockResolvedValue(undefined) };
+
+    controller = new ProjectsPlanningController(
+      mockProjectsService,
+      mockPlanningService,
+      mockMaterials,
+      mockTopics,
+    );
   });
 
   it('should start Catchball planning with AI', async () => {
     const res = await controller.planProjectWithAI(validProjId, {} as any);
     expect(res).toBeDefined();
     expect(mockPlanningService.startCatchball).toHaveBeenCalled();
+  });
+
+  it('passes the materials context to the catchball questions', async () => {
+    mockMaterials.buildPromptContext.mockResolvedValueOnce('MATERIAIS: busca em largura');
+    await controller.planProjectWithAI(validProjId, {
+      projectName: 'IA',
+      projectDescription: 'prova',
+    } as any);
+    expect(mockTopics.ensureTopics).toHaveBeenCalledWith(validProjId);
+    expect(mockPlanningService.startCatchball).toHaveBeenCalledWith(
+      expect.objectContaining({ materialsContext: 'MATERIAIS: busca em largura' }),
+    );
   });
 
   it('should suggest answer for Catchball question', async () => {

@@ -3,6 +3,8 @@ import { ProjectsService } from '../projects.service';
 import { PlanningService } from '../services/strategy';
 import { CatchballRequestDto, RefineObjectiveDto, SuggestAnswerDto } from '../dto/smart-objective.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { ProjectMaterialsService } from '../services/materials/project-materials.service';
+import { MaterialTopicsService } from '../services/materials/material-topics.service';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -10,6 +12,8 @@ export class ProjectsPlanningController {
   constructor(
     private readonly projectsService: ProjectsService,
     private readonly planningService: PlanningService,
+    private readonly materials: ProjectMaterialsService,
+    private readonly topics: MaterialTopicsService,
   ) {}
 
   @Post(':id/plan-with-ai')
@@ -21,7 +25,16 @@ export class ProjectsPlanningController {
     const project = await this.projectsService.findOne(id);
     if (!project) throw new NotFoundException('Project not found');
 
-    return this.planningService.startCatchball(dto);
+    // materiais enviados antes das perguntas: os temas e as provas direcionam o que a IA pergunta
+    await this.topics.ensureTopics(id);
+    const materialsContext = await this.materials.buildPromptContext(
+      id,
+      [dto.projectName, dto.projectDescription, dto.shortTermGoal, dto.midTermGoal, dto.longTermGoal]
+        .filter(Boolean)
+        .join(' '),
+      { k: 4, charsPerSnippet: 500 },
+    );
+    return this.planningService.startCatchball({ ...dto, materialsContext });
   }
 
   @Post(':id/suggest-answer')

@@ -88,15 +88,22 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     showError.value = false;
   }
 
-  // Carrega perguntas automaticamente quando o dialog abre
+  // Ao abrir, o primeiro passo são os materiais (opcional): eles direcionam as perguntas, então as perguntas só
+  // são geradas depois que o usuário segue em frente.
+  const materialsStep = ref(false);
   watch(
     () => props.modelValue,
     (newValue) => {
       if (newValue && phase.value === 1 && questionsState.questions.value.length === 0) {
-        generateQuestions();
+        materialsStep.value = true;
       }
     },
   );
+
+  async function startQuestions() {
+    materialsStep.value = false;
+    await generateQuestions();
+  }
 
   const isOpen = computed({
     get: () => props.modelValue,
@@ -106,7 +113,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   const phaseTitle = computed(() => {
     switch (phase.value) {
       case 1:
-        return 'Refinamento (Catchball)';
+        return materialsStep.value ? 'Materiais' : 'Refinamento (Catchball)';
       case 2:
         return 'Objetivo SMART';
       case 3:
@@ -376,6 +383,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     questionsState.reset();
     budgetValidation.value = null;
     resolvingBudget.value = false;
+    materialsStep.value = false;
     clearError();
     isOpen.value = false;
   }
@@ -383,6 +391,8 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   return {
     ...questionsState,
     phase,
+    materialsStep,
+    startQuestions,
     loading,
     loadingMessage,
     smartObjective,

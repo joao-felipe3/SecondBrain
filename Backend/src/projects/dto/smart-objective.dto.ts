@@ -54,6 +54,12 @@ export class CatchballRequestDto {
   @IsOptional()
   @IsString()
   longTermGoal?: string;
+
+  /**
+   * Trechos dos materiais do projeto. Sem decorator de propósito: o servidor preenche (o `whitelist` do
+   * ValidationPipe descarta o que o cliente mandar), para o texto não vir de fora.
+   */
+  materialsContext?: string;
 }
 
 export class CatchballResponseDto {

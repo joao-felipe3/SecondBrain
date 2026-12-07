@@ -43,6 +43,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ### 1.4 Geração do roadmap
 
+- [x] Materiais direcionam as perguntas do Catchball (contexto no `plan-with-ai`, guardado para sugestões e SMART; servidor monta o texto, cliente não envia)
+
 - [x] Injetar o contexto dos materiais (trechos por BM25; tópicos das provas ainda não) no `generate-wbs`
 - [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
 - [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
@@ -53,7 +55,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 - [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
-- [x] Painel opcional "Materiais" no `ProjectPlannerDialog.vue` (fase do SMART, antes da WBS; seletor de arquivos e tipo; arrastar e soltar ainda não)
+- [x] Passo opcional "Materiais" no `ProjectPlannerDialog.vue`, antes das perguntas do Catchball (seletor de arquivos e tipo; arrastar e soltar ainda não)
 - [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (editar horas fica para depois; o aviso 8/80 do servidor não se atualiza após recusar)
 - [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
 - [ ] Fluxo antigo sem materiais continua igual (teste)

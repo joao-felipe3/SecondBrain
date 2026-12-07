@@ -19,6 +19,7 @@ export function buildCatchballQuestionsPrompt(projectData: {
   shortTermGoal?: string;
   midTermGoal?: string;
   longTermGoal?: string;
+  materialsContext?: string;
 }): string {
   const goalsContext: string[] = [];
   if (projectData.shortTermGoal) goalsContext.push(`Curto prazo: ${projectData.shortTermGoal}`);
@@ -33,7 +34,14 @@ Informações do projeto:
 Nome: "${projectData.projectName}"
 Descrição: "${projectData.projectDescription}"
 ${goalsContext.length > 0 ? `Objetivos já definidos:\n${goalsContext.join('\n')}` : 'Objetivos já definidos: nenhum'}
-
+${
+  projectData.materialsContext
+    ? `
+${projectData.materialsContext}
+Use os materiais para perguntar sobre o que realmente importa neles (conteúdo, provas, lacunas), sem copiar trechos.
+`
+    : ''
+}
 Sua tarefa é criar perguntas para refinar este projeto em um objetivo SMART. Faça UMA pergunta para cada dimensão abaixo, nesta ordem:
 ${dimensions}
 
