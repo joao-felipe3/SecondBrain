@@ -23,7 +23,7 @@
         <template v-else>
           <section v-if="review.method" class="review-method" data-testid="review-method">
             <h4>🌐 O que a pesquisa na web diz</h4>
-            <p>{{ review.method }}</p>
+            <ResearchText :text="review.method" />
             <ul v-if="sources.length" class="review-sources">
               <li v-for="source in sources" :key="source.url">
                 <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
@@ -113,6 +113,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { useApi } from '~/composables/api';
 import { notify } from '~/composables/ui/useNotice';
 import {
@@ -285,12 +286,6 @@ watch(
 .review-method h4 {
   margin: 0 0 0.3rem;
   font-size: 0.88rem;
-}
-.review-method p {
-  margin: 0;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  white-space: pre-line;
 }
 .review-sources {
   margin: 0.5rem 0 0;

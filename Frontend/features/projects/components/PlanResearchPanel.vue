@@ -21,7 +21,7 @@
     <p v-if="error" class="research-error" role="alert" data-testid="research-error">{{ error }}</p>
 
     <template v-if="research">
-      <p class="research-text" data-testid="research-text">{{ research.method }}</p>
+      <ResearchText :text="research.method" data-testid="research-text" class="research-body" />
       <ul v-if="links.length" class="research-sources">
         <li v-for="source in links" :key="source.url">
           <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
@@ -45,6 +45,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { webLinks, type PlanResearchView } from '~/features/projects/composables/usePlanResearch';
 
 const props = defineProps<{
@@ -72,14 +73,13 @@ const links = computed(() => webLinks(props.research?.sources));
   justify-content: space-between;
   gap: 0.5rem;
 }
-.research-note,
-.research-text {
+.research-note {
   margin: 0.5rem 0 0;
   font-size: 0.85rem;
   line-height: 1.45;
 }
-.research-text {
-  white-space: pre-line;
+.research-body {
+  margin-top: 0.6rem;
 }
 .research-error {
   margin: 0.5rem 0 0;
