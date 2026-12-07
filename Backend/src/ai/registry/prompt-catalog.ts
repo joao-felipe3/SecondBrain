@@ -18,6 +18,7 @@ import {
   buildTaskSuggestionsPrompt,
 } from '../prompts/core/gemini.prompts';
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
+import { buildPlanReviewPrompt } from '../prompts/projects/plan-review.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
@@ -366,6 +367,33 @@ export const PROMPT_CATALOG = {
       topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
     }),
     budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.plan-review': definePrompt({
+    id: 'projects.plan-review',
+    version: 1,
+    description: 'Revisão do plano: compara o plano com o feito e com os resultados e propõe mudanças',
+    model: 'default',
+    format: 'object',
+    build: buildPlanReviewPrompt,
+    output: aiLooseObject({
+      summary: aiText(1200),
+      diffs: z
+        .array(
+          aiLooseObject({
+            action: z.enum(['add', 'remove', 'resize', 'reorder']),
+            packageId: aiText(60).optional(),
+            name: aiText(300).optional(),
+            parentName: aiText(300).optional(),
+            hours: aiNumber.optional(),
+            position: aiNumber.optional(),
+            reason: aiRequiredText(600),
+            evidence: aiRequiredText(600),
+          }),
+        )
+        .max(20)
+        .default([]),
+    }),
+    budget: { maxPromptTokens: 8000 },
   }),
   'projects.wbs-decomposition': definePrompt({
     id: 'projects.wbs-decomposition',

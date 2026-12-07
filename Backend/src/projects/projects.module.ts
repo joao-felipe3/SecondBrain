@@ -23,6 +23,11 @@ import {
   ProjectMaterialChunk,
   ProjectMaterialChunkSchema,
 } from './schemas/project-material.schema';
+import { ProjectResult, ProjectResultSchema } from './schemas/project-result.schema';
+import { ProjectPlanReview, ProjectPlanReviewSchema } from './schemas/project-plan-review.schema';
+import { PlanReviewController } from './controllers/plan-review.controller';
+import { PlanReviewService } from './services/review/plan-review.service';
+import { ProjectResultsService } from './services/review/project-results.service';
 import { ProjectMaterialsController } from './controllers/project-materials.controller';
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
 import { MaterialTopicsService } from './services/materials/material-topics.service';
@@ -89,6 +94,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: ProjectMaterial.name, schema: ProjectMaterialSchema },
   { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
+  { name: ProjectResult.name, schema: ProjectResultSchema },
+  { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
 ]);
 
 @Module({
@@ -111,6 +118,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     DayPlanController,
     WeeklyReviewController,
     ProjectMaterialsController,
+    PlanReviewController,
   ],
   providers: [
     // os casos de uso de IA do projeto (rascunhos, WBS, ondas) aplicam regras de projeto: moram aqui, não em ai/
@@ -121,6 +129,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WbsAiService,
     ProjectMaterialsService,
     MaterialTopicsService,
+    ProjectResultsService,
+    PlanReviewService,
     ProjectsService,
     PlanningService,
     EVMProgressService,

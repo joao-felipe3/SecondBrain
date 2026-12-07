@@ -1,0 +1,43 @@
+import { NotFoundException } from '@nestjs/common';
+import { PlanReviewController } from '../../../../src/projects/controllers/plan-review.controller';
+
+describe('PlanReviewController', () => {
+  const projects = { findOne: jest.fn() };
+  const results = { list: jest.fn(), add: jest.fn(), remove: jest.fn() };
+  const review = { latestPending: jest.fn(), propose: jest.fn(), decide: jest.fn() };
+  const controller = new PlanReviewController(projects as never, results as never, review as never);
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+    projects.findOne.mockResolvedValue({ _id: 'p1' });
+  });
+
+  it('encaminha resultados e a revisão ao serviço', async () => {
+    results.list.mockResolvedValue([{ title: 'S1' }]);
+    review.propose.mockResolvedValue({ _id: 'r1' });
+    review.decide.mockResolvedValue({ applied: ['d1'] });
+    review.latestPending.mockResolvedValue(undefined);
+
+    expect(await controller.listResults('p1')).toEqual([{ title: 'S1' }]);
+    expect(await controller.propose('p1')).toEqual({ _id: 'r1' });
+    expect(await controller.decide('p1', 'r1', { accepted: ['d1'], rejected: [] })).toEqual({
+      applied: ['d1'],
+    });
+    expect(review.decide).toHaveBeenCalledWith('p1', 'r1', { accepted: ['d1'], rejected: [] });
+    // sem revisão pendente, devolve null (não undefined)
+    expect(await controller.pending('p1')).toBeNull();
+  });
+
+  it('projeto inexistente, 404 em todas as rotas', async () => {
+    projects.findOne.mockResolvedValue(null);
+    await expect(controller.listResults('x')).rejects.toThrow(NotFoundException);
+    await expect(controller.addResult('x', {} as never)).rejects.toThrow(NotFoundException);
+    await expect(controller.removeResult('x', 'r')).rejects.toThrow(NotFoundException);
+    await expect(controller.pending('x')).rejects.toThrow(NotFoundException);
+    await expect(controller.propose('x')).rejects.toThrow(NotFoundException);
+    await expect(controller.decide('x', 'r', { accepted: [], rejected: [] })).rejects.toThrow(
+      NotFoundException,
+    );
+    expect(review.propose).not.toHaveBeenCalled();
+  });
+});

@@ -77,12 +77,28 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Fatia 2: revisão do plano
 
-- [ ] `POST /projects/:id/plan-review`: compara o roadmap com o que foi feito e devolve diffs (`add`, `remove`, `move`, `resize`) com motivo e evidência
-- [ ] Prompt `projects.plan-review` com saída Zod e teto diário de chamadas
-- [ ] Aceitar aplica via `replan-task-deadlines` e `save-wbs`; recusar fica registrado e não se repete
-- [ ] Botão "Revisar plano" no projeto
-- [ ] Passo opcional na revisão semanal (`weekly-review.service.ts`)
-- [ ] Testes (IA mockada), `vue-tsc`, lint, REQUISITOS
+### 2.1 Backend (feito)
+
+- [x] Resultados informados pelo usuário (nota de simulado, prova, exercícios; aproveitamento geral e por tópico): `POST/GET/DELETE /projects/:id/results`
+- [x] `POST /projects/:id/plan-review`: compara a WBS com o feito (horas por pacote, sessões), o ritmo e os resultados, e propõe mudanças (`add`, `remove`, `resize`, `reorder`) com motivo e evidência; nada é aplicado
+- [x] Prompt `projects.plan-review` com saída validada por Zod; mudanças inválidas descartadas (pacote inexistente, fora da regra 8/80, último pacote da entrega, repetidas)
+- [x] `POST /projects/:id/plan-review/:reviewId/decide`: aplica o aceito na WBS (conferido de novo contra o plano atual, o que não cabe é pulado) e guarda as recusas
+- [x] Recusas lembradas: não voltam na revisão seguinte
+- [x] Teto de 3 revisões por projeto por dia (cada uma é uma chamada de IA)
+- [x] Testes com IA mockada (util, serviço, resultados, controller, prompt)
+
+### 2.2 Frontend (a fazer)
+
+- [ ] Registrar resultado (tela simples: tipo, título, nota, tópicos em que foi mal)
+- [ ] Botão "Revisar plano" no projeto, com o painel de aceitar/recusar cada mudança (motivo e evidência visíveis)
+- [ ] Retomar a revisão pendente ao reabrir
+- [ ] Passo opcional na revisão semanal (`weekly-review`)
+- [ ] Testes, `vue-tsc`, lint
+
+### 2.3 Fechamento
+
+- [ ] Teste manual: informar um simulado ruim num tópico e revisar o plano
+- [ ] REQUISITOS e checklist
 
 ## Fatia 3: pesquisa na web
 
