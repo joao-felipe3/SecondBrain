@@ -4,7 +4,6 @@
       <strong>🌐 Melhor método (pesquisa na web)</strong>
       <div class="research-actions">
         <v-btn
-          v-if="research"
           size="small"
           variant="text"
           data-testid="research-toggle"
