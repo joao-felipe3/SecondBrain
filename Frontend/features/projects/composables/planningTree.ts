@@ -68,7 +68,7 @@ export function extractWbsNodes(responseData: any): WBSNodeUI[] {
   return nodes;
 }
 
-// --- revisão do plano (Validação Total): recusar, desfazer e renomear sem refazer a WBS -------------------------
+// --- revisão do plano (Validação Total): recusar, desfazer, renomear e ajustar horas sem refazer a WBS -----------
 
 /** Caminho de um pacote na árvore: índice em cada nível (`[1, 0]` = primeiro filho da segunda entrega). */
 export type NodePath = number[];
@@ -121,6 +121,53 @@ export function renameAt(nodes: WBSNodeUI[], path: NodePath, name: string): WBSN
   if (!target) return nodes;
   target.name = clean;
   return next;
+}
+
+const roundHours = (value: number) => Math.round(value * 10) / 10;
+
+/**
+ * Ajusta as horas de um pacote folha (as entregas valem a soma dos filhos). Fora de 8/80 é aceito e fica marcado;
+ * zero, negativo ou texto não mudam nada.
+ */
+export function setHoursAt(nodes: WBSNodeUI[], path: NodePath, hours: number): WBSNodeUI[] {
+  const clean = roundHours(hours);
+  if (!Number.isFinite(clean) || clean <= 0) return nodes;
+  const next = copyTree(nodes);
+  const target = listAt(next, path)?.[path[path.length - 1]];
+  if (!target || target.children?.length || target.estimatedHours === clean) return nodes;
+  target.estimatedHours = clean;
+  return recomputeHours(next);
+}
+
+/** A regra 8/80 nas folhas, como o servidor valida, para o aviso acompanhar a revisão. */
+export function reviewValidation(nodes: WBSNodeUI[]): WBSValidation {
+  const violations: WBSValidation['violations'] = [];
+  const walk = (list: WBSNodeUI[]) => {
+    for (const node of list) {
+      if (node.children?.length) walk(node.children);
+      else if (!isValidHours(node.estimatedHours))
+        violations.push({ nodeName: node.name, hours: node.estimatedHours });
+    }
+  };
+  walk(nodes);
+  return { valid: violations.length === 0, violations };
+}
+
+/** Abaixo desta fração do orçamento o servidor avisa que sobra tempo (mesmo valor do Backend). */
+const UNDER_BUDGET_RATIO = 0.9;
+
+/** Refaz as contas do orçamento sobre a árvore revisada (o orçamento em si não muda). */
+export function reviewBudget(nodes: WBSNodeUI[], previous: WBSBudgetValidation): WBSBudgetValidation {
+  const budget = previous.budgetHours;
+  const total = roundHours(sumHours(nodes));
+  return {
+    ...previous,
+    totalLeafHours: total,
+    overBudget: budget > 0 && total > budget,
+    underBudget: budget > 0 && total < budget * UNDER_BUDGET_RATIO,
+    deltaHours: roundHours(total - budget),
+    utilizationPct: budget > 0 ? roundHours((total / budget) * 100) : 0,
+  };
 }
 
 /** Devolve o pacote recusado ao lugar de onde saiu (índice limitado ao tamanho atual da lista). */

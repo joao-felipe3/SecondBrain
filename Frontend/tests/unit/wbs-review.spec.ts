@@ -6,6 +6,9 @@ import {
   insertAt,
   removeAt,
   renameAt,
+  reviewBudget,
+  reviewValidation,
+  setHoursAt,
   type WBSNodeUI,
 } from '~/features/projects/composables/planningTree';
 
@@ -55,6 +58,55 @@ describe('revisão da WBS (funções)', () => {
   });
 });
 
+describe('ajuste de horas na revisão', () => {
+  const budget = {
+    budgetHours: 90,
+    totalLeafHours: 90,
+    overBudget: false,
+    underBudget: false,
+    deltaHours: 0,
+    utilizationPct: 100,
+    weeklyHours: 10,
+  };
+
+  it('muda a folha, recalcula a entrega e não mexe no original', () => {
+    const original = tree();
+    const nodes = setHoursAt(original, [0, 1], 32.46);
+    expect(nodes[0].children?.[1].estimatedHours).toBe(32.5);
+    expect(nodes[0].estimatedHours).toBe(72.5);
+    expect(original[0].children?.[1].estimatedHours).toBe(20);
+  });
+
+  it('ignora zero, texto, o mesmo valor e as entregas', () => {
+    const same = tree();
+    for (const hours of [0, -3, Number.NaN, 20]) expect(setHoursAt(same, [0, 1], hours)).toBe(same);
+    expect(setHoursAt(same, [0], 50)).toBe(same);
+  });
+
+  it('o aviso 8/80 acompanha as folhas', () => {
+    expect(reviewValidation(tree()).valid).toBe(true);
+    const nodes = setHoursAt(setHoursAt(tree(), [0, 0], 81), [0, 1], 4);
+    expect(reviewValidation(nodes).violations.map((v) => v.nodeName)).toEqual(['Busca', 'Lógica']);
+    expect(reviewValidation(removeAt(nodes, [0, 0]).nodes).violations).toHaveLength(1);
+  });
+
+  it('o orçamento acompanha a árvore revisada', () => {
+    expect(reviewBudget(setHoursAt(tree(), [1, 0], 40), budget)).toMatchObject({
+      totalLeafHours: 100,
+      overBudget: true,
+      underBudget: false,
+      deltaHours: 10,
+      utilizationPct: 111.1,
+      weeklyHours: 10,
+    });
+    expect(reviewBudget(removeAt(tree(), [1]).nodes, budget)).toMatchObject({
+      totalLeafHours: 60,
+      overBudget: false,
+      underBudget: true,
+    });
+  });
+});
+
 const Chip = defineComponent({
   setup:
     (_p, { slots }) =>
@@ -93,6 +145,23 @@ describe('WbsReviewPanel', () => {
     await buttons[1].trigger('click');
     const emitted = wrapper.emitted('update:nodes')![0][0] as WBSNodeUI[];
     expect(emitted[0].children?.map((c) => c.name)).toEqual(['Lógica']);
+  });
+
+  it('só as folhas têm horas editáveis; Enter emite a árvore nova e Esc não emite', async () => {
+    const wrapper = mountPanel(tree());
+    const hours = () => wrapper.findAll('[data-testid="wbs-hours"]');
+    expect(hours()).toHaveLength(3);
+
+    await hours()[0].trigger('click');
+    await wrapper.find('.review-edit-hours').trigger('keydown', { key: 'Escape' });
+    expect(wrapper.emitted('update:nodes')).toBeUndefined();
+
+    await hours()[0].trigger('click');
+    const input = wrapper.find('.review-edit-hours');
+    await input.setValue('50');
+    await input.trigger('keydown', { key: 'Enter' });
+    const emitted = wrapper.emitted('update:nodes')![0][0] as WBSNodeUI[];
+    expect(emitted[0].estimatedHours).toBe(70);
   });
 
   it('renomear por clique e Enter emite o novo nome', async () => {
