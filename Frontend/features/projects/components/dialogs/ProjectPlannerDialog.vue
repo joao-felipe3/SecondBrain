@@ -216,6 +216,8 @@
                 </li>
               </ul>
             </div>
+
+            <ProjectMaterialsPanel :project-id="projectId" />
           </div>
         </div>
 
@@ -404,6 +406,7 @@
 </template>
 
 <script setup lang="ts">
+import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
 import {
   useProjectPlanner,
   type SmartObjective,

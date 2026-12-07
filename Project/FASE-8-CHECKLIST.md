@@ -1,0 +1,97 @@
+# Fase 8: checklist de implementação
+
+Criação estratégica de projetos com agente de IA. Plano completo em `REQUISITOS.md` (seção Fase 8).
+Marque `[x]` ao concluir. Regras que valem para tudo: nada de chamada ao Gemini nem ao Atlas nos testes, commits com
+assunto em minúsculas, `git add` com caminhos explícitos.
+
+Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
+
+## Decisões
+
+- [x] Conhecimento: materiais do usuário primeiro, web depois
+- [x] PDFs: extrair o texto no servidor + embeddings (micro-RAG por projeto)
+- [x] Revisão do plano: sob demanda e na revisão semanal, com aceite do usuário
+- [x] Primeira entrega: roadmap gerado a partir dos materiais
+
+## Fatia 1: roadmap a partir dos materiais
+
+### 1.1 Base técnica
+
+- [x] Divisão do texto em trechos (~800 tokens, sobreposição) com página de origem (`chunker.util.ts`)
+- [x] Busca lexical BM25 sem custo de IA (`lexical-search.util.ts`)
+- [x] Testes de trechos e busca
+- [x] Instalar `pdf-parse@1.1.1`, `@types/pdf-parse`, `@types/multer`
+- [x] Extrator de texto de PDF/`.txt`/`.md` (`pdf-extract.util.ts`), com aviso para PDF escaneado sem texto
+- [x] Teste do extrator com PDF gerado no próprio teste
+
+### 1.2 Materiais do projeto (Backend)
+
+- [x] Schema `ProjectMaterial` (nome, tipo aula/prova/outro, mime, tamanho, status, páginas, trechos)
+- [x] Schema `project_material_chunks` (texto, página; vetor fica para a etapa de embeddings)
+- [x] `POST /projects/:id/materials` (multipart; 15 MB; 10 arquivos por projeto; checa assinatura `%PDF`)
+- [x] `GET /projects/:id/materials` e `DELETE /projects/:id/materials/:materialId` (apaga os trechos junto)
+- [ ] Dono do projeto: hoje as rotas só checam que o projeto existe (o módulo de projetos não tem usuário); revisar
+- [x] Ligar em `projects.module.ts`
+- [x] Testes do serviço: envio válido, arquivo inválido, acima do limite, delete limpa trechos (controller ainda sem teste)
+
+### 1.3 Busca e conhecimento
+
+- [ ] `retrieve(projectId, query, k)` com embeddings quando `GEMINI_EMBEDDING_MODEL` existir, senão BM25
+- [ ] Reaproveitar `cosineSimilarity` e o padrão de `ai-wiki.service.ts`
+- [ ] Extração dos tópicos cobrados nas provas antigas (uma chamada barata por prova, em cache no material)
+- [ ] Testes com IA mockada
+
+### 1.4 Geração do roadmap
+
+- [x] Injetar o contexto dos materiais (trechos por BM25; tópicos das provas ainda não) no `generate-wbs`
+- [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
+- [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
+- [ ] Prompt dedicado `projects.roadmap-from-materials` com `sources[]` (material e página) e orçamento de tokens
+- [ ] Teste do prompt (Zod valida a saída, `sources` preenchido)
+
+### 1.5 Frontend
+
+- [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
+- [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
+- [x] Painel opcional "Materiais" no `ProjectPlannerDialog.vue` (fase do SMART, antes da WBS; seletor de arquivos e tipo; arrastar e soltar ainda não)
+- [ ] Painel "Validação Total": roadmap com a fonte de cada item; aceitar, recusar ou editar antes de salvar
+- [ ] Aba "Materiais" na página do projeto para acrescentar arquivos depois
+- [ ] Fluxo antigo sem materiais continua igual (teste)
+- [x] Testes de envio, erro e remoção (`project-materials.spec.ts`); validação ainda não
+
+### 1.6 Fechamento da fatia
+
+- [ ] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo)
+- [ ] Teste manual com Mongo local: enviar uma aula e uma prova, gerar o roadmap, conferir fontes e carga semanal
+- [ ] Atualizar a Fase 8 no `REQUISITOS.md` (contagem e histórico)
+
+## Fatia 2: revisão do plano
+
+- [ ] `POST /projects/:id/plan-review`: compara o roadmap com o que foi feito e devolve diffs (`add`, `remove`, `move`, `resize`) com motivo e evidência
+- [ ] Prompt `projects.plan-review` com saída Zod e teto diário de chamadas
+- [ ] Aceitar aplica via `replan-task-deadlines` e `save-wbs`; recusar fica registrado e não se repete
+- [ ] Botão "Revisar plano" no projeto
+- [ ] Passo opcional na revisão semanal (`weekly-review.service.ts`)
+- [ ] Testes (IA mockada), `vue-tsc`, lint, REQUISITOS
+
+## Fatia 3: pesquisa na web
+
+- [ ] Migrar o cliente para `@google/genai` com `googleSearch`, só no modelo forte e sob o teto diário
+- [ ] Prompt `projects.method-research` (método recomendado, fontes com URL, diffs no formato da fatia 2)
+- [ ] Cache por tema por 30 dias
+- [ ] Fontes visíveis ao usuário; nunca aplicar sem aceite
+- [ ] Aprovação de créditos do Gemini antes de qualquer chamada real
+- [ ] Testes (IA mockada), lint, REQUISITOS
+
+## Fatia 4: pré-mortem e checklists normativos
+
+- [ ] Pré-mortem ("como esse plano falha?") reaproveitando `plan-review`
+- [ ] Checklist por tipo de projeto
+- [ ] Detalhar o plano só depois das fatias 1 a 3 estáveis
+
+## Segurança e custo (revisar a cada fatia)
+
+- [ ] Nenhuma chamada nova de IA sem entrada no registro de prompts e `budget`
+- [ ] Modelo forte só com teto diário
+- [ ] Limite de tamanho e quantidade de uploads
+- [ ] Testes sem Gemini e sem Atlas; app nunca iniciado com `.env` de produção
