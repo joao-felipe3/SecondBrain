@@ -36,6 +36,7 @@
 
         <div v-if="phase === 1 && !materialsStep">
           <div v-if="questions.length > 0">
+            <MaterialsUsedBadge :used="questionsMaterials" />
             <!-- Indicador de progresso -->
             <v-progress-linear
               :model-value="((currentQuestionIndex + 1) / questions.length) * 100"
@@ -302,6 +303,7 @@
             </v-alert>
 
             <!-- Validação Total: o usuário revisa o plano (fontes, renomear, recusar) antes de salvar -->
+            <MaterialsUsedBadge :used="wbsMaterials" />
             <WbsReviewPanel v-model:nodes="wbsNodes" />
 
             <!-- Stats -->
@@ -362,6 +364,7 @@
 </template>
 
 <script setup lang="ts">
+import MaterialsUsedBadge from '~/features/projects/components/MaterialsUsedBadge.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
 import {
@@ -393,6 +396,8 @@ const emit = defineEmits<Emits>();
 const {
   phase,
   materialsStep,
+  questionsMaterials,
+  wbsMaterials,
   startQuestions,
   loading,
   loadingMessage,

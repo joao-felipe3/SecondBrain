@@ -4,6 +4,12 @@ import { apiErrorMessage, apiRequest } from '~/composables/api/http';
 
 export type MaterialKind = 'aula' | 'prova' | 'outro';
 
+/** O que o servidor colocou no prompt de uma etapa (arquivos, páginas e tópicos das provas). */
+export interface MaterialsUsed {
+  sources: { material: string; kind: MaterialKind; page: number }[];
+  topics: { name: string; count: number }[];
+}
+
 export interface ProjectMaterialView {
   _id: string;
   name: string;
@@ -13,6 +19,8 @@ export interface ProjectMaterialView {
   error?: string;
   pages: number;
   chunks: number;
+  /** Só provas, depois da primeira geração */
+  topics?: { name: string; count?: number }[];
 }
 
 export const MAX_MATERIAL_BYTES = 15 * 1024 * 1024;

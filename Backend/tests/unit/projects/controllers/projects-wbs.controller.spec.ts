@@ -50,7 +50,7 @@ describe('ProjectsWbsController', () => {
       mockWbsService,
       mockValidation,
       mockAuditService,
-      { buildPromptContext: jest.fn().mockResolvedValue('') } as any,
+      { buildContext: jest.fn().mockResolvedValue({ text: '', used: null }) } as any,
       { ensureTopics: jest.fn().mockResolvedValue(undefined) } as any,
     );
   });

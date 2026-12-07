@@ -38,6 +38,19 @@
           {{ m.pages }} pág. · {{ m.chunks }} trechos
         </span>
         <span v-else class="text-caption text-error">{{ m.error }}</span>
+        <p
+          v-if="m.kind === 'prova' && m.status === 'indexado'"
+          class="material-topics"
+          data-testid="material-topics"
+        >
+          <template v-if="m.topics?.length">
+            Tópicos cobrados:
+            {{
+              m.topics.map((t) => ((t.count ?? 1) > 1 ? `${t.name} (${t.count}x)` : t.name)).join(', ')
+            }}
+          </template>
+          <template v-else>Tópicos ainda não extraídos: saem quando as perguntas são geradas.</template>
+        </p>
         <v-btn
           icon="mdi-close"
           size="x-small"
@@ -99,6 +112,12 @@ async function onPick(event: Event) {
   color: #5b21b6;
   border-radius: 4px;
   padding: 0 0.35rem;
+}
+.material-topics {
+  flex-basis: 100%;
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  color: #5b21b6;
 }
 .material-name {
   flex: 1;

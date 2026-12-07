@@ -1,6 +1,7 @@
 // Planejador com IA de um projeto: as três fases (perguntas, objetivo SMART e WBS), as chamadas ao servidor de cada
 // uma, os avisos de erro e o fechamento. Quem desenha é `ProjectPlannerDialog.vue`.
 import { computed, ref, watch } from 'vue';
+import type { MaterialsUsed } from '~/features/projects/composables/useProjectMaterials';
 import { plannerApi } from '~/features/projects/composables/plannerApi';
 import { notify } from '~/composables/ui/useNotice';
 import { usePlannerQuestions } from '~/features/projects/composables/usePlannerQuestions';
@@ -91,6 +92,9 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   // Ao abrir, o primeiro passo são os materiais (opcional): eles direcionam as perguntas, então as perguntas só
   // são geradas depois que o usuário segue em frente.
   const materialsStep = ref(false);
+  // O que os materiais deram à IA em cada etapa (undefined: sem resposta ainda; null: respondeu sem usar)
+  const questionsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
+  const wbsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
   watch(
     () => props.modelValue,
     (newValue) => {
@@ -157,6 +161,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
       });
 
       questionsState.load(response.data.questions, response.data.conversationId);
+      questionsMaterials.value = response.data.materialsUsed ?? null;
     } catch (error) {
       console.error('Erro ao gerar perguntas:', error);
       notify('Erro ao gerar perguntas. Tente novamente.', 'error');
@@ -234,6 +239,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
 
       const responseData = response.data || {};
       wbsNodes.value = extractWbsNodes(responseData);
+      wbsMaterials.value = responseData.materialsUsed ?? null;
       wbsValidation.value = responseData.validation || null;
       budgetValidation.value = responseData.budgetValidation || null;
       phase.value = 3;
@@ -384,6 +390,8 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     budgetValidation.value = null;
     resolvingBudget.value = false;
     materialsStep.value = false;
+    questionsMaterials.value = undefined;
+    wbsMaterials.value = undefined;
     clearError();
     isOpen.value = false;
   }
@@ -392,6 +400,8 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     ...questionsState,
     phase,
     materialsStep,
+    questionsMaterials,
+    wbsMaterials,
     startQuestions,
     loading,
     loadingMessage,

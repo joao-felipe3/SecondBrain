@@ -51,6 +51,14 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [~] Em vez de um prompt novo, o `projects.wbs-generation` pede `sources` (arquivo e página) em cada pacote quando há materiais; o esquema aceita o campo. Prompt dedicado só se isso não bastar
 - [ ] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
 
+### 1.4b Prova de que os materiais influenciam
+
+- [x] `plan-with-ai` e `generate-wbs` devolvem `materialsUsed` (arquivos, páginas, tópicos das provas)
+- [x] Selo "Baseado em: aula.pdf p.3 · N tópicos de prova" nas perguntas e na WBS (e aviso quando nenhum material entrou)
+- [x] Tópicos extraídos de cada prova listados no painel de materiais
+- [x] Log no servidor: quantos trechos, arquivos e tópicos entraram em cada prompt
+- [ ] Teste manual com um termo inventado num PDF, comparando com um projeto sem materiais
+
 ### 1.5 Frontend
 
 - [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`

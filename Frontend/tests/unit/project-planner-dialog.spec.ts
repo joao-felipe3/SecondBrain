@@ -237,6 +237,41 @@ describe('ProjectPlannerDialog: materiais (antes das perguntas)', () => {
   });
 });
 
+describe('ProjectPlannerDialog: selo dos materiais usados', () => {
+  const used = {
+    sources: [{ material: 'aula.pdf', kind: 'aula', page: 3 }],
+    topics: [{ name: 'Busca em largura', count: 3 }],
+  };
+
+  it('nas perguntas mostra em que arquivos e tópicos a IA se baseou', async () => {
+    routes['/plan-with-ai'] = () => ({
+      data: { questions: QUESTIONS, conversationId: 'c1', materialsUsed: used },
+    });
+    const w = mountDialog();
+    await openDialog(w);
+    const badge = w.find('[data-testid="materials-used"]');
+    expect(badge.attributes('data-used')).toBe('yes');
+    expect(badge.text()).toContain('aula.pdf p.3');
+    expect(badge.text()).toContain('Busca em largura (3x)');
+  });
+
+  it('na WBS mostra a origem dos pacotes e mantém o selo com os materiais usados', async () => {
+    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
+    routes['/generate-wbs'] = () => ({ data: { ...base.data, materialsUsed: used } });
+    const w = mountDialog();
+    await reachWbs(w);
+    const badge = w.find('[data-testid="materials-used"]');
+    expect(badge.attributes('data-used')).toBe('yes');
+    expect(badge.text()).toContain('aula.pdf p.3');
+  });
+
+  it('sem materiais no projeto, avisa que nenhum entrou', async () => {
+    const w = mountDialog();
+    await openDialog(w);
+    expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
+  });
+});
+
 describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
   it('ao abrir, pede as perguntas ao servidor com o contexto do projeto e mostra a primeira', async () => {
     const w = mountDialog({ shortTermGoal: 'Aprender o pinyin', longTermGoal: 'Passar no HSK 4' });

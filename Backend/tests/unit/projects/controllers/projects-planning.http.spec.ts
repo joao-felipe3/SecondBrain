@@ -28,7 +28,10 @@ describe('ProjectsPlanningController (HTTP)', () => {
       providers: [
         PlanningService,
         // sem materiais no projeto: o contexto fica vazio e nenhuma IA extra é chamada
-        { provide: ProjectMaterialsService, useValue: { buildPromptContext: async () => '' } },
+        {
+          provide: ProjectMaterialsService,
+          useValue: { buildContext: async () => ({ text: '', used: null }) },
+        },
         { provide: MaterialTopicsService, useValue: { ensureTopics: async () => undefined } },
         { provide: GeminiService, useValue: { generateContent } },
         {

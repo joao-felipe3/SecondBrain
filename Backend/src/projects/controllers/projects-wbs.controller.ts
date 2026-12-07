@@ -107,13 +107,14 @@ export class ProjectsWbsController {
 
     // provas antigas ganham os tópicos (uma chamada de IA por prova, só na primeira vez)
     await this.topics.ensureTopics(id);
-    const materialsContext = await this.materials.buildPromptContext(
+    const materials = await this.materials.buildContext(
       id,
       `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,
+      { label: 'generate-wbs' },
     );
     const generationInput = {
       ...dto,
-      materialsContext,
+      materialsContext: materials.text,
       weeklyHours,
       budgetHours,
       weeksAvailable: context.weeksAvailable,
@@ -133,6 +134,7 @@ export class ProjectsWbsController {
       nodes,
       validation,
       budgetValidation,
+      materialsUsed: materials.used,
     };
   }
 

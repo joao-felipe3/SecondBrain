@@ -27,14 +27,19 @@ export class ProjectsPlanningController {
 
     // materiais enviados antes das perguntas: os temas e as provas direcionam o que a IA pergunta
     await this.topics.ensureTopics(id);
-    const materialsContext = await this.materials.buildPromptContext(
+    const materials = await this.materials.buildContext(
       id,
       [dto.projectName, dto.projectDescription, dto.shortTermGoal, dto.midTermGoal, dto.longTermGoal]
         .filter(Boolean)
         .join(' '),
-      { k: 4, charsPerSnippet: 500 },
+      { k: 4, charsPerSnippet: 500, label: 'plan-with-ai' },
     );
-    return this.planningService.startCatchball({ ...dto, materialsContext });
+    const result = await this.planningService.startCatchball({
+      ...dto,
+      materialsContext: materials.text,
+    });
+    // `materialsUsed` mostra na tela o que os materiais deram à IA (nulo sem materiais)
+    return { ...result, materialsUsed: materials.used };
   }
 
   @Post(':id/suggest-answer')
