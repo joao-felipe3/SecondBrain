@@ -19,6 +19,9 @@ import {
 } from '../dto/wbs.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
+import { ProjectMaterialsService } from '../services/materials/project-materials.service';
+import { MethodResearchService } from '../services/review/method-research.service';
+import { MaterialTopicsService } from '../services/materials/material-topics.service';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -28,6 +31,9 @@ export class ProjectsWbsController {
     private readonly wbsService: WBSService,
     private readonly validation: WbsValidationService,
     private readonly auditService: AuditService,
+    private readonly materials: ProjectMaterialsService,
+    private readonly topics: MaterialTopicsService,
+    private readonly research: MethodResearchService,
   ) {}
 
   private extractTargetDate(temporal: string | undefined, fallbackDeadline?: Date): Date {
@@ -101,8 +107,21 @@ export class ProjectsWbsController {
           ? effortHours
           : context.budgetHours;
 
+    // provas antigas ganham os tópicos (uma chamada de IA por prova, só na primeira vez)
+    await this.topics.ensureTopics(id);
+    const materials = await this.materials.buildContext(
+      id,
+      `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,
+      { label: 'generate-wbs' },
+    );
+    // só o servidor monta este bloco; o cliente apenas diz se quer usar a pesquisa guardada
+    const research = dto.useResearch ? await this.research.contextFor(id) : null;
+    const { useResearch: _useResearch, ...wbsFields } = dto;
+    void _useResearch;
     const generationInput = {
-      ...dto,
+      ...wbsFields,
+      materialsContext: materials.text,
+      ...(research ? { researchContext: research.text } : {}),
       weeklyHours,
       budgetHours,
       weeksAvailable: context.weeksAvailable,
@@ -122,6 +141,8 @@ export class ProjectsWbsController {
       nodes,
       validation,
       budgetValidation,
+      materialsUsed: materials.used,
+      researchUsed: research ? { sources: research.sources } : null,
     };
   }
 

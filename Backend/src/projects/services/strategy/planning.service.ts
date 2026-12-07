@@ -65,7 +65,12 @@ export class PlanningService {
       const questions = this.parseQuestionsFromResponse(response);
 
       // Armazena histórico com todos os dados
-      const projectContext = `Nome: ${projectData.projectName}\nDescrição: ${projectData.projectDescription}\n${goalsContext.join('\n')}`;
+      const projectContext = `Nome: ${projectData.projectName}\nDescrição: ${projectData.projectDescription}\n${goalsContext.join('\n')}${
+        projectData.materialsContext
+          ? `
+${projectData.materialsContext}`
+          : ''
+      }`;
       this.conversationHistory.set(conversationId, { projectContext });
 
       return { questions, conversationId };

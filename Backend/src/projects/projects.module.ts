@@ -17,6 +17,23 @@ import { ProjectsVisualizationController } from './controllers/projects-visualiz
 import { CalendarController } from './controllers/calendar.controller';
 import { CalendarWavesService } from './services/calendar';
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
+import {
+  ProjectMaterial,
+  ProjectMaterialSchema,
+  ProjectMaterialChunk,
+  ProjectMaterialChunkSchema,
+} from './schemas/project-material.schema';
+import { ProjectResult, ProjectResultSchema } from './schemas/project-result.schema';
+import { ProjectPlanReview, ProjectPlanReviewSchema } from './schemas/project-plan-review.schema';
+import { PlanReviewController } from './controllers/plan-review.controller';
+import { PlanReviewService } from './services/review/plan-review.service';
+import { CalibrationService } from './services/review/calibration.service';
+import { MethodResearchService } from './services/review/method-research.service';
+import { NormsChecklistService } from './services/review/norms-checklist.service';
+import { ProjectResultsService } from './services/review/project-results.service';
+import { ProjectMaterialsController } from './controllers/project-materials.controller';
+import { ProjectMaterialsService } from './services/materials/project-materials.service';
+import { MaterialTopicsService } from './services/materials/material-topics.service';
 
 // Category Services
 import { EVMProgressService } from './services/evm';
@@ -78,6 +95,10 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
+  { name: ProjectMaterial.name, schema: ProjectMaterialSchema },
+  { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
+  { name: ProjectResult.name, schema: ProjectResultSchema },
+  { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
 ]);
 
 @Module({
@@ -99,6 +120,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     CalendarController,
     DayPlanController,
     WeeklyReviewController,
+    ProjectMaterialsController,
+    PlanReviewController,
   ],
   providers: [
     // os casos de uso de IA do projeto (rascunhos, WBS, ondas) aplicam regras de projeto: moram aqui, não em ai/
@@ -107,6 +130,13 @@ const projectMongooseFeature = MongooseModule.forFeature([
     PromptBuilderService,
     RollingWaveAIService,
     WbsAiService,
+    ProjectMaterialsService,
+    MaterialTopicsService,
+    ProjectResultsService,
+    PlanReviewService,
+    MethodResearchService,
+    NormsChecklistService,
+    CalibrationService,
     ProjectsService,
     PlanningService,
     EVMProgressService,

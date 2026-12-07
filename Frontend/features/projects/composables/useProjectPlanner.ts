@@ -1,7 +1,9 @@
 // Planejador com IA de um projeto: as três fases (perguntas, objetivo SMART e WBS), as chamadas ao servidor de cada
 // uma, os avisos de erro e o fechamento. Quem desenha é `ProjectPlannerDialog.vue`.
 import { computed, ref, watch } from 'vue';
-import { useNuxtApp } from '#app';
+import type { MaterialsUsed } from '~/features/projects/composables/useProjectMaterials';
+import { usePlanResearch, type ResearchUsed } from '~/features/projects/composables/usePlanResearch';
+import { plannerApi } from '~/features/projects/composables/plannerApi';
 import { notify } from '~/composables/ui/useNotice';
 import { usePlannerQuestions } from '~/features/projects/composables/usePlannerQuestions';
 import {
@@ -88,15 +90,28 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     showError.value = false;
   }
 
-  // Carrega perguntas automaticamente quando o dialog abre
+  // Ao abrir, o primeiro passo são os materiais (opcional): eles direcionam as perguntas, então as perguntas só
+  // são geradas depois que o usuário segue em frente.
+  const materialsStep = ref(false);
+  // O que os materiais deram à IA em cada etapa (undefined: sem resposta ainda; null: respondeu sem usar)
+  const questionsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
+  const wbsMaterials = ref<MaterialsUsed | null | undefined>(undefined);
+  // Pesquisa na web do melhor método (opcional, antes da WBS) e o que a WBS recebeu dela
+  const planResearch = usePlanResearch(() => props.projectId);
+  const wbsResearch = ref<ResearchUsed | null | undefined>(undefined);
   watch(
     () => props.modelValue,
     (newValue) => {
       if (newValue && phase.value === 1 && questionsState.questions.value.length === 0) {
-        generateQuestions();
+        materialsStep.value = true;
       }
     },
   );
+
+  async function startQuestions() {
+    materialsStep.value = false;
+    await generateQuestions();
+  }
 
   const isOpen = computed({
     get: () => props.modelValue,
@@ -106,7 +121,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   const phaseTitle = computed(() => {
     switch (phase.value) {
       case 1:
-        return 'Refinamento (Catchball)';
+        return materialsStep.value ? 'Materiais' : 'Refinamento (Catchball)';
       case 2:
         return 'Objetivo SMART';
       case 3:
@@ -141,8 +156,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Gerando perguntas estratégicas...';
 
     try {
-      const { $api } = useNuxtApp() as any;
-      const response = await $api.post(`/projects/${props.projectId}/plan-with-ai`, {
+      const response = await plannerApi.post(`/projects/${props.projectId}/plan-with-ai`, {
         projectName: props.projectName,
         projectDescription: props.projectDescription,
         shortTermGoal: props.shortTermGoal,
@@ -151,6 +165,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
       });
 
       questionsState.load(response.data.questions, response.data.conversationId);
+      questionsMaterials.value = response.data.materialsUsed ?? null;
     } catch (error) {
       console.error('Erro ao gerar perguntas:', error);
       notify('Erro ao gerar perguntas. Tente novamente.', 'error');
@@ -176,8 +191,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Estimando o esforço real da meta e gerando o objetivo SMART...';
 
     try {
-      const { $api } = useNuxtApp() as any;
-      const response = await $api.post(`/projects/${props.projectId}/refine-objective`, {
+      const response = await plannerApi.post(`/projects/${props.projectId}/refine-objective`, {
         conversationId: questionsState.conversationId.value,
         answers: questionsState.answers.value,
       });
@@ -218,18 +232,20 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Gerando WBS a partir do objetivo SMART...';
 
     try {
-      const { $api } = useNuxtApp() as any;
-      const response = await $api.post(`/projects/${props.projectId}/generate-wbs`, {
+      const response = await plannerApi.post(`/projects/${props.projectId}/generate-wbs`, {
         specific: smartObjective.value.specific,
         measurable: smartObjective.value.measurable,
         achievable: smartObjective.value.achievable,
         relevant: smartObjective.value.relevant,
         temporal: smartObjective.value.temporal,
         weeklyHours,
+        ...(planResearch.useResearch.value ? { useResearch: true } : {}),
       });
 
       const responseData = response.data || {};
       wbsNodes.value = extractWbsNodes(responseData);
+      wbsMaterials.value = responseData.materialsUsed ?? null;
+      wbsResearch.value = responseData.researchUsed ?? null;
       wbsValidation.value = responseData.validation || null;
       budgetValidation.value = responseData.budgetValidation || null;
       phase.value = 3;
@@ -237,7 +253,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
       // Validate
       if (!wbsValidation.value) {
         try {
-          const valResponse = await $api.post(`/projects/${props.projectId}/wbs/validate`, {
+          const valResponse = await plannerApi.post(`/projects/${props.projectId}/wbs/validate`, {
             nodes: wbsNodes.value,
           });
           wbsValidation.value = valResponse.data;
@@ -270,13 +286,12 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Planejando ondas a partir da WBS...';
 
     try {
-      const { $api } = useNuxtApp() as any;
       // Save WBS first
-      await $api.post(`/projects/${props.projectId}/save-wbs`, {
+      await plannerApi.post(`/projects/${props.projectId}/save-wbs`, {
         nodes: wbsNodes.value,
       });
       // Rolling Wave: distribui os pacotes em ondas; as micro-tarefas são detalhadas onda a onda.
-      await $api.post(`/projects/${props.projectId}/generate-waves`, { waveLengthDays: 28 });
+      await plannerApi.post(`/projects/${props.projectId}/generate-waves`, { waveLengthDays: 28 });
 
       // Emit SMART objective if generated
       if (smartObjective.value) {
@@ -309,8 +324,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     loadingMessage.value = 'Salvando WBS...';
 
     try {
-      const { $api } = useNuxtApp() as any;
-      await $api.post(`/projects/${props.projectId}/save-wbs`, {
+      await plannerApi.post(`/projects/${props.projectId}/save-wbs`, {
         nodes: wbsNodes.value,
       });
 
@@ -339,8 +353,7 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
 
     resolvingBudget.value = true;
     try {
-      const { $api } = useNuxtApp() as any;
-      const response = await $api.post(`/projects/${props.projectId}/wbs/resolve-budget`, {
+      const response = await plannerApi.post(`/projects/${props.projectId}/wbs/resolve-budget`, {
         nodes: wbsNodes.value,
         budgetHours: budgetValidation.value.budgetHours,
         strategy,
@@ -382,6 +395,11 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     questionsState.reset();
     budgetValidation.value = null;
     resolvingBudget.value = false;
+    materialsStep.value = false;
+    questionsMaterials.value = undefined;
+    wbsMaterials.value = undefined;
+    wbsResearch.value = undefined;
+    planResearch.resetResearch();
     clearError();
     isOpen.value = false;
   }
@@ -389,6 +407,12 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
   return {
     ...questionsState,
     phase,
+    materialsStep,
+    questionsMaterials,
+    wbsMaterials,
+    wbsResearch,
+    ...planResearch,
+    startQuestions,
     loading,
     loadingMessage,
     smartObjective,

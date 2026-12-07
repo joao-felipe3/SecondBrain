@@ -1,0 +1,147 @@
+<template>
+  <div
+    :class="['materials-panel', { 'is-dragging': dragging }]"
+    data-testid="materials-panel"
+    @dragover.prevent="dragging = true"
+    @dragleave.prevent="dragging = false"
+    @drop.prevent="onDrop"
+  >
+    <div class="smart-label">📚 Materiais de apoio (opcional)</div>
+    <p class="text-caption text-medium-emphasis mb-2">
+      Envie PDFs de aula e provas antigas. A IA usa o texto deles para escolher os temas e a ordem da
+      WBS. O arquivo não fica guardado, só o texto.
+    </p>
+
+    <div class="d-flex align-center flex-wrap gap-2 mb-2">
+      <v-btn-toggle v-model="kind" mandatory density="compact" variant="outlined" color="primary">
+        <v-btn value="aula" size="small">Aula</v-btn>
+        <v-btn value="prova" size="small">Prova antiga</v-btn>
+        <v-btn value="outro" size="small">Outro</v-btn>
+      </v-btn-toggle>
+      <v-btn size="small" variant="tonal" :loading="uploading" @click="picker?.click()">
+        Enviar arquivos
+      </v-btn>
+      <span class="text-caption text-medium-emphasis">ou arraste os arquivos para cá</span>
+      <input
+        ref="picker"
+        type="file"
+        multiple
+        accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown"
+        class="d-none"
+        data-testid="materials-input"
+        @change="onPick"
+      />
+    </div>
+
+    <v-alert v-if="error" type="warning" variant="tonal" density="compact" class="mb-2">{{
+      error
+    }}</v-alert>
+
+    <ul v-if="materials.length" class="materials-list">
+      <li v-for="m in materials" :key="m._id" :data-status="m.status">
+        <span class="material-kind">{{ m.kind }}</span>
+        <span class="material-name">{{ m.name }}</span>
+        <span v-if="m.status === 'indexado'" class="text-caption text-medium-emphasis">
+          {{ m.pages }} pág. · {{ m.chunks }} trechos
+        </span>
+        <span v-else class="text-caption text-error">{{ m.error }}</span>
+        <p
+          v-if="m.kind === 'prova' && m.status === 'indexado'"
+          class="material-topics"
+          data-testid="material-topics"
+        >
+          <template v-if="m.topics?.length">
+            Tópicos cobrados:
+            {{
+              m.topics.map((t) => ((t.count ?? 1) > 1 ? `${t.name} (${t.count}x)` : t.name)).join(', ')
+            }}
+          </template>
+          <template v-else>Tópicos ainda não extraídos: saem quando as perguntas são geradas.</template>
+        </p>
+        <v-btn
+          icon="mdi-close"
+          size="x-small"
+          variant="text"
+          :aria-label="`Remover ${m.name}`"
+          @click="remove(m._id)"
+        />
+      </li>
+    </ul>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import {
+  useProjectMaterials,
+  type MaterialKind,
+} from '~/features/projects/composables/useProjectMaterials';
+
+const props = defineProps<{ projectId: string }>();
+
+const { materials, uploading, error, load, upload, remove } = useProjectMaterials(() => props.projectId);
+const kind = ref<MaterialKind>('aula');
+const picker = ref<HTMLInputElement | null>(null);
+const dragging = ref(false);
+
+onMounted(load);
+
+async function onDrop(event: DragEvent) {
+  dragging.value = false;
+  const files = Array.from(event.dataTransfer?.files ?? []);
+  if (files.length) await upload(files, kind.value);
+}
+
+async function onPick(event: Event) {
+  const input = event.target as HTMLInputElement;
+  const files = Array.from(input.files ?? []);
+  input.value = '';
+  if (files.length) await upload(files, kind.value);
+}
+</script>
+
+<style scoped>
+.materials-panel {
+  background: #f8fafc;
+  border-left: 4px solid #8b5cf6;
+  padding: 1rem;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+.materials-panel.is-dragging {
+  outline: 2px dashed #8b5cf6;
+  background: #f5f3ff;
+}
+.materials-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.materials-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.15rem 0;
+}
+.material-kind {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  background: #ede9fe;
+  color: #5b21b6;
+  border-radius: 4px;
+  padding: 0 0.35rem;
+}
+.material-topics {
+  flex-basis: 100%;
+  margin: 0 0 0.2rem;
+  font-size: 0.75rem;
+  color: #5b21b6;
+}
+.material-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

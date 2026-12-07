@@ -18,6 +18,18 @@ import {
   buildTaskSuggestionsPrompt,
 } from '../prompts/core/gemini.prompts';
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
+import {
+  buildMethodResearchPrompt,
+  buildPlanReviewPrompt,
+} from '../prompts/projects/plan-review.prompts';
+import {
+  buildCalibrationEstimatePrompt,
+  buildCalibrationResearchPrompt,
+  buildNormsChecklistPrompt,
+  buildNormsResearchPrompt,
+  buildPremortemResearchPrompt,
+} from '../prompts/projects/research.prompts';
+import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
 import {
@@ -70,6 +82,8 @@ const wbsNode: z.ZodType<Record<string, unknown>> = z.lazy(() =>
     description: aiText(4000).optional(),
     estimatedHours: aiNumber.optional(),
     children: z.array(wbsNode).optional(),
+    // de onde vem o pacote, quando há materiais: "nome do arquivo, p.N"
+    sources: z.array(aiRequiredText(300)).max(6).optional(),
   }),
 );
 
@@ -351,6 +365,114 @@ export const PROMPT_CATALOG = {
     output: z.array(wbsNode).min(1),
     budget: { maxPromptTokens: 8000 },
     limits: { maxDepth: 12 },
+  }),
+  'projects.exam-topics': definePrompt({
+    id: 'projects.exam-topics',
+    version: 1,
+    description: 'Tópicos cobrados por uma prova antiga, com a frequência de cada um',
+    model: 'default',
+    format: 'object',
+    build: buildExamTopicsPrompt,
+    output: aiLooseObject({
+      topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
+    }),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.method-research': definePrompt({
+    id: 'projects.method-research',
+    version: 1,
+    description: 'Pesquisa na web: melhor método para o objetivo, comparado ao plano atual',
+    model: 'strong',
+    format: 'text',
+    build: buildMethodResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.premortem-research': definePrompt({
+    id: 'projects.premortem-research',
+    version: 1,
+    description: 'Pesquisa na web: motivos reais de falha em projetos como o do usuário',
+    model: 'strong',
+    format: 'text',
+    build: buildPremortemResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.norms-research': definePrompt({
+    id: 'projects.norms-research',
+    version: 1,
+    description: 'Pesquisa na web: requisitos legais, burocráticos e logísticos do objetivo',
+    model: 'strong',
+    format: 'text',
+    build: buildNormsResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.calibration-research': definePrompt({
+    id: 'projects.calibration-research',
+    version: 1,
+    description: 'Pesquisa na web: quantas horas executores reais levam para metas parecidas',
+    model: 'strong',
+    format: 'text',
+    build: buildCalibrationResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.calibration-estimate': definePrompt({
+    id: 'projects.calibration-estimate',
+    version: 1,
+    description: 'Extrai da pesquisa a faixa PERT de horas (otimista, provável, pessimista)',
+    model: 'default',
+    format: 'object',
+    build: buildCalibrationEstimatePrompt,
+    output: aiLooseObject({
+      optimisticHours: aiNumber.nullable().optional(),
+      likelyHours: aiNumber.nullable().optional(),
+      pessimisticHours: aiNumber.nullable().optional(),
+      basis: aiText(400).optional(),
+    }),
+    budget: { maxPromptTokens: 4000 },
+  }),
+  'projects.norms-checklist': definePrompt({
+    id: 'projects.norms-checklist',
+    version: 1,
+    description: 'Transforma a pesquisa de requisitos legais e logísticos em itens de checklist',
+    model: 'default',
+    format: 'object',
+    build: buildNormsChecklistPrompt,
+    output: aiLooseObject({
+      items: z
+        .array(aiLooseObject({ item: aiRequiredText(200), detail: aiText(300).optional() }))
+        .max(20),
+    }),
+    budget: { maxPromptTokens: 5000 },
+  }),
+  'projects.plan-review': definePrompt({
+    id: 'projects.plan-review',
+    version: 1,
+    description: 'Revisão do plano: compara o plano com o feito e com os resultados e propõe mudanças',
+    model: 'default',
+    format: 'object',
+    build: buildPlanReviewPrompt,
+    output: aiLooseObject({
+      summary: aiText(1200),
+      diffs: z
+        .array(
+          aiLooseObject({
+            action: z.enum(['add', 'remove', 'resize', 'reorder']),
+            packageId: aiText(60).optional(),
+            name: aiText(300).optional(),
+            parentName: aiText(300).optional(),
+            hours: aiNumber.optional(),
+            position: aiNumber.optional(),
+            reason: aiRequiredText(600),
+            evidence: aiRequiredText(600),
+          }),
+        )
+        .max(20)
+        .default([]),
+    }),
+    budget: { maxPromptTokens: 8000 },
   }),
   'projects.wbs-decomposition': definePrompt({
     id: 'projects.wbs-decomposition',

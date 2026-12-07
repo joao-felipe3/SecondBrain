@@ -16,6 +16,20 @@
         {{ feedback.text }}
       </v-alert>
 
+      <PlanResearchPanel
+        v-if="projectId"
+        v-model="useResearch"
+        start-collapsed
+        title="🌐 Riscos reais (pesquisa na web)"
+        hint="Opcional. A IA busca na web os motivos mais comuns de desistência e falha em projetos como o seu, e a próxima avaliação de riscos parte deles (1 pesquisa por dia por projeto)."
+        use-label="Usar esta pesquisa ao avaliar os riscos"
+        :research="research"
+        :researching="researching"
+        :error="researchError"
+        :disabled="assessing"
+        @run="runResearch('')"
+      />
+
       <RiskLedger
         v-if="projectId"
         :items="items"
@@ -44,6 +58,8 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
+import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
+import { usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import RiskLedger from '~/features/projects/components/sections/RiskLedger.vue';
 import RiskResponseDialog from '~/features/projects/components/dialogs/RiskResponseDialog.vue';
 import type { Risk, RiskBoard } from '~/features/projects/composables/useRisks';
@@ -56,6 +72,11 @@ const props = defineProps<{
 
 const board = ref<RiskBoard | null>(null);
 const assessing = ref(false);
+// Pré-mortem com pesquisa real: opcional, entra na próxima avaliação de riscos
+const { research, researching, researchError, useResearch, runResearch } = usePlanResearch(
+  () => String((props.project as Record<string, any> | null)?._id ?? ''),
+  'premortem',
+);
 const deciding = ref<Risk | null>(null);
 const feedback = ref<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
 
@@ -80,7 +101,9 @@ async function assessRisks() {
   assessing.value = true;
   feedback.value = null;
   try {
-    const { data, error } = await useApi(`${base()}/assess-risks`).post({});
+    const { data, error } = await useApi(`${base()}/assess-risks`).post(
+      useResearch.value ? { useResearch: true } : {},
+    );
     if (error) {
       fail('Não foi possível avaliar os riscos agora.');
       return;

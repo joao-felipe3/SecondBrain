@@ -7,6 +7,7 @@ describe('ProjectsWbsController', () => {
   let mockProjectsService: any;
   let mockWbsService: any;
   let mockValidation: any;
+  let mockResearch: { contextFor: jest.Mock };
   let mockAuditService: any;
 
   const validProjId = new Types.ObjectId().toHexString();
@@ -45,11 +46,15 @@ describe('ProjectsWbsController', () => {
       auditLeafDiscrepancy: jest.fn().mockResolvedValue({ diagnosis: 'ok' }),
     };
 
+    mockResearch = { contextFor: jest.fn().mockResolvedValue(null) };
     controller = new ProjectsWbsController(
       mockProjectsService,
       mockWbsService,
       mockValidation,
       mockAuditService,
+      { buildContext: jest.fn().mockResolvedValue({ text: '', used: null }) } as any,
+      { ensureTopics: jest.fn().mockResolvedValue(undefined) } as any,
+      mockResearch as any,
     );
   });
 
@@ -88,6 +93,32 @@ describe('ProjectsWbsController', () => {
         1200,
         expect.objectContaining({ weeklyHours: 7 }),
       );
+    });
+
+    it('só usa a pesquisa da web quando o cliente pede, e devolve as fontes', async () => {
+      mockProjectsService.findOne.mockResolvedValue({
+        _id: validProjId,
+        deadline: new Date('2027-12-31'),
+        smartObjective: {
+          weeklyHours: 7,
+          effort: { likelyHours: 200 },
+          deadline: new Date('2027-12-31'),
+        },
+      });
+      mockResearch.contextFor.mockResolvedValue({
+        text: '<<<PESQUISA x PESQUISA>>>',
+        sources: [{ title: 'a', url: 'https://a.com' }],
+      });
+
+      const off = await controller.generateWBS(validProjId, { temporal: 'x' } as any);
+      expect(mockResearch.contextFor).not.toHaveBeenCalled();
+      expect(off.researchUsed).toBeNull();
+
+      const on = await controller.generateWBS(validProjId, { temporal: 'x', useResearch: true } as any);
+      const input = mockWbsService.generateWBS.mock.calls.at(-1)[0];
+      expect(input.researchContext).toContain('<<<PESQUISA');
+      expect(input.useResearch).toBeUndefined();
+      expect(on.researchUsed).toEqual({ sources: [{ title: 'a', url: 'https://a.com' }] });
     });
 
     it('should parse ISO and BR dates and generate WBS', async () => {

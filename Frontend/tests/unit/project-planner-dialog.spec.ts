@@ -6,7 +6,11 @@ import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 // ---------- API de mentira, compartilhada com o `useNuxtApp` que o componente chama várias vezes ----------
 const api = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
+// o planejador chama o cliente HTTP único; aqui ele cai na API de mentira (`api.post`)
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: async (url: string, opts: { body?: unknown }) => (await api.post(url, opts.body))?.data,
+}));
 
 type Handler = (body: any) => any;
 let routes: Record<string, Handler> = {};
@@ -112,6 +116,7 @@ const OVER_BUDGET = {
 
 function defaultRoutes(): Record<string, Handler> {
   return {
+    '/materials': () => ({ data: [] }),
     '/plan-with-ai': () => ({ data: { questions: QUESTIONS, conversationId: 'c1' } }),
     '/refine-objective': () => ({ data: { smart: { ...SMART } } }),
     '/generate-wbs': () => ({
@@ -141,8 +146,16 @@ function mountDialog(props: Record<string, unknown> = {}) {
   return wrapper;
 }
 
-async function openDialog(w: VueWrapper) {
+/** Abre no passo dos materiais, sem seguir. */
+async function openAtMaterials(w: VueWrapper) {
   await w.setProps({ modelValue: true });
+  await flushPromises();
+}
+
+/** Abre e segue sem materiais: é aí que as perguntas são pedidas. */
+async function openDialog(w: VueWrapper) {
+  await openAtMaterials(w);
+  await w.find('[data-testid="materials-continue"]').trigger('click');
   await flushPromises();
 }
 
@@ -191,6 +204,140 @@ afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
   vi.restoreAllMocks();
+});
+
+describe('ProjectPlannerDialog: materiais (antes das perguntas)', () => {
+  it('ao abrir, mostra o envio de materiais e ainda não pede as perguntas', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+
+    expect(w.find('[data-testid="materials-step"]').exists()).toBe(true);
+    expect(w.find('[data-testid="materials-panel"]').exists()).toBe(true);
+    expect(w.text()).toContain('Materiais');
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+  });
+
+  it('"Continuar" pede as perguntas e esconde o passo dos materiais', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+    await w.find('[data-testid="materials-continue"]').trigger('click');
+    await flushPromises();
+
+    expect(calls('/plan-with-ai')).toHaveLength(1);
+    expect(w.find('[data-testid="materials-step"]').exists()).toBe(false);
+    expect(w.text()).toContain('1. Qual é a meta?');
+  });
+
+  it('"Cancelar" no passo dos materiais fecha sem pedir perguntas', async () => {
+    const w = mountDialog();
+    await openAtMaterials(w);
+    await button(w, 'Cancelar').trigger('click');
+    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+  });
+});
+
+describe('ProjectPlannerDialog: selo dos materiais usados', () => {
+  const used = {
+    sources: [{ material: 'aula.pdf', kind: 'aula', page: 3 }],
+    topics: [{ name: 'Busca em largura', count: 3 }],
+  };
+
+  it('nas perguntas mostra em que arquivos e tópicos a IA se baseou', async () => {
+    routes['/plan-with-ai'] = () => ({
+      data: { questions: QUESTIONS, conversationId: 'c1', materialsUsed: used },
+    });
+    const w = mountDialog();
+    await openDialog(w);
+    const badge = w.find('[data-testid="materials-used"]');
+    expect(badge.attributes('data-used')).toBe('yes');
+    expect(badge.text()).toContain('aula.pdf p.3');
+    expect(badge.text()).toContain('Busca em largura (3x)');
+  });
+
+  it('na WBS mostra a origem dos pacotes e mantém o selo com os materiais usados', async () => {
+    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
+    routes['/generate-wbs'] = () => ({ data: { ...base.data, materialsUsed: used } });
+    const w = mountDialog();
+    await reachWbs(w);
+    const badge = w.find('[data-testid="materials-used"]');
+    expect(badge.attributes('data-used')).toBe('yes');
+    expect(badge.text()).toContain('aula.pdf p.3');
+  });
+
+  it('sem materiais no projeto, avisa que nenhum entrou', async () => {
+    const w = mountDialog();
+    await openDialog(w);
+    expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
+  });
+});
+
+describe('ProjectPlannerDialog: pesquisa do melhor método (antes da WBS)', () => {
+  const found = {
+    method: 'Imersão e revisão espaçada primeiro.',
+    sources: [
+      { title: 'exemplo.com', url: 'https://exemplo.com/a' },
+      { title: 'ruim', url: 'javascript:alert(1)' },
+    ],
+    cached: false,
+  };
+
+  it('a WBS vai sem pesquisa quando o usuário não pesquisa', async () => {
+    const w = mountDialog();
+    await reachWbs(w);
+    expect(calls('/plan-research')).toHaveLength(0);
+    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
+    expect(w.find('[data-testid="research-used"]').exists()).toBe(false);
+  });
+
+  it('pesquisa com o texto do SMART, mostra método e fontes seguras, e a WBS leva useResearch', async () => {
+    routes['/plan-research'] = () => ({ data: found });
+    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
+    routes['/generate-wbs'] = () => ({
+      data: { ...base.data, researchUsed: { sources: [found.sources[0]] } },
+    });
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+
+    expect(calls('/plan-research')[0]![1]).toEqual({
+      objective: expect.stringContaining('Passar no HSK 4'),
+    });
+    expect(w.find('[data-testid="research-text"]').text()).toContain('revisão espaçada');
+    const links = w.findAll('[data-testid="research-panel"] a');
+    expect(links).toHaveLength(1);
+    expect(links[0]!.attributes('href')).toBe('https://exemplo.com/a');
+
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')[0]![1]).toMatchObject({ useResearch: true });
+    expect(w.find('[data-testid="research-used"]').text()).toContain('pesquisa na web');
+  });
+
+  it('desmarcar "usar" manda a WBS sem a pesquisa', async () => {
+    routes['/plan-research'] = () => ({ data: found });
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+    await w.find('[data-testid="research-use"]').setValue(false);
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
+  });
+
+  it('se a pesquisa falha, avisa e a WBS continua possível sem ela', async () => {
+    routes['/plan-research'] = () => new Error('limite');
+    const w = mountDialog();
+    await reachSmart(w);
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="research-error"]').exists()).toBe(true);
+    await button(w, 'Gerar WBS').trigger('click');
+    await flushPromises();
+    expect(calls('/generate-wbs')).toHaveLength(1);
+  });
 });
 
 describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
@@ -423,8 +570,7 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
   it('"Salvar SMART" entrega o objetivo ao pai e fecha', async () => {
     const w = mountDialog({ modelValue: true });
     await w.setProps({ modelValue: false });
-    await w.setProps({ modelValue: true });
-    await flushPromises();
+    await openDialog(w);
     for (const [i, answer] of ['a1', 'a2', 'a3'].entries()) {
       await type(w, answer);
       await button(w, i < 2 ? 'Próxima' : 'Gerar Objetivo SMART').trigger('click');
@@ -658,7 +804,10 @@ describe('ProjectPlannerDialog: fechar', () => {
 
     await w.setProps({ modelValue: false });
     api.post.mockClear();
-    await w.setProps({ modelValue: true });
+    // recomeça pelo passo dos materiais; as perguntas só são pedidas ao seguir
+    await openAtMaterials(w);
+    expect(calls('/plan-with-ai')).toHaveLength(0);
+    await w.find('[data-testid="materials-continue"]').trigger('click');
     await flushPromises();
     expect(calls('/plan-with-ai')).toHaveLength(1);
     expect(w.text()).toContain('Refinamento (Catchball)');
@@ -673,5 +822,21 @@ describe('ProjectPlannerDialog: fechar', () => {
 
     await w.find('.alert-close').trigger('click');
     expect(w.findAll('.alert')).toHaveLength(0);
+  });
+});
+
+describe('ProjectPlannerDialog: fluxo antigo, sem materiais e sem pesquisa', () => {
+  it('perguntas, SMART, WBS e ondas seguem iguais e nenhum pedido carrega materiais ou pesquisa', async () => {
+    const w = mountDialog();
+    await reachWbs(w);
+    expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
+    await button(w, 'Planejar Ondas e Concluir').trigger('click');
+    await flushPromises();
+
+    const sent = api.post.mock.calls.map(([, body]) => JSON.stringify(body ?? {})).join('');
+    expect(sent).not.toMatch(/materialsContext|materialsUsed|useResearch|researchContext/);
+    expect(calls('/save-wbs')).toHaveLength(1);
+    expect(calls('/generate-waves')).toHaveLength(1);
+    expect(w.emitted('wbs-generated')).toHaveLength(1);
   });
 });

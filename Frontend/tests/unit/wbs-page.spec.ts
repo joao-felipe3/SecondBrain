@@ -223,6 +223,41 @@ describe('WBSPage: gerar e salvar', () => {
     expect(lastSaved()).toHaveLength(2);
   });
 
+  it('Regerar pode usar a pesquisa do melhor método; sem pesquisar, vai como antes', async () => {
+    api.post.mockImplementation(async (url: string) => {
+      if (url.endsWith('/plan-research')) {
+        return {
+          data: {
+            method: 'Imersão primeiro.',
+            sources: [{ title: 'exemplo.com', url: 'https://exemplo.com' }],
+            cached: false,
+          },
+        };
+      }
+      return url.endsWith('/generate-wbs')
+        ? { data: { nodes: tree(), validation: { valid: true, violations: [] } } }
+        : { data: {} };
+    });
+    const w = await mountPage();
+    const regen = () => api.post.mock.calls.filter(([u]) => String(u).endsWith('/generate-wbs'));
+
+    await button(w, 'Regerar')!.trigger('click');
+    await flushPromises();
+    expect(regen()[0]![1]).not.toHaveProperty('useResearch');
+
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="research-text"]').text()).toContain('Imersão primeiro');
+    await button(w, 'Regerar')!.trigger('click');
+    await flushPromises();
+    expect(regen()[1]![1]).toMatchObject({ useResearch: true });
+
+    await w.find('[data-testid="research-use"]').setValue(false);
+    await button(w, 'Regerar')!.trigger('click');
+    await flushPromises();
+    expect(regen()[2]![1]).not.toHaveProperty('useResearch');
+  });
+
   it('manda weeklyHours indefinido quando não é número', async () => {
     api.post.mockResolvedValue({ data: { nodes: tree(), validation: { valid: true, violations: [] } } });
     const w = await mountPage(

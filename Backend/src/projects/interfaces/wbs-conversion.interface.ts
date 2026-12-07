@@ -149,6 +149,10 @@ export interface GenerateWbsInput {
   /** Quantidade-alvo de pacotes de trabalho (nós folha), derivada do orçamento */
   packageCount?: number;
   summary?: string;
+  /** Trechos dos materiais do usuário (já delimitados como dado), quando o projeto tem materiais */
+  materialsContext?: string;
+  /** Pesquisa de método na web (já delimitada como dado), quando o usuário pediu para usar */
+  researchContext?: string;
 }
 
 export interface GenerateTasksForSingleLeafResult {

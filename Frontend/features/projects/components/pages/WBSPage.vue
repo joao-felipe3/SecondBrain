@@ -18,6 +18,14 @@
           pacotes são distribuídos em <strong>ondas</strong> (Rolling Wave) e cada onda é detalhada em
           <strong>micro-tarefas</strong> quando chega a vez dela.
         </p>
+        <PlanResearchPanel
+          v-model="useResearch"
+          :research="research"
+          :researching="researching"
+          :error="researchError"
+          :disabled="generating"
+          @run="runResearch(researchObjective(project?.smartObjective ?? {}))"
+        />
         <v-btn
           color="primary"
           prepend-icon="mdi-robot"
@@ -50,6 +58,18 @@
             </v-btn>
           </div>
         </div>
+
+        <PlanResearchPanel
+          v-if="!editing && project?.smartObjective"
+          v-model="useResearch"
+          start-collapsed
+          :research="research"
+          :researching="researching"
+          :error="researchError"
+          :disabled="generating"
+          class="mb-2"
+          @run="runResearch(researchObjective(project?.smartObjective ?? {}))"
+        />
 
         <!-- Validation summary -->
         <v-alert
@@ -219,6 +239,8 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
+import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
+import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import type { WBSNode } from '~/features/projects/components/sections/wbs-tree.types';
@@ -249,6 +271,10 @@ defineEmits(['wbs-updated', 'update-field']);
 const wbsNodes = ref<WBSNode[]>([]);
 const validation = ref<WbsValidation | null>(null);
 const generating = ref(false);
+// Pesquisa na web do melhor método: opcional, entra na geração (e na regeração) da WBS
+const { research, researching, researchError, useResearch, runResearch } = usePlanResearch(
+  () => props.project?._id,
+);
 const savingWBS = ref(false);
 const decompositionSuggestion = ref('');
 const parsedSuggestion = ref<WBSNode[] | null>(null);
@@ -310,6 +336,7 @@ async function generateWBS() {
       temporal: smart.temporal,
       summary: smart.summary,
       weeklyHours: Number.isFinite(Number(smart.weeklyHours)) ? Number(smart.weeklyHours) : undefined,
+      ...(useResearch.value ? { useResearch: true } : {}),
     });
 
     wbsNodes.value = generated.nodes;

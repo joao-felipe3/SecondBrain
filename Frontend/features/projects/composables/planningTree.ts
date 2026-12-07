@@ -7,6 +7,8 @@ export interface WBSNodeUI {
   level: number;
   estimatedHours: number;
   children?: WBSNodeUI[];
+  /** Origem do pacote nos materiais enviados ("arquivo, p.N"), quando a IA usou materiais */
+  sources?: string[];
 }
 
 export interface WBSValidation {
@@ -64,4 +66,69 @@ export function extractWbsNodes(responseData: any): WBSNodeUI[] {
   }
 
   return nodes;
+}
+
+// --- revisão do plano (Validação Total): recusar, desfazer e renomear sem refazer a WBS -------------------------
+
+/** Caminho de um pacote na árvore: índice em cada nível (`[1, 0]` = primeiro filho da segunda entrega). */
+export type NodePath = number[];
+
+const copyTree = (nodes: WBSNodeUI[]): WBSNodeUI[] => JSON.parse(JSON.stringify(nodes)) as WBSNodeUI[];
+
+/** Nó intermediário vale a soma dos filhos (regra do prompt); folhas mantêm as horas. */
+export function recomputeHours(nodes: WBSNodeUI[]): WBSNodeUI[] {
+  for (const node of nodes) {
+    if (node.children?.length) {
+      recomputeHours(node.children);
+      node.estimatedHours = node.children.reduce((sum, c) => sum + (c.estimatedHours || 0), 0);
+    }
+  }
+  return nodes;
+}
+
+function listAt(nodes: WBSNodeUI[], path: NodePath): WBSNodeUI[] | null {
+  let list = nodes;
+  for (const index of path.slice(0, -1)) {
+    const next = list[index]?.children;
+    if (!next) return null;
+    list = next;
+  }
+  return list;
+}
+
+/**
+ * Tira o pacote (e o que há dentro dele). Não deixa uma entrega sem pacotes: para isso, recuse a entrega inteira.
+ * `removed` vem nulo quando nada saiu.
+ */
+export function removeAt(
+  nodes: WBSNodeUI[],
+  path: NodePath,
+): { nodes: WBSNodeUI[]; removed: WBSNodeUI | null } {
+  const next = copyTree(nodes);
+  const list = listAt(next, path);
+  const index = path[path.length - 1];
+  if (!list || index === undefined || !list[index]) return { nodes, removed: null };
+  if (path.length > 1 && list.length === 1) return { nodes, removed: null };
+  const [removed] = list.splice(index, 1);
+  return { nodes: recomputeHours(next), removed };
+}
+
+export function renameAt(nodes: WBSNodeUI[], path: NodePath, name: string): WBSNodeUI[] {
+  const clean = name.trim();
+  if (!clean) return nodes;
+  const next = copyTree(nodes);
+  const target = listAt(next, path)?.[path[path.length - 1]];
+  if (!target) return nodes;
+  target.name = clean;
+  return next;
+}
+
+/** Devolve o pacote recusado ao lugar de onde saiu (índice limitado ao tamanho atual da lista). */
+export function insertAt(nodes: WBSNodeUI[], path: NodePath, node: WBSNodeUI): WBSNodeUI[] {
+  const next = copyTree(nodes);
+  const list = listAt(next, path);
+  if (!list) return nodes;
+  const index = Math.min(path[path.length - 1] ?? 0, list.length);
+  list.splice(index, 0, copyTree([node])[0]);
+  return recomputeHours(next);
 }

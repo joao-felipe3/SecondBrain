@@ -150,8 +150,22 @@
                 </template>
               </p>
               <p class="wr-advice">{{ project.advice }}</p>
+              <button
+                type="button"
+                class="wr-review-plan"
+                data-testid="wr-review-plan"
+                @click="reviewingProject = project.projectId"
+              >
+                🧭 Revisar plano
+              </button>
             </li>
           </ul>
+          <PlanReviewDialog
+            v-if="reviewingProject"
+            :project-id="reviewingProject"
+            :model-value="true"
+            @update:model-value="reviewingProject = ''"
+          />
         </section>
 
         <!-- 3. atrasadas -->
@@ -219,6 +233,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
+import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
 import {
   PACE_LABEL,
@@ -248,6 +263,7 @@ const { effective, ensureSettings, updateSettings } = useSettings();
 const { isOpen } = useWeeklyReviewDialog();
 
 const now = ref(todayKey());
+const reviewingProject = ref('');
 const saving = ref(false);
 const sections = computed(() =>
   reviewSections(taskStore.tasks as any[], now.value, effective.value.dailyCapacityMinutes),
@@ -589,6 +605,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', handleWeeklyReviewSh
   display: flex;
   align-items: center;
   gap: 0.5rem;
+}
+
+.wr-review-plan {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.82rem;
+  text-decoration: underline;
+  color: inherit;
 }
 
 .wr-dot {

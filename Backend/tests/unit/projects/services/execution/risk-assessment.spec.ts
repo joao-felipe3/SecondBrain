@@ -39,6 +39,8 @@ const context: RiskProjectContext = {
   pace: { status: 'late', remainingHours: 1114, weeklyPlanned: 5, weeklyActual: 3.5, slackWeeks: -12 },
 };
 
+const research = { contextFor: jest.fn().mockResolvedValue(null) };
+
 describe('riskContextBlock + prompt', () => {
   it('descreve o projeto real: nome, SMART, ritmo e pacotes', () => {
     const text = riskContextBlock(context);
@@ -120,7 +122,7 @@ describe('RiskService.assessRisks', () => {
       buildContext: jest.fn().mockResolvedValue(context),
       createMitigationTask: jest.fn(),
     };
-    const service = new RiskService(riskModel as any, gemini as any, bridge as any);
+    const service = new RiskService(riskModel as any, gemini as any, bridge as any, research as any);
     return { service, riskModel, gemini, bridge };
   }
 
@@ -144,6 +146,25 @@ describe('RiskService.assessRisks', () => {
         severity: 'média',
       }),
     );
+  });
+
+  it('com a pesquisa de pré-mortem pedida, as causas reais entram no prompt como dado', async () => {
+    research.contextFor.mockResolvedValueOnce({
+      text: '<<<PESQUISA Desistência por falta de feedback PESQUISA>>>',
+      sources: [],
+    });
+    const { service, gemini } = setup();
+    await service.assessRisks(projectId, '', true);
+    expect(research.contextFor).toHaveBeenCalledWith(projectId, 'premortem');
+    const prompt = gemini.generateContent.mock.calls[0][0] as string;
+    expect(prompt).toContain('Desistência por falta de feedback');
+  });
+
+  it('sem pedir, a pesquisa guardada não é usada', async () => {
+    research.contextFor.mockClear();
+    const { service } = setup();
+    await service.assessRisks(projectId);
+    expect(research.contextFor).not.toHaveBeenCalled();
   });
 
   it('reavaliar substitui só os riscos de IA ainda não tratados', async () => {
@@ -187,7 +208,7 @@ describe('RiskService.createMitigationTask', () => {
     const bridge = {
       createMitigationTask: jest.fn().mockResolvedValue({ taskId: 't9', waveNumber: 2 }),
     };
-    const service = new RiskService(riskModel as any, {} as any, bridge as any);
+    const service = new RiskService(riskModel as any, {} as any, bridge as any, research as any);
 
     const result = await service.createMitigationTask(projectId, 'r1');
 
@@ -210,7 +231,7 @@ describe('RiskService.createMitigationTask', () => {
         exec: () => Promise.resolve({ projectId: new Types.ObjectId() }),
       }),
     };
-    const service = new RiskService(riskModel as any, {} as any, {} as any);
+    const service = new RiskService(riskModel as any, {} as any, {} as any, research as any);
     await expect(service.createMitigationTask(projectId, 'r1')).rejects.toThrow(NotFoundException);
   });
 });

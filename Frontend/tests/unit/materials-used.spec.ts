@@ -1,0 +1,135 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
+import MaterialsUsedBadge from '~/features/projects/components/MaterialsUsedBadge.vue';
+import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
+
+const http = vi.hoisted(() => ({ apiRequest: vi.fn() }));
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: http.apiRequest,
+}));
+
+describe('MaterialsUsedBadge', () => {
+  it('não mostra nada enquanto a etapa não respondeu', () => {
+    expect(mount(MaterialsUsedBadge).find('[data-testid="materials-used"]').exists()).toBe(false);
+  });
+
+  it('agrupa as páginas por arquivo e lista os tópicos das provas', () => {
+    const wrapper = mount(MaterialsUsedBadge, {
+      props: {
+        used: {
+          sources: [
+            { material: 'aula.pdf', kind: 'aula', page: 7 },
+            { material: 'aula.pdf', kind: 'aula', page: 3 },
+            { material: 'prova.pdf', kind: 'prova', page: 1 },
+          ],
+          topics: [
+            { name: 'Busca em largura', count: 3 },
+            { name: 'Lógica', count: 1 },
+          ],
+        },
+      },
+    });
+    const text = wrapper.text();
+    expect(text).toContain('aula.pdf p.3, p.7');
+    expect(text).toContain('prova.pdf p.1');
+    expect(text).toContain('2 tópico(s) de prova: Busca em largura (3x), Lógica');
+    expect(wrapper.find('[data-testid="materials-used"]').attributes('data-used')).toBe('yes');
+  });
+
+  it('avisa quando nenhum material entrou na etapa', () => {
+    const wrapper = mount(MaterialsUsedBadge, { props: { used: null } });
+    expect(wrapper.text()).toContain('Nenhum material entrou');
+    expect(wrapper.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
+  });
+});
+
+const Btn = defineComponent({
+  setup:
+    (_p, { slots }) =>
+    () =>
+      h('button', slots.default?.()),
+});
+const Stub = defineComponent({
+  setup:
+    (_p, { slots }) =>
+    () =>
+      h('div', slots.default?.()),
+});
+
+describe('ProjectMaterialsPanel: tópicos das provas', () => {
+  beforeEach(() => http.apiRequest.mockReset());
+
+  it('mostra os tópicos extraídos da prova, ou avisa que ainda não saíram', async () => {
+    http.apiRequest.mockResolvedValueOnce([
+      {
+        _id: '1',
+        name: 'p23.pdf',
+        kind: 'prova',
+        status: 'indexado',
+        pages: 2,
+        chunks: 4,
+        sizeBytes: 1,
+        topics: [{ name: 'Busca', count: 3 }, { name: 'Lógica' }],
+      },
+      {
+        _id: '2',
+        name: 'p24.pdf',
+        kind: 'prova',
+        status: 'indexado',
+        pages: 1,
+        chunks: 2,
+        sizeBytes: 1,
+      },
+      {
+        _id: '3',
+        name: 'aula.pdf',
+        kind: 'aula',
+        status: 'indexado',
+        pages: 1,
+        chunks: 2,
+        sizeBytes: 1,
+      },
+    ]);
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+    const topics = wrapper.findAll('[data-testid="material-topics"]').map((n) => n.text());
+    expect(topics).toHaveLength(2);
+    expect(topics[0]).toContain('Busca (3x), Lógica');
+    expect(topics[1]).toContain('ainda não extraídos');
+  });
+});
+
+describe('ProjectMaterialsPanel: arrastar e soltar', () => {
+  beforeEach(() => http.apiRequest.mockReset());
+
+  it('soltar arquivos no painel envia com o tipo escolhido', async () => {
+    http.apiRequest.mockResolvedValueOnce([]).mockResolvedValueOnce({
+      _id: '9',
+      name: 'aula.pdf',
+      kind: 'aula',
+      status: 'indexado',
+      pages: 1,
+      chunks: 1,
+      sizeBytes: 1,
+    });
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+    const file = new File(['x'], 'aula.pdf');
+    await wrapper
+      .find('[data-testid="materials-panel"]')
+      .trigger('drop', { dataTransfer: { files: [file] } });
+    await flushPromises();
+    const [url, opts] = http.apiRequest.mock.calls[1];
+    expect(url).toBe('/projects/p1/materials');
+    expect((opts as { body: FormData }).body.get('kind')).toBe('aula');
+    expect(wrapper.text()).toContain('aula.pdf');
+  });
+});

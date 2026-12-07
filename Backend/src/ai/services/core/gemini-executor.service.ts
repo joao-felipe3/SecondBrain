@@ -32,6 +32,7 @@ export function visibleResponseText(response: ResponseWithParts): string {
 export class GeminiExecutorService {
   private readonly logger = new Logger('GeminiExecutor');
   private readonly genAI: GoogleGenerativeAI;
+  private readonly apiKey: string;
   private readonly model: string;
   private readonly fallbackModel?: string;
   private readonly strongModel?: string;
@@ -56,6 +57,7 @@ export class GeminiExecutorService {
       throw new Error('GEMINI_API_KEY or GOOGLE_API_KEY não está definida no .env');
     }
 
+    this.apiKey = apiKey;
     this.genAI = new GoogleGenerativeAI(apiKey);
 
     // Modelo padrão: gratuito. Se ele falhar, o fallback é usado imediatamente.
@@ -155,6 +157,18 @@ export class GeminiExecutorService {
     }
 
     return requestedModel;
+  }
+
+  /**
+   * Modelo da busca na web: o forte, dentro do teto diário. Esgotado o teto, usa o modelo de reserva (que também
+   * pesquisa); o modelo padrão não serve porque não tem a ferramenta de busca.
+   */
+  pickSearchModel(requested?: string): string {
+    const wanted = requested ?? this.strongModel ?? this.fallbackModel ?? this.model;
+    if (this.strongModel && wanted === this.strongModel && !this.canUseStrongModel()) {
+      return this.fallbackModel ?? wanted;
+    }
+    return wanted;
   }
 
   private trackModelUsage(modelUsed: string): void {
@@ -278,6 +292,53 @@ export class GeminiExecutorService {
       );
       return [];
     }
+  }
+
+  /**
+   * Uma pergunta com busca na web (grounding do Google), pelo SDK `@google/genai`: só ele tem `googleSearch`. Devolve o
+   * texto e as fontes que a própria busca registrou (título e URL), não as que o modelo escreveria. Não passa pelo
+   * JSON mode (a busca não combina com ele): quem chama converte o texto depois.
+   */
+  async searchGrounded(
+    prompt: string,
+    options?: { model?: string; maxOutputTokens?: number; promptId?: string },
+  ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string }> {
+    if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
+    const model = this.pickSearchModel(options?.model);
+    const { GoogleGenAI } = await import('@google/genai');
+    const client = new GoogleGenAI({ apiKey: this.apiKey });
+    const response = await client.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+        temperature: 0.3,
+        // modelos com raciocínio gastam parte disto pensando: com pouco teto a resposta visível vem vazia
+        maxOutputTokens: options?.maxOutputTokens ?? 8192,
+      },
+    });
+    this.trackModelUsage(model);
+    const text = response.text ?? '';
+    if (!text.trim()) {
+      const candidate = response.candidates?.[0];
+      this.logger.warn(
+        `[web-search] model=${this.sanitizeModelNameForLog(model)} sem texto: finishReason=${candidate?.finishReason ?? '?'} ` +
+          `blockReason=${response.promptFeedback?.blockReason ?? '-'} partes=${candidate?.content?.parts?.length ?? 0}`,
+      );
+    }
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+    const seen = new Set<string>();
+    const sources: { title: string; url: string }[] = [];
+    for (const chunk of chunks) {
+      const url = chunk.web?.uri;
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      sources.push({ title: chunk.web?.title || url, url });
+    }
+    this.logger.log(
+      `[web-search] model=${this.sanitizeModelNameForLog(model)} fontes=${sources.length}`,
+    );
+    return { text, sources: sources.slice(0, 8), model };
   }
 
   /**

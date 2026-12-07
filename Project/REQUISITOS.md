@@ -685,6 +685,19 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro e Gemini Embedding 2), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
+> **Estado (06/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+> A **fatia 1** (roadmap a partir dos materiais do usuário) está funcionando: envio de PDF, TXT e MD, extração de texto
+> local, busca por BM25, tópicos das provas antigas por IA, contexto nas perguntas do Catchball e na WBS, painel de
+> validação (recusar, renomear, desfazer) e selo "Baseado em" com o que entrou em cada etapa. Os itens abaixo seguem
+> abertos porque pedem pesquisa na web (fatia 3) ou embeddings (item 5, busca lexical por enquanto). A **fatia 2**
+> (revisão do plano, com resultados informados como a nota de um simulado) está funcionando: registrar resultado, "Revisar
+> plano" no projeto e na revisão semanal, aceitar ou recusar cada mudança, no máximo 3 revisões por dia por projeto.
+> A **fatia 3** (pesquisa na web com `googleSearch`) está funcionando na criação do plano, ao regerar a WBS e na revisão,
+> com fontes reais, 1 busca por projeto por dia e cache de 30 dias. A **fatia 4** (riscos reais e checklist de requisitos
+> legais) está funcionando: painel "Riscos reais" na página de Riscos e botão "Requisitos legais" no projeto. Ambas foram
+> testadas manualmente com chamada real. A **fatia 5** (calibração PERT por dados, item 3) está funcionando e foi testada manualmente com chamada real: "Calibrar horas" no projeto compara as horas do plano com o que executores reais levam (item 3). As tabelas abaixo não foram remarcadas: os itens 2, 3 e 4 (Curriculum Builder
+> completo, calibração PERT por dados e Starter Pack) e o 5 (embeddings) não foram feitos como descritos.
+
 ### Curadoria de Rotas Pessoais (Deep Research Pro)
 
 | #   | Requisito                                                                                                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |
