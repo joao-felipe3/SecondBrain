@@ -24,7 +24,9 @@
         ×
       </button>
 
-      <div class="lo-ribbon" aria-hidden="false"><span>Missão cumprida</span></div>
+      <div class="lo-ribbon" aria-hidden="false">
+        <span>{{ drop.prevention ? 'Risco prevenido' : 'Missão cumprida' }}</span>
+      </div>
 
       <!-- 1. a revelação do butim -->
       <section v-if="!revealed" class="lo-reveal">

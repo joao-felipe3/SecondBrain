@@ -4,7 +4,7 @@ import { LOOT_RARITIES, deservesLoot, type LootRarityKey } from '~/composables/u
 
 /** Raridade mínima garantida: dificuldade 3 = incomum, 4 = raro, 5 ou marco = épico. Sem butim: `null`. */
 export function minLootRarity(task: Record<string, unknown> | null | undefined): LootRarityKey | null {
-  if (!deservesLoot(task)) return null;
+  if (!deservesLoot(task) && task?.prevention !== true) return null;
   const difficulty = Number(task?.difficult ?? 0);
   if (Boolean(task?.milestoneId) || difficulty >= 5) return 'epico';
   if (difficulty >= 4) return 'raro';

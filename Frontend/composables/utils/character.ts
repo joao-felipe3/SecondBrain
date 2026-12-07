@@ -32,6 +32,8 @@ export interface LootDropView {
   coins: number;
   xp: number;
   taskName: string;
+  /** butim de uma ação de mitigação de risco */
+  prevention?: boolean;
   at: string | null;
 }
 

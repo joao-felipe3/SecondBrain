@@ -57,6 +57,8 @@ export interface TaskTraceability {
   waveSliceId?: string;
   generationBatchId?: string;
   milestoneId?: string;
+  /** Ação de mitigação de um risco (butim de prevenção); só o servidor marca. */
+  prevention?: boolean;
   requirementIds?: string[];
   journeyItemIds?: string[];
   rtmRisk?: boolean;

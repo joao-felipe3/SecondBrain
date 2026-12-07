@@ -85,6 +85,11 @@ export class TasksWriteService {
   // 2. Update
   // ===========================================================================
 
+  /** Marca a tarefa como ação de mitigação de um risco (rende o butim de prevenção). */
+  public async markAsPrevention(id: string): Promise<void> {
+    await this.tasks.update(id, { prevention: true });
+  }
+
   public async update(id: string, updateTaskDto: Partial<CreateTaskDto>): Promise<TaskRecord | null> {
     this.assertValidObjectId(id);
 

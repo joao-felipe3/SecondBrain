@@ -54,6 +54,8 @@ export const TaskSchema = new Schema<TaskDocument>({
   waveSliceId: { type: String },
   generationBatchId: { type: String },
   milestoneId: { type: String },
+  // ação de mitigação de um risco: concluí-la rende o butim de prevenção (só o servidor marca)
+  prevention: { type: Boolean },
   experience: { type: Number, default: 0 }, // Calculado automaticamente
   isConcluded: { type: Boolean, required: true, default: false },
   late: { type: Boolean, required: true, default: false },

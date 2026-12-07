@@ -128,6 +128,8 @@ export class RiskProjectService {
       priority: 2,
       ...(wave ? { waveId: String(wave._id) } : {}),
     });
+    // marcada à parte: o campo não está no DTO de criação, então nenhum cliente o envia
+    await this.tasksService.markAsPrevention(String(task._id));
 
     if (wave) {
       await this.waveModel.updateOne({ _id: wave._id }, { $addToSet: { taskIds: task._id } });

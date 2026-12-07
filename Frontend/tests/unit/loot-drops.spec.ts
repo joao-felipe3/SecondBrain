@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LOOT_REFRESH_DELAYS_MS, offerLootFor } from '~/composables/useLoot';
+import { LOOT_REFRESH_DELAYS_MS, offerLootFor, resetLootState, useLoot } from '~/composables/useLoot';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -70,6 +70,7 @@ describe('minLootRarity', () => {
     expect(minLootRarity({ difficult: 4 })).toBe('raro');
     expect(minLootRarity({ difficult: 5 })).toBe('epico');
     expect(minLootRarity({ difficult: 1, milestoneId: 'm' })).toBe('epico');
+    expect(minLootRarity({ difficult: 1, prevention: true })).toBe('incomum');
   });
 });
 
@@ -96,6 +97,15 @@ describe('offerLootFor: espera o butim chegar do servidor', () => {
     useCharacter().snapshot.value = { status: 'active', level: 1, xp: 0 } as any;
     offerLootFor({ _id: 't', name: 'Difícil', difficult: 4 });
     expect(http.get).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(Math.max(...LOOT_REFRESH_DELAYS_MS) + 10);
+    expect(http.get).toHaveBeenCalledTimes(LOOT_REFRESH_DELAYS_MS.length);
+  });
+
+  it('ação de prevenção espera o butim, sem pedir para guardar um modelo', async () => {
+    resetLootState();
+    useCharacter().snapshot.value = { status: 'active', level: 1, xp: 0 } as any;
+    offerLootFor({ _id: 't', name: 'Mitigar', difficult: 1, prevention: true });
+    expect(useLoot().offer.value).toBeNull();
     await vi.advanceTimersByTimeAsync(Math.max(...LOOT_REFRESH_DELAYS_MS) + 10);
     expect(http.get).toHaveBeenCalledTimes(LOOT_REFRESH_DELAYS_MS.length);
   });
