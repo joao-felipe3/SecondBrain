@@ -1,6 +1,6 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 06/12/2026
+> **Última atualização:** 07/12/2026
 > **Status do Projeto:** Fases 0 a 7 completas, com QA concluído (a Fase 6 fechou em 06/12/2026)
 
 ---
@@ -17,7 +17,7 @@
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%   |
 | Fase 6 - Gamificação Essencial                      | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%   |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 0/9         | 0/9        | 0/9        | 0/9        | ⬜ 0%     |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 5/9         | 5/9        | 5/9        | 3/9        | 🟡 33%    |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
@@ -685,18 +685,18 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro e Gemini Embedding 2), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
-> **Estado (06/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
-> A **fatia 1** (roadmap a partir dos materiais do usuário) está funcionando: envio de PDF, TXT e MD, extração de texto
-> local, busca por BM25, tópicos das provas antigas por IA, contexto nas perguntas do Catchball e na WBS, painel de
-> validação (recusar, renomear, desfazer) e selo "Baseado em" com o que entrou em cada etapa. Os itens abaixo seguem
-> abertos porque pedem pesquisa na web (fatia 3) ou embeddings (item 5, busca lexical por enquanto). A **fatia 2**
-> (revisão do plano, com resultados informados como a nota de um simulado) está funcionando: registrar resultado, "Revisar
-> plano" no projeto e na revisão semanal, aceitar ou recusar cada mudança, no máximo 3 revisões por dia por projeto.
-> A **fatia 3** (pesquisa na web com `googleSearch`) está funcionando na criação do plano, ao regerar a WBS e na revisão,
-> com fontes reais, 1 busca por projeto por dia e cache de 30 dias. A **fatia 4** (riscos reais e checklist de requisitos
-> legais) está funcionando: painel "Riscos reais" na página de Riscos e botão "Requisitos legais" no projeto. Ambas foram
-> testadas manualmente com chamada real. A **fatia 5** (calibração PERT por dados, item 3) está funcionando e foi testada manualmente com chamada real: "Calibrar horas" no projeto compara as horas do plano com o que executores reais levam (item 3). As tabelas abaixo não foram remarcadas: os itens 2, 3 e 4 (Curriculum Builder
-> completo, calibração PERT por dados e Starter Pack) e o 5 (embeddings) não foram feitos como descritos.
+> **Estado (07/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+>
+> - **Feitos (3, 6, 7, 8 e 9):** "Calibrar horas" compara o plano com o que executores reais levam; painel "Riscos
+>   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
+>   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar). O QA dos itens 7 e
+>   9 espera o teste manual do butim de prevenção e da edição de horas.
+> - **Parciais (1 e 2):** a pesquisa na web é opcional e disparada pelo usuário, não um modo de pesquisa autônoma; ela
+>   entra na WBS, mas não monta uma trilha com os pilares e marcos do consenso de especialistas.
+> - **Não feitos (4 e 5):** Starter Pack; embeddings e tutor do projeto (a busca nos materiais é lexical, por BM25).
+> - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por
+>   projeto por dia (fatia 2), e pesquisa na web com fontes reais, 1 busca por projeto por dia por tipo e cache de 30
+>   dias (fatias 3 a 5).
 
 ### Curadoria de Rotas Pessoais (Deep Research Pro)
 
@@ -704,7 +704,7 @@
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
 | 1   | Iniciar a Concepção de Projeto em modo "Pesquisa Autônoma"                                                                                                                                                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 2   | **Curriculum Builder (Trilhas de Aprendizado):** Varredura autônoma na web (Reddit, cursos, fóruns) para propor os pilares e marcos cruciais sugeridos pelo consenso de especialistas no momento da geração da WBS            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | **Estimativas Guiadas a Dados (Fallacy Guard):** Pesquisar quanto tempo executores reais levam para concluir metas similares, calibrando as estimativas Otimista/Pessimista (PERT) contra o viés natural do usuário ou do LLM | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | **Estimativas Guiadas a Dados (Fallacy Guard):** Pesquisar quanto tempo executores reais levam para concluir metas similares, calibrando as estimativas Otimista/Pessimista (PERT) contra o viés natural do usuário ou do LLM | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Micro-RAG Exclusivo do Projeto e Starter Pack
 
@@ -717,10 +717,10 @@
 
 | #   | Requisito                                                                                                                                                                                                                       | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 6   | **Pre-Mortem Orientado a Riscos Reais:** A IA realiza pesquisa direcionada em fóruns sobre "motivos mais comuns de falência/lesão/desistência" no domínio da meta do projeto                                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | **Injeção Pró-ativa de Mitigação:** Transformar cada gatilho de falha relevante em tarefas corretivas dentro da árvore do projeto com _Loot Drops_ de prevenção                                                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | **Gold Standard Checklists Normativos:** Busca profunda de requisitos legais atualizados (visto, exigências governamentais, processos ou custos logísticos) e transformação automática em checklists estritos nas tarefas folha | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | **Validação Total:** Dashboard iterativo para aceitar, recusar e ajustar em batch tudo que a Inteligência pesquisou antes de concretizar no cronograma                                                                          | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | **Pre-Mortem Orientado a Riscos Reais:** A IA realiza pesquisa direcionada em fóruns sobre "motivos mais comuns de falência/lesão/desistência" no domínio da meta do projeto                                                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 7   | **Injeção Pró-ativa de Mitigação:** Transformar cada gatilho de falha relevante em tarefas corretivas dentro da árvore do projeto com _Loot Drops_ de prevenção                                                                 | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 8   | **Gold Standard Checklists Normativos:** Busca profunda de requisitos legais atualizados (visto, exigências governamentais, processos ou custos logísticos) e transformação automática em checklists estritos nas tarefas folha | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 9   | **Validação Total:** Dashboard iterativo para aceitar, recusar e ajustar em batch tudo que a Inteligência pesquisou antes de concretizar no cronograma                                                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ---
 
@@ -1232,6 +1232,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 07/12/2026 | Fase 8: o painel de validação ajusta as horas dos pacotes (aviso 8/80 e orçamento recalculados) e concluir a tarefa de mitigação de um risco rende o butim de prevenção. Tabelas da fase remarcadas: feitos os itens 3, 6, 7, 8 e 9 (QA em 3, 6 e 8).                                                                                                                                                                                                                                                                                                                                       |
 | 06/12/2026 | Fase 6 fechada com QA 24/24. O loot foi redesenhado como prêmio: butim sorteado no servidor ao concluir missão difícil ou de marco (item do herói, moedas ou XP), revelação animada, marca de butim esperado no cartão e a biblioteca virou coleção de butins, com os modelos guardados numa segunda aba. O mapa de motivação ganhou a visão dos 8 impulsos com filtro.                                                                                                                                                                                                                     |
 | 06/12/2026 | Ficha do herói global (botão na barra de salas e tecla C) com abas, inventário por progresso, energia e check-in unificados, configurações como camada acima da ficha e herói como ator (itens que acompanham o corpo). No modo foco, concluir os passos oferece "Concluir missão" e dá para terminar antes do tempo, registrando o foco com o tempo real. Adicionar item no checklist de tarefa nova passou a funcionar.                                                                                                                                                                   |
 | 06/12/2026 | Fase 7, Onda F e fechamento: 16 componentes saíram de `components/shared` para as features, a biblioteca de loot, a store de tarefas, o quadro e o saguão foram divididos, o ciclo da árvore da WBS acabou, e o Frontend ganhou ESLint com aviso de 400 linhas. O plano do dia passou pelo caminho validado da IA. O teste de carga aceita um banco de teste no Atlas.                                                                                                                                                                                                                      |

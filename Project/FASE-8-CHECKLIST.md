@@ -64,7 +64,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
 - [x] Passo opcional "Materiais" no `ProjectPlannerDialog.vue`, antes das perguntas do Catchball (seletor de arquivos, arrastar e soltar, tipo)
-- [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (editar horas fica para depois; o aviso 8/80 do servidor não se atualiza após recusar)
+- [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (as horas passaram a ser editáveis em 07/12/2026; ver "Itens pequenos")
 - [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
 - [x] Fluxo antigo sem materiais continua igual (teste)
 - [x] Testes de envio, erro e remoção (`project-materials.spec.ts`) e da revisão (`wbs-review.spec.ts`)
@@ -133,6 +133,14 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Botão "Calibrar horas" na tela do projeto, com a barra da faixa, o seu plano e a pesquisa recolhida
 - [x] Prompts no registro (`projects.calibration-research`, `projects.calibration-estimate`), testes com IA mockada, lint
 - [x] Teste manual com chamada real (gasta crédito do modelo forte)
+
+## Itens pequenos (07/12/2026, sem chamada de IA)
+
+- [x] Editar as horas de um pacote no painel de validação (item 9); o aviso 8/80 e o orçamento são recalculados no cliente a cada ajuste ou recusa
+- [x] Butim de prevenção (item 7): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
+- [x] Hábitos de mitigação não rendem butim (cada repetição renderia de novo); tarefas de mitigação criadas antes não têm a marca
+- [x] Tabelas e nota de estado da Fase 8 no `REQUISITOS.md`
+- [ ] Teste manual: ajustar horas antes de salvar um plano e concluir uma tarefa de mitigação
 
 ## Segurança e custo (revisar a cada fatia)
 
