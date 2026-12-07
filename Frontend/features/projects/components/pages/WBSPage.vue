@@ -62,6 +62,7 @@
         <PlanResearchPanel
           v-if="!editing && project?.smartObjective"
           v-model="useResearch"
+          start-collapsed
           :research="research"
           :researching="researching"
           :error="researchError"
