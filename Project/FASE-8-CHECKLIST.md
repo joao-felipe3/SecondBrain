@@ -87,13 +87,13 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Teto de 3 revisões por projeto por dia (cada uma é uma chamada de IA)
 - [x] Testes com IA mockada (util, serviço, resultados, controller, prompt)
 
-### 2.2 Frontend (a fazer)
+### 2.2 Frontend (feito)
 
-- [ ] Registrar resultado (tela simples: tipo, título, nota, tópicos em que foi mal)
-- [ ] Botão "Revisar plano" no projeto, com o painel de aceitar/recusar cada mudança (motivo e evidência visíveis)
-- [ ] Retomar a revisão pendente ao reabrir
-- [ ] Passo opcional na revisão semanal (`weekly-review`)
-- [ ] Testes, `vue-tsc`, lint
+- [x] Registrar resultado (tela simples: tipo, título, nota, tópicos em que foi mal)
+- [x] Botão "Revisar plano" no projeto, com o painel de aceitar/recusar cada mudança (motivo e evidência visíveis)
+- [x] Retomar a revisão pendente ao reabrir
+- [x] Passo opcional na revisão semanal (`weekly-review`)
+- [x] Testes, `vue-tsc`, lint
 
 ### 2.3 Fechamento
 

@@ -459,6 +459,20 @@ describe('WeeklyReviewDialog: retrospectiva e ritmo', () => {
     expect(cards[1]!.find('.wr-advice').text()).toContain('12 h por semana');
   });
 
+  it('ritmo: "Revisar plano" abre a revisão do projeto certo, e é opcional', async () => {
+    await mountWith({
+      retrospective: retro,
+      projects: [rhythm(), rhythm({ projectId: 'p2', name: 'Inglês' })],
+    });
+    await goTo('Metas e ritmo');
+    expect(summaryApi.get.mock.calls.map((c) => String(c[0]))).not.toContain('/projects/p2/plan-review');
+    const buttons = section('Metas e ritmo').findAll('[data-testid="wr-review-plan"]');
+    expect(buttons).toHaveLength(2);
+    await buttons[1]!.trigger('click');
+    await flushPromises();
+    expect(summaryApi.get.mock.calls.map((c) => String(c[0]))).toContain('/projects/p2/plan-review');
+  });
+
   it('sem projeto com meta, diz isso', async () => {
     await mountWith({ retrospective: retro, projects: [] });
     await goTo('Metas e ritmo');

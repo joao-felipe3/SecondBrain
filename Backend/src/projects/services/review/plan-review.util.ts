@@ -111,6 +111,8 @@ export function sanitizeDiffs(
     const clean: Omit<PlanDiff, 'id' | 'decision'> = {
       action: d.action,
       ...(d.packageId ? { packageId: d.packageId } : {}),
+      ...(target ? { packageName: target.path } : {}),
+      ...(target && d.action === 'resize' ? { fromHours: target.hours } : {}),
       ...(d.name ? { name: d.name.trim() } : {}),
       ...(d.parentName ? { parentName: d.parentName.trim() } : {}),
       ...(typeof d.hours === 'number' ? { hours: roundHalf(d.hours) } : {}),

@@ -12,6 +12,10 @@ export interface PlanDiff {
   action: PlanDiffAction;
   /** Pacote existente (remove, resize, reorder) */
   packageId?: string;
+  /** Caminho "Entrega > Pacote" do pacote existente, para a tela mostrar sem buscar */
+  packageName?: string;
+  /** Horas de hoje do pacote (resize), para mostrar "de X para Y" */
+  fromHours?: number;
   /** Pacote novo (add) */
   name?: string;
   /** Entrega onde o pacote novo entra (add) */

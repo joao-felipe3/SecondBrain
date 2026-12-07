@@ -80,6 +80,11 @@ describe('sanitizeDiffs', () => {
     ]);
   });
 
+  it('guarda o caminho do pacote e as horas de hoje para a tela mostrar', () => {
+    const [d] = sanitizeDiffs([raw({ hours: 30 })], packages, new Set());
+    expect(d).toMatchObject({ packageName: 'Fundamentos > Busca', fromHours: 40, hours: 30 });
+  });
+
   it('descarta o que não faz sentido', () => {
     const out = sanitizeDiffs(
       [
