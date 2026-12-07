@@ -692,6 +692,11 @@
 > abertos porque pedem pesquisa na web (fatia 3) ou embeddings (item 5, busca lexical por enquanto). A **fatia 2**
 > (revisão do plano, com resultados informados como a nota de um simulado) está funcionando: registrar resultado, "Revisar
 > plano" no projeto e na revisão semanal, aceitar ou recusar cada mudança, no máximo 3 revisões por dia por projeto.
+> A **fatia 3** (pesquisa na web com `googleSearch`) está funcionando na criação do plano, ao regerar a WBS e na revisão,
+> com fontes reais, 1 busca por projeto por dia e cache de 30 dias. A **fatia 4** (riscos reais e checklist de requisitos
+> legais) está funcionando: painel "Riscos reais" na página de Riscos e botão "Requisitos legais" no projeto. Ambas foram
+> testadas manualmente com chamada real. As tabelas abaixo não foram remarcadas: os itens 2, 3 e 4 (Curriculum Builder
+> completo, calibração PERT por dados e Starter Pack) e o 5 (embeddings) não foram feitos como descritos.
 
 ### Curadoria de Rotas Pessoais (Deep Research Pro)
 

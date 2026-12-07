@@ -92,6 +92,23 @@ describe('GeminiExecutorService', () => {
     expect(s.supportsJsonMode()).toBe(false);
   });
 
+  describe('pickSearchModel', () => {
+    it('usa o modelo forte dentro do teto diário', () => {
+      expect(service.pickSearchModel()).toBe('gemini-2.5-pro');
+    });
+
+    it('esgotado o teto, a busca cai no modelo de reserva e não no padrão', () => {
+      (service as any).strongModelCallsUsed = 2;
+      (service as any).strongModelCallsDay = new Date().toISOString().slice(0, 10);
+      expect(service.pickSearchModel()).toBe('gemini-2.5-flash-lite');
+      expect(service.pickSearchModel('gemini-2.5-pro')).toBe('gemini-2.5-flash-lite');
+    });
+
+    it('um modelo pedido que não é o forte passa direto', () => {
+      expect(service.pickSearchModel('gemini-2.5-flash-lite')).toBe('gemini-2.5-flash-lite');
+    });
+  });
+
   it('should fallback to base model when strong model budget is exhausted', () => {
     // Max calls is 2
     (service as any).strongModelCallsUsed = 2;

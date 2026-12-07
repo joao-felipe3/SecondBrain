@@ -49,7 +49,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
 - [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
 - [~] Em vez de um prompt novo, o `projects.wbs-generation` pede `sources` (arquivo e página) em cada pacote quando há materiais; o esquema aceita o campo. Prompt dedicado só se isso não bastar
-- [ ] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
+- [x] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
 
 ### 1.4b Prova de que os materiais influenciam
 
@@ -61,17 +61,17 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ### 1.5 Frontend
 
-- [ ] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
+- [x] Tipos da API regenerados (`types/api/schema.d.ts`) e métodos em `useProjectsApi.ts`
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
 - [x] Passo opcional "Materiais" no `ProjectPlannerDialog.vue`, antes das perguntas do Catchball (seletor de arquivos, arrastar e soltar, tipo)
 - [x] Painel "Validação Total" (`WbsReviewPanel.vue`): fonte de cada item, renomear, recusar e desfazer antes de salvar (editar horas fica para depois; o aviso 8/80 do servidor não se atualiza após recusar)
 - [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
-- [ ] Fluxo antigo sem materiais continua igual (teste)
+- [x] Fluxo antigo sem materiais continua igual (teste)
 - [x] Testes de envio, erro e remoção (`project-materials.spec.ts`) e da revisão (`wbs-review.spec.ts`)
 
 ### 1.6 Fechamento da fatia
 
-- [ ] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo)
+- [x] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo) (`vue-tsc` só acusa os `.jsx` do Photoshop, fora do app)
 - [x] Teste manual: enviar materiais, gerar perguntas e roadmap, conferir o selo (feito pelo usuário)
 - [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos 9 itens não muda: eles dependem das fatias 3 e 4)
 
@@ -110,8 +110,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Pesquisa também na criação: painel no passo do SMART (antes de gerar a WBS), opcional; o texto entra no prompt da WBS delimitado como dado, só o servidor monta o bloco (`useResearch` liga), selo "Baseado em: pesquisa na web" na WBS
 - [x] Teto e cache valem para os dois usos (`MethodResearchService`: 1 busca real por projeto por dia; reaproveitar o texto de até 30 dias não conta)
 - [x] Testes com IA mockada, lint
-- [ ] Teste manual com uma chamada real (gasta crédito do modelo forte)
-- [ ] REQUISITOS
+- [x] Teste manual com uma chamada real (gasta crédito do modelo forte)
+- [x] REQUISITOS
 
 ## Fatia 4: pré-mortem e checklists normativos
 
@@ -121,12 +121,12 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] `MethodResearchService` por tipo (`method`, `premortem`, `norms`): 1 busca real por projeto por dia por tipo, cache de 30 dias
 - [x] Prompts no registro (`projects.method-research`, `premortem-research`, `norms-research`, `norms-checklist`)
 - [x] Testes com IA mockada, lint
-- [ ] Teste manual com chamada real (gasta crédito do modelo forte)
-- [ ] REQUISITOS
+- [x] Teste manual com chamada real (gasta crédito do modelo forte)
+- [x] REQUISITOS
 
 ## Segurança e custo (revisar a cada fatia)
 
-- [ ] Nenhuma chamada nova de IA sem entrada no registro de prompts e `budget`
-- [ ] Modelo forte só com teto diário
-- [ ] Limite de tamanho e quantidade de uploads
-- [ ] Testes sem Gemini e sem Atlas; app nunca iniciado com `.env` de produção
+- [x] Nenhuma chamada nova de IA sem entrada no registro de prompts e `budget`
+- [x] Modelo forte só com teto diário (a busca na web também respeita o teto; esgotado, cai no modelo de reserva)
+- [x] Limite de tamanho e quantidade de uploads
+- [x] Testes sem Gemini e sem Atlas; app nunca iniciado com `.env` de produção

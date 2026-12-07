@@ -159,6 +159,18 @@ export class GeminiExecutorService {
     return requestedModel;
   }
 
+  /**
+   * Modelo da busca na web: o forte, dentro do teto diário. Esgotado o teto, usa o modelo de reserva (que também
+   * pesquisa); o modelo padrão não serve porque não tem a ferramenta de busca.
+   */
+  pickSearchModel(requested?: string): string {
+    const wanted = requested ?? this.strongModel ?? this.fallbackModel ?? this.model;
+    if (this.strongModel && wanted === this.strongModel && !this.canUseStrongModel()) {
+      return this.fallbackModel ?? wanted;
+    }
+    return wanted;
+  }
+
   private trackModelUsage(modelUsed: string): void {
     if (!this.strongModel) return;
     if (modelUsed !== this.strongModel) return;
@@ -292,7 +304,7 @@ export class GeminiExecutorService {
     options?: { model?: string; maxOutputTokens?: number; promptId?: string },
   ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string }> {
     if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
-    const model = options?.model ?? this.strongModel ?? this.fallbackModel ?? this.model;
+    const model = this.pickSearchModel(options?.model);
     const { GoogleGenAI } = await import('@google/genai');
     const client = new GoogleGenAI({ apiKey: this.apiKey });
     const response = await client.models.generateContent({
