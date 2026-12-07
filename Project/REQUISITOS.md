@@ -695,7 +695,7 @@
 > A **fatia 3** (pesquisa na web com `googleSearch`) está funcionando na criação do plano, ao regerar a WBS e na revisão,
 > com fontes reais, 1 busca por projeto por dia e cache de 30 dias. A **fatia 4** (riscos reais e checklist de requisitos
 > legais) está funcionando: painel "Riscos reais" na página de Riscos e botão "Requisitos legais" no projeto. Ambas foram
-> testadas manualmente com chamada real. A **fatia 5** (calibração PERT por dados, item 3) está implementada e testada com IA mockada: "Calibrar horas" no projeto compara as horas do plano com o que executores reais levam; falta o teste manual com chamada real. As tabelas abaixo não foram remarcadas: os itens 2, 3 e 4 (Curriculum Builder
+> testadas manualmente com chamada real. A **fatia 5** (calibração PERT por dados, item 3) está funcionando e foi testada manualmente com chamada real: "Calibrar horas" no projeto compara as horas do plano com o que executores reais levam (item 3). As tabelas abaixo não foram remarcadas: os itens 2, 3 e 4 (Curriculum Builder
 > completo, calibração PERT por dados e Starter Pack) e o 5 (embeddings) não foram feitos como descritos.
 
 ### Curadoria de Rotas Pessoais (Deep Research Pro)

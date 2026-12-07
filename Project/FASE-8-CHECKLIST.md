@@ -132,7 +132,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] A revisão do plano recebe a calibração no prompt e propõe os ajustes de horas, que o usuário aceita ou recusa
 - [x] Botão "Calibrar horas" na tela do projeto, com a barra da faixa, o seu plano e a pesquisa recolhida
 - [x] Prompts no registro (`projects.calibration-research`, `projects.calibration-estimate`), testes com IA mockada, lint
-- [ ] Teste manual com chamada real (gasta crédito do modelo forte)
+- [x] Teste manual com chamada real (gasta crédito do modelo forte)
 
 ## Segurança e custo (revisar a cada fatia)
 
