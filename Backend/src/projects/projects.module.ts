@@ -17,6 +17,14 @@ import { ProjectsVisualizationController } from './controllers/projects-visualiz
 import { CalendarController } from './controllers/calendar.controller';
 import { CalendarWavesService } from './services/calendar';
 import { WBSNodeSchema } from './schemas/wbs-node.schema';
+import {
+  ProjectMaterial,
+  ProjectMaterialSchema,
+  ProjectMaterialChunk,
+  ProjectMaterialChunkSchema,
+} from './schemas/project-material.schema';
+import { ProjectMaterialsController } from './controllers/project-materials.controller';
+import { ProjectMaterialsService } from './services/materials/project-materials.service';
 
 // Category Services
 import { EVMProgressService } from './services/evm';
@@ -78,6 +86,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: Risk.name, schema: RiskSchema },
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
+  { name: ProjectMaterial.name, schema: ProjectMaterialSchema },
+  { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
 ]);
 
 @Module({
@@ -99,6 +109,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     CalendarController,
     DayPlanController,
     WeeklyReviewController,
+    ProjectMaterialsController,
   ],
   providers: [
     // os casos de uso de IA do projeto (rascunhos, WBS, ondas) aplicam regras de projeto: moram aqui, não em ai/
@@ -107,6 +118,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     PromptBuilderService,
     RollingWaveAIService,
     WbsAiService,
+    ProjectMaterialsService,
     ProjectsService,
     PlanningService,
     EVMProgressService,

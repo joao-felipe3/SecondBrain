@@ -19,6 +19,7 @@ import {
 } from '../dto/wbs.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
+import { ProjectMaterialsService } from '../services/materials/project-materials.service';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -28,6 +29,7 @@ export class ProjectsWbsController {
     private readonly wbsService: WBSService,
     private readonly validation: WbsValidationService,
     private readonly auditService: AuditService,
+    private readonly materials: ProjectMaterialsService,
   ) {}
 
   private extractTargetDate(temporal: string | undefined, fallbackDeadline?: Date): Date {
@@ -101,8 +103,13 @@ export class ProjectsWbsController {
           ? effortHours
           : context.budgetHours;
 
+    const materialsContext = await this.materials.buildPromptContext(
+      id,
+      `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,
+    );
     const generationInput = {
       ...dto,
+      materialsContext,
       weeklyHours,
       budgetHours,
       weeksAvailable: context.weeksAvailable,

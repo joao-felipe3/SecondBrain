@@ -21,6 +21,7 @@ export function buildWbsGenerationPrompt(smartObjective: {
   weeksAvailable?: number;
   packageCount?: number;
   summary?: string;
+  materialsContext?: string;
 }): string {
   const budget = Number(smartObjective.budgetHours);
   const hasBudgetContext = Number.isFinite(budget) && budget > 0;
@@ -43,7 +44,14 @@ ${Number.isFinite(weeklyHours) && weeklyHours > 0 ? `- Capacidade semanal: ${wee
 ${hasBudgetContext ? `- Esforço total necessário para a meta (orçamento da WBS): ${budget.toFixed(0)}h` : ''}
 ${Number.isFinite(weeksAvailable) && weeksAvailable > 0 ? `- Janela temporal: ${Math.round(weeksAvailable)} semanas` : ''}
 ${smartObjective.summary ? `- Resumo: ${smartObjective.summary}` : ''}
-
+${
+  smartObjective.materialsContext
+    ? `
+${smartObjective.materialsContext}
+Use os materiais para escolher os temas e a ordem dos pacotes (priorize o que as provas cobram); não invente conteúdo que eles não sustentam.
+`
+    : ''
+}
 REGRAS IMPORTANTES:
 1. A WBS deve ter MÁXIMO 3 níveis de profundidade; evite nível 3 sempre que possível
 ${
