@@ -22,7 +22,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Testes de trechos e busca
 - [x] Instalar `pdf-parse@1.1.1`, `@types/pdf-parse`, `@types/multer`
 - [x] Extrator de texto de PDF/`.txt`/`.md` (`pdf-extract.util.ts`), com aviso para PDF escaneado sem texto
-- [x] Teste do extrator com PDF gerado no próprio teste
+- [x] Teste do extrator com PDF real de fixture (achado: `pdf-parse` falha com `Buffer` no Node 24; o extrator copia para `Uint8Array`)
 
 ### 1.2 Materiais do projeto (Backend)
 
@@ -38,16 +38,16 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 - [ ] `retrieve(projectId, query, k)` com embeddings quando `GEMINI_EMBEDDING_MODEL` existir, senão BM25
 - [ ] Reaproveitar `cosineSimilarity` e o padrão de `ai-wiki.service.ts`
-- [ ] Extração dos tópicos cobrados nas provas antigas (uma chamada barata por prova, em cache no material)
-- [ ] Testes com IA mockada
+- [x] Extração dos tópicos cobrados nas provas antigas (prompt `projects.exam-topics`, uma chamada por prova, guardada no material, feita na primeira geração da WBS)
+- [x] Testes com IA mockada (soma de tópicos entre provas, gravação, falha de IA sem derrubar, nenhuma chamada sem prova pendente)
 
 ### 1.4 Geração do roadmap
 
 - [x] Injetar o contexto dos materiais (trechos por BM25; tópicos das provas ainda não) no `generate-wbs`
 - [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
 - [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
-- [ ] Prompt dedicado `projects.roadmap-from-materials` com `sources[]` (material e página) e orçamento de tokens
-- [ ] Teste do prompt (Zod valida a saída, `sources` preenchido)
+- [~] Em vez de um prompt novo, o `projects.wbs-generation` pede `sources` (arquivo e página) em cada pacote quando há materiais; o esquema aceita o campo. Prompt dedicado só se isso não bastar
+- [ ] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
 
 ### 1.5 Frontend
 

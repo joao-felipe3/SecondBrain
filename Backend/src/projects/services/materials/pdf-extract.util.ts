@@ -1,6 +1,6 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
-  data: Buffer,
+  data: Uint8Array,
   options?: { pagerender?: (page: PdfPage) => Promise<string> },
 ) => Promise<{ text: string; numpages: number }>;
 
@@ -43,11 +43,17 @@ export async function extractMaterialText(buffer: Buffer, name: string): Promise
   if (!isPdf(buffer)) throw new MaterialExtractError('Formato não suportado: envie PDF, TXT ou MD.');
   let result: { text: string };
   try {
-    result = await pdfParse(buffer, { pagerender: renderPage });
+    // cópia em Uint8Array: o pdf.js antigo do pdf-parse lê o ArrayBuffer inteiro do Buffer (que no Node pode ser
+    // um bloco compartilhado) e acusa "bad XRef entry" em PDFs válidos
+    result = await pdfParse(new Uint8Array(buffer), { pagerender: renderPage });
   } catch {
     throw new MaterialExtractError('Não foi possível ler o PDF (corrompido ou protegido).');
   }
-  const pages = result.text.split('\u000c').map((p) => p.trim());
+  // cada página termina com o marcador: o último pedaço, depois dele, é sempre vazio
+  const pages = result.text
+    .split('\u000c')
+    .slice(0, -1)
+    .map((p) => p.trim());
   if (pages.every((p) => p.length === 0)) {
     throw new MaterialExtractError('PDF sem texto selecionável (escaneado). OCR fica para depois.');
   }

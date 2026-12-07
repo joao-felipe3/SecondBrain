@@ -20,6 +20,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
 import { ProjectMaterialsService } from '../services/materials/project-materials.service';
+import { MaterialTopicsService } from '../services/materials/material-topics.service';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -30,6 +31,7 @@ export class ProjectsWbsController {
     private readonly validation: WbsValidationService,
     private readonly auditService: AuditService,
     private readonly materials: ProjectMaterialsService,
+    private readonly topics: MaterialTopicsService,
   ) {}
 
   private extractTargetDate(temporal: string | undefined, fallbackDeadline?: Date): Date {
@@ -103,6 +105,8 @@ export class ProjectsWbsController {
           ? effortHours
           : context.budgetHours;
 
+    // provas antigas ganham os tópicos (uma chamada de IA por prova, só na primeira vez)
+    await this.topics.ensureTopics(id);
     const materialsContext = await this.materials.buildPromptContext(
       id,
       `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,

@@ -18,6 +18,7 @@ import {
   buildTaskSuggestionsPrompt,
 } from '../prompts/core/gemini.prompts';
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
+import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
 import {
@@ -70,6 +71,8 @@ const wbsNode: z.ZodType<Record<string, unknown>> = z.lazy(() =>
     description: aiText(4000).optional(),
     estimatedHours: aiNumber.optional(),
     children: z.array(wbsNode).optional(),
+    // de onde vem o pacote, quando há materiais: "nome do arquivo, p.N"
+    sources: z.array(aiRequiredText(300)).max(6).optional(),
   }),
 );
 
@@ -351,6 +354,18 @@ export const PROMPT_CATALOG = {
     output: z.array(wbsNode).min(1),
     budget: { maxPromptTokens: 8000 },
     limits: { maxDepth: 12 },
+  }),
+  'projects.exam-topics': definePrompt({
+    id: 'projects.exam-topics',
+    version: 1,
+    description: 'Tópicos cobrados por uma prova antiga, com a frequência de cada um',
+    model: 'default',
+    format: 'object',
+    build: buildExamTopicsPrompt,
+    output: aiLooseObject({
+      topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
+    }),
+    budget: { maxPromptTokens: 6000 },
   }),
   'projects.wbs-decomposition': definePrompt({
     id: 'projects.wbs-decomposition',

@@ -35,6 +35,10 @@ export class ProjectMaterial {
 
   @Prop({ default: 0 })
   chunks!: number;
+
+  /** Tópicos cobrados (só provas), extraídos por IA uma vez e guardados para não gastar chamada de novo */
+  @Prop({ type: [{ name: String, count: Number, _id: false }], default: undefined })
+  topics?: { name: string; count?: number }[];
 }
 
 export const ProjectMaterialSchema = SchemaFactory.createForClass(ProjectMaterial);

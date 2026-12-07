@@ -1,36 +1,21 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import {
   extractMaterialText,
   isPdf,
   MaterialExtractError,
 } from '../../../../src/projects/services/materials/pdf-extract.util';
 
-function tinyPdf(text: string): Buffer {
-  const objs = [
-    '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${`BT /F1 12 Tf 10 50 Td (${text}) Tj ET`.length} >>\nstream\nBT /F1 12 Tf 10 50 Td (${text}) Tj ET\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-  ];
-  let out = '%PDF-1.4\n';
-  const offsets: number[] = [];
-  objs.forEach((o, i) => {
-    offsets.push(out.length);
-    out += `${i + 1} 0 obj\n${o}\nendobj\n`;
-  });
-  const xref = out.length;
-  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n`;
-  offsets.forEach((o) => (out += `${String(o).padStart(10, '0')} 00000 n \n`));
-  out += `trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
-  return Buffer.from(out, 'latin1');
-}
+// PDF real de 2 páginas (gerado uma vez, sem rede nem IA). Lido como Buffer, como o upload entrega.
+const aula = readFileSync(join(__dirname, 'fixtures', 'aula.pdf'));
 
 describe('extractMaterialText', () => {
-  it('lê o texto de um PDF', async () => {
-    const buf = tinyPdf('Busca em largura');
-    expect(isPdf(buf)).toBe(true);
-    const { pages } = await extractMaterialText(buf, 'aula.pdf');
-    expect(pages.join(' ')).toContain('Busca em largura');
+  it('lê o texto de cada página de um PDF', async () => {
+    expect(isPdf(aula)).toBe(true);
+    const { pages } = await extractMaterialText(aula, 'aula.pdf');
+    expect(pages).toHaveLength(2);
+    expect(pages[0]).toContain('Busca em largura');
+    expect(pages[1]).toContain('Redes neurais');
   });
 
   it('lê txt e md direto', async () => {
@@ -40,6 +25,12 @@ describe('extractMaterialText', () => {
   it('recusa formato desconhecido', async () => {
     await expect(extractMaterialText(Buffer.from('MZ....'), 'a.exe')).rejects.toBeInstanceOf(
       MaterialExtractError,
+    );
+  });
+
+  it('avisa quando o PDF está corrompido', async () => {
+    await expect(extractMaterialText(Buffer.from('%PDF-1.4 lixo'), 'x.pdf')).rejects.toThrow(
+      /Não foi possível ler/,
     );
   });
 });

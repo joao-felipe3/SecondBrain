@@ -25,6 +25,7 @@ import {
 } from './schemas/project-material.schema';
 import { ProjectMaterialsController } from './controllers/project-materials.controller';
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
+import { MaterialTopicsService } from './services/materials/material-topics.service';
 
 // Category Services
 import { EVMProgressService } from './services/evm';
@@ -119,6 +120,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     RollingWaveAIService,
     WbsAiService,
     ProjectMaterialsService,
+    MaterialTopicsService,
     ProjectsService,
     PlanningService,
     EVMProgressService,
