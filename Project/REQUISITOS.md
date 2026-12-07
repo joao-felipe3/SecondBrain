@@ -690,7 +690,8 @@
 > local, busca por BM25, tópicos das provas antigas por IA, contexto nas perguntas do Catchball e na WBS, painel de
 > validação (recusar, renomear, desfazer) e selo "Baseado em" com o que entrou em cada etapa. Os itens abaixo seguem
 > abertos porque pedem pesquisa na web (fatia 3) ou embeddings (item 5, busca lexical por enquanto). A **fatia 2**
-> (revisão do plano, com resultados informados como a nota de um simulado) está em andamento.
+> (revisão do plano, com resultados informados como a nota de um simulado) está funcionando: registrar resultado, "Revisar
+> plano" no projeto e na revisão semanal, aceitar ou recusar cada mudança, no máximo 3 revisões por dia por projeto.
 
 ### Curadoria de Rotas Pessoais (Deep Research Pro)
 

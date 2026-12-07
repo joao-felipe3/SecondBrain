@@ -28,6 +28,8 @@ import { ProjectResultsService } from './project-results.service';
 import { applyDiffs, diffFingerprint, reviewPackages, sanitizeDiffs } from './plan-review.util';
 
 /** Revisões por projeto por dia: cada uma é uma chamada de IA. */
+/** O gemma-4-31b-it devolveu resposta vazia nesta revisão; o flash-lite segue o JSON de forma estável e custa pouco. */
+export const PLAN_REVIEW_MODEL = 'gemini-2.5-flash-lite';
 export const MAX_REVIEWS_PER_DAY = 3;
 const RESULTS_IN_REVIEW = 5;
 const REJECTED_MEMORY = 30;
@@ -128,6 +130,7 @@ export class PlanReviewService {
     );
 
     const output = await generateValidated(this.executor, 'projects.plan-review', prompt, {
+      model: PLAN_REVIEW_MODEL,
       responseMimeType: 'application/json',
       maxOutputTokens: 2000,
       temperature: 0.2,

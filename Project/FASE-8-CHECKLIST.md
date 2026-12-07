@@ -97,8 +97,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ### 2.3 Fechamento
 
-- [ ] Teste manual: informar um simulado ruim num tópico e revisar o plano
-- [ ] REQUISITOS e checklist
+- [x] Teste manual: informar um simulado ruim num tópico e revisar o plano
+- [x] REQUISITOS e checklist
 
 ## Fatia 3: pesquisa na web
 

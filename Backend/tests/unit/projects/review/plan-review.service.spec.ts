@@ -119,6 +119,8 @@ describe('PlanReviewService.propose', () => {
 
     expect(executor.generateContent).toHaveBeenCalledTimes(1);
     const prompt = (executor.generateContent.mock.calls as unknown as string[][])[0][0];
+    const options = (executor.generateContent.mock.calls as unknown as { model?: string }[][])[0][1];
+    expect(options.model).toBe('gemini-2.5-flash-lite');
     expect(prompt).toContain('id=p1');
     expect(prompt).toContain('Simulado 1');
     expect(prompt).toContain('20%');
