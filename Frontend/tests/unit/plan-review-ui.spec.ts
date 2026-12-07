@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import {
   diffTitle,
+  safeSources,
   splitChoices,
   type PlanDiffView,
 } from '~/features/projects/composables/usePlanReview';
@@ -325,5 +326,52 @@ describe('PlanReviewDialog', () => {
     await flushPromises();
     expect(wrapper.find('[data-testid="review-empty"]').exists()).toBe(true);
     expect(wrapper.find('[data-testid="review-apply"]').exists()).toBe(false);
+  });
+
+  it('pesquisar o melhor método chama a rota própria e mostra o método com as fontes', async () => {
+    api.post.mockResolvedValueOnce({
+      data: {
+        ...review,
+        kind: 'method',
+        method: 'Prática espaçada primeiro.',
+        sources: [
+          { title: 'exemplo.com', url: 'https://exemplo.com/a' },
+          { title: 'ruim', url: 'javascript:alert(1)' },
+        ],
+      },
+    });
+    const wrapper = await open();
+    await wrapper.find('[data-testid="review-research"]').trigger('click');
+    await flushPromises();
+    expect(api.post.mock.calls[0][0]).toBe('/projects/p1/method-research');
+    expect(wrapper.find('[data-testid="review-method"]').text()).toContain('Prática espaçada');
+    const links = wrapper.findAll('[data-testid="review-method"] a');
+    expect(links).toHaveLength(1);
+    expect(links[0].attributes('href')).toBe('https://exemplo.com/a');
+    expect(wrapper.findAll('[data-testid="diff-card"]')).toHaveLength(2);
+  });
+
+  it('o limite diário da pesquisa aparece como aviso', async () => {
+    api.post.mockResolvedValueOnce({
+      data: null,
+      error: { serverMessage: 'Limite de 1 pesquisa de método por dia neste projeto. Tente amanhã.' },
+    });
+    const wrapper = await open();
+    await wrapper.find('[data-testid="review-research"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Limite de 1 pesquisa');
+  });
+});
+
+describe('safeSources', () => {
+  it('só deixa passar links http e https', () => {
+    expect(
+      safeSources([
+        { title: 'a', url: 'https://a.com' },
+        { title: 'b', url: 'http://b.com' },
+        { title: 'c', url: 'data:text/html,x' },
+      ]).map((s) => s.title),
+    ).toEqual(['a', 'b']);
+    expect(safeSources(undefined)).toEqual([]);
   });
 });

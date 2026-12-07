@@ -39,6 +39,17 @@ export class ProjectPlanReview {
 
   @Prop({ type: [Object], default: [] })
   diffs!: PlanDiff[];
+
+  /** 'plan': revisão pelos dados do projeto. 'method': pesquisa na web do melhor método (fatia 3). */
+  @Prop({ default: 'plan' })
+  kind!: 'plan' | 'method';
+
+  /** Pesquisa de método: o resumo do que a web diz, e as fontes que a busca registrou */
+  @Prop({ default: '' })
+  method!: string;
+
+  @Prop({ type: [Object], default: [] })
+  sources!: { title: string; url: string }[];
 }
 
 export const ProjectPlanReviewSchema = SchemaFactory.createForClass(ProjectPlanReview);

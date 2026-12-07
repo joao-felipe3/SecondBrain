@@ -28,7 +28,15 @@ const lean = <T>(value: T) => ({
   }),
 });
 
-function setup(opts: { reply?: string; count?: number; previous?: unknown[]; wbs?: WBSNodeDto[] } = {}) {
+function setup(
+  opts: {
+    reply?: string;
+    count?: number;
+    previous?: unknown[];
+    wbs?: WBSNodeDto[];
+    cached?: unknown;
+  } = {},
+) {
   const projects = {
     findById: jest.fn().mockResolvedValue({
       name: 'IA',
@@ -71,6 +79,11 @@ function setup(opts: { reply?: string; count?: number; previous?: unknown[]; wbs
   };
   const materials = { examTopics: jest.fn().mockResolvedValue([{ name: 'Lógica', count: 3 }]) };
   const executor = {
+    searchGrounded: jest.fn().mockResolvedValue({
+      text: 'Método: prática espaçada e provas antigas primeiro.',
+      sources: [{ title: 'exemplo.com', url: 'https://exemplo.com/a' }],
+      model: 'forte',
+    }),
     generateContent: jest.fn().mockResolvedValue(
       opts.reply ??
         JSON.stringify({
@@ -93,7 +106,7 @@ function setup(opts: { reply?: string; count?: number; previous?: unknown[]; wbs
     countDocuments: jest.fn().mockResolvedValue(opts.count ?? 0),
     find: jest.fn(() => lean(opts.previous ?? [])),
     create: jest.fn((doc: Record<string, unknown>) => Promise.resolve({ _id: 'r1', ...doc })),
-    findOne: jest.fn(),
+    findOne: jest.fn().mockImplementation(() => lean(opts.cached ?? null)),
   };
   const service = new PlanReviewService(
     projects as never,
@@ -262,5 +275,53 @@ describe('PlanReviewService.decide', () => {
     await expect(
       service.decide(pid, new Types.ObjectId().toHexString(), { accepted: [], rejected: [] }),
     ).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('PlanReviewService.researchMethod', () => {
+  it('pesquisa na web, manda o texto como dado ao prompt e guarda método e fontes', async () => {
+    const { service, executor, reviews } = setup();
+    const review = (await service.researchMethod(pid)) as unknown as {
+      kind: string;
+      method: string;
+      sources: { url: string }[];
+    };
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(1);
+    const prompt = (executor.generateContent.mock.calls as unknown as string[][])[0][0];
+    expect(prompt).toContain('<<<PESQUISA');
+    expect(prompt).toContain('prática espaçada');
+    expect(review.kind).toBe('method');
+    expect(review.method).toContain('prática espaçada');
+    expect(review.sources).toEqual([{ title: 'exemplo.com', url: 'https://exemplo.com/a' }]);
+    expect(reviews.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('dentro de 30 dias reaproveita a pesquisa guardada, sem nova busca', async () => {
+    const { service, executor } = setup({
+      cached: { method: 'Pesquisa antiga.', sources: [{ title: 't', url: 'https://x.com' }] },
+    });
+    await service.researchMethod(pid);
+    expect(executor.searchGrounded).not.toHaveBeenCalled();
+    const prompt = (executor.generateContent.mock.calls as unknown as string[][])[0][0];
+    expect(prompt).toContain('Pesquisa antiga.');
+  });
+
+  it('segunda pesquisa no mesmo dia, 429, sem gastar o modelo forte', async () => {
+    const { service, executor } = setup({ count: 1 });
+    await expect(service.researchMethod(pid)).rejects.toThrow(HttpException);
+    expect(executor.searchGrounded).not.toHaveBeenCalled();
+  });
+
+  it('sem WBS, pede para gerar antes e não busca', async () => {
+    const { service, executor } = setup({ wbs: [] });
+    await expect(service.researchMethod(pid)).rejects.toThrow(BadRequestException);
+    expect(executor.searchGrounded).not.toHaveBeenCalled();
+  });
+
+  it('busca sem texto, erro claro e nada gravado', async () => {
+    const { service, executor, reviews } = setup();
+    executor.searchGrounded.mockResolvedValue({ text: '  ', sources: [], model: 'm' });
+    await expect(service.researchMethod(pid)).rejects.toThrow(BadRequestException);
+    expect(reviews.create).not.toHaveBeenCalled();
   });
 });

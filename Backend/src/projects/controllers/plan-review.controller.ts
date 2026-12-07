@@ -57,6 +57,16 @@ export class PlanReviewController {
     return this.review.propose(id);
   }
 
+  @Post('method-research')
+  @ApiOperation({
+    summary:
+      'Pesquisar na web o melhor método para o objetivo e propor mudanças no plano (modelo forte; 1 por dia; não aplica)',
+  })
+  async researchMethod(@Param('id') id: string) {
+    await this.assertProject(id);
+    return this.review.researchMethod(id);
+  }
+
   @Post('plan-review/:reviewId/decide')
   @ApiOperation({ summary: 'Aplicar as mudanças aceitas e registrar as recusadas' })
   async decide(

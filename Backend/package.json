@@ -58,6 +58,7 @@
     }
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@google/generative-ai": "^0.24.1",
     "@nestjs/common": "^11.0.1",
     "@nestjs/config": "^4.0.2",

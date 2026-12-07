@@ -102,12 +102,14 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Fatia 3: pesquisa na web
 
-- [ ] Migrar o cliente para `@google/genai` com `googleSearch`, só no modelo forte e sob o teto diário
-- [ ] Prompt `projects.method-research` (método recomendado, fontes com URL, diffs no formato da fatia 2)
-- [ ] Cache por tema por 30 dias
-- [ ] Fontes visíveis ao usuário; nunca aplicar sem aceite
-- [ ] Aprovação de créditos do Gemini antes de qualquer chamada real
-- [ ] Testes (IA mockada), lint, REQUISITOS
+- [x] `@google/genai` só para a pesquisa (`GeminiExecutorService.searchGrounded`, com `googleSearch`); o SDK atual segue nas outras chamadas
+- [x] Pesquisa em duas etapas: busca com o modelo forte (texto livre) e depois o flash-lite converte em mudanças no formato da fatia 2
+- [x] Teto: 1 pesquisa por projeto por dia; cache de 30 dias (dentro do prazo só refaz as mudanças contra o plano de hoje)
+- [x] Fontes são as que a busca registrou (não as que o modelo escreve); só links http(s) viram link; texto da web entra no prompt como dado
+- [x] Botão "Pesquisar o melhor método" na revisão do plano; nada é aplicado sem aceite
+- [x] Testes com IA mockada, lint
+- [ ] Teste manual com uma chamada real (gasta crédito do modelo forte)
+- [ ] REQUISITOS
 
 ## Fatia 4: pré-mortem e checklists normativos
 

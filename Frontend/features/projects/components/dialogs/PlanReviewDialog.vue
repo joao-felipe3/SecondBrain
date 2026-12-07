@@ -13,10 +13,23 @@
             A IA compara o plano com o que você já fez, o seu ritmo e os resultados que você registrou, e
             propõe poucas mudanças. Nada muda até você aceitar.
           </p>
+          <p class="review-note">
+            "Pesquisar o melhor método" busca na web como especialistas recomendam alcançar esse objetivo
+            e compara com o seu plano (1 por dia).
+          </p>
           <p v-if="message" class="review-message" role="alert">{{ message }}</p>
         </template>
 
         <template v-else>
+          <section v-if="review.method" class="review-method" data-testid="review-method">
+            <h4>🌐 O que a pesquisa na web diz</h4>
+            <p>{{ review.method }}</p>
+            <ul v-if="sources.length" class="review-sources">
+              <li v-for="source in sources" :key="source.url">
+                <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }}</a>
+              </li>
+            </ul>
+          </section>
           <p v-if="review.summary" class="review-summary" data-testid="review-summary">
             {{ review.summary }}
           </p>
@@ -66,6 +79,15 @@
         <v-btn variant="text" @click="close">Fechar</v-btn>
         <v-btn
           v-if="!review"
+          variant="text"
+          data-testid="review-research"
+          :disabled="loading"
+          @click="research"
+        >
+          🌐 Pesquisar o melhor método
+        </v-btn>
+        <v-btn
+          v-if="!review"
           variant="flat"
           class="guild-btn guild-btn--gold"
           data-testid="review-start"
@@ -99,6 +121,7 @@ import {
   splitChoices,
   type Choice,
   type PlanReviewDecisionResult,
+  safeSources,
   type PlanReviewView,
 } from '~/features/projects/composables/usePlanReview';
 import { touchProjectData } from '~/features/projects/composables/useStudySession';
@@ -113,6 +136,7 @@ const loadingText = ref('');
 const message = ref('');
 
 const base = () => `/projects/${props.projectId}/plan-review`;
+const sources = computed(() => safeSources(review.value?.sources));
 const decided = computed(() => {
   const { accepted, rejected } = splitChoices(choices.value);
   return accepted.length + rejected.length;
@@ -144,6 +168,25 @@ async function analyze() {
     const { data, error } = await useApi(base()).post<PlanReviewView>();
     if (error || !data) {
       message.value = error?.serverMessage ?? 'Não foi possível revisar o plano agora.';
+      return;
+    }
+    review.value = data;
+    choices.value = {};
+  } finally {
+    loading.value = false;
+  }
+}
+
+async function research() {
+  message.value = '';
+  loading.value = true;
+  loadingText.value = 'Pesquisando na web e comparando com o seu plano... (pode levar um minuto)';
+  try {
+    const { data, error } = await useApi(
+      `/projects/${props.projectId}/method-research`,
+    ).post<PlanReviewView>();
+    if (error || !data) {
+      message.value = error?.serverMessage ?? 'Não foi possível pesquisar o método agora.';
       return;
     }
     review.value = data;
@@ -232,6 +275,27 @@ watch(
   margin: 0;
   color: #9a2a1a;
   font-size: 0.85rem;
+}
+.review-method {
+  padding: 0.6rem 0.8rem;
+  border: 1px dashed rgba(110, 70, 30, 0.5);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.5);
+}
+.review-method h4 {
+  margin: 0 0 0.3rem;
+  font-size: 0.88rem;
+}
+.review-method p {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  white-space: pre-line;
+}
+.review-sources {
+  margin: 0.5rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.8rem;
 }
 .diff-list {
   list-style: none;

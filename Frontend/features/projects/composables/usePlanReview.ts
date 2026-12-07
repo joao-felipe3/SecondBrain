@@ -23,6 +23,15 @@ export interface PlanReviewView {
   _id: string;
   summary: string;
   diffs: PlanDiffView[];
+  /** Pesquisa de método (web): só nas revisões `kind: 'method'` */
+  kind?: 'plan' | 'method';
+  method?: string;
+  sources?: { title: string; url: string }[];
+}
+
+/** Só links http(s) viram link na tela; qualquer outro esquema (javascript:, data:) é descartado. */
+export function safeSources(sources: PlanReviewView['sources']): { title: string; url: string }[] {
+  return (sources ?? []).filter((s) => /^https?:\/\//i.test(s?.url ?? ''));
 }
 
 export interface PlanReviewDecisionResult {

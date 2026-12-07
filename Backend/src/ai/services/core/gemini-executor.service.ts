@@ -32,6 +32,7 @@ export function visibleResponseText(response: ResponseWithParts): string {
 export class GeminiExecutorService {
   private readonly logger = new Logger('GeminiExecutor');
   private readonly genAI: GoogleGenerativeAI;
+  private readonly apiKey: string;
   private readonly model: string;
   private readonly fallbackModel?: string;
   private readonly strongModel?: string;
@@ -56,6 +57,7 @@ export class GeminiExecutorService {
       throw new Error('GEMINI_API_KEY or GOOGLE_API_KEY não está definida no .env');
     }
 
+    this.apiKey = apiKey;
     this.genAI = new GoogleGenerativeAI(apiKey);
 
     // Modelo padrão: gratuito. Se ele falhar, o fallback é usado imediatamente.
@@ -278,6 +280,44 @@ export class GeminiExecutorService {
       );
       return [];
     }
+  }
+
+  /**
+   * Uma pergunta com busca na web (grounding do Google), pelo SDK `@google/genai`: só ele tem `googleSearch`. Devolve o
+   * texto e as fontes que a própria busca registrou (título e URL), não as que o modelo escreveria. Não passa pelo
+   * JSON mode (a busca não combina com ele): quem chama converte o texto depois.
+   */
+  async searchGrounded(
+    prompt: string,
+    options?: { model?: string; maxOutputTokens?: number },
+  ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string }> {
+    if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
+    const model = options?.model ?? this.strongModel ?? this.fallbackModel ?? this.model;
+    const { GoogleGenAI } = await import('@google/genai');
+    const client = new GoogleGenAI({ apiKey: this.apiKey });
+    const response = await client.models.generateContent({
+      model,
+      contents: prompt,
+      config: {
+        tools: [{ googleSearch: {} }],
+        temperature: 0.3,
+        maxOutputTokens: options?.maxOutputTokens ?? 3000,
+      },
+    });
+    this.trackModelUsage(model);
+    const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
+    const seen = new Set<string>();
+    const sources: { title: string; url: string }[] = [];
+    for (const chunk of chunks) {
+      const url = chunk.web?.uri;
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      sources.push({ title: chunk.web?.title || url, url });
+    }
+    this.logger.log(
+      `[web-search] model=${this.sanitizeModelNameForLog(model)} fontes=${sources.length}`,
+    );
+    return { text: response.text ?? '', sources: sources.slice(0, 8), model };
   }
 
   /**
