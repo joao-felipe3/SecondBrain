@@ -48,7 +48,7 @@ ${
   smartObjective.materialsContext
     ? `
 ${smartObjective.materialsContext}
-Use os materiais para escolher os temas e a ordem dos pacotes (priorize os tópicos que as provas mais cobram); não invente conteúdo que eles não sustentam. Quando um pacote vier dos materiais, acrescente nele \"sources\": [\"nome do arquivo, p.N\"] com a origem.
+Use os materiais para escolher os temas e a ordem dos pacotes (priorize os tópicos que as provas mais cobram); não invente conteúdo que eles não sustentam. Quando um pacote vier dos materiais, acrescente nele "sources": ["nome do arquivo, p.N"] com a origem.
 `
     : ''
 }
