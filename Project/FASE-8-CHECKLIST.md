@@ -55,7 +55,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Composable `useProjectMaterials` (enviar, listar, apagar, estado de cada arquivo)
 - [x] Painel opcional "Materiais" no `ProjectPlannerDialog.vue` (fase do SMART, antes da WBS; seletor de arquivos e tipo; arrastar e soltar ainda não)
 - [ ] Painel "Validação Total": roadmap com a fonte de cada item; aceitar, recusar ou editar antes de salvar
-- [ ] Aba "Materiais" na página do projeto para acrescentar arquivos depois
+- [x] Aba "Materiais" no livro do projeto (décima página, no fim para não deslocar os índices)
 - [ ] Fluxo antigo sem materiais continua igual (teste)
 - [x] Testes de envio, erro e remoção (`project-materials.spec.ts`); validação ainda não
 

@@ -22,6 +22,9 @@ vi.mock('~/features/projects/components/pages/RTMPage.vue', () => ({ default: st
 vi.mock('~/features/projects/components/pages/RiskPage.vue', () => ({ default: stub('riscos') }));
 vi.mock('~/features/projects/components/pages/WaveSchedulePage.vue', () => ({ default: stub('gantt') }));
 vi.mock('~/features/projects/components/pages/DependencyMapPage.vue', () => ({ default: stub('pert') }));
+vi.mock('~/features/projects/components/pages/MaterialsPage.vue', () => ({
+  default: stub('materiais'),
+}));
 vi.mock('~/features/projects/components/pages/YearlyGoalsPage.vue', () => ({
   default: stub('x-matrix'),
 }));
@@ -90,9 +93,9 @@ describe('hasProjectPlanning', () => {
 });
 
 describe('navegação de páginas', () => {
-  it('mantém a lista de etapas com ids únicos e 9 páginas', () => {
+  it('mantém a lista de etapas com ids únicos e 10 páginas', () => {
     const ids = GRIMOIRE_CHAPTERS.map((c) => c.id);
-    expect(GRIMOIRE_CHAPTERS).toHaveLength(9);
+    expect(GRIMOIRE_CHAPTERS).toHaveLength(10);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
@@ -107,6 +110,7 @@ describe('navegação de páginas', () => {
       'gantt',
       'riscos',
       'x-matrix',
+      'materiais',
     ]);
   });
 
@@ -156,8 +160,8 @@ describe('GrimoireBookViewer', () => {
     mountViewer({});
     await nextTick();
 
-    expect(document.querySelectorAll('.chapter-ribbon')).toHaveLength(9);
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 9');
+    expect(document.querySelectorAll('.chapter-ribbon')).toHaveLength(10);
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 10');
   });
 
   it('troca de página com as setas do teclado', async () => {
@@ -166,12 +170,12 @@ describe('GrimoireBookViewer', () => {
 
     pressKey('ArrowRight');
     await nextTick();
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 2 de 9');
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 2 de 10');
 
     pressKey('ArrowLeft');
     pressKey('ArrowLeft');
     await nextTick();
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 9');
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 10');
   });
 
   it('não troca de página enquanto o usuário digita em um campo', async () => {
@@ -183,7 +187,7 @@ describe('GrimoireBookViewer', () => {
     pressKey('ArrowRight', input);
     await nextTick();
 
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 9');
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 1 de 10');
   });
 
   it('leva à etapa certa ao clicar na fita', async () => {
@@ -194,7 +198,7 @@ describe('GrimoireBookViewer', () => {
     ribbons[3].click();
     await nextTick();
 
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 4 de 9');
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 4 de 10');
     // Busca de novo: a fita pode ter sido recriada no re-render
     expect(document.querySelectorAll('.chapter-ribbon')[3].getAttribute('aria-current')).toBe('page');
   });
@@ -227,6 +231,6 @@ describe('GrimoireBookViewer', () => {
     mountViewer({ initialChapter: 5 });
     await nextTick();
 
-    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 6 de 9');
+    expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 6 de 10');
   });
 });

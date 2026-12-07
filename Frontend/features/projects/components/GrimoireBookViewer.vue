@@ -154,6 +154,7 @@ import RiskPage from '~/features/projects/components/pages/RiskPage.vue';
 import WaveSchedulePage from '~/features/projects/components/pages/WaveSchedulePage.vue';
 import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
+import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vue';
 import {
   GRIMOIRE_CHAPTERS,
   chapterIndex,
@@ -179,6 +180,7 @@ const CHAPTER_COMPONENTS: Record<string, Component> = {
   gantt: WaveSchedulePage,
   pert: DependencyMapPage,
   'x-matrix': YearlyGoalsPage,
+  materiais: MaterialsPage,
 };
 
 const FOCUSABLE_SELECTOR = [
