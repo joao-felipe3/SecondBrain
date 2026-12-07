@@ -1782,6 +1782,179 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/materials': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** List the materials uploaded to a project */
+    get: operations['ProjectMaterialsController_list'];
+    put?: never;
+    /** Upload a PDF/TXT/MD material; the text is extracted locally */
+    post: operations['ProjectMaterialsController_upload'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/materials/{materialId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remove a material and its indexed text */
+    delete: operations['ProjectMaterialsController_remove'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/results': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Resultados informados (simulados, provas) do projeto */
+    get: operations['PlanReviewController_listResults'];
+    put?: never;
+    /** Informar um resultado (nota de simulado, prova) para a revisão do plano */
+    post: operations['PlanReviewController_addResult'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/results/{resultId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /** Remover um resultado */
+    delete: operations['PlanReviewController_removeResult'];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/plan-review': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Revisão do plano que ainda tem mudanças pendentes (ou null) */
+    get: operations['PlanReviewController_pending'];
+    put?: never;
+    /** Revisar o plano: compara a WBS com o feito e os resultados e propõe mudanças (não aplica) */
+    post: operations['PlanReviewController_propose'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/plan-research': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pesquisar na web o melhor método para o objetivo, antes de gerar a WBS (modelo forte; 1 busca por dia; não muda o plano) */
+    post: operations['PlanReviewController_planResearch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/norms-research': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pesquisar na web requisitos legais e logísticos e propor itens de checklist (modelo forte; 1 busca por dia; não cria nada) */
+    post: operations['PlanReviewController_normsResearch'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/norms-tasks': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Criar a tarefa com os itens de checklist que o usuário aceitou */
+    post: operations['PlanReviewController_normsTask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/method-research': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pesquisar na web o melhor método para o objetivo e propor mudanças no plano (modelo forte; 1 por dia; não aplica) */
+    post: operations['PlanReviewController_researchMethod'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/plan-review/{reviewId}/decide': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Aplicar as mudanças aceitas e registrar as recusadas */
+    post: operations['PlanReviewController_decide'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/pomodoro/sessions/{userId}': {
     parameters: {
       query?: never;
@@ -2196,6 +2369,23 @@ export interface paths {
     };
     /** Últimos lançamentos do razão (por que ganhei ou perdi) */
     get: operations['CharacterController_recent'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/character/{userId}/loot': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Coleção de butins das missões difíceis, do mais novo para o mais velho */
+    get: operations['CharacterController_loot'];
     put?: never;
     post?: never;
     delete?: never;
@@ -3298,6 +3488,8 @@ export interface components {
       weeklyHours?: number;
       /** @description Optional explicit global budget hours for WBS generation */
       budgetHours?: number;
+      /** @description Usar a pesquisa de método na web já feita para este projeto (o servidor busca o texto) */
+      useResearch?: boolean;
     };
     WBSNodeDto: {
       _id?: string;
@@ -3372,6 +3564,10 @@ export interface components {
     SpreadWavesDto: Record<string, never>;
     LogStudySessionDto: Record<string, never>;
     SetYearlyGoalDto: Record<string, never>;
+    CreateProjectResultDto: Record<string, never>;
+    PlanResearchDto: Record<string, never>;
+    CreateNormsTaskDto: Record<string, never>;
+    DecidePlanReviewDto: Record<string, never>;
     CreateSessionDto: Record<string, never>;
     CreateTemplateDto: Record<string, never>;
     RenameTemplateDto: Record<string, never>;
@@ -5911,6 +6107,272 @@ export interface operations {
       };
     };
   };
+  ProjectMaterialsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectMaterialsController_upload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectMaterialsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        materialId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_listResults: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_addResult: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateProjectResultDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_removeResult: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        resultId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_pending: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_propose: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_planResearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PlanResearchDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_normsResearch: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_normsTask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateNormsTaskDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_researchMethod: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PlanReviewController_decide: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        reviewId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DecidePlanReviewDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   PomodoroController_list: {
     parameters: {
       query?: never;
@@ -6446,6 +6908,25 @@ export interface operations {
     };
   };
   CharacterController_recent: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CharacterController_loot: {
     parameters: {
       query?: never;
       header?: never;

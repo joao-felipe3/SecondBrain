@@ -3162,6 +3162,350 @@
         "tags": ["weekly-review"]
       }
     },
+    "/projects/{id}/materials": {
+      "get": {
+        "operationId": "ProjectMaterialsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "List the materials uploaded to a project",
+        "tags": ["project-materials"]
+      },
+      "post": {
+        "operationId": "ProjectMaterialsController_upload",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Upload a PDF/TXT/MD material; the text is extracted locally",
+        "tags": ["project-materials"]
+      }
+    },
+    "/projects/{id}/materials/{materialId}": {
+      "delete": {
+        "operationId": "ProjectMaterialsController_remove",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "materialId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Remove a material and its indexed text",
+        "tags": ["project-materials"]
+      }
+    },
+    "/projects/{id}/results": {
+      "get": {
+        "operationId": "PlanReviewController_listResults",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Resultados informados (simulados, provas) do projeto",
+        "tags": ["plan-review"]
+      },
+      "post": {
+        "operationId": "PlanReviewController_addResult",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProjectResultDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Informar um resultado (nota de simulado, prova) para a revisão do plano",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/results/{resultId}": {
+      "delete": {
+        "operationId": "PlanReviewController_removeResult",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "resultId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          }
+        },
+        "summary": "Remover um resultado",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/plan-review": {
+      "get": {
+        "operationId": "PlanReviewController_pending",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Revisão do plano que ainda tem mudanças pendentes (ou null)",
+        "tags": ["plan-review"]
+      },
+      "post": {
+        "operationId": "PlanReviewController_propose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Revisar o plano: compara a WBS com o feito e os resultados e propõe mudanças (não aplica)",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/plan-research": {
+      "post": {
+        "operationId": "PlanReviewController_planResearch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanResearchDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Pesquisar na web o melhor método para o objetivo, antes de gerar a WBS (modelo forte; 1 busca por dia; não muda o plano)",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/norms-research": {
+      "post": {
+        "operationId": "PlanReviewController_normsResearch",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Pesquisar na web requisitos legais e logísticos e propor itens de checklist (modelo forte; 1 busca por dia; não cria nada)",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/norms-tasks": {
+      "post": {
+        "operationId": "PlanReviewController_normsTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateNormsTaskDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Criar a tarefa com os itens de checklist que o usuário aceitou",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/method-research": {
+      "post": {
+        "operationId": "PlanReviewController_researchMethod",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Pesquisar na web o melhor método para o objetivo e propor mudanças no plano (modelo forte; 1 por dia; não aplica)",
+        "tags": ["plan-review"]
+      }
+    },
+    "/projects/{id}/plan-review/{reviewId}/decide": {
+      "post": {
+        "operationId": "PlanReviewController_decide",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reviewId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecidePlanReviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Aplicar as mudanças aceitas e registrar as recusadas",
+        "tags": ["plan-review"]
+      }
+    },
     "/pomodoro/sessions/{userId}": {
       "post": {
         "operationId": "PomodoroController_create",
@@ -3916,6 +4260,28 @@
           }
         },
         "summary": "Últimos lançamentos do razão (por que ganhei ou perdi)",
+        "tags": ["character"]
+      }
+    },
+    "/character/{userId}/loot": {
+      "get": {
+        "operationId": "CharacterController_loot",
+        "parameters": [
+          {
+            "name": "userId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Coleção de butins das missões difíceis, do mais novo para o mais velho",
         "tags": ["character"]
       }
     },
@@ -6081,6 +6447,10 @@
           "budgetHours": {
             "type": "number",
             "description": "Optional explicit global budget hours for WBS generation"
+          },
+          "useResearch": {
+            "type": "boolean",
+            "description": "Usar a pesquisa de método na web já feita para este projeto (o servidor busca o texto)"
           }
         },
         "required": ["specific", "measurable", "achievable", "relevant", "temporal"]
@@ -6281,6 +6651,22 @@
         "properties": {}
       },
       "SetYearlyGoalDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateProjectResultDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "PlanResearchDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "CreateNormsTaskDto": {
+        "type": "object",
+        "properties": {}
+      },
+      "DecidePlanReviewDto": {
         "type": "object",
         "properties": {}
       },
