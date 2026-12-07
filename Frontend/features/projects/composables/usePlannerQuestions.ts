@@ -1,7 +1,7 @@
 // Fase 1 do planejador com IA (Catchball): as perguntas, as respostas de cada uma, a pergunta atual e a sugestão
 // de resposta da IA. Quem desenha é `ProjectPlannerDialog.vue`; as chamadas ao servidor ficam em `useProjectPlanner`.
 import { ref, watch } from 'vue';
-import { useNuxtApp } from '#app';
+import { plannerApi } from '~/features/projects/composables/plannerApi';
 import { useAnswerSuggestion } from '~/features/projects/composables/useAnswerSuggestion';
 
 export interface PlannerQuestionsOptions {
@@ -20,13 +20,12 @@ export function usePlannerQuestions({ getProjectId, getProjectContext }: Planner
   // Sugestão da IA: só quando o usuário pede (não há chamada automática)
   const aiFilled = ref(false);
   const pendingSuggestion = ref('');
-  const nuxtApp = useNuxtApp() as any;
   const {
     suggesting,
     errorMessage: suggestionError,
     requestSuggestion,
     clearError: clearSuggestionError,
-  } = useAnswerSuggestion((url, body) => nuxtApp.$api.post(url, body));
+  } = useAnswerSuggestion((url, body) => plannerApi.post(url, body));
 
   // Ao mudar de pergunta, restaura a resposta salva e limpa o estado da sugestão
   watch(currentQuestionIndex, (newIndex) => {

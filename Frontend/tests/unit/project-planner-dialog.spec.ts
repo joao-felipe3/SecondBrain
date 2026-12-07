@@ -6,7 +6,11 @@ import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 
 // ---------- API de mentira, compartilhada com o `useNuxtApp` que o componente chama várias vezes ----------
 const api = vi.hoisted(() => ({ post: vi.fn() }));
-vi.mock('#app', () => ({ useNuxtApp: () => ({ $api: api }) }));
+// o planejador chama o cliente HTTP único; aqui ele cai na API de mentira (`api.post`)
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: async (url: string, opts: { body?: unknown }) => (await api.post(url, opts.body))?.data,
+}));
 
 type Handler = (body: any) => any;
 let routes: Record<string, Handler> = {};
