@@ -29,7 +29,10 @@ export function researchObjective(smart: { specific?: string; measurable?: strin
     .slice(0, 1500);
 }
 
-export function usePlanResearch(projectId: () => string | undefined) {
+/** O que se pesquisa: o melhor método (padrão) ou os motivos reais de falha (pré-mortem). */
+export type PlanResearchKind = 'method' | 'premortem';
+
+export function usePlanResearch(projectId: () => string | undefined, kind: PlanResearchKind = 'method') {
   const research = ref<PlanResearchView | null>(null);
   const researching = ref(false);
   const researchError = ref('');
@@ -44,6 +47,7 @@ export function usePlanResearch(projectId: () => string | undefined) {
     try {
       const { data } = await plannerApi.post<PlanResearchView>(`/projects/${id}/plan-research`, {
         objective,
+        ...(kind === 'method' ? {} : { kind }),
       });
       research.value = data;
       useResearch.value = true;

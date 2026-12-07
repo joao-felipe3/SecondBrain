@@ -115,9 +115,14 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Fatia 4: pré-mortem e checklists normativos
 
-- [ ] Pré-mortem ("como esse plano falha?") reaproveitando `plan-review`
-- [ ] Checklist por tipo de projeto
-- [ ] Detalhar o plano só depois das fatias 1 a 3 estáveis
+- [x] Pré-mortem com pesquisa real (item 6): painel "Riscos reais" na página de Riscos; a busca na web traz os motivos mais comuns de desistência e falha, e a avaliação de riscos que já existe parte deles quando o usuário marca "usar" (`useResearch`)
+- [x] Mitigação em tarefa (item 7): reaproveita as respostas dos riscos que já criam tarefa ou hábito ("uma vez" e "hábito")
+- [x] Checklist normativo (item 8): botão "Requisitos legais" na tela do projeto; a busca na web levanta documentos, vistos, órgãos, prazos e custos, a IA propõe itens, o usuário marca os que quer e vira uma tarefa com checklist e as fontes na descrição
+- [x] `MethodResearchService` por tipo (`method`, `premortem`, `norms`): 1 busca real por projeto por dia por tipo, cache de 30 dias
+- [x] Prompts no registro (`projects.method-research`, `premortem-research`, `norms-research`, `norms-checklist`)
+- [x] Testes com IA mockada, lint
+- [ ] Teste manual com chamada real (gasta crédito do modelo forte)
+- [ ] REQUISITOS
 
 ## Segurança e custo (revisar a cada fatia)
 

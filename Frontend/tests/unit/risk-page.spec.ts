@@ -12,6 +12,12 @@ import {
 
 const calls: Array<{ method: string; url: string; body?: any }> = [];
 const responses = new Map<string, unknown>();
+// a pesquisa na web do pré-mortem passa pelo cliente HTTP único (plannerApi)
+const researchApi = vi.hoisted(() => ({ post: vi.fn() }));
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: async (url: string, opts: { body?: unknown }) => researchApi.post(url, opts.body),
+}));
 vi.mock('~/composables/api', () => ({
   useApi: (url: string) => {
     const reply = (method: string) => async (body?: unknown) => {
@@ -157,6 +163,34 @@ describe('RiskResponseDialog', () => {
       props: { projectId: 'p1', risk: risk(over), packages: board.packages, weeklyHours: 4 },
     });
   const confirm = (w: ReturnType<typeof dialog>) => w.find('.confirm-btn');
+
+  it('pré-mortem: pesquisa os riscos reais e a avaliação passa useResearch só se a pesquisa for usada', async () => {
+    researchApi.post.mockResolvedValue({
+      method: '**Desistência** por falta de feedback.',
+      sources: [{ title: 'forum.com', url: 'https://forum.com/x' }],
+      cached: false,
+    });
+    const w = await open();
+    await w.find('[data-testid="research-toggle"]').trigger('click');
+    await w.find('[data-testid="research-run"]').trigger('click');
+    await flushPromises();
+
+    expect(researchApi.post).toHaveBeenCalledWith('/projects/p1/plan-research', {
+      objective: '',
+      kind: 'premortem',
+    });
+    expect(w.find('[data-testid="research-text"]').text()).toContain('Desistência');
+
+    await w.find('.assess-btn').trigger('click');
+    await flushPromises();
+    const withResearch = calls.filter((c) => c.url === '/projects/p1/assess-risks').at(-1);
+    expect(withResearch?.body).toEqual({ useResearch: true });
+
+    await w.find('[data-testid="research-use"]').setValue(false);
+    await w.find('.assess-btn').trigger('click');
+    await flushPromises();
+    expect(calls.filter((c) => c.url === '/projects/p1/assess-risks').at(-1)?.body).toEqual({});
+  });
 
   it('começa na resposta sugerida e vigia o sinal editado', async () => {
     const w = dialog();

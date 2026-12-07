@@ -23,6 +23,7 @@ vi.mock('~/composables/api', () => ({
 }));
 
 import ResultDialog from '~/features/projects/components/dialogs/ResultDialog.vue';
+import NormsChecklistDialog from '~/features/projects/components/dialogs/NormsChecklistDialog.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 
 const draft = (over: Partial<ResultDraft> = {}): ResultDraft => ({
@@ -373,5 +374,66 @@ describe('safeSources', () => {
       ]).map((s) => s.title),
     ).toEqual(['a', 'b']);
     expect(safeSources(undefined)).toEqual([]);
+  });
+});
+
+describe('NormsChecklistDialog', () => {
+  const found = {
+    method: '**Visto X**: pedir com 60 dias.',
+    sources: [
+      { title: 'gov.cn', url: 'https://gov.cn' },
+      { title: 'ruim', url: 'javascript:alert(1)' },
+    ],
+    cached: false,
+    items: [{ item: 'Pedir o visto X', detail: '60 dias antes' }, { item: 'Renovar o passaporte' }],
+  };
+  const open = async () => {
+    const wrapper = mount(NormsChecklistDialog, {
+      props: { projectId: 'p1', modelValue: true },
+      global: { stubs },
+    });
+    await flushPromises();
+    return wrapper;
+  };
+  beforeEach(() => api.post.mockReset());
+
+  it('pesquisa, mostra os itens marcados e cria a tarefa só com os que ficaram marcados', async () => {
+    api.post.mockResolvedValueOnce({ data: found }).mockResolvedValueOnce({ data: { taskId: 't1' } });
+    const wrapper = await open();
+    await wrapper.find('[data-testid="norms-start"]').trigger('click');
+    await flushPromises();
+    expect(api.post.mock.calls[0][0]).toBe('/projects/p1/norms-research');
+
+    const boxes = wrapper.findAll('[data-testid="norms-item"]');
+    expect(boxes).toHaveLength(2);
+    expect(wrapper.find('[data-testid="norms-create"]').text()).toContain('2 item');
+    await boxes[1].setValue(false);
+    expect(wrapper.find('[data-testid="norms-create"]').text()).toContain('1 item');
+    expect(wrapper.findAll('details a')).toHaveLength(1);
+
+    await wrapper.find('[data-testid="norms-create"]').trigger('click');
+    await flushPromises();
+    expect(api.post.mock.calls[1]).toEqual(['/projects/p1/norms-tasks', { items: ['Pedir o visto X'] }]);
+    expect(wrapper.emitted('update:modelValue')!.at(-1)).toEqual([false]);
+  });
+
+  it('sem itens relevantes, avisa e não oferece criar tarefa', async () => {
+    api.post.mockResolvedValueOnce({ data: { ...found, items: [] } });
+    const wrapper = await open();
+    await wrapper.find('[data-testid="norms-start"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="norms-empty"]').exists()).toBe(true);
+    expect(wrapper.find('[data-testid="norms-create"]').exists()).toBe(false);
+  });
+
+  it('o limite diário aparece como aviso', async () => {
+    api.post.mockResolvedValueOnce({
+      data: null,
+      error: { serverMessage: 'Limite de 1 pesquisa de método por dia neste projeto. Tente amanhã.' },
+    });
+    const wrapper = await open();
+    await wrapper.find('[data-testid="norms-start"]').trigger('click');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="norms-error"]').text()).toContain('Limite de 1 pesquisa');
   });
 });

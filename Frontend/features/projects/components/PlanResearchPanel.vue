@@ -1,7 +1,7 @@
 <template>
   <section class="research-panel" data-testid="research-panel">
     <div class="research-head">
-      <strong>🌐 Melhor método (pesquisa na web)</strong>
+      <strong>{{ title ?? '🌐 Melhor método (pesquisa na web)' }}</strong>
       <div class="research-actions">
         <v-btn
           size="small"
@@ -25,8 +25,10 @@
       </div>
     </div>
     <p v-if="open && !research && !researching && !error" class="research-note">
-      Opcional. A IA busca como especialistas recomendam alcançar esse objetivo e usa isso para montar os
-      pacotes (1 pesquisa por dia por projeto).
+      {{
+        hint ??
+        'Opcional. A IA busca como especialistas recomendam alcançar esse objetivo e usa isso para montar os pacotes (1 pesquisa por dia por projeto).'
+      }}
     </p>
     <p v-if="researching" class="research-note">Pesquisando na web... pode levar um minuto.</p>
     <p v-if="error" class="research-error" role="alert" data-testid="research-error">{{ error }}</p>
@@ -53,7 +55,7 @@
           :checked="modelValue"
           @change="emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
         />
-        Usar esta pesquisa ao gerar a WBS
+        {{ useLabel ?? 'Usar esta pesquisa ao gerar a WBS' }}
       </label>
     </template>
   </section>
@@ -70,6 +72,10 @@ const props = defineProps<{
   error: string;
   modelValue: boolean;
   disabled?: boolean;
+  /** Textos do painel; sem eles, valem os da pesquisa de método */
+  title?: string;
+  hint?: string;
+  useLabel?: string;
   /** Começa recolhida (a WBS já está na tela e precisa do espaço) */
   startCollapsed?: boolean;
 }>();

@@ -126,6 +126,16 @@
           >
             Revisar plano
           </v-btn>
+          <v-btn
+            variant="flat"
+            size="small"
+            class="guild-btn guild-btn--wood log-session"
+            prepend-icon="mdi-clipboard-check-outline"
+            data-testid="open-norms"
+            @click="norms = true"
+          >
+            Requisitos legais
+          </v-btn>
         </section>
 
         <section class="pace-card pace-compare">
@@ -193,6 +203,7 @@
     <StudySessionDialog v-if="projectId" v-model="logging" :project-id="projectId" />
     <ResultDialog v-if="projectId" v-model="logResult" :project-id="projectId" />
     <PlanReviewDialog v-if="projectId" v-model="reviewing" :project-id="projectId" />
+    <NormsChecklistDialog v-if="projectId" v-model="norms" :project-id="projectId" />
   </v-sheet>
 </template>
 
@@ -201,6 +212,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
 import ResultDialog from '~/features/projects/components/dialogs/ResultDialog.vue';
+import NormsChecklistDialog from '~/features/projects/components/dialogs/NormsChecklistDialog.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 import { projectDataVersion } from '~/features/projects/composables/useStudySession';
 import {
@@ -228,6 +240,7 @@ const BLOCKED_LIMIT = 5;
 const logging = ref(false);
 const logResult = ref(false);
 const reviewing = ref(false);
+const norms = ref(false);
 const loading = ref(false);
 const error = ref('');
 const overview = ref<{ forecast: PaceForecast; nextSteps: NextSteps; curve?: PaceCurve } | null>(null);
