@@ -10,6 +10,7 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { GeminiExecutorService } from '../../../ai/services/core/gemini-executor.service';
 import {
+  buildCalibrationResearchPrompt,
   buildMethodResearchPrompt,
   buildNormsResearchPrompt,
   buildPremortemResearchPrompt,
@@ -20,12 +21,13 @@ import { WBSService } from '../wbs/core/wbs.service';
 import { reviewPackages } from './plan-review.util';
 
 /** O que se pesquisa: melhor método, motivos reais de falha (pré-mortem) ou requisitos legais e logísticos. */
-export type ResearchKind = 'method' | 'premortem' | 'norms';
+export type ResearchKind = 'method' | 'premortem' | 'norms' | 'calibration';
 
 const CONTEXT_TITLE: Record<ResearchKind, string> = {
   method: 'Pesquisa na web sobre o melhor método',
   premortem: 'Pesquisa na web sobre os motivos reais de falha em projetos como este',
   norms: 'Pesquisa na web sobre requisitos legais e logísticos',
+  calibration: 'Pesquisa na web sobre quanto tempo executores reais levam para metas parecidas',
 };
 
 /** Cada pesquisa na web usa o modelo forte e é cobrada à parte. */
@@ -69,7 +71,7 @@ export class MethodResearchService {
       })
       .sort({ createdAt: -1 })
       .lean();
-    return doc ? { method: doc.method, sources: doc.sources ?? [] } : null;
+    return doc ? { method: doc.method, sources: doc.sources ?? [], estimate: doc.estimate } : null;
   }
 
   async research(
@@ -123,7 +125,9 @@ export class MethodResearchService {
         ? buildPremortemResearchPrompt(input)
         : kind === 'norms'
           ? buildNormsResearchPrompt(input)
-          : buildMethodResearchPrompt({ ...input, packageNames: names.slice(0, 40) });
+          : kind === 'calibration'
+            ? buildCalibrationResearchPrompt(input)
+            : buildMethodResearchPrompt({ ...input, packageNames: names.slice(0, 40) });
     const found = await this.executor.searchGrounded(prompt, { promptId: `projects.${kind}-research` });
     const method = found.text.trim();
     if (!method)

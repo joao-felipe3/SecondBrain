@@ -97,6 +97,7 @@ function setup(
     ),
   };
   const research = {
+    latest: jest.fn().mockResolvedValue(null),
     research: jest.fn().mockResolvedValue({
       method: 'Método: prática espaçada e provas antigas primeiro.',
       sources: [{ title: 'exemplo.com', url: 'https://exemplo.com/a' }],
@@ -144,6 +145,28 @@ describe('PlanReviewService.propose', () => {
     // a mudança em pacote inexistente foi descartada
     expect(review.diffs.map((d) => [d.id, d.packageId])).toEqual([['d1', 'p2']]);
     expect(reviews.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('com calibração guardada, a revisão recebe a faixa real e onde o plano cai', async () => {
+    const { service, executor, research } = setup();
+    research.latest.mockResolvedValue({
+      method: 'm',
+      sources: [],
+      estimate: { optimisticHours: 200, likelyHours: 300, pessimisticHours: 500, basis: 'relatos' },
+    });
+    await service.propose(pid);
+    const prompt = (executor.generateContent.mock.calls as unknown as string[][])[0][0];
+    expect(research.latest).toHaveBeenCalledWith(pid, 'calibration', expect.any(Date));
+    expect(prompt).toContain('Calibração por dados reais');
+    expect(prompt).toContain('de 200h (otimista) a 500h (pessimista)');
+    expect(prompt).toContain('ABAIXO do tempo otimista');
+  });
+
+  it('sem calibração, o prompt não menciona calibração', async () => {
+    const { service, executor } = setup();
+    await service.propose(pid);
+    const prompt = (executor.generateContent.mock.calls as unknown as string[][])[0][0];
+    expect(prompt).not.toContain('Calibração');
   });
 
   it('manda ao prompt o que o usuário já recusou antes', async () => {

@@ -89,6 +89,11 @@ describe('MethodResearchService', () => {
     expect(pre.reviews.findOne.mock.calls[0][0]).toMatchObject({ kind: 'premortem' });
     expect(pre.reviews.countDocuments.mock.calls[0][0]).toMatchObject({ kind: 'premortem' });
 
+    const cal = setup();
+    await cal.service.research(pid, { kind: 'calibration' });
+    expect((cal.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('HORAS TOTAIS');
+    expect(cal.reviews.create).toHaveBeenCalledWith(expect.objectContaining({ kind: 'calibration' }));
+
     const norms = setup();
     await norms.service.research(pid, { kind: 'norms' });
     expect((norms.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('legais');

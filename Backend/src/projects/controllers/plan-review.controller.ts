@@ -7,6 +7,7 @@ import {
   PlanResearchDto,
 } from '../dto/project-result.dto';
 import { ProjectsService } from '../projects.service';
+import { CalibrationService } from '../services/review/calibration.service';
 import { NormsChecklistService } from '../services/review/norms-checklist.service';
 import { MethodResearchService } from '../services/review/method-research.service';
 import { PlanReviewService } from '../services/review/plan-review.service';
@@ -21,6 +22,7 @@ export class PlanReviewController {
     private readonly review: PlanReviewService,
     private readonly research: MethodResearchService,
     private readonly norms: NormsChecklistService,
+    private readonly calibration: CalibrationService,
   ) {}
 
   private async assertProject(id: string) {
@@ -74,6 +76,16 @@ export class PlanReviewController {
   async planResearch(@Param('id') id: string, @Body() dto: PlanResearchDto) {
     await this.assertProject(id);
     return this.research.research(id, { objective: dto.objective, kind: dto.kind });
+  }
+
+  @Post('calibration')
+  @ApiOperation({
+    summary:
+      'Calibrar as horas do plano com o tempo que executores reais levam (pesquisa na web; modelo forte; 1 busca por dia; não muda o plano)',
+  })
+  async calibrate(@Param('id') id: string) {
+    await this.assertProject(id);
+    return this.calibration.calibrate(id);
   }
 
   @Post('norms-research')

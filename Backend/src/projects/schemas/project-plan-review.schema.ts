@@ -41,9 +41,13 @@ export class ProjectPlanReview {
   @Prop({ type: [Object], default: [] })
   diffs!: PlanDiff[];
 
-  /** 'plan': revisão pelos dados do projeto. Os demais guardam uma pesquisa na web: 'method' (melhor método), 'premortem' (motivos reais de falha), 'norms' (requisitos legais e logísticos). */
+  /** 'plan': revisão pelos dados do projeto. Os demais guardam uma pesquisa na web: 'method' (melhor método), 'premortem' (motivos reais de falha), 'norms' (requisitos legais e logísticos), 'calibration' (quanto tempo executores reais levam). */
   @Prop({ default: 'plan' })
-  kind!: 'plan' | 'method' | 'premortem' | 'norms';
+  kind!: 'plan' | 'method' | 'premortem' | 'norms' | 'calibration';
+
+  /** Calibração: faixa de horas que executores reais levam (otimista, provável, pessimista), tirada da pesquisa */
+  @Prop({ type: Object })
+  estimate?: { optimisticHours: number; likelyHours: number; pessimisticHours: number; basis: string };
 
   /** Pesquisa de método: o resumo do que a web diz, e as fontes que a busca registrou */
   @Prop({ default: '' })

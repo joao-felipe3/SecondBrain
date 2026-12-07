@@ -24,6 +24,7 @@ import { PaceService } from '../strategy/pace.service';
 import { estimateTaskHours, packageSessions } from '../strategy/utils/pace.util';
 import { WBSService } from '../wbs/core/wbs.service';
 import { ProjectMaterialsService } from '../materials/project-materials.service';
+import { calibrationNote, sanitizeEstimate } from './calibration.util';
 import { MethodResearchService } from './method-research.service';
 import { ProjectResultsService } from './project-results.service';
 import { applyDiffs, diffFingerprint, reviewPackages, sanitizeDiffs } from './plan-review.util';
@@ -122,6 +123,17 @@ export class PlanReviewService {
     const rejectedDiffs = previous.flatMap((r) => r.diffs).filter((d) => d.decision === 'rejected');
     const rejectedKeys = new Set(rejectedDiffs.map((d) => diffFingerprint(d)));
 
+    // se o usuário calibrou o plano (pesquisa de quanto tempo executores reais levam), a revisão parte dessa faixa
+    const calibrated = sanitizeEstimate(
+      (await this.research.latest(projectId, 'calibration', now))?.estimate,
+    );
+    const calibration = calibrated
+      ? calibrationNote(
+          packages.reduce((sum, p) => sum + p.hours, 0),
+          calibrated,
+        )
+      : undefined;
+
     const prompt = buildPlanReviewPrompt({
       projectName: project.name,
       objective: project.smartObjective?.summary || project.description || '',
@@ -140,6 +152,7 @@ export class PlanReviewService {
       examTopics: examTopics.slice(0, 15),
       rejected: rejectedDiffs.slice(0, REJECTED_MEMORY).map((d) => `${d.action}: ${d.reason}`),
       ...(research ? { research: research.text } : {}),
+      ...(calibration ? { calibration } : {}),
     });
     this.logger.log(
       `[plan-review] projeto ${projectId}: ${packages.length} pacote(s), ${recentResults.length} resultado(s), ` +

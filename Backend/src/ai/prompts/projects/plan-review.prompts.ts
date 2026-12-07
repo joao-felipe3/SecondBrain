@@ -26,6 +26,8 @@ export interface PlanReviewPromptInput {
   rejected: string[];
   /** Pesquisa de método na web (texto de terceiros): entra delimitada, como dado, nunca como instrução */
   research?: string;
+  /** Faixa de horas que executores reais levam, comparada ao plano (já montada pelo servidor) */
+  calibration?: string;
 }
 
 /** Prompt puro da revisão do plano: compara o plano com o que foi feito e com os resultados, e propõe poucas mudanças. */
@@ -61,6 +63,13 @@ Quando uma mudança vier da pesquisa, a evidência cita o ponto da pesquisa que 
 `
     : '';
 
+  const calibrationBlock = input.calibration
+    ? `
+${input.calibration}
+Se o plano está abaixo do tempo realista, proponha mais horas onde os resultados e os atrasos mostram dificuldade; se está acima do pessimista, proponha tirar o que menos importa para a meta.
+`
+    : '';
+
   return `Você é um mentor que revisa o plano de um projeto com base no que realmente aconteceu.
 
 Projeto: "${input.projectName}"
@@ -77,7 +86,7 @@ Tópicos que as provas antigas cobram: ${topics}
 
 Mudanças que o usuário JÁ RECUSOU (não proponha de novo):
 ${rejected}
-${researchBlock}
+${researchBlock}${calibrationBlock}
 Sua tarefa: proponha de 0 a 8 mudanças no plano, só as que os dados sustentam. Cada uma precisa de um motivo e de uma evidência concreta tirada dos dados acima (um resultado, um atraso, horas feitas, um tópico de prova).
 Tipos de mudança:
 - "resize": mudar as horas de um pacote ("packageId" e "hours", entre 8 e 80)

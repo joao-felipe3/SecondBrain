@@ -23,6 +23,8 @@ import {
   buildPlanReviewPrompt,
 } from '../prompts/projects/plan-review.prompts';
 import {
+  buildCalibrationEstimatePrompt,
+  buildCalibrationResearchPrompt,
   buildNormsChecklistPrompt,
   buildNormsResearchPrompt,
   buildPremortemResearchPrompt,
@@ -405,6 +407,31 @@ export const PROMPT_CATALOG = {
     build: buildNormsResearchPrompt,
     output: aiRequiredText(20000),
     budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.calibration-research': definePrompt({
+    id: 'projects.calibration-research',
+    version: 1,
+    description: 'Pesquisa na web: quantas horas executores reais levam para metas parecidas',
+    model: 'strong',
+    format: 'text',
+    build: buildCalibrationResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.calibration-estimate': definePrompt({
+    id: 'projects.calibration-estimate',
+    version: 1,
+    description: 'Extrai da pesquisa a faixa PERT de horas (otimista, provável, pessimista)',
+    model: 'default',
+    format: 'object',
+    build: buildCalibrationEstimatePrompt,
+    output: aiLooseObject({
+      optimisticHours: aiNumber.nullable().optional(),
+      likelyHours: aiNumber.nullable().optional(),
+      pessimisticHours: aiNumber.nullable().optional(),
+      basis: aiText(400).optional(),
+    }),
+    budget: { maxPromptTokens: 4000 },
   }),
   'projects.norms-checklist': definePrompt({
     id: 'projects.norms-checklist',

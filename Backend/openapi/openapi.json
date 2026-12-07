@@ -3390,6 +3390,28 @@
         "tags": ["plan-review"]
       }
     },
+    "/projects/{id}/calibration": {
+      "post": {
+        "operationId": "PlanReviewController_calibrate",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Calibrar as horas do plano com o tempo que executores reais levam (pesquisa na web; modelo forte; 1 busca por dia; não muda o plano)",
+        "tags": ["plan-review"]
+      }
+    },
     "/projects/{id}/norms-research": {
       "post": {
         "operationId": "PlanReviewController_normsResearch",

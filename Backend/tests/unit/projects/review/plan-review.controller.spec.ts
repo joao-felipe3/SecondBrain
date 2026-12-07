@@ -7,12 +7,14 @@ describe('PlanReviewController', () => {
   const review = { latestPending: jest.fn(), propose: jest.fn(), decide: jest.fn() };
   const research = { research: jest.fn() };
   const norms = { propose: jest.fn(), createTask: jest.fn() };
+  const calibration = { calibrate: jest.fn() };
   const controller = new PlanReviewController(
     projects as never,
     results as never,
     review as never,
     research as never,
     norms as never,
+    calibration as never,
   );
 
   beforeEach(() => {
@@ -31,6 +33,14 @@ describe('PlanReviewController', () => {
       objective: 'passar no HSK',
       kind: undefined,
     });
+  });
+
+  it('calibração: confere o projeto e vai ao serviço', async () => {
+    calibration.calibrate.mockResolvedValue({ verdict: 'tight' });
+    expect(await controller.calibrate('p1')).toEqual({ verdict: 'tight' });
+    expect(calibration.calibrate).toHaveBeenCalledWith('p1');
+    projects.findOne.mockResolvedValue(null);
+    await expect(controller.calibrate('x')).rejects.toThrow(NotFoundException);
   });
 
   it('norms: propõe o checklist e cria a tarefa com os itens aceitos', async () => {
