@@ -46,7 +46,7 @@ export interface AgentRunData {
   steps: AgentStepState[];
   /** saída de cada etapa, por id; nada disto está no projeto antes da aprovação */
   draft: Record<string, unknown>;
-  /** o que já foi gravado no projeto pela aprovação: 'smart', 'wbs', 'waves', 'risk:<índice>' */
+  /** o que já foi gravado no projeto pela aprovação: 'smart', 'wbs', 'journey', 'waves', 'risk:<índice>' */
   applied: string[];
   /** gasto acumulado em todas as retomadas */
   spent: { calls: number; searches: number };
@@ -71,10 +71,22 @@ export interface AgentStep {
   /** false: repetir não muda nada (conta determinística); a reprovação vai direto ao usuário. Padrão: true */
   retryable?: boolean;
   /** false: a etapa não roda nesta execução (opcional escolhido pelo usuário) e fica `skipped` */
-  enabled?(ctx: AgentStepContext): boolean;
+  enabled?(ctx: AgentStepContext): boolean | Promise<boolean>;
   run(ctx: AgentStepContext): Promise<unknown>;
   /** código determinístico, sem IA; devolve o que está errado (vazio quando passou) */
   verify?(output: unknown, ctx: AgentStepContext): Promise<string[]> | string[];
+  /** grava no projeto o resultado da etapa; só a aprovação chama, depois que a WBS foi gravada */
+  apply?(ctx: AgentStepContext): Promise<void>;
+}
+
+/**
+ * Encaixa na cadeia uma etapa que mora em outro módulo (a rastreabilidade depende de projetos, não o contrário), logo
+ * depois da etapa `after`.
+ */
+export function insertAgentStep(steps: AgentStep[], step: AgentStep, after: string): void {
+  if (steps.some((s) => s.id === step.id)) return;
+  const index = steps.findIndex((s) => s.id === after);
+  steps.splice(index < 0 ? steps.length : index + 1, 0, step);
 }
 
 /** Provedor da lista de etapas, na ordem em que rodam. */

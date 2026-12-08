@@ -77,6 +77,13 @@ export class ApproveAgentRunDto {
   waves?: boolean;
 
   @ApiPropertyOptional({
+    description: 'Gravar os vínculos da jornada com os pacotes (exige aprovar a WBS junto)',
+  })
+  @IsOptional()
+  @IsBoolean()
+  journey?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Posições, no rascunho, dos riscos que entram no projeto',
     type: [Number],
   })
@@ -116,7 +123,8 @@ export class AgentRunResponseDto {
   status!: string;
   @ApiProperty({ type: [AgentStepStateDto] }) steps!: AgentStepStateDto[];
   @ApiProperty({
-    description: 'Saída de cada etapa, por id (smart, wbs, waves, pace, risks, calibration)',
+    description:
+      'Saída de cada etapa, por id (smart, wbs, journey, waves, balance, pace, risks, calibration)',
   })
   draft!: Record<string, unknown>;
   @ApiProperty({ type: [String], description: 'O que a aprovação já gravou no projeto' })

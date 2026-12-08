@@ -6639,7 +6639,7 @@
           },
           "draft": {
             "type": "object",
-            "description": "Saída de cada etapa, por id (smart, wbs, waves, pace, risks, calibration)"
+            "description": "Saída de cada etapa, por id (smart, wbs, journey, waves, balance, pace, risks, calibration)"
           },
           "applied": {
             "description": "O que a aprovação já gravou no projeto",
@@ -6729,6 +6729,10 @@
           "waves": {
             "type": "boolean",
             "description": "Planejar as ondas a partir da WBS gravada (exige aprovar a WBS junto)"
+          },
+          "journey": {
+            "type": "boolean",
+            "description": "Gravar os vínculos da jornada com os pacotes (exige aprovar a WBS junto)"
           },
           "risks": {
             "description": "Posições, no rascunho, dos riscos que entram no projeto",

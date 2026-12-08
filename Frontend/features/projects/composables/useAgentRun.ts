@@ -46,7 +46,9 @@ export interface AgentRun {
 export const AGENT_STEP_LABELS: Record<string, string> = {
   smart: '🎯 Objetivo SMART',
   wbs: '🌳 WBS',
+  journey: '🧭 Jornada',
   waves: '🌊 Ondas',
+  balance: '⚖️ Equilíbrio da jornada',
   pace: '⏱️ Ritmo e prazo',
   risks: '⚠️ Riscos',
   calibration: '📏 Calibração das horas',
@@ -60,6 +62,8 @@ export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
     'Conferindo a regra 8/80 em cada pacote…',
     'Somando as horas contra o esforço da meta…',
   ],
+  journey: ['Ligando cada pacote ao seu item da jornada…', 'Vendo se algum hábito ficou sem ninguém…'],
+  balance: ['Pesando a jornada ao longo das ondas…'],
   waves: ['Traçando as ondas no calendário…', 'Distribuindo os pacotes entre as ondas…'],
   pace: ['Medindo o seu fôlego semanal…', 'Vendo se o prazo cabe no seu ritmo…'],
   risks: ['Consultando os presságios do caminho…', 'Procurando o que pode atrapalhar a jornada…'],
@@ -85,6 +89,10 @@ export function agentStepResult(stepId: string, draft: Record<string, any>): str
       const nodes: WBSNodeUI[] = out.nodes ?? [];
       return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
     }
+    case 'journey':
+      return `${out.links?.length ?? 0} de ${out.totalPackages ?? 0} pacotes vinculados`;
+    case 'balance':
+      return out.alerts?.length ? `${out.alerts.length} alerta(s)` : 'sem alertas';
     case 'waves':
       return `${out.waves?.length ?? 0} ondas`;
     case 'pace':
@@ -118,6 +126,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const approveSmart = ref(true);
   const approveWbs = ref(true);
   const approveWaves = ref(true);
+  const approveJourney = ref(true);
   const chosenRisks = ref<number[]>([]);
 
   let timer: ReturnType<typeof setTimeout> | null = null;
@@ -150,6 +159,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const risks = computed<any[]>(() => run.value?.draft.risks?.risks ?? []);
   const waves = computed<any[]>(() => run.value?.draft.waves?.waves ?? []);
   const pace = computed(() => run.value?.draft.pace ?? null);
+  const journey = computed(() => run.value?.draft.journey ?? null);
+  const balanceAlerts = computed<string[]>(() => run.value?.draft.balance?.alerts ?? []);
   const calibration = computed(() => run.value?.draft.calibration ?? null);
 
   /** Os avisos 8/80 e de orçamento acompanham a WBS como o usuário a deixou. */
@@ -181,6 +192,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
       approveSmart.value = Boolean(next.draft.smart);
       approveWbs.value = Boolean(next.draft.wbs);
       approveWaves.value = Boolean(next.draft.waves);
+      approveJourney.value = Boolean(next.draft.journey?.links?.length);
       chosenRisks.value = (next.draft.risks?.risks ?? []).map((_: unknown, i: number) => i);
     }
     if (next.status === 'running') schedule();
@@ -286,6 +298,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
         waves: approveWaves.value,
         risks: chosenRisks.value,
       };
+      // os vínculos apontam para a WBS desta execução: sem ela não há o que gravar
+      if (journey.value) body.journey = approveWbs.value && approveJourney.value;
       if (approveWbs.value && wbsEdited.value) body.wbsNodes = wbsNodes.value;
       adopt(await api.approve<AgentRun>(id, run.value!.id, body));
     }, 'Não foi possível aprovar o plano.');
@@ -314,6 +328,9 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     risks,
     waves,
     pace,
+    journey,
+    balanceAlerts,
+    approveJourney,
     calibration,
     wbsNodes,
     wbsValidation,

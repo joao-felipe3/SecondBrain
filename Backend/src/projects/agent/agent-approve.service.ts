@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { SmartObjectiveDto } from '../dto/smart-objective.dto';
 import type { WBSNodeDto } from '../dto/wbs.dto';
 import { ProjectsService } from '../projects.service';
@@ -8,14 +8,14 @@ import { WbsValidationService } from '../services/wbs/core/wbs-validation.servic
 import { WBSService } from '../services/wbs/core/wbs.service';
 import type { ApproveAgentRunDto } from './agent.dto';
 import { AgentRunStore } from './agent-run.store';
-import type { AgentRunData } from './agent.types';
+import { AGENT_STEPS, type AgentRunData, type AgentStep } from './agent.types';
 import { SMART_STEP_ID } from './steps/smart.step';
 import { RISKS_STEP_ID, RisksStepOutput } from './steps/risks.step';
 import { WBS_STEP_ID, WbsStepOutput } from './steps/wbs.step';
 
 /**
  * A aprovação: o único ponto em que o agente grava no projeto. Segue a ordem que o usuário já conhece (SMART, WBS,
- * ondas, riscos escolhidos) e anota em `applied` cada gravação feita. Se algo falhar no meio, a execução continua
+ * vínculos da jornada, ondas, riscos escolhidos) e anota em `applied` cada gravação feita. Se algo falhar no meio, a execução continua
  * `ready` e aprovar de novo pula o que já foi gravado.
  */
 @Injectable()
@@ -29,6 +29,7 @@ export class AgentApproveService {
     private readonly validation: WbsValidationService,
     private readonly waves: RollingWaveService,
     private readonly risks: RiskService,
+    @Inject(AGENT_STEPS) private readonly steps: AgentStep[] = [],
   ) {}
 
   async approve(projectId: string, runId: string, dto: ApproveAgentRunDto): Promise<AgentRunData> {
@@ -57,6 +58,13 @@ export class AgentApproveService {
     if (plan.wbs && !run.applied.includes('wbs')) {
       await this.wbs.saveWBS(projectId, plan.wbsNodes);
       await this.mark(run, 'wbs');
+    }
+
+    if (plan.journey && !run.applied.includes('journey')) {
+      await this.steps
+        .find((s) => s.id === 'journey')
+        ?.apply?.({ projectId, input: run.input, draft: run.draft, feedback: [] });
+      await this.mark(run, 'journey');
     }
 
     if (plan.waves && !run.applied.includes('waves')) {
@@ -104,6 +112,7 @@ export class AgentApproveService {
     const smart = dto.smart === true;
     const wbs = dto.wbs === true;
     const waves = dto.waves === true;
+    const journey = dto.journey === true;
     const risks = [...new Set(dto.risks ?? [])];
 
     if (wbs && !smart && !run.applied.includes('smart')) {
@@ -111,6 +120,12 @@ export class AgentApproveService {
     }
     if (waves && !wbs && !run.applied.includes('wbs')) {
       throw new BadRequestException('As ondas saem da WBS gravada: aprove a WBS junto.');
+    }
+    if (journey && !wbs && !run.applied.includes('wbs')) {
+      throw new BadRequestException('Os vínculos da jornada apontam para a WBS: aprove a WBS junto.');
+    }
+    if (journey && !run.draft.journey) {
+      throw new BadRequestException('O rascunho não tem vínculos da jornada.');
     }
     if (smart && !run.draft[SMART_STEP_ID])
       throw new BadRequestException('O rascunho não tem objetivo SMART.');
@@ -131,6 +146,6 @@ export class AgentApproveService {
     if (risks.some((i) => i >= proposedCount)) {
       throw new BadRequestException('Algum dos riscos escolhidos não existe no rascunho.');
     }
-    return { smart, wbs, waves, risks, wbsNodes };
+    return { smart, wbs, waves, journey, risks, wbsNodes };
   }
 }

@@ -138,6 +138,14 @@
               </div>
             </section>
 
+            <AgentJourneyReview
+              v-if="agent.journey.value"
+              v-model="agent.approveJourney.value"
+              :journey="agent.journey.value"
+              :alerts="agent.balanceAlerts.value"
+              :disabled="!agent.approveWbs.value"
+            />
+
             <section v-if="agent.waves.value.length" class="agent-section">
               <v-checkbox
                 v-model="agent.approveWaves.value"
@@ -282,6 +290,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import ArcaneConstellation from '~/features/projects/components/ArcaneConstellation.vue';
+import AgentJourneyReview from '~/features/projects/components/AgentJourneyReview.vue';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
@@ -322,6 +331,7 @@ const appliedText = computed(() => {
   const parts = [
     applied.includes('smart') && 'SMART',
     applied.includes('wbs') && 'WBS',
+    applied.includes('journey') && 'vínculos da jornada',
     applied.includes('waves') && 'ondas',
     risks > 0 && `${risks} risco(s)`,
   ].filter(Boolean);

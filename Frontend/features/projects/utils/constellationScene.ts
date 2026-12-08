@@ -43,7 +43,7 @@ const CYAN: SkyColor = [0.4, 0.91, 0.98];
 const AMBER: SkyColor = [0.98, 0.55, 0.22];
 const VIOLET: SkyColor = [0.65, 0.55, 0.98];
 
-/** onde fica cada uma das seis constelações: nas margens, para o texto do meio continuar legível */
+/** onde fica cada uma das oito constelações: nas margens, para o texto do meio continuar legível */
 const ANCHORS: [number, number, number][] = [
   [-0.8, 0.6, 0.5],
   [0.8, 0.56, -0.5],
@@ -51,6 +51,8 @@ const ANCHORS: [number, number, number][] = [
   [0.84, -0.04, 0.8],
   [-0.78, -0.62, 0],
   [0.78, -0.64, -0.8],
+  [-0.46, 0.84, -1.2],
+  [0.46, -0.86, -1.2],
 ];
 
 /** gerador com semente (mulberry32): o céu é sempre o mesmo e dá para testar */

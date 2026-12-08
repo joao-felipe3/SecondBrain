@@ -60,6 +60,11 @@ function setup(overrides: Partial<AgentRunData> = {}) {
   const validation = { validateTree: jest.fn().mockReturnValue({ valid: true, violations: [] }) };
   const waves = { createInitialWavesForProject: jest.fn(async () => void calls.push('waves')) };
   const risks = { createRisk: jest.fn(async () => void calls.push('risk')) };
+  const journey = {
+    id: 'journey',
+    run: jest.fn(),
+    apply: jest.fn(async () => void calls.push('journey')),
+  };
   const service = new AgentApproveService(
     store,
     projects as never,
@@ -67,8 +72,9 @@ function setup(overrides: Partial<AgentRunData> = {}) {
     validation as never,
     waves as never,
     risks as never,
+    [journey],
   );
-  return { service, store, projects, wbs, validation, waves, risks, calls };
+  return { service, store, projects, wbs, validation, waves, risks, journey, calls };
 }
 
 describe('AgentApproveService', () => {
@@ -207,5 +213,31 @@ describe('AgentController', () => {
     await expect(controller.start(pid, {})).rejects.toBeInstanceOf(NotFoundException);
     await expect(controller.get(pid, 'r')).rejects.toBeInstanceOf(NotFoundException);
     await expect(controller.approve(pid, 'r', {})).rejects.toBeInstanceOf(NotFoundException);
+  });
+});
+
+describe('AgentApproveService: jornada', () => {
+  const draft = () => ({
+    smart: { summary: 'Objetivo', weeklyHours: 10 },
+    wbs: { nodes },
+    journey: { links: [] },
+  });
+
+  it('grava os vínculos depois da WBS e antes das ondas', async () => {
+    const { service, calls } = setup({ draft: draft() });
+    const run = await service.approve(pid, 'run1', {
+      smart: true,
+      wbs: true,
+      journey: true,
+      waves: true,
+    });
+    expect(calls).toEqual(['smart', 'wbs', 'journey', 'waves']);
+    expect(run.applied).toContain('journey');
+  });
+
+  it('exige a WBS junto', async () => {
+    const { service, journey } = setup({ draft: draft() });
+    await expect(service.approve(pid, 'run1', { journey: true })).rejects.toThrow(BadRequestException);
+    expect(journey.apply).not.toHaveBeenCalled();
   });
 });

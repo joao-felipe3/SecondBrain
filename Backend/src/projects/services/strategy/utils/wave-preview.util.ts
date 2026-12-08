@@ -19,6 +19,8 @@ export interface WavePreviewWave {
   hours: number;
   description: string;
   packages: string[];
+  /** horas de cada pacote nesta onda, pelo caminho "Entrega > Pacote" (o rascunho ainda não tem ids) */
+  slices: Array<{ wbsNodeId: string; hours: number }>;
 }
 
 export interface WavePreview {
@@ -74,6 +76,7 @@ export function previewWaves(
       hours: roundToHalf(slot.hours),
       description: describeWaveFromSlices(slicesByWave[i]),
       packages: Array.from(new Set(slicesByWave[i].map((s) => s.packageName))),
+      slices: slicesByWave[i].map((s) => ({ wbsNodeId: s.wbsNodeId, hours: s.hours })),
     })),
   };
 }

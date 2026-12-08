@@ -328,3 +328,33 @@ describe('AgentRunDialog: animação', () => {
     wrapper.unmount();
   });
 });
+
+describe('AgentRunDialog: jornada', () => {
+  const journey = {
+    links: [{ packagePath: 'Entrega > A', packageName: 'A', item: 'Estudar todo dia' }],
+    orphans: ['B'],
+    uncovered: ['Falar com nativos'],
+    totalPackages: 2,
+  };
+  const ready = run('ready', {
+    draft: { ...draft, journey, balance: { alerts: ['Hábito começa tarde'] } },
+  });
+
+  it('mostra vínculos e alertas, e aprova a jornada junto com a WBS', async () => {
+    api.request.mockImplementation((url: string) =>
+      Promise.resolve(url.includes('approve') ? { ...ready, status: 'approved' } : ready),
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    const section = byId(wrapper, 'agent-journey').text();
+    expect(section).toContain('1 de 2 pacotes vinculados');
+    expect(section).toContain('Falar com nativos');
+    expect(byId(wrapper, 'agent-balance').text()).toContain('Hábito começa tarde');
+
+    await byId(wrapper, 'agent-approve').trigger('click');
+    await flushPromises();
+    const call = api.request.mock.calls.find(([url]) => String(url).includes('approve'));
+    expect(call![1]!.body).toMatchObject({ wbs: true, journey: true });
+    wrapper.unmount();
+  });
+});

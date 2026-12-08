@@ -193,7 +193,12 @@ export class AgentRunService implements OnApplicationBootstrap {
     let feedback = state.violations;
     if (
       step.enabled &&
-      !step.enabled({ projectId: run.projectId, input: run.input, draft: run.draft, feedback: [] })
+      !(await step.enabled({
+        projectId: run.projectId,
+        input: run.input,
+        draft: run.draft,
+        feedback: [],
+      }))
     ) {
       state.status = 'skipped';
       return 'done';

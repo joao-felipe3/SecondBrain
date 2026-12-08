@@ -52,6 +52,18 @@ Repetição: no máximo 2 (3 execuções por etapa). O modelo recebe a violaçã
 nos construtores de prompt de WBS e SMART). Depois da última tentativa, a etapa fica `needs_attention` e a execução
 para ali, com a violação visível.
 
+### 2.3 Jornada e equilíbrio (08/12/2026)
+
+Ficaram de fora do desenho original e foram acrescentadas depois do primeiro uso real. Moram em
+`traceability/agent/` e se registram na cadeia ao iniciar (`insertAgentStep`), porque a rastreabilidade depende de
+projetos e não o contrário.
+
+- **Jornada** (`journey`, depois da WBS): a IA indica o item de cada pacote do rascunho (mesmo prompt do botão
+  "Vincular pacotes", em lotes de 30). Só informa, nunca cria pacotes; é pulada sem itens de jornada. Na aprovação,
+  depois de salvar a WBS, o caminho do pacote vira o id real.
+- **Equilíbrio** (`balance`, depois das ondas): sem IA; aponta hábitos que começam tarde e longos intervalos sem
+  trabalho na prévia das ondas.
+
 ## 3. Ponto de atenção: nada pode ser gravado antes da aprovação
 
 O agente só devolve rascunho. A WBS já nasce assim (`generate-wbs` não grava). As ondas hoje são geradas a partir da

@@ -3580,7 +3580,7 @@ export interface components {
         | 'approved'
         | 'discarded';
       steps: components['schemas']['AgentStepStateDto'][];
-      /** @description Saída de cada etapa, por id (smart, wbs, waves, pace, risks, calibration) */
+      /** @description Saída de cada etapa, por id (smart, wbs, journey, waves, balance, pace, risks, calibration) */
       draft: Record<string, never>;
       /** @description O que a aprovação já gravou no projeto */
       applied: string[];
@@ -3619,6 +3619,8 @@ export interface components {
       wbsNodes?: components['schemas']['WBSNodeDto'][];
       /** @description Planejar as ondas a partir da WBS gravada (exige aprovar a WBS junto) */
       waves?: boolean;
+      /** @description Gravar os vínculos da jornada com os pacotes (exige aprovar a WBS junto) */
+      journey?: boolean;
       /** @description Posições, no rascunho, dos riscos que entram no projeto */
       risks?: number[];
     };

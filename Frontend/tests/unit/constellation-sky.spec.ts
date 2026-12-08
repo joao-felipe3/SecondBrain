@@ -17,9 +17,9 @@ describe('cena da constelação arcana', () => {
     expect(buildClusters()).toEqual(buildClusters());
   });
 
-  it('monta seis constelações com arestas e glifos válidos', () => {
+  it('monta uma constelação por etapa possível (oito) com arestas e glifos válidos', () => {
     const clusters = buildClusters();
-    expect(clusters).toHaveLength(6);
+    expect(clusters).toHaveLength(8);
     for (const cluster of clusters) {
       const nodes = cluster.nodes.length / 3;
       expect(cluster.edges.every(([a, b]) => a < nodes && b < nodes)).toBe(true);
@@ -48,7 +48,7 @@ describe('cena da constelação arcana', () => {
     expect(ready.linked).toBe(true);
   });
 
-  it('antes de começar mostra as seis apagadas', () => {
+  it('antes de começar mostra todas apagadas', () => {
     const mood = skyMood({ status: 'idle', steps: [] });
     expect(mood.clusters.every((c) => c.visible && !c.active && c.alpha < 0.5)).toBe(true);
   });

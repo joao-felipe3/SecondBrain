@@ -76,7 +76,9 @@ const props = defineProps<{ run: AgentRun; still?: boolean }>();
 const STEP_ICON: Record<string, string> = {
   smart: '🎯',
   wbs: '🌳',
+  journey: '🧭',
   waves: '🌊',
+  balance: '⚖️',
   pace: '⏱️',
   risks: '⚠️',
   calibration: '📏',

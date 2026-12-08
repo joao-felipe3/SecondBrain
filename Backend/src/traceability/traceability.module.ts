@@ -3,6 +3,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { ProjectsModule } from '../projects/projects.module';
 import { TasksModule } from '../tasks/tasks.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { BalanceStep } from './agent/balance.step';
+import { JourneyStep } from './agent/journey.step';
 import { RTMController } from './rtm.controller';
 import { Requirement, RequirementSchema } from './schemas/requirement.schema';
 import {
@@ -36,6 +38,9 @@ import {
     RTMJourneyService,
     RTMValidationService,
     RTMScopeService,
+    // etapas do agente de projetos (Fase 8): se registram na cadeia ao iniciar
+    JourneyStep,
+    BalanceStep,
   ],
   exports: [RTMService],
 })

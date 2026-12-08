@@ -224,6 +224,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     EVMProgressService,
     GanttService,
     PertDiagramService,
+    // a rastreabilidade encaixa as etapas de jornada na cadeia do agente
+    AGENT_STEPS,
   ],
 })
 export class ProjectsModule {}
