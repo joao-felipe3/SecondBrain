@@ -1,16 +1,60 @@
 <template>
   <div :class="['ritual', `is-${run.status}`]" data-testid="agent-ritual">
-    <!-- O orbe: gira enquanto o agente trabalha, acende quando o plano está pronto -->
-    <div class="orb-wrap">
-      <div class="orb" aria-hidden="true">
-        <span class="orb-ring orb-ring--outer" />
-        <span class="orb-ring orb-ring--inner" />
-        <span class="orb-core">{{ orbGlyph }}</span>
+    <!-- faíscas que sobem enquanto a magia acontece -->
+    <div class="sparks" aria-hidden="true">
+      <span
+        v-for="spark in SPARKS"
+        :key="spark.id"
+        class="spark"
+        :style="{
+          left: `${spark.left}%`,
+          animationDelay: `${spark.delay}s`,
+          animationDuration: `${spark.duration}s`,
+          '--drift': `${spark.drift}px`,
+          '--size': `${spark.size}px`,
+        }"
+      />
+    </div>
+
+    <!-- O círculo de invocação: gira enquanto o agente trabalha, explode em luz quando o plano está pronto -->
+    <div class="hero">
+      <div class="circle" aria-hidden="true">
+        <span class="circle-aura" />
+        <svg class="circle-svg" viewBox="0 0 200 200">
+          <defs>
+            <linearGradient id="ritual-gold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff2b3" />
+              <stop offset="1" stop-color="#d4a017" />
+            </linearGradient>
+          </defs>
+          <circle class="c-line" cx="100" cy="100" r="97" />
+          <circle class="c-line c-line--dash" cx="100" cy="100" r="91" />
+          <g class="spin spin--slow">
+            <circle class="c-line" cx="100" cy="100" r="76" />
+            <text
+              v-for="rune in RUNES"
+              :key="rune.id"
+              class="c-rune"
+              :x="rune.x"
+              :y="rune.y"
+              text-anchor="middle"
+              dominant-baseline="central"
+              :transform="`rotate(${rune.rot} ${rune.x} ${rune.y})`"
+            >
+              {{ rune.glyph }}
+            </text>
+            <circle class="c-line" cx="100" cy="100" r="62" />
+          </g>
+          <g class="spin spin--rev">
+            <polygon class="c-star" :points="TRIANGLE_UP" />
+            <polygon class="c-star" :points="TRIANGLE_DOWN" />
+          </g>
+          <circle class="c-line c-line--soft" cx="100" cy="100" r="34" />
+        </svg>
+        <span class="circle-core">{{ orbGlyph }}</span>
       </div>
-      <div class="orb-text">
-        <p class="orb-headline" data-testid="agent-headline">{{ headline }}</p>
-        <p class="orb-flavor" data-testid="agent-flavor" aria-live="polite">{{ flavor }}</p>
-      </div>
+      <p class="hero-headline" data-testid="agent-headline">{{ headline }}</p>
+      <p class="hero-flavor" data-testid="agent-flavor" aria-live="polite">{{ flavor }}</p>
     </div>
 
     <!-- Mana: o limite de chamadas de IA da execução; tempo desde que começou -->
@@ -77,6 +121,37 @@ import {
 } from '~/features/projects/composables/useAgentRun';
 
 const props = defineProps<{ run: AgentRun }>();
+
+const RUNE_GLYPHS = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ';
+const RUNES = Array.from(RUNE_GLYPHS).map((glyph, i, all) => {
+  const angle = (i / all.length) * Math.PI * 2 - Math.PI / 2;
+  return {
+    id: i,
+    glyph,
+    x: +(100 + 69 * Math.cos(angle)).toFixed(2),
+    y: +(100 + 69 * Math.sin(angle)).toFixed(2),
+    rot: Math.round((angle * 180) / Math.PI + 90),
+  };
+});
+function triangle(offsetDeg: number): string {
+  return [0, 120, 240]
+    .map((deg) => {
+      const a = ((deg + offsetDeg - 90) * Math.PI) / 180;
+      return `${(100 + 56 * Math.cos(a)).toFixed(2)},${(100 + 56 * Math.sin(a)).toFixed(2)}`;
+    })
+    .join(' ');
+}
+const TRIANGLE_UP = triangle(0);
+const TRIANGLE_DOWN = triangle(180);
+// posições fixas (nada de Math.random: o render fica estável e testável)
+const SPARKS = Array.from({ length: 18 }, (_, i) => ({
+  id: i,
+  left: (i * 37 + 11) % 97,
+  delay: +(((i * 53) % 90) / 10).toFixed(1),
+  duration: 6 + ((i * 7) % 6),
+  drift: ((i * 29) % 70) - 35,
+  size: 2 + (i % 3),
+}));
 
 const STEP_ICON: Record<string, string> = {
   smart: '🎯',
@@ -189,299 +264,4 @@ function resultOf(step: AgentStepState): string | null {
 }
 </script>
 
-<style scoped>
-.ritual {
-  position: relative;
-  overflow: hidden;
-  padding: 1.1rem 1.25rem 1rem;
-  border-radius: 14px;
-  color: #efe6ff;
-  background:
-    radial-gradient(ellipse at 50% -10%, rgba(139, 92, 246, 0.38), transparent 62%),
-    linear-gradient(180deg, #1c1342 0%, #120c2c 100%);
-  border: 1px solid rgba(250, 204, 21, 0.4);
-  box-shadow:
-    inset 0 0 44px rgba(99, 60, 200, 0.32),
-    0 0 26px rgba(250, 204, 21, 0.1);
-}
-/* céu estrelado */
-.ritual::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.9), transparent),
-    radial-gradient(1px 1px at 78% 14%, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(1.5px 1.5px at 88% 62%, rgba(250, 230, 160, 0.9), transparent),
-    radial-gradient(1px 1px at 30% 80%, rgba(255, 255, 255, 0.7), transparent),
-    radial-gradient(1px 1px at 55% 40%, rgba(200, 180, 255, 0.8), transparent);
-  animation: twinkle 5s ease-in-out infinite;
-}
-
-.orb-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 0.9rem;
-}
-.orb {
-  position: relative;
-  flex: none;
-  width: 78px;
-  height: 78px;
-}
-.orb-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
-  mask: radial-gradient(circle, transparent 58%, #000 60%);
-}
-.orb-ring--outer {
-  background: conic-gradient(from 0deg, #facc15, transparent 35%, #a78bfa 55%, transparent 80%, #facc15);
-  animation: spin 7s linear infinite;
-}
-.orb-ring--inner {
-  inset: 9px;
-  background: conic-gradient(
-    from 90deg,
-    #67e8f9,
-    transparent 40%,
-    #f0abfc 65%,
-    transparent 90%,
-    #67e8f9
-  );
-  animation: spin 4.5s linear infinite reverse;
-}
-.orb-core {
-  position: absolute;
-  inset: 20px;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  font-size: 1.35rem;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.3), rgba(60, 30, 120, 0.1) 70%);
-  animation: pulse 2.6s ease-in-out infinite;
-}
-.is-ready .orb-ring,
-.is-approved .orb-ring {
-  animation-duration: 16s;
-}
-.is-needs_attention .orb-ring,
-.is-budget_exhausted .orb-ring,
-.is-interrupted .orb-ring,
-.is-failed .orb-ring {
-  animation-play-state: paused;
-  filter: saturate(0.4);
-}
-.orb-text {
-  min-width: 0;
-}
-.orb-headline {
-  margin: 0;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.02rem;
-  color: #fde68a;
-  text-shadow: 0 0 10px rgba(250, 204, 21, 0.35);
-}
-.orb-flavor {
-  margin: 0.2rem 0 0;
-  min-height: 1.2em;
-  font-size: 0.82rem;
-  font-style: italic;
-  color: #c7b8f0;
-}
-
-.mana {
-  position: relative;
-  margin-bottom: 1rem;
-}
-.mana-head {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
-  font-size: 0.75rem;
-  color: #bfd9ff;
-}
-.mana-clock {
-  color: #fde68a;
-  font-variant-numeric: tabular-nums;
-}
-.mana-track {
-  height: 9px;
-  border-radius: 99px;
-  overflow: hidden;
-  background: rgba(8, 5, 24, 0.7);
-  border: 1px solid rgba(147, 197, 253, 0.35);
-}
-.mana-fill {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #38bdf8, #818cf8 60%, #c084fc);
-  box-shadow: 0 0 10px rgba(129, 140, 248, 0.7);
-  transition: width 0.6s ease;
-}
-
-.trail {
-  position: relative;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.rune-step {
-  position: relative;
-  display: flex;
-  gap: 0.75rem;
-  padding-bottom: 0.7rem;
-}
-.rune-step:last-child {
-  padding-bottom: 0;
-}
-/* o fio que liga as runas; acende até a etapa concluída */
-.rune-step:not(:last-child)::before {
-  content: '';
-  position: absolute;
-  left: 17px;
-  top: 36px;
-  bottom: -2px;
-  width: 2px;
-  background: rgba(167, 139, 250, 0.25);
-}
-.rune-step.is-done:not(:last-child)::before {
-  background: linear-gradient(180deg, #facc15, rgba(250, 204, 21, 0.45));
-  box-shadow: 0 0 6px rgba(250, 204, 21, 0.6);
-}
-.rune {
-  position: relative;
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 1.05rem;
-  background: rgba(30, 20, 70, 0.9);
-  border: 2px solid rgba(167, 139, 250, 0.35);
-  filter: grayscale(0.7) brightness(0.8);
-  transition: all 0.4s ease;
-}
-.is-running .rune {
-  filter: none;
-  border-color: #67e8f9;
-  box-shadow: 0 0 14px rgba(103, 232, 249, 0.75);
-  animation: pulse 1.8s ease-in-out infinite;
-}
-.is-done .rune {
-  filter: none;
-  border-color: #facc15;
-  background: radial-gradient(circle, rgba(250, 204, 21, 0.28), rgba(30, 20, 70, 0.9));
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.55);
-}
-.is-needs_attention .rune,
-.is-failed .rune {
-  filter: none;
-  border-color: #fb923c;
-  box-shadow: 0 0 12px rgba(251, 146, 60, 0.65);
-}
-.is-skipped .rune {
-  opacity: 0.45;
-}
-.rune-badge {
-  position: absolute;
-  right: -4px;
-  bottom: -4px;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  font-size: 0.65rem;
-  font-weight: 700;
-  color: #1c1342;
-  background: #facc15;
-}
-.rune-badge.is-bad {
-  background: #fb923c;
-}
-.rune-body {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.15rem 0.5rem;
-  min-width: 0;
-  padding-top: 0.35rem;
-}
-.rune-name {
-  font-size: 0.92rem;
-  font-weight: 600;
-  color: #f5efff;
-}
-.is-pending .rune-name,
-.is-skipped .rune-name {
-  color: #9a8bc4;
-  font-weight: 500;
-}
-.rune-state {
-  font-size: 0.74rem;
-  color: #a99bd6;
-}
-.is-running .rune-state {
-  color: #67e8f9;
-}
-.rune-result {
-  flex-basis: 100%;
-  font-size: 0.8rem;
-  color: #fde68a;
-}
-.rune-notes {
-  flex-basis: 100%;
-  margin: 0.15rem 0 0;
-  padding-left: 1rem;
-  font-size: 0.76rem;
-  color: #cfc3f2;
-}
-.rune-notes .is-warn {
-  color: #fdba74;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@keyframes pulse {
-  0%,
-  100% {
-    transform: scale(1);
-    opacity: 0.95;
-  }
-  50% {
-    transform: scale(1.07);
-    opacity: 1;
-  }
-}
-@keyframes twinkle {
-  0%,
-  100% {
-    opacity: 0.55;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ritual::before,
-  .orb-ring,
-  .orb-core,
-  .is-running .rune {
-    animation: none !important;
-  }
-  .mana-fill {
-    transition: none;
-  }
-}
-</style>
+<style scoped src="./AgentRitual.css"></style>

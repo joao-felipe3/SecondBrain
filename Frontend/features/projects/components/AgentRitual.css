@@ -1,0 +1,501 @@
+.ritual {
+  position: relative;
+  overflow: hidden;
+  padding: 1.2rem 1.35rem 1.1rem;
+  border-radius: 16px;
+  color: #efe6ff;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(168, 85, 247, 0.45), transparent 60%),
+    radial-gradient(ellipse at 15% 105%, rgba(37, 99, 235, 0.3), transparent 55%),
+    radial-gradient(ellipse at 90% 80%, rgba(236, 72, 153, 0.18), transparent 50%),
+    linear-gradient(180deg, #1c1342 0%, #0e0827 100%);
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  box-shadow:
+    inset 0 0 60px rgba(99, 60, 200, 0.38),
+    0 0 34px rgba(250, 204, 21, 0.14);
+}
+/* céu estrelado */
+.ritual::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 12% 22%, rgba(255, 255, 255, 0.9), transparent),
+    radial-gradient(1px 1px at 78% 14%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 88% 62%, rgba(250, 230, 160, 0.9), transparent),
+    radial-gradient(1px 1px at 30% 80%, rgba(255, 255, 255, 0.7), transparent),
+    radial-gradient(1px 1px at 55% 40%, rgba(200, 180, 255, 0.8), transparent),
+    radial-gradient(1.5px 1.5px at 66% 88%, rgba(255, 255, 255, 0.8), transparent),
+    radial-gradient(1px 1px at 5% 60%, rgba(250, 230, 160, 0.8), transparent),
+    radial-gradient(1px 1px at 94% 30%, rgba(255, 255, 255, 0.7), transparent);
+  animation: twinkle 5s ease-in-out infinite;
+}
+
+/* faíscas de luz que sobem */
+.sparks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.spark {
+  position: absolute;
+  bottom: -8px;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fde68a;
+  box-shadow:
+    0 0 6px 2px rgba(250, 204, 21, 0.75),
+    0 0 14px 4px rgba(167, 139, 250, 0.4);
+  opacity: 0;
+  animation: rise linear infinite;
+}
+.is-approved .spark,
+.is-ready .spark {
+  animation-duration: 4s !important;
+}
+.is-needs_attention .spark,
+.is-budget_exhausted .spark,
+.is-interrupted .spark,
+.is-failed .spark {
+  animation-play-state: paused;
+  opacity: 0;
+}
+
+/* o círculo de invocação */
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+.circle {
+  position: relative;
+  width: 196px;
+  height: 196px;
+}
+.circle-aura {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(250, 204, 21, 0.55),
+    rgba(167, 139, 250, 0.3) 45%,
+    transparent 72%
+  );
+  filter: blur(10px);
+  animation: breathe 3.2s ease-in-out infinite;
+}
+.circle-svg {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.55));
+}
+.c-line {
+  fill: none;
+  stroke: url(#ritual-gold);
+  stroke-width: 1.4;
+}
+.c-line--dash {
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.8;
+}
+.c-line--soft {
+  stroke: #67e8f9;
+  opacity: 0.7;
+}
+.c-star {
+  fill: rgba(167, 139, 250, 0.08);
+  stroke: #c4b5fd;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.c-rune {
+  fill: #fde68a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.spin {
+  transform-origin: 100px 100px;
+  animation: spin 24s linear infinite;
+}
+.spin--slow {
+  animation-duration: 38s;
+}
+.spin--rev {
+  animation-duration: 26s;
+  animation-direction: reverse;
+}
+.circle-core {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 2.1rem;
+  text-shadow:
+    0 0 18px rgba(250, 204, 21, 0.9),
+    0 0 36px rgba(167, 139, 250, 0.8);
+  animation: pulse 2.6s ease-in-out infinite;
+}
+.is-running .circle-svg {
+  filter: drop-shadow(0 0 8px rgba(103, 232, 249, 0.7));
+}
+.is-running .spin {
+  animation-duration: 9s;
+}
+.is-running .spin--slow {
+  animation-duration: 16s;
+}
+.is-running .spin--rev {
+  animation-duration: 11s;
+  animation-direction: reverse;
+}
+.is-ready .circle-svg,
+.is-approved .circle-svg {
+  filter: drop-shadow(0 0 12px rgba(250, 204, 21, 0.95));
+  animation: flare 1.6s ease-out 1;
+}
+.is-ready .circle-aura,
+.is-approved .circle-aura {
+  background: radial-gradient(
+    circle,
+    rgba(255, 236, 150, 0.85),
+    rgba(250, 204, 21, 0.3) 50%,
+    transparent 75%
+  );
+}
+.is-needs_attention .circle-svg,
+.is-budget_exhausted .circle-svg,
+.is-interrupted .circle-svg,
+.is-failed .circle-svg {
+  filter: drop-shadow(0 0 7px rgba(251, 146, 60, 0.8)) saturate(0.5);
+}
+.is-needs_attention .spin,
+.is-budget_exhausted .spin,
+.is-interrupted .spin,
+.is-failed .spin,
+.is-needs_attention .circle-aura,
+.is-budget_exhausted .circle-aura,
+.is-interrupted .circle-aura,
+.is-failed .circle-aura {
+  animation-play-state: paused;
+}
+.hero-headline {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  background: linear-gradient(90deg, #fde68a, #fff7cc 40%, #fcd34d 60%, #fde68a);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.4));
+  animation: shine 6s linear infinite;
+}
+.hero-flavor {
+  margin: 0.25rem 0 0;
+  min-height: 1.3em;
+  font-size: 0.86rem;
+  font-style: italic;
+  color: #cdbff5;
+}
+
+/* mana */
+.mana {
+  position: relative;
+  margin-bottom: 1.1rem;
+}
+.mana-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.76rem;
+  color: #bfd9ff;
+}
+.mana-clock {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+.mana-track {
+  height: 12px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(8, 5, 24, 0.75);
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.mana-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(90deg, #38bdf8, #818cf8 55%, #e879f9);
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.85);
+  transition: width 0.6s ease;
+}
+.mana-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 2.6s ease-in-out infinite;
+}
+
+/* trilha de runas */
+.trail {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rune-step {
+  position: relative;
+  display: flex;
+  gap: 0.8rem;
+  margin-bottom: 0.45rem;
+  padding: 0.5rem 0.7rem 0.5rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  transition:
+    background 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+.rune-step:last-child {
+  margin-bottom: 0;
+}
+.rune-step.is-running {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(167, 139, 250, 0.08));
+  border-color: rgba(103, 232, 249, 0.6);
+  box-shadow: 0 0 18px rgba(103, 232, 249, 0.22);
+}
+.rune-step.is-done {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(250, 204, 21, 0.03));
+  border-color: rgba(250, 204, 21, 0.45);
+  animation: pop 0.55s ease-out 1;
+}
+.rune-step.is-needs_attention,
+.rune-step.is-failed {
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.16), rgba(251, 146, 60, 0.03));
+  border-color: rgba(251, 146, 60, 0.6);
+}
+.rune {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  background: rgba(30, 20, 70, 0.9);
+  border: 2px solid rgba(167, 139, 250, 0.35);
+  filter: grayscale(0.7) brightness(0.8);
+  transition: all 0.4s ease;
+}
+.is-running .rune {
+  filter: none;
+  border-color: #67e8f9;
+  box-shadow:
+    0 0 16px rgba(103, 232, 249, 0.8),
+    inset 0 0 10px rgba(103, 232, 249, 0.35);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.is-running .rune::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px dashed rgba(103, 232, 249, 0.7);
+  animation: spin 5s linear infinite;
+}
+.is-done .rune {
+  filter: none;
+  border-color: #facc15;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.35), rgba(30, 20, 70, 0.9));
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+}
+.is-needs_attention .rune,
+.is-failed .rune {
+  filter: none;
+  border-color: #fb923c;
+  box-shadow: 0 0 12px rgba(251, 146, 60, 0.7);
+}
+.is-skipped .rune {
+  opacity: 0.45;
+}
+.is-skipped {
+  opacity: 0.7;
+}
+.rune-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #1c1342;
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+}
+.rune-badge.is-bad {
+  background: #fb923c;
+}
+.rune-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+.rune-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #f5efff;
+}
+.is-pending .rune-name,
+.is-skipped .rune-name {
+  color: #9a8bc4;
+  font-weight: 500;
+}
+.rune-state {
+  font-size: 0.75rem;
+  color: #a99bd6;
+}
+.is-running .rune-state {
+  color: #67e8f9;
+}
+.rune-result {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+  color: #fde68a;
+}
+.rune-notes {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.77rem;
+  color: #cfc3f2;
+}
+.rune-notes .is-warn {
+  color: #fdba74;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(0.9);
+    opacity: 0.7;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 1;
+  }
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes rise {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(var(--drift), -420px) scale(1.1);
+    opacity: 0;
+  }
+}
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes flare {
+  0% {
+    transform: scale(0.85);
+    filter: drop-shadow(0 0 40px rgba(255, 245, 190, 1));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual::before,
+  .spark,
+  .spin,
+  .circle-aura,
+  .circle-core,
+  .circle-svg,
+  .hero-headline,
+  .mana-fill::after,
+  .rune-step,
+  .is-running .rune,
+  .is-running .rune::after {
+    animation: none !important;
+  }
+  .spark {
+    display: none;
+  }
+  .mana-fill {
+    transition: none;
+  }
+}

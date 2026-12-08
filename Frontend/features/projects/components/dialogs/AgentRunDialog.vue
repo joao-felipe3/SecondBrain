@@ -1,6 +1,10 @@
 <template>
   <v-dialog v-model="isOpen" width="880" max-height="92vh" persistent>
     <v-card class="agent-card" data-testid="agent-dialog">
+      <span class="agent-corner agent-corner--tl" aria-hidden="true">❖</span>
+      <span class="agent-corner agent-corner--tr" aria-hidden="true">❖</span>
+      <span class="agent-corner agent-corner--bl" aria-hidden="true">❖</span>
+      <span class="agent-corner agent-corner--br" aria-hidden="true">❖</span>
       <v-card-title class="agent-title d-flex align-center justify-space-between">
         <span>🔮 Montar o plano com o agente</span>
         <v-btn
@@ -273,11 +277,7 @@
 import { computed, watch } from 'vue';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
-import {
-  AGENT_STEP_LABELS,
-  useAgentRun,
-  type AgentStepState,
-} from '~/features/projects/composables/useAgentRun';
+import { useAgentRun } from '~/features/projects/composables/useAgentRun';
 
 const props = defineProps<{ modelValue: boolean; projectId: string }>();
 const emit = defineEmits<{
@@ -330,112 +330,4 @@ function close() {
 }
 </script>
 
-<style scoped>
-.agent-card {
-  color: #efe6ff;
-  background: linear-gradient(180deg, #181036 0%, #0f0a24 100%);
-  border: 1px solid rgba(250, 204, 21, 0.45);
-  box-shadow:
-    0 0 40px rgba(99, 60, 200, 0.35),
-    0 0 0 3px rgba(20, 12, 50, 0.9);
-}
-.agent-title {
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.15rem;
-  color: #fde68a;
-  text-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
-}
-.agent-close,
-.agent-discard {
-  color: #c7b8f0 !important;
-}
-.agent-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  max-height: 68vh;
-  overflow-y: auto;
-}
-/* folhas de pergaminho sobre o céu: onde o usuário lê e decide */
-.agent-parchment {
-  padding: 0.9rem 1rem;
-  border-radius: 10px;
-  color: var(--guild-parchment-ink, #3d2814);
-  background: linear-gradient(
-    180deg,
-    var(--guild-parchment-base, #f3e6c4),
-    var(--guild-parchment-dark, #dcc89a)
-  );
-  border: 2px solid var(--guild-wood-mid, #6b4a2b);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-}
-.agent-parchment :deep(.v-label) {
-  opacity: 1;
-  color: inherit;
-}
-.agent-stop {
-  padding: 0.6rem 0.8rem;
-  border-radius: 8px;
-  font-size: 0.86rem;
-  color: #ffe9c2;
-  background: rgba(180, 83, 9, 0.28);
-  border: 1px solid rgba(251, 146, 60, 0.6);
-}
-.agent-stop p {
-  margin: 0;
-}
-.agent-section {
-  border-top: 1px solid rgba(90, 52, 22, 0.25);
-  padding: 0.55rem 0;
-}
-.agent-section:first-child {
-  border-top: 0;
-}
-.agent-text {
-  margin: 0.25rem 0;
-  font-size: 0.86rem;
-}
-.agent-meta {
-  margin: 0.2rem 0;
-  font-size: 0.78rem;
-  color: #6b4a2b;
-}
-.agent-warn {
-  margin: 0.2rem 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #9a2a1a;
-}
-.agent-wbs {
-  max-height: 16rem;
-  display: flex;
-  flex-direction: column;
-}
-.agent-waves {
-  margin: 0;
-  padding-left: 1.25rem;
-  font-size: 0.8rem;
-  max-height: 9rem;
-  overflow-y: auto;
-}
-.agent-risk {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  font-size: 0.82rem;
-  padding: 0.15rem 0;
-}
-.agent-sev {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  padding: 0 0.35rem;
-  border-radius: 4px;
-  background: rgba(90, 52, 22, 0.18);
-}
-.sev-alta {
-  background: #f5b5a8;
-}
-.sev-média {
-  background: #f3d78a;
-}
-</style>
+<style scoped src="./AgentRunDialog.css"></style>

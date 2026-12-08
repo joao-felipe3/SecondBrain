@@ -1,0 +1,157 @@
+.agent-card {
+  position: relative;
+  overflow: hidden;
+  color: #efe6ff;
+  background:
+    radial-gradient(ellipse at 20% 0%, rgba(124, 58, 237, 0.4), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(30, 64, 175, 0.35), transparent 55%),
+    linear-gradient(180deg, #181036 0%, #0b0720 100%);
+  border: 2px solid #d4a017;
+  border-radius: 18px;
+  box-shadow:
+    0 0 0 4px rgba(14, 8, 38, 0.95),
+    0 0 0 5px rgba(250, 204, 21, 0.35),
+    0 0 60px rgba(124, 58, 237, 0.55),
+    0 0 120px rgba(250, 204, 21, 0.12);
+}
+/* ornamentos dourados nos quatro cantos da moldura */
+.agent-corner {
+  position: absolute;
+  z-index: 2;
+  font-size: 1.1rem;
+  line-height: 1;
+  color: #facc15;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.9);
+  pointer-events: none;
+}
+.agent-corner--tl {
+  top: 6px;
+  left: 9px;
+}
+.agent-corner--tr {
+  top: 6px;
+  right: 9px;
+}
+.agent-corner--bl {
+  bottom: 6px;
+  left: 9px;
+}
+.agent-corner--br {
+  bottom: 6px;
+  right: 9px;
+}
+.agent-title {
+  position: relative;
+  padding-bottom: 0.9rem;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+  text-shadow:
+    0 0 14px rgba(250, 204, 21, 0.55),
+    0 2px 0 rgba(0, 0, 0, 0.6);
+}
+/* filete dourado que some nas pontas, sob o título */
+.agent-title::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #facc15, transparent);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.7);
+}
+.agent-close,
+.agent-discard {
+  color: #c7b8f0 !important;
+}
+.agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 68vh;
+  overflow-y: auto;
+}
+/* folhas de pergaminho sobre o céu: onde o usuário lê e decide */
+.agent-parchment {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  color: var(--guild-parchment-ink, #3d2814);
+  background: linear-gradient(
+    180deg,
+    var(--guild-parchment-base, #f3e6c4),
+    var(--guild-parchment-dark, #dcc89a)
+  );
+  border: 2px solid var(--guild-wood-mid, #6b4a2b);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+.agent-parchment :deep(.v-label) {
+  opacity: 1;
+  color: inherit;
+}
+.agent-stop {
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: #ffe9c2;
+  background: rgba(180, 83, 9, 0.28);
+  border: 1px solid rgba(251, 146, 60, 0.6);
+}
+.agent-stop p {
+  margin: 0;
+}
+.agent-section {
+  border-top: 1px solid rgba(90, 52, 22, 0.25);
+  padding: 0.55rem 0;
+}
+.agent-section:first-child {
+  border-top: 0;
+}
+.agent-text {
+  margin: 0.25rem 0;
+  font-size: 0.86rem;
+}
+.agent-meta {
+  margin: 0.2rem 0;
+  font-size: 0.78rem;
+  color: #6b4a2b;
+}
+.agent-warn {
+  margin: 0.2rem 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #9a2a1a;
+}
+.agent-wbs {
+  max-height: 16rem;
+  display: flex;
+  flex-direction: column;
+}
+.agent-waves {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.8rem;
+  max-height: 9rem;
+  overflow-y: auto;
+}
+.agent-risk {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  padding: 0.15rem 0;
+}
+.agent-sev {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  padding: 0 0.35rem;
+  border-radius: 4px;
+  background: rgba(90, 52, 22, 0.18);
+}
+.sev-alta {
+  background: #f5b5a8;
+}
+.sev-média {
+  background: #f3d78a;
+}
