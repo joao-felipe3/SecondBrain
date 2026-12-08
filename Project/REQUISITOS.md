@@ -694,6 +694,9 @@
 > - **Parciais (1 e 2):** a pesquisa na web é opcional e disparada pelo usuário, não um modo de pesquisa autônoma; ela
 >   entra na WBS, mas não monta uma trilha com os pilares e marcos do consenso de especialistas.
 > - **Não feitos (4 e 5):** Starter Pack; embeddings e tutor do projeto (a busca nos materiais é lexical, por BM25).
+> - **Agente (08/12/2026):** na página da WBS, um agente monta o plano (SMART, WBS, jornada, ondas, ritmo, riscos e
+>   calibração) e só grava o que for aprovado; faltam a aba "Fontes", as perguntas dirigidas e o observador. Não muda a
+>   contagem dos 9 itens.
 > - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por
 >   projeto por dia (fatia 2), e pesquisa na web com fontes reais, 1 busca por projeto por dia por tipo e cache de 30
 >   dias (fatias 3 a 5).

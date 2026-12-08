@@ -1,7 +1,7 @@
 # Fase 8, fatia 6: desenho do agente orquestrador
 
 Rascunho de 07/12/2026, na branch `feat/phase-8-agent`. As decisões de produto estão em `FASE-8-CHECKLIST.md`
-(seção "Fatia 6"). Este documento diz **como** construir. Nada aqui foi implementado.
+(seção "Fatia 6"). Este documento diz **como** construir. Os passos marcados com ✅ na seção 6 estão prontos.
 
 ## 1. O que existe e o que falta
 

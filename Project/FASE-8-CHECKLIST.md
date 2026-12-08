@@ -150,7 +150,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Sem horas por semana no SMART, a WBS não é gerada (aviso na página da WBS)
 - [x] Teste manual: gerar o SMART, ir à página da WBS, gerar, ajustar horas, salvar e planejar as ondas
 
-## Fatia 6: agente orquestrador (proposta de 07/12/2026, ainda sem código)
+## Fatia 6: agente orquestrador (passos 1 a 7 e jornada prontos em 08/12/2026)
 
 Ideia original da fase: a tela de projetos funcionar como um NotebookLM (fontes, pesquisa de fontes extras) e as etapas
 seguintes (SMART, WBS, ondas, ritmo e prazo, dependências, cronograma, riscos) virarem uma cadeia que o agente conduz,
@@ -191,6 +191,25 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       projeto exige clique
 - [x] Testes: etapas injetadas e falsas, verificadores como funções puras, teste fixo do teto de chamadas; sem Gemini
       e sem Atlas
+
+### Implementação (passos em `FASE-8-AGENTE-DESENHO.md`)
+
+- [x] 1. Teto de chamadas por execução no `GeminiExecutorService`
+- [x] 2. Execução guardada no servidor e orquestrador com repetição, parada e retomada
+- [x] 3. Etapas SMART e WBS, com verificadores
+- [x] 4. Etapas de ondas (prévia sem gravar) e de ritmo e prazo
+- [x] 5. Etapas de riscos e calibração, que só informam
+- [x] 6. Rotas, tipos da API e aprovação que grava só o que foi marcado
+- [x] 7. Diálogo do agente na página da WBS, com progresso, revisão e aprovação
+- [x] Jornada e equilíbrio (acrescentadas após o primeiro uso real): vínculos pacote-item e alertas do equilíbrio
+- [x] Visual: constelação 3D por etapa, orbe de runas e botão para pausar a animação (anima mesmo com "reduzir
+      movimento" no sistema, por escolha do usuário)
+- [x] Correções do uso real: prazo do SMART salvo derrubava os riscos; o agente repetia riscos já registrados
+- [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
+- [ ] 8. Aba "Fontes" no livro: materiais enviados, fontes extras da web com citação, perguntas ao material
+- [ ] 9. Perguntas dirigidas do SMART (só o que falta, com resposta sugerida e fonte)
+- [ ] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
+- [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
 
 ### Pendências herdadas das fatias 1 a 5
 
