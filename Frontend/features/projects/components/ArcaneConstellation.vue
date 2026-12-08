@@ -83,6 +83,6 @@ onBeforeUnmount(() => {
 .sky-veil {
   position: absolute;
   inset: 0;
-  background: radial-gradient(ellipse 46% 60% at 50% 50%, rgba(10, 6, 30, 0.55), transparent 100%);
+  background: radial-gradient(ellipse 46% 60% at 50% 50%, rgba(2, 1, 8, 0.6), transparent 100%);
 }
 </style>

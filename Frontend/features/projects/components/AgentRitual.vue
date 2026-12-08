@@ -2,7 +2,7 @@
   <div :class="['ritual', `is-${run.status}`, { 'is-still': still }]" data-testid="agent-ritual">
     <!-- O orbe arcano: gira enquanto o agente trabalha, acende quando o plano está pronto -->
     <div class="hero">
-      <ArcaneOrb :status="run.status" :glyph="orbGlyph" :still="still" />
+      <ArcaneOrb :status="run.status" :still="still" />
       <p class="hero-headline" data-testid="agent-headline">{{ headline }}</p>
       <p class="hero-flavor" data-testid="agent-flavor" aria-live="polite">{{ flavor }}</p>
     </div>
@@ -115,22 +115,6 @@ const manaPct = computed(() => {
 const activeStep = computed(() => props.run.steps.find((s) => s.status === 'running'));
 const doneCount = computed(() => props.run.steps.filter((s) => s.status === 'done').length);
 const totalCount = computed(() => props.run.steps.filter((s) => s.status !== 'skipped').length);
-
-const orbGlyph = computed(() => {
-  switch (props.run.status) {
-    case 'ready':
-    case 'approved':
-      return '✨';
-    case 'needs_attention':
-    case 'budget_exhausted':
-    case 'interrupted':
-      return '⚠️';
-    case 'failed':
-      return '💀';
-    default:
-      return '🔮';
-  }
-});
 
 const headline = computed(() => {
   switch (props.run.status) {

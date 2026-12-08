@@ -3,15 +3,15 @@
   overflow: hidden;
   color: #efe6ff;
   background:
-    radial-gradient(ellipse at 20% 0%, rgba(124, 58, 237, 0.4), transparent 55%),
-    radial-gradient(ellipse at 100% 100%, rgba(30, 64, 175, 0.35), transparent 55%),
-    linear-gradient(180deg, #181036 0%, #0b0720 100%);
+    radial-gradient(ellipse at 20% 0%, rgba(91, 33, 182, 0.2), transparent 55%),
+    radial-gradient(ellipse at 100% 100%, rgba(30, 58, 138, 0.18), transparent 55%),
+    linear-gradient(180deg, #0a0619 0%, #030208 100%);
   border: 2px solid #d4a017;
   border-radius: 18px;
   box-shadow:
     0 0 0 4px rgba(14, 8, 38, 0.95),
     0 0 0 5px rgba(250, 204, 21, 0.35),
-    0 0 60px rgba(124, 58, 237, 0.55),
+    0 0 60px rgba(124, 58, 237, 0.4),
     0 0 120px rgba(250, 204, 21, 0.12);
 }
 /* ornamentos dourados nos quatro cantos da moldura */
