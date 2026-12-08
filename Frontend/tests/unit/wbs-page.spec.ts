@@ -5,6 +5,7 @@ import WBSPage from '~/features/projects/components/pages/WBSPage.vue';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
+import { provideBookSavers } from '~/features/projects/composables/useBookSavers';
 import { stubFakeServer } from '../mocks/fakeServer';
 
 // o cliente único passa pelo `$fetch`: o servidor falso responde por caminho e corpo
@@ -295,13 +296,55 @@ describe('WBSPage: gerar e salvar', () => {
     await flushPromises();
     expect(saved()).toHaveLength(1);
     expect(names(lastSaved())).toEqual(['Pacote A', 'Item curto', 'Item longo', 'Pacote B']);
+    expect(useNotices().notices.value.map((n) => n.text)).toEqual(['WBS salva.']);
 
     api.post.mockRejectedValueOnce(new Error('x'));
     await button(w, 'Salvar Alterações')!.trigger('click');
     await flushPromises();
     expect(useNotices().notices.value.map((n) => n.text)).toEqual([
+      'WBS salva.',
       'Erro ao salvar a WBS. Tente novamente.',
     ]);
+  });
+
+  it('editar um pacote avisa que há alterações não salvas, até gravar', async () => {
+    const w = await mountPage({ editing: true });
+    expect(w.find('[data-testid="wbs-unsaved"]').exists()).toBe(false);
+    tree$(w).vm.$emit('update-node', { nodeId: 'a1', field: 'estimatedHours', value: 55 });
+    await flushPromises();
+    expect(w.find('[data-testid="wbs-unsaved"]').exists()).toBe(true);
+    await button(w, 'Salvar Alterações')!.trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="wbs-unsaved"]').exists()).toBe(false);
+    expect(lastSaved()[0].children[0].estimatedHours).toBe(55);
+  });
+
+  it('o Salvar do livro grava a WBS editada; sem edição, não grava', async () => {
+    let saveAll!: () => Promise<boolean>;
+    const Host = defineComponent({
+      setup() {
+        saveAll = provideBookSavers().saveAll;
+        return () => h(WBSPage, { project: { _id: 'p1', smartObjective: SMART }, editing: true });
+      },
+    });
+    api.get.mockResolvedValue({ data: { nodes: tree() } });
+    wrapper = mount(Host, { global: { components: stubs } });
+    await flushPromises();
+
+    expect(await saveAll()).toBe(true);
+    expect(saved()).toHaveLength(0);
+
+    tree$(wrapper).vm.$emit('update-node', { nodeId: 'a1', field: 'estimatedHours', value: 55 });
+    await flushPromises();
+    expect(await saveAll()).toBe(true);
+    expect(saved()).toHaveLength(1);
+    expect(lastSaved()[0].children[0].estimatedHours).toBe(55);
+
+    // falha ao gravar: o livro fica em edição (saveAll devolve false)
+    tree$(wrapper).vm.$emit('update-node', { nodeId: 'a1', field: 'estimatedHours', value: 60 });
+    await flushPromises();
+    api.post.mockRejectedValueOnce(new Error('x'));
+    expect(await saveAll()).toBe(false);
   });
 
   it('salvar antes de planejar grava, recarrega e devolve true; falha devolve false', async () => {

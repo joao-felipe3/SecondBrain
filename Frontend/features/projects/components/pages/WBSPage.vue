@@ -119,13 +119,16 @@
 
         <!-- Save button in editing mode -->
         <div v-if="editing" class="edit-mode-actions mt-2">
+          <p v-if="dirty" class="unsaved-note" data-testid="wbs-unsaved">
+            Alterações ainda não salvas. O botão Salvar do livro também grava a WBS.
+          </p>
           <v-btn
             color="success"
             variant="flat"
             prepend-icon="mdi-content-save"
             :loading="savingWBS"
             block
-            @click.stop="saveWBS"
+            @click.stop="saveChanges"
           >
             Salvar Alterações
           </v-btn>
@@ -258,6 +261,7 @@ import {
 import { apiErrorMessage } from '~/composables/api/http';
 import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
+import { useBookSaver } from '~/features/projects/composables/useBookSavers';
 
 type Project = Record<string, any>;
 
@@ -276,6 +280,8 @@ const { research, researching, researchError, useResearch, runResearch } = usePl
   () => props.project?._id,
 );
 const savingWBS = ref(false);
+// edições da árvore que ainda não foram gravadas no servidor
+const dirty = ref(false);
 const decompositionSuggestion = ref('');
 const parsedSuggestion = ref<WBSNode[] | null>(null);
 const suggestionTargetNode = ref<WBSNode | null>(null);
@@ -313,6 +319,7 @@ async function loadWBS() {
     if (saved?.nodes && saved.nodes.length > 0) {
       // Criar uma cópia profunda para evitar mutações inesperadas
       wbsNodes.value = JSON.parse(JSON.stringify(saved.nodes));
+      dirty.value = false;
       revalidate();
     }
   } catch (error) {
@@ -359,6 +366,7 @@ async function saveWBS(): Promise<boolean> {
   savingWBS.value = true;
   try {
     await useWbsApi().saveWbs(props.project._id, wbsNodes.value);
+    dirty.value = false;
     return true;
   } catch (error) {
     console.error('Erro ao salvar WBS:', error);
@@ -426,24 +434,40 @@ const dismissSuggestion = clearSuggestion;
 
 // Node editing handlers
 function handleUpdateNode(payload: { nodeId?: string; field: string; value: any }) {
-  if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) refresh();
+  if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) {
+    dirty.value = true;
+    refresh();
+  }
 }
 
 function handleDeleteNode(nodeId?: string) {
   wbsNodes.value = removeNode(wbsNodes.value, nodeId);
+  dirty.value = true;
   revalidate();
 }
 
 function handleAddChild(parentNodeId?: string) {
-  if (addChildNode(wbsNodes.value, parentNodeId)) refresh();
+  if (addChildNode(wbsNodes.value, parentNodeId)) {
+    dirty.value = true;
+    refresh();
+  }
 }
 
 function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
   const moved = moveNode(wbsNodes.value, payload.sourceId, payload.targetId);
   if (!moved) return;
   wbsNodes.value = moved;
+  dirty.value = true;
   revalidate();
 }
+
+/** Botão "Salvar Alterações": grava e confirma na tela. */
+async function saveChanges() {
+  if (await saveWBS()) notify('WBS salva.', 'success');
+}
+
+// o "Salvar" do livro grava a WBS pendente junto com os dados do projeto
+useBookSaver(async () => !dirty.value || !wbsNodes.value.length || saveWBS());
 </script>
 
 <style scoped>
@@ -551,6 +575,12 @@ function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
   max-height: 160px;
   overflow-y: auto;
   padding-right: 4px;
+}
+
+.unsaved-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  color: #9a5a00;
 }
 
 .edit-mode-actions {

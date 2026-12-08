@@ -199,6 +199,7 @@ import {
 import { chapterIndex } from '~/features/projects/composables/useGrimoireBook';
 import { useSparkles } from '~/features/projects/composables/useSparkles';
 import { notify } from '~/composables/ui/useNotice';
+import { provideBookSavers } from '~/features/projects/composables/useBookSavers';
 import { useProjectEditing, getProjectId } from '~/features/projects/composables/useProjectEditing';
 import type { Project } from '~/models/Project';
 
@@ -221,6 +222,7 @@ const isClosing = ref(false);
 let closeTimeout: number | null = null;
 
 const api = useApiResource('/projects');
+const { saveAll: saveAllPages } = provideBookSavers();
 
 const { carouselEl, currentIndex, atStart, atEnd, go, jumpTo, updateIndex, attach, detach, reset } =
   useCarousel(TOTAL_SLIDES);
@@ -294,6 +296,8 @@ const saveEdit = async () => {
   if (!draft.value || !isValid.value) return;
   try {
     saving.value = true;
+    // edições que só vivem na tela (a WBS) são gravadas antes; se falhar, o livro segue em edição
+    if (!(await saveAllPages())) return;
     const id = getProjectId(props.project as any);
     if (id) {
       const { data } = await api.update(id, draft.value);
