@@ -1,9 +1,15 @@
 <template>
   <v-dialog v-model="isOpen" width="880" max-height="92vh" persistent>
-    <v-card data-testid="agent-dialog">
-      <v-card-title class="d-flex align-center justify-space-between">
-        <span>🤖 Montar o plano com o agente</span>
-        <v-btn icon="mdi-close" variant="text" data-testid="agent-close" @click="close" />
+    <v-card class="agent-card" data-testid="agent-dialog">
+      <v-card-title class="agent-title d-flex align-center justify-space-between">
+        <span>🔮 Montar o plano com o agente</span>
+        <v-btn
+          icon="mdi-close"
+          variant="text"
+          class="agent-close"
+          data-testid="agent-close"
+          @click="close"
+        />
       </v-card-title>
 
       <v-card-text class="agent-body">
@@ -19,7 +25,7 @@
         </v-alert>
 
         <!-- Antes de começar -->
-        <div v-if="!agent.run.value" data-testid="agent-intro">
+        <div v-if="!agent.run.value" class="agent-parchment" data-testid="agent-intro">
           <p class="text-body-2 mb-3">
             O agente parte do objetivo SMART do projeto e monta o plano inteiro: WBS, ondas, ritmo e
             prazo e riscos. Ele confere cada etapa e corrige o que reprovar.
@@ -43,31 +49,7 @@
 
         <!-- Progresso por etapa -->
         <div v-else>
-          <div class="agent-progress">
-            <v-progress-linear :model-value="agent.progress.value" color="primary" height="6" rounded />
-            <span class="agent-budget" data-testid="agent-budget">{{ agent.budgetText.value }}</span>
-          </div>
-
-          <ul class="agent-steps" data-testid="agent-steps">
-            <li
-              v-for="step in agent.run.value.steps"
-              :key="step.id"
-              :class="['agent-step', `is-${step.status}`]"
-              :data-testid="`agent-step-${step.id}`"
-            >
-              <span class="agent-step-icon" aria-hidden="true">{{ STATUS_ICON[step.status] }}</span>
-              <span class="agent-step-name">{{ AGENT_STEP_LABELS[step.id] ?? step.id }}</span>
-              <span class="agent-step-state">{{ stepStateText(step) }}</span>
-              <ul
-                v-if="step.violations.length || step.notes.length || step.error"
-                class="agent-step-notes"
-              >
-                <li v-for="(v, i) in step.violations" :key="`v${i}`" class="is-warn">{{ v }}</li>
-                <li v-if="step.error" class="is-warn">{{ step.error }}</li>
-                <li v-for="(n, i) in step.notes" :key="`n${i}`">{{ n }}</li>
-              </ul>
-            </li>
-          </ul>
+          <AgentRitual :run="agent.run.value" />
 
           <!-- Parou: o usuário decide -->
           <div v-if="agent.isStopped.value" class="agent-stop" data-testid="agent-stop">
@@ -86,7 +68,11 @@
           </div>
 
           <!-- Rascunho pronto: revisão por seção -->
-          <div v-if="agent.isReady.value" class="agent-review" data-testid="agent-review">
+          <div
+            v-if="agent.isReady.value"
+            class="agent-review agent-parchment"
+            data-testid="agent-review"
+          >
             <section v-if="agent.run.value.draft.smart" class="agent-section">
               <v-checkbox
                 v-model="agent.approveSmart.value"
@@ -244,7 +230,8 @@
         <template v-else-if="agent.isStopped.value && agent.status.value !== 'failed'">
           <v-btn
             v-if="agent.status.value === 'needs_attention'"
-            variant="outlined"
+            variant="flat"
+            class="guild-btn guild-btn--wood"
             :disabled="agent.busy.value"
             data-testid="agent-accept"
             @click="agent.resume(true)"
@@ -284,6 +271,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import {
   AGENT_STEP_LABELS,
@@ -303,25 +291,6 @@ const isOpen = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
 });
-
-const STATUS_ICON: Record<AgentStepState['status'], string> = {
-  pending: '⏳',
-  running: '🔄',
-  done: '✅',
-  skipped: '➖',
-  needs_attention: '⚠️',
-  failed: '❌',
-};
-
-function stepStateText(step: AgentStepState): string {
-  if (step.status === 'running')
-    return step.attempts > 1 ? `tentativa ${step.attempts}` : 'em andamento';
-  if (step.status === 'skipped') return 'não pedida';
-  if (step.status === 'done' && step.attempts > 1) return `ok na tentativa ${step.attempts}`;
-  if (step.status === 'needs_attention') return 'precisa da sua decisão';
-  if (step.status === 'failed') return 'falhou';
-  return '';
-}
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 
@@ -362,78 +331,80 @@ function close() {
 </script>
 
 <style scoped>
+.agent-card {
+  color: #efe6ff;
+  background: linear-gradient(180deg, #181036 0%, #0f0a24 100%);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    0 0 40px rgba(99, 60, 200, 0.35),
+    0 0 0 3px rgba(20, 12, 50, 0.9);
+}
+.agent-title {
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.15rem;
+  color: #fde68a;
+  text-shadow: 0 0 12px rgba(250, 204, 21, 0.35);
+}
+.agent-close,
+.agent-discard {
+  color: #c7b8f0 !important;
+}
 .agent-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
   max-height: 68vh;
   overflow-y: auto;
 }
-.agent-progress {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+/* folhas de pergaminho sobre o céu: onde o usuário lê e decide */
+.agent-parchment {
+  padding: 0.9rem 1rem;
+  border-radius: 10px;
+  color: var(--guild-parchment-ink, #3d2814);
+  background: linear-gradient(
+    180deg,
+    var(--guild-parchment-base, #f3e6c4),
+    var(--guild-parchment-dark, #dcc89a)
+  );
+  border: 2px solid var(--guild-wood-mid, #6b4a2b);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 }
-.agent-progress .v-progress-linear {
-  flex: 1;
-}
-.agent-budget {
-  font-size: 0.75rem;
-  color: #64748b;
-  white-space: nowrap;
-}
-.agent-steps {
-  list-style: none;
-  margin: 0 0 0.75rem;
-  padding: 0;
-}
-.agent-step {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.4rem;
-  padding: 0.25rem 0;
-  font-size: 0.85rem;
-}
-.agent-step-state {
-  color: #64748b;
-  font-size: 0.75rem;
-}
-.agent-step-notes {
-  flex-basis: 100%;
-  margin: 0 0 0.25rem 1.6rem;
-  padding-left: 1rem;
-  font-size: 0.78rem;
-  color: #475569;
-}
-.agent-step-notes .is-warn {
-  color: #b45309;
+.agent-parchment :deep(.v-label) {
+  opacity: 1;
+  color: inherit;
 }
 .agent-stop {
-  background: #fffbeb;
-  border-left: 4px solid #f59e0b;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.85rem;
-  margin-bottom: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.86rem;
+  color: #ffe9c2;
+  background: rgba(180, 83, 9, 0.28);
+  border: 1px solid rgba(251, 146, 60, 0.6);
 }
 .agent-stop p {
   margin: 0;
 }
 .agent-section {
-  border-top: 1px solid #e2e8f0;
-  padding: 0.5rem 0;
+  border-top: 1px solid rgba(90, 52, 22, 0.25);
+  padding: 0.55rem 0;
+}
+.agent-section:first-child {
+  border-top: 0;
 }
 .agent-text {
   margin: 0.25rem 0;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
 }
 .agent-meta {
   margin: 0.2rem 0;
   font-size: 0.78rem;
-  color: #64748b;
+  color: #6b4a2b;
 }
 .agent-warn {
   margin: 0.2rem 0;
   font-size: 0.8rem;
-  color: #b45309;
+  font-weight: 600;
+  color: #9a2a1a;
 }
 .agent-wbs {
   max-height: 16rem;
@@ -459,12 +430,12 @@ function close() {
   text-transform: uppercase;
   padding: 0 0.35rem;
   border-radius: 4px;
-  background: #e2e8f0;
+  background: rgba(90, 52, 22, 0.18);
 }
 .sev-alta {
-  background: #fecaca;
+  background: #f5b5a8;
 }
 .sev-média {
-  background: #fde68a;
+  background: #f3d78a;
 }
 </style>

@@ -128,7 +128,13 @@ const run = (status: string, over = {}) => ({
   id: 'run1',
   projectId: 'p1',
   status,
-  steps: [step('smart', 'done'), step('wbs', status === 'running' ? 'running' : 'done')],
+  steps: [
+    step('smart', 'done'),
+    step('wbs', status === 'running' ? 'running' : 'done'),
+    ...(status === 'ready' || status === 'approved'
+      ? [step('waves', 'done'), step('risks', 'done')]
+      : []),
+  ],
   draft: status === 'ready' || status === 'approved' ? draft : {},
   applied: [],
   spent: { calls: 4, searches: 0 },
@@ -161,7 +167,48 @@ describe('AgentRunDialog', () => {
       body: { useResearch: false, calibrate: true },
     });
     expect(byId(wrapper, 'agent-step-wbs').text()).toContain('em andamento');
-    expect(byId(wrapper, 'agent-budget').text()).toBe('4 de 20 chamadas de IA');
+    expect(byId(wrapper, 'agent-budget').text()).toBe('✨ Mana de IA: 4 de 20 chamadas');
+    wrapper.unmount();
+  });
+
+  it('dá retorno do que está acontecendo: etapa atual, frase do momento, relógio e resultado de cada etapa', async () => {
+    const running = run('running', {
+      createdAt: new Date(Date.now() - 75_000).toISOString(),
+      steps: [step('smart', 'done'), step('wbs', 'running'), step('waves', 'pending')],
+      draft: { smart: { weeklyHours: 10, deadline: '2027-03-01T12:00:00.000Z' } },
+    });
+    api.request.mockImplementation(async (url: string) => (url.endsWith('/open') ? running : undefined));
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-headline').text()).toContain('WBS · etapa 2 de 3');
+    expect(byId(wrapper, 'agent-flavor').text()).not.toBe('');
+    expect(byId(wrapper, 'agent-clock').text()).toMatch(/⏳ 1:1\d/);
+    expect(byId(wrapper, 'agent-result-smart').text()).toBe('10h por semana · prazo 01/03/2027');
+    expect(byId(wrapper, 'agent-step-waves').text()).toContain('aguardando');
+    wrapper.unmount();
+  });
+
+  it('etapa refeita pelo conselho aparece no retorno, com a tentativa', async () => {
+    const retry = run('running', {
+      steps: [step('smart', 'done'), step('wbs', 'running', { attempts: 2 })],
+    });
+    api.request.mockImplementation(async (url: string) => (url.endsWith('/open') ? retry : undefined));
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-flavor').text()).toContain('tentativa 2');
+    wrapper.unmount();
+  });
+
+  it('com o rascunho pronto, o resultado de cada etapa resume o que ela produziu', async () => {
+    api.request.mockImplementation(async (url: string) =>
+      url.endsWith('/open') ? run('ready') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-headline').text()).toContain('pronto para a sua aprovação');
+    expect(byId(wrapper, 'agent-result-wbs').text()).toBe('1 pacotes · 40h');
+    expect(byId(wrapper, 'agent-result-waves').text()).toBe('1 ondas');
+    expect(byId(wrapper, 'agent-result-risks').text()).toBe('2 riscos (1 alto)');
     wrapper.unmount();
   });
 

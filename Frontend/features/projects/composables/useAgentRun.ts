@@ -4,8 +4,10 @@ import { computed, onScopeDispose, ref } from 'vue';
 import { useAgentApi } from '~/composables/api/useAgentApi';
 import { apiErrorMessage } from '~/composables/api/http';
 import {
+  countLeaves,
   reviewBudget,
   reviewValidation,
+  sumHours,
   type WBSBudgetValidation,
   type WBSNodeUI,
 } from '~/features/projects/composables/planningTree';
@@ -38,6 +40,7 @@ export interface AgentRun {
   applied: string[];
   spent: { calls: number; searches: number };
   limits: { maxCalls: number; maxSearches: number };
+  createdAt?: string;
 }
 
 export const AGENT_STEP_LABELS: Record<string, string> = {
@@ -48,6 +51,57 @@ export const AGENT_STEP_LABELS: Record<string, string> = {
   risks: '⚠️ Riscos',
   calibration: '📏 Calibração das horas',
 };
+
+/** Frases do que o agente está fazendo em cada etapa: dão vida à espera e dizem o que acontece por trás. */
+export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
+  smart: ['Lendo o pergaminho do seu objetivo…', 'Pesando prazo, esforço e horas por semana…'],
+  wbs: [
+    'Esculpindo a árvore de pacotes de trabalho…',
+    'Conferindo a regra 8/80 em cada pacote…',
+    'Somando as horas contra o esforço da meta…',
+  ],
+  waves: ['Traçando as ondas no calendário…', 'Distribuindo os pacotes entre as ondas…'],
+  pace: ['Medindo o seu fôlego semanal…', 'Vendo se o prazo cabe no seu ritmo…'],
+  risks: ['Consultando os presságios do caminho…', 'Procurando o que pode atrapalhar a jornada…'],
+  calibration: [
+    'Perguntando a viajantes que já fizeram esta jornada…',
+    'Comparando as suas horas com as deles…',
+  ],
+};
+
+/** O que cada etapa já produziu, em uma linha: aparece ao lado da etapa assim que ela termina. */
+export function agentStepResult(stepId: string, draft: Record<string, any>): string | null {
+  const out = draft?.[stepId];
+  if (!out) return null;
+  switch (stepId) {
+    case 'smart': {
+      const parts = [
+        out.weeklyHours ? `${out.weeklyHours}h por semana` : '',
+        out.deadline ? `prazo ${new Date(out.deadline).toLocaleDateString('pt-BR')}` : '',
+      ].filter(Boolean);
+      return parts.join(' · ') || null;
+    }
+    case 'wbs': {
+      const nodes: WBSNodeUI[] = out.nodes ?? [];
+      return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
+    }
+    case 'waves':
+      return `${out.waves?.length ?? 0} ondas`;
+    case 'pace':
+      return `${out.requiredWeeks} semanas no seu ritmo`;
+    case 'risks': {
+      const risks: { severity?: string }[] = out.risks ?? [];
+      const high = risks.filter((r) => r.severity === 'alta').length;
+      return `${risks.length} riscos${high ? ` (${high} alto${high > 1 ? 's' : ''})` : ''}`;
+    }
+    case 'calibration':
+      return out.estimate
+        ? `${out.estimate.optimisticHours}h a ${out.estimate.pessimisticHours}h de quem já fez`
+        : null;
+    default:
+      return null;
+  }
+}
 
 const POLL_MS = 2000;
 
