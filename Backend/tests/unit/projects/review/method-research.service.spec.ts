@@ -99,6 +99,21 @@ describe('MethodResearchService', () => {
     expect((norms.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('legais');
   });
 
+  it('pesquisa currículo, marcos e guias com uma busca e aplica o cache por tipo', async () => {
+    const { service, executor, reviews } = setup();
+    await service.research(pid, { objective: 'Aprender marcenaria básica', kind: 'curriculum' });
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(1);
+    expect((executor.searchGrounded.mock.calls[0] as [string])[0]).toContain('4 a 8 pilares');
+    expect(executor.searchGrounded).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ promptId: 'projects.curriculum-research' }),
+    );
+    expect(reviews.create).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'curriculum', fresh: true }),
+    );
+    expect(reviews.findOne.mock.calls[0][0]).toMatchObject({ kind: 'curriculum' });
+  });
+
   it('contextFor de cada tipo traz o título certo', async () => {
     const cached = { method: 'Texto.', sources: [] };
     const ctx = await setup({ cached }).service.contextFor(pid, 'premortem');

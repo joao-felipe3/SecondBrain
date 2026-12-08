@@ -1,0 +1,75 @@
+import { AutonomousResearchStep } from '../../../../src/projects/agent/steps/autonomous-research.step';
+import { fetchWebPageText } from '../../../../src/projects/services/materials/web-source-fetch.util';
+import { MethodResearchService } from '../../../../src/projects/services/review/method-research.service';
+
+jest.mock('../../../../src/projects/services/materials/web-source-fetch.util', () => ({
+  fetchWebPageText: jest.fn(),
+}));
+
+describe('AutonomousResearchStep', () => {
+  beforeEach(() => jest.mocked(fetchWebPageText).mockReset());
+
+  const context = {
+    projectId: 'p1',
+    input: { useAutonomousResearch: true },
+    draft: { smart: { summary: 'Aprender cerâmica' } },
+    feedback: [],
+  };
+
+  it('só executa quando Pesquisa Autônoma foi escolhida', () => {
+    const step = new AutonomousResearchStep({} as MethodResearchService);
+    expect(step.enabled(context)).toBe(true);
+    expect(step.enabled({ ...context, input: { useAutonomousResearch: false } })).toBe(false);
+  });
+
+  it('busca páginas apenas nas URLs registradas e mantém falha individual sem perder as demais', async () => {
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Pilares e marcos encontrados.',
+        cached: false,
+        sources: [
+          { title: 'Guia A', url: 'https://a.example/guide' },
+          { title: 'Guia B', url: 'https://b.example/course' },
+        ],
+      }),
+    };
+    jest
+      .mocked(fetchWebPageText)
+      .mockResolvedValueOnce({ finalUrl: 'https://a.example/guide', text: 'Conteúdo A' })
+      .mockRejectedValueOnce(new Error('Formato não suportado'));
+    const step = new AutonomousResearchStep(research as never);
+
+    const result = await step.run(context);
+
+    expect(research.research).toHaveBeenCalledWith('p1', {
+      kind: 'curriculum',
+      objective: 'Aprender cerâmica',
+    });
+    expect(fetchWebPageText).toHaveBeenNthCalledWith(1, 'https://a.example/guide');
+    expect(result).toEqual({
+      summary: 'Pilares e marcos encontrados.',
+      cached: false,
+      sources: [
+        { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+        { title: 'Guia B', url: 'https://b.example/course', error: 'Formato não suportado' },
+      ],
+    });
+  });
+
+  it('baixa no máximo cinco páginas, ainda que o grounding retorne mais links', async () => {
+    const sources = Array.from({ length: 8 }, (_, index) => ({
+      title: `Guia ${index}`,
+      url: `https://example.org/${index}`,
+    }));
+    const research = {
+      research: jest.fn().mockResolvedValue({ method: 'Resumo', cached: true, sources }),
+    };
+    jest.mocked(fetchWebPageText).mockResolvedValue({ finalUrl: '', text: 'Conteúdo' });
+    const step = new AutonomousResearchStep(research as never);
+
+    const result = await step.run(context);
+
+    expect(fetchWebPageText).toHaveBeenCalledTimes(5);
+    expect(result.sources).toHaveLength(5);
+  });
+});

@@ -43,7 +43,7 @@ export class ProjectPlanReview {
 
   /** 'plan': revisão pelos dados do projeto. Os demais guardam uma pesquisa na web: 'method' (melhor método), 'premortem' (motivos reais de falha), 'norms' (requisitos legais e logísticos), 'calibration' (quanto tempo executores reais levam). */
   @Prop({ default: 'plan' })
-  kind!: 'plan' | 'method' | 'premortem' | 'norms' | 'calibration';
+  kind!: 'plan' | 'method' | 'premortem' | 'norms' | 'calibration' | 'curriculum';
 
   /** Calibração: faixa de horas que executores reais levam (otimista, provável, pessimista), tirada da pesquisa */
   @Prop({ type: Object })

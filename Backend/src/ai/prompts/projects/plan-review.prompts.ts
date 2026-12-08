@@ -129,3 +129,21 @@ Responda, nesta ordem:
 3. Erros comuns de quem persegue esse objetivo.
 Cite apenas o que as fontes encontradas sustentam; se não houver consenso, diga isso.`;
 }
+
+/** Pesquisa ampla para montar uma trilha e reunir fontes de referência para o caderno do projeto. */
+export function buildAutonomousResearchPrompt(input: {
+  projectName: string;
+  objective: string;
+}): string {
+  return `Pesquise na web em português e inglês para orientar a concepção deste projeto.
+
+Projeto: "${input.projectName}"
+Objetivo e contexto: ${input.objective || '(ainda não detalhado)'}
+
+Faça uma síntese do consenso atual entre especialistas, comunidades de prática, cursos e fóruns. Identifique:
+1. De 4 a 8 pilares de conhecimento ou prática, em uma ordem de aprendizagem coerente.
+2. Marcos observáveis que indiquem domínio suficiente para avançar entre os pilares.
+3. De 3 a 5 guias, cursos ou metodologias de referência, dando preferência a fontes primárias ou reconhecidas pela comunidade.
+
+Explique em uma frase por que cada pilar e cada marco importa. Aponte quando houver divergência ou pouca evidência; não apresente opinião isolada como consenso. Para cada guia, diga o título e por que é útil, mas não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados da busca. Resuma em até 700 palavras.`;
+}

@@ -5,6 +5,7 @@ import type { WBSNodeDto } from '../../dto/wbs.dto';
 import { WbsDraftService } from '../../services/wbs/core/wbs-draft.service';
 import type { AgentStep, AgentStepContext } from '../agent.types';
 import { SMART_STEP_ID } from './smart.step';
+import { AUTONOMOUS_RESEARCH_STEP_ID, AutonomousResearchOutput } from './autonomous-research.step';
 
 export const WBS_STEP_ID = 'wbs';
 
@@ -43,7 +44,11 @@ export class WbsStep implements AgentStep {
         useResearch: ctx.input.useResearch === true,
         feedback: ctx.feedback,
       },
-      { smart },
+      {
+        smart,
+        autonomousResearch: ctx.draft[AUTONOMOUS_RESEARCH_STEP_ID] as
+          AutonomousResearchOutput | undefined,
+      },
     );
   }
 

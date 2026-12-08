@@ -20,6 +20,7 @@ import {
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
 import {
   buildMethodResearchPrompt,
+  buildAutonomousResearchPrompt,
   buildPlanReviewPrompt,
 } from '../prompts/projects/plan-review.prompts';
 import {
@@ -431,6 +432,16 @@ export const PROMPT_CATALOG = {
     model: 'strong',
     format: 'text',
     build: buildMethodResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.curriculum-research': definePrompt({
+    id: 'projects.curriculum-research',
+    version: 1,
+    description: 'Pesquisa autônoma na web: pilares, marcos e guias de referência para um projeto',
+    model: 'strong',
+    format: 'text',
+    build: buildAutonomousResearchPrompt,
     output: aiRequiredText(20000),
     budget: { maxPromptTokens: 3000 },
   }),
