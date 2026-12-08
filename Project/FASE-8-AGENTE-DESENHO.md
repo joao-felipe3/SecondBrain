@@ -37,16 +37,16 @@ Teto inicial: 20 chamadas e 1 pesquisa forte por execução.
 
 ### 2.2 Etapas, na ordem
 
-| #   | Etapa                        | Serviço reaproveitado                       | Verificador (código, sem IA)                                 | Reprova?        |
-| --- | ---------------------------- | ------------------------------------------- | ------------------------------------------------------------ | --------------- |
-| 1   | Fontes e pesquisa (opcional) | `MaterialsService`, `MethodResearchService` | há texto utilizável                                          | não             |
-| 2   | SMART                        | `PlanningService.generateSmartObjective`    | tem `weeklyHours` > 0 e prazo                                | sim             |
-| 3   | WBS                          | `WbsAiService.generateWbs`                  | regra 8/80 e cobertura do orçamento (`WbsValidationService`) | sim             |
-| 4   | Ondas                        | `RollingWavePlanningService`                | cabe no prazo                                                | sim             |
-| 5   | Ritmo e prazo                | `PaceService.getOverview`                   | previsão dentro do prazo                                     | sim             |
-| 6   | Dependências                 | `dependency-map.util.ts`                    | sem ciclo (código novo se não existir)                       | sim             |
-| 7   | Riscos                       | `RiskService.assess`                        | nenhum                                                       | não, só informa |
-| 8   | Calibração                   | `CalibrationService.calibrate`              | nenhum                                                       | não, só informa |
+| #   | Etapa                        | Serviço reaproveitado                                                                                   | Verificador (código, sem IA)                                 | Reprova?        |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------ | --------------- |
+| 1   | Fontes e pesquisa (opcional) | `MaterialsService`, `MethodResearchService`                                                             | há texto utilizável                                          | não             |
+| 2   | SMART                        | `PlanningService.generateSmartObjective`                                                                | tem `weeklyHours` > 0 e prazo                                | sim             |
+| 3   | WBS                          | `WbsAiService.generateWbs`                                                                              | regra 8/80 e cobertura do orçamento (`WbsValidationService`) | sim             |
+| 4   | Ondas                        | `RollingWavePlanningService`                                                                            | cabe no prazo                                                | sim             |
+| 5   | Ritmo e prazo                | `PaceService.getOverview`                                                                               | previsão dentro do prazo                                     | sim             |
+| 6   | Dependências                 | `dependency-map.util.ts`                                                                                | sem ciclo (código novo se não existir)                       | sim             |
+| 7   | Riscos                       | `RiskService.proposeRisks` (extraído de `assessRisks`, sem gravar)                                      | nenhum; os riscos altos viram notas                          | não, só informa |
+| 8   | Calibração                   | `CalibrationService.calibrate` com `plannedHours` do rascunho; só roda se o usuário pediu (`calibrate`) | nenhum; a nota diz onde o plano cai na faixa real            | não, só informa |
 
 Repetição: no máximo 2 (3 execuções por etapa). O modelo recebe a violação como instrução (`feedback` novo e opcional
 nos construtores de prompt de WBS e SMART). Depois da última tentativa, a etapa fica `needs_attention` e a execução
@@ -105,7 +105,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
    reinício do servidor. Testes sem Gemini nem Atlas.
 3. ✅ Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
 4. ✅ Etapas de ondas (com `previewWaves` extraído) e de ritmo e prazo.
-5. Etapas de riscos e calibração (só informam).
+5. ✅ Etapas de riscos e calibração (só informam).
 6. Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.
 7. Frontend: painel da execução (progresso por etapa, orçamento, parada), tela de revisão completa com uma seção por
    etapa (reaproveita `WbsDraftReview`) e o botão "Aprovar plano".

@@ -70,6 +70,14 @@ describe('CalibrationService', () => {
     expect(out.estimate).toEqual(estimateReply);
   });
 
+  it('um plano ainda não salvo (rascunho) é calibrado pelas horas informadas, sem ler a WBS', async () => {
+    const { service, executor } = setup({ tree: [] });
+    const out = await service.calibrate(pid, { plannedHours: 250, objective: 'Passar na prova' });
+    expect(out.plannedHours).toBe(250);
+    expect(out.verdict).toBe('comfortable');
+    expect((executor.generateContent.mock.calls as string[][])[0][0]).toContain('Passar na prova');
+  });
+
   it('pesquisa sem números comparáveis: erro claro e nada guardado', async () => {
     const { service, reviews } = setup({
       reply: { optimisticHours: null, likelyHours: null, pessimisticHours: null },

@@ -89,3 +89,13 @@ export function riskContextBlock(ctx: RiskProjectContext): string {
   if (ctx.note?.trim()) lines.push(`Observação do usuário: ${ctx.note.trim()}`);
   return lines.join('\n');
 }
+
+export type RiskSeverityLevel = 'baixa' | 'média' | 'alta';
+
+/** Gravidade pela probabilidade (0 a 100) e o impacto (1 a 5): a mesma conta do cadastro de riscos. */
+export function riskSeverity(probability: number, impact: number): RiskSeverityLevel {
+  const score = (probability / 100) * impact;
+  if (score <= 1.5) return 'baixa';
+  if (score <= 3) return 'média';
+  return 'alta';
+}

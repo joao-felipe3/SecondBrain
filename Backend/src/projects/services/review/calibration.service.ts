@@ -29,12 +29,17 @@ export class CalibrationService {
     @InjectModel(ProjectPlanReview.name) private readonly reviews: Model<ProjectPlanReviewDocument>,
   ) {}
 
-  async calibrate(projectId: string) {
+  /**
+   * `plannedHours` e `objective` permitem calibrar um plano que ainda não foi salvo (o rascunho do agente); sem eles, vale
+   * a WBS e o objetivo gravados no projeto.
+   */
+  async calibrate(projectId: string, options: { plannedHours?: number; objective?: string } = {}) {
     const project = await this.projects.findById(projectId);
     if (!project) throw new NotFoundException('Project not found');
 
-    const tree = await this.wbs.getWBS(projectId);
-    const plannedHours = reviewPackages(tree, new Map()).reduce((sum, p) => sum + p.hours, 0);
+    const plannedHours =
+      options.plannedHours ??
+      reviewPackages(await this.wbs.getWBS(projectId), new Map()).reduce((sum, p) => sum + p.hours, 0);
     if (plannedHours <= 0) throw new BadRequestException('Gere a WBS do projeto antes de calibrar.');
 
     const found = await this.research.research(projectId, { kind: 'calibration' });
@@ -50,7 +55,7 @@ export class CalibrationService {
         'projects.calibration-estimate',
         buildCalibrationEstimatePrompt({
           projectName: project.name,
-          objective: project.smartObjective?.summary || project.description || '',
+          objective: options.objective || project.smartObjective?.summary || project.description || '',
           research: found.method,
         }),
         {

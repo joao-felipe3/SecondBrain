@@ -23,7 +23,7 @@ export const OPEN_STATUSES: readonly AgentRunStatus[] = [
 
 export const isOpenStatus = (status: AgentRunStatus): boolean => OPEN_STATUSES.includes(status);
 
-export type AgentStepStatus = 'pending' | 'running' | 'done' | 'needs_attention' | 'failed';
+export type AgentStepStatus = 'pending' | 'running' | 'done' | 'skipped' | 'needs_attention' | 'failed';
 
 export interface AgentStepState {
   id: string;
@@ -68,6 +68,8 @@ export interface AgentStep {
   advisory?: boolean;
   /** false: repetir não muda nada (conta determinística); a reprovação vai direto ao usuário. Padrão: true */
   retryable?: boolean;
+  /** false: a etapa não roda nesta execução (opcional escolhido pelo usuário) e fica `skipped` */
+  enabled?(ctx: AgentStepContext): boolean;
   run(ctx: AgentStepContext): Promise<unknown>;
   /** código determinístico, sem IA; devolve o que está errado (vazio quando passou) */
   verify?(output: unknown, ctx: AgentStepContext): Promise<string[]> | string[];

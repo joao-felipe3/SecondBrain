@@ -132,6 +132,37 @@ describe('AgentRunService', () => {
     expect(a.run).toHaveBeenCalledTimes(1);
   });
 
+  it('etapa desligada para esta execução fica pulada e a cadeia segue', async () => {
+    const a = step('a', { enabled: () => false });
+    const b = step('b');
+    const { get } = await runToEnd([a, b]);
+    const run = await get();
+    expect(run.status).toBe('ready');
+    expect(run.steps.map((s) => s.status)).toEqual(['skipped', 'done']);
+    expect(a.run).not.toHaveBeenCalled();
+    expect(run.draft).toEqual({ b: 'saida-b' });
+  });
+
+  it('erro de uma etapa que só informa vira nota e não derruba a cadeia', async () => {
+    const a = step('a', {
+      advisory: true,
+      run: jest.fn().mockRejectedValue(new Error('sem horas comparáveis')),
+    });
+    const b = step('b');
+    const { get } = await runToEnd([a, b]);
+    const run = await get();
+    expect(run.status).toBe('ready');
+    expect(run.steps[0].status).toBe('done');
+    expect(run.steps[0].notes[0]).toContain('sem horas comparáveis');
+    expect(b.run).toHaveBeenCalledTimes(1);
+  });
+
+  it('o teto de chamadas para a cadeia mesmo numa etapa que só informa', async () => {
+    const a = step('a', { advisory: true, aiCalls: 3 });
+    const { get } = await runToEnd([a], { maxCalls: 2, maxSearches: 1 });
+    expect((await get()).status).toBe('budget_exhausted');
+  });
+
   it('etapa que só informa guarda as notas e nunca reprova nem repete', async () => {
     const a = step('a', { advisory: true, verify: () => ['risco alto: prazo'] });
     const { get } = await runToEnd([a]);

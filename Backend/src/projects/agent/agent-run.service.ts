@@ -153,7 +153,7 @@ export class AgentRunService implements OnApplicationBootstrap {
 
   private async runSteps(run: AgentRunData): Promise<void> {
     for (const state of run.steps) {
-      if (state.status === 'done') continue;
+      if (state.status === 'done' || state.status === 'skipped') continue;
       const step = this.steps.find((s) => s.id === state.id);
       if (!step) {
         this.fail(run, state, `Etapa desconhecida: ${state.id}`);
@@ -172,9 +172,16 @@ export class AgentRunService implements OnApplicationBootstrap {
     state: AgentStepState,
     step: AgentStep,
   ): Promise<'done' | 'stopped'> {
+    let feedback = state.violations;
+    if (
+      step.enabled &&
+      !step.enabled({ projectId: run.projectId, input: run.input, draft: run.draft, feedback: [] })
+    ) {
+      state.status = 'skipped';
+      return 'done';
+    }
     state.status = 'running';
     await this.store.save(run);
-    let feedback = state.violations;
 
     for (;;) {
       state.attempts++;
@@ -196,6 +203,13 @@ export class AgentRunService implements OnApplicationBootstrap {
           state.status = 'pending';
           run.status = 'budget_exhausted';
           return 'stopped';
+        }
+        if (step.advisory) {
+          // quem só informa não derruba a cadeia: o motivo vira nota e a execução segue
+          state.notes = [`Não foi possível concluir esta etapa: ${messageOf(error)}`];
+          state.violations = [];
+          state.status = 'done';
+          return 'done';
         }
         this.fail(run, state, messageOf(error));
         return 'stopped';
