@@ -29,7 +29,10 @@ import {
   buildNormsResearchPrompt,
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
-import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
+import {
+  buildExamTopicsPrompt,
+  buildMaterialQuestionPrompt,
+} from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
 import {
@@ -375,6 +378,19 @@ export const PROMPT_CATALOG = {
     build: buildExamTopicsPrompt,
     output: aiLooseObject({
       topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
+    }),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.material-question': definePrompt({
+    id: 'projects.material-question',
+    version: 1,
+    description: 'Responde a uma pergunta usando só os trechos achados nos materiais do usuário',
+    model: 'default',
+    format: 'object',
+    build: buildMaterialQuestionPrompt,
+    output: aiLooseObject({
+      answer: aiRequiredText(4000),
+      used: z.array(aiNumber).max(12).optional(),
     }),
     budget: { maxPromptTokens: 6000 },
   }),

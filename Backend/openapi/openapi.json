@@ -3470,6 +3470,80 @@
         "tags": ["project-materials"]
       }
     },
+    "/projects/{id}/sources/web": {
+      "get": {
+        "operationId": "ProjectSourcesController_web",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pesquisas na web já guardadas (30 dias), com as fontes; não gasta IA",
+        "tags": ["project-sources"]
+      }
+    },
+    "/projects/{id}/sources/questions": {
+      "get": {
+        "operationId": "ProjectSourcesController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Últimas perguntas feitas aos materiais",
+        "tags": ["project-sources"]
+      },
+      "post": {
+        "operationId": "ProjectSourcesController_ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskMaterialsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Perguntar aos materiais (uma chamada de IA; 20 por dia; responde só com os trechos achados)",
+        "tags": ["project-sources"]
+      }
+    },
     "/projects/{id}/results": {
       "get": {
         "operationId": "PlanReviewController_listResults",
@@ -7056,6 +7130,17 @@
       "SetYearlyGoalDto": {
         "type": "object",
         "properties": {}
+      },
+      "AskMaterialsDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "Pergunta sobre os materiais enviados",
+            "maxLength": 500
+          }
+        },
+        "required": ["question"]
       },
       "CreateProjectResultDto": {
         "type": "object",

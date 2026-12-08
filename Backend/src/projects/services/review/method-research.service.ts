@@ -74,6 +74,18 @@ export class MethodResearchService {
     return doc ? { method: doc.method, sources: doc.sources ?? [], estimate: doc.estimate } : null;
   }
 
+  /** Tudo o que a web já trouxe para o projeto e ainda vale: a pesquisa mais recente de cada tipo. */
+  async saved(projectId: string, now = new Date()) {
+    const kinds = Object.keys(CONTEXT_TITLE) as ResearchKind[];
+    const found = await Promise.all(
+      kinds.map(async (kind) => {
+        const latest = await this.latest(projectId, kind, now);
+        return latest ? { kind, text: latest.method, sources: latest.sources } : null;
+      }),
+    );
+    return found.filter((item) => item !== null);
+  }
+
   async research(
     projectId: string,
     opts: { objective?: string; kind?: ResearchKind; now?: Date } = {},
