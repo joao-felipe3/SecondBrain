@@ -206,7 +206,9 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       movimento" no sistema, por escolha do usuário)
 - [x] Correções do uso real: prazo do SMART salvo derrubava os riscos; o agente repetia riscos já registrados
 - [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
-- [ ] 8. Aba "Fontes" no livro: materiais enviados, fontes extras da web com citação, perguntas ao material
+- [x] 8. Aba "Fontes" no livro (a antiga "Materiais"): arquivos enviados, pesquisas da web guardadas com os links e
+      perguntas ao material (BM25 + `projects.material-question`, 20 por dia, fontes vindas dos trechos enviados)
+- [ ] Teste manual da aba "Fontes" com a IA real
 - [ ] 9. Perguntas dirigidas do SMART (só o que falta, com resposta sugerida e fonte)
 - [ ] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
 - [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha

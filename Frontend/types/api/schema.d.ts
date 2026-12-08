@@ -1919,6 +1919,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/sources/web': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pesquisas na web já guardadas (30 dias), com as fontes; não gasta IA */
+    get: operations['ProjectSourcesController_web'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/sources/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Últimas perguntas feitas aos materiais */
+    get: operations['ProjectSourcesController_history'];
+    put?: never;
+    /** Perguntar aos materiais (uma chamada de IA; 20 por dia; responde só com os trechos achados) */
+    post: operations['ProjectSourcesController_ask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/results': {
     parameters: {
       query?: never;
@@ -3741,6 +3776,10 @@ export interface components {
     SpreadWavesDto: Record<string, never>;
     LogStudySessionDto: Record<string, never>;
     SetYearlyGoalDto: Record<string, never>;
+    AskMaterialsDto: {
+      /** @description Pergunta sobre os materiais enviados */
+      question: string;
+    };
     CreateProjectResultDto: Record<string, never>;
     PlanResearchDto: Record<string, never>;
     CreateNormsTaskDto: Record<string, never>;
@@ -6477,6 +6516,67 @@ export interface operations {
     requestBody?: never;
     responses: {
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectSourcesController_web: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectSourcesController_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectSourcesController_ask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AskMaterialsDto'];
+      };
+    };
+    responses: {
+      201: {
         headers: {
           [name: string]: unknown;
         };
