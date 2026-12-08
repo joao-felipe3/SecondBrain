@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { CalibrationStep } from '../../../../src/projects/agent/steps/calibration.step';
 import { RisksStep } from '../../../../src/projects/agent/steps/risks.step';
 import {
+  isSameRisk,
   riskContextBlock,
   riskSeverity,
 } from '../../../../src/projects/services/execution/utils/risk-context.util';
@@ -40,7 +41,10 @@ describe('RisksStep', () => {
     const projects = {
       findOne: jest.fn().mockResolvedValue({ name: 'Prova de IA', description: 'Estudar' }),
     };
-    const risks = { proposeRisks: jest.fn().mockResolvedValue(proposed) };
+    const risks = {
+      getRisksByProject: jest.fn().mockResolvedValue([]),
+      proposeRisks: jest.fn().mockResolvedValue(proposed),
+    };
     const research = { contextFor: jest.fn().mockResolvedValue({ text: 'PESQUISA' }) };
     return {
       step: new RisksStep(projects as never, risks as never, research as never),
@@ -163,5 +167,42 @@ describe('prazo vindo do banco (Date)', () => {
     const step = new SmartStep(projects as never, {} as never);
     const output = await step.run({ projectId: 'p1', input: {}, draft: {}, feedback: [] });
     expect(output.deadline).toBe('2030-07-31T12:00:00.000Z');
+  });
+});
+
+describe('riscos já registrados', () => {
+  const registered =
+    'Perda de motivação e quebra da rotina de 8 horas semanais pela complexidade dos caracteres';
+
+  it('reconhece o mesmo risco com detalhes a mais e separa riscos diferentes', () => {
+    expect(isSameRisk(registered, `${registered} chineses no HSK 3`)).toBe(true);
+    expect(isSameRisk(registered, 'Estagnação na escuta por focar só em vocabulário visual')).toBe(
+      false,
+    );
+  });
+
+  it('a etapa avisa o modelo, descarta repetições e lista o que já existe', async () => {
+    const risks = {
+      getRisksByProject: jest
+        .fn()
+        .mockResolvedValue([{ description: registered, severity: 'alta', status: 'identificado' }]),
+      proposeRisks: jest.fn().mockResolvedValue([
+        { description: `${registered} chineses`, probability: 70, impact: 5 },
+        { description: 'Material de áudio desatualizado', probability: 30, impact: 2 },
+        { description: 'Material de áudio muito desatualizado', probability: 30, impact: 2 },
+      ]),
+    };
+    const projects = { findOne: jest.fn().mockResolvedValue({ name: 'Chinês' }) };
+    const step = new RisksStep(projects as never, risks as never, {} as never);
+    const out = await step.run({
+      projectId: 'p1',
+      input: {},
+      draft: { smart: { summary: 'x' }, wbs: { nodes: [{ name: 'A', estimatedHours: 40 }] } },
+      feedback: [],
+    });
+    expect(risks.proposeRisks.mock.calls[0][0]).toContain('RISCOS JÁ REGISTRADOS');
+    expect(out.risks.map((r) => r.description)).toEqual(['Material de áudio desatualizado']);
+    expect(out.repeated).toBe(2);
+    expect(out.existing).toHaveLength(1);
   });
 });

@@ -179,8 +179,24 @@
               </p>
             </section>
 
-            <section v-if="agent.risks.value.length" class="agent-section">
-              <strong>⚠️ Riscos (escolha os que entram no projeto)</strong>
+            <section
+              v-if="agent.risks.value.length || agent.existingRisks.value.length"
+              class="agent-section"
+            >
+              <strong>⚠️ Riscos novos (escolha os que entram no projeto)</strong>
+              <p v-if="!agent.risks.value.length" class="agent-meta" data-testid="agent-no-new-risks">
+                Nenhum risco novo: o que o agente viu já está no registro.
+              </p>
+              <details v-if="agent.existingRisks.value.length" data-testid="agent-existing-risks">
+                <summary class="agent-meta">
+                  {{ agent.existingRisks.value.length }} já registrados (continuam como estão)
+                </summary>
+                <ul class="agent-waves">
+                  <li v-for="(risk, i) in agent.existingRisks.value" :key="i">
+                    {{ risk.description }} <span class="agent-meta">({{ risk.status }})</span>
+                  </li>
+                </ul>
+              </details>
               <label
                 v-for="(risk, i) in agent.risks.value"
                 :key="i"

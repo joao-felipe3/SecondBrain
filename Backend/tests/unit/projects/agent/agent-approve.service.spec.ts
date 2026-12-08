@@ -59,7 +59,10 @@ function setup(overrides: Partial<AgentRunData> = {}) {
   const wbs = { saveWBS: jest.fn(async () => void calls.push('wbs')) };
   const validation = { validateTree: jest.fn().mockReturnValue({ valid: true, violations: [] }) };
   const waves = { createInitialWavesForProject: jest.fn(async () => void calls.push('waves')) };
-  const risks = { createRisk: jest.fn(async () => void calls.push('risk')) };
+  const risks = {
+    createRisk: jest.fn(async () => void calls.push('risk')),
+    getRisksByProject: jest.fn().mockResolvedValue([] as Array<{ description: string }>),
+  };
   const journey = {
     id: 'journey',
     run: jest.fn(),
@@ -239,5 +242,20 @@ describe('AgentApproveService: jornada', () => {
     const { service, journey } = setup({ draft: draft() });
     await expect(service.approve(pid, 'run1', { journey: true })).rejects.toThrow(BadRequestException);
     expect(journey.apply).not.toHaveBeenCalled();
+  });
+});
+
+describe('AgentApproveService: riscos repetidos', () => {
+  it('não grava de novo um risco que já está no registro', async () => {
+    const { service, risks } = setup();
+    risks.getRisksByProject.mockResolvedValue([{ description: 'Perder o ritmo de estudo' }]);
+    await service.approve(pid, 'run1', { risks: [0, 1] });
+    expect(risks.createRisk).toHaveBeenCalledTimes(1);
+    expect(risks.createRisk).toHaveBeenCalledWith(
+      pid,
+      expect.objectContaining({ description: 'Material ruim' }),
+      'ai',
+      expect.anything(),
+    );
   });
 });

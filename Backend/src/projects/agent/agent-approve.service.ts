@@ -3,6 +3,7 @@ import type { SmartObjectiveDto } from '../dto/smart-objective.dto';
 import type { WBSNodeDto } from '../dto/wbs.dto';
 import { ProjectsService } from '../projects.service';
 import { RiskService } from '../services/execution/risk.service';
+import { isSameRisk } from '../services/execution/utils/risk-context.util';
 import { RollingWaveService } from '../services/strategy/rolling-wave.service';
 import { WbsValidationService } from '../services/wbs/core/wbs-validation.service';
 import { WBSService } from '../services/wbs/core/wbs.service';
@@ -73,10 +74,16 @@ export class AgentApproveService {
     }
 
     const proposed = (run.draft[RISKS_STEP_ID] as RisksStepOutput | undefined)?.risks ?? [];
+    // o registro pode ter mudado desde o rascunho: um risco que já está lá não entra de novo
+    const registered = plan.risks.length
+      ? (await this.risks.getRisksByProject(projectId)).map((r) => r.description)
+      : [];
     for (const index of plan.risks) {
       const key = `risk:${index}`;
       if (run.applied.includes(key)) continue;
       const risk = proposed[index];
+      if (registered.some((description) => isSameRisk(description, risk.description))) continue;
+      registered.push(risk.description);
       await this.risks.createRisk(
         projectId,
         {

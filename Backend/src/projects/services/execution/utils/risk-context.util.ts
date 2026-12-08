@@ -103,3 +103,30 @@ export function riskSeverity(probability: number, impact: number): RiskSeverityL
   if (score <= 3) return 'média';
   return 'alta';
 }
+
+/** Palavras que importam na descrição de um risco: sem acento, sem as curtas, reduzidas ao começo (plural, gênero). */
+function riskWords(description: string): Set<string> {
+  return new Set(
+    description
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length > 3)
+      .map((word) => word.slice(0, 6)),
+  );
+}
+
+/** Fração de palavras em comum a partir da qual duas descrições são o mesmo risco */
+const SAME_RISK_OVERLAP = 0.7;
+
+/**
+ * Duas descrições do mesmo risco, em código e sem IA: quase todas as palavras da mais curta aparecem na outra. Pega a
+ * mesma frase com detalhes a mais; uma reescrita com outras palavras fica por conta da instrução dada ao modelo.
+ */
+export function isSameRisk(a: string, b: string): boolean {
+  const [short, long] = [riskWords(a), riskWords(b)].sort((x, y) => x.size - y.size);
+  if (short.size === 0) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  const common = [...short].filter((word) => long.has(word)).length;
+  return common / short.size >= SAME_RISK_OVERLAP;
+}

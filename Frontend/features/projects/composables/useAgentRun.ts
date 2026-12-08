@@ -100,7 +100,9 @@ export function agentStepResult(stepId: string, draft: Record<string, any>): str
     case 'risks': {
       const risks: { severity?: string }[] = out.risks ?? [];
       const high = risks.filter((r) => r.severity === 'alta').length;
-      return `${risks.length} riscos${high ? ` (${high} alto${high > 1 ? 's' : ''})` : ''}`;
+      const known = out.existing?.length ?? 0;
+      const found = `${risks.length} ${known ? 'novos' : 'riscos'}`;
+      return `${found}${high ? ` (${high} alto${high > 1 ? 's' : ''})` : ''}${known ? ` · ${known} já registrados` : ''}`;
     }
     case 'calibration':
       return out.estimate
@@ -157,6 +159,9 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   });
 
   const risks = computed<any[]>(() => run.value?.draft.risks?.risks ?? []);
+  const existingRisks = computed<{ description: string; severity: string; status: string }[]>(
+    () => run.value?.draft.risks?.existing ?? [],
+  );
   const waves = computed<any[]>(() => run.value?.draft.waves?.waves ?? []);
   const pace = computed(() => run.value?.draft.pace ?? null);
   const journey = computed(() => run.value?.draft.journey ?? null);
@@ -326,6 +331,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     budgetText,
     progress,
     risks,
+    existingRisks,
     waves,
     pace,
     journey,
