@@ -6,6 +6,7 @@ import { AiRateLimitError } from '../../../shared/errors';
 import { getPrompt, isPromptId, promptTag } from '../../registry/prompt-registry';
 import { estimateTokens } from '../../context/context-window';
 import type { GenerateOptions } from '../../guardrails/validated-generation';
+import { currentCallBudget } from './call-budget';
 
 interface ResponseWithParts {
   text: () => string;
@@ -303,6 +304,7 @@ export class GeminiExecutorService {
     prompt: string,
     options?: { model?: string; maxOutputTokens?: number; promptId?: string },
   ): Promise<{ text: string; sources: { title: string; url: string }[]; model: string }> {
+    currentCallBudget()?.chargeSearch();
     if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
     const model = this.pickSearchModel(options?.model);
     const { GoogleGenAI } = await import('@google/genai');
@@ -379,6 +381,9 @@ export class GeminiExecutorService {
         this.logger.warn(`[${tag}] prompt com ~${tokens} tokens, acima do orçamento de ${budget}`);
       }
     }
+
+    // dentro de uma execução do agente, cada chamada gasta do orçamento (e para ao passar do teto)
+    currentCallBudget()?.chargeCall();
 
     if (isTestEnv()) {
       throw new Error('Gemini desabilitado em ambiente de teste');

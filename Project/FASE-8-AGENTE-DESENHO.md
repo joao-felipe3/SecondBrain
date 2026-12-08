@@ -29,8 +29,8 @@ execução que continue com a aba fechada. Não há fila de jobs no projeto (nem
 
 Hoje as repetições (JSON quebrado na WBS, saída inválida em `generateValidated`, lotes de monotonia) acontecem dentro
 dos serviços. Em vez de mudar cada um, o `GeminiExecutorService` consulta um `AsyncLocalStorage<AgentRunContext>`: se
-houver contexto, cada chamada (e cada nova tentativa de quota) incrementa o `CallBudget`; ao passar do teto lança
-`BudgetExceededError`. Fora de uma execução do agente nada muda. Pesquisa forte (`searchGrounded`) conta à parte, com
+houver contexto, cada chamada pedida ao executor incrementa o `CallBudget`; ao passar do teto lança
+`BudgetExceededError`. As repetições de quota e sobrecarga dentro de uma chamada não contam (não geram resposta nova); uma nova pergunta por JSON inválido conta. Fora de uma execução do agente nada muda. Pesquisa forte (`searchGrounded`) conta à parte, com
 teto 1.
 
 Teto inicial: 20 chamadas e 1 pesquisa forte por execução.
@@ -100,7 +100,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 ## 6. Ordem de construção (cada passo com testes e commit próprios)
 
 0. ~~Spike~~ (feito, ver seção 3.1): `previewWaves` é uma extração pequena; dependências saem do rascunho.
-1. `CallBudget` + `AgentRunContext` no `GeminiExecutorService`, com testes (sem contexto, no teto, repetição conta).
+1. ✅ `CallBudget` + `AgentRunContext` no `GeminiExecutorService`, com testes (sem contexto, no teto, repetição conta).
 2. `AgentRun` (schema) + `AgentRunService` com etapas **falsas**: repetição, parada por teto, `needs_attention`,
    reinício do servidor. Testes sem Gemini nem Atlas.
 3. Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
