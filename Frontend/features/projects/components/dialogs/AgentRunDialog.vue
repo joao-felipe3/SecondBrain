@@ -125,7 +125,7 @@
                         source.title
                       }}</a>
                       <span v-if="source.error" class="agent-meta">
-                        — não foi possível indexar esta página</span
+                        — não foi possível indexar esta página: {{ source.error }}</span
                       >
                     </span>
                   </label>

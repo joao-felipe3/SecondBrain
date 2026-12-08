@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { MethodResearchService } from '../../services/review/method-research.service';
 import { fetchWebPageText } from '../../services/materials/web-source-fetch.util';
 import type { AgentStep, AgentStepContext } from '../agent.types';
@@ -28,6 +28,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 export class AutonomousResearchStep implements AgentStep {
   readonly id = AUTONOMOUS_RESEARCH_STEP_ID;
   readonly advisory = true;
+  private readonly logger = new Logger(AutonomousResearchStep.name);
 
   constructor(private readonly research: MethodResearchService) {}
 
@@ -62,6 +63,7 @@ export class AutonomousResearchStep implements AgentStep {
             newPages.push({ title, url, text: page.text });
             return { title, url, text: page.text } satisfies AutonomousResearchSource;
           } catch (error) {
+            this.logger.warn(`Falha ao indexar ${new URL(url).hostname}: ${messageOf(error)}`);
             return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
           }
         }),

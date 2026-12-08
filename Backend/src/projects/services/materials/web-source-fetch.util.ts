@@ -28,6 +28,22 @@ export interface WebSourceFetchDependencies {
   request(url: URL, address: ResolvedAddress): Promise<HttpResult>;
 }
 
+type PinnedLookupCallback = (
+  error: NodeJS.ErrnoException | null,
+  address: string | ResolvedAddress[],
+  family?: number,
+) => void;
+
+/** Node 20+ pode pedir `all: true` para Happy Eyeballs; nesse caso o callback exige uma lista. */
+export function lookupPinnedAddress(
+  pinned: ResolvedAddress,
+  options: { all?: boolean },
+  callback: PinnedLookupCallback,
+): void {
+  if (options.all) callback(null, [pinned]);
+  else callback(null, pinned.address, pinned.family);
+}
+
 function ipv4Number(address: string): number {
   return address.split('.').reduce((value, part) => (value * 256 + Number(part)) >>> 0, 0);
 }
@@ -157,7 +173,7 @@ function defaultRequest(url: URL, pinned: ResolvedAddress): Promise<HttpResult> 
           'Accept-Encoding': 'identity',
           'User-Agent': 'SecondBrain-Research/1.0',
         },
-        lookup: (_hostname, _options, callback) => callback(null, pinned.address, pinned.family),
+        lookup: (_hostname, options, callback) => lookupPinnedAddress(pinned, options, callback),
       },
       (res) => {
         const chunks: Buffer[] = [];

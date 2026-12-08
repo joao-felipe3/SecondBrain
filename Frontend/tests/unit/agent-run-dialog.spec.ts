@@ -214,6 +214,31 @@ describe('AgentRunDialog', () => {
     wrapper.unmount();
   });
 
+  it('mostra a causa da falha ao indexar uma fonte', async () => {
+    api.request.mockResolvedValueOnce(
+      run('ready', {
+        draft: {
+          ...draft,
+          autonomousResearch: {
+            summary: 'Pilares e marcos.',
+            sources: [
+              {
+                title: 'Guia reconhecido',
+                url: 'https://example.org/guide',
+                error: 'Invalid IP address: undefined',
+              },
+            ],
+          },
+        },
+      }),
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-autonomous-research').text()).toContain('Invalid IP address: undefined');
+    expect((byId(wrapper, 'agent-web-source').element as HTMLInputElement).disabled).toBe(true);
+    wrapper.unmount();
+  });
+
   it('dá retorno do que está acontecendo: etapa atual, frase do momento, relógio e resultado de cada etapa', async () => {
     const running = run('running', {
       createdAt: new Date(Date.now() - 75_000).toISOString(),

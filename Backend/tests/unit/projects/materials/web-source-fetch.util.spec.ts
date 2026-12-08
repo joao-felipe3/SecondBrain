@@ -1,6 +1,7 @@
 import {
   fetchWebPageText,
   isPublicWebAddress,
+  lookupPinnedAddress,
   validateWebSourceUrl,
   WebSourceFetchDependencies,
   WebSourceFetchError,
@@ -10,6 +11,18 @@ const PUBLIC = [{ address: '93.184.216.34', family: 4 }];
 const page = (content: string) => Buffer.from(content, 'utf8');
 
 describe('web-source-fetch.util', () => {
+  it('returns pinned DNS in the array shape required by Node when all addresses are requested', () => {
+    const callback = jest.fn();
+    lookupPinnedAddress(PUBLIC[0], { all: true }, callback);
+    expect(callback).toHaveBeenCalledWith(null, [PUBLIC[0]]);
+  });
+
+  it('returns the single pinned DNS address in the legacy callback shape', () => {
+    const callback = jest.fn();
+    lookupPinnedAddress(PUBLIC[0], { all: false }, callback);
+    expect(callback).toHaveBeenCalledWith(null, PUBLIC[0].address, PUBLIC[0].family);
+  });
+
   it('accepts only http(s) URLs on standard ports without credentials or local hostnames', () => {
     expect(validateWebSourceUrl('https://example.org/guide#section').hash).toBe('');
     for (const url of [
