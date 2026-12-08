@@ -41,17 +41,32 @@ export class AutonomousResearchStep implements AgentStep {
       kind: 'curriculum',
       objective: smart?.summary,
     });
+    const cachedPages = new Map((result.webContent ?? []).map((page) => [page.url, page]));
+    const newPages: Array<{ title: string; url: string; text: string }> = [];
     // Limite também o tráfego de saída: uma execução baixa no máximo cinco páginas.
     const sources = await Promise.all(
-      result.sources.slice(0, MAX_GUIDE_SOURCES_PER_RUN).map(async ({ title, url }) => {
-        try {
-          const page = await fetchWebPageText(url);
-          return { title, url, text: page.text } satisfies AutonomousResearchSource;
-        } catch (error) {
-          return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
-        }
-      }),
+      result.sources
+        .filter(({ url }) => {
+          try {
+            return ['http:', 'https:'].includes(new URL(url).protocol);
+          } catch {
+            return false;
+          }
+        })
+        .slice(0, MAX_GUIDE_SOURCES_PER_RUN)
+        .map(async ({ title, url }) => {
+          const cached = cachedPages.get(url);
+          if (cached) return cached;
+          try {
+            const page = await fetchWebPageText(url);
+            newPages.push({ title, url, text: page.text });
+            return { title, url, text: page.text } satisfies AutonomousResearchSource;
+          } catch (error) {
+            return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
+          }
+        }),
     );
+    if (newPages.length) await this.research.cacheWebContent(ctx.projectId, 'curriculum', newPages);
     return { summary: result.method, sources, cached: result.cached };
   }
 }

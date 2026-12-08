@@ -21,6 +21,7 @@ function setup(opts: { cached?: unknown; count?: number; found?: { text: string 
     findOne: jest.fn().mockImplementation(() => lean(opts.cached ?? null)),
     countDocuments: jest.fn().mockResolvedValue(opts.count ?? 0),
     create: jest.fn().mockResolvedValue({}),
+    updateOne: jest.fn().mockResolvedValue({}),
   };
   const service = new MethodResearchService(
     projects as never,
@@ -118,5 +119,30 @@ describe('MethodResearchService', () => {
     const cached = { method: 'Texto.', sources: [] };
     const ctx = await setup({ cached }).service.contextFor(pid, 'premortem');
     expect(ctx?.text).toContain('motivos reais de falha');
+  });
+
+  it('guarda texto extraído no cache privado da pesquisa sem indexar material', async () => {
+    const { service, reviews } = setup({
+      cached: {
+        _id: 'research-id',
+        method: 'Pilares.',
+        sources: [{ title: 'Guia', url: 'https://example.org/guide' }],
+        webContent: [{ title: 'Guia', url: 'https://example.org/guide', text: 'Parte anterior.' }],
+      },
+    });
+    await service.cacheWebContent(pid, 'curriculum', [
+      { title: 'Guia novo', url: 'https://example.org/next', text: 'Conteúdo da página.' },
+    ]);
+    expect(reviews.updateOne).toHaveBeenCalledWith(
+      { _id: 'research-id' },
+      {
+        $set: {
+          webContent: [
+            { title: 'Guia', url: 'https://example.org/guide', text: 'Parte anterior.' },
+            { title: 'Guia novo', url: 'https://example.org/next', text: 'Conteúdo da página.' },
+          ],
+        },
+      },
+    );
   });
 });

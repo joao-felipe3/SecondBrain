@@ -32,6 +32,7 @@ describe('AutonomousResearchStep', () => {
           { title: 'Guia B', url: 'https://b.example/course' },
         ],
       }),
+      cacheWebContent: jest.fn().mockResolvedValue(undefined),
     };
     jest
       .mocked(fetchWebPageText)
@@ -46,6 +47,9 @@ describe('AutonomousResearchStep', () => {
       objective: 'Aprender cerâmica',
     });
     expect(fetchWebPageText).toHaveBeenNthCalledWith(1, 'https://a.example/guide');
+    expect(research.cacheWebContent).toHaveBeenCalledWith('p1', 'curriculum', [
+      { title: 'Guia A', url: 'https://a.example/guide', text: 'Conteúdo A' },
+    ]);
     expect(result).toEqual({
       summary: 'Pilares e marcos encontrados.',
       cached: false,
@@ -63,6 +67,7 @@ describe('AutonomousResearchStep', () => {
     }));
     const research = {
       research: jest.fn().mockResolvedValue({ method: 'Resumo', cached: true, sources }),
+      cacheWebContent: jest.fn().mockResolvedValue(undefined),
     };
     jest.mocked(fetchWebPageText).mockResolvedValue({ finalUrl: '', text: 'Conteúdo' });
     const step = new AutonomousResearchStep(research as never);
@@ -71,5 +76,25 @@ describe('AutonomousResearchStep', () => {
 
     expect(fetchWebPageText).toHaveBeenCalledTimes(5);
     expect(result.sources).toHaveLength(5);
+  });
+
+  it('reusa texto extraído do cache sem abrir outra conexão e ignora URLs não web', async () => {
+    const source = { title: 'Guia', url: 'https://example.org/guide' };
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Resumo',
+        cached: true,
+        sources: [source, { title: 'URL inválida', url: 'javascript:alert(1)' }],
+        webContent: [{ ...source, text: 'Conteúdo já extraído' }],
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const step = new AutonomousResearchStep(research as never);
+
+    const result = await step.run(context);
+
+    expect(fetchWebPageText).not.toHaveBeenCalled();
+    expect(research.cacheWebContent).not.toHaveBeenCalled();
+    expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído' }]);
   });
 });

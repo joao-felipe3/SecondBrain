@@ -40,6 +40,7 @@ const CONTEXT_CHARS = 3500;
 export interface MethodResearch {
   method: string;
   sources: { title: string; url: string }[];
+  webContent?: Array<{ title: string; url: string; text: string }>;
   /** true quando reaproveitou a pesquisa dos últimos 30 dias, sem nova busca */
   cached: boolean;
 }
@@ -73,7 +74,14 @@ export class MethodResearchService {
       })
       .sort({ createdAt: -1 })
       .lean();
-    return doc ? { method: doc.method, sources: doc.sources ?? [], estimate: doc.estimate } : null;
+    return doc
+      ? {
+          method: doc.method,
+          sources: doc.sources ?? [],
+          estimate: doc.estimate,
+          ...(doc.webContent ? { webContent: doc.webContent } : {}),
+        }
+      : null;
   }
 
   /** Tudo o que a web já trouxe para o projeto e ainda vale: a pesquisa mais recente de cada tipo. */
@@ -159,6 +167,29 @@ export class MethodResearchService {
       fresh: true,
     });
     return { method, sources: found.sources, cached: false };
+  }
+
+  /** Acrescenta páginas extraídas ao cache da busca, sem adicionar nada ao índice de materiais do projeto. */
+  async cacheWebContent(
+    projectId: string,
+    kind: ResearchKind,
+    pages: Array<{ title: string; url: string; text: string }>,
+  ): Promise<void> {
+    if (pages.length === 0) return;
+    const current = await this.latest(projectId, kind);
+    const merged = new Map((current?.webContent ?? []).map((page) => [page.url, page]));
+    for (const page of pages) merged.set(page.url, page);
+    const latest = await this.reviews
+      .findOne({
+        projectId: new Types.ObjectId(projectId),
+        kind,
+        method: { $ne: '' },
+      })
+      .sort({ createdAt: -1 })
+      .lean();
+    if (latest) {
+      await this.reviews.updateOne({ _id: latest._id }, { $set: { webContent: [...merged.values()] } });
+    }
   }
 
   /** O bloco que entra no prompt da WBS: texto de terceiros, delimitado como dado. Null sem pesquisa guardada. */

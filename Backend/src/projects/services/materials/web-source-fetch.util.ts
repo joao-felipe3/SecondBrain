@@ -114,7 +114,7 @@ function decodeEntities(input: string): string {
 export async function extractWebPageText(contentType: string, body: Buffer, url: URL): Promise<string> {
   const mime = contentType.split(';')[0].trim().toLowerCase();
   if (mime === 'application/pdf' || url.pathname.toLowerCase().endsWith('.pdf')) {
-    const result = await extractMaterialText(body, 'source.pdf');
+    const result = await extractMaterialText(body, 'source.pdf', { maxPages: 20 });
     return result.pages.join('\n\n').slice(0, MAX_TEXT_CHARS);
   }
   if (!['text/html', 'application/xhtml+xml', 'text/plain'].includes(mime)) {

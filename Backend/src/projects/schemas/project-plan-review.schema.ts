@@ -59,6 +59,10 @@ export class ProjectPlanReview {
 
   @Prop({ type: [Object], default: [] })
   sources!: { title: string; url: string }[];
+
+  /** Conteúdo textual extraído das fontes registradas; cache interno, ainda não indexado no projeto. */
+  @Prop({ type: [Object], default: undefined })
+  webContent?: Array<{ title: string; url: string; text: string }>;
 }
 
 export const ProjectPlanReviewSchema = SchemaFactory.createForClass(ProjectPlanReview);
