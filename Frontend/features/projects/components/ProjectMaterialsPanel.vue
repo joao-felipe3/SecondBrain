@@ -8,8 +8,8 @@
   >
     <div class="smart-label">📚 Materiais de apoio (opcional)</div>
     <p class="text-caption text-medium-emphasis mb-2">
-      Envie PDFs de aula e provas antigas. A IA usa o texto deles para escolher os temas e a ordem da
-      WBS. O arquivo não fica guardado, só o texto.
+      Envie PDFs de aula e provas antigas ou aprove fontes da web no agente. O SecondBrain indexa o texto
+      para apoiar a WBS e as conversas do projeto; arquivos enviados não ficam guardados, só o texto.
     </p>
 
     <div class="d-flex align-center flex-wrap gap-2 mb-2">
@@ -39,8 +39,19 @@
 
     <ul v-if="materials.length" class="materials-list">
       <li v-for="m in materials" :key="m._id" :data-status="m.status">
-        <span class="material-kind">{{ m.kind }}</span>
-        <span class="material-name">{{ m.name }}</span>
+        <span :class="['material-kind', { 'material-kind--web': m.origin === 'web' }]">
+          {{ m.origin === 'web' ? 'web' : m.kind }}
+        </span>
+        <a
+          v-if="m.origin === 'web' && m.sourceUrl"
+          class="material-name material-source-link"
+          :href="m.sourceUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ m.name }}
+        </a>
+        <span v-else class="material-name">{{ m.name }}</span>
         <span v-if="m.status === 'indexado'" class="text-caption text-medium-emphasis">
           {{ m.pages }} pág. · {{ m.chunks }} trechos
         </span>
@@ -130,6 +141,15 @@ async function onPick(event: Event) {
   color: #5b21b6;
   border-radius: 4px;
   padding: 0 0.35rem;
+}
+.material-kind--web {
+  background: #e4f0e9;
+  color: #245c42;
+}
+.material-source-link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 .material-topics {
   flex-basis: 100%;

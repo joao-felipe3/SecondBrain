@@ -49,6 +49,17 @@
             data-testid="agent-opt-research"
           />
           <v-checkbox
+            v-model="agent.options.value.useAutonomousResearch"
+            density="compact"
+            hide-details
+            label="Modo Pesquisa Autônoma: buscar pilares, marcos e fontes para o caderno do projeto"
+            data-testid="agent-opt-autonomous-research"
+          />
+          <p v-if="agent.options.value.useAutonomousResearch" class="agent-meta agent-research-cost">
+            1 busca forte por execução e por projeto ao dia; até 5 páginas. As fontes só entram na busca
+            do projeto se você as aprovar.
+          </p>
+          <v-checkbox
             v-model="agent.options.value.calibrate"
             density="compact"
             hide-details
@@ -84,6 +95,49 @@
             class="agent-review agent-parchment"
             data-testid="agent-review"
           >
+            <section
+              v-if="agent.autonomousResearch.value"
+              class="agent-section agent-research-pack"
+              data-testid="agent-autonomous-research"
+            >
+              <strong>🔎 Trilha e fontes de referência</strong>
+              <p class="agent-meta">
+                {{
+                  agent.autonomousResearch.value.cached
+                    ? 'Pesquisa reaproveitada do cache.'
+                    : 'Pesquisa recente.'
+                }}
+                Marque as páginas que quer indexar no caderno e usar nas próximas conversas.
+              </p>
+              <ResearchText :text="agent.autonomousResearch.value.summary" />
+              <ul v-if="agent.autonomousResearch.value.sources?.length" class="agent-source-list">
+                <li v-for="source in agent.autonomousResearch.value.sources" :key="source.url">
+                  <label class="agent-source-choice" :data-indexable="Boolean(source.text)">
+                    <input
+                      type="checkbox"
+                      data-testid="agent-web-source"
+                      :disabled="!source.text"
+                      :checked="agent.selectedWebSources.value.includes(source.url)"
+                      @change="agent.toggleWebSource(source.url)"
+                    />
+                    <span>
+                      <a :href="source.url" target="_blank" rel="noopener noreferrer">{{
+                        source.title
+                      }}</a>
+                      <span v-if="source.error" class="agent-meta">
+                        — não foi possível indexar esta página</span
+                      >
+                    </span>
+                  </label>
+                  <details v-if="source.text" class="agent-source-preview">
+                    <summary>Prévia do conteúdo que será indexado</summary>
+                    <p>{{ source.text.slice(0, 800) }}{{ source.text.length > 800 ? '…' : '' }}</p>
+                  </details>
+                </li>
+              </ul>
+              <p v-else class="agent-meta">A busca não retornou páginas para indexar.</p>
+            </section>
+
             <section v-if="agent.run.value.draft.smart" class="agent-section">
               <v-checkbox
                 v-model="agent.approveSmart.value"
@@ -311,6 +365,7 @@ import AgentJourneyReview from '~/features/projects/components/AgentJourneyRevie
 import AgentQuestions from '~/features/projects/components/AgentQuestions.vue';
 import { useAgentQuestions } from '~/features/projects/composables/useAgentQuestions';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
+import ResearchText from '~/features/projects/components/ResearchText.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
 

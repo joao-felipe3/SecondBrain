@@ -3623,6 +3623,8 @@ export interface components {
       answers?: string[];
       /** @description Usar a pesquisa já guardada (método e pré-mortem) como contexto */
       useResearch?: boolean;
+      /** @description Executar a pesquisa autônoma de pilares, marcos e guias (1 busca por execução e por projeto ao dia) */
+      useAutonomousResearch?: boolean;
       /** @description Calibrar as horas com a pesquisa de executores reais (usa o modelo forte) */
       calibrate?: boolean;
     };
@@ -3680,6 +3682,8 @@ export interface components {
       children?: string[];
     };
     ApproveAgentRunDto: {
+      /** @description URLs exatas das fontes registradas pela busca que o usuário quer indexar */
+      webSources?: string[];
       /** @description Gravar o objetivo SMART do rascunho no projeto */
       smart?: boolean;
       /** @description Gravar a WBS (exige aprovar o SMART junto) */

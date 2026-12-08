@@ -4,7 +4,7 @@ import { apiErrorMessage } from '~/composables/api/http';
 import { useSourcesApi } from '~/composables/api/useSourcesApi';
 
 export interface WebResearch {
-  kind: 'method' | 'premortem' | 'norms' | 'calibration';
+  kind: 'method' | 'premortem' | 'norms' | 'calibration' | 'curriculum';
   text: string;
   sources: { title: string; url: string }[];
 }
@@ -14,6 +14,7 @@ export const RESEARCH_TITLES: Record<WebResearch['kind'], string> = {
   premortem: 'Motivos reais de falha',
   norms: 'Requisitos legais e logísticos',
   calibration: 'Quanto tempo outros levaram',
+  curriculum: 'Pesquisa autônoma: trilha e guias',
 };
 
 export function useProjectSources(getProjectId: () => string) {

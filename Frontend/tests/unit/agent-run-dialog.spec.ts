@@ -164,10 +164,53 @@ describe('AgentRunDialog', () => {
     await flushPromises();
     expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
       method: 'POST',
-      body: { useResearch: false, calibrate: true },
+      body: { useResearch: false, useAutonomousResearch: false, calibrate: true },
     });
     expect(byId(wrapper, 'agent-step-wbs').text()).toContain('em andamento');
     expect(byId(wrapper, 'agent-budget').text()).toBe('✨ Mana de IA: 4 de 20 chamadas');
+    wrapper.unmount();
+  });
+
+  it('inicia em modo Pesquisa Autônoma quando a opção é marcada', async () => {
+    api.request.mockImplementation(async (url: string, opts?: { method?: string }) =>
+      url.endsWith('/open') ? null : opts?.method === 'POST' ? run('running') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    await byId(wrapper, 'agent-opt-autonomous-research').setValue(true);
+    await byId(wrapper, 'agent-start').trigger('click');
+    await flushPromises();
+    expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
+      method: 'POST',
+      body: { useResearch: false, useAutonomousResearch: true, calibrate: false },
+    });
+    wrapper.unmount();
+  });
+
+  it('mostra as fontes registradas e aprova só a página marcada para indexação', async () => {
+    const source = {
+      title: 'Guia reconhecido',
+      url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/token',
+      text: 'Conteúdo extraído da página.',
+    };
+    api.request
+      .mockResolvedValueOnce(
+        run('ready', {
+          draft: { ...draft, autonomousResearch: { summary: 'Pilares e marcos.', sources: [source] } },
+        }),
+      )
+      .mockResolvedValueOnce(run('approved'));
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-autonomous-research').text()).toContain('Pilares e marcos');
+    expect(byId(wrapper, 'agent-autonomous-research').find('a').attributes('href')).toBe(source.url);
+    const sourceBox = byId(wrapper, 'agent-web-source');
+    expect((sourceBox.element as HTMLInputElement).checked).toBe(false);
+    await sourceBox.setValue(true);
+    await byId(wrapper, 'agent-approve').trigger('click');
+    await flushPromises();
+    const approval = api.request.mock.calls.find(([url]) => url.endsWith('/approve'));
+    expect(approval?.[1].body.webSources).toEqual([source.url]);
     wrapper.unmount();
   });
 

@@ -73,11 +73,11 @@ describe('useAgentRun', () => {
       .mockResolvedValueOnce(run('running'))
       .mockResolvedValueOnce(run('ready'));
     const { agent } = setup();
-    agent.options.value = { useResearch: true, calibrate: false };
+    agent.options.value = { useResearch: true, useAutonomousResearch: true, calibrate: false };
     await agent.start();
     expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
       method: 'POST',
-      body: { useResearch: true, calibrate: false },
+      body: { useResearch: true, useAutonomousResearch: true, calibrate: false },
     });
     expect(agent.isRunning.value).toBe(true);
 
@@ -131,6 +131,30 @@ describe('useAgentRun', () => {
       body: { smart: true, wbs: true, waves: false, risks: [1] },
     });
     expect(agent.status.value).toBe('approved');
+  });
+
+  it('só aprova uma fonte indexável selecionada e envia as URLs exatas do rascunho', async () => {
+    const source = {
+      title: 'Guia',
+      url: 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/token',
+      text: 'Página',
+    };
+    api.request
+      .mockResolvedValueOnce(
+        run('ready', { draft: { ...draft, autonomousResearch: { sources: [source] } } }),
+      )
+      .mockResolvedValueOnce(run('approved'));
+    const { agent } = setup();
+    await agent.loadOpen();
+    agent.approveSmart.value = false;
+    agent.approveWbs.value = false;
+    agent.approveWaves.value = false;
+    agent.chosenRisks.value = [];
+    expect(agent.canApprove.value).toBe(false);
+    agent.toggleWebSource(source.url);
+    expect(agent.canApprove.value).toBe(true);
+    await agent.approve();
+    expect(api.request.mock.calls.at(-1)![1].body.webSources).toEqual([source.url]);
   });
 
   it('a WBS editada vai junto na aprovação', async () => {

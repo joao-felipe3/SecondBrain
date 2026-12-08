@@ -143,6 +143,46 @@
   font-size: 0.78rem;
   color: #6b4a2b;
 }
+.agent-research-cost {
+  max-width: 42rem;
+  padding: 0.2rem 0 0.45rem 0.5rem;
+}
+.agent-research-pack {
+  border: 1px solid rgba(90, 52, 22, 0.28);
+  border-radius: 0.65rem;
+  padding: 0.8rem;
+  background: rgba(255, 250, 240, 0.76);
+}
+.agent-source-list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.agent-source-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  overflow-wrap: anywhere;
+}
+.agent-source-choice a {
+  color: #5a3416;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.agent-source-preview {
+  margin: 0.25rem 0 0 1.5rem;
+  font-size: 0.76rem;
+}
+.agent-source-preview p {
+  max-height: 7rem;
+  overflow: auto;
+  margin: 0.35rem 0;
+  padding: 0.45rem;
+  border-left: 2px solid rgba(90, 52, 22, 0.3);
+  white-space: pre-wrap;
+}
 .agent-warn {
   margin: 0.2rem 0;
   font-size: 0.8rem;

@@ -43,6 +43,20 @@ describe('MaterialsUsedBadge', () => {
     expect(wrapper.text()).toContain('Nenhum material entrou');
     expect(wrapper.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
   });
+
+  it('liga uma fonte web apenas à URL registrada que veio da API', () => {
+    const url = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/registered-token';
+    const wrapper = mount(MaterialsUsedBadge, {
+      props: {
+        used: {
+          sources: [{ material: 'Guia de referência', kind: 'outro', page: 1, url }],
+          topics: [],
+        },
+      },
+    });
+    expect(wrapper.find('a').attributes('href')).toBe(url);
+    expect(wrapper.find('a').attributes('rel')).toContain('noopener');
+  });
 });
 
 const Btn = defineComponent({
