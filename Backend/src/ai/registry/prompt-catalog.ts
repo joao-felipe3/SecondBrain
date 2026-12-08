@@ -413,7 +413,7 @@ export const PROMPT_CATALOG = {
       answer: aiRequiredText(4000),
       used: z.array(aiNumber).max(12).optional(),
     }),
-    budget: { maxPromptTokens: 6000 },
+    budget: { maxPromptTokens: 9000 },
   }),
   'projects.method-research': definePrompt({
     id: 'projects.method-research',

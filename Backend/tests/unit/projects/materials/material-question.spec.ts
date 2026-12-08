@@ -3,7 +3,7 @@ import { ProjectSourcesController } from '../../../../src/projects/controllers/p
 import {
   MaterialQuestionService,
   MAX_QUESTIONS_PER_DAY,
-  NOT_FOUND_ANSWER,
+  NO_MATERIAL_ANSWER,
 } from '../../../../src/projects/services/materials/material-question.service';
 
 const pid = '6b15fcc58ab09ab00647b03b';
@@ -15,11 +15,14 @@ const snippet = (materialId: string, materialName: string, page: number) => ({
   text: `Conteúdo de ${materialName}`,
 });
 
-function setup(options: { found?: unknown[]; today?: number; reply?: unknown } = {}) {
+function setup(
+  options: { found?: unknown[]; sampled?: unknown[]; today?: number; reply?: unknown } = {},
+) {
   const materials = {
     retrieve: jest
       .fn()
       .mockResolvedValue(options.found ?? [snippet('a', 'aula.pdf', 3), snippet('b', 'prova.pdf', 1)]),
+    sample: jest.fn().mockResolvedValue(options.sampled ?? []),
   };
   const executor = {
     generateContent: jest
@@ -48,10 +51,33 @@ describe('MaterialQuestionService', () => {
     );
   });
 
-  it('sem trecho parecido, não gasta IA nem conta no limite', async () => {
+  it('sem palavra em comum, pergunta à IA com trechos espalhados pelos arquivos', async () => {
+    const { service, executor, questions } = setup({
+      found: [],
+      sampled: [snippet('c', 'book.pdf', 7)],
+      reply: { answer: 'Cerca de um ano.', used: [1] },
+    });
+    const out = await service.ask(pid, 'Quanto tempo leva?');
+    expect(executor.generateContent.mock.calls[0][0]).toContain('Conteúdo de book.pdf');
+    expect(out.sources).toEqual([{ material: 'book.pdf', page: 7 }]);
+    expect(questions.create).toHaveBeenCalled();
+  });
+
+  it('completa o que a busca achou sem repetir trecho', async () => {
+    const { service, executor } = setup({
+      found: [snippet('a', 'aula.pdf', 3)],
+      sampled: [snippet('a', 'aula.pdf', 3), snippet('c', 'book.pdf', 7)],
+    });
+    await service.ask(pid, 'O que cai?');
+    const prompt = executor.generateContent.mock.calls[0][0] as string;
+    expect(prompt.match(/Conteúdo de aula\.pdf/g)).toHaveLength(1);
+    expect(prompt).toContain('Conteúdo de book.pdf');
+  });
+
+  it('sem nenhum arquivo lido, não gasta IA nem conta no limite', async () => {
     const { service, executor, questions } = setup({ found: [] });
     const out = await service.ask(pid, 'Assunto ausente');
-    expect(out.answer).toBe(NOT_FOUND_ANSWER);
+    expect(out.answer).toBe(NO_MATERIAL_ANSWER);
     expect(executor.generateContent).not.toHaveBeenCalled();
     expect(questions.create).not.toHaveBeenCalled();
   });

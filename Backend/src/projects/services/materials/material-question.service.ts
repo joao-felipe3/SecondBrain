@@ -12,10 +12,11 @@ import { ProjectMaterialsService } from './project-materials.service';
 
 export const MAX_QUESTIONS_PER_DAY = 20;
 const SNIPPETS = 6;
-const SNIPPET_CHARS = 1500;
+// o trecho inteiro (ver chunker.util): cortar antes escondia do modelo a parte que casou com a busca
+const SNIPPET_CHARS = 3200;
 const HISTORY = 20;
-export const NOT_FOUND_ANSWER =
-  'Não encontrei nos seus materiais nada sobre isso. Tente com outras palavras ou envie um arquivo que trate do assunto.';
+export const NO_MATERIAL_ANSWER =
+  'Este projeto ainda não tem nenhum arquivo com texto lido. Envie um material e pergunte de novo.';
 
 export interface MaterialAnswer {
   question: string;
@@ -26,6 +27,7 @@ export interface MaterialAnswer {
 
 /**
  * Perguntas ao material: a busca por palavras (sem custo) escolhe os trechos e uma chamada de IA responde só com eles.
+ * Se a busca acha pouco (outro idioma, sinônimos), completa com trechos espalhados pelos arquivos.
  * As fontes mostradas são as dos trechos que o servidor enviou, nunca nomes escritos pelo modelo.
  */
 @Injectable()
@@ -68,9 +70,9 @@ export class MaterialQuestionService {
     }
 
     const text = question.trim();
-    const snippets = await this.materials.retrieve(projectId, text, SNIPPETS);
-    // nada parecido nos arquivos: responde sem gastar IA e sem contar no limite
-    if (snippets.length === 0) return { question: text, answer: NOT_FOUND_ANSWER, sources: [] };
+    const snippets = await this.snippetsFor(projectId, text);
+    // sem arquivo lido não há o que perguntar à IA; não conta no limite
+    if (snippets.length === 0) return { question: text, answer: NO_MATERIAL_ANSWER, sources: [] };
 
     const prompt = buildMaterialQuestionPrompt({
       question: text,
@@ -100,5 +102,15 @@ export class MaterialQuestionService {
     const answer = { question: text, answer: result.answer.trim(), sources };
     await this.questions.create({ projectId: pid, ...answer });
     return { ...answer, createdAt: now };
+  }
+
+  /** Os que casam com a pergunta primeiro; as vagas que sobram vão para a amostra. */
+  private async snippetsFor(projectId: string, question: string) {
+    const matched = await this.materials.retrieve(projectId, question, SNIPPETS);
+    if (matched.length >= SNIPPETS) return matched;
+    const key = (s: (typeof matched)[number]) => `${s.materialId}:${s.page}:${s.text}`;
+    const have = new Set(matched.map(key));
+    const extra = (await this.materials.sample(projectId, SNIPPETS)).filter((s) => !have.has(key(s)));
+    return [...matched, ...extra].slice(0, SNIPPETS);
   }
 }

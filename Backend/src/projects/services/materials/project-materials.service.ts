@@ -115,6 +115,24 @@ export class ProjectMaterialsService {
     });
   }
 
+  /** Trechos espalhados pelos materiais, para quando a busca por palavras acha pouco ou nada. */
+  async sample(projectId: string, k = 8): Promise<MaterialSnippet[]> {
+    const pid = new Types.ObjectId(projectId);
+    const [mats, all] = await Promise.all([
+      this.materials.find({ projectId: pid, status: 'indexado' }).lean(),
+      this.chunks.find({ projectId: pid }).sort({ materialId: 1, page: 1 }).lean(),
+    ]);
+    const byId = new Map(mats.map((m) => [String(m._id), m]));
+    const snippets = all.flatMap((c) => {
+      const m = byId.get(String(c.materialId));
+      return m
+        ? [{ materialId: String(m._id), materialName: m.name, kind: m.kind, page: c.page, text: c.text }]
+        : [];
+    });
+    if (snippets.length <= k) return snippets;
+    return Array.from({ length: k }, (_, i) => snippets[Math.floor((i * snippets.length) / k)]);
+  }
+
   /** Tópicos das provas somados entre os materiais, do mais ao menos cobrado. */
   async examTopics(projectId: string): Promise<{ name: string; count: number }[]> {
     const provas = await this.materials
