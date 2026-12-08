@@ -1,21 +1,5 @@
 <template>
   <div :class="['ritual', `is-${run.status}`]" data-testid="agent-ritual">
-    <!-- faíscas que sobem enquanto a magia acontece -->
-    <div class="sparks" aria-hidden="true">
-      <span
-        v-for="spark in SPARKS"
-        :key="spark.id"
-        class="spark"
-        :style="{
-          left: `${spark.left}%`,
-          animationDelay: `${spark.delay}s`,
-          animationDuration: `${spark.duration}s`,
-          '--drift': `${spark.drift}px`,
-          '--size': `${spark.size}px`,
-        }"
-      />
-    </div>
-
     <!-- O círculo de invocação: gira enquanto o agente trabalha, explode em luz quando o plano está pronto -->
     <div class="hero">
       <div class="circle" aria-hidden="true">
@@ -143,16 +127,6 @@ function triangle(offsetDeg: number): string {
 }
 const TRIANGLE_UP = triangle(0);
 const TRIANGLE_DOWN = triangle(180);
-// posições fixas (nada de Math.random: o render fica estável e testável)
-const SPARKS = Array.from({ length: 18 }, (_, i) => ({
-  id: i,
-  left: (i * 37 + 11) % 97,
-  delay: +(((i * 53) % 90) / 10).toFixed(1),
-  duration: 6 + ((i * 7) % 6),
-  drift: ((i * 29) % 70) - 35,
-  size: 2 + (i % 3),
-}));
-
 const STEP_ICON: Record<string, string> = {
   smart: '🎯',
   wbs: '🌳',

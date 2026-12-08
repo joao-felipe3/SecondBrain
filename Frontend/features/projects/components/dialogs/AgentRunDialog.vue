@@ -1,6 +1,7 @@
 <template>
   <v-dialog v-model="isOpen" width="880" max-height="92vh" persistent>
     <v-card class="agent-card" data-testid="agent-dialog">
+      <ArcaneConstellation :state="skyState" />
       <span class="agent-corner agent-corner--tl" aria-hidden="true">❖</span>
       <span class="agent-corner agent-corner--tr" aria-hidden="true">❖</span>
       <span class="agent-corner agent-corner--bl" aria-hidden="true">❖</span>
@@ -275,6 +276,7 @@
 
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import ArcaneConstellation from '~/features/projects/components/ArcaneConstellation.vue';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
@@ -291,6 +293,12 @@ const isOpen = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
 });
+
+// o que a constelação do fundo precisa saber da execução
+const skyState = computed(() => ({
+  status: agent.run.value?.status ?? 'idle',
+  steps: (agent.run.value?.steps ?? []).map((s) => ({ id: s.id, status: s.status })),
+}));
 
 const dateText = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
 

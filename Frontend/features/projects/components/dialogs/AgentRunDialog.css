@@ -15,6 +15,16 @@
     0 0 120px rgba(250, 204, 21, 0.12);
 }
 /* ornamentos dourados nos quatro cantos da moldura */
+/* tudo o que não é céu nem ornamento fica por cima da constelação */
+.agent-title,
+.agent-body,
+.agent-card > :deep(.v-card-actions) {
+  z-index: 1;
+}
+.agent-body,
+.agent-card > :deep(.v-card-actions) {
+  position: relative;
+}
 .agent-corner {
   position: absolute;
   z-index: 2;
@@ -67,6 +77,7 @@
   color: #c7b8f0 !important;
 }
 .agent-body {
+  min-height: 18rem;
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
