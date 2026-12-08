@@ -17,7 +17,7 @@
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%   |
 | Fase 6 - Gamificação Essencial                      | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%   |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 5/9         | 5/9        | 5/9        | 5/9        | 🟡 56%    |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 8/9         | 8/9        | 8/9        | 8/9        | 🟢 89%    |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
@@ -685,18 +685,23 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro e Gemini Embedding 2), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
-> **Estado (07/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+> **Estado (08/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
 >
 > - **Feitos (3, 6, 7, 8 e 9):** "Calibrar horas" compara o plano com o que executores reais levam; painel "Riscos
 >   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
 >   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar), agora na página da
 >   WBS, separada do diálogo do SMART. Todos com teste manual aprovado em 07/12/2026.
-> - **Parciais (1 e 2):** a pesquisa na web é opcional e disparada pelo usuário, não um modo de pesquisa autônoma; ela
->   entra na WBS, mas não monta uma trilha com os pilares e marcos do consenso de especialistas.
-> - **Não feitos (4 e 5):** Starter Pack; embeddings e tutor do projeto (a busca nos materiais é lexical, por BM25).
+> - **Feitos nesta entrega (1, 2 e 4):** a Pesquisa Autônoma inicia ligada no agente; o Curriculum Builder pesquisa
+>   fontes web, propõe pilares e marcos junto da WBS e apresenta até cinco guias/metodologias. O usuário escolhe quais
+>   URLs registradas quer indexar; o texto extraído entra na busca BM25 do projeto somente após a aprovação.
+> - **Fora desta entrega (5):** embeddings e tutor do projeto (a busca nos materiais continua lexical, por BM25).
 > - **Agente (08/12/2026):** na página da WBS, um agente monta o plano (SMART, WBS, jornada, ondas, ritmo, riscos e
 >   calibração) e só grava o que for aprovado. Há também a aba "Fontes", as perguntas dirigidas antes de começar, o
 >   observador na revisão semanal e uma conversa sobre o projeto (sem embeddings). Não muda a contagem dos 9 itens.
+> - **Pesquisa autônoma:** no máximo uma pesquisa forte por execução, uma pesquisa real por projeto/dia para o tipo
+>   `curriculum`, cache de 30 dias e até cinco páginas-fontes no Starter Pack. Busca remota valida DNS/IP e cada
+>   redirecionamento, restringe protocolos e portas e limita tempo, bytes e páginas PDF. O conteúdo web no prompt é
+>   delimitado como dado e os links exibidos vêm exclusivamente das URLs registradas pela busca.
 > - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por
 >   projeto por dia (fatia 2), e pesquisa na web com fontes reais, 1 busca por projeto por dia por tipo e cache de 30
 >   dias (fatias 3 a 5).
@@ -705,15 +710,15 @@
 
 | #   | Requisito                                                                                                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Iniciar a Concepção de Projeto em modo "Pesquisa Autônoma"                                                                                                                                                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | **Curriculum Builder (Trilhas de Aprendizado):** Varredura autônoma na web (Reddit, cursos, fóruns) para propor os pilares e marcos cruciais sugeridos pelo consenso de especialistas no momento da geração da WBS            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Iniciar a Concepção de Projeto em modo "Pesquisa Autônoma"                                                                                                                                                                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | **Curriculum Builder (Trilhas de Aprendizado):** Varredura autônoma na web (Reddit, cursos, fóruns) para propor os pilares e marcos cruciais sugeridos pelo consenso de especialistas no momento da geração da WBS            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 3   | **Estimativas Guiadas a Dados (Fallacy Guard):** Pesquisar quanto tempo executores reais levam para concluir metas similares, calibrando as estimativas Otimista/Pessimista (PERT) contra o viés natural do usuário ou do LLM | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Micro-RAG Exclusivo do Projeto e Starter Pack
 
 | #   | Requisito                                                                                                                                                                                                    | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 4   | **Starter Pack (Mapeamento de Autoridade):** Localizar automaticamente os 3 a 5 guias ou metodologias definitivas da comunidade para o projeto e indexá-los                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | **Starter Pack (Mapeamento de Autoridade):** Localizar automaticamente os 3 a 5 guias ou metodologias definitivas da comunidade para o projeto e indexá-los                                                  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 5   | **Micro-RAG Específico (Gemini Embedding 2):** Processar, extrair e gerar embeddings exclusivos em uma base isolada daquele projeto, para atuar como tutor hiper-parametrizado do usuário durante a execução | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Pre-Mortem Autônomo e Checklists

@@ -219,15 +219,32 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
 - [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
 
+## Fatia 7: Pesquisa Autônoma, Curriculum Builder e Starter Pack (08/12/2026)
+
+- [x] A Pesquisa Autônoma inicia ligada no diálogo do agente; uma execução usa no máximo uma pesquisa forte,
+      com limite de uma pesquisa real por projeto/dia e cache de 30 dias
+- [x] Curriculum Builder pesquisa e resume fontes da web para propor pilares, marcos e trilha junto da WBS;
+      até cinco fontes registradas são apresentadas com link e prévia
+- [x] Starter Pack: até cinco guias/metodologias sugeridos são baixados e extraídos com limites de segurança;
+      o usuário escolhe URLs registradas antes de indexar o texto na busca BM25 do projeto
+- [x] Texto externo é delimitado no prompt e tratado como dado; URLs apresentadas vêm do registro da busca,
+      nunca de texto gerado pelo modelo
+- [x] Busca de páginas remotas protege contra SSRF: valida DNS/IP, cada redirecionamento, protocolo e porta;
+      limita timeout, bytes e páginas de PDF
+- [x] Aprovação de fontes é explícita; a pesquisa, trilha e guias ficam no rascunho e só materiais escolhidos
+      são persistidos no projeto
+- [x] Testes isolados, sem Gemini, Atlas ou rede externa
+- [ ] Teste manual com a busca real do Gemini (não executado para manter os testes sem chamadas pagas)
+- [x] Requisitos 1, 2 e 4 atualizados; requisito 5 (embeddings) permanece fora desta entrega
+
 ### Pendências herdadas das fatias 1 a 5
 
 - [ ] Geração da WBS em duas etapas (mapa de temas com peso por frequência nas provas, depois ordem e carga semanal);
       entra como etapa do agente, e vale mais quanto maior o volume de materiais
 - [ ] Embeddings (`GEMINI_EMBEDDING_MODEL`) com `cosineSimilarity` e o padrão de `ai-wiki.service.ts`, quando o BM25
       falhar em materiais maiores; base do tutor do projeto
-- [ ] REQUISITOS item 1 (parcial): pesquisa autônoma que monta a trilha com pilares e marcos do consenso de especialistas
-- [ ] REQUISITOS item 2 (parcial): idem, a pesquisa de fontes além das enviadas, hoje só disparada pelo usuário
-- [ ] REQUISITOS item 4: Starter Pack
+- [x] REQUISITOS itens 1, 2 e 4: Pesquisa Autônoma integrada ao agente, geração de trilha e curadoria/indexação
+      aprovada de fontes web; ver Fatia 7
 - [ ] REQUISITOS item 5: embeddings e tutor do projeto
 - [~] Prompt dedicado para gerar a WBS com materiais: julgado desnecessário (o `projects.wbs-generation` já pede
   `sources`); reavaliar só se o volume de materiais estourar o contexto
