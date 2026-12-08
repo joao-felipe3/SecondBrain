@@ -866,6 +866,91 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/agent/runs': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Iniciar o agente: devolve na hora e roda a cadeia em segundo plano */
+    post: operations['AgentController_start'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/agent/runs/{runId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Estado da execução, progresso por etapa, gasto e rascunho */
+    get: operations['AgentController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/agent/runs/{runId}/continue': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Continuar uma execução parada, com orçamento novo */
+    post: operations['AgentController_resume'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/agent/runs/{runId}/approve': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Aprovar o rascunho: grava no projeto só as seções escolhidas */
+    post: operations['AgentController_approve'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/agent/runs/{runId}/discard': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Descartar a execução e o rascunho */
+    post: operations['AgentController_discard'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects': {
     parameters: {
       query?: never;
@@ -3447,6 +3532,79 @@ export interface components {
       habits: components['schemas']['HabitSummaryDto'][];
     };
     UpdateSettingsDto: Record<string, never>;
+    StartAgentRunDto: {
+      /** @description Respostas já confirmadas às perguntas do SMART. Sem elas, vale o SMART salvo no projeto (sem chamada de IA). */
+      answers?: string[];
+      /** @description Usar a pesquisa já guardada (método e pré-mortem) como contexto */
+      useResearch?: boolean;
+      /** @description Calibrar as horas com a pesquisa de executores reais (usa o modelo forte) */
+      calibrate?: boolean;
+    };
+    AgentStepStateDto: {
+      id: string;
+      /** @enum {string} */
+      status: 'pending' | 'running' | 'done' | 'skipped' | 'needs_attention' | 'failed';
+      attempts: number;
+      violations: string[];
+      notes: string[];
+      error?: string;
+    };
+    AgentRunResponseDto: {
+      id: string;
+      projectId: string;
+      /** @enum {string} */
+      status:
+        | 'running'
+        | 'ready'
+        | 'needs_attention'
+        | 'budget_exhausted'
+        | 'failed'
+        | 'interrupted'
+        | 'approved'
+        | 'discarded';
+      steps: components['schemas']['AgentStepStateDto'][];
+      /** @description Saída de cada etapa, por id (smart, wbs, waves, pace, risks, calibration) */
+      draft: Record<string, never>;
+      /** @description O que a aprovação já gravou no projeto */
+      applied: string[];
+      /** @description Gasto acumulado: chamadas de IA e pesquisas fortes */
+      spent: Record<string, never>;
+      /** @description Teto de cada execução */
+      limits: Record<string, never>;
+    };
+    ResumeAgentRunDto: {
+      /** @description Aceitar assim mesmo a etapa que parou por reprovação e seguir */
+      accept?: boolean;
+    };
+    WBSNodeDto: {
+      _id?: string;
+      /** @description Name of the WBS node */
+      name: string;
+      /** @description Description of the WBS node */
+      description?: string;
+      /** @description Hierarchy level (1 = project root) */
+      level: number;
+      /** @description Parent node ID */
+      parentId?: string;
+      /** @description Estimated hours for this work package */
+      estimatedHours: number;
+      /** @description Sort order */
+      order?: number;
+      /** @description Children nodes */
+      children?: string[];
+    };
+    ApproveAgentRunDto: {
+      /** @description Gravar o objetivo SMART do rascunho no projeto */
+      smart?: boolean;
+      /** @description Gravar a WBS (exige aprovar o SMART junto) */
+      wbs?: boolean;
+      /** @description A WBS como o usuário a deixou na revisão; sem ela vale a do rascunho */
+      wbsNodes?: components['schemas']['WBSNodeDto'][];
+      /** @description Planejar as ondas a partir da WBS gravada (exige aprovar a WBS junto) */
+      waves?: boolean;
+      /** @description Posições, no rascunho, dos riscos que entram no projeto */
+      risks?: number[];
+    };
     CreateProjectDto: {
       /** @description Project name */
       name: string;
@@ -3507,23 +3665,6 @@ export interface components {
       budgetHours?: number;
       /** @description Usar a pesquisa de método na web já feita para este projeto (o servidor busca o texto) */
       useResearch?: boolean;
-    };
-    WBSNodeDto: {
-      _id?: string;
-      /** @description Name of the WBS node */
-      name: string;
-      /** @description Description of the WBS node */
-      description?: string;
-      /** @description Hierarchy level (1 = project root) */
-      level: number;
-      /** @description Parent node ID */
-      parentId?: string;
-      /** @description Estimated hours for this work package */
-      estimatedHours: number;
-      /** @description Sort order */
-      order?: number;
-      /** @description Children nodes */
-      children?: string[];
     };
     SaveWBSDto: {
       /** @description WBS nodes to save */
@@ -4844,6 +4985,127 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  AgentController_start: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartAgentRunDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
+      };
+    };
+  };
+  AgentController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
+      };
+    };
+  };
+  AgentController_resume: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ResumeAgentRunDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
+      };
+    };
+  };
+  AgentController_approve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ApproveAgentRunDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
+      };
+    };
+  };
+  AgentController_discard: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
       };
     };
   };

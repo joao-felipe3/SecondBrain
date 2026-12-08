@@ -46,6 +46,8 @@ export interface AgentRunData {
   steps: AgentStepState[];
   /** saída de cada etapa, por id; nada disto está no projeto antes da aprovação */
   draft: Record<string, unknown>;
+  /** o que já foi gravado no projeto pela aprovação: 'smart', 'wbs', 'waves', 'risk:<índice>' */
+  applied: string[];
   /** gasto acumulado em todas as retomadas */
   spent: { calls: number; searches: number };
   limits: { maxCalls: number; maxSearches: number };

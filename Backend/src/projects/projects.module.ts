@@ -32,6 +32,8 @@ import { WbsDraftService } from './services/wbs/core/wbs-draft.service';
 import { AgentRun, AgentRunSchema } from './agent/agent-run.schema';
 import { AgentRunStore, MongooseAgentRunStore } from './agent/agent-run.store';
 import { AgentRunService } from './agent/agent-run.service';
+import { AgentApproveService } from './agent/agent-approve.service';
+import { AgentController } from './agent/agent.controller';
 import { AGENT_STEPS, type AgentStep } from './agent/agent.types';
 import { SmartStep } from './agent/steps/smart.step';
 import { WbsStep } from './agent/steps/wbs.step';
@@ -124,6 +126,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     projectMongooseFeature,
   ],
   controllers: [
+    AgentController,
     ProjectsCoreController,
     ProjectsPlanningController,
     ProjectsWbsController,
@@ -164,6 +167,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
       useFactory: (...steps: AgentStep[]) => steps,
     },
     AgentRunService,
+    AgentApproveService,
     ProjectsService,
     PlanningService,
     EVMProgressService,

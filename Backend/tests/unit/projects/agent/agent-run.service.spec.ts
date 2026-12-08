@@ -206,6 +206,21 @@ describe('AgentRunService', () => {
     expect((a.run as jest.Mock).mock.calls[3][0].feedback).toEqual(['errado']);
   });
 
+  it('continuar aceitando: a etapa reprovada vira nota e a cadeia segue sem repetir', async () => {
+    const a = step('a', { retryable: false, verify: () => ['prazo não cabe'] });
+    const b = step('b');
+    const { get, service, id } = await runToEnd([a, b]);
+    expect((await get()).status).toBe('needs_attention');
+    await service.resume(pid, id, { accept: true });
+    await service.settled(id);
+    const run = await get();
+    expect(run.status).toBe('ready');
+    expect(run.steps[0]).toMatchObject({ status: 'done', violations: [] });
+    expect(run.steps[0].notes).toEqual(['Aceito assim mesmo: prazo não cabe']);
+    expect(a.run).toHaveBeenCalledTimes(1);
+    expect(b.run).toHaveBeenCalledTimes(1);
+  });
+
   it('erro de uma etapa falha a execução com a mensagem, sem derrubar o servidor', async () => {
     const a = step('a', {
       run: jest.fn().mockRejectedValue(new Error('Gemini fora do ar')),
@@ -253,6 +268,7 @@ describe('AgentRunService', () => {
       input: {},
       steps: [{ id: 'a', status: 'running', attempts: 1, violations: [], notes: [] }],
       draft: {},
+      applied: [],
       spent: { calls: 0, searches: 0 },
       limits: { maxCalls: 5, maxSearches: 1 },
     });

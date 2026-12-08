@@ -106,7 +106,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 3. ✅ Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
 4. ✅ Etapas de ondas (com `previewWaves` extraído) e de ritmo e prazo.
 5. ✅ Etapas de riscos e calibração (só informam).
-6. Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.
+6. ✅ Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.
 7. Frontend: painel da execução (progresso por etapa, orçamento, parada), tela de revisão completa com uma seção por
    etapa (reaproveita `WbsDraftReview`) e o botão "Aprovar plano".
 8. Aba "Fontes" no livro: fontes enviadas, fontes extras sugeridas da web com citação, perguntas ao material.

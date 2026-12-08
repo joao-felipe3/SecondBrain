@@ -26,6 +26,9 @@ export class AgentRun {
   @Prop({ type: Object, default: {} })
   draft!: Record<string, unknown>;
 
+  @Prop({ type: [String], default: [] })
+  applied!: string[];
+
   @Prop({ type: Object, default: { calls: 0, searches: 0 } })
   spent!: { calls: number; searches: number };
 
