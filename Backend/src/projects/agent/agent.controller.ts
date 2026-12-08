@@ -40,6 +40,16 @@ export class AgentController {
     });
   }
 
+  @Get('open')
+  @ApiOperation({
+    summary: 'A execução em aberto do projeto (rodando, parada ou esperando aprovação), ou null',
+  })
+  @ApiOkResponse({ type: AgentRunResponseDto })
+  async open(@Param('id') id: string) {
+    await this.assertProject(id);
+    return (await this.runs.current(id)) ?? null;
+  }
+
   @Get(':runId')
   @ApiOperation({ summary: 'Estado da execução, progresso por etapa, gasto e rascunho' })
   @ApiOkResponse({ type: AgentRunResponseDto })

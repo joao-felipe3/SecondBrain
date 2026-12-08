@@ -285,6 +285,13 @@ describe('AgentRunService', () => {
     await expect(service.get('6b15fcc58ab09ab00647b0ff', id)).rejects.toBeInstanceOf(NotFoundException);
   });
 
+  it('current devolve a execução aberta do projeto, e null depois de descartar', async () => {
+    const { service, id } = await runToEnd([step('a')]);
+    expect((await service.current(pid))?.id).toBe(id);
+    await service.discard(pid, id);
+    expect(await service.current(pid)).toBeNull();
+  });
+
   it('sem etapas configuradas recusa começar', async () => {
     const service = new AgentRunService(new MemoryStore(), []);
     await expect(service.start(pid)).rejects.toBeInstanceOf(BadRequestException);

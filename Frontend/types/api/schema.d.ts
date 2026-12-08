@@ -883,6 +883,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/agent/runs/open': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A execução em aberto do projeto (rodando, parada ou esperando aprovação), ou null */
+    get: operations['AgentController_open'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/agent/runs/{runId}': {
     parameters: {
       query?: never;
@@ -5002,6 +5019,27 @@ export interface operations {
         'application/json': components['schemas']['StartAgentRunDto'];
       };
     };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AgentRunResponseDto'];
+        };
+      };
+    };
+  };
+  AgentController_open: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       200: {
         headers: {

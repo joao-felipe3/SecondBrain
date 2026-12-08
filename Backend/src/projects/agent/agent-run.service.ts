@@ -77,6 +77,11 @@ export class AgentRunService implements OnApplicationBootstrap {
     return run;
   }
 
+  /** A execução que ainda ocupa o projeto (rodando, parada ou esperando aprovação), ou null. */
+  async current(projectId: string): Promise<AgentRunData | null> {
+    return this.store.findOpen(projectId);
+  }
+
   async get(projectId: string, runId: string): Promise<AgentRunData> {
     const run = await this.store.get(runId);
     if (!run || run.projectId !== projectId) throw new NotFoundException('Execução não encontrada');

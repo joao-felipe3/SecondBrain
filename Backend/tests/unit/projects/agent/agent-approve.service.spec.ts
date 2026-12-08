@@ -160,6 +160,7 @@ describe('AgentController', () => {
     const projects = { findOne: jest.fn().mockResolvedValue(project) };
     const runs = {
       start: jest.fn().mockResolvedValue({ id: 'r' }),
+      current: jest.fn().mockResolvedValue(null),
       get: jest.fn().mockResolvedValue({ id: 'r' }),
       resume: jest.fn().mockResolvedValue({ id: 'r' }),
       discard: jest.fn().mockResolvedValue({ id: 'r' }),
@@ -192,6 +193,13 @@ describe('AgentController', () => {
     expect(approvals.approve).toHaveBeenCalledWith(pid, 'r', { smart: true });
     await controller.discard(pid, 'r');
     expect(runs.discard).toHaveBeenCalledWith(pid, 'r');
+  });
+
+  it('a execução em aberto volta null quando não há', async () => {
+    const { controller, runs } = make();
+    expect(await controller.open(pid)).toBeNull();
+    runs.current.mockResolvedValueOnce({ id: 'r' });
+    expect(await controller.open(pid)).toEqual({ id: 'r' });
   });
 
   it('projeto inexistente, 404 em todas as rotas', async () => {

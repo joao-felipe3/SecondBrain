@@ -1,0 +1,268 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
+import AgentRunDialog from '~/features/projects/components/dialogs/AgentRunDialog.vue';
+
+const api = vi.hoisted(() => ({ request: vi.fn() }));
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: (url: string, opts?: { method?: string; body?: unknown }) => api.request(url, opts),
+}));
+
+const passthrough = (tag: string) =>
+  defineComponent({
+    setup:
+      (_p, { slots }) =>
+      () =>
+        h(tag, slots.default?.()),
+  });
+const Btn = defineComponent({
+  props: ['disabled', 'loading'],
+  setup:
+    (props, { slots, attrs }) =>
+    () =>
+      h('button', { ...attrs, disabled: !!props.disabled }, slots.default?.()),
+});
+const Check = defineComponent({
+  inheritAttrs: false,
+  props: ['modelValue', 'disabled'],
+  emits: ['update:modelValue'],
+  setup:
+    (props, { emit, attrs, slots }) =>
+    () =>
+      h('label', [
+        h('input', {
+          type: 'checkbox',
+          'data-testid': attrs['data-testid'],
+          checked: !!props.modelValue,
+          disabled: !!props.disabled,
+          onChange: (e: Event) => emit('update:modelValue', (e.target as HTMLInputElement).checked),
+        }),
+        slots.label?.(),
+      ]),
+});
+const Review = defineComponent({
+  props: ['nodes'],
+  emits: ['update:nodes'],
+  setup:
+    (props, { emit }) =>
+    () =>
+      h(
+        'button',
+        {
+          class: 'review-stub',
+          onClick: () =>
+            emit('update:nodes', [
+              {
+                ...props.nodes[0],
+                estimatedHours: 999,
+                children: [{ name: 'A', level: 2, estimatedHours: 999 }],
+              },
+            ]),
+        },
+        'wbs',
+      ),
+});
+const stubs = {
+  VDialog: passthrough('div'),
+  VCard: passthrough('div'),
+  VCardTitle: passthrough('div'),
+  VCardText: passthrough('div'),
+  VCardActions: passthrough('div'),
+  VSpacer: passthrough('span'),
+  VProgressLinear: passthrough('div'),
+  VAlert: passthrough('div'),
+  VBtn: Btn,
+  VCheckbox: Check,
+  WbsReviewPanel: Review,
+};
+
+const step = (id: string, status: string, extra = {}) => ({
+  id,
+  status,
+  attempts: status === 'pending' ? 0 : 1,
+  violations: [],
+  notes: [],
+  ...extra,
+});
+const draft = {
+  smart: { summary: 'Passar na prova', weeklyHours: 10, deadline: '2027-03-01T12:00:00.000Z' },
+  wbs: {
+    nodes: [
+      {
+        name: 'Entrega',
+        level: 1,
+        estimatedHours: 40,
+        children: [{ name: 'A', level: 2, estimatedHours: 40 }],
+      },
+    ],
+    budgetValidation: {
+      budgetHours: 40,
+      totalLeafHours: 40,
+      overBudget: false,
+      underBudget: false,
+      deltaHours: 0,
+      utilizationPct: 100,
+    },
+  },
+  waves: {
+    waves: [
+      {
+        waveNumber: 1,
+        startDate: '2026-12-08T12:00:00Z',
+        endDate: '2026-12-20T12:00:00Z',
+        hours: 40,
+        packages: ['A'],
+      },
+    ],
+  },
+  pace: { totalHours: 40, weeklyHours: 10, requiredWeeks: 4, weeksAvailable: 12 },
+  risks: {
+    risks: [
+      { description: 'Perder o ritmo', severity: 'alta' },
+      { description: 'Material ruim', severity: 'baixa' },
+    ],
+  },
+};
+const run = (status: string, over = {}) => ({
+  id: 'run1',
+  projectId: 'p1',
+  status,
+  steps: [step('smart', 'done'), step('wbs', status === 'running' ? 'running' : 'done')],
+  draft: status === 'ready' || status === 'approved' ? draft : {},
+  applied: [],
+  spent: { calls: 4, searches: 0 },
+  limits: { maxCalls: 20, maxSearches: 1 },
+  ...over,
+});
+
+const mountDialog = () =>
+  mount(AgentRunDialog, { props: { modelValue: true, projectId: 'p1' }, global: { stubs } });
+const byId = (w: ReturnType<typeof mountDialog>, id: string) => w.find(`[data-testid="${id}"]`);
+
+beforeEach(() => {
+  api.request.mockReset();
+  api.request.mockImplementation(async (url: string) => (url.endsWith('/open') ? null : undefined));
+});
+
+describe('AgentRunDialog', () => {
+  it('abre na introdução, com os dois opcionais, e começa com o que foi marcado', async () => {
+    api.request.mockImplementation(async (url: string, opts?: { method?: string }) =>
+      url.endsWith('/open') ? null : opts?.method === 'POST' ? run('running') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-intro').exists()).toBe(true);
+    await byId(wrapper, 'agent-opt-calibrate').setValue(true);
+    await byId(wrapper, 'agent-start').trigger('click');
+    await flushPromises();
+    expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
+      method: 'POST',
+      body: { useResearch: false, calibrate: true },
+    });
+    expect(byId(wrapper, 'agent-step-wbs').text()).toContain('em andamento');
+    expect(byId(wrapper, 'agent-budget').text()).toBe('4 de 20 chamadas de IA');
+    wrapper.unmount();
+  });
+
+  it('retoma a execução em aberto ao abrir, sem pedir nada de novo', async () => {
+    api.request.mockImplementation(async (url: string) =>
+      url.endsWith('/open') ? run('ready') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-intro').exists()).toBe(false);
+    expect(byId(wrapper, 'agent-review').exists()).toBe(true);
+    wrapper.unmount();
+  });
+
+  it('mostra o rascunho por seção e aprova só o que está marcado', async () => {
+    api.request.mockImplementation(async (url: string, opts?: { method?: string }) => {
+      if (url.endsWith('/open')) return run('ready');
+      if (url.endsWith('/approve')) return run('approved', { applied: ['smart', 'wbs', 'risk:1'] });
+      return undefined;
+    });
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(wrapper.text()).toContain('Passar na prova');
+    expect(wrapper.text()).toContain('Onda 1');
+    expect(byId(wrapper, 'agent-wbs-validation').text()).toContain('✅');
+    expect(byId(wrapper, 'agent-pace').text()).toContain('4 semanas');
+    // desmarca as ondas e o primeiro risco
+    await byId(wrapper, 'agent-approve-waves').setValue(false);
+    await wrapper.find('[data-testid="agent-risk-0"] input').setValue(false);
+    await byId(wrapper, 'agent-approve').trigger('click');
+    await flushPromises();
+    expect(api.request).toHaveBeenLastCalledWith('/projects/p1/agent/runs/run1/approve', {
+      method: 'POST',
+      body: { smart: true, wbs: true, waves: false, risks: [1] },
+    });
+    expect(byId(wrapper, 'agent-approved').text()).toContain('gravados SMART, WBS, 1 risco(s)');
+    expect(wrapper.emitted('approved')).toHaveLength(1);
+    wrapper.unmount();
+  });
+
+  it('WBS acima do orçamento bloqueia o botão de aprovar e explica', async () => {
+    api.request.mockImplementation(async (url: string) =>
+      url.endsWith('/open') ? run('ready') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    await wrapper.find('.review-stub').trigger('click');
+    expect(byId(wrapper, 'agent-over-budget').exists()).toBe(true);
+    expect(byId(wrapper, 'agent-approve').attributes('disabled')).toBeDefined();
+    wrapper.unmount();
+  });
+
+  it('parada por reprovação mostra a violação e oferece tentar de novo ou seguir assim mesmo', async () => {
+    const stopped = run('needs_attention', {
+      steps: [
+        step('smart', 'done'),
+        step('pace', 'needs_attention', { violations: ['O prazo não cabe'] }),
+      ],
+    });
+    api.request.mockImplementation(async (url: string, opts?: { method?: string }) =>
+      url.endsWith('/open') ? stopped : url.endsWith('/continue') ? run('running') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-step-pace').text()).toContain('O prazo não cabe');
+    expect(byId(wrapper, 'agent-stop').exists()).toBe(true);
+    await byId(wrapper, 'agent-accept').trigger('click');
+    await flushPromises();
+    expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs/run1/continue', {
+      method: 'POST',
+      body: { accept: true },
+    });
+    wrapper.unmount();
+  });
+
+  it('parada por teto oferece continuar e fechar não cancela a execução', async () => {
+    api.request.mockImplementation(async (url: string) =>
+      url.endsWith('/open') ? run('budget_exhausted') : undefined,
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(byId(wrapper, 'agent-stop').text()).toContain('20 chamadas');
+    expect(byId(wrapper, 'agent-accept').exists()).toBe(false);
+    await byId(wrapper, 'agent-close').trigger('click');
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([false]);
+    // nenhuma chamada de descarte
+    expect(api.request.mock.calls.some(([url]) => String(url).endsWith('/discard'))).toBe(false);
+    wrapper.unmount();
+  });
+
+  it('descartar chama o servidor e fecha', async () => {
+    api.request.mockImplementation(async (url: string) => (url.endsWith('/open') ? run('ready') : {}));
+    const wrapper = mountDialog();
+    await flushPromises();
+    await byId(wrapper, 'agent-discard').trigger('click');
+    await flushPromises();
+    expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs/run1/discard', {
+      method: 'POST',
+      body: {},
+    });
+    expect(wrapper.emitted('update:modelValue')?.at(-1)).toEqual([false]);
+    wrapper.unmount();
+  });
+});

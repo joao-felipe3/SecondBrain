@@ -86,13 +86,14 @@ execução ativa por projeto (índice único parcial). Quando o volume pedir, tr
 
 ## 5. API
 
-| Rota                                  | O que faz                                                                              |
-| ------------------------------------- | -------------------------------------------------------------------------------------- |
-| `POST /projects/:id/agent/runs`       | Cria a execução (corpo: respostas do SMART já confirmadas). Devolve `runId`.           |
-| `GET /projects/:id/agent/runs/:runId` | Estado, progresso por etapa, orçamento e rascunho. O frontend consulta a cada 2 s.     |
-| `POST .../continue`                   | Retoma uma execução parada por teto ou etapa em `needs_attention`, com novo orçamento. |
-| `POST .../approve`                    | Corpo: seções aprovadas. Grava na ordem da seção 3.                                    |
-| `POST .../discard`                    | Descarta o rascunho.                                                                   |
+| Rota                                  | O que faz                                                                                                      |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `POST /projects/:id/agent/runs`       | Cria a execução (corpo: respostas do SMART já confirmadas). Devolve `runId`.                                   |
+| `GET /projects/:id/agent/runs/open`   | A execução em aberto do projeto (rodando, parada ou esperando aprovação), ou `null`; a tela a retoma ao abrir. |
+| `GET /projects/:id/agent/runs/:runId` | Estado, progresso por etapa, orçamento e rascunho. O frontend consulta a cada 2 s.                             |
+| `POST .../continue`                   | Retoma uma execução parada por teto ou etapa em `needs_attention`, com novo orçamento.                         |
+| `POST .../approve`                    | Corpo: seções aprovadas. Grava na ordem da seção 3.                                                            |
+| `POST .../discard`                    | Descarta o rascunho.                                                                                           |
 
 Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar qualquer prompt novo em
 `prompt-catalog.ts` com `budget`.
@@ -107,7 +108,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 4. ✅ Etapas de ondas (com `previewWaves` extraído) e de ritmo e prazo.
 5. ✅ Etapas de riscos e calibração (só informam).
 6. ✅ Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.
-7. Frontend: painel da execução (progresso por etapa, orçamento, parada), tela de revisão completa com uma seção por
+7. ✅ Frontend: painel da execução (progresso por etapa, orçamento, parada), tela de revisão completa com uma seção por
    etapa (reaproveita `WbsDraftReview`) e o botão "Aprovar plano".
 8. Aba "Fontes" no livro: fontes enviadas, fontes extras sugeridas da web com citação, perguntas ao material.
 9. Perguntas dirigidas do SMART: o agente devolve só o que falta, com resposta sugerida e fonte; as respostas
