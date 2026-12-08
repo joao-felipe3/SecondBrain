@@ -101,7 +101,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 
 0. ~~Spike~~ (feito, ver seção 3.1): `previewWaves` é uma extração pequena; dependências saem do rascunho.
 1. ✅ `CallBudget` + `AgentRunContext` no `GeminiExecutorService`, com testes (sem contexto, no teto, repetição conta).
-2. `AgentRun` (schema) + `AgentRunService` com etapas **falsas**: repetição, parada por teto, `needs_attention`,
+2. ✅ `AgentRun` (schema) + `AgentRunService` com etapas **falsas**: repetição, parada por teto, `needs_attention`,
    reinício do servidor. Testes sem Gemini nem Atlas.
 3. Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
 4. Etapas de ondas (com `previewWaves` extraído) e de ritmo e prazo.

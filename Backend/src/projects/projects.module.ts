@@ -28,6 +28,10 @@ import { ProjectPlanReview, ProjectPlanReviewSchema } from './schemas/project-pl
 import { PlanReviewController } from './controllers/plan-review.controller';
 import { PlanReviewService } from './services/review/plan-review.service';
 import { CalibrationService } from './services/review/calibration.service';
+import { AgentRun, AgentRunSchema } from './agent/agent-run.schema';
+import { AgentRunStore, MongooseAgentRunStore } from './agent/agent-run.store';
+import { AgentRunService } from './agent/agent-run.service';
+import { AGENT_STEPS } from './agent/agent.types';
 import { MethodResearchService } from './services/review/method-research.service';
 import { NormsChecklistService } from './services/review/norms-checklist.service';
 import { ProjectResultsService } from './services/review/project-results.service';
@@ -99,6 +103,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
   { name: ProjectResult.name, schema: ProjectResultSchema },
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
+  { name: AgentRun.name, schema: AgentRunSchema },
 ]);
 
 @Module({
@@ -137,6 +142,10 @@ const projectMongooseFeature = MongooseModule.forFeature([
     MethodResearchService,
     NormsChecklistService,
     CalibrationService,
+    // agente orquestrador (Fase 8, fatia 6): as etapas reais entram nos próximos passos
+    { provide: AgentRunStore, useClass: MongooseAgentRunStore },
+    { provide: AGENT_STEPS, useValue: [] },
+    AgentRunService,
     ProjectsService,
     PlanningService,
     EVMProgressService,
