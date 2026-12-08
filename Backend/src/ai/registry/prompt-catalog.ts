@@ -29,6 +29,7 @@ import {
   buildNormsResearchPrompt,
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
+import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
 import {
   buildExamTopicsPrompt,
   buildMaterialQuestionPrompt,
@@ -378,6 +379,26 @@ export const PROMPT_CATALOG = {
     build: buildExamTopicsPrompt,
     output: aiLooseObject({
       topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
+    }),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.agent-questions': definePrompt({
+    id: 'projects.agent-questions',
+    version: 1,
+    description: 'Só as perguntas que faltam para o SMART, com a resposta sugerida por uma referência',
+    model: 'default',
+    format: 'object',
+    build: buildAgentQuestionsPrompt,
+    output: aiLooseObject({
+      questions: z
+        .array(
+          aiLooseObject({
+            question: aiRequiredText(300),
+            suggestedAnswer: aiText(600).optional(),
+            source: aiNumber.optional(),
+          }),
+        )
+        .max(8),
     }),
     budget: { maxPromptTokens: 6000 },
   }),

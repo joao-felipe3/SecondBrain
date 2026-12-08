@@ -35,6 +35,8 @@ import { AgentRunService } from './agent/agent-run.service';
 import { AgentApproveService } from './agent/agent-approve.service';
 import { AgentController } from './agent/agent.controller';
 import { AGENT_STEPS, type AgentStep } from './agent/agent.types';
+import { AgentQuestionsController } from './agent/agent-questions.controller';
+import { AgentQuestionsService } from './agent/agent-questions.service';
 import { SmartStep } from './agent/steps/smart.step';
 import { WbsStep } from './agent/steps/wbs.step';
 import { WavesStep } from './agent/steps/waves.step';
@@ -144,6 +146,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WeeklyReviewController,
     ProjectMaterialsController,
     ProjectSourcesController,
+    AgentQuestionsController,
     PlanReviewController,
   ],
   providers: [
@@ -156,6 +159,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     ProjectMaterialsService,
     MaterialTopicsService,
     MaterialQuestionService,
+    AgentQuestionsService,
     ProjectResultsService,
     PlanReviewService,
     MethodResearchService,

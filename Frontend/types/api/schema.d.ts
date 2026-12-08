@@ -1954,6 +1954,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/agent/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** O que falta saber antes de iniciar o agente (uma chamada de IA; não grava nada) */
+    post: operations['AgentQuestionsController_ask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/results': {
     parameters: {
       query?: never;
@@ -6575,6 +6592,25 @@ export interface operations {
         'application/json': components['schemas']['AskMaterialsDto'];
       };
     };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AgentQuestionsController_ask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
     responses: {
       201: {
         headers: {

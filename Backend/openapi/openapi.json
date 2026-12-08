@@ -3544,6 +3544,28 @@
         "tags": ["project-sources"]
       }
     },
+    "/projects/{id}/agent/questions": {
+      "post": {
+        "operationId": "AgentQuestionsController_ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "O que falta saber antes de iniciar o agente (uma chamada de IA; não grava nada)",
+        "tags": ["agent"]
+      }
+    },
     "/projects/{id}/results": {
       "get": {
         "operationId": "PlanReviewController_listResults",

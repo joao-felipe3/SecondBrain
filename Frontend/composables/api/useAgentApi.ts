@@ -5,6 +5,13 @@ const runs = (projectId: string) => `/projects/${encodeURIComponent(projectId)}/
 const run = (projectId: string, runId: string) => `${runs(projectId)}/${encodeURIComponent(runId)}`;
 
 export const useAgentApi = () => ({
+  /** O que falta saber antes de começar (uma chamada de IA; não grava nada). */
+  questions: <T = any>(projectId: string) =>
+    apiRequest<T>(`/projects/${encodeURIComponent(projectId)}/agent/questions`, {
+      method: 'POST',
+      body: {},
+    }),
+
   start: <T = any>(projectId: string, body: Record<string, unknown>) =>
     apiRequest<T>(runs(projectId), { method: 'POST', body }),
 

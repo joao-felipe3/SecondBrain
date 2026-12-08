@@ -55,6 +55,7 @@
             label="Calibrar as horas com quanto tempo executores reais levam (pesquisa na web, usa o modelo forte)"
             data-testid="agent-opt-calibrate"
           />
+          <AgentQuestions :interview="interview" />
         </div>
 
         <!-- Progresso por etapa -->
@@ -256,7 +257,7 @@
             prepend-icon="mdi-robot"
             :loading="agent.busy.value"
             data-testid="agent-start"
-            @click="agent.start()"
+            @click="agent.start(interview.answers.value)"
           >
             Montar o plano
           </v-btn>
@@ -307,6 +308,8 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import ArcaneConstellation from '~/features/projects/components/ArcaneConstellation.vue';
 import AgentJourneyReview from '~/features/projects/components/AgentJourneyReview.vue';
+import AgentQuestions from '~/features/projects/components/AgentQuestions.vue';
+import { useAgentQuestions } from '~/features/projects/composables/useAgentQuestions';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
@@ -318,6 +321,7 @@ const emit = defineEmits<{
 }>();
 
 const agent = useAgentRun(() => props.projectId);
+const interview = useAgentQuestions(() => props.projectId);
 
 const isOpen = computed({
   get: () => props.modelValue,

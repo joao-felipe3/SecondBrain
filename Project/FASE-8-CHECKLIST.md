@@ -209,7 +209,8 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] 8. Aba "Fontes" no livro (a antiga "Materiais"): arquivos enviados, pesquisas da web guardadas com os links e
       perguntas ao material (BM25 + `projects.material-question`, 20 por dia, fontes vindas dos trechos enviados)
 - [ ] Teste manual da aba "Fontes" com a IA real
-- [ ] 9. Perguntas dirigidas do SMART (só o que falta, com resposta sugerida e fonte)
+- [x] 9. Perguntas dirigidas do SMART: botão "Ver o que falta saber" no diálogo (uma chamada,
+      `projects.agent-questions`); horas e prazo ausentes viram pergunta por código; a fonte é montada pelo servidor
 - [ ] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
 - [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
 
