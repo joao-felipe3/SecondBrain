@@ -3566,6 +3566,28 @@
         "tags": ["agent"]
       }
     },
+    "/projects/{id}/observer": {
+      "get": {
+        "operationId": "ObserverController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Riscos, ritmo e ciclos de dependência de um projeto, com sugestões (sem IA, sem gravar)",
+        "tags": ["observer"]
+      }
+    },
     "/projects/{id}/results": {
       "get": {
         "operationId": "PlanReviewController_listResults",

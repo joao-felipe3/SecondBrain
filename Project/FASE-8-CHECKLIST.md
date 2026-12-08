@@ -211,7 +211,9 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [ ] Teste manual da aba "Fontes" com a IA real
 - [x] 9. Perguntas dirigidas do SMART: botão "Ver o que falta saber" no diálogo (uma chamada,
       `projects.agent-questions`); horas e prazo ausentes viram pergunta por código; a fonte é montada pelo servidor
-- [ ] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
+- [x] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
+      (`GET /projects/:id/observer`, sem IA e sem gravar; aparece em cada projeto do passo "Metas e ritmo")
+- [ ] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
 - [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
 
 ### Pendências herdadas das fatias 1 a 5

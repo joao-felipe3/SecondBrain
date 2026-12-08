@@ -35,6 +35,8 @@ import { AgentRunService } from './agent/agent-run.service';
 import { AgentApproveService } from './agent/agent-approve.service';
 import { AgentController } from './agent/agent.controller';
 import { AGENT_STEPS, type AgentStep } from './agent/agent.types';
+import { ObserverController } from './observer/observer.controller';
+import { ObserverService } from './observer/observer.service';
 import { AgentQuestionsController } from './agent/agent-questions.controller';
 import { AgentQuestionsService } from './agent/agent-questions.service';
 import { SmartStep } from './agent/steps/smart.step';
@@ -147,6 +149,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     ProjectMaterialsController,
     ProjectSourcesController,
     AgentQuestionsController,
+    ObserverController,
     PlanReviewController,
   ],
   providers: [
@@ -160,6 +163,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     MaterialTopicsService,
     MaterialQuestionService,
     AgentQuestionsService,
+    ObserverService,
     ProjectResultsService,
     PlanReviewService,
     MethodResearchService,

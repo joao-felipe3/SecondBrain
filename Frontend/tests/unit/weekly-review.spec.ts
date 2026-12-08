@@ -21,6 +21,8 @@ import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+const observerApi = vi.hoisted(() => ({ report: vi.fn() }));
+vi.mock('~/composables/api/useObserverApi', () => ({ useObserverApi: () => observerApi }));
 const summaryApi = vi.hoisted(() => ({ get: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({ get: () => summaryApi.get(path) }),
@@ -149,6 +151,7 @@ beforeEach(() => {
   resetRemindersState();
   window.localStorage.clear();
   http.get.mockReset().mockResolvedValue({});
+  observerApi.report.mockReset().mockResolvedValue({ findings: [], unavailable: [] });
   summaryApi.get.mockReset().mockResolvedValue({ data: null, error: new Error('sem servidor') });
   http.patch.mockReset().mockImplementation(async (_u: string, body: any) => ({ ...body }));
   clearNotices();
@@ -471,6 +474,42 @@ describe('WeeklyReviewDialog: retrospectiva e ritmo', () => {
     await buttons[1]!.trigger('click');
     await flushPromises();
     expect(summaryApi.get.mock.calls.map((c) => String(c[0]))).toContain('/projects/p2/plan-review');
+  });
+
+  it('ritmo: o observador mostra os achados de cada projeto, sem repetir o conselho', async () => {
+    observerApi.report.mockImplementation(async (projectId: string) =>
+      projectId === 'p1'
+        ? {
+            findings: [
+              {
+                kind: 'pace',
+                level: 'warn',
+                message: 'Termina depois do prazo.',
+                suggestion: 'Reveja o prazo.',
+              },
+              {
+                kind: 'dependency',
+                level: 'warn',
+                message: 'Onda 1: círculo.',
+                suggestion: 'Remova uma ligação.',
+              },
+            ],
+            unavailable: [],
+          }
+        : { findings: [], unavailable: ['risk'] },
+    );
+    await mountWith({
+      retrospective: retro,
+      projects: [rhythm(), rhythm({ projectId: 'p2', name: 'Inglês' })],
+    });
+    await goTo('Metas e ritmo');
+    const cards = section('Metas e ritmo').findAll('.wr-project');
+    const first = cards[0]!.find('[data-testid="project-observer"]').text();
+    expect(first).toContain('Reveja o prazo.');
+    expect(first).not.toContain('Termina depois do prazo.');
+    expect(first).toContain('Onda 1: círculo. Remova uma ligação.');
+    expect(cards[1]!.find('[data-testid="project-observer"]').exists()).toBe(false);
+    expect(cards[1]!.find('[data-testid="observer-failed"]').exists()).toBe(true);
   });
 
   it('sem projeto com meta, diz isso', async () => {

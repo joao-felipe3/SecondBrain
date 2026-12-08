@@ -150,6 +150,7 @@
                 </template>
               </p>
               <p class="wr-advice">{{ project.advice }}</p>
+              <ProjectObserver :project-id="project.projectId" />
               <button
                 type="button"
                 class="wr-review-plan"
@@ -234,6 +235,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
+import ProjectObserver from '~/features/planning/components/ProjectObserver.vue';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
 import {
   PACE_LABEL,

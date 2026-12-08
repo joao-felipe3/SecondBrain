@@ -1971,6 +1971,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/observer': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Riscos, ritmo e ciclos de dependência de um projeto, com sugestões (sem IA, sem gravar) */
+    get: operations['ObserverController_report'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/results': {
     parameters: {
       query?: never;
@@ -6613,6 +6630,25 @@ export interface operations {
     requestBody?: never;
     responses: {
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ObserverController_report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
         headers: {
           [name: string]: unknown;
         };
