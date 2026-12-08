@@ -1,0 +1,89 @@
+import {
+  fetchWebPageText,
+  isPublicWebAddress,
+  validateWebSourceUrl,
+  WebSourceFetchDependencies,
+  WebSourceFetchError,
+} from '../../../../src/projects/services/materials/web-source-fetch.util';
+
+const PUBLIC = [{ address: '93.184.216.34', family: 4 }];
+const page = (content: string) => Buffer.from(content, 'utf8');
+
+describe('web-source-fetch.util', () => {
+  it('accepts only http(s) URLs on standard ports without credentials or local hostnames', () => {
+    expect(validateWebSourceUrl('https://example.org/guide#section').hash).toBe('');
+    for (const url of [
+      'file:///etc/passwd',
+      'http://user:pass@example.org/',
+      'http://localhost/',
+      'http://service.local/',
+      'https://example.org:8443/',
+    ]) {
+      expect(() => validateWebSourceUrl(url)).toThrow(WebSourceFetchError);
+    }
+  });
+
+  it('rejects private, loopback, link-local and reserved IP ranges', () => {
+    for (const address of [
+      '0.0.0.0',
+      '10.1.2.3',
+      '100.64.0.1',
+      '127.0.0.1',
+      '169.254.1.1',
+      '172.16.0.1',
+      '192.168.1.1',
+      '198.18.0.1',
+      '203.0.113.1',
+      '224.0.0.1',
+      '::1',
+      'fc00::1',
+      'fe80::1',
+    ]) {
+      expect(isPublicWebAddress(address)).toBe(false);
+    }
+    expect(isPublicWebAddress('93.184.216.34')).toBe(true);
+  });
+
+  it('extracts readable HTML while dropping scripts, navigation, and markup', async () => {
+    const html = `<html><nav>Menu</nav><main><h1>Guia &amp; método</h1><p>${'Texto útil '.repeat(20)}</p><script>ignore()</script></main></html>`;
+    const result = await fetchWebPageText('https://example.org/guide', {
+      lookup: async () => PUBLIC,
+      request: async () => ({
+        status: 200,
+        contentType: 'text/html; charset=utf-8',
+        body: page(html),
+      }),
+    });
+    expect(result.text).toContain('Guia & método');
+    expect(result.text).not.toContain('Menu');
+    expect(result.text).not.toContain('ignore()');
+  });
+
+  it('validates each redirect and blocks a redirect into loopback', async () => {
+    const request = jest.fn(async () => ({
+      status: 302,
+      location: 'http://127.0.0.1/private',
+      contentType: '',
+      body: Buffer.alloc(0),
+    }));
+    const deps: WebSourceFetchDependencies = {
+      lookup: async (host) => (host === 'example.org' ? PUBLIC : [{ address: '127.0.0.1', family: 4 }]),
+      request,
+    };
+    await expect(fetchWebPageText('https://example.org/guide', deps)).rejects.toThrow(
+      /privado ou reservado/,
+    );
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('rejects mixed public and private DNS answers before connecting', async () => {
+    const request = jest.fn();
+    await expect(
+      fetchWebPageText('https://example.org/guide', {
+        lookup: async () => [...PUBLIC, { address: '10.0.0.5', family: 4 }],
+        request,
+      }),
+    ).rejects.toThrow(/privado ou reservado/);
+    expect(request).not.toHaveBeenCalled();
+  });
+});
