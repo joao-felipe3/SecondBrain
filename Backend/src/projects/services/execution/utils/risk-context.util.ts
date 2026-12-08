@@ -9,7 +9,8 @@ export interface RiskProjectContext {
   description?: string;
   smart?: {
     summary?: string;
-    deadline?: string | null;
+    /** do banco vem como Date; do rascunho em JSON, como texto ISO */
+    deadline?: string | Date | null;
     weeklyHours?: number;
     effortHours?: number;
   };
@@ -44,7 +45,10 @@ export function riskContextBlock(ctx: RiskProjectContext): string {
 
   const s = ctx.smart;
   if (s?.summary?.trim()) lines.push(`Objetivo SMART: ${s.summary.trim()}`);
-  if (s?.deadline) lines.push(`Prazo: ${s.deadline.slice(0, 10)}`);
+  const deadline = s?.deadline ? new Date(s.deadline) : null;
+  if (deadline && !Number.isNaN(deadline.getTime())) {
+    lines.push(`Prazo: ${deadline.toISOString().slice(0, 10)}`);
+  }
   if (s?.weeklyHours) lines.push(`Dedicação planejada: ${fmt(s.weeklyHours)} h/semana`);
   if (s?.effortHours) lines.push(`Esforço total estimado: ${fmt(s.effortHours)} h`);
 

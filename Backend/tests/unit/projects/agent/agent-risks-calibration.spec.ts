@@ -1,7 +1,11 @@
 import { BadRequestException } from '@nestjs/common';
 import { CalibrationStep } from '../../../../src/projects/agent/steps/calibration.step';
 import { RisksStep } from '../../../../src/projects/agent/steps/risks.step';
-import { riskSeverity } from '../../../../src/projects/services/execution/utils/risk-context.util';
+import {
+  riskContextBlock,
+  riskSeverity,
+} from '../../../../src/projects/services/execution/utils/risk-context.util';
+import { SmartStep } from '../../../../src/projects/agent/steps/smart.step';
 
 const pid = '6b15fcc58ab09ab00647b03b';
 const smart = {
@@ -134,5 +138,30 @@ describe('CalibrationStep', () => {
     await expect(
       step.run({ projectId: pid, input: {}, draft: {}, feedback: [] }),
     ).rejects.toBeInstanceOf(BadRequestException);
+  });
+});
+
+describe('prazo vindo do banco (Date)', () => {
+  const block = (deadline: string | Date) =>
+    riskContextBlock({
+      name: 'P',
+      smart: { deadline },
+      waves: { total: 0, current: null },
+      packages: [],
+    });
+
+  it('o contexto dos riscos aceita Date ou texto ISO', () => {
+    const iso = '2030-07-31T12:00:00.000Z';
+    expect(block(new Date(iso))).toContain('Prazo: 2030-07-31');
+    expect(block(iso)).toContain('Prazo: 2030-07-31');
+    expect(block('sem data')).not.toContain('Prazo:');
+  });
+
+  it('o SMART reaproveitado entra no rascunho com o prazo em texto ISO', async () => {
+    const saved = { summary: 'x', weeklyHours: 8, deadline: new Date('2030-07-31T12:00:00.000Z') };
+    const projects = { findOne: jest.fn().mockResolvedValue({ smartObjective: saved }) };
+    const step = new SmartStep(projects as never, {} as never);
+    const output = await step.run({ projectId: 'p1', input: {}, draft: {}, feedback: [] });
+    expect(output.deadline).toBe('2030-07-31T12:00:00.000Z');
   });
 });

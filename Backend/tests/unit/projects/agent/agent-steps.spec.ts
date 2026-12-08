@@ -48,7 +48,7 @@ describe('SmartStep', () => {
   it('sem respostas reaproveita o SMART salvo, sem chamar a IA', async () => {
     const { step, planning } = make({ ...project, smartObjective: smart });
     const out = await step.run({ projectId: pid, input: {}, draft: {}, feedback: [] });
-    expect(out).toBe(smart);
+    expect(out).toEqual(smart);
     expect(planning.generateSmartFrom).not.toHaveBeenCalled();
   });
 

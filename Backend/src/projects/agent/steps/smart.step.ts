@@ -6,6 +6,11 @@ import type { AgentStep, AgentStepContext } from '../agent.types';
 
 export const SMART_STEP_ID = 'smart';
 
+/** O SMART salvo vem do banco com datas como Date; o rascunho usa o mesmo formato da API (texto ISO). */
+function asDraft(saved: object): SmartObjectiveDto {
+  return JSON.parse(JSON.stringify(saved)) as SmartObjectiveDto;
+}
+
 /**
  * Etapa 2: o objetivo SMART. Com as respostas confirmadas pelo usuário (`input.answers`) a IA gera o SMART; sem elas, o
  * SMART já salvo no projeto é reaproveitado, sem chamada de IA. O verificador exige o que a WBS precisa: horas por semana
@@ -28,7 +33,7 @@ export class SmartStep implements AgentStep {
       : [];
 
     if (answers.length === 0) {
-      if (project.smartObjective) return project.smartObjective as unknown as SmartObjectiveDto;
+      if (project.smartObjective) return asDraft(project.smartObjective);
       throw new BadRequestException(
         'Informe as respostas das perguntas ou salve o objetivo SMART do projeto antes de iniciar o agente.',
       );
