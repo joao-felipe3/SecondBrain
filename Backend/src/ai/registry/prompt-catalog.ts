@@ -29,6 +29,8 @@ import {
   buildNormsResearchPrompt,
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
+import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
+import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
@@ -377,6 +379,50 @@ export const PROMPT_CATALOG = {
       topics: z.array(aiLooseObject({ name: aiRequiredText(120), count: aiNumber.optional() })).max(25),
     }),
     budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.agent-questions': definePrompt({
+    id: 'projects.agent-questions',
+    version: 1,
+    description: 'Só as perguntas que faltam para o SMART, com a resposta sugerida por uma referência',
+    model: 'default',
+    format: 'object',
+    build: buildAgentQuestionsPrompt,
+    output: aiLooseObject({
+      questions: z
+        .array(
+          aiLooseObject({
+            question: aiRequiredText(300),
+            suggestedAnswer: aiText(600).optional(),
+            source: aiNumber.optional(),
+          }),
+        )
+        .max(8),
+    }),
+    budget: { maxPromptTokens: 6000 },
+  }),
+  'projects.chat': definePrompt({
+    id: 'projects.chat',
+    version: 1,
+    description: 'Conversa sobre o projeto, com o estado dele, trechos dos materiais e o histórico',
+    model: 'default',
+    format: 'object',
+    build: buildProjectChatPrompt,
+    output: aiLooseObject({
+      answer: aiRequiredText(8000),
+      basis: z.array(z.string()).max(8).optional(),
+      used: z.array(aiNumber).max(12).optional(),
+    }),
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.chat-web': definePrompt({
+    id: 'projects.chat-web',
+    version: 1,
+    description: 'Conversa sobre o projeto com busca na web',
+    model: 'strong',
+    format: 'text',
+    build: buildProjectChatWebPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 12000 },
   }),
   'projects.method-research': definePrompt({
     id: 'projects.method-research',

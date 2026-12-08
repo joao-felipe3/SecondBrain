@@ -16,6 +16,8 @@ export * from './tasks/rtm.prompts';
 export * from './projects/planning.prompts';
 export * from './projects/wbs.prompts';
 export * from './projects/materials.prompts';
+export * from './projects/agent-questions.prompts';
+export * from './projects/chat.prompts';
 export * from './projects/plan-review.prompts';
 export * from './projects/research.prompts';
 export * from './projects/rolling-wave.prompts';

@@ -3,6 +3,7 @@ import type { SmartObjectiveDto } from '../../dto/smart-objective.dto';
 import { ProjectsService } from '../../projects.service';
 import { PlanningService } from '../../services/strategy/planning.service';
 import type { AgentStep, AgentStepContext } from '../agent.types';
+import { describeSavedSmart } from './saved-smart.util';
 
 export const SMART_STEP_ID = 'smart';
 
@@ -44,7 +45,10 @@ export class SmartStep implements AgentStep {
       project.midTermGoal && `Médio prazo: ${project.midTermGoal}`,
       project.longTermGoal && `Longo prazo: ${project.longTermGoal}`,
     ].filter(Boolean);
-    const projectContext = `Nome: ${project.name}\nDescrição: ${project.description ?? ''}\n${goals.join('\n')}`;
+    const saved = project.smartObjective
+      ? `\nObjetivo SMART já salvo (mantenha o que as respostas não mudarem):\n${describeSavedSmart(project.smartObjective)}`
+      : '';
+    const projectContext = `Nome: ${project.name}\nDescrição: ${project.description ?? ''}\n${goals.join('\n')}${saved}`;
     return this.planning.generateSmartFrom({ projectContext, answers, feedback: ctx.feedback });
   }
 

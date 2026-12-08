@@ -9,6 +9,7 @@ import {
   ProjectMaterialDocument,
 } from '../../schemas/project-material.schema';
 import { chunkPages } from './chunker.util';
+import { fixFileName } from './file-name.util';
 import { extractMaterialText, MaterialExtractError } from './pdf-extract.util';
 import { rankByBm25 } from './lexical-search.util';
 
@@ -47,11 +48,12 @@ export class ProjectMaterialsService {
     @InjectModel(ProjectMaterialChunk.name) private readonly chunks: Model<ProjectMaterialChunkDocument>,
   ) {}
 
-  list(projectId: string) {
-    return this.materials
+  async list(projectId: string): Promise<Array<ProjectMaterial & { _id: Types.ObjectId }>> {
+    const found = await this.materials
       .find({ projectId: new Types.ObjectId(projectId) })
       .sort({ createdAt: 1 })
       .lean();
+    return found.map((m) => ({ ...m, name: fixFileName(m.name) }));
   }
 
   async add(
@@ -66,7 +68,7 @@ export class ProjectMaterialsService {
     }
     const base = {
       projectId: pid,
-      name: file.originalname.slice(0, 200),
+      name: fixFileName(file.originalname).slice(0, 200),
       kind,
       mime: file.mimetype,
       sizeBytes: file.size,
@@ -110,9 +112,43 @@ export class ProjectMaterialsService {
     return rankByBm25(all, query, k).flatMap((c) => {
       const m = byId.get(String(c.materialId));
       return m
-        ? [{ materialId: String(m._id), materialName: m.name, kind: m.kind, page: c.page, text: c.text }]
+        ? [
+            {
+              materialId: String(m._id),
+              materialName: fixFileName(m.name),
+              kind: m.kind,
+              page: c.page,
+              text: c.text,
+            },
+          ]
         : [];
     });
+  }
+
+  /** Trechos espalhados pelos materiais, para quando a busca por palavras acha pouco ou nada. */
+  async sample(projectId: string, k = 8): Promise<MaterialSnippet[]> {
+    const pid = new Types.ObjectId(projectId);
+    const [mats, all] = await Promise.all([
+      this.materials.find({ projectId: pid, status: 'indexado' }).lean(),
+      this.chunks.find({ projectId: pid }).sort({ materialId: 1, page: 1 }).lean(),
+    ]);
+    const byId = new Map(mats.map((m) => [String(m._id), m]));
+    const snippets = all.flatMap((c) => {
+      const m = byId.get(String(c.materialId));
+      return m
+        ? [
+            {
+              materialId: String(m._id),
+              materialName: fixFileName(m.name),
+              kind: m.kind,
+              page: c.page,
+              text: c.text,
+            },
+          ]
+        : [];
+    });
+    if (snippets.length <= k) return snippets;
+    return Array.from({ length: k }, (_, i) => snippets[Math.floor((i * snippets.length) / k)]);
   }
 
   /** Tópicos das provas somados entre os materiais, do mais ao menos cobrado. */

@@ -358,3 +358,32 @@ describe('AgentRunDialog: jornada', () => {
     wrapper.unmount();
   });
 });
+
+describe('AgentRunDialog: perguntas dirigidas', () => {
+  it('pergunta só quando pedido e envia as respostas confirmadas ao iniciar', async () => {
+    api.request.mockReset();
+    api.request.mockImplementation((url: string, opts?: { method?: string }) => {
+      if (url.endsWith('/agent/questions')) {
+        return Promise.resolve([
+          { question: 'Qual nível?', suggestedAnswer: 'HSK 4', source: 'edital.pdf, p.2' },
+          { question: 'Horas por semana?', suggestedAnswer: '', source: null },
+        ]);
+      }
+      return Promise.resolve(opts?.method === 'POST' ? run('running') : null);
+    });
+    const wrapper = mountDialog();
+    await flushPromises();
+    expect(api.request.mock.calls.some(([url]) => String(url).endsWith('/questions'))).toBe(false);
+
+    await byId(wrapper, 'agent-ask').trigger('click');
+    await flushPromises();
+    expect(byId(wrapper, 'agent-question-0').text()).toContain('edital.pdf, p.2');
+
+    await byId(wrapper, 'agent-start').trigger('click');
+    await flushPromises();
+    const start = api.request.mock.calls.find(([url]) => String(url).endsWith('/agent/runs'));
+    // a sem resposta não é enviada
+    expect((start![1]!.body as { answers: string[] }).answers).toEqual(['Qual nível? HSK 4']);
+    wrapper.unmount();
+  });
+});

@@ -29,8 +29,9 @@ export const GRIMOIRE_CHAPTERS: readonly GrimoireChapter[] = [
   // Alinhamento e acompanhamento
   // 'x-matrix' mantém o id antigo: virou Metas por Ano (desdobramento anual do objetivo)
   { id: 'x-matrix', title: 'Metas por Ano', icon: '🎯' },
-  // Materiais de apoio (PDFs de aula, provas) que a IA lê ao montar o plano; no fim para não deslocar os índices
-  { id: 'materiais', title: 'Materiais', icon: '📚' },
+  // Fontes (materiais e pesquisas da web) e Conversa sobre o projeto; no fim para não deslocar os índices
+  { id: 'materiais', title: 'Fontes', icon: '📚' },
+  { id: 'conversa', title: 'Conversa', icon: '💬' },
 ];
 
 /** Posição da etapa no livro (-1 se não existe) */

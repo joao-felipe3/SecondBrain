@@ -1,13 +1,16 @@
 <template>
-  <!-- Materiais: PDFs de aula e provas antigas que a IA usa para montar e revisar o plano -->
+  <!-- Fontes: os arquivos enviados e o que a web trouxe -->
   <v-sheet class="page-container materials-spread" elevation="0" color="transparent" @click.stop>
     <v-sheet class="page materials-page" elevation="0" color="transparent" @click.stop>
-      <h3 class="page-title">📚 Materiais</h3>
+      <h3 class="page-title">📚 Fontes</h3>
       <p class="materials-lead">
         Envie PDFs de aula, provas antigas ou anotações. A IA lê o texto deles ao gerar a WBS e escolhe
         os temas e a ordem pelo que os materiais cobram.
       </p>
-      <ProjectMaterialsPanel v-if="projectId" :project-id="projectId" />
+      <template v-if="projectId">
+        <ProjectMaterialsPanel :project-id="projectId" />
+        <ProjectSourcesExtras :key="projectId" :project-id="projectId" />
+      </template>
       <p v-else class="materials-lead">Salve o projeto para enviar materiais.</p>
     </v-sheet>
   </v-sheet>
@@ -16,6 +19,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
+import ProjectSourcesExtras from '~/features/projects/components/ProjectSourcesExtras.vue';
 
 const props = defineProps<{
   project: { _id?: string; id?: string } | null;

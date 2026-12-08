@@ -122,10 +122,11 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 6. ✅ Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.
 7. ✅ Frontend: painel da execução (progresso por etapa, orçamento, parada), tela de revisão completa com uma seção por
    etapa (reaproveita `WbsDraftReview`) e o botão "Aprovar plano".
-8. Aba "Fontes" no livro: fontes enviadas, fontes extras sugeridas da web com citação, perguntas ao material.
-9. Perguntas dirigidas do SMART: o agente devolve só o que falta, com resposta sugerida e fonte; as respostas
+8. ✅ Aba "Fontes" no livro: fontes enviadas, fontes extras sugeridas da web com citação, perguntas ao material.
+   Depois do uso real, as perguntas viraram o capítulo "Conversa", sobre o projeto inteiro.
+9. ✅ Perguntas dirigidas do SMART: o agente devolve só o que falta, com resposta sugerida e fonte; as respostas
    confirmadas iniciam a execução.
-10. Observador depois da aprovação: dentro da revisão semanal, reavalia risco, ritmo (`PaceService`) e ciclos de
+10. ✅ Observador depois da aprovação: dentro da revisão semanal, reavalia risco, ritmo (`PaceService`) e ciclos de
     dependência (`cycleEdges`) e propõe, sem escrever.
 
 Passos 1 a 6 são backend puro e testável sem tela. O passo 7 é o primeiro que o usuário vê; vale testá-lo à mão antes

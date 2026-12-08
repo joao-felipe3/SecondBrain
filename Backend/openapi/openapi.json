@@ -3470,6 +3470,124 @@
         "tags": ["project-materials"]
       }
     },
+    "/projects/{id}/sources/web": {
+      "get": {
+        "operationId": "ProjectSourcesController_web",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Pesquisas na web já guardadas (30 dias), com as fontes; não gasta IA",
+        "tags": ["project-sources"]
+      }
+    },
+    "/projects/{id}/chat": {
+      "get": {
+        "operationId": "ProjectChatController_history",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "A conversa sobre o projeto e quantas mensagens restam hoje (sem IA)",
+        "tags": ["project-chat"]
+      },
+      "post": {
+        "operationId": "ProjectChatController_send",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectChatDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Mensagem sobre o projeto (uma chamada de IA; 30 por dia, 5 com busca na web)",
+        "tags": ["project-chat"]
+      }
+    },
+    "/projects/{id}/agent/questions": {
+      "post": {
+        "operationId": "AgentQuestionsController_ask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "O que falta saber antes de iniciar o agente (uma chamada de IA; não grava nada)",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/observer": {
+      "get": {
+        "operationId": "ObserverController_report",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Riscos, ritmo e ciclos de dependência de um projeto, com sugestões (sem IA, sem gravar)",
+        "tags": ["observer"]
+      }
+    },
     "/projects/{id}/results": {
       "get": {
         "operationId": "PlanReviewController_listResults",
@@ -7056,6 +7174,21 @@
       "SetYearlyGoalDto": {
         "type": "object",
         "properties": {}
+      },
+      "ProjectChatDto": {
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": "string",
+            "description": "Mensagem sobre o projeto",
+            "maxLength": 1000
+          },
+          "web": {
+            "type": "boolean",
+            "description": "Pesquisar na web antes de responder (limite diário menor)"
+          }
+        },
+        "required": ["question"]
       },
       "CreateProjectResultDto": {
         "type": "object",

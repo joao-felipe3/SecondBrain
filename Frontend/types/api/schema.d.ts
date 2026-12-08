@@ -1919,6 +1919,75 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/projects/{id}/sources/web': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pesquisas na web já guardadas (30 dias), com as fontes; não gasta IA */
+    get: operations['ProjectSourcesController_web'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/chat': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** A conversa sobre o projeto e quantas mensagens restam hoje (sem IA) */
+    get: operations['ProjectChatController_history'];
+    put?: never;
+    /** Mensagem sobre o projeto (uma chamada de IA; 30 por dia, 5 com busca na web) */
+    post: operations['ProjectChatController_send'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/agent/questions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** O que falta saber antes de iniciar o agente (uma chamada de IA; não grava nada) */
+    post: operations['AgentQuestionsController_ask'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/projects/{id}/observer': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Riscos, ritmo e ciclos de dependência de um projeto, com sugestões (sem IA, sem gravar) */
+    get: operations['ObserverController_report'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/projects/{id}/results': {
     parameters: {
       query?: never;
@@ -3741,6 +3810,12 @@ export interface components {
     SpreadWavesDto: Record<string, never>;
     LogStudySessionDto: Record<string, never>;
     SetYearlyGoalDto: Record<string, never>;
+    ProjectChatDto: {
+      /** @description Mensagem sobre o projeto */
+      question: string;
+      /** @description Pesquisar na web antes de responder (limite diário menor) */
+      web?: boolean;
+    };
     CreateProjectResultDto: Record<string, never>;
     PlanResearchDto: Record<string, never>;
     CreateNormsTaskDto: Record<string, never>;
@@ -6477,6 +6552,105 @@ export interface operations {
     requestBody?: never;
     responses: {
       204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectSourcesController_web: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectChatController_history: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectChatController_send: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ProjectChatDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AgentQuestionsController_ask: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ObserverController_report: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
         headers: {
           [name: string]: unknown;
         };

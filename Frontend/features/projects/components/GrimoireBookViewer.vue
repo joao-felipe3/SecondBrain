@@ -155,6 +155,7 @@ import WaveSchedulePage from '~/features/projects/components/pages/WaveScheduleP
 import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
 import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vue';
+import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
 import {
   GRIMOIRE_CHAPTERS,
   chapterIndex,
@@ -181,6 +182,7 @@ const CHAPTER_COMPONENTS: Record<string, Component> = {
   pert: DependencyMapPage,
   'x-matrix': YearlyGoalsPage,
   materiais: MaterialsPage,
+  conversa: ProjectChatPage,
 };
 
 const FOCUSABLE_SELECTOR = [

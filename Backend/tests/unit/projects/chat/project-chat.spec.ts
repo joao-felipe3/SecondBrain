@@ -1,0 +1,158 @@
+import { HttpException, NotFoundException } from '@nestjs/common';
+import { ProjectChatController } from '../../../../src/projects/chat/project-chat.controller';
+import {
+  MAX_CHAT_PER_DAY,
+  MAX_CHAT_WEB_PER_DAY,
+  ProjectChatService,
+} from '../../../../src/projects/chat/project-chat.service';
+import { describeProject } from '../../../../src/projects/chat/project-context.util';
+
+const pid = '6b15fcc58ab09ab00647b03b';
+const snippet = (materialId: string, materialName: string, page: number) => ({
+  materialId,
+  materialName,
+  kind: 'aula' as const,
+  page,
+  text: `Conteúdo de ${materialName}`,
+});
+
+function setup(options: { today?: number; webToday?: number; past?: unknown[] } = {}) {
+  const projects = {
+    findById: jest.fn().mockResolvedValue({
+      name: 'Inglês',
+      smartObjective: { summary: 'Conversar em um ano', weeklyHours: 5 },
+    }),
+  };
+  const wbs = {
+    getWBS: jest.fn().mockResolvedValue([{ _id: 'w1', name: 'Escuta', estimatedHours: 20 }]),
+  };
+  const pace = { getOverview: jest.fn().mockRejectedValue(new Error('sem ondas')) };
+  const risks = {
+    board: jest.fn().mockResolvedValue({
+      items: [{ bucket: 'decide', risk: { description: 'Perder o ritmo' } }],
+    }),
+  };
+  const research = { saved: jest.fn().mockResolvedValue([]) };
+  const materials = {
+    retrieve: jest.fn().mockResolvedValue([snippet('a', 'aula.pdf', 3)]),
+    sample: jest.fn().mockResolvedValue([snippet('a', 'aula.pdf', 3), snippet('c', 'book.pdf', 7)]),
+  };
+  const reply = {
+    answer: 'Cerca de um ano.',
+    basis: ['projeto', 'geral', 'x'],
+    used: [1, 1, 9],
+  };
+  const executor = {
+    generateContent: jest.fn().mockResolvedValue(JSON.stringify(reply)),
+    searchGrounded: jest.fn().mockResolvedValue({
+      text: 'Segundo a busca…',
+      sources: [{ title: 'Guia', url: 'https://exemplo.com' }],
+    }),
+  };
+  const messages = {
+    countDocuments: jest.fn((filter: { web?: boolean }) =>
+      Promise.resolve(filter.web ? (options.webToday ?? 0) : (options.today ?? 0)),
+    ),
+    find: jest.fn(() => ({
+      sort: () => ({ limit: () => ({ lean: () => Promise.resolve([...(options.past ?? [])]) }) }),
+    })),
+    create: jest.fn(),
+  };
+  const service = new ProjectChatService(
+    projects as never,
+    wbs as never,
+    pace as never,
+    risks as never,
+    research as never,
+    materials as never,
+    executor as never,
+    messages as never,
+  );
+  return { service, executor, messages };
+}
+
+describe('ProjectChatService', () => {
+  it('manda o estado do projeto, os materiais e a conversa, mesmo se uma parte falhar', async () => {
+    const { service, executor, messages } = setup({ past: [{ question: 'Oi', answer: 'Olá!' }] });
+    const out = await service.send(pid, '  Quanto tempo leva?  ');
+    const prompt = executor.generateContent.mock.calls[0][0] as string;
+    const parts = ['Conversar em um ano', 'Escuta (20 h)', 'Perder o ritmo', 'Pessoa: Oi'];
+    for (const part of [...parts, 'Conteúdo de book.pdf', 'PERGUNTA: Quanto tempo leva?']) {
+      expect(prompt).toContain(part);
+    }
+    // o trecho achado pela busca não entra duas vezes
+    expect(prompt.match(/Conteúdo de aula\.pdf/g)).toHaveLength(1);
+    // origem desconhecida é descartada; trecho repetido ou inexistente também
+    expect(out.message.basis).toEqual(['projeto', 'geral']);
+    expect(out.message.sources).toEqual([{ material: 'aula.pdf', page: 3 }]);
+    expect(out.left).toBe(MAX_CHAT_PER_DAY - 1);
+    expect(messages.create).toHaveBeenCalledWith(
+      expect.objectContaining({ question: 'Quanto tempo leva?', web: false }),
+    );
+    expect(executor.searchGrounded).not.toHaveBeenCalled();
+  });
+
+  it('com a web, usa a busca e devolve os links que ela registrou', async () => {
+    const { service, executor } = setup();
+    const out = await service.send(pid, 'E hoje em dia?', true);
+    expect(executor.generateContent).not.toHaveBeenCalled();
+    expect(out.message.basis).toEqual(['web']);
+    expect(out.message.links).toEqual([{ title: 'Guia', url: 'https://exemplo.com' }]);
+    expect(out.webLeft).toBe(MAX_CHAT_WEB_PER_DAY - 1);
+  });
+
+  it('para nos limites do dia antes de chamar a IA', async () => {
+    const full = setup({ today: MAX_CHAT_PER_DAY });
+    await expect(full.service.send(pid, 'Mais uma')).rejects.toThrow(HttpException);
+    expect(full.executor.generateContent).not.toHaveBeenCalled();
+    const noWeb = setup({ webToday: MAX_CHAT_WEB_PER_DAY });
+    await expect(noWeb.service.send(pid, 'Pesquise', true)).rejects.toThrow(HttpException);
+    expect(noWeb.executor.searchGrounded).not.toHaveBeenCalled();
+    await expect(noWeb.service.send(pid, 'Sem web então')).resolves.toBeDefined();
+  });
+
+  it('abrir a conversa não gasta IA', async () => {
+    const { service, executor } = setup({ today: 2 });
+    const out = await service.history(pid);
+    expect(out).toEqual({
+      messages: [],
+      left: MAX_CHAT_PER_DAY - 2,
+      webLeft: MAX_CHAT_WEB_PER_DAY,
+    });
+    expect(executor.generateContent).not.toHaveBeenCalled();
+  });
+});
+
+describe('describeProject', () => {
+  it('resume o ritmo e deixa os riscos encerrados de fora', () => {
+    const text = describeProject({
+      name: 'P',
+      forecast: {
+        doneHours: 2,
+        totalHours: 10,
+        remainingHours: 8,
+        weeklyPlanned: 4,
+        weeklyActual: null,
+        status: 'tight',
+        requiredWeekly: 6,
+        currentWave: { waveNumber: 1, delayDays: 3 },
+      } as never,
+      risks: { items: [{ bucket: 'closed', risk: { description: 'Antigo' } }] } as never,
+    });
+    expect(text).toContain('2 feitas de 10');
+    expect(text).toContain('Onda atual: 1');
+    expect(text).not.toContain('Antigo');
+  });
+});
+
+describe('ProjectChatController', () => {
+  it('confere o projeto antes de gastar', async () => {
+    const chat = { send: jest.fn() };
+    const controller = new ProjectChatController(
+      { findOne: jest.fn().mockResolvedValue(null) } as never,
+      chat as never,
+    );
+    await expect(controller.send(pid, { question: 'Oi' })).rejects.toThrow(NotFoundException);
+    expect(chat.send).not.toHaveBeenCalled();
+  });
+});

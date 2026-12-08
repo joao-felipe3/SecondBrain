@@ -35,6 +35,10 @@ import { AgentRunService } from './agent/agent-run.service';
 import { AgentApproveService } from './agent/agent-approve.service';
 import { AgentController } from './agent/agent.controller';
 import { AGENT_STEPS, type AgentStep } from './agent/agent.types';
+import { ObserverController } from './observer/observer.controller';
+import { ObserverService } from './observer/observer.service';
+import { AgentQuestionsController } from './agent/agent-questions.controller';
+import { AgentQuestionsService } from './agent/agent-questions.service';
 import { SmartStep } from './agent/steps/smart.step';
 import { WbsStep } from './agent/steps/wbs.step';
 import { WavesStep } from './agent/steps/waves.step';
@@ -47,6 +51,10 @@ import { ProjectResultsService } from './services/review/project-results.service
 import { ProjectMaterialsController } from './controllers/project-materials.controller';
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
 import { MaterialTopicsService } from './services/materials/material-topics.service';
+import { ProjectChatController } from './chat/project-chat.controller';
+import { ProjectChatService } from './chat/project-chat.service';
+import { ProjectSourcesController } from './controllers/project-sources.controller';
+import { ProjectChatMessage, ProjectChatMessageSchema } from './schemas/project-chat-message.schema';
 
 // Category Services
 import { EVMProgressService } from './services/evm';
@@ -109,6 +117,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: ProjectMaterial.name, schema: ProjectMaterialSchema },
+  { name: ProjectChatMessage.name, schema: ProjectChatMessageSchema },
   { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
   { name: ProjectResult.name, schema: ProjectResultSchema },
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
@@ -136,6 +145,10 @@ const projectMongooseFeature = MongooseModule.forFeature([
     DayPlanController,
     WeeklyReviewController,
     ProjectMaterialsController,
+    ProjectSourcesController,
+    ProjectChatController,
+    AgentQuestionsController,
+    ObserverController,
     PlanReviewController,
   ],
   providers: [
@@ -147,6 +160,9 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WbsAiService,
     ProjectMaterialsService,
     MaterialTopicsService,
+    ProjectChatService,
+    AgentQuestionsService,
+    ObserverService,
     ProjectResultsService,
     PlanReviewService,
     MethodResearchService,
