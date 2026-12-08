@@ -1,0 +1,358 @@
+// A execução do agente vista pela tela: inicia, acompanha por consulta a cada 2 s enquanto roda, mostra o que parou e
+// por quê, e monta a aprovação a partir do que o usuário marcou. Nada vai ao projeto antes de aprovar.
+import { computed, onScopeDispose, ref } from 'vue';
+import { useAgentApi } from '~/composables/api/useAgentApi';
+import { apiErrorMessage } from '~/composables/api/http';
+import {
+  countLeaves,
+  reviewBudget,
+  reviewValidation,
+  sumHours,
+  type WBSBudgetValidation,
+  type WBSNodeUI,
+} from '~/features/projects/composables/planningTree';
+
+export interface AgentStepState {
+  id: string;
+  status: 'pending' | 'running' | 'done' | 'skipped' | 'needs_attention' | 'failed';
+  attempts: number;
+  violations: string[];
+  notes: string[];
+  error?: string;
+}
+
+export type AgentRunStatus =
+  | 'running'
+  | 'ready'
+  | 'needs_attention'
+  | 'budget_exhausted'
+  | 'failed'
+  | 'interrupted'
+  | 'approved'
+  | 'discarded';
+
+export interface AgentRun {
+  id: string;
+  projectId: string;
+  status: AgentRunStatus;
+  steps: AgentStepState[];
+  draft: Record<string, any>;
+  applied: string[];
+  spent: { calls: number; searches: number };
+  limits: { maxCalls: number; maxSearches: number };
+  createdAt?: string;
+}
+
+export const AGENT_STEP_LABELS: Record<string, string> = {
+  smart: '🎯 Objetivo SMART',
+  wbs: '🌳 WBS',
+  journey: '🧭 Jornada',
+  waves: '🌊 Ondas',
+  balance: '⚖️ Equilíbrio da jornada',
+  pace: '⏱️ Ritmo e prazo',
+  risks: '⚠️ Riscos',
+  calibration: '📏 Calibração das horas',
+};
+
+/** Frases do que o agente está fazendo em cada etapa: dão vida à espera e dizem o que acontece por trás. */
+export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
+  smart: ['Lendo o pergaminho do seu objetivo…', 'Pesando prazo, esforço e horas por semana…'],
+  wbs: [
+    'Esculpindo a árvore de pacotes de trabalho…',
+    'Conferindo a regra 8/80 em cada pacote…',
+    'Somando as horas contra o esforço da meta…',
+  ],
+  journey: ['Ligando cada pacote ao seu item da jornada…', 'Vendo se algum hábito ficou sem ninguém…'],
+  balance: ['Pesando a jornada ao longo das ondas…'],
+  waves: ['Traçando as ondas no calendário…', 'Distribuindo os pacotes entre as ondas…'],
+  pace: ['Medindo o seu fôlego semanal…', 'Vendo se o prazo cabe no seu ritmo…'],
+  risks: ['Consultando os presságios do caminho…', 'Procurando o que pode atrapalhar a jornada…'],
+  calibration: [
+    'Perguntando a viajantes que já fizeram esta jornada…',
+    'Comparando as suas horas com as deles…',
+  ],
+};
+
+/** O que cada etapa já produziu, em uma linha: aparece ao lado da etapa assim que ela termina. */
+export function agentStepResult(stepId: string, draft: Record<string, any>): string | null {
+  const out = draft?.[stepId];
+  if (!out) return null;
+  switch (stepId) {
+    case 'smart': {
+      const parts = [
+        out.weeklyHours ? `${out.weeklyHours}h por semana` : '',
+        out.deadline ? `prazo ${new Date(out.deadline).toLocaleDateString('pt-BR')}` : '',
+      ].filter(Boolean);
+      return parts.join(' · ') || null;
+    }
+    case 'wbs': {
+      const nodes: WBSNodeUI[] = out.nodes ?? [];
+      return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
+    }
+    case 'journey':
+      return `${out.links?.length ?? 0} de ${out.totalPackages ?? 0} pacotes vinculados`;
+    case 'balance':
+      return out.alerts?.length ? `${out.alerts.length} alerta(s)` : 'sem alertas';
+    case 'waves':
+      return `${out.waves?.length ?? 0} ondas`;
+    case 'pace':
+      return `${out.requiredWeeks} semanas no seu ritmo`;
+    case 'risks': {
+      const risks: { severity?: string }[] = out.risks ?? [];
+      const high = risks.filter((r) => r.severity === 'alta').length;
+      const known = out.existing?.length ?? 0;
+      const found = `${risks.length} ${known ? 'novos' : 'riscos'}`;
+      return `${found}${high ? ` (${high} alto${high > 1 ? 's' : ''})` : ''}${known ? ` · ${known} já registrados` : ''}`;
+    }
+    case 'calibration':
+      return out.estimate
+        ? `${out.estimate.optimisticHours}h a ${out.estimate.pessimisticHours}h de quem já fez`
+        : null;
+    default:
+      return null;
+  }
+}
+
+const POLL_MS = 2000;
+
+export function useAgentRun(getProjectId: () => string | undefined, pollMs = POLL_MS) {
+  const api = useAgentApi();
+  const run = ref<AgentRun | null>(null);
+  const busy = ref(false);
+  const error = ref('');
+  const options = ref({ useResearch: false, calibrate: false });
+
+  // revisão: o que o usuário decide antes de aprovar
+  const wbsNodes = ref<WBSNodeUI[]>([]);
+  const wbsEdited = ref(false);
+  const approveSmart = ref(true);
+  const approveWbs = ref(true);
+  const approveWaves = ref(true);
+  const approveJourney = ref(true);
+  const chosenRisks = ref<number[]>([]);
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let disposed = false;
+  onScopeDispose(() => {
+    disposed = true;
+    stopPolling();
+  });
+
+  const status = computed(() => run.value?.status ?? null);
+  const isRunning = computed(() => status.value === 'running');
+  const isStopped = computed(() =>
+    ['needs_attention', 'budget_exhausted', 'interrupted', 'failed'].includes(status.value ?? ''),
+  );
+  const isReady = computed(() => status.value === 'ready');
+  const stoppedStep = computed(() =>
+    run.value?.steps.find((s) => s.status === 'needs_attention' || s.status === 'failed'),
+  );
+  const budgetText = computed(() => {
+    if (!run.value) return '';
+    const { spent, limits } = run.value;
+    return `${spent.calls} de ${limits.maxCalls} chamadas de IA`;
+  });
+  const progress = computed(() => {
+    const steps = (run.value?.steps ?? []).filter((s) => s.status !== 'skipped');
+    if (!steps.length) return 0;
+    return Math.round((steps.filter((s) => s.status === 'done').length / steps.length) * 100);
+  });
+
+  const risks = computed<any[]>(() => run.value?.draft.risks?.risks ?? []);
+  const existingRisks = computed<{ description: string; severity: string; status: string }[]>(
+    () => run.value?.draft.risks?.existing ?? [],
+  );
+  const waves = computed<any[]>(() => run.value?.draft.waves?.waves ?? []);
+  const pace = computed(() => run.value?.draft.pace ?? null);
+  const journey = computed(() => run.value?.draft.journey ?? null);
+  const balanceAlerts = computed<string[]>(() => run.value?.draft.balance?.alerts ?? []);
+  const calibration = computed(() => run.value?.draft.calibration ?? null);
+
+  /** Os avisos 8/80 e de orçamento acompanham a WBS como o usuário a deixou. */
+  const wbsValidation = computed(() => reviewValidation(wbsNodes.value));
+  const wbsBudget = computed<WBSBudgetValidation | null>(() => {
+    const original = run.value?.draft.wbs?.budgetValidation as WBSBudgetValidation | undefined;
+    return original ? reviewBudget(wbsNodes.value, original) : null;
+  });
+  const canApprove = computed(
+    () =>
+      isReady.value &&
+      !busy.value &&
+      !(approveWbs.value && wbsBudget.value?.overBudget) &&
+      (approveSmart.value || approveWbs.value || approveWaves.value || chosenRisks.value.length > 0),
+  );
+
+  function stopPolling() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+
+  /** Recebe a execução do servidor e prepara a revisão quando o rascunho fica pronto. */
+  function adopt(next: AgentRun) {
+    const becameReady = next.status === 'ready' && run.value?.status !== 'ready';
+    run.value = next;
+    if (becameReady) {
+      wbsNodes.value = structuredClone(next.draft.wbs?.nodes ?? []);
+      wbsEdited.value = false;
+      approveSmart.value = Boolean(next.draft.smart);
+      approveWbs.value = Boolean(next.draft.wbs);
+      approveWaves.value = Boolean(next.draft.waves);
+      approveJourney.value = Boolean(next.draft.journey?.links?.length);
+      chosenRisks.value = (next.draft.risks?.risks ?? []).map((_: unknown, i: number) => i);
+    }
+    if (next.status === 'running') schedule();
+    else stopPolling();
+  }
+
+  function schedule() {
+    stopPolling();
+    if (disposed) return;
+    timer = setTimeout(() => void refresh(), pollMs);
+  }
+
+  async function refresh() {
+    const id = getProjectId();
+    if (!id || !run.value) return;
+    try {
+      adopt(await api.get<AgentRun>(id, run.value.id));
+    } catch (e) {
+      error.value = apiErrorMessage(e, 'Não foi possível acompanhar a execução do agente.');
+      stopPolling();
+    }
+  }
+
+  async function guarded(task: () => Promise<void>, fallback: string): Promise<boolean> {
+    busy.value = true;
+    error.value = '';
+    try {
+      await task();
+      return true;
+    } catch (e) {
+      error.value = apiErrorMessage(e, fallback);
+      return false;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /** Ao abrir a tela: retoma a execução que ficou em aberto no servidor (a aba pode ter sido fechada no meio). */
+  async function loadOpen() {
+    const id = getProjectId();
+    if (!id) return;
+    try {
+      const open = await api.open<AgentRun>(id);
+      if (open) adopt(open);
+    } catch {
+      // sem execução em aberto (ou servidor fora): a tela começa do zero
+    }
+  }
+
+  async function start(answers?: string[]) {
+    const id = getProjectId();
+    if (!id) return false;
+    return guarded(async () => {
+      adopt(
+        await api.start<AgentRun>(id, {
+          ...(answers?.length ? { answers } : {}),
+          useResearch: options.value.useResearch,
+          calibrate: options.value.calibrate,
+        }),
+      );
+    }, 'Não foi possível iniciar o agente.');
+  }
+
+  /** `accept`: segue assim mesmo com a etapa que reprovou, em vez de tentar de novo. */
+  async function resume(accept = false) {
+    const id = getProjectId();
+    if (!id || !run.value) return false;
+    return guarded(
+      async () => adopt(await api.resume<AgentRun>(id, run.value!.id, accept)),
+      'Não foi possível continuar.',
+    );
+  }
+
+  async function discard() {
+    const id = getProjectId();
+    if (!id || !run.value) return true;
+    const ok = await guarded(async () => {
+      await api.discard(id, run.value!.id);
+      reset();
+    }, 'Não foi possível descartar.');
+    return ok;
+  }
+
+  function editWbs(next: WBSNodeUI[]) {
+    wbsNodes.value = next;
+    wbsEdited.value = true;
+  }
+
+  function toggleRisk(index: number) {
+    chosenRisks.value = chosenRisks.value.includes(index)
+      ? chosenRisks.value.filter((i) => i !== index)
+      : [...chosenRisks.value, index].sort((a, b) => a - b);
+  }
+
+  /** Grava só o que o usuário marcou. Devolve true quando o servidor aprovou. */
+  async function approve() {
+    const id = getProjectId();
+    if (!id || !run.value || !canApprove.value) return false;
+    return guarded(async () => {
+      const body: Record<string, unknown> = {
+        smart: approveSmart.value,
+        wbs: approveWbs.value,
+        waves: approveWaves.value,
+        risks: chosenRisks.value,
+      };
+      // os vínculos apontam para a WBS desta execução: sem ela não há o que gravar
+      if (journey.value) body.journey = approveWbs.value && approveJourney.value;
+      if (approveWbs.value && wbsEdited.value) body.wbsNodes = wbsNodes.value;
+      adopt(await api.approve<AgentRun>(id, run.value!.id, body));
+    }, 'Não foi possível aprovar o plano.');
+  }
+
+  function reset() {
+    stopPolling();
+    run.value = null;
+    error.value = '';
+    wbsNodes.value = [];
+    wbsEdited.value = false;
+  }
+
+  return {
+    run,
+    busy,
+    error,
+    options,
+    status,
+    isRunning,
+    isStopped,
+    isReady,
+    stoppedStep,
+    budgetText,
+    progress,
+    risks,
+    existingRisks,
+    waves,
+    pace,
+    journey,
+    balanceAlerts,
+    approveJourney,
+    calibration,
+    wbsNodes,
+    wbsValidation,
+    wbsBudget,
+    approveSmart,
+    approveWbs,
+    approveWaves,
+    chosenRisks,
+    canApprove,
+    loadOpen,
+    start,
+    resume,
+    discard,
+    approve,
+    editWbs,
+    toggleRisk,
+    reset,
+  };
+}

@@ -81,6 +81,27 @@ describe('RiskService', () => {
     });
   });
 
+  describe('proposeRisks', () => {
+    it('devolve os riscos válidos sem gravar nada e com o pré-mortem no prompt', async () => {
+      const risks = await service.proposeRisks('Projeto: X', 'PESQUISA REAL');
+      expect(risks).toHaveLength(1);
+      expect(risks[0].description).toBe('Risco IA 1');
+      const prompt = geminiServiceMock.generateContent.mock.calls[0][0] as string;
+      expect(prompt).toContain('PESQUISA REAL');
+      expect(riskModelMock.create).not.toHaveBeenCalled();
+      expect(riskModelMock.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('descarta riscos sem descrição e devolve vazio se a IA responder fora do formato', async () => {
+      geminiServiceMock.generateContent.mockResolvedValueOnce(
+        JSON.stringify({ risks: [{ description: '  ', probability: 10, impact: 1 }] }),
+      );
+      expect(await service.proposeRisks('Projeto: X')).toEqual([]);
+      geminiServiceMock.generateContent.mockResolvedValue('isto não é json');
+      expect(await service.proposeRisks('Projeto: X')).toEqual([]);
+    });
+  });
+
   describe('createRisk', () => {
     it('deve criar um risco manualmente', async () => {
       const dto: any = { description: 'Risco teste', probability: 50, impact: 4 };

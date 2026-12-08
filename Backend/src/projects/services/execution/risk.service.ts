@@ -46,35 +46,7 @@ export class RiskService {
         : `Projeto pessoal.${note.trim() ? ` ${note.trim()}` : ''}`;
       // pré-mortem com pesquisa real: só quando o usuário pediu, e só o texto já guardado no servidor
       const premortem = useResearch ? await this.research.contextFor(projectId, 'premortem') : null;
-      const prompt = buildRiskAssessmentPrompt(
-        premortem
-          ? `${contextText}\n\n${premortem.text}\nPrefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a este projeto; cada risco com seu sinal de alerta e sua mitigação.`
-          : contextText,
-      );
-
-      let parsedResponse: LLMRiskAssessmentResponse;
-      try {
-        parsedResponse = (await generateValidated(
-          this.geminiService,
-          'projects.risk-assessment',
-          prompt,
-          {
-            model: envString('GEMINI_STRONG_MODEL') ?? 'gemini-2.5-flash-lite',
-            responseMimeType: 'application/json',
-            temperature: 0.4,
-            // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON
-            maxOutputTokens: 8192,
-          },
-        )) as unknown as LLMRiskAssessmentResponse;
-      } catch (error) {
-        if (!(error instanceof AiOutputInvalidError)) throw error;
-        this.logger.warn(`Resposta do LLM fora do formato: ${error.issues}`);
-        return [];
-      }
-
-      const generatedRisks = (Array.isArray(parsedResponse.risks) ? parsedResponse.risks : []).filter(
-        (risk) => typeof risk?.description === 'string' && risk.description.trim(),
-      );
+      const generatedRisks = await this.proposeRisks(contextText, premortem?.text);
       // Sem riscos novos, mantém os antigos (não apaga nada por uma resposta vazia)
       if (generatedRisks.length === 0) return [];
 
@@ -121,6 +93,43 @@ export class RiskService {
       );
       return [];
     }
+  }
+
+  /**
+   * Pede à IA os riscos do projeto descrito em `contextText` e devolve os válidos, sem gravar nada. Saída fora do formato
+   * vira lista vazia. `premortemText` é o texto da pesquisa de causas reais de falha, já delimitado como dado.
+   */
+  async proposeRisks(
+    contextText: string,
+    premortemText?: string,
+  ): Promise<LLMRiskAssessmentResponse['risks']> {
+    const prompt = buildRiskAssessmentPrompt(
+      premortemText
+        ? `${contextText}
+
+${premortemText}
+Prefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a este projeto; cada risco com seu sinal de alerta e sua mitigação.`
+        : contextText,
+    );
+
+    let parsedResponse: LLMRiskAssessmentResponse;
+    try {
+      parsedResponse = (await generateValidated(this.geminiService, 'projects.risk-assessment', prompt, {
+        model: envString('GEMINI_STRONG_MODEL') ?? 'gemini-2.5-flash-lite',
+        responseMimeType: 'application/json',
+        temperature: 0.4,
+        // Modelos que "pensam" gastam parte do limite no raciocínio antes do JSON
+        maxOutputTokens: 8192,
+      })) as unknown as LLMRiskAssessmentResponse;
+    } catch (error) {
+      if (!(error instanceof AiOutputInvalidError)) throw error;
+      this.logger.warn(`Resposta do LLM fora do formato: ${error.issues}`);
+      return [];
+    }
+
+    return (Array.isArray(parsedResponse.risks) ? parsedResponse.risks : []).filter(
+      (risk) => typeof risk?.description === 'string' && risk.description.trim(),
+    );
   }
 
   private calculateSeverity(probability: number, impact: number): RiskSeverity {

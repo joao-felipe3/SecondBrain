@@ -28,6 +28,19 @@ import { ProjectPlanReview, ProjectPlanReviewSchema } from './schemas/project-pl
 import { PlanReviewController } from './controllers/plan-review.controller';
 import { PlanReviewService } from './services/review/plan-review.service';
 import { CalibrationService } from './services/review/calibration.service';
+import { WbsDraftService } from './services/wbs/core/wbs-draft.service';
+import { AgentRun, AgentRunSchema } from './agent/agent-run.schema';
+import { AgentRunStore, MongooseAgentRunStore } from './agent/agent-run.store';
+import { AgentRunService } from './agent/agent-run.service';
+import { AgentApproveService } from './agent/agent-approve.service';
+import { AgentController } from './agent/agent.controller';
+import { AGENT_STEPS, type AgentStep } from './agent/agent.types';
+import { SmartStep } from './agent/steps/smart.step';
+import { WbsStep } from './agent/steps/wbs.step';
+import { WavesStep } from './agent/steps/waves.step';
+import { PaceStep } from './agent/steps/pace.step';
+import { RisksStep } from './agent/steps/risks.step';
+import { CalibrationStep } from './agent/steps/calibration.step';
 import { MethodResearchService } from './services/review/method-research.service';
 import { NormsChecklistService } from './services/review/norms-checklist.service';
 import { ProjectResultsService } from './services/review/project-results.service';
@@ -99,6 +112,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
   { name: ProjectResult.name, schema: ProjectResultSchema },
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
+  { name: AgentRun.name, schema: AgentRunSchema },
 ]);
 
 @Module({
@@ -112,6 +126,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     projectMongooseFeature,
   ],
   controllers: [
+    AgentController,
     ProjectsCoreController,
     ProjectsPlanningController,
     ProjectsWbsController,
@@ -137,6 +152,22 @@ const projectMongooseFeature = MongooseModule.forFeature([
     MethodResearchService,
     NormsChecklistService,
     CalibrationService,
+    WbsDraftService,
+    // agente orquestrador (Fase 8, fatia 6): etapas na ordem em que rodam
+    { provide: AgentRunStore, useClass: MongooseAgentRunStore },
+    SmartStep,
+    WbsStep,
+    WavesStep,
+    PaceStep,
+    RisksStep,
+    CalibrationStep,
+    {
+      provide: AGENT_STEPS,
+      inject: [SmartStep, WbsStep, WavesStep, PaceStep, RisksStep, CalibrationStep],
+      useFactory: (...steps: AgentStep[]) => steps,
+    },
+    AgentRunService,
+    AgentApproveService,
     ProjectsService,
     PlanningService,
     EVMProgressService,
@@ -193,6 +224,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     EVMProgressService,
     GanttService,
     PertDiagramService,
+    // a rastreabilidade encaixa as etapas de jornada na cadeia do agente
+    AGENT_STEPS,
   ],
 })
 export class ProjectsModule {}

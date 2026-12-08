@@ -1,5 +1,6 @@
 import { Types } from 'mongoose';
 import { NotFoundException, BadRequestException } from '@nestjs/common';
+import { WbsDraftService } from '@src/projects/services/wbs/core/wbs-draft.service';
 import { ProjectsWbsController } from '@src/projects/controllers/projects-wbs.controller';
 
 describe('ProjectsWbsController', () => {
@@ -52,9 +53,14 @@ describe('ProjectsWbsController', () => {
       mockWbsService,
       mockValidation,
       mockAuditService,
-      { buildContext: jest.fn().mockResolvedValue({ text: '', used: null }) } as any,
-      { ensureTopics: jest.fn().mockResolvedValue(undefined) } as any,
-      mockResearch as any,
+      new WbsDraftService(
+        mockProjectsService,
+        mockWbsService,
+        mockValidation,
+        { buildContext: jest.fn().mockResolvedValue({ text: '', used: null }) } as any,
+        { ensureTopics: jest.fn().mockResolvedValue(undefined) } as any,
+        mockResearch as any,
+      ),
     );
   });
 

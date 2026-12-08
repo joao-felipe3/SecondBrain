@@ -423,6 +423,38 @@ describe('WBSPage: gerar e salvar', () => {
   });
 });
 
+describe('WBSPage: agente que monta o plano', () => {
+  it('oferece o agente sem WBS e com WBS, e abre o diálogo ao clicar', async () => {
+    const empty = await mountPage({}, null);
+    expect(empty.find('[data-testid="open-agent"]').exists()).toBe(true);
+    expect(empty.findComponent({ name: 'AgentRunDialog' }).props('modelValue')).toBe(false);
+    await empty.find('[data-testid="open-agent"]').trigger('click');
+    expect(empty.findComponent({ name: 'AgentRunDialog' }).props('modelValue')).toBe(true);
+    expect(empty.findComponent({ name: 'AgentRunDialog' }).props('projectId')).toBe('p1');
+    empty.unmount();
+
+    const withWbs = await mountPage();
+    expect(withWbs.find('[data-testid="open-agent"]').exists()).toBe(true);
+  });
+
+  it('sem objetivo SMART não há o que o agente planejar', async () => {
+    const w = await mountPage({ project: { _id: 'p1' } }, null);
+    expect(w.find('[data-testid="open-agent"]').exists()).toBe(false);
+  });
+
+  it('plano aprovado: recarrega a WBS, avisa e manda o livro atualizar', async () => {
+    const w = await mountPage();
+    api.get.mockClear();
+    w.findComponent({ name: 'AgentRunDialog' }).vm.$emit('approved');
+    await flushPromises();
+    expect(api.get).toHaveBeenCalledWith('/projects/p1/wbs');
+    expect(w.emitted('wbs-updated')).toHaveLength(1);
+    expect(useNotices().notices.value.map((n) => n.text)).toContain(
+      'Plano aprovado e gravado no projeto.',
+    );
+  });
+});
+
 describe('WBSPage: edição da árvore', () => {
   it('atualizar um nó muda o campo e revalida', async () => {
     const w = await mountPage();

@@ -1,0 +1,278 @@
+/* vidro: a constelação do diálogo aparece através do painel */
+.ritual {
+  position: relative;
+  overflow: hidden;
+  padding: 1.2rem 1.35rem 1.1rem;
+  border-radius: 16px;
+  color: #efe6ff;
+  background: linear-gradient(180deg, rgba(8, 5, 22, 0.42), rgba(2, 1, 8, 0.3));
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  box-shadow:
+    inset 0 0 44px rgba(76, 29, 149, 0.16),
+    0 0 34px rgba(250, 204, 21, 0.12);
+}
+
+.hero {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 1rem;
+}
+
+.hero-headline {
+  margin: 0.35rem 0 0;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: 1.2rem;
+  letter-spacing: 0.04em;
+  background: linear-gradient(90deg, #fde68a, #fff7cc 40%, #fcd34d 60%, #fde68a);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.4));
+  animation: shine 6s linear infinite;
+}
+.hero-flavor {
+  margin: 0.25rem 0 0;
+  min-height: 1.3em;
+  font-size: 0.86rem;
+  font-style: italic;
+  color: #cdbff5;
+}
+
+/* mana */
+.mana {
+  position: relative;
+  margin-bottom: 1.1rem;
+}
+.mana-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.76rem;
+  color: #bfd9ff;
+}
+.mana-clock {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+.mana-track {
+  height: 12px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(8, 5, 24, 0.75);
+  border: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.6);
+}
+.mana-fill {
+  position: relative;
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
+  background: linear-gradient(90deg, #38bdf8, #818cf8 55%, #e879f9);
+  box-shadow: 0 0 14px rgba(129, 140, 248, 0.85);
+  transition: width 0.6s ease;
+}
+.mana-fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 50%, transparent 70%);
+  transform: translateX(-100%);
+  animation: sweep 2.6s ease-in-out infinite;
+}
+
+/* trilha de runas */
+.trail {
+  position: relative;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.rune-step {
+  position: relative;
+  display: flex;
+  gap: 0.8rem;
+  margin-bottom: 0.45rem;
+  padding: 0.5rem 0.7rem 0.5rem 0.55rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(167, 139, 250, 0.16);
+  transition:
+    background 0.4s ease,
+    border-color 0.4s ease,
+    box-shadow 0.4s ease;
+}
+.rune-step:last-child {
+  margin-bottom: 0;
+}
+.rune-step.is-running {
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.16), rgba(167, 139, 250, 0.08));
+  border-color: rgba(103, 232, 249, 0.6);
+  box-shadow: 0 0 18px rgba(103, 232, 249, 0.22);
+}
+.rune-step.is-done {
+  background: linear-gradient(90deg, rgba(250, 204, 21, 0.14), rgba(250, 204, 21, 0.03));
+  border-color: rgba(250, 204, 21, 0.45);
+  animation: pop 0.55s ease-out 1;
+}
+.rune-step.is-needs_attention,
+.rune-step.is-failed {
+  background: linear-gradient(90deg, rgba(251, 146, 60, 0.16), rgba(251, 146, 60, 0.03));
+  border-color: rgba(251, 146, 60, 0.6);
+}
+.rune {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  background: rgba(30, 20, 70, 0.9);
+  border: 2px solid rgba(167, 139, 250, 0.35);
+  filter: grayscale(0.7) brightness(0.8);
+  transition: all 0.4s ease;
+}
+.rune-step.is-running .rune {
+  filter: none;
+  border-color: #67e8f9;
+  box-shadow:
+    0 0 16px rgba(103, 232, 249, 0.8),
+    inset 0 0 10px rgba(103, 232, 249, 0.35);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+.rune-step.is-running .rune::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px dashed rgba(103, 232, 249, 0.7);
+  animation: spin 5s linear infinite;
+}
+.rune-step.is-done .rune {
+  filter: none;
+  border-color: #facc15;
+  background: radial-gradient(circle, rgba(250, 204, 21, 0.35), rgba(30, 20, 70, 0.9));
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.65);
+}
+.rune-step.is-needs_attention .rune,
+.rune-step.is-failed .rune {
+  filter: none;
+  border-color: #fb923c;
+  box-shadow: 0 0 12px rgba(251, 146, 60, 0.7);
+}
+.rune-step.is-skipped .rune {
+  opacity: 0.45;
+}
+.rune-step.is-skipped {
+  opacity: 0.7;
+}
+.rune-badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #1c1342;
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+}
+.rune-badge.is-bad {
+  background: #fb923c;
+}
+.rune-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.5rem;
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+.rune-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: #f5efff;
+}
+.rune-step.is-pending .rune-name,
+.rune-step.is-skipped .rune-name {
+  color: #9a8bc4;
+  font-weight: 500;
+}
+.rune-state {
+  font-size: 0.75rem;
+  color: #a99bd6;
+}
+.rune-step.is-running .rune-state {
+  color: #67e8f9;
+}
+.rune-result {
+  flex-basis: 100%;
+  font-size: 0.82rem;
+  color: #fde68a;
+}
+.rune-notes {
+  flex-basis: 100%;
+  margin: 0.15rem 0 0;
+  padding-left: 1rem;
+  font-size: 0.77rem;
+  color: #cfc3f2;
+}
+.rune-notes .is-warn {
+  color: #fdba74;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.95;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+}
+@keyframes shine {
+  to {
+    background-position: -200% 0;
+  }
+}
+@keyframes sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.96);
+  }
+  60% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* botão "Pausar animação" */
+.is-still *,
+.is-still *::before,
+.is-still *::after {
+  animation: none !important;
+  transition: none !important;
+}

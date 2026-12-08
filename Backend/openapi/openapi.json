@@ -1545,6 +1545,242 @@
         "tags": ["settings"]
       }
     },
+    "/projects/{id}/agent/runs": {
+      "post": {
+        "operationId": "AgentController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartAgentRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Iniciar o agente: devolve na hora e roda a cadeia em segundo plano",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/agent/runs/open": {
+      "get": {
+        "operationId": "AgentController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "A execução em aberto do projeto (rodando, parada ou esperando aprovação), ou null",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/agent/runs/{runId}": {
+      "get": {
+        "operationId": "AgentController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Estado da execução, progresso por etapa, gasto e rascunho",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/agent/runs/{runId}/continue": {
+      "post": {
+        "operationId": "AgentController_resume",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeAgentRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Continuar uma execução parada, com orçamento novo",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/agent/runs/{runId}/approve": {
+      "post": {
+        "operationId": "AgentController_approve",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveAgentRunDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Aprovar o rascunho: grava no projeto só as seções escolhidas",
+        "tags": ["agent"]
+      }
+    },
+    "/projects/{id}/agent/runs/{runId}/discard": {
+      "post": {
+        "operationId": "AgentController_discard",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentRunResponseDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Descartar a execução e o rascunho",
+        "tags": ["agent"]
+      }
+    },
     "/projects": {
       "post": {
         "operationId": "ProjectsCoreController_create",
@@ -6322,6 +6558,191 @@
         "type": "object",
         "properties": {}
       },
+      "StartAgentRunDto": {
+        "type": "object",
+        "properties": {
+          "answers": {
+            "description": "Respostas já confirmadas às perguntas do SMART. Sem elas, vale o SMART salvo no projeto (sem chamada de IA).",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "useResearch": {
+            "type": "boolean",
+            "description": "Usar a pesquisa já guardada (método e pré-mortem) como contexto"
+          },
+          "calibrate": {
+            "type": "boolean",
+            "description": "Calibrar as horas com a pesquisa de executores reais (usa o modelo forte)"
+          }
+        }
+      },
+      "AgentStepStateDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "running", "done", "skipped", "needs_attention", "failed"]
+          },
+          "attempts": {
+            "type": "number"
+          },
+          "violations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "error": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "status", "attempts", "violations", "notes"]
+      },
+      "AgentRunResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "projectId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "ready",
+              "needs_attention",
+              "budget_exhausted",
+              "failed",
+              "interrupted",
+              "approved",
+              "discarded"
+            ]
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentStepStateDto"
+            }
+          },
+          "draft": {
+            "type": "object",
+            "description": "Saída de cada etapa, por id (smart, wbs, journey, waves, balance, pace, risks, calibration)"
+          },
+          "applied": {
+            "description": "O que a aprovação já gravou no projeto",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "spent": {
+            "type": "object",
+            "description": "Gasto acumulado: chamadas de IA e pesquisas fortes"
+          },
+          "limits": {
+            "type": "object",
+            "description": "Teto de cada execução"
+          }
+        },
+        "required": ["id", "projectId", "status", "steps", "draft", "applied", "spent", "limits"]
+      },
+      "ResumeAgentRunDto": {
+        "type": "object",
+        "properties": {
+          "accept": {
+            "type": "boolean",
+            "description": "Aceitar assim mesmo a etapa que parou por reprovação e seguir"
+          }
+        }
+      },
+      "WBSNodeDto": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the WBS node"
+          },
+          "description": {
+            "type": "string",
+            "description": "Description of the WBS node"
+          },
+          "level": {
+            "type": "number",
+            "description": "Hierarchy level (1 = project root)"
+          },
+          "parentId": {
+            "type": "string",
+            "description": "Parent node ID"
+          },
+          "estimatedHours": {
+            "type": "number",
+            "description": "Estimated hours for this work package"
+          },
+          "order": {
+            "type": "number",
+            "description": "Sort order"
+          },
+          "children": {
+            "description": "Children nodes",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["name", "level", "estimatedHours"]
+      },
+      "ApproveAgentRunDto": {
+        "type": "object",
+        "properties": {
+          "smart": {
+            "type": "boolean",
+            "description": "Gravar o objetivo SMART do rascunho no projeto"
+          },
+          "wbs": {
+            "type": "boolean",
+            "description": "Gravar a WBS (exige aprovar o SMART junto)"
+          },
+          "wbsNodes": {
+            "description": "A WBS como o usuário a deixou na revisão; sem ela vale a do rascunho",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WBSNodeDto"
+            }
+          },
+          "waves": {
+            "type": "boolean",
+            "description": "Planejar as ondas a partir da WBS gravada (exige aprovar a WBS junto)"
+          },
+          "journey": {
+            "type": "boolean",
+            "description": "Gravar os vínculos da jornada com os pacotes (exige aprovar a WBS junto)"
+          },
+          "risks": {
+            "description": "Posições, no rascunho, dos riscos que entram no projeto",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        }
+      },
       "CreateProjectDto": {
         "type": "object",
         "properties": {
@@ -6476,46 +6897,6 @@
           }
         },
         "required": ["specific", "measurable", "achievable", "relevant", "temporal"]
-      },
-      "WBSNodeDto": {
-        "type": "object",
-        "properties": {
-          "_id": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string",
-            "description": "Name of the WBS node"
-          },
-          "description": {
-            "type": "string",
-            "description": "Description of the WBS node"
-          },
-          "level": {
-            "type": "number",
-            "description": "Hierarchy level (1 = project root)"
-          },
-          "parentId": {
-            "type": "string",
-            "description": "Parent node ID"
-          },
-          "estimatedHours": {
-            "type": "number",
-            "description": "Estimated hours for this work package"
-          },
-          "order": {
-            "type": "number",
-            "description": "Sort order"
-          },
-          "children": {
-            "description": "Children nodes",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": ["name", "level", "estimatedHours"]
       },
       "SaveWBSDto": {
         "type": "object",

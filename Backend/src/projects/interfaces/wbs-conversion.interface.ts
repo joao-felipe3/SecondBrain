@@ -153,6 +153,8 @@ export interface GenerateWbsInput {
   materialsContext?: string;
   /** Pesquisa de método na web (já delimitada como dado), quando o usuário pediu para usar */
   researchContext?: string;
+  /** O que a conferência do agente reprovou na tentativa anterior; volta ao modelo como correção */
+  feedback?: string[];
 }
 
 export interface GenerateTasksForSingleLeafResult {

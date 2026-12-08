@@ -9,7 +9,8 @@ export interface RiskProjectContext {
   description?: string;
   smart?: {
     summary?: string;
-    deadline?: string | null;
+    /** do banco vem como Date; do rascunho em JSON, como texto ISO */
+    deadline?: string | Date | null;
     weeklyHours?: number;
     effortHours?: number;
   };
@@ -44,7 +45,10 @@ export function riskContextBlock(ctx: RiskProjectContext): string {
 
   const s = ctx.smart;
   if (s?.summary?.trim()) lines.push(`Objetivo SMART: ${s.summary.trim()}`);
-  if (s?.deadline) lines.push(`Prazo: ${s.deadline.slice(0, 10)}`);
+  const deadline = s?.deadline ? new Date(s.deadline) : null;
+  if (deadline && !Number.isNaN(deadline.getTime())) {
+    lines.push(`Prazo: ${deadline.toISOString().slice(0, 10)}`);
+  }
   if (s?.weeklyHours) lines.push(`Dedicação planejada: ${fmt(s.weeklyHours)} h/semana`);
   if (s?.effortHours) lines.push(`Esforço total estimado: ${fmt(s.effortHours)} h`);
 
@@ -88,4 +92,41 @@ export function riskContextBlock(ctx: RiskProjectContext): string {
 
   if (ctx.note?.trim()) lines.push(`Observação do usuário: ${ctx.note.trim()}`);
   return lines.join('\n');
+}
+
+export type RiskSeverityLevel = 'baixa' | 'média' | 'alta';
+
+/** Gravidade pela probabilidade (0 a 100) e o impacto (1 a 5): a mesma conta do cadastro de riscos. */
+export function riskSeverity(probability: number, impact: number): RiskSeverityLevel {
+  const score = (probability / 100) * impact;
+  if (score <= 1.5) return 'baixa';
+  if (score <= 3) return 'média';
+  return 'alta';
+}
+
+/** Palavras que importam na descrição de um risco: sem acento, sem as curtas, reduzidas ao começo (plural, gênero). */
+function riskWords(description: string): Set<string> {
+  return new Set(
+    description
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter((word) => word.length > 3)
+      .map((word) => word.slice(0, 6)),
+  );
+}
+
+/** Fração de palavras em comum a partir da qual duas descrições são o mesmo risco */
+const SAME_RISK_OVERLAP = 0.7;
+
+/**
+ * Duas descrições do mesmo risco, em código e sem IA: quase todas as palavras da mais curta aparecem na outra. Pega a
+ * mesma frase com detalhes a mais; uma reescrita com outras palavras fica por conta da instrução dada ao modelo.
+ */
+export function isSameRisk(a: string, b: string): boolean {
+  const [short, long] = [riskWords(a), riskWords(b)].sort((x, y) => x.size - y.size);
+  if (short.size === 0) return a.trim().toLowerCase() === b.trim().toLowerCase();
+  const common = [...short].filter((word) => long.has(word)).length;
+  return common / short.size >= SAME_RISK_OVERLAP;
 }

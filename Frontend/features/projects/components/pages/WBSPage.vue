@@ -61,6 +61,16 @@
         >
           Gerar WBS Automaticamente
         </v-btn>
+        <v-btn
+          variant="outlined"
+          prepend-icon="mdi-robot"
+          block
+          class="mt-2"
+          data-testid="open-agent"
+          @click.stop="showAgent = true"
+        >
+          Montar o plano inteiro com o agente
+        </v-btn>
       </div>
 
       <div v-else class="wbs-content-wrapper">
@@ -70,6 +80,17 @@
         >
           <h3>🌳 WBS</h3>
           <div class="d-flex gap-1">
+            <v-btn
+              v-if="!editing && project?.smartObjective"
+              size="small"
+              style="font-size: 0.55rem"
+              variant="outlined"
+              prepend-icon="mdi-robot"
+              data-testid="open-agent"
+              @click.stop="showAgent = true"
+            >
+              Agente
+            </v-btn>
             <v-btn
               v-if="!editing"
               size="small"
@@ -261,6 +282,12 @@
         </p>
       </div>
     </v-sheet>
+
+    <AgentRunDialog
+      v-model="showAgent"
+      :project-id="props.project?._id ?? ''"
+      @approved="onAgentApproved"
+    />
   </v-sheet>
 </template>
 
@@ -269,6 +296,7 @@ import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
 import WbsDraftReview from '~/features/projects/components/WbsDraftReview.vue';
+import AgentRunDialog from '~/features/projects/components/dialogs/AgentRunDialog.vue';
 import { useWbsDraft } from '~/features/projects/composables/useWbsDraft';
 import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
@@ -311,6 +339,8 @@ const savingWBS = ref(false);
 const dirty = ref(false);
 // a WBS recém-gerada, ainda não gravada
 const draft = useWbsDraft(() => props.project?._id);
+// o agente que monta o plano inteiro (WBS, ondas, riscos) e só grava quando o usuário aprova
+const showAgent = ref(false);
 const decompositionSuggestion = ref('');
 const parsedSuggestion = ref<WBSNode[] | null>(null);
 const suggestionTargetNode = ref<WBSNode | null>(null);
@@ -339,6 +369,15 @@ watch(
   },
   { immediate: true },
 );
+
+/** O agente gravou o plano aprovado: recarrega a WBS e avisa o livro (ondas e riscos mudaram). */
+async function onAgentApproved() {
+  draft.discard();
+  dirty.value = false;
+  await loadWBS();
+  notify('Plano aprovado e gravado no projeto.', 'success');
+  emit('wbs-updated');
+}
 
 async function loadWBS() {
   if (!props.project?._id) return;

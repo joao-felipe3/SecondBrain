@@ -115,7 +115,14 @@ export class RTMScopeService {
     const packages = (await this.validation.fetchPackages(projectId)).filter((p) => wanted.has(p.id));
     const items = await this.requirementModel.find({ projectId }).lean();
     if (packages.length === 0 || items.length === 0) return [];
+    return this.suggestForPackages(packages, items);
+  }
 
+  /** A mesma sugestão para pacotes que podem não estar salvos (o rascunho do agente). Não grava nada. */
+  async suggestForPackages(
+    packages: ScopePackage[],
+    items: Array<Record<string, any>>,
+  ): Promise<OrphanSuggestion[]> {
     const itemIds = new Set(items.map((r) => String(r._id)));
     const chosen = new Map<string, string>();
     for (let i = 0; i < packages.length; i += LINK_BATCH) {

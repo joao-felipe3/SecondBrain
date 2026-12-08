@@ -1,3 +1,4 @@
+import { agentFeedbackBlock } from './agent-feedback';
 /**
  * Pure prompt builder functions for WBS domain.
  * No NestJS decorators, no side effects — only string construction.
@@ -10,7 +11,7 @@ function deliverableRange(packageCount: number): { min: number; max: number } {
   return { min: 4, max: 8 };
 }
 
-export function buildWbsGenerationPrompt(smartObjective: {
+function wbsGenerationBase(smartObjective: {
   specific: string;
   measurable: string;
   achievable: string;
@@ -137,4 +138,10 @@ Retorne APENAS um array JSON com os sub-pacotes sugeridos:
   "order": 1,
   "children": []
 }]`;
+}
+
+export function buildWbsGenerationPrompt(
+  smartObjective: Parameters<typeof wbsGenerationBase>[0] & { feedback?: string[] },
+): string {
+  return wbsGenerationBase(smartObjective) + agentFeedbackBlock(smartObjective.feedback);
 }

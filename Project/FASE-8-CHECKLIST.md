@@ -150,6 +150,80 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Sem horas por semana no SMART, a WBS não é gerada (aviso na página da WBS)
 - [x] Teste manual: gerar o SMART, ir à página da WBS, gerar, ajustar horas, salvar e planejar as ondas
 
+## Fatia 6: agente orquestrador (passos 1 a 7 e jornada prontos em 08/12/2026)
+
+Ideia original da fase: a tela de projetos funcionar como um NotebookLM (fontes, pesquisa de fontes extras) e as etapas
+seguintes (SMART, WBS, ondas, ritmo e prazo, dependências, cronograma, riscos) virarem uma cadeia que o agente conduz,
+em vez de um passo a passo em que o usuário é o orquestrador. Os serviços de cada etapa já existem; falta a camada que
+escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuário só aos pontos de decisão.
+
+### Decisões já tomadas
+
+- [x] Autonomia: o agente roda a cadeia inteira e entrega um rascunho completo com **uma aprovação no fim**; nada é
+      gravado no projeto antes do "Aprovar plano" (a tela de revisão da WBS é o modelo desse ponto de aprovação)
+- [x] Entrada estilo NotebookLM: aba "Fontes" no livro do projeto (materiais, fontes extras sugeridas da web com citação,
+      perguntas ao material); o diálogo de criação continua como porta de entrada rápida
+- [x] Perguntas do SMART: o agente pergunta só o que os materiais e a pesquisa não respondem, com a resposta sugerida e
+      a fonte para o usuário confirmar
+- [x] Onde roda: no backend, como tarefa assíncrona com progresso por etapa, que repete uma etapa reprovada pelo
+      verificador e não perde o trabalho se a aba fechar
+- [x] Custo: teto fixo de chamadas de IA por execução (proposta: 15 chamadas e 1 pesquisa forte); esgotado o orçamento, o
+      agente para, mostra o que conseguiu e deixa o usuário continuar manualmente
+
+### Decididas em 07/12/2026
+
+- [x] Contagem das chamadas da cadeia atual (lida do código, sem rodar a IA): perguntas 1; SMART 2 (esforço e objetivo);
+      tópicos de prova 1 por prova nova; WBS 1 (até 2 se o JSON vier quebrado); ondas 1 por grupo de 12 pacotes mais 1
+      por fatia detalhada; riscos 1 (até 2 se a saída for inválida); correção de monotonia 0 a vários lotes (até 2
+      rodadas de lotes de 5). Opcionais: sugestão de resposta 1 por pergunta, pesquisa forte 1 por tipo, calibração 2,
+      revisão do plano 1. Cadeia central típica: 8 a 12 chamadas; no pior caso com repetições, cerca do dobro.
+      **Teto fixado em 20 chamadas e 1 pesquisa forte por execução** (15 ficaria justo para a cadeia com pesquisa)
+- [x] Etapas na ordem: fontes, pesquisa opcional, SMART, WBS, ondas, ritmo e prazo, dependências, riscos, calibração;
+      verificador de cada etapa em código determinístico, sem IA (WBS: regra 8/80 e cobertura do orçamento; ondas e
+      ritmo: cabe no prazo, via funções puras de viabilidade; dependências ficam fora do rascunho, porque ligam tarefas que só existem depois do detalhamento, e entram no observador com `cycleEdges`); riscos e calibração só informam
+- [x] Tentativas: no máximo 2 repetições por etapa (3 execuções), com a violação devolvida ao modelo; depois disso o
+      agente para e mostra o problema; cada repetição conta no teto
+- [x] Rascunho: um documento só, guardado no servidor, com uma seção por etapa; aprovar tudo ou descartar uma seção;
+      gravação no projeto só na aprovação; a seção da WBS reaproveita o `WbsDraftReview`
+- [x] Dependências ficam no observador (decidido em 08/12/2026): o rascunho não gera tarefas, então não há dependências a
+      checar nele; o spike está em `FASE-8-AGENTE-DESENHO.md`, seção 3.1
+- [x] Depois da aprovação o agente só observa e propõe (revisão semanal, fluxo de aceitar e recusar); toda escrita no
+      projeto exige clique
+- [x] Testes: etapas injetadas e falsas, verificadores como funções puras, teste fixo do teto de chamadas; sem Gemini
+      e sem Atlas
+
+### Implementação (passos em `FASE-8-AGENTE-DESENHO.md`)
+
+- [x] 1. Teto de chamadas por execução no `GeminiExecutorService`
+- [x] 2. Execução guardada no servidor e orquestrador com repetição, parada e retomada
+- [x] 3. Etapas SMART e WBS, com verificadores
+- [x] 4. Etapas de ondas (prévia sem gravar) e de ritmo e prazo
+- [x] 5. Etapas de riscos e calibração, que só informam
+- [x] 6. Rotas, tipos da API e aprovação que grava só o que foi marcado
+- [x] 7. Diálogo do agente na página da WBS, com progresso, revisão e aprovação
+- [x] Jornada e equilíbrio (acrescentadas após o primeiro uso real): vínculos pacote-item e alertas do equilíbrio
+- [x] Visual: constelação 3D por etapa, orbe de runas e botão para pausar a animação (anima mesmo com "reduzir
+      movimento" no sistema, por escolha do usuário)
+- [x] Correções do uso real: prazo do SMART salvo derrubava os riscos; o agente repetia riscos já registrados
+- [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
+- [ ] 8. Aba "Fontes" no livro: materiais enviados, fontes extras da web com citação, perguntas ao material
+- [ ] 9. Perguntas dirigidas do SMART (só o que falta, com resposta sugerida e fonte)
+- [ ] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
+- [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
+
+### Pendências herdadas das fatias 1 a 5
+
+- [ ] Geração da WBS em duas etapas (mapa de temas com peso por frequência nas provas, depois ordem e carga semanal);
+      entra como etapa do agente, e vale mais quanto maior o volume de materiais
+- [ ] Embeddings (`GEMINI_EMBEDDING_MODEL`) com `cosineSimilarity` e o padrão de `ai-wiki.service.ts`, quando o BM25
+      falhar em materiais maiores; base do tutor do projeto
+- [ ] REQUISITOS item 1 (parcial): pesquisa autônoma que monta a trilha com pilares e marcos do consenso de especialistas
+- [ ] REQUISITOS item 2 (parcial): idem, a pesquisa de fontes além das enviadas, hoje só disparada pelo usuário
+- [ ] REQUISITOS item 4: Starter Pack
+- [ ] REQUISITOS item 5: embeddings e tutor do projeto
+- [~] Prompt dedicado para gerar a WBS com materiais: julgado desnecessário (o `projects.wbs-generation` já pede
+  `sources`); reavaliar só se o volume de materiais estourar o contexto
+
 ## Segurança e custo (revisar a cada fatia)
 
 - [x] Nenhuma chamada nova de IA sem entrada no registro de prompts e `budget`
