@@ -313,3 +313,18 @@ describe('AgentRunDialog', () => {
     wrapper.unmount();
   });
 });
+
+describe('AgentRunDialog: animação', () => {
+  it('anima por padrão, pausa no botão e lembra a escolha', async () => {
+    localStorage.clear();
+    api.request.mockResolvedValue(null);
+    const wrapper = mountDialog();
+    await flushPromises();
+    const button = wrapper.get('[data-testid="agent-motion"]');
+    expect(button.text()).toContain('Pausar');
+    await button.trigger('click');
+    expect(button.text()).toContain('Animar');
+    expect(localStorage.getItem('agent-dialog-motion')).toBe('off');
+    wrapper.unmount();
+  });
+});

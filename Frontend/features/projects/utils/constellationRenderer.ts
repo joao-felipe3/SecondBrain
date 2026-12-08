@@ -13,12 +13,14 @@ export interface SkyRenderer {
   setState(state: SkyState): void;
   /** posição do mouse sobre o diálogo, de -1 a 1 */
   setPointer(x: number, y: number): void;
+  /** parada: um quadro fixo, redesenhado só quando o estado muda */
+  setStill(still: boolean): void;
   resize(): void;
   destroy(): void;
 }
 
 export interface SkyOptions {
-  reducedMotion?: boolean;
+  still?: boolean;
   onLost?: () => void;
 }
 
@@ -108,7 +110,7 @@ export function createSkyRenderer(
     return null;
   }
   const g = gl;
-  const reduced = !!options.reducedMotion;
+  let still = !!options.still;
   const narrow = (canvas.clientWidth || 800) < 600;
   const buffers: WebGLBuffer[] = [];
   const buffer = (data: Float32Array | null) => {
@@ -308,7 +310,7 @@ export function createSkyRenderer(
   }
 
   function play() {
-    if (!alive || reduced || frameId || document.hidden) return;
+    if (!alive || still || frameId || document.hidden) return;
     last = 0;
     frameId = requestAnimationFrame(frame);
   }
@@ -344,14 +346,22 @@ export function createSkyRenderer(
   return {
     setState(state) {
       mood = skyMood(state);
-      if (state.status === 'ready' && status !== 'ready' && !reduced) burstAge = 0;
+      if (state.status === 'ready' && status !== 'ready' && !still) burstAge = 0;
       status = state.status;
       if (alive && !frameId) draw();
     },
     setPointer(x, y) {
-      if (!reduced) pointer = { x, y };
+      if (!still) pointer = { x, y };
     },
     resize,
+    setStill(value) {
+      still = value;
+      if (still) {
+        pause();
+        burstAge = Infinity;
+        if (alive) draw();
+      } else play();
+    },
     destroy() {
       alive = false;
       pause();

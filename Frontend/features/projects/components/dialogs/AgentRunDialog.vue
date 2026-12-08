@@ -1,20 +1,25 @@
 <template>
   <v-dialog v-model="isOpen" width="880" max-height="92vh" persistent>
     <v-card class="agent-card" data-testid="agent-dialog">
-      <ArcaneConstellation :state="skyState" />
+      <ArcaneConstellation :state="skyState" :still="still" />
       <span class="agent-corner agent-corner--tl" aria-hidden="true">❖</span>
       <span class="agent-corner agent-corner--tr" aria-hidden="true">❖</span>
       <span class="agent-corner agent-corner--bl" aria-hidden="true">❖</span>
       <span class="agent-corner agent-corner--br" aria-hidden="true">❖</span>
       <v-card-title class="agent-title d-flex align-center justify-space-between">
         <span>🔮 Montar o plano com o agente</span>
-        <v-btn
-          icon="mdi-close"
-          variant="text"
-          class="agent-close"
-          data-testid="agent-close"
-          @click="close"
-        />
+        <span class="d-flex align-center">
+          <button type="button" class="agent-motion" data-testid="agent-motion" @click="toggleStill">
+            {{ still ? '▶ Animar' : '⏸ Pausar animação' }}
+          </button>
+          <v-btn
+            icon="mdi-close"
+            variant="text"
+            class="agent-close"
+            data-testid="agent-close"
+            @click="close"
+          />
+        </span>
       </v-card-title>
 
       <v-card-text class="agent-body">
@@ -54,7 +59,7 @@
 
         <!-- Progresso por etapa -->
         <div v-else>
-          <AgentRitual :run="agent.run.value" />
+          <AgentRitual :run="agent.run.value" :still="still" />
 
           <!-- Parou: o usuário decide -->
           <div v-if="agent.isStopped.value" class="agent-stop" data-testid="agent-stop">
@@ -275,7 +280,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import ArcaneConstellation from '~/features/projects/components/ArcaneConstellation.vue';
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
@@ -293,6 +298,15 @@ const isOpen = computed({
   get: () => props.modelValue,
   set: (value: boolean) => emit('update:modelValue', value),
 });
+
+// A animação vale mesmo com "reduzir movimento" no sistema (decisão do usuário); o botão pausa e a escolha fica salva
+const MOTION_KEY = 'agent-dialog-motion';
+const still = ref(false);
+onMounted(() => (still.value = localStorage.getItem(MOTION_KEY) === 'off'));
+function toggleStill() {
+  still.value = !still.value;
+  localStorage.setItem(MOTION_KEY, still.value ? 'off' : 'on');
+}
 
 // o que a constelação do fundo precisa saber da execução
 const skyState = computed(() => ({

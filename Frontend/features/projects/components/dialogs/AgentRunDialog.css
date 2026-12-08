@@ -25,6 +25,21 @@
 .agent-card > :deep(.v-card-actions) {
   position: relative;
 }
+.agent-motion {
+  margin-right: 0.5rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 99px;
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  font-family: system-ui, sans-serif;
+  font-size: 0.72rem;
+  letter-spacing: normal;
+  text-shadow: none;
+  color: #e9defd;
+}
+.agent-motion:hover,
+.agent-motion:focus-visible {
+  background: rgba(250, 204, 21, 0.18);
+}
 .agent-corner {
   position: absolute;
   z-index: 2;

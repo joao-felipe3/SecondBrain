@@ -11,7 +11,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { createSkyRenderer, type SkyRenderer } from '~/features/projects/utils/constellationRenderer';
 import type { SkyState } from '~/features/projects/utils/constellationScene';
 
-const props = defineProps<{ state: SkyState }>();
+const props = defineProps<{ state: SkyState; still?: boolean }>();
 
 const canvas = ref<HTMLCanvasElement | null>(null);
 const available = ref(true);
@@ -33,7 +33,7 @@ onMounted(() => {
   const el = canvas.value;
   if (!el) return;
   renderer = createSkyRenderer(el, {
-    reducedMotion: !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+    still: props.still,
     onLost: () => (available.value = false),
   });
   if (!renderer) {
@@ -53,6 +53,11 @@ watch(
   () => props.state,
   (state) => renderer?.setState(state),
   { deep: true },
+);
+
+watch(
+  () => props.still,
+  (still) => renderer?.setStill(!!still),
 );
 
 onBeforeUnmount(() => {

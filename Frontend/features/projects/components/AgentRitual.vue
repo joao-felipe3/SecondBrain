@@ -1,42 +1,8 @@
 <template>
-  <div :class="['ritual', `is-${run.status}`]" data-testid="agent-ritual">
-    <!-- O círculo de invocação: gira enquanto o agente trabalha, explode em luz quando o plano está pronto -->
+  <div :class="['ritual', `is-${run.status}`, { 'is-still': still }]" data-testid="agent-ritual">
+    <!-- O orbe arcano: gira enquanto o agente trabalha, acende quando o plano está pronto -->
     <div class="hero">
-      <div class="circle" aria-hidden="true">
-        <span class="circle-aura" />
-        <svg class="circle-svg" viewBox="0 0 200 200">
-          <defs>
-            <linearGradient id="ritual-gold" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stop-color="#fff2b3" />
-              <stop offset="1" stop-color="#d4a017" />
-            </linearGradient>
-          </defs>
-          <circle class="c-line" cx="100" cy="100" r="97" />
-          <circle class="c-line c-line--dash" cx="100" cy="100" r="91" />
-          <g class="spin spin--slow">
-            <circle class="c-line" cx="100" cy="100" r="76" />
-            <text
-              v-for="rune in RUNES"
-              :key="rune.id"
-              class="c-rune"
-              :x="rune.x"
-              :y="rune.y"
-              text-anchor="middle"
-              dominant-baseline="central"
-              :transform="`rotate(${rune.rot} ${rune.x} ${rune.y})`"
-            >
-              {{ rune.glyph }}
-            </text>
-            <circle class="c-line" cx="100" cy="100" r="62" />
-          </g>
-          <g class="spin spin--rev">
-            <polygon class="c-star" :points="TRIANGLE_UP" />
-            <polygon class="c-star" :points="TRIANGLE_DOWN" />
-          </g>
-          <circle class="c-line c-line--soft" cx="100" cy="100" r="34" />
-        </svg>
-        <span class="circle-core">{{ orbGlyph }}</span>
-      </div>
+      <ArcaneOrb :status="run.status" :glyph="orbGlyph" :still="still" />
       <p class="hero-headline" data-testid="agent-headline">{{ headline }}</p>
       <p class="hero-flavor" data-testid="agent-flavor" aria-live="polite">{{ flavor }}</p>
     </div>
@@ -96,6 +62,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import ArcaneOrb from '~/features/projects/components/ArcaneOrb.vue';
 import {
   AGENT_STEP_FLAVOR,
   AGENT_STEP_LABELS,
@@ -104,29 +71,8 @@ import {
   type AgentStepState,
 } from '~/features/projects/composables/useAgentRun';
 
-const props = defineProps<{ run: AgentRun }>();
+const props = defineProps<{ run: AgentRun; still?: boolean }>();
 
-const RUNE_GLYPHS = 'ᚠᚢᚦᚨᚱᚲᚷᚹᚺᚾᛁᛃᛇᛈᛉᛊ';
-const RUNES = Array.from(RUNE_GLYPHS).map((glyph, i, all) => {
-  const angle = (i / all.length) * Math.PI * 2 - Math.PI / 2;
-  return {
-    id: i,
-    glyph,
-    x: +(100 + 69 * Math.cos(angle)).toFixed(2),
-    y: +(100 + 69 * Math.sin(angle)).toFixed(2),
-    rot: Math.round((angle * 180) / Math.PI + 90),
-  };
-});
-function triangle(offsetDeg: number): string {
-  return [0, 120, 240]
-    .map((deg) => {
-      const a = ((deg + offsetDeg - 90) * Math.PI) / 180;
-      return `${(100 + 56 * Math.cos(a)).toFixed(2)},${(100 + 56 * Math.sin(a)).toFixed(2)}`;
-    })
-    .join(' ');
-}
-const TRIANGLE_UP = triangle(0);
-const TRIANGLE_DOWN = triangle(180);
 const STEP_ICON: Record<string, string> = {
   smart: '🎯',
   wbs: '🌳',
