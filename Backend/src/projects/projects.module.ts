@@ -35,6 +35,8 @@ import { AgentRunService } from './agent/agent-run.service';
 import { AGENT_STEPS } from './agent/agent.types';
 import { SmartStep } from './agent/steps/smart.step';
 import { WbsStep } from './agent/steps/wbs.step';
+import { WavesStep } from './agent/steps/waves.step';
+import { PaceStep } from './agent/steps/pace.step';
 import { MethodResearchService } from './services/review/method-research.service';
 import { NormsChecklistService } from './services/review/norms-checklist.service';
 import { ProjectResultsService } from './services/review/project-results.service';
@@ -146,14 +148,21 @@ const projectMongooseFeature = MongooseModule.forFeature([
     NormsChecklistService,
     CalibrationService,
     WbsDraftService,
-    // agente orquestrador (Fase 8, fatia 6): etapas na ordem em que rodam (ondas, ritmo, riscos e calibração entram nos próximos passos)
+    // agente orquestrador (Fase 8, fatia 6): etapas na ordem em que rodam (riscos e calibração entram nos próximos passos)
     { provide: AgentRunStore, useClass: MongooseAgentRunStore },
     SmartStep,
     WbsStep,
+    WavesStep,
+    PaceStep,
     {
       provide: AGENT_STEPS,
-      inject: [SmartStep, WbsStep],
-      useFactory: (smart: SmartStep, wbs: WbsStep) => [smart, wbs],
+      inject: [SmartStep, WbsStep, WavesStep, PaceStep],
+      useFactory: (smart: SmartStep, wbs: WbsStep, waves: WavesStep, pace: PaceStep) => [
+        smart,
+        wbs,
+        waves,
+        pace,
+      ],
     },
     AgentRunService,
     ProjectsService,

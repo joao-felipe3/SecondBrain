@@ -215,7 +215,7 @@ export class AgentRunService implements OnApplicationBootstrap {
       }
 
       state.violations = violations;
-      if (state.attempts > MAX_STEP_RETRIES) {
+      if (step.retryable === false || state.attempts > MAX_STEP_RETRIES) {
         state.status = 'needs_attention';
         run.status = 'needs_attention';
         return 'stopped';

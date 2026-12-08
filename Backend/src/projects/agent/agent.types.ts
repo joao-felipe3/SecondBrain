@@ -66,6 +66,8 @@ export interface AgentStep {
   id: string;
   /** só informa: os achados viram notas e nunca reprovam nem repetem a etapa */
   advisory?: boolean;
+  /** false: repetir não muda nada (conta determinística); a reprovação vai direto ao usuário. Padrão: true */
+  retryable?: boolean;
   run(ctx: AgentStepContext): Promise<unknown>;
   /** código determinístico, sem IA; devolve o que está errado (vazio quando passou) */
   verify?(output: unknown, ctx: AgentStepContext): Promise<string[]> | string[];

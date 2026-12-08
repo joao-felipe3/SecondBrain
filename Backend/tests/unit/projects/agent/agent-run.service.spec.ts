@@ -119,6 +119,19 @@ describe('AgentRunService', () => {
     expect(run.draft.a).toBe('saida-a');
   });
 
+  it('etapa sem repetição reprovada vai direto ao usuário, sem gastar uma segunda execução', async () => {
+    const a = step('a', { retryable: false, verify: () => ['decisão do usuário'] });
+    const { get } = await runToEnd([a, step('b')]);
+    const run = await get();
+    expect(run.status).toBe('needs_attention');
+    expect(run.steps[0]).toMatchObject({
+      status: 'needs_attention',
+      attempts: 1,
+      violations: ['decisão do usuário'],
+    });
+    expect(a.run).toHaveBeenCalledTimes(1);
+  });
+
   it('etapa que só informa guarda as notas e nunca reprova nem repete', async () => {
     const a = step('a', { advisory: true, verify: () => ['risco alto: prazo'] });
     const { get } = await runToEnd([a]);
