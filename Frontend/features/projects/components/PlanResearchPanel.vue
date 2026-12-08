@@ -96,7 +96,11 @@ const links = computed(() => webLinks(props.research?.sources));
 </script>
 
 <style scoped>
+/* min-width 0: o painel nunca fica mais largo que a página do livro */
 .research-panel {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   margin-top: 0.5rem;
   padding: 0.4rem 0.6rem;
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.35);
@@ -109,14 +113,17 @@ const links = computed(() => webLinks(props.research?.sources));
   gap: 0.15rem;
 }
 .research-title {
-  flex: 1;
-  min-width: 0;
+  /* largura 0 + crescer: o texto nunca empurra a página, só corta com reticências */
+  flex: 1 1 0;
+  width: 0;
+  min-width: 4rem;
   overflow: hidden;
   font-size: 0.8rem;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .research-head {
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
