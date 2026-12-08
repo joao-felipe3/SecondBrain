@@ -140,7 +140,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Butim de prevenção (item 7): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
 - [x] Hábitos de mitigação não rendem butim (cada repetição renderia de novo); tarefas de mitigação criadas antes não têm a marca
 - [x] Tabelas e nota de estado da Fase 8 no `REQUISITOS.md`
-- [ ] Teste manual: ajustar horas antes de salvar um plano e concluir uma tarefa de mitigação
+- [x] Teste manual: ajustar horas antes de salvar um plano e concluir uma tarefa de mitigação
 
 ## Separação do SMART e da WBS (07/12/2026, branch `refactor/split-smart-and-wbs`)
 
@@ -148,7 +148,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] A página da WBS gera um rascunho (`WbsDraftReview`) com a Validação Total: fontes, renomear, ajustar horas, recusar, selo de materiais e de pesquisa, alerta de orçamento (normalizar ou rejeitar); nada é gravado até **Salvar WBS**
 - [x] O botão Salvar do livro também grava a WBS editada, e a página avisa quando há alterações não salvas
 - [x] Sem horas por semana no SMART, a WBS não é gerada (aviso na página da WBS)
-- [ ] Teste manual: gerar o SMART, ir à página da WBS, gerar, ajustar horas, salvar e planejar as ondas
+- [x] Teste manual: gerar o SMART, ir à página da WBS, gerar, ajustar horas, salvar e planejar as ondas
 
 ## Segurança e custo (revisar a cada fatia)
 
