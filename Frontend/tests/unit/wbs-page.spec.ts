@@ -198,7 +198,7 @@ describe('WBSPage: regra 8/80', () => {
 });
 
 describe('WBSPage: gerar e salvar', () => {
-  it('gera a WBS com o objetivo SMART, guarda a validação e salva', async () => {
+  it('gera a WBS com o objetivo SMART e mostra o rascunho, sem gravar nada', async () => {
     api.post.mockImplementation(async (url: string) =>
       url.endsWith('/generate-wbs')
         ? { data: { nodes: tree(), validation: { valid: false, violations: [{}] } } }
@@ -218,10 +218,58 @@ describe('WBSPage: gerar e salvar', () => {
       summary: 'sum',
       weeklyHours: 5,
     });
-    expect(names(shownNodes(w))).toContain('Pacote B');
-    expect(alerts(w)).toEqual(['⚠️ 1 pacote(s) violam a regra 8/80']); // vem do servidor
+    expect(w.find('[data-testid="wbs-draft"]').exists()).toBe(true);
+    expect(w.find('[data-testid="wbs-draft-validation"]').text()).toContain(
+      '1 pacote(s) fora da regra 8/80',
+    );
+    expect(w.text()).toContain('Pacote B');
+    expect(w.text()).toContain('Este plano só entra no projeto quando você clicar em Salvar WBS');
+    // nada gravado até o usuário decidir
+    expect(saved()).toHaveLength(0);
+  });
+
+  it('Salvar WBS grava o rascunho conferido, recarrega a árvore e fecha o rascunho', async () => {
+    api.post.mockImplementation(async (url: string) =>
+      url.endsWith('/generate-wbs')
+        ? { data: { nodes: tree(), validation: { valid: true, violations: [] } } }
+        : { data: {} },
+    );
+    const w = await mountPage({}, null);
+    await button(w, 'Gerar WBS Automaticamente')!.trigger('click');
+    await flushPromises();
+    api.get.mockResolvedValue({ data: { nodes: tree() } });
+    await w.find('[data-testid="wbs-draft-save"]').trigger('click');
+    await flushPromises();
+
     expect(saved()).toHaveLength(1);
-    expect(lastSaved()).toHaveLength(2);
+    expect(names(lastSaved())).toEqual(['Pacote A', 'Item curto', 'Item longo', 'Pacote B']);
+    expect(w.find('[data-testid="wbs-draft"]').exists()).toBe(false);
+    expect(names(shownNodes(w))).toContain('Pacote B');
+    expect(useNotices().notices.value.map((n) => n.text)).toContain('WBS salva.');
+    expect(w.emitted('wbs-updated')).toHaveLength(1);
+  });
+
+  it('Descartar joga o rascunho fora e volta à WBS salva, sem gravar', async () => {
+    api.post.mockImplementation(async (url: string) =>
+      url.endsWith('/generate-wbs')
+        ? {
+            data: {
+              nodes: [leaf('x', 'Outro plano', 30, 1)],
+              validation: { valid: true, violations: [] },
+            },
+          }
+        : { data: {} },
+    );
+    const w = await mountPage();
+    await button(w, 'Regerar')!.trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Outro plano');
+
+    await w.find('[data-testid="wbs-draft-discard"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="wbs-draft"]').exists()).toBe(false);
+    expect(names(shownNodes(w))).toContain('Pacote B');
+    expect(saved()).toHaveLength(0);
   });
 
   it('Regerar pode usar a pesquisa do melhor método; sem pesquisar, vai como antes', async () => {
@@ -242,9 +290,15 @@ describe('WBSPage: gerar e salvar', () => {
     const w = await mountPage();
     const regen = () => api.post.mock.calls.filter(([u]) => String(u).endsWith('/generate-wbs'));
 
+    const discard = async () => {
+      await w.find('[data-testid="wbs-draft-discard"]').trigger('click');
+      await flushPromises();
+    };
+
     await button(w, 'Regerar')!.trigger('click');
     await flushPromises();
     expect(regen()[0]![1]).not.toHaveProperty('useResearch');
+    await discard();
 
     await w.find('[data-testid="research-run"]').trigger('click');
     await flushPromises();
@@ -252,6 +306,7 @@ describe('WBSPage: gerar e salvar', () => {
     await button(w, 'Regerar')!.trigger('click');
     await flushPromises();
     expect(regen()[1]![1]).toMatchObject({ useResearch: true });
+    await discard();
 
     await w.find('[data-testid="research-use"]').setValue(false);
     await button(w, 'Regerar')!.trigger('click');
@@ -259,16 +314,17 @@ describe('WBSPage: gerar e salvar', () => {
     expect(regen()[2]![1]).not.toHaveProperty('useResearch');
   });
 
-  it('manda weeklyHours indefinido quando não é número', async () => {
-    api.post.mockResolvedValue({ data: { nodes: tree(), validation: { valid: true, violations: [] } } });
+  it('sem horas por semana no SMART, avisa e não chama a IA', async () => {
     const w = await mountPage(
       { project: { _id: 'p1', smartObjective: { ...SMART, weeklyHours: 'x' } } },
       null,
     );
     await button(w, 'Gerar WBS Automaticamente')!.trigger('click');
     await flushPromises();
-    const [, body] = api.post.mock.calls.find(([u]) => String(u).endsWith('/generate-wbs'))!;
-    expect(body.weeklyHours).toBeUndefined();
+    expect(api.post.mock.calls.some(([u]) => String(u).endsWith('/generate-wbs'))).toBe(false);
+    expect(useNotices().notices.value.map((n) => n.text)).toEqual([
+      'Defina as horas por semana no objetivo SMART antes de gerar a WBS.',
+    ]);
   });
 
   it('mostra a mensagem do servidor quando a geração falha', async () => {
@@ -548,5 +604,145 @@ describe('WBSPage: sugestão de decomposição', () => {
     await close!.trigger('click');
     expect(w.text()).not.toContain('Sugestão de Decomposição');
     expect(JSON.stringify(shownNodes(w))).toBe(before);
+  });
+});
+
+describe('WBSPage: rascunho com validação total', () => {
+  const OVER = {
+    budgetHours: 100,
+    totalLeafHours: 150,
+    overBudget: true,
+    deltaHours: 50,
+    utilizationPct: 150,
+  };
+  const generate = async (extra: Record<string, unknown> = {}, routes: Record<string, unknown> = {}) => {
+    api.post.mockImplementation(async (url: string) => {
+      const hit = Object.keys(routes).find((suffix) => url.endsWith(suffix));
+      if (hit) {
+        const r = routes[hit];
+        if (r instanceof Error) throw r;
+        return r;
+      }
+      return url.endsWith('/generate-wbs')
+        ? {
+            data: {
+              nodes: tree(),
+              validation: { valid: true, violations: [] },
+              budgetValidation: null,
+              ...extra,
+            },
+          }
+        : { data: {} };
+    });
+    const w = await mountPage({}, null);
+    await button(w, 'Gerar WBS Automaticamente')!.trigger('click');
+    await flushPromises();
+    return w;
+  };
+
+  it('mostra a origem dos materiais e da pesquisa que entraram na WBS', async () => {
+    const w = await generate({
+      materialsUsed: {
+        sources: [{ material: 'aula.pdf', kind: 'aula', page: 3 }],
+        topics: [{ name: 'Busca em largura', count: 3 }],
+      },
+      researchUsed: { sources: [{ title: 'a', url: 'https://a.example' }] },
+    });
+    const badge = w.find('[data-testid="materials-used"]');
+    expect(badge.attributes('data-used')).toBe('yes');
+    expect(badge.text()).toContain('aula.pdf p.3');
+    expect(w.find('[data-testid="research-used"]').text()).toContain('pesquisa na web');
+  });
+
+  it('com estouro de orçamento, trava o salvar e oferece normalizar ou rejeitar', async () => {
+    const w = await generate({ budgetValidation: { ...OVER } });
+    expect(w.find('[data-testid="wbs-draft-budget"]').text()).toContain('150.0h / 100.0h (150.0%)');
+    expect(w.find('[data-testid="wbs-draft-budget"]').text()).toContain('Excesso de 50.0h');
+    expect(w.find('[data-testid="wbs-draft-normalize"]').exists()).toBe(true);
+    expect(w.find('[data-testid="wbs-draft-reject"]').exists()).toBe(true);
+    expect(w.find('[data-testid="wbs-draft-save"]').attributes('disabled')).toBeDefined();
+  });
+
+  it('normalizar troca o rascunho pelo do servidor e libera o salvar', async () => {
+    const w = await generate(
+      { budgetValidation: { ...OVER } },
+      {
+        '/wbs/resolve-budget': {
+          data: {
+            nodes: [leaf('n', 'Pacote ajustado', 60, 1)],
+            validation: { valid: true, violations: [] },
+            budgetValidation: {
+              ...OVER,
+              totalLeafHours: 60,
+              overBudget: false,
+              deltaHours: 0,
+              utilizationPct: 60,
+            },
+          },
+        },
+      },
+    );
+    await w.find('[data-testid="wbs-draft-normalize"]').trigger('click');
+    await flushPromises();
+
+    const call = api.post.mock.calls.find(([u]) => String(u).endsWith('/wbs/resolve-budget'))!;
+    expect(call[1]).toMatchObject({ budgetHours: 100, strategy: 'normalize' });
+    expect(w.text()).toContain('Pacote ajustado');
+    expect(w.text()).not.toContain('Excesso de');
+    expect(w.find('[data-testid="wbs-draft-save"]').attributes('disabled')).toBeUndefined();
+    expect(saved()).toHaveLength(0);
+  });
+
+  it('rejeitar descarta o rascunho e avisa para ajustar o SMART', async () => {
+    const w = await generate({ budgetValidation: { ...OVER } });
+    await w.find('[data-testid="wbs-draft-reject"]').trigger('click');
+    await flushPromises();
+
+    expect(w.find('[data-testid="wbs-draft"]').exists()).toBe(false);
+    expect(useNotices().notices.value.map((n) => n.text)).toContain(
+      'WBS rejeitada por excesso de budget. Ajuste o SMART e gere de novo.',
+    );
+    expect(saved()).toHaveLength(0);
+  });
+
+  it('se o servidor falha ao resolver o orçamento, mostra o erro e mantém o rascunho', async () => {
+    const w = await generate(
+      { budgetValidation: { ...OVER } },
+      { '/wbs/resolve-budget': new Error('falhou') },
+    );
+    await w.find('[data-testid="wbs-draft-normalize"]').trigger('click');
+    await flushPromises();
+    expect(w.find('[data-testid="wbs-draft-error"]').exists()).toBe(true);
+    expect(w.find('[data-testid="wbs-draft"]').exists()).toBe(true);
+  });
+
+  it('ajustar as horas no rascunho refaz o orçamento e o 8/80, libera o salvar e grava o ajuste', async () => {
+    const w = await generate({
+      nodes: [
+        {
+          _id: 'a',
+          name: 'Pacote A',
+          level: 1,
+          estimatedHours: 0,
+          children: [leaf('a1', 'Item curto', 20), leaf('a2', 'Item longo', 90)],
+        },
+        leaf('b', 'Pacote B', 40, 1),
+      ],
+      budgetValidation: { ...OVER },
+    });
+    // folhas: Item curto 20h, Item longo 90h, Pacote B 40h
+    await w.findAll('[data-testid="wbs-hours"]')[1]!.trigger('click');
+    const input = w.find('.review-edit-hours');
+    await input.setValue('30');
+    await input.trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+
+    expect(w.find('[data-testid="wbs-draft-budget"]').text()).toContain('90.0h / 100.0h (90.0%)');
+    expect(w.find('[data-testid="wbs-draft-budget"]').text()).not.toContain('Excesso de');
+    expect(w.find('[data-testid="wbs-draft-validation"]').text()).toContain('respeitam a regra 8/80');
+
+    await w.find('[data-testid="wbs-draft-save"]').trigger('click');
+    await flushPromises();
+    expect(lastSaved()[0].children[1].estimatedHours).toBe(30);
   });
 });

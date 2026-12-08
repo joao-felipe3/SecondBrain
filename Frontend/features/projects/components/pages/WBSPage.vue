@@ -2,7 +2,26 @@
   <v-sheet class="page-container" :class="{ editing }" elevation="0" color="transparent" @click.stop>
     <!-- LEFT PAGE -->
     <v-sheet class="page left-page" elevation="0" color="transparent" @click.stop>
-      <div v-if="!hasWBS && !project?.smartObjective" class="empty-state">
+      <!-- Rascunho: a WBS recém-gerada, para conferir antes de gravar -->
+      <WbsDraftReview
+        v-if="draft.nodes.value"
+        :nodes="draft.nodes.value"
+        :validation="draft.validation.value"
+        :budget="draft.budget.value"
+        :materials="draft.materials.value"
+        :research="draft.research.value"
+        :resolving="draft.resolving.value"
+        :saving="savingWBS"
+        :message="draft.message.value"
+        :leaf-count="draft.leafCount.value"
+        :total-hours="draft.totalHours.value"
+        @update:nodes="draft.applyReview"
+        @save="saveDraft"
+        @discard="draft.discard"
+        @resolve-budget="resolveDraftBudget"
+      />
+
+      <div v-else-if="!hasWBS && !project?.smartObjective" class="empty-state">
         <v-icon size="64" color="grey-lighten-1">mdi-file-tree-outline</v-icon>
         <h3 class="mt-2 mb-2 text-medium-emphasis">WBS — Estrutura Analítica</h3>
         <p class="text-body-2 text-medium-emphasis">
@@ -243,6 +262,8 @@
 import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
+import WbsDraftReview from '~/features/projects/components/WbsDraftReview.vue';
+import { useWbsDraft } from '~/features/projects/composables/useWbsDraft';
 import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
@@ -270,7 +291,7 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
 });
 
-defineEmits(['wbs-updated', 'update-field']);
+const emit = defineEmits(['wbs-updated', 'update-field']);
 
 const wbsNodes = ref<WBSNode[]>([]);
 const validation = ref<WbsValidation | null>(null);
@@ -282,6 +303,8 @@ const { research, researching, researchError, useResearch, runResearch } = usePl
 const savingWBS = ref(false);
 // edições da árvore que ainda não foram gravadas no servidor
 const dirty = ref(false);
+// a WBS recém-gerada, ainda não gravada
+const draft = useWbsDraft(() => props.project?._id);
 const decompositionSuggestion = ref('');
 const parsedSuggestion = ref<WBSNode[] | null>(null);
 const suggestionTargetNode = ref<WBSNode | null>(null);
@@ -334,6 +357,11 @@ async function generateWBS() {
   generating.value = true;
   try {
     const smart = props.project.smartObjective;
+    const weeklyHours = Number(smart.weeklyHours);
+    if (!Number.isFinite(weeklyHours) || weeklyHours <= 0) {
+      notify('Defina as horas por semana no objetivo SMART antes de gerar a WBS.', 'error');
+      return;
+    }
 
     const generated = await useWbsApi().generateWbs(props.project._id, {
       specific: smart.specific,
@@ -342,21 +370,43 @@ async function generateWBS() {
       relevant: smart.relevant,
       temporal: smart.temporal,
       summary: smart.summary,
-      weeklyHours: Number.isFinite(Number(smart.weeklyHours)) ? Number(smart.weeklyHours) : undefined,
+      weeklyHours,
       ...(useResearch.value ? { useResearch: true } : {}),
     });
 
-    wbsNodes.value = generated.nodes;
-    validation.value = generated.validation;
-
-    // Auto-save after generation
-    await saveWBS();
+    // nada é gravado: o usuário confere o rascunho e decide
+    await draft.open(generated);
   } catch (error) {
     console.error('Erro ao gerar WBS:', error);
     notify(apiErrorMessage(error, 'Erro ao gerar WBS. Tente novamente.'), 'error');
   } finally {
     generating.value = false;
   }
+}
+
+/** Grava o rascunho conferido: vira a WBS do projeto. */
+async function saveDraft() {
+  if (!props.project?._id || !draft.nodes.value?.length) return;
+  savingWBS.value = true;
+  try {
+    await useWbsApi().saveWbs(props.project._id, draft.nodes.value);
+    draft.discard();
+    dirty.value = false;
+    // recarrega para a árvore ter os ids que o servidor deu aos pacotes
+    await loadWBS();
+    notify('WBS salva.', 'success');
+    emit('wbs-updated');
+  } catch (error) {
+    console.error('Erro ao salvar WBS:', error);
+    notify(apiErrorMessage(error, 'Erro ao salvar a WBS. Tente novamente.'), 'error');
+  } finally {
+    savingWBS.value = false;
+  }
+}
+
+async function resolveDraftBudget(strategy: 'normalize' | 'reject') {
+  const kept = await draft.resolveBudget(strategy);
+  if (!kept) notify('WBS rejeitada por excesso de budget. Ajuste o SMART e gere de novo.', 'info');
 }
 
 /** Devolve false quando a gravação falha (o aviso já é mostrado aqui) */

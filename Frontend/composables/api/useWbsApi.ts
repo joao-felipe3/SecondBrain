@@ -12,6 +12,13 @@ export const useWbsApi = () => ({
   generateWbs: <T = any>(projectId: string, body: Record<string, unknown>) =>
     apiRequest<T>(`${project(projectId)}/generate-wbs`, { method: 'POST', body }),
 
+  /** Resolve o estouro de orçamento: 'normalize' reduz os pacotes ao orçamento, 'reject' descarta a WBS. */
+  resolveBudget: <T = any>(projectId: string, body: Record<string, unknown>) =>
+    apiRequest<T>(`${project(projectId)}/wbs/resolve-budget`, { method: 'POST', body }),
+
+  validateWbs: <T = any>(projectId: string, nodes: unknown[]) =>
+    apiRequest<T>(`${project(projectId)}/wbs/validate`, { method: 'POST', body: { nodes } }),
+
   saveWbs: <T = any>(projectId: string, nodes: unknown[]) =>
     apiRequest<T>(`${project(projectId)}/save-wbs`, { method: 'POST', body: { nodes } }),
 

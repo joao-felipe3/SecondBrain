@@ -156,6 +156,9 @@
         <div v-if="phase === 2">
           <v-alert type="success" variant="tonal" class="mb-4">
             ✅ Objetivo SMART gerado com sucesso!
+            <span class="text-caption d-block mt-1"
+              >Próximo passo: gerar a WBS, na página da WBS do livro.</span
+            >
           </v-alert>
 
           <div v-if="smartObjective">
@@ -219,7 +222,8 @@
                   {{ smartObjective.weeklyHours }}h por semana
                 </span>
                 <span v-else>
-                  Não informada. Gere/replaneje o SMART para incluir horas por semana antes da WBS.
+                  Não informada. Gere/replaneje o SMART para incluir horas por semana: elas são
+                  necessárias para gerar a WBS.
                 </span>
               </p>
             </div>
@@ -232,101 +236,6 @@
                 </li>
               </ul>
             </div>
-
-            <PlanResearchPanel
-              v-model="useResearch"
-              :research="research"
-              :researching="researching"
-              :error="researchError"
-              :disabled="loading"
-              @run="runResearch(researchObjective(smartObjective))"
-            />
-          </div>
-        </div>
-
-        <!-- Fase 3: WBS (Work Breakdown Structure) -->
-        <div v-if="phase === 3">
-          <v-alert type="info" variant="tonal" class="mb-4">
-            📊 WBS gerada a partir do objetivo SMART.
-            <span class="text-caption d-block mt-1"
-              >Regra 8/80: cada pacote de trabalho deve ter entre 8h e 80h estimadas. Depois, os pacotes
-              são distribuídos em ondas e cada onda é detalhada em micro-tarefas.</span
-            >
-          </v-alert>
-
-          <v-alert
-            v-if="budgetValidation"
-            :type="budgetValidation.overBudget || budgetValidation.underBudget ? 'warning' : 'success'"
-            variant="tonal"
-            class="mb-4"
-          >
-            <div>
-              <strong>{{ smartReality ? 'Cobertura do esforço da meta:' : 'Budget global:' }}</strong>
-              {{ budgetValidation.totalLeafHours.toFixed(1) }}h /
-              {{ budgetValidation.budgetHours.toFixed(1) }}h ({{
-                budgetValidation.utilizationPct.toFixed(1)
-              }}%).
-            </div>
-            <div v-if="budgetValidation.underBudget" class="text-caption mt-1">
-              Os pacotes cobrem menos de 90% do esforço necessário: faltam etapas da meta. Gere a WBS
-              novamente ou acrescente pacotes antes de planejar as ondas.
-            </div>
-            <div v-if="budgetValidation.overBudget" class="text-caption mt-1">
-              Excesso de {{ budgetValidation.deltaHours.toFixed(1) }}h. Escolha como deseja resolver
-              antes de salvar/planejar.
-            </div>
-            <div v-if="budgetValidation.overBudget" class="d-flex flex-wrap gap-2 mt-3">
-              <v-btn
-                color="warning"
-                variant="flat"
-                size="small"
-                :loading="resolvingBudget"
-                @click="resolveBudget('normalize')"
-              >
-                Normalizar para o budget
-              </v-btn>
-              <v-btn
-                color="error"
-                variant="outlined"
-                size="small"
-                :disabled="resolvingBudget"
-                @click="resolveBudget('reject')"
-              >
-                Rejeitar e voltar ao SMART
-              </v-btn>
-            </div>
-          </v-alert>
-
-          <div v-if="wbsNodes.length > 0">
-            <!-- Validation summary -->
-            <v-alert
-              v-if="wbsValidation"
-              :type="wbsValidation.valid ? 'success' : 'warning'"
-              variant="tonal"
-              class="mb-4"
-            >
-              <span v-if="wbsValidation.valid"
-                >✅ Todos os pacotes de trabalho respeitam a regra 8/80!</span
-              >
-              <span v-else>⚠️ {{ wbsValidation.violations.length }} pacote(s) fora da regra 8/80.</span>
-            </v-alert>
-
-            <!-- Validação Total: o usuário revisa o plano (fontes, renomear, recusar) antes de salvar -->
-            <MaterialsUsedBadge :used="wbsMaterials" />
-            <div v-if="wbsResearch" class="text-caption mb-2" data-testid="research-used">
-              <strong>🌐 Baseado em:</strong> pesquisa na web sobre o melhor método ({{
-                wbsResearch.sources.length
-              }}
-              fonte(s))
-            </div>
-            <WbsReviewPanel :nodes="wbsNodes" @update:nodes="applyReview" />
-
-            <!-- Stats -->
-            <v-divider class="my-3" />
-            <div class="d-flex justify-space-between text-caption text-medium-emphasis">
-              <span>Total de pacotes folha: {{ totalLeafCount }}</span>
-              <span>Horas estimadas: {{ totalEstimatedHours }}h</span>
-            </div>
           </div>
         </div>
 
@@ -338,40 +247,10 @@
       </v-card-text>
 
       <v-card-actions class="pa-4">
-        <v-btn v-if="phase === 3" @click="phase = 2" variant="text">
-          <v-icon start>mdi-arrow-left</v-icon>
-          Voltar ao SMART
-        </v-btn>
         <v-spacer />
         <v-btn @click="handleClose" variant="text"> Cancelar </v-btn>
-        <v-btn
-          v-if="phase === 2"
-          @click="generateWBS"
-          color="primary"
-          :disabled="loading || !smartObjective?.weeklyHours || smartObjective.weeklyHours <= 0"
-        >
-          <v-icon start>mdi-file-tree</v-icon>
-          Gerar WBS
-        </v-btn>
         <v-btn v-if="phase === 2" @click="saveAndClose" color="success" :disabled="loading">
           Salvar SMART
-        </v-btn>
-        <v-btn
-          v-if="phase === 3"
-          @click="convertAndClose"
-          color="primary"
-          :disabled="loading || wbsNodes.length === 0 || !!budgetValidation?.overBudget"
-        >
-          <v-icon start>mdi-check-all</v-icon>
-          Planejar Ondas e Concluir
-        </v-btn>
-        <v-btn
-          v-if="phase === 3"
-          @click="saveWBSAndClose"
-          color="success"
-          :disabled="loading || wbsNodes.length === 0 || !!budgetValidation?.overBudget"
-        >
-          Salvar WBS
         </v-btn>
       </v-card-actions>
     </v-card>
@@ -379,10 +258,7 @@
 </template>
 
 <script setup lang="ts">
-import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
-import { researchObjective } from '~/features/projects/composables/usePlanResearch';
 import MaterialsUsedBadge from '~/features/projects/components/MaterialsUsedBadge.vue';
-import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
 import {
   useProjectPlanner,
@@ -403,7 +279,6 @@ interface Props {
 interface Emits {
   (e: 'update:modelValue', value: boolean): void;
   (e: 'objective-generated', objective: SmartObjective): void;
-  (e: 'wbs-generated'): void;
 }
 
 const props = defineProps<Props>();
@@ -414,13 +289,6 @@ const {
   phase,
   materialsStep,
   questionsMaterials,
-  wbsMaterials,
-  wbsResearch,
-  research,
-  researching,
-  researchError,
-  useResearch,
-  runResearch,
   startQuestions,
   loading,
   loadingMessage,
@@ -441,22 +309,11 @@ const {
   finishQuestions,
   smartObjective,
   smartReality,
-  wbsNodes,
-  applyReview,
-  wbsValidation,
-  budgetValidation,
-  resolvingBudget,
   showError,
   errorMessage,
   isOpen,
   phaseTitle,
-  totalLeafCount,
-  totalEstimatedHours,
-  generateWBS,
-  convertAndClose,
-  saveWBSAndClose,
   saveAndClose,
-  resolveBudget,
   handleClose,
 } = useProjectPlanner(props, emit);
 </script>
