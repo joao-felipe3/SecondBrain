@@ -1,10 +1,12 @@
 <template>
   <section class="research-panel" data-testid="research-panel">
     <div class="research-head">
-      <strong>{{ title ?? '🌐 Melhor método (pesquisa na web)' }}</strong>
+      <strong class="research-title" :title="title ?? '🌐 Melhor método (pesquisa na web)'">{{
+        title ?? '🌐 Melhor método (pesquisa na web)'
+      }}</strong>
       <div class="research-actions">
         <v-btn
-          size="small"
+          size="x-small"
           variant="text"
           data-testid="research-toggle"
           :aria-expanded="open"
@@ -13,7 +15,7 @@
           {{ open ? 'Ocultar' : 'Mostrar' }}
         </v-btn>
         <v-btn
-          size="small"
+          size="x-small"
           variant="tonal"
           data-testid="research-run"
           :loading="researching"
@@ -95,15 +97,24 @@ const links = computed(() => webLinks(props.research?.sources));
 
 <style scoped>
 .research-panel {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
+  margin-top: 0.5rem;
+  padding: 0.4rem 0.6rem;
   border: 1px dashed rgba(var(--v-theme-on-surface), 0.35);
   border-radius: 8px;
 }
 .research-actions {
   display: flex;
+  flex-shrink: 0;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.15rem;
+}
+.research-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .research-head {
   display: flex;
@@ -112,8 +123,8 @@ const links = computed(() => webLinks(props.research?.sources));
   gap: 0.5rem;
 }
 .research-note {
-  margin: 0.5rem 0 0;
-  font-size: 0.85rem;
+  margin: 0.3rem 0 0;
+  font-size: 0.8rem;
   line-height: 1.45;
 }
 .research-body {
@@ -133,7 +144,7 @@ const links = computed(() => webLinks(props.research?.sources));
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  margin-top: 0.6rem;
-  font-size: 0.85rem;
+  margin-top: 0.3rem;
+  font-size: 0.8rem;
 }
 </style>
