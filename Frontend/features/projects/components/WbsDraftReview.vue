@@ -1,40 +1,41 @@
 <template>
   <div class="wbs-draft" data-testid="wbs-draft">
-    <div class="d-flex align-center justify-space-between mb-2">
-      <h3>🌳 WBS gerada: revise antes de salvar</h3>
+    <div class="draft-head">
+      <h3 class="draft-title">🌳 Revise a WBS</h3>
+      <v-chip size="x-small" variant="tonal" color="primary">{{ leafCount }} pacotes</v-chip>
+      <v-chip size="x-small" variant="tonal" color="info">{{ totalHours }}h</v-chip>
+      <span
+        v-if="validation"
+        :class="['draft-chip', validation.valid ? 'is-ok' : 'is-warn']"
+        data-testid="wbs-draft-validation"
+      >
+        <template v-if="validation.valid">✅ Todos os pacotes respeitam a regra 8/80</template>
+        <template v-else>⚠️ {{ validation.violations.length }} pacote(s) fora da regra 8/80</template>
+      </span>
     </div>
 
-    <v-alert type="info" variant="tonal" density="compact" class="mb-2 draft-note">
-      Este plano só entra no projeto quando você clicar em <strong>Salvar WBS</strong>. Regra 8/80: cada
-      pacote deve ter entre 8h e 80h estimadas.
-    </v-alert>
-
-    <v-alert
+    <div
       v-if="budget"
-      :type="budget.overBudget || budget.underBudget ? 'warning' : 'success'"
-      variant="tonal"
-      density="compact"
-      class="mb-2 draft-note"
+      :class="['draft-budget', budget.overBudget || budget.underBudget ? 'is-warn' : 'is-ok']"
       data-testid="wbs-draft-budget"
     >
-      <div>
+      <span>
         <strong>Cobertura do esforço da meta:</strong>
         {{ budget.totalLeafHours.toFixed(1) }}h / {{ budget.budgetHours.toFixed(1) }}h ({{
           budget.utilizationPct.toFixed(1)
-        }}%).
-      </div>
-      <div v-if="budget.underBudget" class="text-caption mt-1">
-        Os pacotes cobrem menos de 90% do esforço necessário: faltam etapas da meta. Gere a WBS novamente
-        ou acrescente pacotes.
-      </div>
-      <div v-if="budget.overBudget" class="text-caption mt-1">
-        Excesso de {{ budget.deltaHours.toFixed(1) }}h. Escolha como resolver antes de salvar.
-      </div>
-      <div v-if="budget.overBudget" class="d-flex flex-wrap gap-2 mt-2">
+        }}%)
+      </span>
+      <span v-if="budget.underBudget" class="draft-budget-note">
+        Faltam etapas da meta: acrescente pacotes ou gere de novo.
+      </span>
+      <span v-if="budget.overBudget" class="draft-budget-note">
+        Excesso de {{ budget.deltaHours.toFixed(1) }}h: resolva antes de salvar.
+      </span>
+      <span v-if="budget.overBudget" class="draft-budget-actions">
         <v-btn
           color="warning"
           variant="flat"
-          size="small"
+          size="x-small"
           :loading="resolving"
           data-testid="wbs-draft-normalize"
           @click="emit('resolve-budget', 'normalize')"
@@ -44,30 +45,18 @@
         <v-btn
           color="error"
           variant="outlined"
-          size="small"
+          size="x-small"
           :disabled="resolving"
           data-testid="wbs-draft-reject"
           @click="emit('resolve-budget', 'reject')"
         >
           Rejeitar esta WBS
         </v-btn>
-      </div>
-    </v-alert>
+      </span>
+    </div>
 
-    <v-alert
-      v-if="validation"
-      :type="validation.valid ? 'success' : 'warning'"
-      variant="tonal"
-      density="compact"
-      class="mb-2 draft-note"
-      data-testid="wbs-draft-validation"
-    >
-      <span v-if="validation.valid">✅ Todos os pacotes respeitam a regra 8/80.</span>
-      <span v-else>⚠️ {{ validation.violations.length }} pacote(s) fora da regra 8/80.</span>
-    </v-alert>
-
-    <MaterialsUsedBadge :used="materials" />
-    <div v-if="research" class="text-caption mb-2" data-testid="research-used">
+    <MaterialsUsedBadge :used="materials" class="draft-origin" />
+    <div v-if="research" class="draft-origin" data-testid="research-used">
       <strong>🌐 Baseado em:</strong> pesquisa na web sobre o melhor método ({{
         research.sources.length
       }}
@@ -76,21 +65,24 @@
 
     <WbsReviewPanel :nodes="nodes" @update:nodes="emit('update:nodes', $event)" />
 
-    <v-divider class="my-2" />
-    <div class="d-flex justify-space-between text-caption text-medium-emphasis">
-      <span>Total de pacotes folha: {{ leafCount }}</span>
-      <span>Horas estimadas: {{ totalHours }}h</span>
-    </div>
-
     <p v-if="message" class="draft-error" role="alert" data-testid="wbs-draft-error">{{ message }}</p>
 
-    <div class="draft-actions mt-3">
-      <v-btn variant="text" :disabled="saving" data-testid="wbs-draft-discard" @click="emit('discard')">
+    <div class="draft-actions">
+      <span class="draft-note">Só entra no projeto ao clicar em Salvar WBS.</span>
+      <v-spacer />
+      <v-btn
+        variant="text"
+        size="small"
+        :disabled="saving"
+        data-testid="wbs-draft-discard"
+        @click="emit('discard')"
+      >
         Descartar
       </v-btn>
       <v-btn
         color="success"
         variant="flat"
+        size="small"
         prepend-icon="mdi-content-save"
         :loading="saving"
         :disabled="saving || resolving || nodes.length === 0 || Boolean(budget?.overBudget)"
@@ -136,21 +128,71 @@ const emit = defineEmits<{
 </script>
 
 <style scoped>
+/* Cabeçalho e rodapé fixos; só a lista rola, então os botões nunca somem da tela */
 .wbs-draft {
   display: flex;
   flex-direction: column;
+  gap: 0.35rem;
+  height: 100%;
+  min-height: 0;
 }
-.draft-note {
-  font-size: 0.78rem;
+.draft-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem;
+}
+.draft-title {
+  margin: 0 0.3rem 0 0;
+  font-size: 1rem;
+}
+.draft-chip,
+.draft-budget {
+  padding: 0.15rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.draft-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 0.6rem;
+}
+.is-ok {
+  background: #e7f6ec;
+  color: #166534;
+}
+.is-warn {
+  background: #fff4dc;
+  color: #8a5a00;
+}
+.draft-budget-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.draft-origin {
+  font-size: 0.75rem;
+  line-height: 1.3;
+}
+.draft-origin:deep(.materials-badge) {
+  margin-bottom: 0;
+  padding: 0.2rem 0.5rem;
 }
 .draft-error {
-  margin: 0.5rem 0 0;
+  margin: 0;
   color: #9a2a1a;
   font-size: 0.8rem;
 }
 .draft-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.2rem;
+}
+.draft-note {
+  font-size: 0.72rem;
+  color: #64748b;
 }
 </style>

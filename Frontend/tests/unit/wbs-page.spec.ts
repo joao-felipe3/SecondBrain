@@ -223,7 +223,7 @@ describe('WBSPage: gerar e salvar', () => {
       '1 pacote(s) fora da regra 8/80',
     );
     expect(w.text()).toContain('Pacote B');
-    expect(w.text()).toContain('Este plano só entra no projeto quando você clicar em Salvar WBS');
+    expect(w.text()).toContain('Só entra no projeto ao clicar em Salvar WBS');
     // nada gravado até o usuário decidir
     expect(saved()).toHaveLength(0);
   });

@@ -1,7 +1,13 @@
 <template>
   <v-sheet class="page-container" :class="{ editing }" elevation="0" color="transparent" @click.stop>
     <!-- LEFT PAGE -->
-    <v-sheet class="page left-page" elevation="0" color="transparent" @click.stop>
+    <v-sheet
+      class="page left-page"
+      :class="{ 'has-draft': draft.nodes.value }"
+      elevation="0"
+      color="transparent"
+      @click.stop
+    >
       <!-- Rascunho: a WBS recém-gerada, para conferir antes de gravar -->
       <WbsDraftReview
         v-if="draft.nodes.value"
@@ -545,6 +551,13 @@ useBookSaver(async () => !dirty.value || !wbsNodes.value.length || saveWBS());
 
 .right-page {
   border-left: 1px solid #e2e8f0;
+}
+
+/* Com o rascunho aberto a página não rola: só a lista de pacotes rola e os botões ficam à vista */
+.left-page.has-draft {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .page-container.editing .page {
