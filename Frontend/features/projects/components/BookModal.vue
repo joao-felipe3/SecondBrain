@@ -113,6 +113,12 @@
                 color="transparent"
                 ><MaterialsPage :project="renderProject as Project" :editing="editing"
               /></v-sheet>
+              <v-sheet
+                :class="['carousel-item', { active: currentIndex === 10 }]"
+                elevation="0"
+                color="transparent"
+                ><ProjectChatPage :project="renderProject as Project" :editing="editing"
+              /></v-sheet>
             </div>
           </v-sheet>
         </v-col>
@@ -187,6 +193,7 @@ import WaveSchedulePage from '~/features/projects/components/pages/WaveScheduleP
 import DependencyMapPage from '~/features/projects/components/pages/DependencyMapPage.vue';
 import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
 import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vue';
+import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import type { PropType } from 'vue';
@@ -204,7 +211,7 @@ import { useProjectEditing, getProjectId } from '~/features/projects/composables
 import type { Project } from '~/models/Project';
 
 const CLOSE_ANIM_MS = 800;
-const TOTAL_SLIDES = 10;
+const TOTAL_SLIDES = 11;
 
 const props = defineProps({
   isOpen: { type: Boolean, default: false },

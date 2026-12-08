@@ -3492,9 +3492,9 @@
         "tags": ["project-sources"]
       }
     },
-    "/projects/{id}/sources/questions": {
+    "/projects/{id}/chat": {
       "get": {
-        "operationId": "ProjectSourcesController_history",
+        "operationId": "ProjectChatController_history",
         "parameters": [
           {
             "name": "id",
@@ -3510,11 +3510,11 @@
             "description": ""
           }
         },
-        "summary": "Últimas perguntas feitas aos materiais",
-        "tags": ["project-sources"]
+        "summary": "A conversa sobre o projeto e quantas mensagens restam hoje (sem IA)",
+        "tags": ["project-chat"]
       },
       "post": {
-        "operationId": "ProjectSourcesController_ask",
+        "operationId": "ProjectChatController_send",
         "parameters": [
           {
             "name": "id",
@@ -3530,7 +3530,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AskMaterialsDto"
+                "$ref": "#/components/schemas/ProjectChatDto"
               }
             }
           }
@@ -3540,8 +3540,8 @@
             "description": ""
           }
         },
-        "summary": "Perguntar aos materiais (uma chamada de IA; 20 por dia; responde só com os trechos achados)",
-        "tags": ["project-sources"]
+        "summary": "Mensagem sobre o projeto (uma chamada de IA; 30 por dia, 5 com busca na web)",
+        "tags": ["project-chat"]
       }
     },
     "/projects/{id}/agent/questions": {
@@ -7175,13 +7175,17 @@
         "type": "object",
         "properties": {}
       },
-      "AskMaterialsDto": {
+      "ProjectChatDto": {
         "type": "object",
         "properties": {
           "question": {
             "type": "string",
-            "description": "Pergunta sobre os materiais enviados",
-            "maxLength": 500
+            "description": "Mensagem sobre o projeto",
+            "maxLength": 1000
+          },
+          "web": {
+            "type": "boolean",
+            "description": "Pesquisar na web antes de responder (limite diário menor)"
           }
         },
         "required": ["question"]

@@ -1,5 +1,5 @@
 <template>
-  <!-- Fontes: os arquivos enviados, o que a web trouxe e as perguntas ao material -->
+  <!-- Fontes: os arquivos enviados e o que a web trouxe -->
   <v-sheet class="page-container materials-spread" elevation="0" color="transparent" @click.stop>
     <v-sheet class="page materials-page" elevation="0" color="transparent" @click.stop>
       <h3 class="page-title">📚 Fontes</h3>

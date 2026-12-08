@@ -1,0 +1,94 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import { defineComponent, h } from 'vue';
+import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
+
+const api = vi.hoisted(() => ({ request: vi.fn() }));
+vi.mock('~/composables/api/http', async (orig) => ({
+  ...(await orig<typeof import('~/composables/api/http')>()),
+  apiRequest: (url: string, opts?: { method?: string; body?: unknown }) => api.request(url, opts),
+}));
+
+const message = {
+  question: 'Quanto leva?',
+  answer: 'Cerca de um ano.',
+  web: false,
+  basis: ['projeto', 'geral'],
+  sources: [{ material: 'aula.pdf', page: 2 }],
+  links: [{ title: 'Ruim', url: 'javascript:alert(1)' }],
+};
+
+const Sheet = defineComponent({
+  setup:
+    (_, { slots }) =>
+    () =>
+      h('div', slots.default?.()),
+});
+const open = async (project: object | null = { _id: 'p1' }) => {
+  const wrapper = mount(ProjectChatPage, {
+    props: { project },
+    global: { components: { VSheet: Sheet } },
+  });
+  await flushPromises();
+  return wrapper;
+};
+
+describe('capítulo Conversa', () => {
+  beforeEach(() => {
+    api.request
+      .mockReset()
+      .mockImplementation((_url: string, opts?: { method?: string }) =>
+        Promise.resolve(
+          opts?.method === 'POST'
+            ? { message, left: 29, webLeft: 5 }
+            : { messages: [], left: 30, webLeft: 5 },
+        ),
+      );
+  });
+
+  it('abrir só lê; um exemplo preenche a mensagem sem enviar', async () => {
+    const wrapper = await open();
+    await wrapper.findAll('[data-testid="chat-example"]')[0]!.trigger('click');
+    const input = wrapper.get('[data-testid="chat-input"]').element as HTMLTextAreaElement;
+    expect(input.value).toBe('O que devo priorizar esta semana?');
+    expect(api.request.mock.calls.every(([, opts]) => !opts?.method)).toBe(true);
+  });
+
+  it('envia com Enter e mostra a resposta, a origem e a fonte, sem link perigoso', async () => {
+    const wrapper = await open();
+    await wrapper.get('[data-testid="chat-web"]').setValue(true);
+    await wrapper.get('[data-testid="chat-input"]').setValue('Quanto leva?');
+    await wrapper.get('[data-testid="chat-input"]').trigger('keydown', { key: 'Enter' });
+    await flushPromises();
+    expect(api.request).toHaveBeenLastCalledWith('/projects/p1/chat', {
+      method: 'POST',
+      body: { question: 'Quanto leva?', web: true },
+    });
+    const answer = wrapper.get('[data-testid="chat-answer"]').text();
+    for (const part of ['Cerca de um ano', 'do seu projeto', 'aula.pdf, p.2']) {
+      expect(answer).toContain(part);
+    }
+    expect(wrapper.find('a').exists()).toBe(false);
+    expect(wrapper.get('[data-testid="chat-left"]').text()).toContain('29');
+    // a web vale por uma pergunta
+    expect((wrapper.get('[data-testid="chat-web"]').element as HTMLInputElement).checked).toBe(false);
+  });
+
+  it('se falhar, mostra o erro e devolve a mensagem para o campo', async () => {
+    const wrapper = await open();
+    api.request.mockRejectedValueOnce(new Error('limite'));
+    await wrapper.get('[data-testid="chat-input"]').setValue('Mais uma?');
+    await wrapper.get('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.find('[data-testid="chat-error"]').exists()).toBe(true);
+    const input = wrapper.get('[data-testid="chat-input"]').element as HTMLTextAreaElement;
+    expect(input.value).toBe('Mais uma?');
+  });
+
+  it('projeto ainda não salvo não chama o servidor', async () => {
+    const wrapper = await open(null);
+    expect(wrapper.text()).toContain('Salve o projeto');
+    expect(api.request).not.toHaveBeenCalled();
+  });
+});

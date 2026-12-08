@@ -51,12 +51,10 @@ import { ProjectResultsService } from './services/review/project-results.service
 import { ProjectMaterialsController } from './controllers/project-materials.controller';
 import { ProjectMaterialsService } from './services/materials/project-materials.service';
 import { MaterialTopicsService } from './services/materials/material-topics.service';
-import { MaterialQuestionService } from './services/materials/material-question.service';
+import { ProjectChatController } from './chat/project-chat.controller';
+import { ProjectChatService } from './chat/project-chat.service';
 import { ProjectSourcesController } from './controllers/project-sources.controller';
-import {
-  ProjectMaterialQuestion,
-  ProjectMaterialQuestionSchema,
-} from './schemas/project-material-question.schema';
+import { ProjectChatMessage, ProjectChatMessageSchema } from './schemas/project-chat-message.schema';
 
 // Category Services
 import { EVMProgressService } from './services/evm';
@@ -119,7 +117,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
   { name: ProjectProgress.name, schema: ProjectProgressSchema },
   { name: 'WBSNode', schema: WBSNodeSchema },
   { name: ProjectMaterial.name, schema: ProjectMaterialSchema },
-  { name: ProjectMaterialQuestion.name, schema: ProjectMaterialQuestionSchema },
+  { name: ProjectChatMessage.name, schema: ProjectChatMessageSchema },
   { name: ProjectMaterialChunk.name, schema: ProjectMaterialChunkSchema },
   { name: ProjectResult.name, schema: ProjectResultSchema },
   { name: ProjectPlanReview.name, schema: ProjectPlanReviewSchema },
@@ -148,6 +146,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WeeklyReviewController,
     ProjectMaterialsController,
     ProjectSourcesController,
+    ProjectChatController,
     AgentQuestionsController,
     ObserverController,
     PlanReviewController,
@@ -161,7 +160,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     WbsAiService,
     ProjectMaterialsService,
     MaterialTopicsService,
-    MaterialQuestionService,
+    ProjectChatService,
     AgentQuestionsService,
     ObserverService,
     ProjectResultsService,

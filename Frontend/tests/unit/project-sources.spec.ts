@@ -17,20 +17,14 @@ const research = {
     { title: 'Ruim', url: 'javascript:alert(1)' },
   ],
 };
-const answer = {
-  question: 'O que cai?',
-  answer: 'Busca em largura.',
-  sources: [{ material: 'prova.pdf', page: 2 }],
-};
-
 function serve(web: unknown[] = []) {
-  api.request.mockImplementation((url: string, opts?: { method?: string }) => {
+  api.request.mockImplementation((url: string) => {
     if (url.endsWith('/sources/web')) return Promise.resolve(web);
     if (url.endsWith('/plan-research')) {
       web.push(research);
       return Promise.resolve({});
     }
-    return Promise.resolve(opts?.method === 'POST' ? answer : []);
+    return Promise.resolve([]);
   });
 }
 const open = async () => {
@@ -44,7 +38,7 @@ describe('aba Fontes', () => {
     api.request.mockReset();
   });
 
-  it('abrir só lê: não pesquisa nem pergunta', async () => {
+  it('abrir só lê: não pesquisa', async () => {
     serve();
     await open();
     expect(api.request.mock.calls.every(([, opts]) => !opts?.method)).toBe(true);
@@ -66,29 +60,12 @@ describe('aba Fontes', () => {
     expect(wrapper.get('[data-testid="web-sources"]').text()).toContain('Melhor método');
   });
 
-  it('pergunta e mostra a resposta com a fonte', async () => {
-    serve();
-    const wrapper = await open();
-    const send = wrapper.get('[data-testid="ask-send"]');
-    expect(send.attributes('disabled')).toBeDefined();
-    await wrapper.get('[data-testid="ask-input"]').setValue('O que cai?');
-    await wrapper.get('form').trigger('submit');
-    await flushPromises();
-    const text = wrapper.get('[data-testid="ask-answer"]').text();
-    expect(text).toContain('Busca em largura');
-    expect(text).toContain('prova.pdf, p.2');
-  });
-
-  it('mostra o erro do servidor (limite do dia) sem perder a pergunta', async () => {
-    serve();
+  it('mostra o erro do servidor quando a busca falha', async () => {
+    serve([]);
     const wrapper = await open();
     api.request.mockRejectedValueOnce(new Error('limite'));
-    await wrapper.get('[data-testid="ask-input"]').setValue('Mais uma?');
-    await wrapper.get('form').trigger('submit');
+    await wrapper.get('[data-testid="web-search"]').trigger('click');
     await flushPromises();
-    expect(wrapper.find('[data-testid="ask-error"]').exists()).toBe(true);
-    expect((wrapper.get('[data-testid="ask-input"]').element as HTMLInputElement).value).toBe(
-      'Mais uma?',
-    );
+    expect(wrapper.find('[data-testid="web-error"]').exists()).toBe(true);
   });
 });

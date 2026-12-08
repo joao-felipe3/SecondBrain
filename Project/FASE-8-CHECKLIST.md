@@ -208,12 +208,15 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
 - [x] 8. Aba "Fontes" no livro (a antiga "Materiais"): arquivos enviados, pesquisas da web guardadas com os links e
       perguntas ao material (BM25 + `projects.material-question`, 20 por dia, fontes vindas dos trechos enviados)
-- [ ] Teste manual da aba "Fontes" com a IA real
+- [x] Conversa sobre o projeto (capítulo próprio, substitui as perguntas ao material): estado do projeto, trechos dos
+      materiais e histórico; 30 mensagens por dia, 5 delas com busca na web; só conversa, não altera o projeto
+- [x] Nome de arquivo com acento aparecia trocado
+- [ ] Teste manual da "Conversa" com a IA real, com e sem web
 - [x] 9. Perguntas dirigidas do SMART: botão "Ver o que falta saber" no diálogo (uma chamada,
       `projects.agent-questions`); horas e prazo ausentes viram pergunta por código; a fonte é montada pelo servidor
 - [x] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
       (`GET /projects/:id/observer`, sem IA e sem gravar; aparece em cada projeto do passo "Metas e ritmo")
-- [ ] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
+- [x] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
 - [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
 
 ### Pendências herdadas das fatias 1 a 5

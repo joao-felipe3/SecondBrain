@@ -30,10 +30,8 @@ import {
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
 import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
-import {
-  buildExamTopicsPrompt,
-  buildMaterialQuestionPrompt,
-} from '../prompts/projects/materials.prompts';
+import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
+import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
 import {
@@ -402,18 +400,29 @@ export const PROMPT_CATALOG = {
     }),
     budget: { maxPromptTokens: 6000 },
   }),
-  'projects.material-question': definePrompt({
-    id: 'projects.material-question',
+  'projects.chat': definePrompt({
+    id: 'projects.chat',
     version: 1,
-    description: 'Responde a uma pergunta usando só os trechos achados nos materiais do usuário',
+    description: 'Conversa sobre o projeto, com o estado dele, trechos dos materiais e o histórico',
     model: 'default',
     format: 'object',
-    build: buildMaterialQuestionPrompt,
+    build: buildProjectChatPrompt,
     output: aiLooseObject({
-      answer: aiRequiredText(4000),
+      answer: aiRequiredText(8000),
+      basis: z.array(z.string()).max(8).optional(),
       used: z.array(aiNumber).max(12).optional(),
     }),
-    budget: { maxPromptTokens: 9000 },
+    budget: { maxPromptTokens: 12000 },
+  }),
+  'projects.chat-web': definePrompt({
+    id: 'projects.chat-web',
+    version: 1,
+    description: 'Conversa sobre o projeto com busca na web',
+    model: 'strong',
+    format: 'text',
+    build: buildProjectChatWebPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 12000 },
   }),
   'projects.method-research': definePrompt({
     id: 'projects.method-research',

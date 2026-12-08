@@ -1936,18 +1936,18 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/projects/{id}/sources/questions': {
+  '/projects/{id}/chat': {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
       cookie?: never;
     };
-    /** Últimas perguntas feitas aos materiais */
-    get: operations['ProjectSourcesController_history'];
+    /** A conversa sobre o projeto e quantas mensagens restam hoje (sem IA) */
+    get: operations['ProjectChatController_history'];
     put?: never;
-    /** Perguntar aos materiais (uma chamada de IA; 20 por dia; responde só com os trechos achados) */
-    post: operations['ProjectSourcesController_ask'];
+    /** Mensagem sobre o projeto (uma chamada de IA; 30 por dia, 5 com busca na web) */
+    post: operations['ProjectChatController_send'];
     delete?: never;
     options?: never;
     head?: never;
@@ -3810,9 +3810,11 @@ export interface components {
     SpreadWavesDto: Record<string, never>;
     LogStudySessionDto: Record<string, never>;
     SetYearlyGoalDto: Record<string, never>;
-    AskMaterialsDto: {
-      /** @description Pergunta sobre os materiais enviados */
+    ProjectChatDto: {
+      /** @description Mensagem sobre o projeto */
       question: string;
+      /** @description Pesquisar na web antes de responder (limite diário menor) */
+      web?: boolean;
     };
     CreateProjectResultDto: Record<string, never>;
     PlanResearchDto: Record<string, never>;
@@ -6576,7 +6578,7 @@ export interface operations {
       };
     };
   };
-  ProjectSourcesController_history: {
+  ProjectChatController_history: {
     parameters: {
       query?: never;
       header?: never;
@@ -6595,7 +6597,7 @@ export interface operations {
       };
     };
   };
-  ProjectSourcesController_ask: {
+  ProjectChatController_send: {
     parameters: {
       query?: never;
       header?: never;
@@ -6606,7 +6608,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['AskMaterialsDto'];
+        'application/json': components['schemas']['ProjectChatDto'];
       };
     };
     responses: {

@@ -1,5 +1,5 @@
 <template>
-  <!-- Fontes da web com citação e perguntas aos materiais enviados -->
+  <!-- Fontes da web com citação; as perguntas ficam no capítulo "Conversa" -->
   <section class="sources-block" data-testid="web-sources">
     <h4 class="sources-title">🌐 Fontes da web</h4>
     <p v-if="!sources.web.value.length" class="sources-hint">
@@ -33,43 +33,6 @@
     <p v-if="sources.webError.value" class="sources-error" data-testid="web-error">
       {{ sources.webError.value }}
     </p>
-  </section>
-
-  <section class="sources-block" data-testid="material-ask">
-    <h4 class="sources-title">💬 Perguntar aos materiais</h4>
-    <form class="ask-form" @submit.prevent="sources.ask()">
-      <input
-        v-model="sources.question.value"
-        class="ask-input"
-        type="text"
-        maxlength="500"
-        placeholder="Ex.: o que mais cai nas provas sobre busca?"
-        aria-label="Pergunta sobre os materiais"
-        data-testid="ask-input"
-      />
-      <button type="submit" class="sources-btn" :disabled="!sources.canAsk.value" data-testid="ask-send">
-        {{ sources.asking.value ? 'Lendo…' : 'Perguntar' }}
-      </button>
-    </form>
-    <p class="sources-hint">
-      Responde só com o que está nos seus arquivos. Cada pergunta é uma chamada de IA (até 20 por dia).
-    </p>
-    <p v-if="sources.askError.value" class="sources-error" data-testid="ask-error">
-      {{ sources.askError.value }}
-    </p>
-    <article
-      v-for="(item, i) in sources.answers.value"
-      :key="i"
-      class="sources-card"
-      data-testid="ask-answer"
-    >
-      <strong>{{ item.question }}</strong>
-      <ResearchText :text="item.answer" />
-      <p v-if="item.sources.length" class="sources-cite">
-        Fontes:
-        <span v-for="(s, j) in item.sources" :key="j">{{ s.material }}, p.{{ s.page }}</span>
-      </p>
-    </article>
   </section>
 </template>
 
@@ -118,31 +81,6 @@ onMounted(() => sources.load());
   margin: 0;
   font-size: 0.82rem;
   color: #9a2a1a;
-}
-.sources-cite {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.4rem 0 0;
-  font-size: 0.76rem;
-}
-.sources-cite span {
-  padding: 0 0.4rem;
-  border-radius: 4px;
-  background: rgba(90, 52, 22, 0.14);
-}
-.ask-form {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.ask-input {
-  flex: 1;
-  min-width: 12rem;
-  padding: 0.35rem 0.6rem;
-  border: 1px solid rgba(90, 52, 22, 0.4);
-  border-radius: 6px;
-  background: #fff;
 }
 .sources-btn {
   align-self: flex-start;
