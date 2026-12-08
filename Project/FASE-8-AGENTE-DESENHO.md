@@ -103,7 +103,7 @@ Tipos pelo OpenAPI, como no resto do projeto (regerar `schema.d.ts`). Registrar 
 1. ✅ `CallBudget` + `AgentRunContext` no `GeminiExecutorService`, com testes (sem contexto, no teto, repetição conta).
 2. ✅ `AgentRun` (schema) + `AgentRunService` com etapas **falsas**: repetição, parada por teto, `needs_attention`,
    reinício do servidor. Testes sem Gemini nem Atlas.
-3. Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
+3. ✅ Etapas reais SMART e WBS com `feedback` nos prompts e verificadores.
 4. Etapas de ondas (com `previewWaves` extraído) e de ritmo e prazo.
 5. Etapas de riscos e calibração (só informam).
 6. Rotas, DTOs, OpenAPI e `approve` com gravação idempotente.

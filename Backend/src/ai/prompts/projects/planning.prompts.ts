@@ -1,3 +1,4 @@
+import { agentFeedbackBlock } from './agent-feedback';
 /**
  * Pure prompt builder functions for the Planning/Catchball domain.
  * No NestJS decorators, no side effects — only string construction.
@@ -178,7 +179,7 @@ Regras obrigatórias:
 - Mantenha "weeklyHours" = ${reality.weeklyHours}.`;
 }
 
-export function buildSmartObjectivePrompt(params: {
+function smartObjectiveBase(params: {
   projectContext: string;
   answers: string[];
   reality?: SmartRealityContext;
@@ -205,4 +206,10 @@ Retorne APENAS um objeto JSON no seguinte formato, sem texto adicional:
   "summary": "Resumo executivo em 1-2 frases",
   "risks": ["risco 1", "risco 2", "risco 3"]
 }`;
+}
+
+export function buildSmartObjectivePrompt(
+  params: Parameters<typeof smartObjectiveBase>[0] & { feedback?: string[] },
+): string {
+  return smartObjectiveBase(params) + agentFeedbackBlock(params.feedback);
 }

@@ -18,10 +18,7 @@ import {
   ResolveWBSBudgetDto,
 } from '../dto/wbs.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
-import { targetPackageCount } from '../services/wbs/utils/wbs-sizing.util';
-import { ProjectMaterialsService } from '../services/materials/project-materials.service';
-import { MethodResearchService } from '../services/review/method-research.service';
-import { MaterialTopicsService } from '../services/materials/material-topics.service';
+import { WbsDraftService } from '../services/wbs/core/wbs-draft.service';
 
 @ApiTags('projects')
 @Controller('projects')
@@ -31,119 +28,14 @@ export class ProjectsWbsController {
     private readonly wbsService: WBSService,
     private readonly validation: WbsValidationService,
     private readonly auditService: AuditService,
-    private readonly materials: ProjectMaterialsService,
-    private readonly topics: MaterialTopicsService,
-    private readonly research: MethodResearchService,
+    private readonly draft: WbsDraftService,
   ) {}
-
-  private extractTargetDate(temporal: string | undefined, fallbackDeadline?: Date): Date {
-    const text = String(temporal || '');
-
-    const iso = text.match(/\b(\d{4})-(\d{2})-(\d{2})\b/);
-    if (iso) {
-      const parsed = new Date(`${iso[1]}-${iso[2]}-${iso[3]}T00:00:00`);
-      if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-
-    const br = text.match(/\b(\d{2})\/(\d{2})\/(\d{4})\b/);
-    if (br) {
-      const parsed = new Date(`${br[3]}-${br[2]}-${br[1]}T00:00:00`);
-      if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-
-    if (fallbackDeadline) {
-      const parsed = new Date(fallbackDeadline);
-      if (!Number.isNaN(parsed.getTime())) return parsed;
-    }
-
-    const fallback = new Date();
-    fallback.setDate(fallback.getDate() + 28);
-    return fallback;
-  }
-
-  private buildBudgetContext(
-    targetDate: Date,
-    weeklyHours: number,
-  ): { budgetHours: number; weeksAvailable: number } {
-    const now = new Date();
-    const msPerDay = 24 * 60 * 60 * 1000;
-    const days = Math.max(1, Math.ceil((targetDate.getTime() - now.getTime()) / msPerDay));
-    const weeksAvailable = Math.max(1, Math.ceil(days / 7));
-    const budgetHours = Math.max(1, Math.round(weeksAvailable * weeklyHours * 10) / 10);
-    return { budgetHours, weeksAvailable };
-  }
 
   @Post(':id/generate-wbs')
   @ApiOperation({ summary: 'Generate WBS from SMART objective using AI' })
   @ApiResponse({ status: 200, description: 'WBS generated successfully.' })
   async generateWBS(@Param('id') id: string, @Body() dto: GenerateWBSDto) {
-    const project = await this.projectsService.findOne(id);
-    if (!project) throw new NotFoundException('Project not found');
-
-    const weeklyHours = Number(dto.weeklyHours ?? project.smartObjective?.weeklyHours);
-    if (!Number.isFinite(weeklyHours) || weeklyHours <= 0) {
-      throw new BadRequestException(
-        'Weekly hours are required to generate WBS budget. Update SMART objective first.',
-      );
-    }
-
-    // Prazo: o do SMART (já realista pelo esforço) quando existir; senão o que estiver no texto
-    const smartDeadline = project.smartObjective?.deadline
-      ? new Date(project.smartObjective.deadline)
-      : null;
-    const targetDate =
-      smartDeadline && !Number.isNaN(smartDeadline.getTime())
-        ? smartDeadline
-        : this.extractTargetDate(dto.temporal, project.deadline);
-    const context = this.buildBudgetContext(targetDate, weeklyHours);
-
-    // Orçamento = o esforço que a meta EXIGE (estimado no SMART). Só sem essa estimativa cai na
-    // capacidade (semanas × horas semanais), que mede o tempo disponível, não o trabalho necessário.
-    const effortHours = Number(project.smartObjective?.effort?.likelyHours);
-    const budgetHours =
-      Number.isFinite(Number(dto.budgetHours)) && Number(dto.budgetHours) > 0
-        ? Number(dto.budgetHours)
-        : Number.isFinite(effortHours) && effortHours > 0
-          ? effortHours
-          : context.budgetHours;
-
-    // provas antigas ganham os tópicos (uma chamada de IA por prova, só na primeira vez)
-    await this.topics.ensureTopics(id);
-    const materials = await this.materials.buildContext(
-      id,
-      `${dto.specific} ${dto.measurable} ${dto.summary ?? ''}`,
-      { label: 'generate-wbs' },
-    );
-    // só o servidor monta este bloco; o cliente apenas diz se quer usar a pesquisa guardada
-    const research = dto.useResearch ? await this.research.contextFor(id) : null;
-    const { useResearch: _useResearch, ...wbsFields } = dto;
-    void _useResearch;
-    const generationInput = {
-      ...wbsFields,
-      materialsContext: materials.text,
-      ...(research ? { researchContext: research.text } : {}),
-      weeklyHours,
-      budgetHours,
-      weeksAvailable: context.weeksAvailable,
-      packageCount: targetPackageCount(budgetHours),
-    };
-
-    const generated = await this.wbsService.generateWBS(generationInput);
-    // A IA erra a soma: aproxima o total do orçamento (8/80 preservado) quando o desvio passa de 10%
-    const nodes = this.validation.fitTreeToBudget(generated, budgetHours);
-    const validation = this.validation.validateTree(nodes);
-    const budgetValidation = this.validation.validateBudget(nodes, budgetHours, {
-      weeklyHours,
-      weeksAvailable: context.weeksAvailable,
-    });
-
-    return {
-      nodes,
-      validation,
-      budgetValidation,
-      materialsUsed: materials.used,
-      researchUsed: research ? { sources: research.sources } : null,
-    };
+    return this.draft.generate(id, dto);
   }
 
   @Post(':id/save-wbs')

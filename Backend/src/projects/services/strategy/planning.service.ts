@@ -130,7 +130,26 @@ ${projectData.materialsContext}`
 
   async generateSmartObjective(dto: RefineObjectiveDto): Promise<SmartObjectiveDto> {
     const history = this.conversationHistory.get(dto.conversationId);
-    const projectContext = history?.projectContext || '';
+    const smart = await this.generateSmartFrom({
+      projectContext: history?.projectContext || '',
+      answers: dto.answers,
+    });
+    // Limpa histórico após uso
+    this.conversationHistory.delete(dto.conversationId);
+    return smart;
+  }
+
+  /**
+   * O SMART a partir do contexto e das respostas, sem depender da conversa em memória: é por aqui que o agente gera o
+   * SMART. `feedback` é o que a conferência reprovou na tentativa anterior.
+   */
+  async generateSmartFrom(params: {
+    projectContext: string;
+    answers: string[];
+    feedback?: string[];
+  }): Promise<SmartObjectiveDto> {
+    const { projectContext, feedback } = params;
+    const dto = { answers: params.answers };
 
     // 1) Quanto a meta EXIGE × quanto cabe no prazo pedido (sem isso o SMART promete o impossível)
     const reality = await this.assessReality(projectContext, dto.answers);
@@ -145,6 +164,7 @@ ${projectData.materialsContext}`
           projectContext,
           answers,
           ...(reality ? { reality: reality.context } : {}),
+          ...(feedback?.length ? { feedback } : {}),
         }),
       shorten: shortenText,
     });
@@ -161,9 +181,6 @@ ${projectData.materialsContext}`
 
     // Parsing errors should keep their more specific message.
     const smartObjective = this.parseSmartObjectiveFromResponse(response);
-
-    // Limpa histórico após uso
-    this.conversationHistory.delete(dto.conversationId);
 
     return reality ? { ...smartObjective, ...reality.fields } : smartObjective;
   }
