@@ -137,6 +137,32 @@ describe('WbsReviewPanel', () => {
     ]);
   });
 
+  it('as descrições ficam escondidas até o usuário pedir', async () => {
+    const nodes = tree();
+    nodes[0].children![0].description = 'Estudo de busca em largura';
+    const wrapper = mountPanel(nodes);
+    expect(wrapper.text()).not.toContain('Estudo de busca em largura');
+    await wrapper.find('[data-testid="wbs-show-desc"]').setValue(true);
+    expect(wrapper.text()).toContain('Estudo de busca em largura');
+  });
+
+  it('recolher uma entrega esconde os pacotes dela, e recolher tudo alterna', async () => {
+    const wrapper = mountPanel(tree());
+    const rows = () => wrapper.findAll('[data-testid="wbs-row"]').length;
+    expect(rows()).toBe(5);
+
+    await wrapper.findAll('[data-testid="wbs-fold"]')[0].trigger('click');
+    expect(rows()).toBe(3); // Fundamentos (recolhida), Aprendizado e Redes
+    expect(wrapper.text()).not.toContain('Busca');
+
+    await wrapper.find('[data-testid="wbs-collapse-all"]').trigger('click');
+    expect(rows()).toBe(2); // só as entregas
+    expect(wrapper.find('[data-testid="wbs-collapse-all"]').text()).toBe('Expandir tudo');
+
+    await wrapper.find('[data-testid="wbs-collapse-all"]').trigger('click');
+    expect(rows()).toBe(5);
+  });
+
   it('recusar emite a árvore sem o pacote; o último do grupo fica bloqueado', async () => {
     const wrapper = mountPanel(tree());
     const buttons = wrapper.findAll('[data-testid="wbs-reject"]');

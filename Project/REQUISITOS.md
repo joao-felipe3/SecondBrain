@@ -17,7 +17,7 @@
 | Fase 5 - Produtividade Avançada                     | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%   |
 | Fase 6 - Gamificação Essencial                      | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%   |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
-| Fase 8 - Criação de Projetos com Agente             | 9     | 5/9         | 5/9        | 5/9        | 3/9        | 🟡 33%    |
+| Fase 8 - Criação de Projetos com Agente             | 9     | 5/9         | 5/9        | 5/9        | 5/9        | 🟡 56%    |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
@@ -689,8 +689,8 @@
 >
 > - **Feitos (3, 6, 7, 8 e 9):** "Calibrar horas" compara o plano com o que executores reais levam; painel "Riscos
 >   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
->   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar). O QA dos itens 7 e
->   9 espera o teste manual do butim de prevenção e da edição de horas.
+>   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar), agora na página da
+>   WBS, separada do diálogo do SMART. Todos com teste manual aprovado em 07/12/2026.
 > - **Parciais (1 e 2):** a pesquisa na web é opcional e disparada pelo usuário, não um modo de pesquisa autônoma; ela
 >   entra na WBS, mas não monta uma trilha com os pilares e marcos do consenso de especialistas.
 > - **Não feitos (4 e 5):** Starter Pack; embeddings e tutor do projeto (a busca nos materiais é lexical, por BM25).
@@ -718,9 +718,9 @@
 | #   | Requisito                                                                                                                                                                                                                       | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
 | 6   | **Pre-Mortem Orientado a Riscos Reais:** A IA realiza pesquisa direcionada em fóruns sobre "motivos mais comuns de falência/lesão/desistência" no domínio da meta do projeto                                                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 7   | **Injeção Pró-ativa de Mitigação:** Transformar cada gatilho de falha relevante em tarefas corretivas dentro da árvore do projeto com _Loot Drops_ de prevenção                                                                 | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 7   | **Injeção Pró-ativa de Mitigação:** Transformar cada gatilho de falha relevante em tarefas corretivas dentro da árvore do projeto com _Loot Drops_ de prevenção                                                                 | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 8   | **Gold Standard Checklists Normativos:** Busca profunda de requisitos legais atualizados (visto, exigências governamentais, processos ou custos logísticos) e transformação automática em checklists estritos nas tarefas folha | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 9   | **Validação Total:** Dashboard iterativo para aceitar, recusar e ajustar em batch tudo que a Inteligência pesquisou antes de concretizar no cronograma                                                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 9   | **Validação Total:** Dashboard iterativo para aceitar, recusar e ajustar em batch tudo que a Inteligência pesquisou antes de concretizar no cronograma                                                                          | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ---
 
@@ -881,20 +881,20 @@
 
 > Pipeline, programas e decisões em [`FASE-10-PIPELINE-ARTE.md`](FASE-10-PIPELINE-ARTE.md).
 
-| # | Requisito | Tipo | Protótipo | Frontend | Backend | QA |
-| --- | --- | --- | :---: | :---: | :---: | :---: |
-| 43 | Produzir o herói de ação com Mixamo (esqueleto e animações), Blender (modelo e render por script) e Photoshop (texturas), sem créditos de IA e sem ferramentas de licença não comercial | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 44 | Provar o pipeline com um boneco de teste e quatro ações (parado, correr, golpe, agachar) no `/hero-lab` antes de modelar o herói | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 45 | Modelo estilizado do herói (começando pelo Aprendiz), reconhecível em relação ao retrato, com aprovação do usuário | Funcional | ⬜ | ⬜ | — | ⬜ |
-| 46 | Render em lote reproduzível, em um comando: câmera fixa de lado em três quartos e PNG com fundo transparente | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 47 | Empacotar os quadros em folhas WebP com manifesto JSON (quadros, fps, repetição), dentro de um orçamento de tamanho definido na prova do item 44 | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 48 | Player 2D fluido no notebook de referência, que pausa fora da tela e respeita a redução de movimento | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 49 | Ações do herói: parado, correr, atacar, defender, levar dano, vitória, coletar ervas, fugir e esconder-se | Funcional | ⬜ | ⬜ | — | ⬜ |
-| 50 | Ligar os estados do `heroActor` e da `COMBAT_STATE_MAP` às ações, sem pendências de arte (`pendingArt`) | Funcional | ⬜ | ⬜ | — | ⬜ |
-| 51 | Equipamentos como camadas renderizadas pela mesma câmera e tiers como nova roupa no mesmo esqueleto, sem renderizar cada combinação | Funcional | ⬜ | ⬜ | — | ⬜ |
-| 52 | Monstros (começando por goblin e slime), cada um com a própria tabela de estados e ações | Funcional | ⬜ | ⬜ | — | ⬜ |
-| 53 | Registrar origem e licença dos assets e manter fora do git os arquivos crus do Mixamo e as referências pessoais | Não Funcional | ⬜ | ⬜ | — | ⬜ |
-| 54 | Manter o retrato atual na ficha e como alternativa quando uma ação não estiver disponível | Funcional | ⬜ | ⬜ | — | ⬜ |
+| #   | Requisito                                                                                                                                                                               | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 43  | Produzir o herói de ação com Mixamo (esqueleto e animações), Blender (modelo e render por script) e Photoshop (texturas), sem créditos de IA e sem ferramentas de licença não comercial | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 44  | Provar o pipeline com um boneco de teste e quatro ações (parado, correr, golpe, agachar) no `/hero-lab` antes de modelar o herói                                                        | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 45  | Modelo estilizado do herói (começando pelo Aprendiz), reconhecível em relação ao retrato, com aprovação do usuário                                                                      | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| 46  | Render em lote reproduzível, em um comando: câmera fixa de lado em três quartos e PNG com fundo transparente                                                                            | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 47  | Empacotar os quadros em folhas WebP com manifesto JSON (quadros, fps, repetição), dentro de um orçamento de tamanho definido na prova do item 44                                        | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 48  | Player 2D fluido no notebook de referência, que pausa fora da tela e respeita a redução de movimento                                                                                    | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 49  | Ações do herói: parado, correr, atacar, defender, levar dano, vitória, coletar ervas, fugir e esconder-se                                                                               | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| 50  | Ligar os estados do `heroActor` e da `COMBAT_STATE_MAP` às ações, sem pendências de arte (`pendingArt`)                                                                                 | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| 51  | Equipamentos como camadas renderizadas pela mesma câmera e tiers como nova roupa no mesmo esqueleto, sem renderizar cada combinação                                                     | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| 52  | Monstros (começando por goblin e slime), cada um com a própria tabela de estados e ações                                                                                                | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| 53  | Registrar origem e licença dos assets e manter fora do git os arquivos crus do Mixamo e as referências pessoais                                                                         | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
+| 54  | Manter o retrato atual na ficha e como alternativa quando uma ação não estiver disponível                                                                                               | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
 
 ---
 

@@ -45,12 +45,16 @@ export function countLeaves(nodes: WBSNodeUI[]): number {
 }
 
 export function sumHours(nodes: WBSNodeUI[]): number {
+  return Math.round(sumLeafHours(nodes) * 10) / 10;
+}
+
+function sumLeafHours(nodes: WBSNodeUI[]): number {
   let total = 0;
   for (const node of nodes) {
     if (!node.children || node.children.length === 0) {
       total += node.estimatedHours || 0;
     } else {
-      total += sumHours(node.children);
+      total += sumLeafHours(node.children);
     }
   }
   return total;

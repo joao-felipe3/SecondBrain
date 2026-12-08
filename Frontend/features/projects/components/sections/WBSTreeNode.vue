@@ -97,7 +97,7 @@
 
       <!-- Hours badge -->
       <v-chip :color="validationColor" size="x-small" variant="tonal" class="hours-chip">
-        {{ node.estimatedHours }}h
+        {{ shownHours }}h
       </v-chip>
 
       <!-- Action buttons -->
@@ -232,6 +232,9 @@ function toggleExpand() {
     expanded.value = !expanded.value;
   }
 }
+
+// soma de decimais vem do servidor como 428.2999999: na tela, no máximo uma casa
+const shownHours = computed(() => Math.round((Number(props.node.estimatedHours) || 0) * 10) / 10);
 
 function startEdit() {
   editData.value = {

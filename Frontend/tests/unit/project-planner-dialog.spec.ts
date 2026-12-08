@@ -106,14 +106,6 @@ const WBS = [
   },
   { name: 'Pacote B', level: 1, estimatedHours: 40 },
 ];
-const OVER_BUDGET = {
-  budgetHours: 100,
-  totalLeafHours: 150,
-  overBudget: true,
-  deltaHours: 50,
-  utilizationPct: 150,
-};
-
 function defaultRoutes(): Record<string, Handler> {
   return {
     '/materials': () => ({ data: [] }),
@@ -178,13 +170,6 @@ async function reachSmart(w: VueWrapper) {
     await button(w, i < 2 ? 'Próxima' : 'Gerar Objetivo SMART').trigger('click');
     await flushPromises();
   }
-}
-
-/** vai até a WBS */
-async function reachWbs(w: VueWrapper) {
-  await reachSmart(w);
-  await button(w, 'Gerar WBS').trigger('click');
-  await flushPromises();
 }
 
 beforeEach(() => {
@@ -255,88 +240,10 @@ describe('ProjectPlannerDialog: selo dos materiais usados', () => {
     expect(badge.text()).toContain('Busca em largura (3x)');
   });
 
-  it('na WBS mostra a origem dos pacotes e mantém o selo com os materiais usados', async () => {
-    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
-    routes['/generate-wbs'] = () => ({ data: { ...base.data, materialsUsed: used } });
-    const w = mountDialog();
-    await reachWbs(w);
-    const badge = w.find('[data-testid="materials-used"]');
-    expect(badge.attributes('data-used')).toBe('yes');
-    expect(badge.text()).toContain('aula.pdf p.3');
-  });
-
   it('sem materiais no projeto, avisa que nenhum entrou', async () => {
     const w = mountDialog();
     await openDialog(w);
     expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
-  });
-});
-
-describe('ProjectPlannerDialog: pesquisa do melhor método (antes da WBS)', () => {
-  const found = {
-    method: 'Imersão e revisão espaçada primeiro.',
-    sources: [
-      { title: 'exemplo.com', url: 'https://exemplo.com/a' },
-      { title: 'ruim', url: 'javascript:alert(1)' },
-    ],
-    cached: false,
-  };
-
-  it('a WBS vai sem pesquisa quando o usuário não pesquisa', async () => {
-    const w = mountDialog();
-    await reachWbs(w);
-    expect(calls('/plan-research')).toHaveLength(0);
-    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
-    expect(w.find('[data-testid="research-used"]').exists()).toBe(false);
-  });
-
-  it('pesquisa com o texto do SMART, mostra método e fontes seguras, e a WBS leva useResearch', async () => {
-    routes['/plan-research'] = () => ({ data: found });
-    const base = routes['/generate-wbs']!({}) as { data: Record<string, unknown> };
-    routes['/generate-wbs'] = () => ({
-      data: { ...base.data, researchUsed: { sources: [found.sources[0]] } },
-    });
-    const w = mountDialog();
-    await reachSmart(w);
-    await w.find('[data-testid="research-run"]').trigger('click');
-    await flushPromises();
-
-    expect(calls('/plan-research')[0]![1]).toEqual({
-      objective: expect.stringContaining('Passar no HSK 4'),
-    });
-    expect(w.find('[data-testid="research-text"]').text()).toContain('revisão espaçada');
-    const links = w.findAll('[data-testid="research-panel"] a');
-    expect(links).toHaveLength(1);
-    expect(links[0]!.attributes('href')).toBe('https://exemplo.com/a');
-
-    await button(w, 'Gerar WBS').trigger('click');
-    await flushPromises();
-    expect(calls('/generate-wbs')[0]![1]).toMatchObject({ useResearch: true });
-    expect(w.find('[data-testid="research-used"]').text()).toContain('pesquisa na web');
-  });
-
-  it('desmarcar "usar" manda a WBS sem a pesquisa', async () => {
-    routes['/plan-research'] = () => ({ data: found });
-    const w = mountDialog();
-    await reachSmart(w);
-    await w.find('[data-testid="research-run"]').trigger('click');
-    await flushPromises();
-    await w.find('[data-testid="research-use"]').setValue(false);
-    await button(w, 'Gerar WBS').trigger('click');
-    await flushPromises();
-    expect(calls('/generate-wbs')[0]![1]).not.toHaveProperty('useResearch');
-  });
-
-  it('se a pesquisa falha, avisa e a WBS continua possível sem ela', async () => {
-    routes['/plan-research'] = () => new Error('limite');
-    const w = mountDialog();
-    await reachSmart(w);
-    await w.find('[data-testid="research-run"]').trigger('click');
-    await flushPromises();
-    expect(w.find('[data-testid="research-error"]').exists()).toBe(true);
-    await button(w, 'Gerar WBS').trigger('click');
-    await flushPromises();
-    expect(calls('/generate-wbs')).toHaveLength(1);
   });
 });
 
@@ -526,19 +433,20 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
     ]) {
       expect(w.text(), part).toContain(part);
     }
-    expect(button(w, 'Gerar WBS').attributes('disabled')).toBeUndefined();
+    // a WBS não é gerada aqui: o diálogo termina no SMART
+    expect(hasButton(w, 'Gerar WBS')).toBe(false);
+    expect(w.text()).toContain('gerar a WBS, na página da WBS');
   });
 
-  it('sem horas por semana, avisa e não deixa gerar a WBS', async () => {
+  it('sem horas por semana, avisa que a WBS não poderá ser gerada', async () => {
     routes['/refine-objective'] = () => ({ data: { smart: { ...SMART, weeklyHours: 0, risks: [] } } });
     const w = mountDialog();
     await reachSmart(w);
 
     expect(alerts(w)).toContain(
-      'error: Informe horas semanais no SMART antes de gerar WBS. Replaneje se necessário.',
+      'error: Informe horas semanais no SMART: sem elas a WBS não pode ser gerada. Replaneje se necessário.',
     );
     expect(w.text()).toContain('Não informada.');
-    expect(button(w, 'Gerar WBS').attributes('disabled')).toBeDefined();
   });
 
   it('mostra a conta de esforço real × prazo quando o servidor a manda', async () => {
@@ -580,246 +488,14 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
     await button(w, 'Salvar SMART').trigger('click');
     expect(w.emitted('objective-generated')![0]![0]).toMatchObject({ specific: 'Passar no HSK 4' });
     expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
-    expect(w.emitted('wbs-generated')).toBeUndefined();
-  });
-});
-
-describe('ProjectPlannerDialog: WBS (fase 3)', () => {
-  it('gera a WBS com o SMART e as horas, e mostra a árvore, as horas e o resumo da regra 8/80', async () => {
-    routes['/generate-wbs'] = () => ({
-      data: {
-        nodes: WBS,
-        validation: { valid: false, violations: [{ nodeName: 'Item longo', hours: 90 }] },
-        budgetValidation: null,
-      },
-    });
-    const w = mountDialog();
-    await reachWbs(w);
-
-    expect(calls('/generate-wbs')[0]![1]).toEqual({
-      specific: 'Passar no HSK 4',
-      measurable: '180 de 300 no simulado',
-      achievable: 'Com 5h por semana',
-      relevant: 'Estudar na China',
-      temporal: 'Até 2028',
-      weeklyHours: 5,
-    });
-    expect(w.text()).toContain('WBS (Work Breakdown Structure)');
-    for (const name of [
-      'Pacote A',
-      'Base do estudo',
-      'Entrega 1',
-      'Item curto',
-      'Item longo',
-      'Pacote B',
-    ]) {
-      expect(w.text(), name).toContain(name);
-    }
-    // folhas: Item curto (20), Item longo (90) e Pacote B (40, sem filhos)
-    expect(w.text()).toContain('Total de pacotes folha: 3');
-    expect(w.text()).toContain('Horas estimadas: 150h');
-    expect(w.text()).toContain('1 pacote(s) fora da regra 8/80.');
-  });
-
-  it('sem validação no corpo da resposta, pede a validação ao servidor; se ela falha, segue sem', async () => {
-    routes['/generate-wbs'] = () => ({ data: { nodes: WBS } });
-    const w = mountDialog();
-    await reachWbs(w);
-    expect(calls('/wbs/validate')).toHaveLength(1);
-    expect(calls('/wbs/validate')[0]![1]).toEqual({ nodes: WBS });
-    expect(w.text()).toContain('Todos os pacotes de trabalho respeitam a regra 8/80!');
-    w.unmount();
-
-    routes['/wbs/validate'] = () => new Error('falhou');
-    const w2 = mountDialog();
-    await reachWbs(w2);
-    expect(w2.text()).toContain('Total de pacotes folha: 3');
-    expect(w2.text()).not.toContain('regra 8/80!');
-  });
-
-  it('aceita a lista de pacotes em `wbs` ou na própria resposta; uma resposta torta vira erro', async () => {
-    routes['/generate-wbs'] = () => ({ data: [{ name: 'Só um', level: 1, estimatedHours: 12 }] });
-    const w = mountDialog();
-    await reachWbs(w);
-    expect(w.text()).toContain('Só um');
-    w.unmount();
-
-    routes['/generate-wbs'] = () => ({ data: { nodes: 'lixo' } });
-    const w2 = mountDialog();
-    await reachWbs(w2);
-    expect(useNotices().notices.value.map((n) => n.text)).toContain(
-      'Erro ao gerar WBS. Tente novamente.',
-    );
-    expect(w2.text()).toContain('Objetivo SMART');
-  });
-
-  it('"Voltar ao SMART" volta de fase', async () => {
-    const w = mountDialog();
-    await reachWbs(w);
-    await button(w, 'Voltar ao SMART').trigger('click');
-    expect(w.text()).toContain('Objetivo SMART');
-    expect(hasButton(w, 'Gerar WBS')).toBe(true);
-  });
-
-  it('"Planejar Ondas e Concluir" salva a WBS, gera as ondas de 28 dias, avisa o pai e fecha', async () => {
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Planejar Ondas e Concluir').trigger('click');
-    await flushPromises();
-
-    expect(calls('/save-wbs')[0]![0]).toBe('/projects/p1/save-wbs');
-    expect(calls('/save-wbs')[0]![1]).toEqual({ nodes: WBS });
-    expect(calls('/generate-waves')[0]![1]).toEqual({ waveLengthDays: 28 });
-    expect(api.post.mock.calls.map(([u]) => String(u).split('/').pop())).toEqual(
-      expect.arrayContaining(['save-wbs', 'generate-waves']),
-    );
-    expect(w.emitted('objective-generated')).toHaveLength(1);
-    expect(w.emitted('wbs-generated')).toHaveLength(1);
-    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
-  });
-
-  it('se planejar as ondas falha, avisa e não fecha nem avisa o pai', async () => {
-    routes['/generate-waves'] = () => new Error('falhou');
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Planejar Ondas e Concluir').trigger('click');
-    await flushPromises();
-
-    expect(useNotices().notices.value.map((n) => n.text)).toContain(
-      'Erro ao planejar as ondas. Tente novamente.',
-    );
-    expect(w.emitted('wbs-generated')).toBeUndefined();
-    expect(w.emitted('update:modelValue')).toBeUndefined();
-  });
-
-  it('"Salvar WBS" só salva a WBS, sem gerar ondas', async () => {
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Salvar WBS').trigger('click');
-    await flushPromises();
-
-    expect(calls('/save-wbs')).toHaveLength(1);
-    expect(calls('/generate-waves')).toHaveLength(0);
-    expect(w.emitted('wbs-generated')).toHaveLength(1);
-    expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
-  });
-});
-
-describe('ProjectPlannerDialog: budget da WBS', () => {
-  const overBudgetRoutes = () => {
-    routes['/generate-wbs'] = () => ({
-      data: {
-        nodes: WBS,
-        validation: { valid: true, violations: [] },
-        budgetValidation: { ...OVER_BUDGET },
-      },
-    });
-  };
-
-  it('com estouro, mostra o excesso, trava salvar e planejar e oferece normalizar ou rejeitar', async () => {
-    overBudgetRoutes();
-    const w = mountDialog();
-    await reachWbs(w);
-
-    expect(w.text()).toContain('Budget global:');
-    expect(w.text()).toContain('150.0h / 100.0h (150.0%)');
-    expect(w.text()).toContain('Excesso de 50.0h.');
-    expect(hasButton(w, 'Normalizar para o budget')).toBe(true);
-    expect(hasButton(w, 'Rejeitar e voltar ao SMART')).toBe(true);
-    expect(button(w, 'Planejar Ondas e Concluir').attributes('disabled')).toBeDefined();
-    expect(button(w, 'Salvar WBS').attributes('disabled')).toBeDefined();
-  });
-
-  it('normalizar troca a WBS pela do servidor e libera as ações quando o estouro some', async () => {
-    overBudgetRoutes();
-    routes['/wbs/resolve-budget'] = () => ({
-      data: {
-        nodes: [{ name: 'Pacote ajustado', level: 1, estimatedHours: 60 }],
-        validation: { valid: true, violations: [] },
-        budgetValidation: {
-          ...OVER_BUDGET,
-          totalLeafHours: 60,
-          overBudget: false,
-          deltaHours: 0,
-          utilizationPct: 60,
-        },
-      },
-    });
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Normalizar para o budget').trigger('click');
-    await flushPromises();
-
-    expect(calls('/wbs/resolve-budget')[0]![1]).toEqual({
-      nodes: WBS,
-      budgetHours: 100,
-      strategy: 'normalize',
-    });
-    expect(w.text()).toContain('Pacote ajustado');
-    expect(w.text()).not.toContain('Excesso de');
-    expect(button(w, 'Salvar WBS').attributes('disabled')).toBeUndefined();
-  });
-
-  it('ajustar as horas na revisão refaz o budget e o 8/80, libera salvar e salva o ajuste', async () => {
-    overBudgetRoutes();
-    const w = mountDialog();
-    await reachWbs(w);
-
-    // folhas: Item curto 20h, Item longo 90h, Pacote B 40h
-    await w.findAll('[data-testid="wbs-hours"]')[1]!.trigger('click');
-    const input = w.find('.review-edit-hours');
-    await input.setValue('30');
-    await input.trigger('keydown', { key: 'Enter' });
-    await flushPromises();
-
-    expect(w.text()).toContain('90.0h / 100.0h (90.0%)');
-    expect(w.text()).not.toContain('Excesso de');
-    expect(w.text()).toContain('Todos os pacotes de trabalho respeitam a regra 8/80');
-
-    await button(w, 'Salvar WBS').trigger('click');
-    await flushPromises();
-    const saved = calls('/save-wbs')[0]![1] as { nodes: typeof WBS };
-    expect(saved.nodes[0]!.children![0]!.children![1]!.estimatedHours).toBe(30);
-  });
-
-  it('rejeitar descarta a WBS e volta ao SMART com o motivo', async () => {
-    overBudgetRoutes();
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Rejeitar e voltar ao SMART').trigger('click');
-    await flushPromises();
-
-    expect(calls('/wbs/resolve-budget')[0]![1]).toMatchObject({ strategy: 'reject' });
-    expect(w.text()).toContain('Objetivo SMART');
-    expect(alerts(w)).toContain(
-      'error: WBS rejeitada por excesso de budget. Ajuste/replaneje o SMART e gere novamente.',
-    );
-  });
-
-  it('se o servidor falha ao resolver o budget, mostra o erro e destrava o botão', async () => {
-    overBudgetRoutes();
-    routes['/wbs/resolve-budget'] = () => new Error('falhou');
-    const w = mountDialog();
-    await reachWbs(w);
-
-    await button(w, 'Normalizar para o budget').trigger('click');
-    await flushPromises();
-
-    expect(alerts(w)).toContain('error: Não foi possível resolver o budget da WBS. Tente novamente.');
-    expect(w.find('[data-loading="true"]').exists()).toBe(false);
   });
 });
 
 describe('ProjectPlannerDialog: fechar', () => {
   it('"Cancelar" fecha e limpa tudo: ao abrir de novo, recomeça pelas perguntas', async () => {
     const w = mountDialog();
-    await reachWbs(w);
-    expect(w.text()).toContain('WBS (Work Breakdown Structure)');
+    await reachSmart(w);
+    expect(w.text()).toContain('Objetivo SMART');
 
     await button(w, 'Cancelar').trigger('click');
     expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
@@ -847,18 +523,19 @@ describe('ProjectPlannerDialog: fechar', () => {
   });
 });
 
-describe('ProjectPlannerDialog: fluxo antigo, sem materiais e sem pesquisa', () => {
-  it('perguntas, SMART, WBS e ondas seguem iguais e nenhum pedido carrega materiais ou pesquisa', async () => {
+describe('ProjectPlannerDialog: termina no SMART, sem materiais e sem WBS', () => {
+  it('perguntas e SMART seguem iguais; nenhum pedido carrega materiais, pesquisa ou WBS', async () => {
     const w = mountDialog();
-    await reachWbs(w);
-    expect(w.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
-    await button(w, 'Planejar Ondas e Concluir').trigger('click');
+    await reachSmart(w);
+    await button(w, 'Salvar SMART').trigger('click');
     await flushPromises();
 
     const sent = api.post.mock.calls.map(([, body]) => JSON.stringify(body ?? {})).join('');
     expect(sent).not.toMatch(/materialsContext|materialsUsed|useResearch|researchContext/);
-    expect(calls('/save-wbs')).toHaveLength(1);
-    expect(calls('/generate-waves')).toHaveLength(1);
-    expect(w.emitted('wbs-generated')).toHaveLength(1);
+    const urls = api.post.mock.calls.map(([u]) => String(u).split('/').pop());
+    expect(urls).not.toContain('generate-wbs');
+    expect(urls).not.toContain('save-wbs');
+    expect(urls).not.toContain('generate-waves');
+    expect(w.emitted('objective-generated')).toHaveLength(1);
   });
 });

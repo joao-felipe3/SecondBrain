@@ -39,4 +39,17 @@ describe('WBSTreeNode', () => {
 
     expect(wrapper.find('.fix-btn').exists()).toBe(false);
   });
+
+  it('mostra as horas com no máximo uma casa decimal (soma de decimais do servidor)', () => {
+    const folder = {
+      _id: 'f',
+      name: 'Nível HSK 4',
+      estimatedHours: 428.29999999999995,
+      level: 1,
+      children: [validLeaf],
+    };
+    const wrapper = mount(WBSTreeNode, { props: { node: folder, depth: 0, editing: false } });
+    expect(wrapper.text()).toContain('428.3h');
+    expect(wrapper.text()).not.toContain('428.2999');
+  });
 });

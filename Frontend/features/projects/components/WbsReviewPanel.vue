@@ -1,23 +1,41 @@
 <template>
   <div class="wbs-review" data-testid="wbs-review">
-    <div class="d-flex align-center mb-2">
-      <span class="text-caption text-medium-emphasis">
-        Confira o plano antes de salvar: renomeie, ajuste as horas ou recuse o que não faz sentido.
-      </span>
+    <div class="review-tools">
+      <span class="review-hint">Clique no nome ou nas horas para editar.</span>
       <v-spacer />
       <v-btn v-if="undoStack.length" size="x-small" variant="text" data-testid="wbs-undo" @click="undo">
         Desfazer recusa ({{ undoStack.length }})
       </v-btn>
+      <label class="review-toggle">
+        <input v-model="showDescriptions" type="checkbox" data-testid="wbs-show-desc" />
+        Descrições
+      </label>
+      <button type="button" class="review-link" data-testid="wbs-collapse-all" @click="toggleAll">
+        {{ allCollapsed ? 'Expandir tudo' : 'Recolher tudo' }}
+      </button>
     </div>
 
     <ul class="review-rows">
       <li
-        v-for="row in rows"
+        v-for="row in visibleRows"
         :key="row.key"
-        :style="{ paddingLeft: `${row.depth * 1.25}rem` }"
+        :style="{ paddingLeft: `${row.depth * 1}rem` }"
         :class="['review-row', `level-${row.node.level}`]"
         data-testid="wbs-row"
       >
+        <button
+          v-if="row.depth === 0 && !row.isLeaf"
+          type="button"
+          class="review-fold"
+          :aria-expanded="!collapsed.has(row.node.name)"
+          :aria-label="`${collapsed.has(row.node.name) ? 'Expandir' : 'Recolher'} ${row.node.name}`"
+          data-testid="wbs-fold"
+          @click="toggleGroup(row)"
+        >
+          {{ collapsed.has(row.node.name) ? '▸' : '▾' }}
+        </button>
+        <span v-else-if="row.depth === 0" class="review-fold-gap" aria-hidden="true" />
+
         <input
           v-if="editing === row.key"
           v-model="draft"
@@ -31,7 +49,7 @@
           v-else
           type="button"
           class="review-name"
-          title="Clique para renomear"
+          :title="`${row.node.name} (clique para renomear)`"
           @click="startRename(row)"
         >
           {{ row.node.name }}
@@ -63,15 +81,17 @@
           </v-chip>
         </button>
         <v-chip v-else-if="row.node.estimatedHours" size="x-small" color="success">
-          {{ row.node.estimatedHours }}h
+          {{ shown(row.node.estimatedHours) }}h
         </v-chip>
 
         <v-chip
           v-for="source in row.node.sources ?? []"
           :key="source"
+          class="review-source"
           size="x-small"
           variant="outlined"
           color="deep-purple"
+          :title="source"
           data-testid="wbs-source"
         >
           📚 {{ source }}
@@ -81,13 +101,16 @@
           icon="mdi-close"
           size="x-small"
           variant="text"
+          density="comfortable"
           :disabled="!canReject(row)"
           :title="canReject(row) ? 'Recusar' : 'Última do grupo: recuse a entrega inteira'"
           :aria-label="`Recusar ${row.node.name}`"
           data-testid="wbs-reject"
           @click="reject(row)"
         />
-        <p v-if="row.node.description" class="review-desc">{{ row.node.description }}</p>
+        <p v-if="showDescriptions && row.node.description" class="review-desc">
+          {{ row.node.description }}
+        </p>
       </li>
     </ul>
   </div>
@@ -136,6 +159,35 @@ const rows = computed<Row[]>(() => {
   walk(props.nodes, []);
   return out;
 });
+
+// Entregas recolhidas (pelo nome: os índices mudam quando um pacote é recusado)
+const collapsed = ref(new Set<string>());
+const showDescriptions = ref(false);
+const groupNames = computed(() => props.nodes.filter((n) => n.children?.length).map((n) => n.name));
+const allCollapsed = computed(
+  () => groupNames.value.length > 0 && groupNames.value.every((name) => collapsed.value.has(name)),
+);
+
+function toggleGroup(row: Row) {
+  const next = new Set(collapsed.value);
+  if (!next.delete(row.node.name)) next.add(row.node.name);
+  collapsed.value = next;
+}
+
+function toggleAll() {
+  collapsed.value = allCollapsed.value ? new Set() : new Set(groupNames.value);
+}
+
+/** As linhas na tela: o que está dentro de uma entrega recolhida some. */
+const visibleRows = computed(() =>
+  rows.value.filter((row) => {
+    if (row.depth === 0) return true;
+    const group = props.nodes[row.path[0]!];
+    return !(group && collapsed.value.has(group.name));
+  }),
+);
+
+const shown = (hours: number) => Math.round((Number(hours) || 0) * 10) / 10;
 
 const undoStack = ref<{ path: NodePath; node: WBSNodeUI }[]>([]);
 const editing = ref('');
@@ -186,29 +238,85 @@ function commitHours(row: Row) {
 </script>
 
 <style scoped>
+.wbs-review {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+.review-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.3rem;
+  font-size: 0.75rem;
+}
+.review-hint {
+  color: #64748b;
+}
+.review-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  cursor: pointer;
+}
+.review-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #2563eb;
+  text-decoration: underline;
+  cursor: pointer;
+}
 .review-rows {
   list-style: none;
   margin: 0;
-  padding: 0;
-  max-height: 400px;
+  padding: 0.25rem 0.4rem;
+  flex: 1 1 auto;
+  min-height: 6rem;
   overflow-y: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fafbfc;
 }
 .review-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  padding-top: 0.15rem;
-  padding-bottom: 0.15rem;
+  flex-wrap: nowrap;
+  gap: 0.3rem;
+  min-width: 0;
+  padding-top: 0.05rem;
+  padding-bottom: 0.05rem;
+  font-size: 0.82rem;
+  line-height: 1.25;
 }
-.review-row.level-1 .review-name {
+.review-row.level-1 {
+  margin-top: 0.2rem;
   font-weight: 700;
 }
+.review-fold,
+.review-fold-gap {
+  flex: 0 0 1rem;
+  width: 1rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: #475569;
+  cursor: pointer;
+}
 .review-name {
+  flex: 1 1 0;
+  min-width: 3rem;
+  overflow: hidden;
   background: none;
   border: 0;
   padding: 0;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   cursor: text;
   font: inherit;
   color: inherit;
@@ -216,24 +324,37 @@ function commitHours(row: Row) {
 .review-name:hover {
   text-decoration: underline dotted;
 }
+.review-source {
+  flex: 0 1 auto;
+  max-width: 8rem;
+  overflow: hidden;
+}
 .review-desc {
   flex-basis: 100%;
   margin: 0 0 0.2rem;
-  font-size: 0.75rem;
+  padding-left: 1.3rem;
+  font-size: 0.72rem;
+  font-weight: 400;
   color: #64748b;
 }
+.review-row:has(.review-desc) {
+  flex-wrap: wrap;
+}
 .review-edit {
-  min-width: 14rem;
+  flex: 1 1 0;
+  min-width: 6rem;
   padding: 0 0.3rem;
   border: 1px solid #94a3b8;
   border-radius: 4px;
   font: inherit;
 }
 .review-edit.review-edit-hours {
+  flex: 0 0 auto;
   min-width: 0;
-  width: 5rem;
+  width: 4.5rem;
 }
 .review-hours {
+  flex: 0 0 auto;
   background: none;
   border: 0;
   padding: 0;

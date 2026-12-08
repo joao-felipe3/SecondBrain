@@ -1,8 +1,33 @@
 <template>
   <v-sheet class="page-container" :class="{ editing }" elevation="0" color="transparent" @click.stop>
     <!-- LEFT PAGE -->
-    <v-sheet class="page left-page" elevation="0" color="transparent" @click.stop>
-      <div v-if="!hasWBS && !project?.smartObjective" class="empty-state">
+    <v-sheet
+      class="page left-page"
+      :class="{ 'has-draft': draft.nodes.value }"
+      elevation="0"
+      color="transparent"
+      @click.stop
+    >
+      <!-- Rascunho: a WBS recém-gerada, para conferir antes de gravar -->
+      <WbsDraftReview
+        v-if="draft.nodes.value"
+        :nodes="draft.nodes.value"
+        :validation="draft.validation.value"
+        :budget="draft.budget.value"
+        :materials="draft.materials.value"
+        :research="draft.research.value"
+        :resolving="draft.resolving.value"
+        :saving="savingWBS"
+        :message="draft.message.value"
+        :leaf-count="draft.leafCount.value"
+        :total-hours="draft.totalHours.value"
+        @update:nodes="draft.applyReview"
+        @save="saveDraft"
+        @discard="draft.discard"
+        @resolve-budget="resolveDraftBudget"
+      />
+
+      <div v-else-if="!hasWBS && !project?.smartObjective" class="empty-state">
         <v-icon size="64" color="grey-lighten-1">mdi-file-tree-outline</v-icon>
         <h3 class="mt-2 mb-2 text-medium-emphasis">WBS — Estrutura Analítica</h3>
         <p class="text-body-2 text-medium-emphasis">
@@ -119,13 +144,16 @@
 
         <!-- Save button in editing mode -->
         <div v-if="editing" class="edit-mode-actions mt-2">
+          <p v-if="dirty" class="unsaved-note" data-testid="wbs-unsaved">
+            Alterações ainda não salvas. O botão Salvar do livro também grava a WBS.
+          </p>
           <v-btn
             color="success"
             variant="flat"
             prepend-icon="mdi-content-save"
             :loading="savingWBS"
             block
-            @click.stop="saveWBS"
+            @click.stop="saveChanges"
           >
             Salvar Alterações
           </v-btn>
@@ -240,6 +268,8 @@
 import { ref, computed, watch } from 'vue';
 import type { PropType } from 'vue';
 import PlanResearchPanel from '~/features/projects/components/PlanResearchPanel.vue';
+import WbsDraftReview from '~/features/projects/components/WbsDraftReview.vue';
+import { useWbsDraft } from '~/features/projects/composables/useWbsDraft';
 import { researchObjective, usePlanResearch } from '~/features/projects/composables/usePlanResearch';
 import WBSTreeView from '~/features/projects/components/sections/WBSTreeView.vue';
 import ProjectWavesTimeline from '~/features/projects/components/sections/ProjectWavesTimeline.vue';
@@ -258,6 +288,7 @@ import {
 import { apiErrorMessage } from '~/composables/api/http';
 import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
+import { useBookSaver } from '~/features/projects/composables/useBookSavers';
 
 type Project = Record<string, any>;
 
@@ -266,7 +297,7 @@ const props = defineProps({
   editing: { type: Boolean, default: false },
 });
 
-defineEmits(['wbs-updated', 'update-field']);
+const emit = defineEmits(['wbs-updated', 'update-field']);
 
 const wbsNodes = ref<WBSNode[]>([]);
 const validation = ref<WbsValidation | null>(null);
@@ -276,6 +307,10 @@ const { research, researching, researchError, useResearch, runResearch } = usePl
   () => props.project?._id,
 );
 const savingWBS = ref(false);
+// edições da árvore que ainda não foram gravadas no servidor
+const dirty = ref(false);
+// a WBS recém-gerada, ainda não gravada
+const draft = useWbsDraft(() => props.project?._id);
 const decompositionSuggestion = ref('');
 const parsedSuggestion = ref<WBSNode[] | null>(null);
 const suggestionTargetNode = ref<WBSNode | null>(null);
@@ -313,6 +348,7 @@ async function loadWBS() {
     if (saved?.nodes && saved.nodes.length > 0) {
       // Criar uma cópia profunda para evitar mutações inesperadas
       wbsNodes.value = JSON.parse(JSON.stringify(saved.nodes));
+      dirty.value = false;
       revalidate();
     }
   } catch (error) {
@@ -327,6 +363,11 @@ async function generateWBS() {
   generating.value = true;
   try {
     const smart = props.project.smartObjective;
+    const weeklyHours = Number(smart.weeklyHours);
+    if (!Number.isFinite(weeklyHours) || weeklyHours <= 0) {
+      notify('Defina as horas por semana no objetivo SMART antes de gerar a WBS.', 'error');
+      return;
+    }
 
     const generated = await useWbsApi().generateWbs(props.project._id, {
       specific: smart.specific,
@@ -335,21 +376,43 @@ async function generateWBS() {
       relevant: smart.relevant,
       temporal: smart.temporal,
       summary: smart.summary,
-      weeklyHours: Number.isFinite(Number(smart.weeklyHours)) ? Number(smart.weeklyHours) : undefined,
+      weeklyHours,
       ...(useResearch.value ? { useResearch: true } : {}),
     });
 
-    wbsNodes.value = generated.nodes;
-    validation.value = generated.validation;
-
-    // Auto-save after generation
-    await saveWBS();
+    // nada é gravado: o usuário confere o rascunho e decide
+    await draft.open(generated);
   } catch (error) {
     console.error('Erro ao gerar WBS:', error);
     notify(apiErrorMessage(error, 'Erro ao gerar WBS. Tente novamente.'), 'error');
   } finally {
     generating.value = false;
   }
+}
+
+/** Grava o rascunho conferido: vira a WBS do projeto. */
+async function saveDraft() {
+  if (!props.project?._id || !draft.nodes.value?.length) return;
+  savingWBS.value = true;
+  try {
+    await useWbsApi().saveWbs(props.project._id, draft.nodes.value);
+    draft.discard();
+    dirty.value = false;
+    // recarrega para a árvore ter os ids que o servidor deu aos pacotes
+    await loadWBS();
+    notify('WBS salva.', 'success');
+    emit('wbs-updated');
+  } catch (error) {
+    console.error('Erro ao salvar WBS:', error);
+    notify(apiErrorMessage(error, 'Erro ao salvar a WBS. Tente novamente.'), 'error');
+  } finally {
+    savingWBS.value = false;
+  }
+}
+
+async function resolveDraftBudget(strategy: 'normalize' | 'reject') {
+  const kept = await draft.resolveBudget(strategy);
+  if (!kept) notify('WBS rejeitada por excesso de budget. Ajuste o SMART e gere de novo.', 'info');
 }
 
 /** Devolve false quando a gravação falha (o aviso já é mostrado aqui) */
@@ -359,6 +422,7 @@ async function saveWBS(): Promise<boolean> {
   savingWBS.value = true;
   try {
     await useWbsApi().saveWbs(props.project._id, wbsNodes.value);
+    dirty.value = false;
     return true;
   } catch (error) {
     console.error('Erro ao salvar WBS:', error);
@@ -426,24 +490,40 @@ const dismissSuggestion = clearSuggestion;
 
 // Node editing handlers
 function handleUpdateNode(payload: { nodeId?: string; field: string; value: any }) {
-  if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) refresh();
+  if (updateNodeField(wbsNodes.value, payload.nodeId, payload.field, payload.value)) {
+    dirty.value = true;
+    refresh();
+  }
 }
 
 function handleDeleteNode(nodeId?: string) {
   wbsNodes.value = removeNode(wbsNodes.value, nodeId);
+  dirty.value = true;
   revalidate();
 }
 
 function handleAddChild(parentNodeId?: string) {
-  if (addChildNode(wbsNodes.value, parentNodeId)) refresh();
+  if (addChildNode(wbsNodes.value, parentNodeId)) {
+    dirty.value = true;
+    refresh();
+  }
 }
 
 function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
   const moved = moveNode(wbsNodes.value, payload.sourceId, payload.targetId);
   if (!moved) return;
   wbsNodes.value = moved;
+  dirty.value = true;
   revalidate();
 }
+
+/** Botão "Salvar Alterações": grava e confirma na tela. */
+async function saveChanges() {
+  if (await saveWBS()) notify('WBS salva.', 'success');
+}
+
+// o "Salvar" do livro grava a WBS pendente junto com os dados do projeto
+useBookSaver(async () => !dirty.value || !wbsNodes.value.length || saveWBS());
 </script>
 
 <style scoped>
@@ -471,6 +551,13 @@ function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
 
 .right-page {
   border-left: 1px solid #e2e8f0;
+}
+
+/* Com o rascunho aberto a página não rola: só a lista de pacotes rola e os botões ficam à vista */
+.left-page.has-draft {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .page-container.editing .page {
@@ -551,6 +638,12 @@ function handleMoveNode(payload: { sourceId?: string; targetId?: string }) {
   max-height: 160px;
   overflow-y: auto;
   padding-right: 4px;
+}
+
+.unsaved-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.8rem;
+  color: #9a5a00;
 }
 
 .edit-mode-actions {
