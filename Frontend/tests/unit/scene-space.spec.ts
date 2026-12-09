@@ -56,11 +56,11 @@ describe('useSceneSpace', () => {
   it('o estilo do scene space reproduz a mesma transformação de imageToStageRect', () => {
     for (const mode of Object.values(HALL_STAGE_MODES)) {
       const s = sceneSpaceStyle(mode);
-      const left = parseFloat(s.left) / 100;
-      const top = parseFloat(s.top) / 100;
-      const w = parseFloat(s.width) / 100;
-      const h = parseFloat(s.height) / 100;
-      const [ox, oy] = s.transformOrigin.split(' ').map((v) => parseFloat(v) / 100);
+      const left = parseFloat(s.left!) / 100;
+      const top = parseFloat(s.top!) / 100;
+      const w = parseFloat(s.width!) / 100;
+      const h = parseFloat(s.height!) / 100;
+      const [ox, oy] = s.transformOrigin!.split(' ').map((v) => parseFloat(v) / 100) as [number, number];
       // ponto arbitrário da imagem: 30% x 60%
       const fx = 0.3;
       const fy = 0.6;

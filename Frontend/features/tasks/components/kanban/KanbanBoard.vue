@@ -56,7 +56,7 @@
 
           <div
             v-for="(task, idx) in visibleTasksByStatus[col.status]"
-            :key="getTaskId(task)"
+            :key="getTaskId(task) ?? undefined"
             class="kanban-card-wrapper"
             :class="{
               dragging: draggingTaskId === getTaskId(task),

@@ -202,7 +202,7 @@ describe('ProjectMaterialsPanel: arrastar e soltar', () => {
       .find('[data-testid="materials-panel"]')
       .trigger('drop', { dataTransfer: { files: [file] } });
     await flushPromises();
-    const [url, opts] = http.apiRequest.mock.calls[1];
+    const [url, opts] = http.apiRequest.mock.calls[1]!;
     expect(url).toBe('/projects/p1/materials');
     expect((opts as { body: FormData }).body.get('kind')).toBe('aula');
     expect(wrapper.text()).toContain('aula.pdf');

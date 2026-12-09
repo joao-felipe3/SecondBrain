@@ -90,6 +90,13 @@ export function recomputeHours(nodes: WBSNodeUI[]): WBSNodeUI[] {
   return nodes;
 }
 
+/** Nó no caminho indicado (o último índice dentro da lista do pai). */
+function nodeAt(nodes: WBSNodeUI[], path: NodePath): WBSNodeUI | undefined {
+  const index = path[path.length - 1];
+  if (index === undefined) return undefined;
+  return listAt(nodes, path)?.[index];
+}
+
 function listAt(nodes: WBSNodeUI[], path: NodePath): WBSNodeUI[] | null {
   let list = nodes;
   for (const index of path.slice(0, -1)) {
@@ -113,7 +120,7 @@ export function removeAt(
   const index = path[path.length - 1];
   if (!list || index === undefined || !list[index]) return { nodes, removed: null };
   if (path.length > 1 && list.length === 1) return { nodes, removed: null };
-  const [removed] = list.splice(index, 1);
+  const removed = list.splice(index, 1)[0] ?? null;
   return { nodes: recomputeHours(next), removed };
 }
 
@@ -121,7 +128,7 @@ export function renameAt(nodes: WBSNodeUI[], path: NodePath, name: string): WBSN
   const clean = name.trim();
   if (!clean) return nodes;
   const next = copyTree(nodes);
-  const target = listAt(next, path)?.[path[path.length - 1]];
+  const target = nodeAt(next, path);
   if (!target) return nodes;
   target.name = clean;
   return next;
@@ -137,7 +144,7 @@ export function setHoursAt(nodes: WBSNodeUI[], path: NodePath, hours: number): W
   const clean = roundHours(hours);
   if (!Number.isFinite(clean) || clean <= 0) return nodes;
   const next = copyTree(nodes);
-  const target = listAt(next, path)?.[path[path.length - 1]];
+  const target = nodeAt(next, path);
   if (!target || target.children?.length || target.estimatedHours === clean) return nodes;
   target.estimatedHours = clean;
   return recomputeHours(next);
@@ -180,6 +187,6 @@ export function insertAt(nodes: WBSNodeUI[], path: NodePath, node: WBSNodeUI): W
   const list = listAt(next, path);
   if (!list) return nodes;
   const index = Math.min(path[path.length - 1] ?? 0, list.length);
-  list.splice(index, 0, copyTree([node])[0]);
+  list.splice(index, 0, copyTree([node])[0]!);
   return recomputeHours(next);
 }

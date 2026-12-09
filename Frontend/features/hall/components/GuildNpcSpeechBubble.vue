@@ -39,6 +39,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useCharacter } from '~/composables/useCharacter';
+import { isStatus } from '~/composables/utils/taskStatus';
 import { npcLines } from '~/composables/utils/character';
 
 const props = defineProps<{
@@ -54,7 +55,7 @@ const dialogIndex = ref(0);
 const isManuallyOpened = ref(false);
 
 const completedCount = computed(() => {
-  return taskStore.tasks.filter((t) => t.status === 'done' || t.status === 'completed').length;
+  return taskStore.tasks.filter((t) => isStatus(t, 'done', 'completed')).length;
 });
 
 const projectCount = computed(() => projectStore.goalProjects.length);

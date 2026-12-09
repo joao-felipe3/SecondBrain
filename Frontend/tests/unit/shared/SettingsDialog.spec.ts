@@ -13,7 +13,7 @@ vi.mock('~/composables/useSettings', () => ({
 }));
 
 describe('SettingsDialog.vue', () => {
-  let wrapper;
+  let wrapper: any;
 
   beforeEach(() => {
     wrapper = mount(SettingsDialog, {
@@ -55,7 +55,7 @@ describe('SettingsDialog.vue', () => {
       updateSettings: vi.fn().mockResolvedValue(mockSettings),
     }));
 
-    useSettingsModule.useSettings = useSettingsMock;
+    (useSettingsModule as any).useSettings = useSettingsMock;
 
     wrapper = mount(SettingsDialog, {
       props: {
@@ -109,12 +109,12 @@ describe('SettingsDialog.vue', () => {
 
     const globalCopy = mountWith(true);
     const localCopy = mountWith(false);
-    expect(globalCopy.vm.dialog).toBe(false);
+    expect((globalCopy.vm as any).dialog).toBe(false);
 
     openSettings();
     await globalCopy.vm.$nextTick();
-    expect(globalCopy.vm.dialog).toBe(true);
-    expect(localCopy.vm.dialog).toBe(false);
+    expect((globalCopy.vm as any).dialog).toBe(true);
+    expect((localCopy.vm as any).dialog).toBe(false);
     expect(useSettingsDialog().requested.value).toBe(false);
   });
 
@@ -137,7 +137,7 @@ describe('SettingsDialog.vue', () => {
       updateSettings: vi.fn().mockResolvedValue(mockSettings),
     }));
 
-    useSettingsModule.useSettings = useSettingsMock;
+    (useSettingsModule as any).useSettings = useSettingsMock;
 
     wrapper = mount(SettingsDialog, {
       props: {

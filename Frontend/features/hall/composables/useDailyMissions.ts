@@ -1,6 +1,7 @@
 import { computed } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { isStatus } from '~/composables/utils/taskStatus';
 import type { Task } from '~/models/Task';
 
 /** Missões do dia do saguão: as 3 tarefas pendentes mais urgentes, marcáveis direto na folha. */
@@ -9,14 +10,12 @@ export function useDailyMissions(limit = 3) {
   const { playPaperFlipSound } = useGuildAudio();
 
   const missions = computed(() =>
-    taskStore.tasks
-      .filter((t) => t.status === 'todo' || t.status === 'doing' || t.status === 'pending')
-      .slice(0, limit),
+    taskStore.tasks.filter((t) => isStatus(t, 'todo', 'doing', 'pending')).slice(0, limit),
   );
 
-  const isDone = (task: Task) => task.status === 'done' || task.status === 'completed';
+  const isDone = (task: Task) => isStatus(task, 'done', 'completed');
   const missionId = (task: Task) => (task as any)._id || task.id;
-  const missionTitle = (task: Task) => task.name || task.title;
+  const missionTitle = (task: Task) => task.name;
 
   async function toggleMission(task: Task) {
     playPaperFlipSound();

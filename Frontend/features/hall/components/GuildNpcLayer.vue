@@ -83,8 +83,8 @@ const activePuppets = ref(new Set<string>());
 const vignetteElements = new Map<string, Element>();
 let proximityObserver: IntersectionObserver | null = null;
 
-function setVignetteRef(id: string, el: Element | null) {
-  if (!el) {
+function setVignetteRef(id: string, el: unknown) {
+  if (!(el instanceof Element)) {
     vignetteElements.delete(id);
     return;
   }

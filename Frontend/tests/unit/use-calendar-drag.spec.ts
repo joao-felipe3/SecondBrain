@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
 
 // o jsdom não tem PointerEvent: o evento de mouse leva o `pointerType` que o composable lê
@@ -25,12 +25,12 @@ function dayElement(day: string) {
 }
 
 describe('useCalendarDrag', () => {
-  let onDrop: ReturnType<typeof vi.fn>;
+  let onDrop: Mock<(taskId: string, day: string) => void>;
   let target: HTMLElement | null;
 
   beforeEach(() => {
     vi.useFakeTimers();
-    onDrop = vi.fn();
+    onDrop = vi.fn<(taskId: string, day: string) => void>();
     target = null;
     document.elementFromPoint = vi.fn(() => target) as never;
   });

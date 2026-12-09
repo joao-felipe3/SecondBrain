@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
-import { useAgentRun, type AgentRun } from '~/features/projects/composables/useAgentRun';
+import {
+  useAgentRun,
+  type AgentRun,
+  type AgentStepState,
+} from '~/features/projects/composables/useAgentRun';
+
+type AgentStepStatus = AgentStepState['status'];
 
 const api = vi.hoisted(() => ({ request: vi.fn() }));
 vi.mock('~/composables/api/http', async (orig) => ({
@@ -8,7 +14,7 @@ vi.mock('~/composables/api/http', async (orig) => ({
   apiRequest: (url: string, opts?: { method?: string; body?: unknown }) => api.request(url, opts),
 }));
 
-const step = (id: string, status = 'pending', extra = {}) => ({
+const step = (id: string, status: AgentStepStatus = 'pending', extra = {}) => ({
   id,
   status,
   attempts: status === 'pending' ? 0 : 1,

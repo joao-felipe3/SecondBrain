@@ -415,11 +415,11 @@ const goToChapter = (id: string) => {
 };
 
 const hasPlanning = computed(() => hasProjectPlanning(props.project));
-const activeChapter = computed(() => GRIMOIRE_CHAPTERS[current.value]);
+const activeChapter = computed(() => GRIMOIRE_CHAPTERS[current.value]!);
 
 // Conteúdo exibido: acompanha `current`, mas ao trocar de página só muda no meio da virada
 const displayedIndex = ref(0);
-const displayedChapter = computed(() => GRIMOIRE_CHAPTERS[displayedIndex.value]);
+const displayedChapter = computed(() => GRIMOIRE_CHAPTERS[displayedIndex.value]!);
 const activeComponent = computed(() => CHAPTER_COMPONENTS[displayedChapter.value.id]);
 const contentEl = ref<HTMLElement | null>(null);
 
@@ -557,8 +557,9 @@ function onDialogKeydown(event: KeyboardEvent) {
     return;
   }
 
-  const first = items[0];
-  const last = items[items.length - 1];
+  // `items` nunca é vazio aqui (o caso vazio saiu antes)
+  const first = items[0]!;
+  const last = items[items.length - 1]!;
   const active = document.activeElement;
   const insideDialog = active instanceof HTMLElement && containerEl.value.contains(active);
 

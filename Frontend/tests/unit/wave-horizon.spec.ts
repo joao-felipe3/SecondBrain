@@ -71,7 +71,7 @@ describe('useWaveHorizon', () => {
     ];
     expect(waveProgress(waves[0], tasks)).toBe(0.75);
     expect(nextWaveToDetail(waves, tasks)?._id).toBe('w2');
-    tasks[0].isConcluded = false;
+    tasks[0]!.isConcluded = false;
     expect(nextWaveToDetail(waves, tasks)).toBeNull();
   });
 
@@ -130,13 +130,13 @@ describe('ProjectWavesTimeline', () => {
       wave('w3', 'planned'),
     ]);
 
-    expect(wrapper.findAll('.wave-tasks-count')[0].text()).toBe('40h');
+    expect(wrapper.findAll('.wave-tasks-count')[0]!.text()).toBe('40h');
 
-    await wrapper.findAll('.wave-item')[0].trigger('click');
+    await wrapper.findAll('.wave-item')[0]!.trigger('click');
     const items = wrapper.findAll('.slice-item');
     expect(items).toHaveLength(2);
-    expect(items[1].text()).toContain('Anki básico (2/2)');
-    expect(items[1].text()).toContain('Decks 4 a 6');
+    expect(items[1]!.text()).toContain('Anki básico (2/2)');
+    expect(items[1]!.text()).toContain('Decks 4 a 6');
     expect(wrapper.text()).toContain('Detalhar Onda (2)');
   });
 
@@ -158,22 +158,22 @@ describe('ProjectWavesTimeline', () => {
     ]);
     const waveItems = wrapper.findAll('.wave-item');
 
-    expect(waveItems[0].classes()).toContain('wave-compact');
-    expect(waveItems[1].classes()).not.toContain('wave-compact');
-    expect(waveItems[2].classes()).not.toContain('wave-compact');
-    expect(waveItems[3].classes()).toContain('wave-compact');
-    expect(waveItems[4].classes()).toContain('wave-compact');
-    expect(waveItems[0].find('.wave-subtitle').exists()).toBe(false);
-    expect(waveItems[0].find('.wave-footer').exists()).toBe(false);
-    expect(waveItems[1].find('.wave-subtitle').exists()).toBe(true);
-    expect(waveItems[1].find('.wave-footer').exists()).toBe(true);
-    expect(waveItems[2].find('.wave-subtitle').exists()).toBe(true);
-    expect(waveItems[2].find('.wave-footer').exists()).toBe(true);
-    expect(waveItems[3].find('.wave-subtitle').exists()).toBe(false);
-    expect(waveItems[3].find('.wave-footer').exists()).toBe(false);
-    expect(waveItems[3].find('.wave-connector-wave path').attributes('d')).toContain('C');
-    expect(waveItems[4].find('.wave-subtitle').exists()).toBe(false);
-    expect(waveItems[4].find('.wave-footer').exists()).toBe(false);
+    expect(waveItems[0]!.classes()).toContain('wave-compact');
+    expect(waveItems[1]!.classes()).not.toContain('wave-compact');
+    expect(waveItems[2]!.classes()).not.toContain('wave-compact');
+    expect(waveItems[3]!.classes()).toContain('wave-compact');
+    expect(waveItems[4]!.classes()).toContain('wave-compact');
+    expect(waveItems[0]!.find('.wave-subtitle').exists()).toBe(false);
+    expect(waveItems[0]!.find('.wave-footer').exists()).toBe(false);
+    expect(waveItems[1]!.find('.wave-subtitle').exists()).toBe(true);
+    expect(waveItems[1]!.find('.wave-footer').exists()).toBe(true);
+    expect(waveItems[2]!.find('.wave-subtitle').exists()).toBe(true);
+    expect(waveItems[2]!.find('.wave-footer').exists()).toBe(true);
+    expect(waveItems[3]!.find('.wave-subtitle').exists()).toBe(false);
+    expect(waveItems[3]!.find('.wave-footer').exists()).toBe(false);
+    expect(waveItems[3]!.find('.wave-connector-wave path').attributes('d')).toContain('C');
+    expect(waveItems[4]!.find('.wave-subtitle').exists()).toBe(false);
+    expect(waveItems[4]!.find('.wave-footer').exists()).toBe(false);
   });
 
   it('agrupa até cinco ondas em cada linha compacta', async () => {
@@ -198,11 +198,11 @@ describe('ProjectWavesTimeline', () => {
         wave('w3', 'planned', { slices: detailed() }), // fora do horizonte
       ]);
       const items = wrapper.findAll('.wave-item');
-      await items[0].trigger('click');
+      await items[0]!.trigger('click');
       expect(wrapper.text()).toContain('Regenerar tarefas');
-      await items[1].trigger('click');
+      await items[1]!.trigger('click');
       expect(wrapper.text()).not.toContain('Regenerar tarefas');
-      await items[2].trigger('click');
+      await items[2]!.trigger('click');
       expect(wrapper.text()).not.toContain('Regenerar tarefas');
     });
 
@@ -224,7 +224,7 @@ describe('ProjectWavesTimeline', () => {
       vi.stubGlobal('$fetch', fetchMock);
       const wrapper = mount(ProjectWavesTimeline, { props: { projectId: 'p1' }, global: { stubs } });
       await flushPromises();
-      await wrapper.findAll('.wave-item')[0].trigger('click');
+      await wrapper.findAll('.wave-item')[0]!.trigger('click');
 
       const regenerate = wrapper.findAll('button').find((b) => b.text().includes('Regenerar tarefas'))!;
       await regenerate.trigger('click');
@@ -247,7 +247,7 @@ describe('ProjectWavesTimeline', () => {
         wave('w1', 'active', { slices: detailed() }),
         wave('w2', 'planned'),
       ]);
-      await wrapper.findAll('.wave-item')[0].trigger('click');
+      await wrapper.findAll('.wave-item')[0]!.trigger('click');
       const regenerate = wrapper.findAll('button').find((b) => b.text().includes('Regenerar tarefas'))!;
       await regenerate.trigger('click');
       answerConfirm(false);
@@ -264,7 +264,7 @@ describe('ProjectWavesTimeline', () => {
       wave('w2', 'planned'),
       wave('w3', 'planned'),
     ]);
-    await wrapper.findAll('.wave-item')[2].trigger('click');
+    await wrapper.findAll('.wave-item')[2]!.trigger('click');
     expect(wrapper.text()).toContain('Detalhar Onda (1)');
     expect(wrapper.text()).toContain('Libera quando a Onda 2 estiver ativa');
   });
@@ -293,10 +293,10 @@ describe('ProjectWavesTimeline', () => {
     expect(wrapper.findAll('.wave-item')).toHaveLength(8);
     const bands = wrapper.findAll('.wave-band');
     expect(bands.length).toBeGreaterThan(3);
-    expect(bands[0].attributes('aria-expanded')).toBe('false');
+    expect(bands[0]!.attributes('aria-expanded')).toBe('false');
 
-    await bands[0].trigger('click');
-    expect(wrapper.findAll('.wave-band')[0].attributes('aria-expanded')).toBe('true');
+    await bands[0]!.trigger('click');
+    expect(wrapper.findAll('.wave-band')[0]!.attributes('aria-expanded')).toBe('true');
     expect(wrapper.find('.timeline-row--in-band').exists()).toBe(true);
     expect(wrapper.findAll('.wave-item').length).toBeGreaterThan(8);
   });

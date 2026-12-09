@@ -58,7 +58,7 @@ export function useTabNavigation(tabs: TabConfig[]) {
   const nextTab = () => {
     const currentIndex = tabs.findIndex((t) => t.id === activeTab.value);
     const nextIndex = (currentIndex + 1) % tabs.length;
-    activeTab.value = tabs[nextIndex].id;
+    activeTab.value = tabs[nextIndex]!.id;
   };
 
   /**
@@ -67,7 +67,7 @@ export function useTabNavigation(tabs: TabConfig[]) {
   const prevTab = () => {
     const currentIndex = tabs.findIndex((t) => t.id === activeTab.value);
     const prevIndex = (currentIndex - 1 + tabs.length) % tabs.length;
-    activeTab.value = tabs[prevIndex].id;
+    activeTab.value = tabs[prevIndex]!.id;
   };
 
   /**
