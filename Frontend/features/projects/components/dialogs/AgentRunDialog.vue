@@ -56,8 +56,9 @@
             data-testid="agent-opt-autonomous-research"
           />
           <p v-if="agent.options.value.useAutonomousResearch" class="agent-meta agent-research-cost">
-            1 busca forte por execução e por projeto ao dia; até 12 páginas, baixadas em grupos de 3. As
-            fontes só entram na busca do projeto se você as aprovar.
+            Até 15 buscas focadas por projeto ao dia e por execução, e até 50 páginas candidatas,
+            baixadas em grupos de 3. As fontes só entram na busca do projeto se você as aprovar. O modelo
+            configurado pode afetar o uso de créditos.
           </p>
           <v-checkbox
             v-model="agent.options.value.calibrate"

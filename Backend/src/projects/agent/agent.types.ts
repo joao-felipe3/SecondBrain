@@ -93,4 +93,4 @@ export function insertAgentStep(steps: AgentStep[], step: AgentStep, after: stri
 export const AGENT_STEPS = Symbol('AGENT_STEPS');
 
 export const MAX_STEP_RETRIES = 2;
-export const DEFAULT_AGENT_LIMITS = { maxCalls: 20, maxSearches: 1 } as const;
+export const DEFAULT_AGENT_LIMITS = { maxCalls: 35, maxSearches: 16 } as const;

@@ -57,6 +57,10 @@ export class ProjectPlanReview {
   @Prop({ default: false })
   fresh!: boolean;
 
+  /** Foco da consulta individual quando uma pesquisa de currículo é dividida em várias buscas. */
+  @Prop()
+  researchFocus?: string;
+
   @Prop({ type: [Object], default: [] })
   sources!: { title: string; url: string }[];
 

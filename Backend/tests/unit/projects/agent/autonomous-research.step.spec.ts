@@ -60,8 +60,8 @@ describe('AutonomousResearchStep', () => {
     });
   });
 
-  it('baixa no máximo doze páginas, ainda que o grounding retorne mais links', async () => {
-    const sources = Array.from({ length: 16 }, (_, index) => ({
+  it('baixa no máximo cinquenta páginas, ainda que o grounding retorne mais links', async () => {
+    const sources = Array.from({ length: 60 }, (_, index) => ({
       title: `Guia ${index}`,
       url: `https://example.org/${index}`,
     }));
@@ -74,8 +74,8 @@ describe('AutonomousResearchStep', () => {
 
     const result = await step.run(context);
 
-    expect(fetchWebPageText).toHaveBeenCalledTimes(12);
-    expect(result.sources).toHaveLength(12);
+    expect(fetchWebPageText).toHaveBeenCalledTimes(50);
+    expect(result.sources).toHaveLength(50);
   });
 
   it('limita os downloads a três fontes simultâneas', async () => {

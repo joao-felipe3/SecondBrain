@@ -134,17 +134,15 @@ Cite apenas o que as fontes encontradas sustentam; se não houver consenso, diga
 export function buildAutonomousResearchPrompt(input: {
   projectName: string;
   objective: string;
+  focus?: string;
 }): string {
   return `Pesquise na web em português e inglês para orientar a concepção deste projeto.
 
 Projeto: "${input.projectName}"
 Objetivo e contexto: ${input.objective || '(ainda não detalhado)'}
+Foco desta busca: ${input.focus || 'visão geral do currículo, marcos e fontes de referência'}
 
-Faça uma síntese do consenso atual entre especialistas, comunidades de prática, cursos e fóruns. Identifique:
-1. De 4 a 8 pilares de conhecimento ou prática, em uma ordem de aprendizagem coerente.
-2. Marcos observáveis que indiquem domínio suficiente para avançar entre os pilares.
-3. De 3 a 5 guias ou metodologias principais para o Starter Pack.
-4. Apoie a síntese em 8 a 12 fontes distintas, variadas entre documentação oficial, cursos, pesquisas, artigos de especialistas e comunidades ou fóruns de prática. Não repita domínios quando houver alternativas confiáveis.
+Investigue especificamente o foco desta busca e priorize fontes com conteúdo útil para este projeto: documentação oficial, cursos, pesquisas, artigos de especialistas, guias, comunidades ou fóruns de prática. Traga fatos, práticas e marcos concretos sustentados pelas fontes. Se houver divergência ou pouca evidência, indique isso; não apresente opinião isolada como consenso.
 
-Explique em uma frase por que cada pilar e cada marco importa. Aponte quando houver divergência ou pouca evidência; não apresente opinião isolada como consenso. Para cada guia principal, diga o título e por que é útil; resuma também como as demais fontes apoiam a trilha. Não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados da busca. Resuma em até 900 palavras.`;
+Quando o foco for guias ou metodologias, priorize e explique por que 3 a 5 referências centrais são úteis. Não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados registrados pela busca. Resuma em até 250 palavras.`;
 }

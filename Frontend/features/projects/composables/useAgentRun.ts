@@ -164,7 +164,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const budgetText = computed(() => {
     if (!run.value) return '';
     const { spent, limits } = run.value;
-    return `${spent.calls} de ${limits.maxCalls} chamadas de IA`;
+    return `${spent.calls} de ${limits.maxCalls} chamadas de IA · ${spent.searches} de ${limits.maxSearches} buscas`;
   });
   const progress = computed(() => {
     const steps = (run.value?.steps ?? []).filter((s) => s.status !== 'skipped');

@@ -437,8 +437,8 @@ export const PROMPT_CATALOG = {
   }),
   'projects.curriculum-research': definePrompt({
     id: 'projects.curriculum-research',
-    version: 1,
-    description: 'Pesquisa autônoma na web: pilares, marcos e guias de referência para um projeto',
+    version: 2,
+    description: 'Busca focada na web: currículo, marcos e guias de referência para um projeto',
     model: 'strong',
     format: 'text',
     build: buildAutonomousResearchPrompt,

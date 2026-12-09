@@ -174,7 +174,7 @@ describe('useAgentRun', () => {
     const { agent } = setup();
     await agent.start();
     expect(agent.isStopped.value).toBe(true);
-    expect(agent.budgetText.value).toBe('3 de 20 chamadas de IA');
+    expect(agent.budgetText.value).toBe('3 de 20 chamadas de IA · 0 de 1 buscas');
     await agent.resume(false);
     expect(api.request).toHaveBeenLastCalledWith('/projects/p1/agent/runs/run1/continue', {
       method: 'POST',

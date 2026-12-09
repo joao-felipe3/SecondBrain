@@ -167,7 +167,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       a fonte para o usuário confirmar
 - [x] Onde roda: no backend, como tarefa assíncrona com progresso por etapa, que repete uma etapa reprovada pelo
       verificador e não perde o trabalho se a aba fechar
-- [x] Custo: teto fixo de chamadas de IA por execução (proposta: 15 chamadas e 1 pesquisa forte); esgotado o orçamento, o
+- [x] Custo: teto fixo de chamadas de IA por execução; esgotado o orçamento, o
       agente para, mostra o que conseguiu e deixa o usuário continuar manualmente
 
 ### Decididas em 07/12/2026
@@ -177,7 +177,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       por fatia detalhada; riscos 1 (até 2 se a saída for inválida); correção de monotonia 0 a vários lotes (até 2
       rodadas de lotes de 5). Opcionais: sugestão de resposta 1 por pergunta, pesquisa forte 1 por tipo, calibração 2,
       revisão do plano 1. Cadeia central típica: 8 a 12 chamadas; no pior caso com repetições, cerca do dobro.
-      **Teto fixado em 20 chamadas e 1 pesquisa forte por execução** (15 ficaria justo para a cadeia com pesquisa)
+      **Teto inicial fixado em 20 chamadas e 1 pesquisa forte por execução** (15 ficaria justo para a cadeia com pesquisa)
 - [x] Etapas na ordem: fontes, pesquisa opcional, SMART, WBS, ondas, ritmo e prazo, dependências, riscos, calibração;
       verificador de cada etapa em código determinístico, sem IA (WBS: regra 8/80 e cobertura do orçamento; ondas e
       ritmo: cabe no prazo, via funções puras de viabilidade; dependências ficam fora do rascunho, porque ligam tarefas que só existem depois do detalhamento, e entram no observador com `cycleEdges`); riscos e calibração só informam
@@ -221,12 +221,14 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 
 ## Fatia 7: Pesquisa Autônoma, Curriculum Builder e Starter Pack (08/12/2026)
 
-- [x] A Pesquisa Autônoma inicia ligada no diálogo do agente; uma execução usa no máximo uma pesquisa forte,
-      com limite de uma pesquisa real por projeto/dia e cache de 30 dias
+- [x] A Pesquisa Autônoma inicia ligada no diálogo do agente; o currículo usa até 15 buscas focadas por projeto/dia e
+      por execução, com cache de 30 dias; os outros tipos mantêm o limite de uma pesquisa por dia
 - [x] Curriculum Builder pesquisa e resume fontes da web para propor pilares, marcos e trilha junto da WBS;
-      até doze fontes registradas são apresentadas com link e prévia
-- [x] Starter Pack: até doze guias/metodologias sugeridos são baixados em grupos de até três e extraídos com limites de segurança;
+      até cinquenta fontes registradas são apresentadas com link e prévia
+- [x] Starter Pack: até cinquenta guias/metodologias sugeridos são baixados em grupos de até três e extraídos com limites de segurança;
       o usuário escolhe URLs registradas antes de indexar o texto na busca BM25 do projeto
+- [x] Limite do agente ampliado para 35 chamadas totais e 16 buscas por execução (15 do currículo e uma da calibração);
+      progresso mostra os dois contadores
 - [x] Limite de fontes web indexadas ampliado de 20 para 50 por projeto; limite de uploads permanece 10
 - [x] Texto externo é delimitado no prompt e tratado como dado; URLs apresentadas vêm do registro da busca,
       nunca de texto gerado pelo modelo

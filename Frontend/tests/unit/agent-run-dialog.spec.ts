@@ -167,7 +167,7 @@ describe('AgentRunDialog', () => {
       body: { useResearch: false, useAutonomousResearch: false, calibrate: true },
     });
     expect(byId(wrapper, 'agent-step-wbs').text()).toContain('em andamento');
-    expect(byId(wrapper, 'agent-budget').text()).toBe('✨ Mana de IA: 4 de 20 chamadas');
+    expect(byId(wrapper, 'agent-budget').text()).toBe('✨ Mana de IA: 4 de 20 chamadas · 0 de 1 buscas');
     wrapper.unmount();
   });
 

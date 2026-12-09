@@ -5,7 +5,7 @@ import type { AgentStep, AgentStepContext } from '../agent.types';
 import { SMART_STEP_ID } from './smart.step';
 
 export const AUTONOMOUS_RESEARCH_STEP_ID = 'autonomousResearch';
-export const MAX_GUIDE_SOURCES_PER_RUN = 12;
+export const MAX_GUIDE_SOURCES_PER_RUN = 50;
 export const MAX_CONCURRENT_WEB_SOURCE_FETCHES = 3;
 
 export interface AutonomousResearchSource {
@@ -45,7 +45,22 @@ export class AutonomousResearchStep implements AgentStep {
     });
     const cachedPages = new Map((result.webContent ?? []).map((page) => [page.url, page]));
     const newPages: Array<{ title: string; url: string; text: string }> = [];
-    const candidates = result.sources
+    const uniqueSources = new Map<string, (typeof result.sources)[number]>();
+    for (const source of result.sources) {
+      try {
+        const parsed = new URL(source.url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) continue;
+        parsed.hash = '';
+        for (const key of [...parsed.searchParams.keys()]) {
+          if (/^(utm_|gclid$|fbclid$)/i.test(key)) parsed.searchParams.delete(key);
+        }
+        const key = parsed.toString().replace(/\/$/, '');
+        if (!uniqueSources.has(key)) uniqueSources.set(key, source);
+      } catch {
+        // A URL que não veio registrada como endereço web válido não vira fonte candidata.
+      }
+    }
+    const candidates = [...uniqueSources.values()]
       .filter(({ url }) => {
         try {
           return ['http:', 'https:'].includes(new URL(url).protocol);
