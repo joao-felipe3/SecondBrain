@@ -200,12 +200,12 @@ function bookKey(project: any) {
   justify-content: flex-start;
   /* O livro é mais largo que o slot (eles se sobrepõem) e transborda para os dois lados: compensa à esquerda. */
   --book-overhang: calc(var(--shelf-book-h) * var(--book-aspect) * (1 - var(--book-fit)) / 2);
-  padding: 0 4% 0 calc(3% + var(--book-overhang));
+  padding: 0 4% 0 calc(5% + var(--book-overhang));
   box-sizing: border-box;
 }
 
 .bay-row.is-arched {
-  padding: 0 7% 0 calc(6% + var(--book-overhang));
+  padding: 0 7% 0 calc(8% + var(--book-overhang));
 }
 
 /* Largura do slot = parte da largura do livro que ele ocupa na prateleira depois de girado (o resto é
