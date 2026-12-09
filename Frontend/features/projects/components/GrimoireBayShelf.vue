@@ -190,21 +190,22 @@ function bookKey(project: any) {
   height: 31.8%;
 }
 
-/* Os livros ficam juntos, em grupo, no centro da fileira. Na de cima (sob o arco, que desce junto às colunas)
-   isso também mantém o topo longe da curva, senão o recorte do arco corta o canto do livro. */
+/* Os livros ficam juntos, encostados na borda esquerda da prateleira, como numa estante real. */
 .bay-row {
   position: absolute;
   left: 0;
   right: 0;
   display: flex;
   align-items: flex-end;
-  justify-content: center;
-  padding: 0 6%;
+  justify-content: flex-start;
+  /* O livro é mais largo que o slot (eles se sobrepõem) e transborda para os dois lados: compensa à esquerda. */
+  --book-overhang: calc(var(--shelf-book-h) * var(--book-aspect) * (1 - var(--book-fit)) / 2);
+  padding: 0 4% 0 calc(3% + var(--book-overhang));
   box-sizing: border-box;
 }
 
 .bay-row.is-arched {
-  padding: 0 13%;
+  padding: 0 7% 0 calc(6% + var(--book-overhang));
 }
 
 /* Largura do slot = parte da largura do livro que ele ocupa na prateleira depois de girado (o resto é
