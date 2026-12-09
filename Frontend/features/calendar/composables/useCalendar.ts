@@ -149,8 +149,7 @@ export function useCalendar() {
 
     const previousDeadline = task.deadline;
     const deadline = dayToDeadline(toDay);
-    // A API devolve o prazo como ISO (string); o tipo `Task.deadline` ainda diz Date.
-    task.deadline = deadline as unknown as Date;
+    task.deadline = deadline;
     const saved = await taskStore.updateTask(taskId, { deadline } as any);
     if (!saved) {
       const current = taskById(taskId);

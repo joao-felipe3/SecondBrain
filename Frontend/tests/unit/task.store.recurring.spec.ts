@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { setActivePinia, createPinia } from 'pinia';
 import { useTaskStore } from '~/stores/task';
+import type { Task } from '~/models/Task';
 
 const apiHandlers = vi.hoisted(() => {
   return {
@@ -38,8 +39,8 @@ describe('Task Store - recurring actions', () => {
     const store = useTaskStore();
 
     // Seed a fake habit occurrence
-    const habit = { _id: 'h1', name: 'Habit 1', status: 'todo', microTaskType: 'habit' };
-    store.tasks = [habit] as any;
+    const habit = { _id: 'h1', name: 'Habit 1', status: 'todo', microTaskType: 'habit' } as Task;
+    store.tasks = [habit];
     store.habitsDashboard = {
       totalHabits: 1,
       activeHabits: 1,
@@ -89,8 +90,8 @@ describe('Task Store - recurring actions', () => {
       status: 'todo',
       microTaskType: 'habit',
       parentRecurringId: 'series-1',
-    };
-    store.tasks = [habit] as any;
+    } as Task;
+    store.tasks = [habit];
     store.habitsDashboard = {
       totalHabits: 1,
       activeHabits: 1,
@@ -114,7 +115,7 @@ describe('Task Store - recurring actions', () => {
 
     // Spy on setTaskStatus to simulate success
     const spySet = vi.spyOn(store, 'setTaskStatus');
-    spySet.mockResolvedValue({ success: true, data: { ...habit, status: 'done' } } as any);
+    spySet.mockResolvedValue({ success: true, data: { ...habit, status: 'done' } });
 
     const nextOccurrence = {
       _id: 'h-next',

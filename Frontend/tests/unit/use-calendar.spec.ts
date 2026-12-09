@@ -197,7 +197,7 @@ describe('useCalendar', () => {
     it('não mexe em missão concluída nem chama o servidor à toa', async () => {
       const calendar = setup([
         { ...task(), isConcluded: true },
-        { ...task(), deadline: '2026-12-22T00:00:00.000Z' },
+        { ...task(), _id: 't2', deadline: '2026-12-22T00:00:00.000Z' },
       ]);
 
       expect(await calendar.reschedule('t1', '2026-12-22')).toBe(false);
