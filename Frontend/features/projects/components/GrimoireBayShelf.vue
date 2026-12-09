@@ -205,7 +205,7 @@ function bookKey(project: any) {
 }
 
 .bay-row.is-arched {
-  padding: 0 7% 0 calc(8% + var(--book-overhang));
+  padding: 0 7% 0 calc(13% + var(--book-overhang));
 }
 
 /* Largura do slot = parte da largura do livro que ele ocupa na prateleira depois de girado (o resto é
