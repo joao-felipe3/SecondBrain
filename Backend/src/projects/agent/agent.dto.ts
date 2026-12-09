@@ -35,7 +35,7 @@ export class StartAgentRunDto {
 
   @ApiPropertyOptional({
     description:
-      'Executar a pesquisa autônoma de pilares, marcos e guias (1 busca por execução e por projeto ao dia)',
+      'Executar até 15 buscas focadas de pilares, marcos e guias por execução e por projeto ao dia',
   })
   @IsOptional()
   @IsBoolean()
@@ -60,11 +60,11 @@ export class ApproveAgentRunDto {
   @ApiPropertyOptional({
     description: 'URLs exatas das fontes registradas pela busca que o usuário quer indexar',
     type: [String],
-    maxItems: 5,
+    maxItems: 50,
   })
   @IsOptional()
   @IsArray()
-  @ArrayMaxSize(5)
+  @ArrayMaxSize(50)
   @IsString({ each: true })
   @MaxLength(2048, { each: true })
   webSources?: string[];

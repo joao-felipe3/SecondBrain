@@ -6692,7 +6692,7 @@
           },
           "useAutonomousResearch": {
             "type": "boolean",
-            "description": "Executar a pesquisa autônoma de pilares, marcos e guias (1 busca por execução e por projeto ao dia)"
+            "description": "Executar até 15 buscas focadas de pilares, marcos e guias por execução e por projeto ao dia"
           },
           "calibrate": {
             "type": "boolean",
@@ -6835,7 +6835,7 @@
         "properties": {
           "webSources": {
             "description": "URLs exatas das fontes registradas pela busca que o usuário quer indexar",
-            "maxItems": 5,
+            "maxItems": 50,
             "type": "array",
             "items": {
               "type": "string"
