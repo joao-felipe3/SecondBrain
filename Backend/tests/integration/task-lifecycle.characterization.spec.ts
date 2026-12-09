@@ -73,6 +73,9 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
   });
 
   beforeEach(async () => {
+    // Os ouvintes do teste anterior rodam depois da resposta; apagar o banco com eles em andamento fazia
+    // `DeviationAlertListener` falhar com "Task not found" e gravar uma falha que pertence ao teste seguinte.
+    await settle();
     await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
   });
 
@@ -206,8 +209,15 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       const done = (await http.patch(`/tasks/${task._id}/conclude`).expect(200)).body;
       expect(done).toMatchObject({ isConcluded: true, status: 'done' });
 
+      // Só as falhas desta tarefa: um ouvinte do teste anterior ainda pode gravar a dele depois do `beforeEach`
+      // limpar o banco, e contá-la aqui fazia o teste falhar de vez em quando.
       const failures = await eventually(
-        () => conn.collection('event_failures').find({ eventName: 'task.completed' }).toArray(),
+        async () =>
+          (
+            await conn.collection('event_failures').find({ eventName: 'task.completed' }).toArray()
+          ).filter(
+            (f) => String((f.payload as { task?: { _id?: unknown } })?.task?._id) === String(task._id),
+          ),
         (f) => f.length > 0,
       );
       expect(failures).toHaveLength(1);
