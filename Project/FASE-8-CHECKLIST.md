@@ -9,7 +9,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 ## Decisões
 
 - [x] Conhecimento: materiais do usuário primeiro, web depois
-- [x] PDFs: extrair o texto no servidor + embeddings (micro-RAG por projeto)
+- [x] PDFs: extrair o texto no servidor e buscar por BM25 (embeddings saíram do escopo da fase em 09/12/2026)
 - [x] Revisão do plano: sob demanda e na revisão semanal, com aceite do usuário
 - [x] Primeira entrega: roadmap gerado a partir dos materiais
 
@@ -27,7 +27,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 ### 1.2 Materiais do projeto (Backend)
 
 - [x] Schema `ProjectMaterial` (nome, tipo aula/prova/outro, mime, tamanho, status, páginas, trechos)
-- [x] Schema `project_material_chunks` (texto, página; vetor fica para a etapa de embeddings)
+- [x] Schema `project_material_chunks` (texto, página)
 - [x] `POST /projects/:id/materials` (multipart; 15 MB; 10 arquivos por projeto; checa assinatura `%PDF`)
 - [x] `GET /projects/:id/materials` e `DELETE /projects/:id/materials/:materialId` (apaga os trechos junto)
 - [x] Dono do projeto: decidido deixar como está (o módulo de projetos não tem usuário; as rotas checam que o projeto existe)
@@ -36,8 +36,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ### 1.3 Busca e conhecimento
 
-- [~] `retrieve(projectId, query, k)` só com BM25 (funcionou no teste manual); embeddings com `GEMINI_EMBEDDING_MODEL` adiados até a busca falhar em materiais maiores
-- [ ] Reaproveitar `cosineSimilarity` e o padrão de `ai-wiki.service.ts`
+- [x] `retrieve(projectId, query, k)` só com BM25 (funcionou no teste manual); embeddings saíram do escopo da Fase 8 (09/12/2026)
 - [x] Extração dos tópicos cobrados nas provas antigas (prompt `projects.exam-topics`, uma chamada por prova, guardada no material, feita na primeira geração da WBS)
 - [x] Testes com IA mockada (soma de tópicos entre provas, gravação, falha de IA sem derrubar, nenhuma chamada sem prova pendente)
 
@@ -73,7 +72,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 - [x] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo) (`vue-tsc` só acusa os `.jsx` do Photoshop, fora do app)
 - [x] Teste manual: enviar materiais, gerar perguntas e roadmap, conferir o selo (feito pelo usuário)
-- [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos 9 itens não muda: eles dependem das fatias 3 e 4)
+- [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos itens não muda: eles dependem das fatias 3 e 4)
 
 ## Fatia 2: revisão do plano
 
@@ -115,9 +114,9 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Fatia 4: pré-mortem e checklists normativos
 
-- [x] Pré-mortem com pesquisa real (item 6): painel "Riscos reais" na página de Riscos; a busca na web traz os motivos mais comuns de desistência e falha, e a avaliação de riscos que já existe parte deles quando o usuário marca "usar" (`useResearch`)
-- [x] Mitigação em tarefa (item 7): reaproveita as respostas dos riscos que já criam tarefa ou hábito ("uma vez" e "hábito")
-- [x] Checklist normativo (item 8): botão "Requisitos legais" na tela do projeto; a busca na web levanta documentos, vistos, órgãos, prazos e custos, a IA propõe itens, o usuário marca os que quer e vira uma tarefa com checklist e as fontes na descrição
+- [x] Pré-mortem com pesquisa real (item 5): painel "Riscos reais" na página de Riscos; a busca na web traz os motivos mais comuns de desistência e falha, e a avaliação de riscos que já existe parte deles quando o usuário marca "usar" (`useResearch`)
+- [x] Mitigação em tarefa (item 6): reaproveita as respostas dos riscos que já criam tarefa ou hábito ("uma vez" e "hábito")
+- [x] Checklist normativo (item 7): botão "Requisitos legais" na tela do projeto; a busca na web levanta documentos, vistos, órgãos, prazos e custos, a IA propõe itens, o usuário marca os que quer e vira uma tarefa com checklist e as fontes na descrição
 - [x] `MethodResearchService` por tipo (`method`, `premortem`, `norms`): 1 busca real por projeto por dia por tipo, cache de 30 dias
 - [x] Prompts no registro (`projects.method-research`, `premortem-research`, `norms-research`, `norms-checklist`)
 - [x] Testes com IA mockada, lint
@@ -136,8 +135,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Itens pequenos (07/12/2026, sem chamada de IA)
 
-- [x] Editar as horas de um pacote no painel de validação (item 9); o aviso 8/80 e o orçamento são recalculados no cliente a cada ajuste ou recusa
-- [x] Butim de prevenção (item 7): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
+- [x] Editar as horas de um pacote no painel de validação (item 8); o aviso 8/80 e o orçamento são recalculados no cliente a cada ajuste ou recusa
+- [x] Butim de prevenção (item 6): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
 - [x] Hábitos de mitigação não rendem butim (cada repetição renderia de novo); tarefas de mitigação criadas antes não têm a marca
 - [x] Tabelas e nota de estado da Fase 8 no `REQUISITOS.md`
 - [x] Teste manual: ajustar horas antes de salvar um plano e concluir uma tarefa de mitigação
@@ -249,12 +248,13 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       antigos (`noUncheckedIndexedAccess` do Nuxt 4) foram corrigidos: `!` onde a lógica garante o índice, guardas onde
       não garante, e tipos alinhados. Os aliases de status (`completed`, `in_progress`, `pending`) continuam contando
       como antes, via `isStatus`.
-- [ ] Pendências do typecheck (dependem de decisão ou de conferência): `Task.deadline` está tipado como `Date`, mas a
-      API devolve ISO (string); o cast em `useCalendar.ts` esconde isso. No `use-calendar.spec.ts`, `{ _id: 't2', ...task() }`
-      ficou com `_id` 't1' (o spread sobrescreve), então o teste de "reschedule('t2')" pode não testar o que diz.
-      Os `as any` nos testes (SettingsDialog, recurring, kanban) ficaram por praticidade.
+- [x] Pendências do typecheck resolvidas: `Task.deadline` agora é `string | Date` (a API devolve ISO) e o cast em
+      `useCalendar.ts` saiu; o `use-calendar.spec.ts` volta a ter o item `t2` (`{ ...task(), _id: 't2' }`) e passa a
+      cobrir de fato o ramo "já é esse dia"; SettingsDialog e recurring perderam os `as any` (vm tipado, `vi.mocked`,
+      `as Task`). Os `as any` do `kanban-board.spec.ts` já existiam antes e ficaram.
+- [x] Teste intermitente do Frontend: mais 3 execuções completas verdes (cerca de 10 desde a ressalva, sem reproduzir).
 - [x] Pesquisa real do Gemini e indexação de fontes foram exercitadas e confirmadas pelo usuário, inclusive nesta entrega
-- [x] Requisitos 1, 2 e 4 atualizados; requisito 5 (embeddings) permanece fora desta entrega
+- [x] Requisitos 1, 2 e 4 atualizados
 
 ### Pendências herdadas das fatias 1 a 5
 
@@ -262,11 +262,9 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       a etapa seguinte usa o mapa para ordenar os pacotes e distribuir as horas. No agente, cada etapa pode ser refeita
       pela página própria; referências por pacote são preservadas e filtradas contra fontes registradas; a aprovação
       continua controlando o que é gravado
-- [ ] Embeddings (`GEMINI_EMBEDDING_MODEL`) com `cosineSimilarity` e o padrão de `ai-wiki.service.ts`, quando o BM25
-      falhar em materiais maiores; base do tutor do projeto
 - [x] REQUISITOS itens 1, 2 e 4: Pesquisa Autônoma integrada ao agente, geração de trilha e curadoria/indexação
       aprovada de fontes web; ver Fatia 7
-- [ ] REQUISITOS item 5: embeddings e tutor do projeto
+- [x] Item 5 do REQUISITOS (Micro-RAG com embeddings e tutor do projeto) removido da Fase 8 em 09/12/2026: o tutor pertence à Fase 16 e a busca nos materiais segue por BM25. Os itens 6 a 9 viraram 5 a 8.
 - [~] Prompt dedicado para gerar a WBS com materiais: julgado desnecessário (o `projects.wbs-generation` já pede
   `sources`); reavaliar só se o volume de materiais estourar o contexto
 
