@@ -14,8 +14,13 @@
         :class="{ 'is-arched': rowIndex === 0 }"
         :style="{ top: row.top, height: row.height }"
       >
-        <div v-for="cell in SLOTS_PER_ROW" :key="cell" class="book-slot">
-          <template v-if="bookAt(bayIndex, rowIndex, cell - 1)">
+        <!-- Só existe slot onde há livro: os tomos ficam juntos e o grupo se centraliza na fileira -->
+        <template v-for="cell in SLOTS_PER_ROW" :key="cell">
+          <div
+            v-if="bookAt(bayIndex, rowIndex, cell - 1)"
+            class="book-slot"
+            :style="bookVariety(bayIndex, rowIndex, cell - 1)"
+          >
             <UiGrimoireBook
               :key="bookKey(bookAt(bayIndex, rowIndex, cell - 1))"
               :title="bookAt(bayIndex, rowIndex, cell - 1).name"
@@ -25,12 +30,11 @@
               :is-locked="bookAt(bayIndex, rowIndex, cell - 1).isLocked || false"
               :interactive="true"
               class="shelf-book"
-              :style="bookVariety(bayIndex, rowIndex, cell - 1)"
               @mouseenter="$emit('project-hover', bookAt(bayIndex, rowIndex, cell - 1))"
               @click="onBookClick(bookAt(bayIndex, rowIndex, cell - 1), $event)"
             />
-          </template>
-        </div>
+          </div>
+        </template>
       </div>
     </div>
 
@@ -132,12 +136,14 @@ function bookAt(bayIndex: number, rowIndex: number, cellIndex: number) {
 // Tomos de alturas um pouco diferentes, como numa estante de verdade (padrão fixo por posição)
 const HEIGHT_VARIETY = [1, 0.94, 0.98, 0.95, 1, 0.92, 0.97, 0.93, 0.99];
 // Giro de cada tomo (graus): livros quase de lado na prateleira, mostrando a lombada (com o título) e a
-// capa em escorço. Pequena variação por posição, como livros arrumados à mão.
+// capa em escorço. A variação é por fileira, não por livro: livros vizinhos ficam paralelos e se encostam,
+// como numa estante de verdade (ângulos diferentes entre vizinhos abriam uma cunha vazia entre eles).
 const BAY_TURN = [60, 60, 60];
-const TURN_JITTER = [0, 5, -4, 3, -6, 4, -2, 6, -5];
+const ROW_TURN_JITTER = [0, 4, -3, 2, -4, 3];
 function bookVariety(bayIndex: number, rowIndex: number, cellIndex: number) {
   const slot = bayIndex * ROWS.length * SLOTS_PER_ROW + rowIndex * SLOTS_PER_ROW + cellIndex;
-  const turn = (BAY_TURN[bayIndex] ?? 0) + (TURN_JITTER[slot % TURN_JITTER.length] ?? 0);
+  const row = bayIndex * ROWS.length + rowIndex;
+  const turn = (BAY_TURN[bayIndex] ?? 0) + (ROW_TURN_JITTER[row % ROW_TURN_JITTER.length] ?? 0);
   return {
     '--book-k': String(HEIGHT_VARIETY[slot % HEIGHT_VARIETY.length]),
     '--book-turn': `${turn}deg`,
@@ -157,6 +163,10 @@ function bookKey(project: any) {
   /* Capas dimensionadas pela altura do palco (cqh), para acompanhar a imagem */
   container-type: size;
   --shelf-book-h: 13.6cqh;
+  /* largura do livro em relação à altura (as capas da arte são 519×720, mas na prateleira ficam mais estreitas) */
+  --book-aspect: 0.495;
+  /* fração da largura do livro que ele ocupa na prateleira, girado (define o encosto entre vizinhos) */
+  --book-fit: 0.84;
   /* cobre o palco todo: o mouse atravessa para os objetos da sala, e só os controles o recebem */
   pointer-events: none;
 }
@@ -180,40 +190,40 @@ function bookKey(project: any) {
   height: 31.8%;
 }
 
+/* Os livros ficam juntos, em grupo, no centro da fileira. Na de cima (sob o arco, que desce junto às colunas)
+   isso também mantém o topo longe da curva, senão o recorte do arco corta o canto do livro. */
 .bay-row {
   position: absolute;
   left: 0;
   right: 0;
   display: flex;
   align-items: flex-end;
-  justify-content: space-around;
+  justify-content: center;
   padding: 0 6%;
   box-sizing: border-box;
 }
 
-/* Fileira de cima: fica sob o arco, que desce junto às colunas. Os livros vão mais para o centro para o
-   topo não encostar na curva (senão o recorte do arco corta o canto do livro). */
 .bay-row.is-arched {
-  justify-content: center;
   padding: 0 13%;
 }
 
-.bay-row.is-arched .book-slot {
-  width: 30%;
-}
-
+/* Largura do slot = parte da largura do livro que ele ocupa na prateleira depois de girado (o resto é
+   escorço). Assim os vizinhos se encostam em vez de deixar vão; o livro, mais largo que o slot, transborda
+   centralizado. */
 .book-slot {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  width: 33%;
+  width: calc(var(--shelf-book-h) * var(--book-k, 1) * var(--book-aspect) * var(--book-fit));
   height: 100%;
 }
 
 .shelf-book {
-  /* altura com a variação do tomo; largura na proporção da arte (519×720) */
+  /* altura com a variação do tomo; largura pela proporção do livro na prateleira. O livro não encolhe: a
+     largura do slot é menor que a dele de propósito (ele transborda centralizado). */
   --book-h: calc(var(--shelf-book-h) * var(--book-k, 1));
-  --book-w: calc(var(--book-h) * 0.72);
+  --book-w: calc(var(--book-h) * var(--book-aspect));
+  flex: none;
   cursor: pointer;
 }
 
