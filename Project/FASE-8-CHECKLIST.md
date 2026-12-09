@@ -46,7 +46,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Materiais direcionam as perguntas do Catchball (contexto no `plan-with-ai`, guardado para sugestões e SMART; servidor monta o texto, cliente não envia)
 
 - [x] Injetar o contexto dos materiais (trechos por BM25; tópicos das provas ainda não) no `generate-wbs`
-- [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
+- [x] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
 - [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
 - [~] Em vez de um prompt novo, o `projects.wbs-generation` pede `sources` (arquivo e página) em cada pacote quando há materiais; o esquema aceita o campo. Prompt dedicado só se isso não bastar
 - [x] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
@@ -205,7 +205,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] Visual: constelação 3D por etapa, orbe de runas e botão para pausar a animação (anima mesmo com "reduzir
       movimento" no sistema, por escolha do usuário)
 - [x] Correções do uso real: prazo do SMART salvo derrubava os riscos; o agente repetia riscos já registrados
-- [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
+- [x] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
 - [x] 8. Aba "Fontes" no livro (a antiga "Materiais"): arquivos enviados, pesquisas da web guardadas com os links e
       perguntas ao material (BM25 + `projects.material-question`, 20 por dia, fontes vindas dos trechos enviados)
 - [x] Conversa sobre o projeto (capítulo próprio, substitui as perguntas ao material): estado do projeto, trechos dos
@@ -236,14 +236,24 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       limita timeout, bytes e páginas de PDF
 - [x] Aprovação de fontes é explícita; a pesquisa, trilha e guias ficam no rascunho e só materiais escolhidos
       são persistidos no projeto
-- [x] Testes da WBS em duas etapas aprovados sem Gemini, Atlas ou rede externa. A execução completa mais recente teve
-      uma falha intermitente fora da WBS em cada suíte: Backend 210/211 suítes (1.982 testes passaram; o caso isolado
-      passou na repetição); Frontend 136/137 arquivos (1.566 passaram; o arquivo isolado passou na repetição).
-      Há execução completa anterior aprovada nos dois projetos. Logs e resultados: `FASE-8-flake-log.log`.
+- [x] Testes da WBS em duas etapas aprovados sem Gemini, Atlas ou rede externa. Execução completa em 09/12/2026:
+      Backend 211/211 suítes (1.983 testes) e Frontend 137/137 arquivos (1.567 testes). A falha intermitente do
+      Backend era `task-lifecycle.characterization.spec.ts` ("a falha de um ouvinte não desfaz a conclusão"): o
+      `beforeEach` apagava o banco com os ouvintes do teste anterior ainda rodando, e um deles gravava uma falha
+      "Task not found" que o teste seguinte lia como sua. Corrigido esperando os ouvintes antes de limpar e filtrando
+      a falha pela tarefa do teste; 3 execuções seguidas passaram sob carga. A falha do Frontend não voltou em 5
+      execuções completas (3 + 2 sob carga), então a causa não foi achada; reabrir se reaparecer.
 - [x] Build do Backend aprovado; `lint:deps` com 0 erros e os 3 avisos conhecidos.
-- [x] Build do Frontend empacotou cliente e servidor, mas o Nitro não concluiu o empacotamento final por `EPERM`
-      ao resolver `C:\Users\GILSON`; `vue-tsc` não está instalado e o `tsc` direto inclui scripts Photoshop `.jsx`.
-- [x] Pesquisa real do Gemini e indexação de fontes já foram exercitadas e confirmadas pelo usuário nas sessões anteriores; sem novo teste manual nesta entrega
+- [x] Build do Frontend concluído em 09/12/2026 (`nuxt build`, 52 s, sem `EPERM`; o erro anterior foi do ambiente).
+- [x] Typecheck: `vue-tsc` instalado (`npm run typecheck` no Frontend) e com 0 erros, no app e nos testes. Os 222 erros
+      antigos (`noUncheckedIndexedAccess` do Nuxt 4) foram corrigidos: `!` onde a lógica garante o índice, guardas onde
+      não garante, e tipos alinhados. Os aliases de status (`completed`, `in_progress`, `pending`) continuam contando
+      como antes, via `isStatus`.
+- [ ] Pendências do typecheck (dependem de decisão ou de conferência): `Task.deadline` está tipado como `Date`, mas a
+      API devolve ISO (string); o cast em `useCalendar.ts` esconde isso. No `use-calendar.spec.ts`, `{ _id: 't2', ...task() }`
+      ficou com `_id` 't1' (o spread sobrescreve), então o teste de "reschedule('t2')" pode não testar o que diz.
+      Os `as any` nos testes (SettingsDialog, recurring, kanban) ficaram por praticidade.
+- [x] Pesquisa real do Gemini e indexação de fontes foram exercitadas e confirmadas pelo usuário, inclusive nesta entrega
 - [x] Requisitos 1, 2 e 4 atualizados; requisito 5 (embeddings) permanece fora desta entrega
 
 ### Pendências herdadas das fatias 1 a 5
