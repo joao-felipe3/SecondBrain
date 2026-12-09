@@ -11,8 +11,9 @@ export default defineNuxtConfig({
     // IMPORTANT: do NOT point '@' to filesystem root ("/") on Windows.
     // It can make module resolution crawl the whole drive and hit Vite-node timeouts.
     '@': resolve(__dirname, '.'),
-    // Garante que 'form-data' use 'formdata-node' no server
-    'form-data': process.env.NUXT_ENV_SSR === 'true' ? 'formdata-node' : 'form-data',
+    // Garante que 'form-data' use 'formdata-node' no server. Sem a variável não há alias: apontar 'form-data' para
+    // ele mesmo não muda nada e gerava uma entrada inválida (sem "./") no tsconfig, que quebrava o vue-tsc.
+    ...(process.env.NUXT_ENV_SSR === 'true' ? { 'form-data': 'formdata-node' } : {}),
   },
 
   css: [
