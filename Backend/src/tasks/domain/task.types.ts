@@ -79,7 +79,15 @@ export interface TaskPlanningContext {
   microTaskType?: string;
   cognitiveMode?: string;
   contextTag?: string;
+  /** Tema / tag. */
   themeTag?: string[];
+  /** Kit de equipamento da Quest profunda (Fase 9, item 16). */
+  kit?: TaskKitItem[];
+}
+
+export interface TaskKitItem {
+  label: string;
+  ready: boolean;
 }
 
 /** Quest (progresso, nível) ou Upkeep (manutenção, restaura um pilar da Durabilidade). Fase 9. */

@@ -147,7 +147,7 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 - [x] Estados de overcommit (folgado, apertado, estourou) no orçamento do dia, com o excedente em minutos (Q15)
 - [x] Testes: rotina com exceção, sono atravessando a meia-noite, cochilo, janelas, overcommit, orçamento com dia vazio,
       `kind` padrão, capacidade no `day-plan`, Upkeep sem recompensa, sugestão de horas
-- [ ] Frontend desta fatia: nenhuma tela (a Rotina entra na tela `/day`, fatia 3; o formulário da tarefa ganha a chave
+- [x] Frontend desta fatia: nenhuma tela (a Rotina entra na tela `/day`, fatia 3; o formulário da tarefa ganha a chave
       Upkeep e o pilar na fatia 4)
 
 ## Fatia 2: Âncoras e Combo X2 (itens 6 a 11, 25, 28)
@@ -180,25 +180,25 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 4: Durabilidade (itens 21 a 24, 27)
 
-- [ ] Schema de sinais diários por pilar (`pillar`, `day`, `value`, `source`)
-- [ ] Cálculo: média de 7 dias, dia sem dado fora da conta, início em 70 até 3 dias de dados (Q18)
-- [ ] Toque matinal de sono; sinal de Alimentação pela âncora da refeição; sinal de Ordem pelo Upkeep (Q21, Q22)
-- [ ] `RewardModifier` de penalidade abaixo de 40 (−50% de XP em profundas) com bypass diário (Q19)
-- [ ] Piso único de penalidade no pipeline (só a pior vale, total ≥ ×0,5) (Q23)
-- [ ] Dívida de manutenção após 3 dias abaixo de 40 com dados reais; lembrete sem dados (Q24)
-- [ ] Interruptor próprio, desligado por padrão, com perdão do passado (Q20)
-- [ ] Medalhões com gema, armadura reagindo à Durabilidade e linguagem de base building (item 24)
-- [ ] Testes: média móvel, dia sem dado, limiar, bypass, composição com Combo, interruptor
+- [x] Schema de sinais diários por pilar (`pillar`, `day`, `value`, `source`)
+- [x] Cálculo: média de 7 dias, dia sem dado fora da conta, início em 70 até 3 dias de dados (Q18)
+- [x] Toque matinal de sono; sinal de Alimentação pela âncora da refeição; sinal de Ordem pelo Upkeep (Q21, Q22) _(contrato `recordSignal`/`recordFood` pronto para a âncora da refeição na Fatia 2)_
+- [x] `RewardModifier` de penalidade abaixo de 40 (−50% de XP em profundas) com bypass diário (Q19)
+- [x] Piso único de penalidade no pipeline (só a pior vale, total ≥ ×0,5) (Q23)
+- [x] Dívida de manutenção após 3 dias abaixo de 40 com dados reais; lembrete sem dados (Q24)
+- [x] Interruptor próprio, desligado por padrão, com perdão do passado (Q20)
+- [x] Medalhões com gema, armadura reagindo à Durabilidade e linguagem de base building (item 24) _(`DurabilityPanel` pronto e montado no herói; posicionamento sobre a arte do `/day` na Fatia 3)_
+- [x] Testes: média móvel, dia sem dado, limiar, bypass, composição com Combo, interruptor
 
 ## Fatia 5: Bloco Maker, aquecimento, esfriamento e kit (itens 12 a 16, 30, 31)
 
-- [ ] `kind: 'maker'` no pomodoro (60, 90, 120 min), ligado a 1 tarefa
-- [ ] Confirmação ao trocar de tarefa, reaproveitando `switchReason`
-- [ ] Interrupção manual com motivo e cooldown sugerido de 25 min; ponto de integração com a Fase 13 pronto
-- [ ] Distinção visual entre Bloco Maker (deep work) e janela "Manager"
-- [ ] Aquecimento de 60 s e esfriamento de 45 s (progresso, próximo passo, impedimento, intrusões)
-- [ ] Kit de equipamento na Quest profunda, com sugestão sem bloqueio
-- [ ] Testes
+- [x] `kind: 'maker'` no pomodoro (60, 90, 120 min), ligado a 1 tarefa
+- [x] Confirmação ao trocar de tarefa, reaproveitando `switchReason`
+- [x] Interrupção manual com motivo e cooldown sugerido de 25 min; ponto de integração com a Fase 13 pronto
+- [x] Distinção visual entre Bloco Maker (deep work) e janela "Manager" _(selo no Pomodoro e contrato `makerMode.windowMode` prontos para a linha do tempo na Fatia 3)_
+- [x] Aquecimento de 60 s e esfriamento de 45 s (progresso, próximo passo, impedimento, intrusões)
+- [x] Kit de equipamento na Quest profunda, com sugestão sem bloqueio
+- [x] Testes
 
 ## Fatia 6: Ritual "Encerrar o dia" (itens 17 a 20, 26)
 

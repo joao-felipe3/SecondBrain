@@ -69,6 +69,16 @@ export const TaskSchema = new Schema<TaskDocument>({
   // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
   anchorBlockId: { type: String },
   anchorDay: { type: String },
+  // Fase 9 (Bloco Maker): kit opcional de equipamento para Quests profundas
+  kit: {
+    type: [
+      {
+        label: { type: String, required: true },
+        ready: { type: Boolean, default: false },
+      },
+    ],
+    default: undefined,
+  },
   notification: { type: Date },
   microTaskType: { type: String },
   parentRecurringId: { type: Schema.Types.ObjectId, ref: 'Task' },

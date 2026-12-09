@@ -137,6 +137,18 @@ export class UpdateSettingsDto {
   @IsBoolean()
   noiseWarnings?: boolean;
 
+  @IsOptional()
+  @IsBoolean()
+  durabilityEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  deepMissionMinDifficulty?: number;
+
+  @IsOptional()
+  @IsInt()
+  deepMissionMinPomodoros?: number;
+
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()
   @IsDateString()

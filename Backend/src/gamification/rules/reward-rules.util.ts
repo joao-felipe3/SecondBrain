@@ -73,10 +73,12 @@ export interface TaskRewardInput {
   isKeyTask?: boolean;
   /** Triviais já concluídas no mesmo dia local, antes desta. */
   trivialsEarlierToday?: number;
+  /** Quest ou Upkeep (Fase 9). */
+  taskKind?: 'quest' | 'upkeep';
 }
 
 export interface FocusRewardInput {
-  kind: 'focus' | 'sprint' | 'short-break' | 'long-break';
+  kind: 'focus' | 'sprint' | 'short-break' | 'long-break' | 'maker';
   actualSeconds: number;
   completed: boolean;
 }

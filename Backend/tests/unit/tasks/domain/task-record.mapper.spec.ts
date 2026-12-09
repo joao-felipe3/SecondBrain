@@ -156,6 +156,23 @@ describe('mapeador de tarefa (Fase 7, itens 4 e 5)', () => {
           pillar: 'food',
         });
       });
+
+      it('normaliza kit na Quest (até 12 itens) e descarta em Upkeep', () => {
+        const items = Array.from({ length: 14 }, (_, i) => ({
+          label: `Item ${i} ` + 'x'.repeat(70),
+          ready: i % 2 === 0,
+        }));
+        const questPlan = toTaskPlanning({ kind: 'quest', kit: [{ label: '  ' }, ...items] });
+        expect(questPlan.kit).toHaveLength(12);
+        expect(questPlan.kit![0].label).toHaveLength(60);
+        expect(questPlan.kit![0].ready).toBe(true);
+
+        const upkeepPlan = toTaskPlanning({
+          kind: 'upkeep',
+          kit: [{ label: 'Fone', ready: false }],
+        });
+        expect(upkeepPlan.kit).toBeUndefined();
+      });
     });
 
     it('documento vazio é erro', () => {

@@ -11,6 +11,7 @@ import {
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
+import { DurabilityService } from '../services/durability.service';
 import { HpService } from '../services/hp.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
@@ -48,6 +49,7 @@ export function taskRewardFacts(task: Record<string, unknown> | null | undefined
     pomodorosPlanned: n(task?.pomodorosPlanned),
     pomodorosDid: n(task?.pomodorosDid),
     isKeyTask: Boolean(task?.milestoneId || task?.waveId),
+    taskKind: task?.kind === 'upkeep' ? 'upkeep' : 'quest',
   };
 }
 
@@ -66,6 +68,7 @@ export class GameEventsListener {
     private readonly consistency: ConsistencyService,
     // só a pergunta "quando a âncora foi tocada?"; a gamificação não conhece o resto da rotina
     @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'completionAt'>,
+    private readonly durability: DurabilityService,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -98,6 +101,9 @@ export class GameEventsListener {
     if (!event?.userId || !event.changed || !Object.keys(event.changed).length) return;
     await this.hp.forgiveUntilYesterday(event.userId);
     await this.consistency.forgiveStreakUntilYesterday(event.userId);
+    if (event.changed.durabilityEnabled === true) {
+      await this.durability.forgive(event.userId);
+    }
   }
 
   @OnDomainEvent(DomainEvents.TaskCompleted)
@@ -105,12 +111,13 @@ export class GameEventsListener {
     const task = event?.task as unknown as Record<string, unknown> | undefined;
     const taskId = idOf(task?._id);
     if (!taskId) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    const completedAt = new Date(event.completedAt ?? Date.now());
+    if (task?.kind === 'upkeep') {
+      await this.durability.recordUpkeep(userId, task.pillar, completedAt);
+    }
     // `new Date`: no reprocessamento o evento volta do Mongo, e a data pode vir como texto
-    await this.grantTask(
-      event.userId || DEFAULT_GAME_USER_ID,
-      task!,
-      new Date(event.completedAt ?? Date.now()),
-    );
+    await this.grantTask(userId, task!, completedAt);
   }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)

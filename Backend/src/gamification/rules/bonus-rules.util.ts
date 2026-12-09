@@ -67,7 +67,7 @@ export function isDeepWork(source: string, facts: Record<string, unknown> | unde
   }
   if (source === 'focus-session') {
     return (
-      facts?.kind === 'focus' &&
+      (facts?.kind === 'focus' || facts?.kind === 'maker') &&
       facts?.completed === true &&
       Number(facts?.actualSeconds ?? 0) >= DEEP_FOCUS_TUNING.minFocusMinutes * 60
     );

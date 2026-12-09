@@ -23,6 +23,8 @@ import {
   remaining,
   resume as resumeState,
   start,
+  type MakerDebrief,
+  type MakerInterruption,
   type PomodoroConfig,
   type PomodoroKind,
   type PomodoroState,
@@ -53,6 +55,12 @@ const writeJson = (key: string, value: unknown) => {
 
 const state = ref<PomodoroState>(initialState());
 const queue = ref<Array<{ userId: string; record: SessionRecord }>>([]);
+const pendingMakerRecord = ref<SessionRecord | null>(null);
+const makerMeta = ref<{
+  intention: string | null;
+  firstTouch: string | null;
+  interruptions: MakerInterruption[];
+}>({ intention: null, firstTouch: null, interruptions: [] });
 const nowMs = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | null = null;
 let loaded = false;
@@ -64,6 +72,8 @@ export function resetPomodoroState() {
   loaded = false;
   state.value = initialState();
   queue.value = [];
+  pendingMakerRecord.value = null;
+  makerMeta.value = { intention: null, firstTouch: null, interruptions: [] };
   nowMs.value = Date.now();
 }
 
@@ -157,6 +167,36 @@ export function usePomodoro() {
     if (completed && record.kind === 'focus' && record.taskId) {
       void taskStore.incrementPomodoro(record.taskId);
     }
+
+    if (record.kind === 'maker') {
+      const enriched: SessionRecord = {
+        ...record,
+        intention: makerMeta.value.intention,
+        firstTouch: makerMeta.value.firstTouch,
+        interruptions: [...makerMeta.value.interruptions],
+      };
+      makerMeta.value = { intention: null, firstTouch: null, interruptions: [] };
+      if (completed && record.taskId) {
+        const units = Math.max(1, Math.round(record.actualSeconds / config.value.focusSeconds));
+        for (let i = 0; i < units; i += 1) void taskStore.incrementPomodoro(record.taskId);
+      }
+      if (completed) {
+        pendingMakerRecord.value = enriched;
+        const silenced = effective.value.silenceNotifications;
+        if (effective.value.soundEnabled && !silenced) playFocusEndSound();
+        notifyUser({
+          title: 'Bloco Maker concluído',
+          body: 'Hora do esfriamento de 45 s.',
+          tag: 'pomodoro',
+          silenced,
+          fallbackType: 'success',
+        });
+        return;
+      }
+      await logSession(enriched);
+      return;
+    }
+
     await logSession(record);
 
     const silenced = effective.value.silenceNotifications;
@@ -211,10 +251,10 @@ export function usePomodoro() {
     else void flushQueue();
   }
 
-  function begin(kind: PomodoroKind, taskId: string | null) {
+  function begin(kind: PomodoroKind, taskId: string | null, customPlannedSeconds?: number) {
     const now = Date.now();
     nowMs.value = now;
-    setState(start(state.value, now, kind, taskId, config.value));
+    setState(start(state.value, now, kind, taskId, config.value, customPlannedSeconds));
   }
 
   /** Começa um foco de pomodoro inteiro. Se já há uma sessão, não faz nada (use `switchTask`). */
@@ -222,6 +262,46 @@ export function usePomodoro() {
     if (!isIdle.value || !taskId) return false;
     begin('focus', taskId);
     return true;
+  }
+
+  /** Começa um Bloco Maker (60, 90 ou 120 min) ligado a uma tarefa. */
+  function startMaker(
+    taskId: string,
+    durationMinutes: 60 | 90 | 120,
+    meta: { intention?: string | null; firstTouch?: string | null } = {},
+  ): boolean {
+    if (!isIdle.value || !taskId) return false;
+    pendingMakerRecord.value = null;
+    makerMeta.value = {
+      intention: meta.intention?.trim() || null,
+      firstTouch: meta.firstTouch?.trim() || null,
+      interruptions: [],
+    };
+    begin('maker', taskId, durationMinutes * 60);
+    return true;
+  }
+
+  /** Registra uma interrupção durante um Bloco Maker em andamento. */
+  function addMakerInterruption(
+    reason: MakerInterruption['reason'],
+    note?: string,
+    source: MakerInterruption['source'] = 'manual',
+  ) {
+    if (state.value.kind !== 'maker' || isIdle.value) return;
+    makerMeta.value.interruptions.push({
+      at: new Date().toISOString(),
+      reason,
+      ...(note?.trim() ? { note: note.trim().slice(0, 140) } : {}),
+      source,
+    });
+  }
+
+  /** Finaliza o Bloco Maker após o esfriamento, anexando o debrief e enviando pela fila. */
+  async function commitMaker(debrief: MakerDebrief | null = null) {
+    const pending = pendingMakerRecord.value;
+    if (!pending) return;
+    pendingMakerRecord.value = null;
+    await logSession({ ...pending, ...(debrief ? { debrief } : {}) });
   }
 
   /** "Começar em 2 minutos": um sprint curto na tarefa (não conta como pomodoro). */
@@ -253,7 +333,9 @@ export function usePomodoro() {
 
   /** Terminou a tarefa antes do tempo: o foco conta como completo, com o tempo real, e a pausa começa. */
   async function finishEarly() {
-    if (state.value.kind !== 'focus' && state.value.kind !== 'sprint') return;
+    if (state.value.kind !== 'focus' && state.value.kind !== 'sprint' && state.value.kind !== 'maker') {
+      return;
+    }
     await end(true, null, true);
   }
 
@@ -274,6 +356,8 @@ export function usePomodoro() {
   return {
     state,
     queue,
+    pendingMakerRecord,
+    makerMeta,
     config,
     remainingSeconds,
     display,
@@ -285,6 +369,9 @@ export function usePomodoro() {
     init,
     tick,
     startFocus,
+    startMaker,
+    addMakerInterruption,
+    commitMaker,
     startSprint,
     startBreakNow,
     pause,
