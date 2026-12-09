@@ -38,37 +38,49 @@
     }}</v-alert>
 
     <ul v-if="materials.length" class="materials-list">
-      <li v-for="m in materials" :key="m._id" :data-status="m.status">
-        <span :class="['material-kind', { 'material-kind--web': m.origin === 'web' }]">
-          {{ m.origin === 'web' ? 'web' : m.kind }}
-        </span>
-        <a
-          v-if="m.origin === 'web' && m.sourceUrl"
-          class="material-name material-source-link"
-          :href="m.sourceUrl"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          {{ m.name }}
-        </a>
-        <span v-else class="material-name">{{ m.name }}</span>
-        <span v-if="m.status === 'indexado'" class="text-caption text-medium-emphasis">
-          {{ m.pages }} pág. · {{ m.chunks }} trechos
-        </span>
-        <span v-else class="text-caption text-error">{{ m.error }}</span>
-        <p
-          v-if="m.kind === 'prova' && m.status === 'indexado'"
-          class="material-topics"
-          data-testid="material-topics"
-        >
-          <template v-if="m.topics?.length">
-            Tópicos cobrados:
-            {{
-              m.topics.map((t) => ((t.count ?? 1) > 1 ? `${t.name} (${t.count}x)` : t.name)).join(', ')
-            }}
-          </template>
-          <template v-else>Tópicos ainda não extraídos: saem quando as perguntas são geradas.</template>
-        </p>
+      <li v-for="m in materials" :key="m._id" class="material-card" :data-status="m.status">
+        <details class="material-disclosure">
+          <summary class="material-summary">
+            <span :class="['material-kind', { 'material-kind--web': m.origin === 'web' }]">
+              {{ m.origin === 'web' ? 'web' : m.kind }}
+            </span>
+            <span class="material-name">{{ m.name }}</span>
+            <span v-if="m.status === 'indexado'" class="material-stats">
+              {{ m.pages }} pág. · {{ m.chunks }} trechos
+            </span>
+            <span v-else class="material-error">Falha ao indexar</span>
+            <span class="material-expand" aria-hidden="true">⌄</span>
+          </summary>
+          <div class="material-details">
+            <a
+              v-if="m.origin === 'web' && m.sourceUrl"
+              class="material-source-link"
+              :href="m.sourceUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Abrir fonte original ↗
+            </a>
+            <p v-if="m.status === 'erro' && m.error" class="material-error-detail">{{ m.error }}</p>
+            <p
+              v-if="m.kind === 'prova' && m.status === 'indexado'"
+              class="material-topics"
+              data-testid="material-topics"
+            >
+              <template v-if="m.topics?.length">
+                Tópicos cobrados:
+                {{
+                  m.topics
+                    .map((t) => ((t.count ?? 1) > 1 ? `${t.name} (${t.count}x)` : t.name))
+                    .join(', ')
+                }}
+              </template>
+              <template v-else
+                >Tópicos ainda não extraídos: saem quando as perguntas são geradas.</template
+              >
+            </p>
+          </div>
+        </details>
         <v-btn
           icon="mdi-close"
           size="x-small"
@@ -115,7 +127,7 @@ async function onPick(event: Event) {
 .materials-panel {
   background: #f8fafc;
   border-left: 4px solid #8b5cf6;
-  padding: 1rem;
+  padding: 0.7rem 0.8rem;
   border-radius: 6px;
   margin-bottom: 0.75rem;
 }
@@ -127,12 +139,41 @@ async function onPick(event: Event) {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
+  gap: 0.3rem 0.5rem;
 }
-.materials-list li {
+.material-card {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.15rem 0;
+  min-width: 0;
+  gap: 0.25rem;
+  padding: 0.1rem 0.25rem;
+  border: 1px solid rgba(90, 52, 22, 0.12);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.62);
+}
+.material-disclosure {
+  flex: 1;
+  min-width: 0;
+}
+.material-summary {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.55rem;
+  cursor: pointer;
+  list-style: none;
+}
+.material-summary::-webkit-details-marker {
+  display: none;
+}
+.material-expand {
+  color: #76522f;
+  transition: transform 150ms ease;
+}
+.material-disclosure[open] .material-expand {
+  transform: rotate(180deg);
 }
 .material-kind {
   font-size: 0.7rem;
@@ -151,6 +192,25 @@ async function onPick(event: Event) {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+.material-stats,
+.material-error {
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.material-stats {
+  color: #626262;
+}
+.material-error,
+.material-error-detail {
+  color: #b3261e;
+}
+.material-details {
+  padding: 0.25rem 0 0.25rem 2.7rem;
+  font-size: 0.78rem;
+}
+.material-error-detail {
+  margin: 0.2rem 0 0;
+}
 .material-topics {
   flex-basis: 100%;
   margin: 0 0 0.2rem;
@@ -163,5 +223,13 @@ async function onPick(event: Event) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .materials-list {
+    grid-template-columns: 1fr;
+  }
+  .material-stats {
+    font-size: 0.68rem;
+  }
 }
 </style>

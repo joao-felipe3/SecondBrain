@@ -116,6 +116,38 @@ describe('ProjectMaterialsPanel: tópicos das provas', () => {
     expect(topics[0]).toContain('Busca (3x), Lógica');
     expect(topics[1]).toContain('ainda não extraídos');
   });
+  it('mantém as fontes compactas e revela detalhes ao expandir o cartão', async () => {
+    const sourceUrl = 'https://example.org/guia';
+    http.apiRequest.mockResolvedValueOnce([
+      {
+        _id: 'web-1',
+        name: 'Guia de referência',
+        kind: 'outro',
+        origin: 'web',
+        sourceUrl,
+        status: 'indexado',
+        pages: 3,
+        chunks: 8,
+        sizeBytes: 100,
+      },
+    ]);
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+
+    const card = wrapper.find('.material-disclosure');
+    expect(card.attributes('open')).toBeUndefined();
+    expect(wrapper.text()).toContain('3 pág. · 8 trechos');
+    const sourceLink = wrapper.find(`a[href="${sourceUrl}"]`);
+    expect(sourceLink.exists()).toBe(true);
+    expect(sourceLink.element.closest('details')?.hasAttribute('open')).toBe(false);
+
+    await card.find('summary').trigger('click');
+    expect(card.attributes('open')).toBeDefined();
+    expect(sourceLink.element.closest('details')?.hasAttribute('open')).toBe(true);
+  });
 });
 
 describe('ProjectMaterialsPanel: arrastar e soltar', () => {
