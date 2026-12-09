@@ -8,10 +8,24 @@
     <article v-for="research in sources.web.value" :key="research.kind" class="sources-card">
       <strong>{{ RESEARCH_TITLES[research.kind] }}</strong>
       <ul v-if="webLinks(research.sources).length" class="sources-links">
-        <li v-for="link in webLinks(research.sources)" :key="link.url">
+        <li v-for="link in visibleLinks(research)" :key="link.url">
           <a :href="link.url" target="_blank" rel="noopener noreferrer">{{ link.title || link.url }}</a>
         </li>
       </ul>
+      <button
+        v-if="webLinks(research.sources).length > INITIAL_VISIBLE_SOURCES"
+        type="button"
+        class="sources-toggle"
+        data-testid="web-sources-toggle"
+        :aria-expanded="expandedResearch[research.kind] ?? false"
+        @click="toggleResearch(research.kind)"
+      >
+        {{
+          expandedResearch[research.kind]
+            ? 'Mostrar menos fontes'
+            : `Mostrar mais ${webLinks(research.sources).length - INITIAL_VISIBLE_SOURCES} fontes`
+        }}
+      </button>
       <p v-else class="sources-hint">A busca não registrou links para este texto.</p>
       <details>
         <summary>Ler o resumo da pesquisa</summary>
@@ -37,13 +51,25 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { onMounted, reactive } from 'vue';
 import ResearchText from '~/features/projects/components/ResearchText.vue';
 import { webLinks } from '~/features/projects/composables/usePlanResearch';
 import { RESEARCH_TITLES, useProjectSources } from '~/features/projects/composables/useProjectSources';
 
 const props = defineProps<{ projectId: string }>();
 const sources = useProjectSources(() => props.projectId);
+const INITIAL_VISIBLE_SOURCES = 6;
+const expandedResearch = reactive<Record<string, boolean>>({});
+
+function visibleLinks(research: (typeof sources.web.value)[number]) {
+  const links = webLinks(research.sources);
+  return expandedResearch[research.kind] ? links : links.slice(0, INITIAL_VISIBLE_SOURCES);
+}
+
+function toggleResearch(kind: string) {
+  expandedResearch[kind] = !expandedResearch[kind];
+}
+
 onMounted(() => sources.load());
 </script>
 
@@ -68,9 +94,43 @@ onMounted(() => sources.load());
   font-size: 0.86rem;
 }
 .sources-links {
-  margin: 0.3rem 0;
-  padding-left: 1.1rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.3rem 0.45rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
   overflow-wrap: anywhere;
+}
+.sources-links li {
+  min-width: 0;
+  padding: 0.25rem 0.45rem;
+  border: 1px solid rgba(90, 52, 22, 0.12);
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.68);
+}
+.sources-links a {
+  color: #5a3416;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+.sources-toggle {
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.45rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5a3416;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sources-toggle:hover {
+  background: rgba(90, 52, 22, 0.08);
+}
+.sources-toggle:focus-visible {
+  outline: 2px solid #5a3416;
+  outline-offset: 2px;
 }
 .sources-hint {
   margin: 0;
