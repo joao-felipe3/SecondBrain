@@ -148,6 +148,35 @@ describe('ProjectMaterialsPanel: tópicos das provas', () => {
     expect(card.attributes('open')).toBeDefined();
     expect(sourceLink.element.closest('details')?.hasAttribute('open')).toBe(true);
   });
+
+  it('mostra seis materiais por padrão e permite revelar e recolher os restantes', async () => {
+    http.apiRequest.mockResolvedValueOnce(
+      Array.from({ length: 8 }, (_, index) => ({
+        _id: `web-${index + 1}`,
+        name: `Fonte ${index + 1}`,
+        kind: 'outro',
+        origin: 'web',
+        status: 'indexado',
+        pages: 1,
+        chunks: 2,
+        sizeBytes: 100,
+      })),
+    );
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll('.material-card')).toHaveLength(6);
+    const toggle = wrapper.find('[data-testid="materials-toggle"]');
+    expect(toggle.text()).toContain('Mostrar mais 2 fontes');
+    await toggle.trigger('click');
+    expect(wrapper.findAll('.material-card')).toHaveLength(8);
+    expect(toggle.text()).toContain('Mostrar menos fontes');
+    await toggle.trigger('click');
+    expect(wrapper.findAll('.material-card')).toHaveLength(6);
+  });
 });
 
 describe('ProjectMaterialsPanel: arrastar e soltar', () => {

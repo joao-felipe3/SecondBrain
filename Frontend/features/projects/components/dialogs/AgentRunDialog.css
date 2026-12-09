@@ -160,6 +160,24 @@
   padding: 0;
   list-style: none;
 }
+.agent-source-toggle {
+  margin: 0.4rem 0 0 1.5rem;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid rgba(90, 52, 22, 0.24);
+  border-radius: 0.35rem;
+  background: rgba(255, 250, 240, 0.9);
+  color: #5a3416;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.agent-source-toggle:hover {
+  background: #fff3d6;
+}
+.agent-source-toggle:focus-visible {
+  outline: 2px solid #5a3416;
+  outline-offset: 2px;
+}
 .agent-source-choice {
   display: flex;
   align-items: flex-start;

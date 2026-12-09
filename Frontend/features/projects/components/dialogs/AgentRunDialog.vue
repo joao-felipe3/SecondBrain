@@ -112,7 +112,7 @@
               </p>
               <ResearchText :text="agent.autonomousResearch.value.summary" />
               <ul v-if="agent.autonomousResearch.value.sources?.length" class="agent-source-list">
-                <li v-for="source in agent.autonomousResearch.value.sources" :key="source.url">
+                <li v-for="source in visibleAutonomousSources" :key="source.url">
                   <label class="agent-source-choice" :data-indexable="Boolean(source.text)">
                     <input
                       type="checkbox"
@@ -137,6 +137,20 @@
                 </li>
               </ul>
               <p v-else class="agent-meta">A busca não retornou páginas para indexar.</p>
+              <button
+                v-if="autonomousSourceCount > INITIAL_VISIBLE_SOURCES"
+                type="button"
+                class="agent-source-toggle"
+                data-testid="agent-source-toggle"
+                :aria-expanded="showAllAutonomousSources"
+                @click="showAllAutonomousSources = !showAllAutonomousSources"
+              >
+                {{
+                  showAllAutonomousSources
+                    ? 'Mostrar menos fontes'
+                    : `Mostrar mais ${autonomousSourceCount - INITIAL_VISIBLE_SOURCES} fontes`
+                }}
+              </button>
             </section>
 
             <section v-if="agent.run.value.draft.smart" class="agent-section">
@@ -371,6 +385,7 @@ import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
 
 const props = defineProps<{ modelValue: boolean; projectId: string }>();
+const INITIAL_VISIBLE_SOURCES = 6;
 const emit = defineEmits<{
   (e: 'update:modelValue', value: boolean): void;
   (e: 'approved'): void;
@@ -378,6 +393,12 @@ const emit = defineEmits<{
 
 const agent = useAgentRun(() => props.projectId);
 const interview = useAgentQuestions(() => props.projectId);
+const showAllAutonomousSources = ref(false);
+const autonomousSourceCount = computed(() => agent.autonomousResearch.value?.sources?.length ?? 0);
+const visibleAutonomousSources = computed(() => {
+  const sources = agent.autonomousResearch.value?.sources ?? [];
+  return showAllAutonomousSources.value ? sources : sources.slice(0, INITIAL_VISIBLE_SOURCES);
+});
 
 const isOpen = computed({
   get: () => props.modelValue,

@@ -214,6 +214,30 @@ describe('AgentRunDialog', () => {
     wrapper.unmount();
   });
 
+  it('mostra seis fontes da pesquisa por padrão e expande a lista completa', async () => {
+    const sources = Array.from({ length: 8 }, (_, index) => ({
+      title: `Guia ${index + 1}`,
+      url: `https://example.org/guide-${index + 1}`,
+      text: `Conteúdo ${index + 1}`,
+    }));
+    api.request.mockResolvedValueOnce(
+      run('ready', {
+        draft: { ...draft, autonomousResearch: { summary: 'Pilares e marcos.', sources } },
+      }),
+    );
+    const wrapper = mountDialog();
+    await flushPromises();
+
+    expect(wrapper.findAll('[data-testid="agent-web-source"]')).toHaveLength(6);
+    const toggle = byId(wrapper, 'agent-source-toggle');
+    expect(toggle.text()).toContain('Mostrar mais 2 fontes');
+    await toggle.trigger('click');
+    expect(wrapper.findAll('[data-testid="agent-web-source"]')).toHaveLength(8);
+    await toggle.trigger('click');
+    expect(wrapper.findAll('[data-testid="agent-web-source"]')).toHaveLength(6);
+    wrapper.unmount();
+  });
+
   it('mostra a causa da falha ao indexar uma fonte', async () => {
     api.request.mockResolvedValueOnce(
       run('ready', {

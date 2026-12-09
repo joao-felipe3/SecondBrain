@@ -38,7 +38,7 @@
     }}</v-alert>
 
     <ul v-if="materials.length" class="materials-list">
-      <li v-for="m in materials" :key="m._id" class="material-card" :data-status="m.status">
+      <li v-for="m in visibleMaterials" :key="m._id" class="material-card" :data-status="m.status">
         <details class="material-disclosure">
           <summary class="material-summary">
             <span :class="['material-kind', { 'material-kind--web': m.origin === 'web' }]">
@@ -90,11 +90,25 @@
         />
       </li>
     </ul>
+    <button
+      v-if="materials.length > INITIAL_VISIBLE_MATERIALS"
+      class="materials-toggle"
+      type="button"
+      data-testid="materials-toggle"
+      :aria-expanded="showAllMaterials"
+      @click="showAllMaterials = !showAllMaterials"
+    >
+      {{
+        showAllMaterials
+          ? 'Mostrar menos fontes'
+          : `Mostrar mais ${materials.length - INITIAL_VISIBLE_MATERIALS} fontes`
+      }}
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import {
   useProjectMaterials,
   type MaterialKind,
@@ -106,6 +120,11 @@ const { materials, uploading, error, load, upload, remove } = useProjectMaterial
 const kind = ref<MaterialKind>('aula');
 const picker = ref<HTMLInputElement | null>(null);
 const dragging = ref(false);
+const showAllMaterials = ref(false);
+const INITIAL_VISIBLE_MATERIALS = 6;
+const visibleMaterials = computed(() =>
+  showAllMaterials.value ? materials.value : materials.value.slice(0, INITIAL_VISIBLE_MATERIALS),
+);
 
 onMounted(load);
 
@@ -142,6 +161,24 @@ async function onPick(event: Event) {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 25rem), 1fr));
   gap: 0.3rem 0.5rem;
+}
+.materials-toggle {
+  margin-top: 0.4rem;
+  padding: 0.25rem 0.45rem;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #5b21b6;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.materials-toggle:hover {
+  background: rgba(139, 92, 246, 0.08);
+}
+.materials-toggle:focus-visible {
+  outline: 2px solid #5b21b6;
+  outline-offset: 2px;
 }
 .material-card {
   display: flex;
