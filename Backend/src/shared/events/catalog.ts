@@ -17,6 +17,7 @@ import type {
 } from './game.events';
 import type { PomodoroSessionLoggedEvent } from './pomodoro.events';
 import type { SettingsUpdatedEvent } from './settings.events';
+import type { AnchorCompletedEvent } from './routine.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -38,6 +39,7 @@ export const DomainEvents = {
   CharacterCheckedIn: 'character.checked_in',
   CycleClosed: 'cycle.closed',
   CycleReopened: 'cycle.reopened',
+  AnchorCompleted: 'anchor.completed',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -59,6 +61,7 @@ export interface DomainEventMap {
   'character.checked_in': CharacterCheckedInEvent;
   'cycle.closed': CycleClosedEvent;
   'cycle.reopened': CycleReopenedEvent;
+  'anchor.completed': AnchorCompletedEvent;
 }
 
 /**
@@ -69,6 +72,8 @@ export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEve
   DomainEvents.GameRewardGranted,
   DomainEvents.GameLevelUp,
   DomainEvents.CharacterCheckedIn,
+  // a Fatia 3 (tela /day) e a Fase 10 (WebSocket) passam a ouvir; o Combo X2 consulta a âncora na conclusão da tarefa
+  DomainEvents.AnchorCompleted,
 ]);
 
 export const ALL_DOMAIN_EVENTS: readonly DomainEventName[] = Object.values(DomainEvents);

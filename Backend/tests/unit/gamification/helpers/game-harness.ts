@@ -52,6 +52,11 @@ export interface GameHarness {
   hp: HpService;
   consistency: ConsistencyService;
   character: CharacterService;
+  /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
+  anchors: {
+    touch: (blockId: string, day: string, at: Date) => void;
+    completionAt: (userId: string, blockId: string, day: string) => Promise<Date | null>;
+  };
   listener: GameEventsListener;
   backfill: GameBackfillService;
   reset: () => Promise<void>;
@@ -90,7 +95,13 @@ export async function startGameHarness(): Promise<GameHarness> {
   };
   // os serviços publicam pelo barramento de verdade, que chama `emit`/`emitAsync` deste emissor simulado
   const bus = busOver(emitter);
+  const touched = new Map<string, Date>();
   const harness = {
+    anchors: {
+      touch: (blockId: string, day: string, at: Date) => void touched.set(`${blockId}:${day}`, at),
+      completionAt: (_userId: string, blockId: string, day: string) =>
+        Promise.resolve(touched.get(`${blockId}:${day}`) ?? null),
+    },
     conn,
     ledgerModel,
     stateModel,
@@ -137,10 +148,12 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.character,
     harness.hp,
     harness.consistency,
+    harness.anchors,
   );
   harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 
   harness.reset = async () => {
+    touched.clear();
     await Promise.all([
       ledgerModel.deleteMany({}),
       stateModel.deleteMany({}),

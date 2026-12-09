@@ -3,16 +3,21 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { RoutineBlock, RoutineBlockSchema } from './routine-block.schema';
 import { RoutineService } from './routine.service';
 import { RoutineController } from './routine.controller';
+import { AnchorCompletion, AnchorCompletionSchema } from './anchor-completion.schema';
+import { AnchorService } from './anchor.service';
+import { AnchorController } from './anchor.controller';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 
 /** Rotina Invisível (Fase 9): dona da coleção `routine_blocks`; o plano do dia a importa para descontar a rotina. */
 const routineFeature = MongooseModule.forFeature([
   { name: RoutineBlock.name, schema: RoutineBlockSchema },
+  { name: AnchorCompletion.name, schema: AnchorCompletionSchema },
 ]);
 
 @Module({
-  imports: [routineFeature],
-  controllers: [RoutineController],
-  providers: [RoutineService],
-  exports: [RoutineService, routineFeature],
+  imports: [routineFeature, TaskStoreModule],
+  controllers: [RoutineController, AnchorController],
+  providers: [RoutineService, AnchorService],
+  exports: [RoutineService, AnchorService, routineFeature],
 })
 export class RoutineModule {}

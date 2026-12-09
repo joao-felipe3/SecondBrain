@@ -90,6 +90,10 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
       ],
     });
   }
+  if (criteria.anchoredTo) {
+    filter.anchorBlockId = criteria.anchoredTo.blockId;
+    filter.anchorDay = criteria.anchoredTo.day;
+  }
   if (criteria.challenging) {
     and.push({ isConcluded: { $ne: true } });
     and.push({

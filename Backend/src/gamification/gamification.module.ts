@@ -8,6 +8,7 @@ import { ProjectStoreModule } from '../projects/repositories/project-store.modul
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '../player/player.schema';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { RoutineModule } from '../routine/routine.module';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
 import { GameLedgerService } from './services/game-ledger.service';
@@ -43,6 +44,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
     SettingsModule,
     TemplatesModule,
     TaskStoreModule,
+    // só para o Combo X2 perguntar quando a âncora foi tocada
+    RoutineModule,
     ProjectStoreModule,
     // as sessões de pomodoro são do PomodoroModule; os ciclos só as leem
     PomodoroModule,

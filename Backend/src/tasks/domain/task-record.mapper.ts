@@ -79,7 +79,7 @@ const PLANNING_FIELDS = [
   'themeTag',
 ] as const;
 
-const CLASSIFICATION_FIELDS = ['kind', 'pillar'] as const;
+const CLASSIFICATION_FIELDS = ['kind', 'pillar', 'anchorBlockId', 'anchorDay'] as const;
 
 const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
 
@@ -188,11 +188,14 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
 
 /** Tarefa sem o campo é Quest. O pilar só vale em Upkeep; Upkeep sem pilar válido fica com a Ordem. */
 export function toTaskClassification(raw: Raw): TaskClassificationContext {
-  if (raw.kind !== 'upkeep') return { kind: 'quest' };
+  const anchorBlockId = textOf(raw.anchorBlockId);
+  const anchorDay = textOf(raw.anchorDay);
+  const anchor = anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {};
+  if (raw.kind !== 'upkeep') return { kind: 'quest', ...anchor };
   const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)
     ? (raw.pillar as TaskPillar)
     : DEFAULT_UPKEEP_PILLAR;
-  return { kind: 'upkeep', pillar };
+  return { kind: 'upkeep', pillar, ...anchor };
 }
 
 export function toTaskTraceability(raw: Raw): TaskTraceabilityContext {

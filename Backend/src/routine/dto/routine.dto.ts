@@ -133,3 +133,65 @@ export class WeeklyQueryDto {
   @Matches(DAY_KEY, { message: DAY_MESSAGE })
   date!: string;
 }
+
+export class AnchorDayQueryDto {
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  date!: string;
+
+  /** `Date#getTimezoneOffset()` do cliente. */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  tzOffsetMinutes?: number;
+}
+
+export class CompleteAnchorDto {
+  /** Id do bloco da rotina que é âncora, ou `manual:...` para uma âncora avulsa. */
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  blockId!: string;
+
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  day!: string;
+
+  /** Nome de uma âncora avulsa. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  label?: string;
+}
+
+export class AttachTaskDto {
+  @IsString()
+  @MinLength(1)
+  taskId!: string;
+
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  blockId!: string;
+
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  day!: string;
+}
+
+export class FirstQuestQueryDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(80)
+  blockId!: string;
+
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  date!: string;
+
+  /** Quantas sugestões já foram trocadas ("trocar" pula para a próxima). */
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10)
+  skip?: number;
+}

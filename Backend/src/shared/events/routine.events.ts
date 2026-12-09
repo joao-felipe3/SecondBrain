@@ -1,0 +1,15 @@
+import { DomainEvent } from './domain-event';
+
+/** `anchor.completed`: o usuário tocou numa âncora da rotina (refeição, "Chegar em casa"...). Só auditoria até a Fase 10. */
+export class AnchorCompletedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    /** Id do bloco da rotina, ou `manual:...` numa âncora avulsa. */
+    readonly blockId: string,
+    readonly day: string,
+    readonly name: string,
+    readonly completedAt: Date,
+  ) {
+    super(userId);
+  }
+}

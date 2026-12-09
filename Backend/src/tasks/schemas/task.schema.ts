@@ -66,6 +66,9 @@ export const TaskSchema = new Schema<TaskDocument>({
   // Fase 9: Quest (progresso) ou Upkeep (manutenção); tarefa antiga, sem o campo, vale Quest
   kind: { type: String, enum: ['quest', 'upkeep'], default: 'quest' },
   pillar: { type: String, enum: ['sleep', 'food', 'order'] },
+  // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
+  anchorBlockId: { type: String },
+  anchorDay: { type: String },
   notification: { type: Date },
   microTaskType: { type: String },
   parentRecurringId: { type: Schema.Types.ObjectId, ref: 'Task' },

@@ -96,6 +96,9 @@ export const DEFAULT_UPKEEP_PILLAR: TaskPillar = 'order';
 export interface TaskClassificationContext {
   kind?: TaskKind;
   pillar?: TaskPillar;
+  /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
+  anchorBlockId?: string;
+  anchorDay?: string;
 }
 
 /** Rastreabilidade (RTM): de quais requisitos e itens de jornada a tarefa vem, e o risco apontado. */

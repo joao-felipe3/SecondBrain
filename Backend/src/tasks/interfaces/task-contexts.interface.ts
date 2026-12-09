@@ -76,6 +76,8 @@ export interface TaskGamification {
 export interface TaskClassification {
   kind?: 'quest' | 'upkeep';
   pillar?: 'sleep' | 'food' | 'order';
+  anchorBlockId?: string;
+  anchorDay?: string;
 }
 
 export interface TaskRecurrence {

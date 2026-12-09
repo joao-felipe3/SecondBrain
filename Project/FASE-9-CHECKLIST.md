@@ -152,15 +152,15 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 2: Âncoras e Combo X2 (itens 6 a 11, 25, 28)
 
-- [ ] Âncora derivada de bloco da rotina (`isAnchor`) ou manual, com contexto como metadado
-- [ ] Toque manual de conclusão; "não registrada" ao passar do horário (Q5)
-- [ ] Tarefa ancorada: bloqueada até a âncora, "pronta" depois; pilha de até 3 por âncora (itens 7, 8, 11)
-- [ ] `RewardModifier` do Combo X2 (XP e moedas, 30 min, uma vez por tarefa por dia) (Q6)
-- [ ] Perder a janela não bloqueia nem pune (item 10)
-- [ ] Âncora substituta sugerida quando a original fica "não registrada" (Q33)
-- [ ] Primeira Quest pós-âncora, com "trocar" (item 28)
-- [ ] Evento de domínio `anchor.completed` no catálogo, com ouvinte
-- [ ] Testes: janela, uma vez por dia, composição com a penalidade, âncora não registrada
+- [x] Âncora derivada de bloco da rotina (`isAnchor`) ou manual, com contexto como metadado
+- [x] Toque manual de conclusão; "não registrada" ao passar do horário (Q5)
+- [x] Tarefa ancorada: bloqueada até a âncora, "pronta" depois; pilha de até 3 por âncora (itens 7, 8, 11)
+- [x] `RewardModifier` do Combo X2 (XP e moedas, 30 min, uma vez por tarefa por dia) (Q6)
+- [x] Perder a janela não bloqueia nem pune (item 10)
+- [x] Âncora substituta sugerida quando a original fica "não registrada" (Q33)
+- [x] Primeira Quest pós-âncora, com "trocar" (item 28)
+- [x] Evento de domínio `anchor.completed` no catálogo (só auditoria até a Fatia 3 e a Fase 10; o Combo consulta o toque da âncora direto na conclusão da tarefa)
+- [x] Testes: janela, uma vez por dia, composição com a penalidade, âncora não registrada
 
 ## Fatia 3: Tela `/day` (itens 2 e 3 e alocação das missões)
 
