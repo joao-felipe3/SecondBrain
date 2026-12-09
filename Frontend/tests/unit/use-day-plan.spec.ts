@@ -409,14 +409,16 @@ describe('AgendaPlan (aba Plano do calendário)', () => {
     return wrapper;
   };
 
-  it('mostra as quatro seções do plano do servidor, com as razões', async () => {
+  it('é só um resumo (o que fazer primeiro e o que está em risco) e leva ao dia', async () => {
     api.get.mockResolvedValue({ data: serverPlan(), error: null });
     const w = await mountPlan();
     const section = (label: string) => w.find(`[aria-label="${label}"]`);
-    expect(section('Blocos sugeridos').text()).toContain('2 pomodoros');
     expect(section('Para o dia').text()).toContain('Libera 2 tarefas');
     expect(section('Em risco').text()).toContain('Atrasada há 2 dias');
-    expect(section('A fazer no dia').text()).toContain('Do servidor');
+    // blocos e lista do dia moraram aqui até a Fase 9; agora estão na tela /day
+    expect(section('Blocos sugeridos').exists()).toBe(false);
+    expect(section('A fazer no dia').exists()).toBe(false);
+    expect(w.find('.open-day').text()).toContain('Abrir o dia');
   });
 
   it('Replanejar grava o novo prazo da tarefa e avisa', async () => {

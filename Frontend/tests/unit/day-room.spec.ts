@@ -1,0 +1,182 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
+import { computed } from 'vue';
+import DayRoom from '~/features/day/components/DayRoom.vue';
+import { todayKey } from '~/composables/utils/quickAddParser';
+import { addDays } from '~/composables/utils/dayKeys';
+
+const TODAY = todayKey();
+const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('~/composables/api/useApi', () => ({
+  useApi: (path: string) => ({
+    get: () => api.get(path),
+    post: (body: unknown) => api.post(path, body),
+  }),
+}));
+vi.mock('vue-router', () => ({
+  useRouter: () => ({ push: vi.fn() }),
+  useRoute: () => ({ path: '/day' }),
+}));
+
+const task = (id: string, name: string, pomodoros = 1) => ({
+  _id: id,
+  id,
+  name,
+  pomodorosPlanned: pomodoros,
+  pomodorosDid: 0,
+});
+vi.mock('~/composables/useDayPlan', () => ({
+  useDayPlan: () => ({
+    plan: computed(() => ({
+      date: TODAY,
+      capacityMinutes: 180,
+      top: [{ task: task('a', 'Estudar redes', 3), score: 1, reasons: [] }],
+      blocks: [],
+      risks: [],
+      today: { shown: [{ task: task('b', 'Responder e-mails'), score: 1, reasons: [] }], hidden: [] },
+      source: 'local',
+    })),
+  }),
+}));
+
+const budget = (over: Record<string, unknown> = {}) => ({
+  date: TODAY,
+  wakeMinute: 420,
+  bedMinute: 1380,
+  awakeMinutes: 960,
+  routineMinutes: 480,
+  freeMinutes: 480,
+  reserveMinutes: 96,
+  plannableMinutes: 384,
+  longestWindowMinutes: 180,
+  windows: [
+    { start: 540, end: 720, minutes: 180, fit: 'maker' },
+    { start: 780, end: 800, minutes: 20, fit: 'manager' },
+  ],
+  fixed: [{ blockId: 'lunch', name: 'Almoço', kind: 'meal', isAnchor: true, start: 720, end: 780 }],
+  hasRoutine: true,
+  ...over,
+});
+const anchors = () => ({
+  day: TODAY,
+  anchors: [
+    {
+      blockId: 'lunch',
+      name: 'Almoço',
+      kind: 'meal',
+      start: 720,
+      end: 780,
+      status: 'due',
+      completedAt: null,
+      stack: [],
+      substitute: null,
+    },
+  ],
+});
+
+let wrapper: VueWrapper | null = null;
+const mountRoom = async () => {
+  wrapper = mount(DayRoom, { attachTo: document.body });
+  await flushPromises();
+  return wrapper;
+};
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  window.localStorage.clear();
+  api.get.mockReset();
+  api.post.mockReset();
+  api.get.mockImplementation((path: string) =>
+    Promise.resolve({ data: path.startsWith('/anchors') ? anchors() : budget(), error: null }),
+  );
+  api.post.mockResolvedValue({ data: {}, error: null });
+});
+afterEach(() => {
+  wrapper?.unmount();
+  wrapper = null;
+});
+
+describe('Gabinete do Dia (/day)', () => {
+  it('pede o orçamento e as âncoras do dia e mostra as janelas e as fichas', async () => {
+    const w = await mountRoom();
+    const paths = api.get.mock.calls.map((c) => c[0] as string);
+    expect(paths.some((p) => p.includes(`/budget?date=${TODAY}`))).toBe(true);
+    expect(paths.some((p) => p.includes(`/day?date=${TODAY}`))).toBe(true);
+    expect(w.findAll('.window')).toHaveLength(2);
+    expect(w.findAll('.tray .chip').map((c) => c.find('.chip-name').text())).toEqual([
+      'Estudar redes',
+      'Responder e-mails',
+    ]);
+    expect(w.find('.sign-title').text().length).toBeGreaterThan(5);
+  });
+
+  it('toque na ficha e depois na janela coloca a missão, e o orçamento acompanha', async () => {
+    const w = await mountRoom();
+    await w.findAll('.tray .chip')[0]!.trigger('click');
+    await w.findAll('.window')[0]!.trigger('click');
+    expect(w.findAll('.tray .chip')).toHaveLength(1);
+    expect(w.find('.window .placed').text()).toContain('Estudar redes');
+    expect(w.find('.sheet .state').text()).toBe('Folgado'); // 90 de 480 min
+  });
+
+  it('missão longa não entra em janela curta e o aviso aparece', async () => {
+    const w = await mountRoom();
+    await w.findAll('.tray .chip')[0]!.trigger('click'); // 90 min
+    await w.findAll('.window')[1]!.trigger('click'); // janela de 20 min, curta
+    expect(w.find('.notice').text()).toContain('não cabe');
+    expect(w.findAll('.tray .chip')).toHaveLength(2);
+  });
+
+  it('"Distribuir dia" aloca pelas regras e fica salvo para o dia', async () => {
+    const w = await mountRoom();
+    await w.findAll('.bench .plaque')[0]!.trigger('click');
+    expect(w.findAll('.tray .chip')).toHaveLength(0);
+    expect(w.findAll('.window .placed')).toHaveLength(2);
+    expect(JSON.parse(window.localStorage.getItem(`day-allocation:${TODAY}`)!)).toEqual({ a: 0, b: 0 });
+  });
+
+  it('o orçamento mostra "Estourou" sem bloquear quando o plano passa do tempo livre', async () => {
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path.startsWith('/anchors') ? anchors() : budget({ freeMinutes: 60 }),
+        error: null,
+      }),
+    );
+    const w = await mountRoom();
+    await w.findAll('.bench .plaque')[0]!.trigger('click');
+    expect(w.find('.sheet .state').text()).toBe('Estourou');
+  });
+
+  it('tocar na âncora registra o evento e recarrega o dia', async () => {
+    const w = await mountRoom();
+    await w.find('.anchor').trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/anchors/'), {
+      blockId: 'lunch',
+      day: TODAY,
+    });
+    expect(api.get.mock.calls.filter((c) => String(c[0]).startsWith('/anchors')).length).toBeGreaterThan(
+      1,
+    );
+  });
+
+  it('as setas trocam o dia e pedem os dados do novo dia', async () => {
+    const w = await mountRoom();
+    await w.find('[aria-label="Dia seguinte"]').trigger('click');
+    await flushPromises();
+    const next = addDays(TODAY, 1);
+    expect(api.get.mock.calls.some((c) => String(c[0]).includes(`date=${next}`))).toBe(true);
+  });
+
+  it('sem rotina avisa que vale o padrão', async () => {
+    api.get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path.startsWith('/anchors') ? { anchors: [] } : budget({ hasRoutine: false }),
+        error: null,
+      }),
+    );
+    const w = await mountRoom();
+    expect(w.find('.hint').text()).toContain('Sem rotina cadastrada');
+  });
+});

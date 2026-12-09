@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia';
 
-export type GuildRoom = 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop';
+export type GuildRoom = 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day';
 export type MobileTaskTab = 'todo' | 'doing' | 'done';
 
 export const useUiGuildStore = defineStore('uiGuild', {

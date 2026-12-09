@@ -164,16 +164,19 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 3: Tela `/day` (itens 2 e 3 e alocação das missões)
 
-- [ ] Rota `/day`, tecla H, entrada na navegação de salas (`useRoomNav`) e botão "Abrir o dia" na aba do calendário
-- [ ] `DAY_RECTS` e cena com `Day-expandido.webp`, no molde de `useCalendarScene`/`useShopScene`
-- [ ] Linha do tempo horizontal: faixa fixa (rotina e âncoras) e faixa de janelas livres com missões alocadas
-- [ ] Alocação automática por regras (Q12) com janela mínima de 30 min e folga de 20% (Q13)
-- [ ] Bandeja de fichas e arrastar para a janela; "Distribuir dia" (Q27)
-- [ ] Folha de orçamento com os três estados (Q25)
-- [ ] Setas da placa de título (dia anterior e seguinte)
-- [ ] Visão vertical de janelas no celular
-- [ ] Aba do calendário vira resumo curto (substitui o plano lateral)
-- [ ] Testes de unidade (alocação) e de componente; verificação em 1920×940, 1440×900 e 2560×1080
+- [x] Rota `/day`, tecla H, entrada na navegação de salas (`useRoomNav`, Alt+6) e botão "Abrir o dia" na aba do calendário
+- [x] `DAY_RECTS` e cena com `Day-expandido.webp`, no molde de `useCalendarScene`/`useShopScene`
+- [x] Linha do tempo horizontal: faixa fixa (rotina e âncoras) e faixa de janelas livres com missões alocadas
+- [x] Alocação automática por regras (Q12) com janela mínima de 30 min e folga de 20% (Q13)
+- [x] Bandeja de fichas e arrastar para a janela; "Distribuir dia" (Q27)
+- [x] Folha de orçamento com os três estados (Q25)
+- [x] Setas da placa de título (dia anterior e seguinte)
+- [x] Visão vertical de janelas no celular
+- [x] Aba do calendário vira resumo curto (substitui o plano lateral)
+- [x] Testes de unidade (alocação) e de componente
+- [ ] Verificação visual em 2560×1080 (a captura travou; as de 1920×940 e 1440×900 estão feitas)
+- Fora desta fatia, por dependerem de outras: botões "Iniciar bloco" (Fatia 5) e "Encerrar o dia" (Fatia 6); medalhões e armadura com a Durabilidade (Fatia 4); edição da rotina nas engrenagens 3D (Fatia 7). Até lá a rotina é cadastrada pela API (`/routine`).
+- Verificado no navegador em 1920×940 e 1440×900 (com dados reais) e em celular (390×844).
 
 ## Fatia 4: Durabilidade (itens 21 a 24, 27)
 

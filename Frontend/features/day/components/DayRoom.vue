@@ -1,0 +1,386 @@
+<template>
+  <div class="day-viewport">
+    <!-- Desktop e tablet deitado: o gabinete pintado, com a linha do tempo no rolo central -->
+    <div v-if="layoutMode === 'scene'" class="stage">
+      <img
+        class="bg"
+        :src="DAY_BG_URL"
+        alt="Gabinete do Estrategista da Guilda"
+        decoding="async"
+        draggable="false"
+      />
+
+      <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
+      <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
+        <button type="button" class="arrow" aria-label="Dia anterior" @click="day.go(-1)">‹</button>
+        <h1 class="sign-title" aria-live="polite">{{ title }}</h1>
+        <button type="button" class="arrow" aria-label="Dia seguinte" @click="day.go(1)">›</button>
+      </header>
+
+      <!-- rolo central: a linha do tempo do dia acordado -->
+      <section class="scroll" :style="rectStyle(DAY_RECTS.scroll)" aria-label="Linha do tempo do dia">
+        <p v-if="!day.budget.value" class="empty">Lendo a rotina do dia…</p>
+        <template v-else>
+          <DayTimeline
+            :budget="day.budget.value"
+            :anchors="day.anchors.value"
+            :chips-in="day.chipsIn"
+            :used="day.used"
+            :selected="selected"
+            :drag-over="dragOver"
+            @drop-chip="onDropChip"
+            @pick-window="onPickWindow"
+            @unassign="day.unassign"
+            @complete-anchor="onCompleteAnchor"
+            @drag-over="(i) => (dragOver = i)"
+          />
+          <p v-if="!day.budget.value.hasRoutine" class="hint">
+            Sem rotina cadastrada: o dia usa o padrão (7h às 23h). A rotina entra na edição das
+            engrenagens.
+          </p>
+        </template>
+      </section>
+
+      <!-- folha presa à direita: o orçamento -->
+      <aside class="sheet" :style="rectStyle(DAY_RECTS.sheet)" aria-label="Orçamento do dia">
+        <DayBudgetSheet
+          :budget="day.budget.value"
+          :planned="day.planned.value"
+          :overcommit="day.overcommit.value"
+        />
+      </aside>
+
+      <!-- placa dos medalhões: os pilares da Durabilidade (chegam na Fatia 4) -->
+      <div
+        class="gems"
+        :style="rectStyle(DAY_RECTS.gems)"
+        role="group"
+        aria-label="Pilares da Durabilidade"
+      >
+        <span v-for="gem in GEMS" :key="gem.id" class="gem" :title="`${gem.label}: sem dados ainda`">
+          <span aria-hidden="true">{{ gem.icon }}</span>
+        </span>
+      </div>
+
+      <!-- rolo de baixo: a bandeja de fichas -->
+      <DayTray
+        class="tray"
+        :style="rectStyle(DAY_RECTS.tray)"
+        :chips="day.tray.value"
+        :selected="selected"
+        @select="toggleSelected"
+      />
+
+      <!-- placa da bancada: ações -->
+      <nav class="bench" :style="rectStyle(DAY_RECTS.bench)" aria-label="Ações do dia">
+        <button type="button" class="plaque" @click="distribute">
+          <span class="plaque-text">Distribuir dia</span>
+        </button>
+        <button type="button" class="plaque" :disabled="!hasPlaced" @click="day.clearDay">
+          <span class="plaque-text">Limpar</span>
+        </button>
+      </nav>
+      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
+    </div>
+
+    <!-- Celular e telas estreitas: as janelas do dia em lista vertical -->
+    <DayMobile
+      v-else-if="layoutMode === 'mobile'"
+      :day="day"
+      :title="title"
+      :selected="selected"
+      @select="toggleSelected"
+      @pick-window="onPickWindow"
+      @complete-anchor="onCompleteAnchor"
+      @distribute="distribute"
+      @back="goBack"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useUiGuildStore } from '~/stores/uiGuild';
+import { useDay } from '~/features/day/composables/useDay';
+import { DAY_BG_URL, DAY_RECTS, rectStyle } from '~/features/day/composables/useDayScene';
+import { isCompactCalendar } from '~/features/calendar/composables/useCalendarScene';
+import { dayToDate } from '~/composables/utils/dayKeys';
+import DayTimeline from '~/features/day/components/DayTimeline.vue';
+import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
+import DayTray from '~/features/day/components/DayTray.vue';
+import DayMobile from '~/features/day/components/DayMobile.vue';
+
+const GEMS = [
+  { id: 'sleep', label: 'Sono', icon: '🌙' },
+  { id: 'food', label: 'Alimentação', icon: '🍞' },
+  { id: 'order', label: 'Ordem', icon: '🧹' },
+];
+
+const router = useRouter();
+const uiGuild = useUiGuildStore();
+const day = useDay();
+
+/** Só decidido no cliente (nulo no servidor), para o HTML do servidor não divergir do da hidratação. */
+const layoutMode = ref<'scene' | 'mobile' | null>(null);
+const checkLayout = () =>
+  (layoutMode.value = isCompactCalendar(window.innerWidth, window.innerHeight) ? 'mobile' : 'scene');
+
+const title = computed(() => {
+  const text = new Intl.DateTimeFormat('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(dayToDate(day.date.value));
+  return text.charAt(0).toUpperCase() + text.slice(1);
+});
+
+// ---- colocar fichas: arrastar, ou tocar na ficha e depois na janela (teclado e celular) ----
+const selected = ref<string | null>(null);
+const dragOver = ref<number | null>(null);
+const notice = ref('');
+let noticeTimer: ReturnType<typeof setTimeout> | null = null;
+const say = (text: string) => {
+  notice.value = text;
+  if (noticeTimer) clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => (notice.value = ''), 3500);
+};
+
+const toggleSelected = (id: string) => (selected.value = selected.value === id ? null : id);
+const hasPlaced = computed(() => Object.keys(day.placed.value).length > 0);
+
+function place(chipId: string, index: number) {
+  dragOver.value = null;
+  if (day.assign(chipId, index)) {
+    selected.value = null;
+    return;
+  }
+  say('Essa missão não cabe nessa janela.');
+}
+const onDropChip = (chipId: string, index: number) => place(chipId, index);
+const onPickWindow = (index: number) => {
+  if (selected.value) place(selected.value, index);
+};
+
+function distribute() {
+  const left = day.distribute();
+  say(
+    left
+      ? `${left} ${left === 1 ? 'missão não coube' : 'missões não couberam'} hoje.`
+      : 'Dia distribuído.',
+  );
+}
+
+async function onCompleteAnchor(blockId: string) {
+  if (!(await day.completeAnchor(blockId))) say('Não deu para registrar a âncora agora.');
+}
+
+const goBack = () => void router.push('/');
+
+onMounted(() => {
+  uiGuild.setActiveRoom('day');
+  checkLayout();
+  window.addEventListener('resize', checkLayout);
+});
+onBeforeUnmount(() => {
+  window.removeEventListener('resize', checkLayout);
+  if (noticeTimer) clearTimeout(noticeTimer);
+});
+</script>
+
+<style scoped>
+.day-viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #0d0806;
+  color: #f3dcaa;
+}
+
+/* palco com a proporção da arte (3840×2160), ampliado até cobrir a tela */
+.stage {
+  --stage-w: max(100vw, calc(100dvh * 3840 / 2160));
+  --stage-h: calc(var(--stage-w) * 2160 / 3840);
+  position: absolute;
+  left: calc((100vw - var(--stage-w)) / 2);
+  top: calc((100dvh - var(--stage-h)) * 0.25);
+  width: var(--stage-w);
+  height: var(--stage-h);
+  container-type: size;
+}
+
+.bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  pointer-events: none;
+  user-select: none;
+}
+
+.sign {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6cqw;
+  padding: 0 0.6cqw;
+  box-sizing: border-box;
+}
+
+.sign-title {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  white-space: nowrap;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: max(13px, 1.5cqw);
+  font-weight: 700;
+  color: #f3d27a;
+  text-shadow:
+    0 1px 0 #2a1204,
+    0 0 0.7cqw rgba(0, 0, 0, 0.7);
+}
+
+.arrow {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: max(24px, 2.1cqw);
+  height: max(24px, 2.1cqw);
+  padding: 0 0 0.15cqw;
+  border: 2px solid #3a1c08;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f2d58a, #b0851f 62%, #6b4a10);
+  color: #2e1606;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: max(15px, 1.5cqw);
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 0.2cqw 0.35cqw rgba(0, 0, 0, 0.55);
+  transition:
+    transform 0.15s ease,
+    filter 0.15s ease;
+}
+.arrow:hover {
+  transform: scale(1.1);
+  filter: brightness(1.12);
+}
+.arrow:focus-visible {
+  outline: 2px solid #fde047;
+  outline-offset: 2px;
+}
+
+.scroll {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0.6cqw 0.8cqw;
+  color: #3d1f08;
+  overflow: hidden;
+}
+.empty,
+.hint {
+  margin: 0;
+  font-size: max(11px, 0.85cqw);
+  font-style: italic;
+  color: #6a4520;
+}
+.hint {
+  margin-top: 0.4cqw;
+}
+
+.sheet {
+  position: absolute;
+  box-sizing: border-box;
+  padding: 0.4cqw 0.5cqw;
+  color: #3d1f08;
+  overflow: hidden;
+}
+
+.gems {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  box-sizing: border-box;
+  padding: 0 0.5cqw;
+}
+.gem {
+  display: grid;
+  place-items: center;
+  width: 2.7cqw;
+  height: 2.7cqw;
+  border-radius: 50%;
+  font-size: 1.4cqw;
+  opacity: 0.55;
+  filter: grayscale(0.4);
+}
+
+.tray {
+  position: absolute;
+}
+
+.bench {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.plaque {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 38%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #3d1700;
+  font-family: 'IM Fell English SC', var(--font-guild-title, 'Cinzel', serif);
+  font-size: max(11px, 1cqw);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  filter: drop-shadow(0 0.22cqw 0.2cqw rgba(30, 8, 0, 0.7));
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
+}
+.plaque::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: url('/imagens/library/plaque.webp') center / 100% 100% no-repeat;
+}
+.plaque-text {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 0 rgba(255, 228, 150, 0.85);
+}
+.plaque:hover:not(:disabled),
+.plaque:focus-visible {
+  transform: translateY(-8%);
+  filter: brightness(1.1) drop-shadow(0 0.45cqw 0.35cqw rgba(30, 8, 0, 0.65));
+}
+.plaque:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.notice {
+  position: absolute;
+  left: 50%;
+  top: 83%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.3cqw 1cqw;
+  border-radius: 0.4cqw;
+  background: rgba(30, 12, 4, 0.9);
+  color: #f3dcaa;
+  font-size: max(11px, 0.9cqw);
+}
+</style>
