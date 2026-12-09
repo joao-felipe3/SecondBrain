@@ -91,6 +91,8 @@
 
     <CommonEffortSelect class="mt-n4" v-model="task.pomodorosPlanned" />
 
+    <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
+
     <TaskFormTemplates :task="task" :projects="projects" :is-create="createOrEdit === 'Create'" />
   </div>
 </template>
@@ -104,6 +106,8 @@ import CommonDatePickerField from '~/components/shared/fields/DatePickerField.vu
 import CommonSelect from '~/components/shared/fields/Select.vue';
 import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
+import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
+import { useSettings } from '~/composables/useSettings';
 
 const props = defineProps({
   task: {
@@ -197,6 +201,16 @@ const taskPillar = computed({
   set: (value) => {
     props.task.pillar = value;
   },
+});
+const { effective: effectiveSettings } = useSettings();
+const isDeepQuest = computed(() => {
+  if (taskKind.value !== 'quest') return false;
+  const minDiff = effectiveSettings.value.deepMissionMinDifficulty ?? 3;
+  const minPomos = effectiveSettings.value.deepMissionMinPomodoros ?? 3;
+  return (
+    Number(props.task.difficult ?? 0) >= minDiff ||
+    Number(props.task.pomodorosPlanned ?? 0) >= minPomos
+  );
 });
 
 // Backend requires `pomodorosPlanned` (Number). If the user hasn't selected effort yet,

@@ -78,7 +78,7 @@ export interface TaskRewardInput {
 }
 
 export interface FocusRewardInput {
-  kind: 'focus' | 'sprint' | 'short-break' | 'long-break';
+  kind: 'focus' | 'sprint' | 'short-break' | 'long-break' | 'maker';
   actualSeconds: number;
   completed: boolean;
 }

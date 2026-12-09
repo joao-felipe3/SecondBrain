@@ -192,6 +192,11 @@ export class CreateTaskDto {
   @IsIn(['sleep', 'food', 'order'])
   pillar?: 'sleep' | 'food' | 'order';
 
+  @ApiPropertyOptional({ description: 'Kit opcional de equipamento da Quest profunda' })
+  @IsOptional()
+  @IsArray()
+  kit?: Array<{ label: string; ready?: boolean }>;
+
   @ApiPropertyOptional()
   @IsOptional()
   project?: string | Types.ObjectId;

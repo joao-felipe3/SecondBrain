@@ -1,8 +1,11 @@
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
+  IsObject,
   IsOptional,
   IsString,
   Max,
@@ -37,6 +40,25 @@ export class CreateSessionDto {
   @IsOptional()
   @IsIn([...SWITCH_REASONS])
   switchReason?: (typeof SWITCH_REASONS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  intention?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  firstTouch?: string | null;
+
+  @IsOptional()
+  @IsObject()
+  debrief?: Record<string, unknown> | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(20)
+  interruptions?: unknown[];
 
   @IsISO8601()
   startedAt!: string;

@@ -28,6 +28,7 @@ export interface TaskOperationalInfo {
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];
+  kit?: Array<{ label: string; ready: boolean }>;
   notification: Date;
   createdAt?: Date;
 }

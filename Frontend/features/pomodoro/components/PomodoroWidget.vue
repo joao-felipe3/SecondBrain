@@ -64,6 +64,13 @@
     </div>
 
     <div class="focus-actions">
+      <MakerInterruptButton
+        v-if="state.kind === 'maker'"
+        :cooldown-minutes="maker.cooldownSuggestionMinutes.value"
+        @interrupt="(reason, note) => maker.logInterruption(reason, note)"
+        @dismiss="maker.dismissCooldownSuggestion()"
+        @stop="maker.stopForCooldown()"
+      />
       <button v-if="canFinishEarly && !allStepsDone" type="button" class="pw-btn" @click="onFinishTask">
         Terminei
       </button>
@@ -121,11 +128,19 @@
             Começar em 2 minutos
           </button>
         </div>
+        <div class="pw-maker-row">
+          <button type="button" class="pw-btn" :disabled="!selectedTaskId" @click="onOpenMaker">
+            Bloco Maker (60–120 min)
+          </button>
+        </div>
       </template>
 
       <!-- com sessão -->
       <template v-else>
         <p class="pw-kind">{{ kindLabel }}</p>
+        <p class="pw-mode-badge" :class="`is-${workMode}`">
+          {{ workMode === 'maker' ? 'Bloco Maker · Deep Work' : 'Modo Manager' }}
+        </p>
         <p class="pw-clock">{{ display }}</p>
         <p v-if="activeTaskName" class="pw-task">{{ activeTaskName }}</p>
         <div class="pw-bar" aria-hidden="true">
@@ -144,6 +159,9 @@
 
         <!-- trocar a tarefa no meio do foco: pede a razão -->
         <div v-if="canSwitch" class="pw-switch">
+          <p v-if="state.kind === 'maker'" class="pw-maker-warn">
+            Trocar de tarefa encerra o Bloco Maker atual.
+          </p>
           <label class="pw-field">
             <span>Trocar de tarefa</span>
             <select v-model="switchTaskId" class="pw-input" aria-label="Nova tarefa">
@@ -177,6 +195,22 @@
       <CheckInPicker compact class="pw-check-in" />
     </div>
   </div>
+  <MakerBlockDialog
+    v-model:duration="maker.durationMin.value"
+    v-model:intention="maker.intention.value"
+    v-model:first-touch="maker.firstTouch.value"
+    :phase="maker.phase.value"
+    :kit="maker.kitItems.value"
+    :warmup-remaining="maker.warmupRemaining.value"
+    @next="maker.beginWarmup()"
+    @launch="onLaunchMaker"
+    @cancel="maker.cancelSetup()"
+  />
+  <MakerCooldownDialog
+    :open="maker.phase.value === 'cooldown'"
+    :remaining="maker.cooldownRemaining.value"
+    @submit="maker.finishCooldown($event)"
+  />
 </template>
 
 <script setup lang="ts">
@@ -185,6 +219,11 @@ import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
+import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
+import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
+import MakerInterruptButton from '~/features/pomodoro/components/MakerInterruptButton.vue';
+import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { sessionMode } from '~/features/pomodoro/makerMode';
 import { useCharacter } from '~/composables/useCharacter';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
@@ -220,6 +259,7 @@ const {
 } = usePomodoro();
 const { isFocusMode, enter, exit } = useFocusMode();
 const { snapshot: character } = useCharacter();
+const maker = useMakerBlock();
 
 /** já marcou o check-in nesta pausa (some até o próximo foco) */
 const breakCheckedIn = ref(false);
@@ -309,9 +349,13 @@ const kindLabel = computed(
       'short-break': 'Pausa curta',
       'long-break': 'Pausa longa',
       sprint: 'Sprint de 2 minutos',
+      maker: 'Bloco Maker',
     })[state.value.kind],
 );
-const canSwitch = computed(() => state.value.kind === 'focus' && !isIdle.value);
+const workMode = computed(() => sessionMode(state.value.kind));
+const canSwitch = computed(
+  () => (state.value.kind === 'focus' || state.value.kind === 'maker') && !isIdle.value,
+);
 
 function warnIfNotDoing(id: string) {
   const task = openTasks.value.find((t) => t._id === id);
@@ -324,6 +368,22 @@ function onStartFocus() {
   warnIfNotDoing(selectedTaskId.value);
   // começar o foco abre a tela de foco, como o play do cartão
   if (startFocus(selectedTaskId.value)) {
+    selectedTaskId.value = '';
+    open.value = false;
+    enter();
+  }
+}
+
+function onOpenMaker() {
+  const id = selectedTaskId.value;
+  if (!id) return;
+  const task = openTasks.value.find((t) => t._id === id);
+  maker.openForTask(id, Array.isArray(task?.kit) ? task.kit : []);
+}
+
+function onLaunchMaker() {
+  warnIfNotDoing(maker.taskId.value);
+  if (maker.launchMaker()) {
     selectedTaskId.value = '';
     open.value = false;
     enter();

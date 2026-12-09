@@ -77,6 +77,7 @@ const PLANNING_FIELDS = [
   'cognitiveMode',
   'contextTag',
   'themeTag',
+  'kit',
 ] as const;
 
 const CLASSIFICATION_FIELDS = ['kind', 'pillar'] as const;
@@ -158,6 +159,21 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
   });
 }
 
+function kitOf(raw: Raw) {
+  if (raw.kind === 'upkeep' || !Array.isArray(raw.kit)) return undefined;
+  const items = raw.kit
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const obj = item as Record<string, unknown>;
+      const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 60) : '';
+      if (!label) return null;
+      return { label, ready: Boolean(obj.ready) };
+    })
+    .filter((item): item is { label: string; ready: boolean } => Boolean(item))
+    .slice(0, 12);
+  return items.length ? items : undefined;
+}
+
 export function toTaskPlanning(raw: Raw): TaskPlanningContext {
   return compact({
     pomodorosPlanned: numberOf(raw.pomodorosPlanned) ?? 0,
@@ -183,6 +199,7 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
     cognitiveMode: textOf(raw.cognitiveMode),
     contextTag: textOf(raw.contextTag),
     themeTag: textListOf(raw.themeTag),
+    kit: kitOf(raw),
   });
 }
 
