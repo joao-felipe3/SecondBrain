@@ -41,16 +41,16 @@ describe('useTasksScene: geometria do quadro pintado', () => {
   });
 
   it('colunas em ordem todo -> doing -> done, sem sobreposição', () => {
-    expect(panels[0].x + panels[0].w).toBeLessThan(panels[1].x);
-    expect(panels[1].x + panels[1].w).toBeLessThan(panels[2].x);
+    expect(panels[0]!.x + panels[0]!.w).toBeLessThan(panels[1]!.x);
+    expect(panels[1]!.x + panels[1]!.w).toBeLessThan(panels[2]!.x);
   });
 
   it('cada placa rúnica fica logo acima do seu painel', () => {
     BOARD_COLUMNS.forEach((_, i) => {
-      expect(plaques[i].y + plaques[i].h).toBeLessThanOrEqual(panels[i].y + 0.01);
-      expect(Math.abs(plaques[i].x + plaques[i].w / 2 - (panels[i].x + panels[i].w / 2))).toBeLessThan(
-        0.02,
-      );
+      expect(plaques[i]!.y + plaques[i]!.h).toBeLessThanOrEqual(panels[i]!.y + 0.01);
+      expect(
+        Math.abs(plaques[i]!.x + plaques[i]!.w / 2 - (panels[i]!.x + panels[i]!.w / 2)),
+      ).toBeLessThan(0.02);
     });
   });
 
@@ -67,7 +67,7 @@ describe('useTasksScene: geometria do quadro pintado', () => {
 
   it('as folhas que avançam sobre os postes nunca encostam nas do painel vizinho', () => {
     for (let i = 0; i < panels.length - 1; i++) {
-      const post = panels[i + 1].x - (panels[i].x + panels[i].w);
+      const post = panels[i + 1]!.x - (panels[i]!.x + panels[i]!.w);
       expect(post).toBeGreaterThan(2 * SCENE_PAPER_BLEED + 0.01);
     }
   });
@@ -94,8 +94,8 @@ describe('useTasksScene: geometria do quadro pintado', () => {
       expect(f.x).toBeGreaterThan(0);
       expect(f.x).toBeLessThan(TASKS_IMAGE.width);
       const st = flameStageStyle(f);
-      const left = parseFloat(st.left) / 100;
-      const width = parseFloat(st.width) / 100;
+      const left = parseFloat(st.left!) / 100;
+      const width = parseFloat(st.width!) / 100;
       // centro do sprite = eixo da chama pintada
       const axis = tasksStageRect({ x: f.x, y: f.base, w: 0, h: 0 }).x;
       expect(Math.abs(left + width / 2 - axis)).toBeLessThan(0.001);

@@ -7,7 +7,8 @@ export function pickDefaultProject(filterId?: string | null, routineId?: string 
 }
 
 export default function useTaskHelpers() {
-  function createNewTask() {
+  // Rascunho de tarefa ainda sem dados do servidor (campos começam nulos e são preenchidos pela UI).
+  function createNewTask(): Record<string, any> {
     return {
       _id: null,
       name: null,

@@ -43,7 +43,7 @@ export class ProjectPlanReview {
 
   /** 'plan': revisão pelos dados do projeto. Os demais guardam uma pesquisa na web: 'method' (melhor método), 'premortem' (motivos reais de falha), 'norms' (requisitos legais e logísticos), 'calibration' (quanto tempo executores reais levam). */
   @Prop({ default: 'plan' })
-  kind!: 'plan' | 'method' | 'premortem' | 'norms' | 'calibration';
+  kind!: 'plan' | 'method' | 'premortem' | 'norms' | 'calibration' | 'curriculum';
 
   /** Calibração: faixa de horas que executores reais levam (otimista, provável, pessimista), tirada da pesquisa */
   @Prop({ type: Object })
@@ -57,8 +57,16 @@ export class ProjectPlanReview {
   @Prop({ default: false })
   fresh!: boolean;
 
+  /** Foco da consulta individual quando uma pesquisa de currículo é dividida em várias buscas. */
+  @Prop()
+  researchFocus?: string;
+
   @Prop({ type: [Object], default: [] })
   sources!: { title: string; url: string }[];
+
+  /** Conteúdo textual extraído das fontes registradas; cache interno, ainda não indexado no projeto. */
+  @Prop({ type: [Object], default: undefined })
+  webContent?: Array<{ title: string; url: string; text: string }>;
 }
 
 export const ProjectPlanReviewSchema = SchemaFactory.createForClass(ProjectPlanReview);

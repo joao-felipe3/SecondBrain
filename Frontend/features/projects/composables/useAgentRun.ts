@@ -43,8 +43,17 @@ export interface AgentRun {
   createdAt?: string;
 }
 
+export interface AutonomousResearchSource {
+  title: string;
+  url: string;
+  text?: string;
+  error?: string;
+}
+
 export const AGENT_STEP_LABELS: Record<string, string> = {
   smart: '🎯 Objetivo SMART',
+  autonomousResearch: '🔎 Pesquisa Autônoma',
+  wbsThemeMap: '🧭 Mapa de temas',
   wbs: '🌳 WBS',
   journey: '🧭 Jornada',
   waves: '🌊 Ondas',
@@ -57,6 +66,14 @@ export const AGENT_STEP_LABELS: Record<string, string> = {
 /** Frases do que o agente está fazendo em cada etapa: dão vida à espera e dizem o que acontece por trás. */
 export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
   smart: ['Lendo o pergaminho do seu objetivo…', 'Pesando prazo, esforço e horas por semana…'],
+  autonomousResearch: [
+    'Buscando pilares e guias de referência…',
+    'Lendo as fontes para o caderno do projeto…',
+  ],
+  wbsThemeMap: [
+    'Pesando os temas que mais aparecem nas provas…',
+    'Organizando os marcos antes de distribuir as horas…',
+  ],
   wbs: [
     'Esculpindo a árvore de pacotes de trabalho…',
     'Conferindo a regra 8/80 em cada pacote…',
@@ -89,6 +106,10 @@ export function agentStepResult(stepId: string, draft: Record<string, any>): str
       const nodes: WBSNodeUI[] = out.nodes ?? [];
       return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
     }
+    case 'wbsThemeMap':
+      return `${out.themes?.length ?? 0} tema(s) · ${out.milestones?.length ?? 0} marco(s)`;
+    case 'autonomousResearch':
+      return `${out.sources?.filter((source: AutonomousResearchSource) => source.text).length ?? 0} fonte(s) indexáveis`;
     case 'journey':
       return `${out.links?.length ?? 0} de ${out.totalPackages ?? 0} pacotes vinculados`;
     case 'balance':
@@ -120,7 +141,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const run = ref<AgentRun | null>(null);
   const busy = ref(false);
   const error = ref('');
-  const options = ref({ useResearch: false, calibrate: false });
+  const options = ref({ useResearch: false, useAutonomousResearch: false, calibrate: false });
 
   // revisão: o que o usuário decide antes de aprovar
   const wbsNodes = ref<WBSNodeUI[]>([]);
@@ -150,7 +171,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const budgetText = computed(() => {
     if (!run.value) return '';
     const { spent, limits } = run.value;
-    return `${spent.calls} de ${limits.maxCalls} chamadas de IA`;
+    return `${spent.calls} de ${limits.maxCalls} chamadas de IA · ${spent.searches} de ${limits.maxSearches} buscas`;
   });
   const progress = computed(() => {
     const steps = (run.value?.steps ?? []).filter((s) => s.status !== 'skipped');
@@ -167,6 +188,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const journey = computed(() => run.value?.draft.journey ?? null);
   const balanceAlerts = computed<string[]>(() => run.value?.draft.balance?.alerts ?? []);
   const calibration = computed(() => run.value?.draft.calibration ?? null);
+  const autonomousResearch = computed(() => run.value?.draft.autonomousResearch ?? null);
+  const selectedWebSources = ref<string[]>([]);
 
   /** Os avisos 8/80 e de orçamento acompanham a WBS como o usuário a deixou. */
   const wbsValidation = computed(() => reviewValidation(wbsNodes.value));
@@ -179,7 +202,11 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
       isReady.value &&
       !busy.value &&
       !(approveWbs.value && wbsBudget.value?.overBudget) &&
-      (approveSmart.value || approveWbs.value || approveWaves.value || chosenRisks.value.length > 0),
+      (approveSmart.value ||
+        approveWbs.value ||
+        approveWaves.value ||
+        chosenRisks.value.length > 0 ||
+        selectedWebSources.value.length > 0),
   );
 
   function stopPolling() {
@@ -255,6 +282,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
         await api.start<AgentRun>(id, {
           ...(answers?.length ? { answers } : {}),
           useResearch: options.value.useResearch,
+          useAutonomousResearch: options.value.useAutonomousResearch,
           calibrate: options.value.calibrate,
         }),
       );
@@ -292,6 +320,12 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
       : [...chosenRisks.value, index].sort((a, b) => a - b);
   }
 
+  function toggleWebSource(url: string) {
+    selectedWebSources.value = selectedWebSources.value.includes(url)
+      ? selectedWebSources.value.filter((candidate) => candidate !== url)
+      : [...selectedWebSources.value, url];
+  }
+
   /** Grava só o que o usuário marcou. Devolve true quando o servidor aprovou. */
   async function approve() {
     const id = getProjectId();
@@ -303,6 +337,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
         waves: approveWaves.value,
         risks: chosenRisks.value,
       };
+      if (selectedWebSources.value.length) body.webSources = selectedWebSources.value;
       // os vínculos apontam para a WBS desta execução: sem ela não há o que gravar
       if (journey.value) body.journey = approveWbs.value && approveJourney.value;
       if (approveWbs.value && wbsEdited.value) body.wbsNodes = wbsNodes.value;
@@ -316,6 +351,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     error.value = '';
     wbsNodes.value = [];
     wbsEdited.value = false;
+    selectedWebSources.value = [];
   }
 
   return {
@@ -338,6 +374,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     balanceAlerts,
     approveJourney,
     calibration,
+    autonomousResearch,
     wbsNodes,
     wbsValidation,
     wbsBudget,
@@ -345,6 +382,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     approveWbs,
     approveWaves,
     chosenRisks,
+    selectedWebSources,
     canApprove,
     loadOpen,
     start,
@@ -353,6 +391,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     approve,
     editWbs,
     toggleRisk,
+    toggleWebSource,
     reset,
   };
 }

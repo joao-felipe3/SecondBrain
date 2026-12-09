@@ -102,6 +102,7 @@ import { usePlayerStore } from '~/stores/player';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { STATUS_LABELS } from '~/composables/utils/character';
+import { isStatus } from '~/composables/utils/taskStatus';
 
 /** ícones desenhados a pena (traço, viewBox 24) */
 const ICONS = {
@@ -149,15 +150,15 @@ watch(isOpen, async (open) => {
 
 // Métricas Computadas
 const completedTasksCount = computed(
-  () => taskStore.tasks.filter((t) => t.status === 'done' || t.status === 'completed').length,
+  () => taskStore.tasks.filter((t) => isStatus(t, 'done', 'completed')).length,
 );
 
 const activeTasksCount = computed(
-  () => taskStore.tasks.filter((t) => t.status === 'doing' || t.status === 'in_progress').length,
+  () => taskStore.tasks.filter((t) => isStatus(t, 'doing', 'in_progress')).length,
 );
 
 const todoTasksCount = computed(
-  () => taskStore.tasks.filter((t) => t.status === 'todo' || t.status === 'pending').length,
+  () => taskStore.tasks.filter((t) => isStatus(t, 'todo', 'pending')).length,
 );
 
 const totalProjectsCount = computed(() => projectStore.goalProjects.length);

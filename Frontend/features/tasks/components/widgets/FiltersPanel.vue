@@ -171,9 +171,8 @@
           v-else
           label="Limpar"
           @click="clearFilters"
-          :width="variant === 'plain' ? 150 : 200"
-          :height="variant === 'plain' ? 54 : undefined"
-          :labelSize="variant === 'plain' ? 18 : 22"
+          :width="200"
+          :labelSize="22"
           class="clear-btn"
         />
       </div>

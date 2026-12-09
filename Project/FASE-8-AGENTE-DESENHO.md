@@ -30,10 +30,11 @@ execução que continue com a aba fechada. Não há fila de jobs no projeto (nem
 Hoje as repetições (JSON quebrado na WBS, saída inválida em `generateValidated`, lotes de monotonia) acontecem dentro
 dos serviços. Em vez de mudar cada um, o `GeminiExecutorService` consulta um `AsyncLocalStorage<AgentRunContext>`: se
 houver contexto, cada chamada pedida ao executor incrementa o `CallBudget`; ao passar do teto lança
-`BudgetExceededError`. As repetições de quota e sobrecarga dentro de uma chamada não contam (não geram resposta nova); uma nova pergunta por JSON inválido conta. Fora de uma execução do agente nada muda. Pesquisa forte (`searchGrounded`) conta à parte, com
-teto 1.
+`BudgetExceededError`. As repetições de quota e sobrecarga dentro de uma chamada não contam (não geram resposta nova); uma nova pergunta por JSON inválido conta. Fora de uma execução do agente nada muda. Pesquisa forte (`searchGrounded`) conta no total de chamadas e também no teto separado de buscas.
 
-Teto inicial: 20 chamadas e 1 pesquisa forte por execução.
+Teto inicial: 20 chamadas e 1 pesquisa forte por execução. Atualizado em 08/12/2026: 35 chamadas e até 16 buscas por
+execução, para cobrir as 15 buscas focadas do Curriculum Builder e a busca opcional da calibração. O limite de 15 buscas
+do currículo também se aplica por projeto/dia; as demais pesquisas mantêm uma por dia.
 
 ### 2.2 Etapas, na ordem
 

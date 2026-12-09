@@ -17,10 +17,28 @@ function setup(opts: { cached?: unknown; count?: number; found?: { text: string 
       model: 'forte',
     }),
   };
+  const created: Array<Record<string, unknown>> = [];
   const reviews = {
     findOne: jest.fn().mockImplementation(() => lean(opts.cached ?? null)),
+    find: jest.fn().mockImplementation((query: { kind?: string }) => ({
+      sort: () => ({
+        lean: () =>
+          Promise.resolve(
+            query.kind === 'curriculum'
+              ? [
+                  ...(Array.isArray(opts.cached) ? opts.cached : opts.cached ? [opts.cached] : []),
+                  ...created,
+                ]
+              : [],
+          ),
+      }),
+    })),
     countDocuments: jest.fn().mockResolvedValue(opts.count ?? 0),
-    create: jest.fn().mockResolvedValue({}),
+    create: jest.fn().mockImplementation(async (doc: Record<string, unknown>) => {
+      created.push(doc);
+      return doc;
+    }),
+    updateOne: jest.fn().mockResolvedValue({}),
   };
   const service = new MethodResearchService(
     projects as never,
@@ -99,9 +117,71 @@ describe('MethodResearchService', () => {
     expect((norms.executor.searchGrounded.mock.calls[0] as string[])[0]).toContain('legais');
   });
 
+  it('divide a pesquisa do currículo em quinze focos, agrega fontes e aplica o cache por tipo', async () => {
+    const { service, executor, reviews } = setup();
+    const result = await service.research(pid, {
+      objective: 'Aprender marcenaria básica',
+      kind: 'curriculum',
+    });
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(15);
+    expect((executor.searchGrounded.mock.calls[0] as [string])[0]).toContain(
+      'Aprender marcenaria básica',
+    );
+    expect((executor.searchGrounded.mock.calls[0] as [string])[0]).toContain('Foco desta busca:');
+    expect(executor.searchGrounded).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ promptId: 'projects.curriculum-research' }),
+    );
+    expect(reviews.create).toHaveBeenCalledTimes(15);
+    expect(reviews.create).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'curriculum', fresh: true, researchFocus: expect.any(String) }),
+    );
+    expect(reviews.find.mock.calls[0][0]).toMatchObject({ kind: 'curriculum' });
+    expect(result.sources).toHaveLength(1);
+    expect(result.method.indexOf('visão geral')).toBeLessThan(result.method.indexOf('avaliar domínio'));
+    expect((await service.research(pid, { kind: 'curriculum' })).cached).toBe(true);
+    expect(executor.searchGrounded).toHaveBeenCalledTimes(15);
+  });
+
+  it('limita o currículo ao saldo diário e continua focos faltantes no dia seguinte', async () => {
+    const first = setup({ count: 13 });
+    await first.service.research(pid, { kind: 'curriculum' });
+    expect(first.executor.searchGrounded).toHaveBeenCalledTimes(2);
+    expect(first.reviews.create).toHaveBeenCalledTimes(2);
+
+    const noBudget = setup({ count: 15 });
+    await expect(noBudget.service.research(pid, { kind: 'curriculum' })).rejects.toThrow(HttpException);
+    expect(noBudget.executor.searchGrounded).not.toHaveBeenCalled();
+  });
+
   it('contextFor de cada tipo traz o título certo', async () => {
     const cached = { method: 'Texto.', sources: [] };
     const ctx = await setup({ cached }).service.contextFor(pid, 'premortem');
     expect(ctx?.text).toContain('motivos reais de falha');
+  });
+
+  it('guarda texto extraído no cache privado da pesquisa sem indexar material', async () => {
+    const { service, reviews } = setup({
+      cached: {
+        _id: 'research-id',
+        method: 'Pilares.',
+        sources: [{ title: 'Guia', url: 'https://example.org/guide' }],
+        webContent: [{ title: 'Guia', url: 'https://example.org/guide', text: 'Parte anterior.' }],
+      },
+    });
+    await service.cacheWebContent(pid, 'curriculum', [
+      { title: 'Guia novo', url: 'https://example.org/next', text: 'Conteúdo da página.' },
+    ]);
+    expect(reviews.updateOne).toHaveBeenCalledWith(
+      { _id: 'research-id' },
+      {
+        $set: {
+          webContent: [
+            { title: 'Guia', url: 'https://example.org/guide', text: 'Parte anterior.' },
+            { title: 'Guia novo', url: 'https://example.org/next', text: 'Conteúdo da página.' },
+          ],
+        },
+      },
+    );
   });
 });

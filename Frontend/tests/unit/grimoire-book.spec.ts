@@ -199,12 +199,12 @@ describe('GrimoireBookViewer', () => {
     await nextTick();
 
     const ribbons = document.querySelectorAll<HTMLButtonElement>('.chapter-ribbon');
-    ribbons[3].click();
+    ribbons[3]!.click();
     await nextTick();
 
     expect(document.querySelector('.page-indicator')?.textContent).toContain('Etapa 4 de 11');
     // Busca de novo: a fita pode ter sido recriada no re-render
-    expect(document.querySelectorAll('.chapter-ribbon')[3].getAttribute('aria-current')).toBe('page');
+    expect(document.querySelectorAll('.chapter-ribbon')[3]!.getAttribute('aria-current')).toBe('page');
   });
 
   it('fecha com Esc e emite close', async () => {

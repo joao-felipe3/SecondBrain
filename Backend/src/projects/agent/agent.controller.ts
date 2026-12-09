@@ -36,6 +36,7 @@ export class AgentController {
     return this.runs.start(id, {
       ...(dto.answers ? { answers: dto.answers } : {}),
       useResearch: dto.useResearch === true,
+      useAutonomousResearch: dto.useAutonomousResearch === true,
       calibrate: dto.calibrate === true,
     });
   }

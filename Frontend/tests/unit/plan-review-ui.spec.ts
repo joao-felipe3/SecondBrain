@@ -161,14 +161,15 @@ describe('ResultDialog', () => {
     await wrapper.find('#result-title').setValue('Simulado 1');
     await wrapper.find('#result-score').setValue('45');
     await wrapper.find('[data-testid="topic-add"]').trigger('click');
-    const [name, score] = wrapper.findAll('[data-testid="topic-row"] input');
+    const name = wrapper.findAll('[data-testid="topic-row"] input')[0]!;
+    const score = wrapper.findAll('[data-testid="topic-row"] input')[1]!;
     await name.setValue('Lógica');
     await score.setValue('20');
     await wrapper.find('.result-save').trigger('click');
     await flushPromises();
 
     expect(api.post).toHaveBeenCalledTimes(1);
-    const [url, body] = api.post.mock.calls[0];
+    const [url, body] = api.post.mock.calls[0]!;
     expect(url).toBe('/projects/p1/results');
     expect(body).toMatchObject({
       kind: 'simulado',
@@ -255,12 +256,12 @@ describe('PlanReviewDialog', () => {
     await wrapper.find('[data-testid="review-start"]').trigger('click');
     await flushPromises();
 
-    expect(api.post.mock.calls[0][0]).toBe('/projects/p1/plan-review');
+    expect(api.post.mock.calls[0]![0]).toBe('/projects/p1/plan-review');
     expect(wrapper.find('[data-testid="review-summary"]').text()).toContain('Atrasado em lógica');
     const cards = wrapper.findAll('[data-testid="diff-card"]');
     expect(cards).toHaveLength(2);
-    expect(cards[0].text()).toContain('de 20h para 32h');
-    expect(cards[0].text()).toContain('Simulado 1: 20%');
+    expect(cards[0]!.text()).toContain('de 20h para 32h');
+    expect(cards[0]!.text()).toContain('Simulado 1: 20%');
   });
 
   it('retoma a revisão que ficou pendente ao abrir', async () => {
@@ -287,8 +288,8 @@ describe('PlanReviewDialog', () => {
     expect(apply().attributes('disabled')).toBeDefined();
 
     const cards = wrapper.findAll('[data-testid="diff-card"]');
-    await cards[0].find('[data-testid="diff-accept"]').trigger('click');
-    await cards[1].find('[data-testid="diff-reject"]').trigger('click');
+    await cards[0]!.find('[data-testid="diff-accept"]').trigger('click');
+    await cards[1]!.find('[data-testid="diff-reject"]').trigger('click');
     expect(apply().text()).toContain('(2)');
     await apply().trigger('click');
     await flushPromises();
@@ -303,7 +304,7 @@ describe('PlanReviewDialog', () => {
   it('clicar de novo na mesma escolha desfaz', async () => {
     api.get.mockResolvedValue({ data: review });
     const wrapper = await open();
-    const accept = wrapper.findAll('[data-testid="diff-accept"]')[0];
+    const accept = wrapper.findAll('[data-testid="diff-accept"]')[0]!;
     await accept.trigger('click');
     await accept.trigger('click');
     expect(wrapper.find('[data-testid="review-apply"]').attributes('disabled')).toBeDefined();
@@ -344,11 +345,11 @@ describe('PlanReviewDialog', () => {
     const wrapper = await open();
     await wrapper.find('[data-testid="review-research"]').trigger('click');
     await flushPromises();
-    expect(api.post.mock.calls[0][0]).toBe('/projects/p1/method-research');
+    expect(api.post.mock.calls[0]![0]).toBe('/projects/p1/method-research');
     expect(wrapper.find('[data-testid="review-method"]').text()).toContain('Prática espaçada');
     const links = wrapper.findAll('[data-testid="review-method"] a');
     expect(links).toHaveLength(1);
-    expect(links[0].attributes('href')).toBe('https://exemplo.com/a');
+    expect(links[0]!.attributes('href')).toBe('https://exemplo.com/a');
     expect(wrapper.findAll('[data-testid="diff-card"]')).toHaveLength(2);
   });
 
@@ -402,12 +403,12 @@ describe('NormsChecklistDialog', () => {
     const wrapper = await open();
     await wrapper.find('[data-testid="norms-start"]').trigger('click');
     await flushPromises();
-    expect(api.post.mock.calls[0][0]).toBe('/projects/p1/norms-research');
+    expect(api.post.mock.calls[0]![0]).toBe('/projects/p1/norms-research');
 
     const boxes = wrapper.findAll('[data-testid="norms-item"]');
     expect(boxes).toHaveLength(2);
     expect(wrapper.find('[data-testid="norms-create"]').text()).toContain('2 item');
-    await boxes[1].setValue(false);
+    await boxes[1]!.setValue(false);
     expect(wrapper.find('[data-testid="norms-create"]').text()).toContain('1 item');
     expect(wrapper.findAll('details a')).toHaveLength(1);
 

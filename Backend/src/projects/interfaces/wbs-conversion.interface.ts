@@ -153,8 +153,46 @@ export interface GenerateWbsInput {
   materialsContext?: string;
   /** Pesquisa de método na web (já delimitada como dado), quando o usuário pediu para usar */
   researchContext?: string;
+  /** Mapa validado da primeira etapa da geração da WBS. */
+  themeMap?: WbsThemeMap;
   /** O que a conferência do agente reprovou na tentativa anterior; volta ao modelo como correção */
   feedback?: string[];
+}
+
+export interface WbsThemeMapTheme {
+  name: string;
+  /** Nomes exatos dos tópicos de prova que sustentam o tema. */
+  examTopics: string[];
+  /** Frequência somada pelo servidor, não estimada pelo modelo. */
+  examFrequency: number;
+  /** Parcela da frequência total das provas, em percentual. */
+  weightPercent: number;
+  rationale: string;
+  sourceRefs: string[];
+}
+
+export interface WbsThemeMapMilestone {
+  name: string;
+  outcome: string;
+  order: number;
+  themes: string[];
+}
+
+export interface WbsThemeMap {
+  themes: WbsThemeMapTheme[];
+  milestones: WbsThemeMapMilestone[];
+  totalExamFrequency: number;
+}
+
+/** Saída não confiável do modelo; frequências e pesos são preenchidos pelo servidor. */
+export interface WbsThemeMapAiOutput {
+  themes: Array<{
+    name: string;
+    examTopics: string[];
+    rationale: string;
+    sourceRefs: string[];
+  }>;
+  milestones: WbsThemeMapMilestone[];
 }
 
 export interface GenerateTasksForSingleLeafResult {

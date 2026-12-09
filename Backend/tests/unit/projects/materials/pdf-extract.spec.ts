@@ -18,6 +18,12 @@ describe('extractMaterialText', () => {
     expect(pages[1]).toContain('Redes neurais');
   });
 
+  it('limita quantas páginas lê quando a fonte é remota', async () => {
+    const { pages } = await extractMaterialText(aula, 'guia.pdf', { maxPages: 1 });
+    expect(pages).toHaveLength(1);
+    expect(pages[0]).toContain('Busca em largura');
+  });
+
   it('lê txt e md direto', async () => {
     expect((await extractMaterialText(Buffer.from('# Tópico'), 'a.md')).pages).toEqual(['# Tópico']);
   });

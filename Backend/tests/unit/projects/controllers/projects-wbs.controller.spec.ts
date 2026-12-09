@@ -25,6 +25,7 @@ describe('ProjectsWbsController', () => {
 
     mockWbsService = {
       generateWBS: jest.fn().mockResolvedValue([{ name: 'Node 1', estimatedHours: 4 }]),
+      generateThemeMap: jest.fn().mockResolvedValue({ themes: [], milestones: [] }),
       saveWBS: jest.fn().mockResolvedValue([{ _id: 'n1' }]),
       getWBS: jest.fn().mockResolvedValue([{ name: 'Node 1' }]),
       getLeafNodesWithPaths: jest
@@ -57,7 +58,10 @@ describe('ProjectsWbsController', () => {
         mockProjectsService,
         mockWbsService,
         mockValidation,
-        { buildContext: jest.fn().mockResolvedValue({ text: '', used: null }) } as any,
+        {
+          buildContext: jest.fn().mockResolvedValue({ text: '', used: null }),
+          examTopics: jest.fn().mockResolvedValue([]),
+        } as any,
         { ensureTopics: jest.fn().mockResolvedValue(undefined) } as any,
         mockResearch as any,
       ),
@@ -121,8 +125,10 @@ describe('ProjectsWbsController', () => {
       expect(off.researchUsed).toBeNull();
 
       const on = await controller.generateWBS(validProjId, { temporal: 'x', useResearch: true } as any);
+      const mapInput = mockWbsService.generateThemeMap.mock.calls.at(-1)[0];
+      expect(mapInput.researchContext).toContain('‹‹‹PESQUISA');
       const input = mockWbsService.generateWBS.mock.calls.at(-1)[0];
-      expect(input.researchContext).toContain('<<<PESQUISA');
+      expect(input.themeMap).toBeDefined();
       expect(input.useResearch).toBeUndefined();
       expect(on.researchUsed).toEqual({ sources: [{ title: 'a', url: 'https://a.com' }] });
     });

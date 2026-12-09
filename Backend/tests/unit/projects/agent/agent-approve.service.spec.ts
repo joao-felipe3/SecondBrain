@@ -63,6 +63,10 @@ function setup(overrides: Partial<AgentRunData> = {}) {
     createRisk: jest.fn(async () => void calls.push('risk')),
     getRisksByProject: jest.fn().mockResolvedValue([] as Array<{ description: string }>),
   };
+  const materials = {
+    assertWebSourceCapacity: jest.fn().mockResolvedValue(undefined),
+    addWebSource: jest.fn().mockResolvedValue({ _id: 'source-material' }),
+  };
   const journey = {
     id: 'journey',
     run: jest.fn(),
@@ -75,9 +79,10 @@ function setup(overrides: Partial<AgentRunData> = {}) {
     validation as never,
     waves as never,
     risks as never,
+    materials as never,
     [journey],
   );
-  return { service, store, projects, wbs, validation, waves, risks, journey, calls };
+  return { service, store, projects, wbs, validation, waves, risks, materials, journey, calls };
 }
 
 describe('AgentApproveService', () => {
@@ -149,6 +154,44 @@ describe('AgentApproveService', () => {
     expect(calls).toEqual([]);
   });
 
+  it('só indexa fontes web presentes no rascunho e escolhidas pelo usuário', async () => {
+    const research = {
+      summary: 'Trilha e guias.',
+      cached: false,
+      sources: [
+        { title: 'Guia A', url: 'https://registered.example/a', text: 'Texto A'.repeat(40) },
+        { title: 'Guia B', url: 'https://registered.example/b', error: 'não foi possível baixar' },
+      ],
+    };
+    const { service, materials, store } = setup({ draft: { autonomousResearch: research } });
+    const run = await service.approve(pid, 'run1', { webSources: [research.sources[0].url] });
+    expect(materials.addWebSource).toHaveBeenCalledWith(pid, {
+      title: 'Guia A',
+      url: 'https://registered.example/a',
+      text: 'Texto A'.repeat(40),
+    });
+    expect(materials.assertWebSourceCapacity).toHaveBeenCalledWith(pid, [
+      'https://registered.example/a',
+    ]);
+    expect(run.applied).toContain('web-source:0');
+    expect(store.run.status).toBe('approved');
+  });
+
+  it('recusa URL escrita pelo cliente que não esteja registrada e indexável no rascunho', async () => {
+    const { service, materials, calls } = setup({
+      draft: {
+        autonomousResearch: {
+          sources: [{ title: 'Guia A', url: 'https://registered.example/a', error: 'falhou' }],
+        },
+      },
+    });
+    await expect(
+      service.approve(pid, 'run1', { webSources: ['https://invented.example/'] }),
+    ).rejects.toThrow(/não está disponível/);
+    expect(materials.addWebSource).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
   it('só aprova um rascunho pronto e do próprio projeto', async () => {
     for (const status of ['running', 'needs_attention', 'approved', 'discarded'] as const) {
       const { service } = setup({ status });
@@ -188,10 +231,15 @@ describe('AgentController', () => {
     expect(runs.start).toHaveBeenCalledWith(pid, {
       answers: ['a'],
       useResearch: false,
+      useAutonomousResearch: false,
       calibrate: true,
     });
     await controller.start(pid, {});
-    expect(runs.start).toHaveBeenLastCalledWith(pid, { useResearch: false, calibrate: false });
+    expect(runs.start).toHaveBeenLastCalledWith(pid, {
+      useResearch: false,
+      useAutonomousResearch: false,
+      calibrate: false,
+    });
   });
 
   it('repassa continuar, aprovar e descartar', async () => {

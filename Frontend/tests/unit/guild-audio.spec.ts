@@ -102,7 +102,7 @@ describe('useGuildAudio (API única sobre o motor e os sons de cada sala)', () =
   });
 
   it('cada som toca sem erro (nenhum identificador ficou para trás ao separar os módulos)', () => {
-    const audio = useGuildAudio() as Record<string, () => void>;
+    const audio = useGuildAudio() as unknown as Record<string, () => void>;
     for (const name of SOUNDS) expect(() => audio[name]!(), name).not.toThrow();
     expect(created).toBe(1);
   });
@@ -128,7 +128,7 @@ describe('useGuildAudio (API única sobre o motor e os sons de cada sala)', () =
   });
 
   it('mudo não toca nada nem cria o contexto de áudio', () => {
-    const audio = useGuildAudio() as Record<string, () => void>;
+    const audio = useGuildAudio() as unknown as Record<string, () => void>;
     isMuted.value = true;
     for (const name of SOUNDS) audio[name]!();
     expect(created).toBe(0);

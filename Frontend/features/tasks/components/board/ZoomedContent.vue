@@ -134,7 +134,7 @@ watch(
     const newTabs = newIsHabit ? habitTabs : taskTabs;
     // Se a aba atual não existe nas novas tabs, vai para a primeira
     if (!newTabs.find((t) => t.id === activeTab.value)) {
-      setActiveTab(newTabs[0].id);
+      setActiveTab(newTabs[0]!.id);
     }
     // Atualiza a lista de tabs exposta pelo composable para manter UI em sincronia
     navTabs.value = newTabs;

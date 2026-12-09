@@ -9,6 +9,18 @@
     <template v-if="used">
       <strong>📚 Baseado em:</strong>
       <span v-if="files.length">{{ files.join(' · ') }}</span>
+      <span v-if="webSources.length" class="materials-links">
+        · Fontes web:
+        <a
+          v-for="source in webSources"
+          :key="source.url"
+          :href="source.url"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {{ source.material }}
+        </a>
+      </span>
       <span v-if="used.topics.length" data-testid="materials-used-topics">
         · {{ used.topics.length }} tópico(s) de prova:
         {{ used.topics.slice(0, 6).map(topicLabel).join(', ') }}{{ used.topics.length > 6 ? '…' : '' }}
@@ -40,6 +52,14 @@ const files = computed(() => {
   );
 });
 
+const webSources = computed(() => {
+  const byUrl = new Map<string, string>();
+  for (const source of props.used?.sources ?? []) {
+    if (source.url) byUrl.set(source.url, source.material);
+  }
+  return [...byUrl].map(([url, material]) => ({ url, material }));
+});
+
 const topicLabel = (t: { name: string; count: number }) =>
   t.count > 1 ? `${t.name} (${t.count}x)` : t.name;
 </script>
@@ -53,5 +73,16 @@ const topicLabel = (t: { name: string; count: number }) =>
   border-left: 4px solid #8b5cf6;
   background: #f5f3ff;
   border-radius: 4px;
+}
+.materials-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-left: 0.2rem;
+}
+.materials-links a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
 }
 </style>

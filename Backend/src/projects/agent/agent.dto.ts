@@ -34,6 +34,14 @@ export class StartAgentRunDto {
   useResearch?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      'Executar até 15 buscas focadas de pilares, marcos e guias por execução e por projeto ao dia',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useAutonomousResearch?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Calibrar as horas com a pesquisa de executores reais (usa o modelo forte)',
   })
   @IsOptional()
@@ -49,6 +57,18 @@ export class ResumeAgentRunDto {
 }
 
 export class ApproveAgentRunDto {
+  @ApiPropertyOptional({
+    description: 'URLs exatas das fontes registradas pela busca que o usuário quer indexar',
+    type: [String],
+    maxItems: 50,
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  @MaxLength(2048, { each: true })
+  webSources?: string[];
+
   @ApiPropertyOptional({ description: 'Gravar o objetivo SMART do rascunho no projeto' })
   @IsOptional()
   @IsBoolean()

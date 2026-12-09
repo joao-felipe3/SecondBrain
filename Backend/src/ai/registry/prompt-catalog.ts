@@ -20,6 +20,7 @@ import {
 import { buildInferInterLeafPrompt, buildInferWithAiPrompt } from '../prompts/tasks/dependency.prompts';
 import {
   buildMethodResearchPrompt,
+  buildAutonomousResearchPrompt,
   buildPlanReviewPrompt,
 } from '../prompts/projects/plan-review.prompts';
 import {
@@ -50,7 +51,11 @@ import {
   buildSmartObjectivePrompt,
   buildSuggestAnswerPrompt,
 } from '../prompts/projects/planning.prompts';
-import { buildWbsDecompositionPrompt, buildWbsGenerationPrompt } from '../prompts/projects/wbs.prompts';
+import {
+  buildWbsDecompositionPrompt,
+  buildWbsGenerationPrompt,
+  buildWbsThemeMapPrompt,
+} from '../prompts/projects/wbs.prompts';
 import { buildAuditPrompt } from '../prompts/projects/audit.prompts';
 import { buildFixMonotonyPrompt } from '../prompts/projects/monotony.prompts';
 import { buildSliceGoalsPrompt } from '../prompts/projects/rolling-wave.prompts';
@@ -368,6 +373,39 @@ export const PROMPT_CATALOG = {
     budget: { maxPromptTokens: 8000 },
     limits: { maxDepth: 12 },
   }),
+  'projects.wbs-theme-map': definePrompt({
+    id: 'projects.wbs-theme-map',
+    version: 1,
+    description: 'Mapa de temas ponderados por frequência em provas e marcos antes de gerar a WBS',
+    model: 'default',
+    format: 'object',
+    build: buildWbsThemeMapPrompt,
+    output: aiLooseObject({
+      themes: z
+        .array(
+          aiLooseObject({
+            name: aiRequiredText(120),
+            examTopics: z.array(aiRequiredText(120)).max(6),
+            rationale: aiRequiredText(500),
+            sourceRefs: z.array(aiRequiredText(300)).max(4),
+          }),
+        )
+        .min(1)
+        .max(12),
+      milestones: z
+        .array(
+          aiLooseObject({
+            name: aiRequiredText(120),
+            outcome: aiRequiredText(300),
+            order: aiInt(1, 12),
+            themes: aiTextList(120, 1, 12),
+          }),
+        )
+        .min(1)
+        .max(12),
+    }),
+    budget: { maxPromptTokens: 8000 },
+  }),
   'projects.exam-topics': definePrompt({
     id: 'projects.exam-topics',
     version: 1,
@@ -431,6 +469,16 @@ export const PROMPT_CATALOG = {
     model: 'strong',
     format: 'text',
     build: buildMethodResearchPrompt,
+    output: aiRequiredText(20000),
+    budget: { maxPromptTokens: 3000 },
+  }),
+  'projects.curriculum-research': definePrompt({
+    id: 'projects.curriculum-research',
+    version: 2,
+    description: 'Busca focada na web: currículo, marcos e guias de referência para um projeto',
+    model: 'strong',
+    format: 'text',
+    build: buildAutonomousResearchPrompt,
     output: aiRequiredText(20000),
     budget: { maxPromptTokens: 3000 },
   }),

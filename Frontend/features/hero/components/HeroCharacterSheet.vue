@@ -29,7 +29,7 @@
               :equipped="player.equipped"
               :mood="player.mood"
               :level-up="player.leveledUpTo !== null"
-              :live="actorParams"
+              :live="actorLiveParams"
               @level-up-done="player.clearLevelUp()"
             />
           </div>
@@ -277,8 +277,8 @@ function onTabKey(event: KeyboardEvent) {
   else if (event.key === 'End') to = TABS.length - 1;
   else return;
   event.preventDefault();
-  tab.value = TABS[to].id;
-  document.getElementById(`hero-tab-${TABS[to].id}`)?.focus();
+  tab.value = TABS[to]!.id;
+  document.getElementById(`hero-tab-${TABS[to]!.id}`)?.focus();
 }
 
 const MOOD_LABEL: Record<HeroMood, string> = {
@@ -308,6 +308,8 @@ const wellbeing = useWellbeingStore();
 const actor = useHeroActorStore();
 /** o corpo (energia e peso) mais o foco: tudo o que move o boneco */
 const actorParams = computed(() => deriveActorParams(wellbeing.bodyParams, actor.focusing));
+// HeroAvatar espera um registro numérico (PuppetParams); o espalhamento vira um objeto anônimo, que o TS aceita.
+const actorLiveParams = computed<Record<string, number>>(() => ({ ...actorParams.value }));
 
 async function clearLogs() {
   const ok = await askConfirm({

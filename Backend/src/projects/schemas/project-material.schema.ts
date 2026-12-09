@@ -5,6 +5,7 @@ export type ProjectMaterialDocument = ProjectMaterial & Document;
 export type ProjectMaterialChunkDocument = ProjectMaterialChunk & Document;
 export type MaterialKind = 'aula' | 'prova' | 'outro';
 export type MaterialStatus = 'indexado' | 'erro';
+export type MaterialOrigin = 'upload' | 'web';
 
 /** Material enviado pelo usuário. O arquivo bruto não é guardado: só o texto, em trechos (ProjectMaterialChunk). */
 @Schema({ timestamps: true })
@@ -14,6 +15,14 @@ export class ProjectMaterial {
 
   @Prop({ required: true, maxlength: 200 })
   name!: string;
+
+  /** Diferencia arquivo enviado pelo usuário de conteúdo web aprovado para o caderno do projeto. */
+  @Prop({ enum: ['upload', 'web'], default: 'upload' })
+  origin!: MaterialOrigin;
+
+  /** URL registrada pela busca; nunca é substituída por um link escrito pelo modelo. */
+  @Prop({ required: false, maxlength: 2048 })
+  sourceUrl?: string;
 
   @Prop({ required: true, enum: ['aula', 'prova', 'outro'], default: 'outro' })
   kind!: MaterialKind;
@@ -42,6 +51,10 @@ export class ProjectMaterial {
 }
 
 export const ProjectMaterialSchema = SchemaFactory.createForClass(ProjectMaterial);
+ProjectMaterialSchema.index(
+  { projectId: 1, sourceUrl: 1 },
+  { unique: true, partialFilterExpression: { sourceUrl: { $type: 'string' } } },
+);
 
 @Schema({ timestamps: true, collection: 'project_material_chunks' })
 export class ProjectMaterialChunk {

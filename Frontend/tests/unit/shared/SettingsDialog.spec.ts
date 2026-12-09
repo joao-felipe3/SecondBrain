@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import * as useSettingsModule from '~/composables/useSettings';
 
@@ -12,8 +12,21 @@ vi.mock('~/composables/useSettings', () => ({
   })),
 }));
 
+/** O que o componente deixa na instância (setup sem `defineExpose`); os testes leem e escrevem por aqui. */
+interface SettingsVm {
+  dialog: boolean;
+  isSilenced: boolean;
+  permission: string;
+  localSettings: Record<string, unknown>;
+  onSettingsChange: () => void;
+  saveSettings: () => Promise<void>;
+  resetPlanWeights: () => void;
+  weightText: (weight: number) => string;
+}
+const vmOf = (wrapper: { vm: unknown }) => wrapper.vm as unknown as SettingsVm;
+
 describe('SettingsDialog.vue', () => {
-  let wrapper;
+  let wrapper: VueWrapper;
 
   beforeEach(() => {
     wrapper = mount(SettingsDialog, {
@@ -55,7 +68,9 @@ describe('SettingsDialog.vue', () => {
       updateSettings: vi.fn().mockResolvedValue(mockSettings),
     }));
 
-    useSettingsModule.useSettings = useSettingsMock;
+    vi.mocked(useSettingsModule.useSettings).mockImplementation(
+      useSettingsMock as unknown as typeof useSettingsModule.useSettings,
+    );
 
     wrapper = mount(SettingsDialog, {
       props: {
@@ -79,24 +94,24 @@ describe('SettingsDialog.vue', () => {
     });
 
     await wrapper.vm.$nextTick();
-    expect(wrapper.vm.isSilenced).toBe(true);
+    expect(vmOf(wrapper).isSilenced).toBe(true);
   });
 
   it('should start the Quick Add AI limit at 30 per day and send it when saving', async () => {
-    expect(wrapper.vm.localSettings.quickAddAiMaxPerDay).toBe(30);
-    wrapper.vm.localSettings.quickAddAiMaxPerDay = 0;
-    expect(wrapper.vm.localSettings.quickAddAiMaxPerDay).toBe(0);
+    expect(vmOf(wrapper).localSettings.quickAddAiMaxPerDay).toBe(30);
+    vmOf(wrapper).localSettings.quickAddAiMaxPerDay = 0;
+    expect(vmOf(wrapper).localSettings.quickAddAiMaxPerDay).toBe(0);
   });
 
   it('should start the reminder settings with their defaults and let the permission be asked', async () => {
-    expect(wrapper.vm.localSettings).toMatchObject({
+    expect(vmOf(wrapper).localSettings).toMatchObject({
       notifyDeadline: true,
       notifyIdle: false,
       deadlineReminderHour: 9,
       deadlineReminderLeadDays: 0,
       idleMinutes: 30,
     });
-    expect(['default', 'granted', 'denied', 'unsupported']).toContain(wrapper.vm.permission);
+    expect(['default', 'granted', 'denied', 'unsupported']).toContain(vmOf(wrapper).permission);
   });
 
   it('a cópia global abre quando alguém pede (ficha do herói) e zera o pedido; a local ignora', async () => {
@@ -109,19 +124,19 @@ describe('SettingsDialog.vue', () => {
 
     const globalCopy = mountWith(true);
     const localCopy = mountWith(false);
-    expect(globalCopy.vm.dialog).toBe(false);
+    expect(vmOf(globalCopy).dialog).toBe(false);
 
     openSettings();
     await globalCopy.vm.$nextTick();
-    expect(globalCopy.vm.dialog).toBe(true);
-    expect(localCopy.vm.dialog).toBe(false);
+    expect(vmOf(globalCopy).dialog).toBe(true);
+    expect(vmOf(localCopy).dialog).toBe(false);
     expect(useSettingsDialog().requested.value).toBe(false);
   });
 
   it('should disable sound when silencing notifications', async () => {
-    wrapper.vm.localSettings.silenceNotifications = true;
-    wrapper.vm.onSettingsChange();
-    expect(wrapper.vm.localSettings.soundEnabled).toBe(false);
+    vmOf(wrapper).localSettings.silenceNotifications = true;
+    vmOf(wrapper).onSettingsChange();
+    expect(vmOf(wrapper).localSettings.soundEnabled).toBe(false);
   });
 
   it('should emit settings-updated event on save', async () => {
@@ -137,7 +152,9 @@ describe('SettingsDialog.vue', () => {
       updateSettings: vi.fn().mockResolvedValue(mockSettings),
     }));
 
-    useSettingsModule.useSettings = useSettingsMock;
+    vi.mocked(useSettingsModule.useSettings).mockImplementation(
+      useSettingsMock as unknown as typeof useSettingsModule.useSettings,
+    );
 
     wrapper = mount(SettingsDialog, {
       props: {
@@ -160,14 +177,14 @@ describe('SettingsDialog.vue', () => {
       },
     });
 
-    await wrapper.vm.saveSettings();
+    await vmOf(wrapper).saveSettings();
     expect(wrapper.emitted('settings-updated')).toBeTruthy();
   });
 
   it('should validate notification time range', () => {
-    wrapper.vm.localSettings.notificationTimeBeforeDueMinutes = -10;
+    vmOf(wrapper).localSettings.notificationTimeBeforeDueMinutes = -10;
     // Should be clamped to 0 or handled by backend validation
-    expect(wrapper.vm.localSettings.notificationTimeBeforeDueMinutes).toBeLessThanOrEqual(1440);
+    expect(vmOf(wrapper).localSettings.notificationTimeBeforeDueMinutes).toBeLessThanOrEqual(1440);
   });
 });
 
@@ -177,7 +194,7 @@ describe('SettingsDialog.vue sem modo escuro', () => {
       props: { userId: 'u' },
       global: { stubs: { 'v-dialog': true, 'v-btn': true, 'v-icon': true } },
     });
-    expect((w.vm as any).localSettings).not.toHaveProperty('darkMode');
+    expect(vmOf(w).localSettings).not.toHaveProperty('darkMode');
   });
 });
 
@@ -190,7 +207,7 @@ describe('SettingsDialog.vue: plano do dia', () => {
 
   it('começa com os pesos em 100% e o Hoje curto ligado', () => {
     const w = mountIt();
-    expect((w.vm as any).localSettings).toMatchObject({
+    expect(vmOf(w).localSettings).toMatchObject({
       minimalToday: true,
       planWeightDeadline: 100,
       planWeightPriority: 100,
@@ -201,7 +218,7 @@ describe('SettingsDialog.vue: plano do dia', () => {
 
   it('Restaurar volta os quatro pesos a 100%, sem mexer no resto', () => {
     const w = mountIt();
-    const vm = w.vm as any;
+    const vm = vmOf(w);
     vm.localSettings.planWeightDeadline = 20;
     vm.localSettings.planWeightWave = 0;
     vm.localSettings.minimalToday = false;
@@ -214,7 +231,7 @@ describe('SettingsDialog.vue: plano do dia', () => {
   });
 
   it('o texto do peso: padrão, ignorado ou a porcentagem', () => {
-    const vm = mountIt().vm as any;
+    const vm = vmOf(mountIt());
     expect([vm.weightText(100), vm.weightText(0), vm.weightText(150)]).toEqual([
       'padrão',
       'ignorado',

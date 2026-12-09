@@ -9,7 +9,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 ## Decisões
 
 - [x] Conhecimento: materiais do usuário primeiro, web depois
-- [x] PDFs: extrair o texto no servidor + embeddings (micro-RAG por projeto)
+- [x] PDFs: extrair o texto no servidor e buscar por BM25 (embeddings saíram do escopo da fase em 09/12/2026)
 - [x] Revisão do plano: sob demanda e na revisão semanal, com aceite do usuário
 - [x] Primeira entrega: roadmap gerado a partir dos materiais
 
@@ -27,7 +27,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 ### 1.2 Materiais do projeto (Backend)
 
 - [x] Schema `ProjectMaterial` (nome, tipo aula/prova/outro, mime, tamanho, status, páginas, trechos)
-- [x] Schema `project_material_chunks` (texto, página; vetor fica para a etapa de embeddings)
+- [x] Schema `project_material_chunks` (texto, página)
 - [x] `POST /projects/:id/materials` (multipart; 15 MB; 10 arquivos por projeto; checa assinatura `%PDF`)
 - [x] `GET /projects/:id/materials` e `DELETE /projects/:id/materials/:materialId` (apaga os trechos junto)
 - [x] Dono do projeto: decidido deixar como está (o módulo de projetos não tem usuário; as rotas checam que o projeto existe)
@@ -36,8 +36,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ### 1.3 Busca e conhecimento
 
-- [~] `retrieve(projectId, query, k)` só com BM25 (funcionou no teste manual); embeddings com `GEMINI_EMBEDDING_MODEL` adiados até a busca falhar em materiais maiores
-- [ ] Reaproveitar `cosineSimilarity` e o padrão de `ai-wiki.service.ts`
+- [x] `retrieve(projectId, query, k)` só com BM25 (funcionou no teste manual); embeddings saíram do escopo da Fase 8 (09/12/2026)
 - [x] Extração dos tópicos cobrados nas provas antigas (prompt `projects.exam-topics`, uma chamada por prova, guardada no material, feita na primeira geração da WBS)
 - [x] Testes com IA mockada (soma de tópicos entre provas, gravação, falha de IA sem derrubar, nenhuma chamada sem prova pendente)
 
@@ -46,7 +45,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 - [x] Materiais direcionam as perguntas do Catchball (contexto no `plan-with-ai`, guardado para sugestões e SMART; servidor monta o texto, cliente não envia)
 
 - [x] Injetar o contexto dos materiais (trechos por BM25; tópicos das provas ainda não) no `generate-wbs`
-- [ ] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
+- [x] Passagem em duas etapas: mapa de temas com peso por frequência, depois ordem e carga semanal
 - [x] Texto do material delimitado no prompt e tratado como dado (`buildPromptContext`)
 - [~] Em vez de um prompt novo, o `projects.wbs-generation` pede `sources` (arquivo e página) em cada pacote quando há materiais; o esquema aceita o campo. Prompt dedicado só se isso não bastar
 - [x] Teste do prompt com materiais (Zod valida a saída, `sources` preenchido)
@@ -73,7 +72,7 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 - [x] `vue-tsc`, ESLint, Prettier, dependency-cruiser e testes das duas pontas (vitest com `C:\` maiúsculo) (`vue-tsc` só acusa os `.jsx` do Photoshop, fora do app)
 - [x] Teste manual: enviar materiais, gerar perguntas e roadmap, conferir o selo (feito pelo usuário)
-- [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos 9 itens não muda: eles dependem das fatias 3 e 4)
+- [x] Nota de estado da Fase 8 no `REQUISITOS.md` (a contagem dos itens não muda: eles dependem das fatias 3 e 4)
 
 ## Fatia 2: revisão do plano
 
@@ -115,9 +114,9 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Fatia 4: pré-mortem e checklists normativos
 
-- [x] Pré-mortem com pesquisa real (item 6): painel "Riscos reais" na página de Riscos; a busca na web traz os motivos mais comuns de desistência e falha, e a avaliação de riscos que já existe parte deles quando o usuário marca "usar" (`useResearch`)
-- [x] Mitigação em tarefa (item 7): reaproveita as respostas dos riscos que já criam tarefa ou hábito ("uma vez" e "hábito")
-- [x] Checklist normativo (item 8): botão "Requisitos legais" na tela do projeto; a busca na web levanta documentos, vistos, órgãos, prazos e custos, a IA propõe itens, o usuário marca os que quer e vira uma tarefa com checklist e as fontes na descrição
+- [x] Pré-mortem com pesquisa real (item 5): painel "Riscos reais" na página de Riscos; a busca na web traz os motivos mais comuns de desistência e falha, e a avaliação de riscos que já existe parte deles quando o usuário marca "usar" (`useResearch`)
+- [x] Mitigação em tarefa (item 6): reaproveita as respostas dos riscos que já criam tarefa ou hábito ("uma vez" e "hábito")
+- [x] Checklist normativo (item 7): botão "Requisitos legais" na tela do projeto; a busca na web levanta documentos, vistos, órgãos, prazos e custos, a IA propõe itens, o usuário marca os que quer e vira uma tarefa com checklist e as fontes na descrição
 - [x] `MethodResearchService` por tipo (`method`, `premortem`, `norms`): 1 busca real por projeto por dia por tipo, cache de 30 dias
 - [x] Prompts no registro (`projects.method-research`, `premortem-research`, `norms-research`, `norms-checklist`)
 - [x] Testes com IA mockada, lint
@@ -136,8 +135,8 @@ Legenda: ✅ feito · ⬜ a fazer · ⛔ bloqueado
 
 ## Itens pequenos (07/12/2026, sem chamada de IA)
 
-- [x] Editar as horas de um pacote no painel de validação (item 9); o aviso 8/80 e o orçamento são recalculados no cliente a cada ajuste ou recusa
-- [x] Butim de prevenção (item 7): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
+- [x] Editar as horas de um pacote no painel de validação (item 8); o aviso 8/80 e o orçamento são recalculados no cliente a cada ajuste ou recusa
+- [x] Butim de prevenção (item 6): a tarefa de mitigação é marcada pelo servidor (`prevention`) e concluí-la rende butim, no mínimo incomum
 - [x] Hábitos de mitigação não rendem butim (cada repetição renderia de novo); tarefas de mitigação criadas antes não têm a marca
 - [x] Tabelas e nota de estado da Fase 8 no `REQUISITOS.md`
 - [x] Teste manual: ajustar horas antes de salvar um plano e concluir uma tarefa de mitigação
@@ -167,7 +166,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       a fonte para o usuário confirmar
 - [x] Onde roda: no backend, como tarefa assíncrona com progresso por etapa, que repete uma etapa reprovada pelo
       verificador e não perde o trabalho se a aba fechar
-- [x] Custo: teto fixo de chamadas de IA por execução (proposta: 15 chamadas e 1 pesquisa forte); esgotado o orçamento, o
+- [x] Custo: teto fixo de chamadas de IA por execução; esgotado o orçamento, o
       agente para, mostra o que conseguiu e deixa o usuário continuar manualmente
 
 ### Decididas em 07/12/2026
@@ -177,7 +176,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       por fatia detalhada; riscos 1 (até 2 se a saída for inválida); correção de monotonia 0 a vários lotes (até 2
       rodadas de lotes de 5). Opcionais: sugestão de resposta 1 por pergunta, pesquisa forte 1 por tipo, calibração 2,
       revisão do plano 1. Cadeia central típica: 8 a 12 chamadas; no pior caso com repetições, cerca do dobro.
-      **Teto fixado em 20 chamadas e 1 pesquisa forte por execução** (15 ficaria justo para a cadeia com pesquisa)
+      **Teto inicial fixado em 20 chamadas e 1 pesquisa forte por execução** (15 ficaria justo para a cadeia com pesquisa)
 - [x] Etapas na ordem: fontes, pesquisa opcional, SMART, WBS, ondas, ritmo e prazo, dependências, riscos, calibração;
       verificador de cada etapa em código determinístico, sem IA (WBS: regra 8/80 e cobertura do orçamento; ondas e
       ritmo: cabe no prazo, via funções puras de viabilidade; dependências ficam fora do rascunho, porque ligam tarefas que só existem depois do detalhamento, e entram no observador com `cycleEdges`); riscos e calibração só informam
@@ -205,30 +204,67 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] Visual: constelação 3D por etapa, orbe de runas e botão para pausar a animação (anima mesmo com "reduzir
       movimento" no sistema, por escolha do usuário)
 - [x] Correções do uso real: prazo do SMART salvo derrubava os riscos; o agente repetia riscos já registrados
-- [ ] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
+- [x] Teste manual com a IA real da jornada e dos riscos sem repetição (a aprovação de um plano já foi usada)
 - [x] 8. Aba "Fontes" no livro (a antiga "Materiais"): arquivos enviados, pesquisas da web guardadas com os links e
       perguntas ao material (BM25 + `projects.material-question`, 20 por dia, fontes vindas dos trechos enviados)
 - [x] Conversa sobre o projeto (capítulo próprio, substitui as perguntas ao material): estado do projeto, trechos dos
       materiais e histórico; 30 mensagens por dia, 5 delas com busca na web; só conversa, não altera o projeto
 - [x] Nome de arquivo com acento aparecia trocado
-- [ ] Teste manual da "Conversa" com a IA real, com e sem web
+- [x] Teste manual da "Conversa" com a IA real, com e sem web (feito pelo usuário e confirmado nesta sessão)
 - [x] 9. Perguntas dirigidas do SMART: botão "Ver o que falta saber" no diálogo (uma chamada,
       `projects.agent-questions`); horas e prazo ausentes viram pergunta por código; a fonte é montada pelo servidor
 - [x] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
       (`GET /projects/:id/observer`, sem IA e sem gravar; aparece em cada projeto do passo "Metas e ritmo")
 - [x] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
-- [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
+- [x] Etapas que só informam podem ser refeitas na página própria; não é necessário refazer o agente inteiro
+
+## Fatia 7: Pesquisa Autônoma, Curriculum Builder e Starter Pack (08/12/2026)
+
+- [x] A Pesquisa Autônoma inicia ligada no diálogo do agente; o currículo usa até 15 buscas focadas por projeto/dia e
+      por execução, com cache de 30 dias; os outros tipos mantêm o limite de uma pesquisa por dia
+- [x] Curriculum Builder pesquisa e resume fontes da web para propor pilares, marcos e trilha junto da WBS;
+      até cinquenta fontes registradas são apresentadas com link e prévia
+- [x] Starter Pack: até cinquenta guias/metodologias sugeridos são baixados em grupos de até três e extraídos com limites de segurança;
+      o usuário escolhe URLs registradas antes de indexar o texto na busca BM25 do projeto
+- [x] Limite do agente ampliado para 35 chamadas totais e 16 buscas por execução (15 do currículo e uma da calibração);
+      progresso mostra os dois contadores
+- [x] Limite de fontes web indexadas ampliado de 20 para 50 por projeto; limite de uploads permanece 10
+- [x] Texto externo é delimitado no prompt e tratado como dado; URLs apresentadas vêm do registro da busca,
+      nunca de texto gerado pelo modelo
+- [x] Busca de páginas remotas protege contra SSRF: valida DNS/IP, cada redirecionamento, protocolo e porta;
+      limita timeout, bytes e páginas de PDF
+- [x] Aprovação de fontes é explícita; a pesquisa, trilha e guias ficam no rascunho e só materiais escolhidos
+      são persistidos no projeto
+- [x] Testes da WBS em duas etapas aprovados sem Gemini, Atlas ou rede externa. Execução completa em 09/12/2026:
+      Backend 211/211 suítes (1.983 testes) e Frontend 137/137 arquivos (1.567 testes). A falha intermitente do
+      Backend era `task-lifecycle.characterization.spec.ts` ("a falha de um ouvinte não desfaz a conclusão"): o
+      `beforeEach` apagava o banco com os ouvintes do teste anterior ainda rodando, e um deles gravava uma falha
+      "Task not found" que o teste seguinte lia como sua. Corrigido esperando os ouvintes antes de limpar e filtrando
+      a falha pela tarefa do teste; 3 execuções seguidas passaram sob carga. A falha do Frontend não voltou em 5
+      execuções completas (3 + 2 sob carga), então a causa não foi achada; reabrir se reaparecer.
+- [x] Build do Backend aprovado; `lint:deps` com 0 erros e os 3 avisos conhecidos.
+- [x] Build do Frontend concluído em 09/12/2026 (`nuxt build`, 52 s, sem `EPERM`; o erro anterior foi do ambiente).
+- [x] Typecheck: `vue-tsc` instalado (`npm run typecheck` no Frontend) e com 0 erros, no app e nos testes. Os 222 erros
+      antigos (`noUncheckedIndexedAccess` do Nuxt 4) foram corrigidos: `!` onde a lógica garante o índice, guardas onde
+      não garante, e tipos alinhados. Os aliases de status (`completed`, `in_progress`, `pending`) continuam contando
+      como antes, via `isStatus`.
+- [x] Pendências do typecheck resolvidas: `Task.deadline` agora é `string | Date` (a API devolve ISO) e o cast em
+      `useCalendar.ts` saiu; o `use-calendar.spec.ts` volta a ter o item `t2` (`{ ...task(), _id: 't2' }`) e passa a
+      cobrir de fato o ramo "já é esse dia"; SettingsDialog e recurring perderam os `as any` (vm tipado, `vi.mocked`,
+      `as Task`). Os `as any` do `kanban-board.spec.ts` já existiam antes e ficaram.
+- [x] Teste intermitente do Frontend: mais 3 execuções completas verdes (cerca de 10 desde a ressalva, sem reproduzir).
+- [x] Pesquisa real do Gemini e indexação de fontes foram exercitadas e confirmadas pelo usuário, inclusive nesta entrega
+- [x] Requisitos 1, 2 e 4 atualizados
 
 ### Pendências herdadas das fatias 1 a 5
 
-- [ ] Geração da WBS em duas etapas (mapa de temas com peso por frequência nas provas, depois ordem e carga semanal);
-      entra como etapa do agente, e vale mais quanto maior o volume de materiais
-- [ ] Embeddings (`GEMINI_EMBEDDING_MODEL`) com `cosineSimilarity` e o padrão de `ai-wiki.service.ts`, quando o BM25
-      falhar em materiais maiores; base do tutor do projeto
-- [ ] REQUISITOS item 1 (parcial): pesquisa autônoma que monta a trilha com pilares e marcos do consenso de especialistas
-- [ ] REQUISITOS item 2 (parcial): idem, a pesquisa de fontes além das enviadas, hoje só disparada pelo usuário
-- [ ] REQUISITOS item 4: Starter Pack
-- [ ] REQUISITOS item 5: embeddings e tutor do projeto
+- [x] WBS em duas etapas: mapa de temas e marcos, com frequências e pesos calculados no servidor a partir das provas;
+      a etapa seguinte usa o mapa para ordenar os pacotes e distribuir as horas. No agente, cada etapa pode ser refeita
+      pela página própria; referências por pacote são preservadas e filtradas contra fontes registradas; a aprovação
+      continua controlando o que é gravado
+- [x] REQUISITOS itens 1, 2 e 4: Pesquisa Autônoma integrada ao agente, geração de trilha e curadoria/indexação
+      aprovada de fontes web; ver Fatia 7
+- [x] Item 5 do REQUISITOS (Micro-RAG com embeddings e tutor do projeto) removido da Fase 8 em 09/12/2026: o tutor pertence à Fase 16 e a busca nos materiais segue por BM25. Os itens 6 a 9 viraram 5 a 8.
 - [~] Prompt dedicado para gerar a WBS com materiais: julgado desnecessário (o `projects.wbs-generation` já pede
   `sources`); reavaliar só se o volume de materiais estourar o contexto
 

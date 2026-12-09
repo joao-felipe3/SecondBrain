@@ -46,7 +46,7 @@ describe('useHallLife', () => {
   });
 
   it('distribui um unico raf compartilhado entre varias marionetes', () => {
-    let tick: FrameRequestCallback | null = null;
+    let tick = null as FrameRequestCallback | null;
     let rafCalls = 0;
     let cancelled = 0;
     const calls: number[] = [];

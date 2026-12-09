@@ -17,7 +17,8 @@ describe('WbsGenerationService', () => {
         name: 'Fase 1',
         description: 'Desc 1',
         estimatedHours: 10,
-        children: [{ name: 'Pacote 1.1', estimatedHours: 5 }],
+        sources: ['Guia registrado'],
+        children: [{ name: 'Pacote 1.1', estimatedHours: 5, sources: ['Prova.pdf, p.2'] }],
       },
     ]);
 
@@ -26,7 +27,9 @@ describe('WbsGenerationService', () => {
     expect(result.length).toBe(1);
     expect(result[0].name).toBe('Fase 1');
     expect(result[0].level).toBe(1);
+    expect(result[0].sources).toEqual(['Guia registrado']);
     expect(result[0].children?.[0].level).toBe(2);
+    expect(result[0].children?.[0].sources).toEqual(['Prova.pdf, p.2']);
   });
 
   it('should throw error when AI generation fails', async () => {

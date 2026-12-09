@@ -35,8 +35,8 @@ describe('revisão da WBS (funções)', () => {
     const original = tree();
     const { nodes, removed } = removeAt(original, [0, 0]);
     expect(removed?.name).toBe('Busca');
-    expect(nodes[0].estimatedHours).toBe(20);
-    expect(original[0].children).toHaveLength(2);
+    expect(nodes[0]!.estimatedHours).toBe(20);
+    expect(original[0]!.children).toHaveLength(2);
   });
 
   it('não deixa uma entrega sem pacotes, mas deixa recusar a entrega inteira', () => {
@@ -47,12 +47,12 @@ describe('revisão da WBS (funções)', () => {
   it('desfazer devolve o pacote ao mesmo lugar, com as horas de volta', () => {
     const { nodes, removed } = removeAt(tree(), [0, 0]);
     const back = insertAt(nodes, [0, 0], removed!);
-    expect(back[0].children?.map((c) => c.name)).toEqual(['Busca', 'Lógica']);
-    expect(back[0].estimatedHours).toBe(60);
+    expect(back[0]!.children?.map((c) => c.name)).toEqual(['Busca', 'Lógica']);
+    expect(back[0]!.estimatedHours).toBe(60);
   });
 
   it('renomear ignora texto vazio', () => {
-    expect(renameAt(tree(), [0], '  Base  ')[0].name).toBe('Base');
+    expect(renameAt(tree(), [0], '  Base  ')[0]!.name).toBe('Base');
     const same = tree();
     expect(renameAt(same, [0], '   ')).toBe(same);
   });
@@ -72,9 +72,9 @@ describe('ajuste de horas na revisão', () => {
   it('muda a folha, recalcula a entrega e não mexe no original', () => {
     const original = tree();
     const nodes = setHoursAt(original, [0, 1], 32.46);
-    expect(nodes[0].children?.[1].estimatedHours).toBe(32.5);
-    expect(nodes[0].estimatedHours).toBe(72.5);
-    expect(original[0].children?.[1].estimatedHours).toBe(20);
+    expect(nodes[0]!.children?.[1]!.estimatedHours).toBe(32.5);
+    expect(nodes[0]!.estimatedHours).toBe(72.5);
+    expect(original[0]!.children?.[1]!.estimatedHours).toBe(20);
   });
 
   it('ignora zero, texto, o mesmo valor e as entregas', () => {
@@ -139,7 +139,7 @@ describe('WbsReviewPanel', () => {
 
   it('as descrições ficam escondidas até o usuário pedir', async () => {
     const nodes = tree();
-    nodes[0].children![0].description = 'Estudo de busca em largura';
+    nodes[0]!.children![0]!.description = 'Estudo de busca em largura';
     const wrapper = mountPanel(nodes);
     expect(wrapper.text()).not.toContain('Estudo de busca em largura');
     await wrapper.find('[data-testid="wbs-show-desc"]').setValue(true);
@@ -151,7 +151,7 @@ describe('WbsReviewPanel', () => {
     const rows = () => wrapper.findAll('[data-testid="wbs-row"]').length;
     expect(rows()).toBe(5);
 
-    await wrapper.findAll('[data-testid="wbs-fold"]')[0].trigger('click');
+    await wrapper.findAll('[data-testid="wbs-fold"]')[0]!.trigger('click');
     expect(rows()).toBe(3); // Fundamentos (recolhida), Aprendizado e Redes
     expect(wrapper.text()).not.toContain('Busca');
 
@@ -167,10 +167,10 @@ describe('WbsReviewPanel', () => {
     const wrapper = mountPanel(tree());
     const buttons = wrapper.findAll('[data-testid="wbs-reject"]');
     // linhas: Fundamentos, Busca, Lógica, Aprendizado, Redes
-    expect(buttons[4].attributes('disabled')).toBeDefined();
-    await buttons[1].trigger('click');
-    const emitted = wrapper.emitted('update:nodes')![0][0] as WBSNodeUI[];
-    expect(emitted[0].children?.map((c) => c.name)).toEqual(['Lógica']);
+    expect(buttons[4]!.attributes('disabled')).toBeDefined();
+    await buttons[1]!.trigger('click');
+    const emitted = wrapper.emitted('update:nodes')![0]![0] as WBSNodeUI[];
+    expect(emitted[0]!.children?.map((c) => c.name)).toEqual(['Lógica']);
   });
 
   it('só as folhas têm horas editáveis; Enter emite a árvore nova e Esc não emite', async () => {
@@ -178,25 +178,25 @@ describe('WbsReviewPanel', () => {
     const hours = () => wrapper.findAll('[data-testid="wbs-hours"]');
     expect(hours()).toHaveLength(3);
 
-    await hours()[0].trigger('click');
+    await hours()[0]!.trigger('click');
     await wrapper.find('.review-edit-hours').trigger('keydown', { key: 'Escape' });
     expect(wrapper.emitted('update:nodes')).toBeUndefined();
 
-    await hours()[0].trigger('click');
+    await hours()[0]!.trigger('click');
     const input = wrapper.find('.review-edit-hours');
     await input.setValue('50');
     await input.trigger('keydown', { key: 'Enter' });
-    const emitted = wrapper.emitted('update:nodes')![0][0] as WBSNodeUI[];
-    expect(emitted[0].estimatedHours).toBe(70);
+    const emitted = wrapper.emitted('update:nodes')![0]![0] as WBSNodeUI[];
+    expect(emitted[0]!.estimatedHours).toBe(70);
   });
 
   it('renomear por clique e Enter emite o novo nome', async () => {
     const wrapper = mountPanel(tree());
-    await wrapper.findAll('.review-name')[1].trigger('click');
+    await wrapper.findAll('.review-name')[1]!.trigger('click');
     const input = wrapper.find('.review-edit');
     await input.setValue('Busca informada');
     await input.trigger('keydown', { key: 'Enter' });
-    const emitted = wrapper.emitted('update:nodes')![0][0] as WBSNodeUI[];
-    expect(emitted[0].children?.[0].name).toBe('Busca informada');
+    const emitted = wrapper.emitted('update:nodes')![0]![0] as WBSNodeUI[];
+    expect(emitted[0]!.children?.[0]!.name).toBe('Busca informada');
   });
 });

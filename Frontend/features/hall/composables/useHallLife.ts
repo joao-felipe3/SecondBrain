@@ -415,7 +415,7 @@ export function preloadHallAssets(
     if ('requestIdleCallback' in window) {
       window.requestIdleCallback(() => void runBackground(), { timeout: 3000 });
     } else {
-      window.setTimeout(() => void runBackground(), 1000);
+      setTimeout(() => void runBackground(), 1000);
     }
   })();
 

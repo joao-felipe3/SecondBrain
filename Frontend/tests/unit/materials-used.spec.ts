@@ -43,6 +43,20 @@ describe('MaterialsUsedBadge', () => {
     expect(wrapper.text()).toContain('Nenhum material entrou');
     expect(wrapper.find('[data-testid="materials-used"]').attributes('data-used')).toBe('no');
   });
+
+  it('liga uma fonte web apenas à URL registrada que veio da API', () => {
+    const url = 'https://vertexaisearch.cloud.google.com/grounding-api-redirect/registered-token';
+    const wrapper = mount(MaterialsUsedBadge, {
+      props: {
+        used: {
+          sources: [{ material: 'Guia de referência', kind: 'outro', page: 1, url }],
+          topics: [],
+        },
+      },
+    });
+    expect(wrapper.find('a').attributes('href')).toBe(url);
+    expect(wrapper.find('a').attributes('rel')).toContain('noopener');
+  });
 });
 
 const Btn = defineComponent({
@@ -102,6 +116,67 @@ describe('ProjectMaterialsPanel: tópicos das provas', () => {
     expect(topics[0]).toContain('Busca (3x), Lógica');
     expect(topics[1]).toContain('ainda não extraídos');
   });
+  it('mantém as fontes compactas e revela detalhes ao expandir o cartão', async () => {
+    const sourceUrl = 'https://example.org/guia';
+    http.apiRequest.mockResolvedValueOnce([
+      {
+        _id: 'web-1',
+        name: 'Guia de referência',
+        kind: 'outro',
+        origin: 'web',
+        sourceUrl,
+        status: 'indexado',
+        pages: 3,
+        chunks: 8,
+        sizeBytes: 100,
+      },
+    ]);
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+
+    const card = wrapper.find('.material-disclosure');
+    expect(card.attributes('open')).toBeUndefined();
+    expect(wrapper.text()).toContain('3 pág. · 8 trechos');
+    const sourceLink = wrapper.find(`a[href="${sourceUrl}"]`);
+    expect(sourceLink.exists()).toBe(true);
+    expect(sourceLink.element.closest('details')?.hasAttribute('open')).toBe(false);
+
+    await card.find('summary').trigger('click');
+    expect(card.attributes('open')).toBeDefined();
+    expect(sourceLink.element.closest('details')?.hasAttribute('open')).toBe(true);
+  });
+
+  it('mostra seis materiais por padrão e permite revelar e recolher os restantes', async () => {
+    http.apiRequest.mockResolvedValueOnce(
+      Array.from({ length: 8 }, (_, index) => ({
+        _id: `web-${index + 1}`,
+        name: `Fonte ${index + 1}`,
+        kind: 'outro',
+        origin: 'web',
+        status: 'indexado',
+        pages: 1,
+        chunks: 2,
+        sizeBytes: 100,
+      })),
+    );
+    const wrapper = mount(ProjectMaterialsPanel, {
+      props: { projectId: 'p1' },
+      global: { stubs: { 'v-btn': Btn, 'v-btn-toggle': Stub, 'v-alert': Stub } },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAll('.material-card')).toHaveLength(6);
+    const toggle = wrapper.find('[data-testid="materials-toggle"]');
+    expect(toggle.text()).toContain('Mostrar mais 2 fontes');
+    await toggle.trigger('click');
+    expect(wrapper.findAll('.material-card')).toHaveLength(8);
+    expect(toggle.text()).toContain('Mostrar menos fontes');
+    await toggle.trigger('click');
+    expect(wrapper.findAll('.material-card')).toHaveLength(6);
+  });
 });
 
 describe('ProjectMaterialsPanel: arrastar e soltar', () => {
@@ -127,7 +202,7 @@ describe('ProjectMaterialsPanel: arrastar e soltar', () => {
       .find('[data-testid="materials-panel"]')
       .trigger('drop', { dataTransfer: { files: [file] } });
     await flushPromises();
-    const [url, opts] = http.apiRequest.mock.calls[1];
+    const [url, opts] = http.apiRequest.mock.calls[1]!;
     expect(url).toBe('/projects/p1/materials');
     expect((opts as { body: FormData }).body.get('kind')).toBe('aula');
     expect(wrapper.text()).toContain('aula.pdf');

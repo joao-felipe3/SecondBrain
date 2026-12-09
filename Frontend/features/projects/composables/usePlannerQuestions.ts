@@ -87,7 +87,7 @@ export function usePlannerQuestions({ getProjectId, getProjectContext }: Planner
       projectId: getProjectId(),
       conversationId: conversationId.value,
       questionIndex: index,
-      question: questions.value[index],
+      question: questions.value[index]!,
       previousAnswers: answers.value.filter((_, i) => i < index),
       projectContext: getProjectContext(),
     });

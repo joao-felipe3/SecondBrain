@@ -129,3 +129,20 @@ Responda, nesta ordem:
 3. Erros comuns de quem persegue esse objetivo.
 Cite apenas o que as fontes encontradas sustentam; se não houver consenso, diga isso.`;
 }
+
+/** Pesquisa ampla para montar uma trilha e reunir fontes de referência para o caderno do projeto. */
+export function buildAutonomousResearchPrompt(input: {
+  projectName: string;
+  objective: string;
+  focus?: string;
+}): string {
+  return `Pesquise na web em português e inglês para orientar a concepção deste projeto.
+
+Projeto: "${input.projectName}"
+Objetivo e contexto: ${input.objective || '(ainda não detalhado)'}
+Foco desta busca: ${input.focus || 'visão geral do currículo, marcos e fontes de referência'}
+
+Investigue especificamente o foco desta busca e priorize fontes com conteúdo útil para este projeto: documentação oficial, cursos, pesquisas, artigos de especialistas, guias, comunidades ou fóruns de prática. Traga fatos, práticas e marcos concretos sustentados pelas fontes. Se houver divergência ou pouca evidência, indique isso; não apresente opinião isolada como consenso.
+
+Quando o foco for guias ou metodologias, priorize e explique por que 3 a 5 referências centrais são úteis. Não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados registrados pela busca. Resuma em até 250 palavras.`;
+}

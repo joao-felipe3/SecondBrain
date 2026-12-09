@@ -10,9 +10,10 @@
     <!-- Mana: o limite de chamadas de IA da execução; tempo desde que começou -->
     <div class="mana" aria-label="Chamadas de IA gastas">
       <div class="mana-head">
-        <span data-testid="agent-budget"
-          >✨ Mana de IA: {{ run.spent.calls }} de {{ run.limits.maxCalls }} chamadas</span
-        >
+        <span data-testid="agent-budget">
+          ✨ Mana de IA: {{ run.spent.calls }} de {{ run.limits.maxCalls }} chamadas ·
+          {{ run.spent.searches }} de {{ run.limits.maxSearches }} buscas
+        </span>
         <span v-if="showClock" class="mana-clock" data-testid="agent-clock">⏳ {{ clock }}</span>
       </div>
       <div

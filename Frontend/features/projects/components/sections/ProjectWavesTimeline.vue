@@ -646,7 +646,8 @@ const refreshProjectData = async (providedWaves?: ProjectWave[]) => {
   selectedWave.value =
     (selectedWaveId ? (waves.value.find((wave) => wave._id === selectedWaveId) ?? null) : null) ||
     waves.value[progressiveWaveIndex.value] ||
-    waves.value[0];
+    waves.value[0] ||
+    null;
 };
 
 const generateWaves = async () => {

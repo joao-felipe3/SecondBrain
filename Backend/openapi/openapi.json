@@ -6690,6 +6690,10 @@
             "type": "boolean",
             "description": "Usar a pesquisa já guardada (método e pré-mortem) como contexto"
           },
+          "useAutonomousResearch": {
+            "type": "boolean",
+            "description": "Executar até 15 buscas focadas de pilares, marcos e guias por execução e por projeto ao dia"
+          },
           "calibrate": {
             "type": "boolean",
             "description": "Calibrar as horas com a pesquisa de executores reais (usa o modelo forte)"
@@ -6816,6 +6820,13 @@
             "type": "number",
             "description": "Sort order"
           },
+          "sources": {
+            "description": "Registered materials or research references used for this node",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "children": {
             "description": "Children nodes",
             "type": "array",
@@ -6829,6 +6840,14 @@
       "ApproveAgentRunDto": {
         "type": "object",
         "properties": {
+          "webSources": {
+            "description": "URLs exatas das fontes registradas pela busca que o usuário quer indexar",
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "smart": {
             "type": "boolean",
             "description": "Gravar o objetivo SMART do rascunho no projeto"

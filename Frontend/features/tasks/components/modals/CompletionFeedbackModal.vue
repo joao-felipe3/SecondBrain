@@ -448,11 +448,11 @@ async function handleConfirm() {
       impediments: impedimentsAnswer.value,
       impedimentType:
         selectedImpedimentIndex.value !== null
-          ? impedimentOptions.value[selectedImpedimentIndex.value].key
+          ? impedimentOptions.value[selectedImpedimentIndex.value]!.key
           : 'none',
       action:
         selectedImpedimentIndex.value !== null
-          ? impedimentOptions.value[selectedImpedimentIndex.value].action
+          ? impedimentOptions.value[selectedImpedimentIndex.value]!.action
           : null,
       selectedSteps: suggestedSteps.value.filter((_, idx) => selectedSteps.value.includes(idx)),
     };

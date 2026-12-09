@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const pdfParse = require('pdf-parse/lib/pdf-parse.js') as (
   data: Uint8Array,
-  options?: { pagerender?: (page: PdfPage) => Promise<string> },
+  options?: { pagerender?: (page: PdfPage) => Promise<string>; max?: number },
 ) => Promise<{ text: string; numpages: number }>;
 
 interface PdfPage {
@@ -33,7 +33,11 @@ export function isPdf(buffer: Buffer): boolean {
 }
 
 /** Extrai o texto por página de PDF, `.txt` ou `.md`. Sem IA, sem custo. */
-export async function extractMaterialText(buffer: Buffer, name: string): Promise<ExtractedMaterial> {
+export async function extractMaterialText(
+  buffer: Buffer,
+  name: string,
+  options: { maxPages?: number } = {},
+): Promise<ExtractedMaterial> {
   const lower = name.toLowerCase();
   if (lower.endsWith('.txt') || lower.endsWith('.md')) {
     const text = buffer.toString('utf8');
@@ -45,7 +49,10 @@ export async function extractMaterialText(buffer: Buffer, name: string): Promise
   try {
     // cópia em Uint8Array: o pdf.js antigo do pdf-parse lê o ArrayBuffer inteiro do Buffer (que no Node pode ser
     // um bloco compartilhado) e acusa "bad XRef entry" em PDFs válidos
-    result = await pdfParse(new Uint8Array(buffer), { pagerender: renderPage });
+    result = await pdfParse(new Uint8Array(buffer), {
+      pagerender: renderPage,
+      ...(options.maxPages !== undefined ? { max: options.maxPages } : {}),
+    });
   } catch {
     throw new MaterialExtractError('Não foi possível ler o PDF (corrompido ou protegido).');
   }

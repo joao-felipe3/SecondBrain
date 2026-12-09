@@ -338,8 +338,8 @@ export function createHallSounds() {
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
       data[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = data[i];
-      data[i] *= 3.5;
+      lastOut = data[i]!;
+      data[i]! *= 3.5;
     }
 
     const noiseSource = ctx.createBufferSource();
@@ -397,8 +397,8 @@ export function createHallSounds() {
     for (let i = 0; i < bufferSize; i++) {
       const white = Math.random() * 2 - 1;
       data[i] = (lastOut + 0.02 * white) / 1.02;
-      lastOut = data[i];
-      data[i] *= 1.5;
+      lastOut = data[i]!;
+      data[i]! *= 1.5;
     }
 
     const source = ctx.createBufferSource();

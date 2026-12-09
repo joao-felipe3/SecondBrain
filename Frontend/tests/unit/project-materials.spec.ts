@@ -25,7 +25,7 @@ describe('useProjectMaterials', () => {
     http.apiRequest.mockResolvedValueOnce(made('aula.pdf'));
     const m = useProjectMaterials(() => 'p1');
     await m.upload([file('aula.pdf')], 'aula');
-    const [url, opts] = http.apiRequest.mock.calls[0];
+    const [url, opts] = http.apiRequest.mock.calls[0]!;
     expect(url).toBe('/projects/p1/materials');
     expect(opts.body).toBeInstanceOf(FormData);
     expect((opts.body as FormData).get('kind')).toBe('aula');

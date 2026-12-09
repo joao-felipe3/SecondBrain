@@ -39,7 +39,7 @@
           :priority-filter="selectedPriorityFilter"
           :view-mode="viewMode"
           :zoomed="zoomed"
-          :initialZoomedTask="newlyCreatedTask"
+          :initialZoomedTask="newlyCreatedTask ?? undefined"
           :isMobile="false"
           :create-button-width="createButtonWidth"
           @zoom-in="onZoomStart"
@@ -152,7 +152,7 @@
             :priority-filter="selectedPriorityFilter"
             :view-mode="viewMode"
             :zoomed="zoomed"
-            :initialZoomedTask="newlyCreatedTask"
+            :initialZoomedTask="newlyCreatedTask ?? undefined"
             :isMobile="true"
             @zoom-in="onZoomStart"
             @zoom-out="onZoomEnd"
@@ -280,15 +280,15 @@ const { isMuted, toggleMute } = useGuildAudio();
 // Estado local
 const zoomed = ref(false);
 const activeIcon = ref('goal');
-const newlyCreatedTask = ref(null); // Garante que o Board nunca inicie com zoom
+const newlyCreatedTask = ref<Record<string, any> | null>(null); // Garante que o Board nunca inicie com zoom
 const silenceHabitNotifications = ref(false);
 const habitNotificationStateKey = 'secondbrain:habit-notifications:sent';
 const habitSilenceStateKey = 'secondbrain:habit-notifications:silenced';
 
 // Store
 const taskStore = useTaskStore();
-const tasks = ref([]);
-const allTasks = ref([]); // All tasks including completed ones
+const tasks = ref<Record<string, any>[]>([]);
+const allTasks = ref<Record<string, any>[]>([]); // All tasks including completed ones
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
@@ -451,7 +451,7 @@ function handleTaskCreated() {
   void refreshHabitsDashboard();
 }
 
-function removeLastTask(taskId) {
+function removeLastTask(taskId: string) {
   tasks.value = tasks.value.filter((task) => (task._id || task.id) !== taskId);
 }
 

@@ -6,7 +6,7 @@ export type MaterialKind = 'aula' | 'prova' | 'outro';
 
 /** O que o servidor colocou no prompt de uma etapa (arquivos, páginas e tópicos das provas). */
 export interface MaterialsUsed {
-  sources: { material: string; kind: MaterialKind; page: number }[];
+  sources: { material: string; kind: MaterialKind; page: number; url?: string }[];
   topics: { name: string; count: number }[];
 }
 
@@ -14,6 +14,8 @@ export interface ProjectMaterialView {
   _id: string;
   name: string;
   kind: MaterialKind;
+  origin?: 'upload' | 'web';
+  sourceUrl?: string;
   sizeBytes: number;
   status: 'indexado' | 'erro';
   error?: string;

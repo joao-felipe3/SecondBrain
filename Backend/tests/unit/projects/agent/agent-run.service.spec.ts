@@ -86,6 +86,7 @@ describe('AgentRunService', () => {
     const service = new AgentRunService(store, [step('a')]);
     const started = await service.start(pid);
     expect(started.status).toBe('running');
+    expect(started.limits).toEqual({ maxCalls: 35, maxSearches: 16 });
     await service.settled(started.id);
     expect((await service.get(pid, started.id)).status).toBe('ready');
   });

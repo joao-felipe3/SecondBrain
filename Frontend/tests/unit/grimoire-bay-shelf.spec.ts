@@ -15,7 +15,8 @@ describe('GrimoireBayShelf', () => {
 
   it('pagina para os tomos restantes e volta', async () => {
     const wrapper = mount(GrimoireBayShelf, { props: { projects: makeProjects(20) } });
-    const [prev, next] = wrapper.findAll('.pager-arrow');
+    const prev = wrapper.findAll('.pager-arrow')[0]!;
+    const next = wrapper.findAll('.pager-arrow')[1]!;
 
     await next.trigger('click');
     expect(wrapper.findAll('.ui-grimoire-book')).toHaveLength(2);
@@ -38,7 +39,7 @@ describe('GrimoireBayShelf', () => {
     const projects = makeProjects(3);
     const wrapper = mount(GrimoireBayShelf, { props: { projects } });
 
-    await wrapper.findAll('.ui-grimoire-book')[1].trigger('click');
+    await wrapper.findAll('.ui-grimoire-book')[1]!.trigger('click');
 
     // O primeiro argumento é o tomo; o segundo é a posição da capa (usada na abertura)
     expect(wrapper.emitted('select-project')?.[0]?.[0]).toEqual(projects[1]);

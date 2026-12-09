@@ -11,36 +11,39 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from 'vue'
+import { ref, watch, computed } from 'vue';
 
 const props = defineProps({
-  modelValue: [String, Number],
+  modelValue: [String, Number, null],
   label: { type: String, default: 'Select an option' },
   items: { type: Array, required: true },
-  required: { type: Boolean, default: false }
-})
+  required: { type: Boolean, default: false },
+});
 
-const emit = defineEmits(['update:modelValue'])
+const emit = defineEmits(['update:modelValue']);
 
-const localValue = ref(props.modelValue)
+const localValue = ref(props.modelValue);
 
-watch(() => props.modelValue, (val) => {
-  localValue.value = val
-})
+watch(
+  () => props.modelValue,
+  (val) => {
+    localValue.value = val;
+  },
+);
 
 watch(localValue, (val) => {
-  emit('update:modelValue', val)
-})
+  emit('update:modelValue', val);
+});
 
 const validationRules = computed(() => {
-  const rules = []
+  const rules = [];
   if (props.required) {
-    rules.push(v => !!v || 'Esse campo é obrigatório')
+    rules.push((v) => !!v || 'Esse campo é obrigatório');
   }
-  return rules
-})
+  return rules;
+});
 
 const computedLabel = computed(() => {
-  return props.required ? `${props.label} *` : props.label
-})
+  return props.required ? `${props.label} *` : props.label;
+});
 </script>

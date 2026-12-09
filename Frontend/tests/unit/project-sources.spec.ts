@@ -52,6 +52,29 @@ describe('aba Fontes', () => {
     expect(wrapper.find('[data-testid="web-search"]').exists()).toBe(false);
   });
 
+  it('mostra seis fontes do card inicialmente e permite expandir e recolher as demais', async () => {
+    const manySources = {
+      ...research,
+      kind: 'curriculum',
+      sources: Array.from({ length: 9 }, (_, index) => ({
+        title: `Referência ${index + 1}`,
+        url: `https://exemplo.com/guia-${index + 1}`,
+      })),
+    };
+    serve([manySources]);
+    const wrapper = await open();
+    const list = wrapper.get('.sources-links');
+    const toggle = wrapper.get('[data-testid="web-sources-toggle"]');
+
+    expect(list.findAll('li')).toHaveLength(6);
+    expect(toggle.text()).toContain('Mostrar mais 3 fontes');
+    await toggle.trigger('click');
+    expect(list.findAll('li')).toHaveLength(9);
+    expect(toggle.text()).toContain('Mostrar menos fontes');
+    await toggle.trigger('click');
+    expect(list.findAll('li')).toHaveLength(6);
+  });
+
   it('busca na web quando o usuário pede', async () => {
     serve([]);
     const wrapper = await open();

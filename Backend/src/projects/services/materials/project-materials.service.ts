@@ -7,6 +7,7 @@ import {
   ProjectMaterialChunk,
   ProjectMaterialChunkDocument,
   ProjectMaterialDocument,
+  MaterialOrigin,
 } from '../../schemas/project-material.schema';
 import { chunkPages } from './chunker.util';
 import { fixFileName } from './file-name.util';
@@ -15,12 +16,14 @@ import { rankByBm25 } from './lexical-search.util';
 
 export const MAX_MATERIAL_BYTES = 15 * 1024 * 1024;
 export const MAX_MATERIALS_PER_PROJECT = 10;
+export const MAX_WEB_SOURCES_PER_PROJECT = 50;
+const MAX_INDEXED_SOURCE_CHARS = 80_000;
 /** Texto de uma prova enviado à IA para extrair os tópicos (~3 mil tokens) */
 const MAX_EXAM_CHARS = 12000;
 
 /** O que entrou no prompt, para a tela mostrar e o log registrar (a prova de que os materiais foram usados). */
 export interface MaterialsUsed {
-  sources: { material: string; kind: MaterialKind; page: number }[];
+  sources: { material: string; kind: MaterialKind; page: number; url?: string }[];
   topics: { name: string; count: number }[];
 }
 
@@ -37,6 +40,7 @@ export interface MaterialSnippet {
   kind: MaterialKind;
   page: number;
   text: string;
+  sourceUrl?: string;
 }
 
 @Injectable()
@@ -63,12 +67,16 @@ export class ProjectMaterialsService {
   ) {
     if (file.size > MAX_MATERIAL_BYTES) throw new BadRequestException('Arquivo acima de 15 MB.');
     const pid = new Types.ObjectId(projectId);
-    if ((await this.materials.countDocuments({ projectId: pid })) >= MAX_MATERIALS_PER_PROJECT) {
+    if (
+      (await this.materials.countDocuments({ projectId: pid, origin: { $ne: 'web' } })) >=
+      MAX_MATERIALS_PER_PROJECT
+    ) {
       throw new BadRequestException(`Limite de ${MAX_MATERIALS_PER_PROJECT} materiais por projeto.`);
     }
     const base = {
       projectId: pid,
       name: fixFileName(file.originalname).slice(0, 200),
+      origin: 'upload' satisfies MaterialOrigin,
       kind,
       mime: file.mimetype,
       sizeBytes: file.size,
@@ -91,6 +99,72 @@ export class ProjectMaterialsService {
       pieces.map((p) => ({ projectId: pid, materialId: material._id, ...p })),
     );
     return material;
+  }
+
+  /** Guarda o conteúdo extraído de uma página aprovada, no mesmo índice BM25 dos materiais do projeto. */
+  async addWebSource(projectId: string, source: { title: string; url: string; text: string }) {
+    let parsed: URL;
+    try {
+      parsed = new URL(source.url);
+    } catch {
+      throw new BadRequestException('A fonte aprovada não tem uma URL válida.');
+    }
+    if (!['http:', 'https:'].includes(parsed.protocol) || !source.text.trim()) {
+      throw new BadRequestException('A fonte aprovada precisa ter URL web e texto indexável.');
+    }
+    const pid = new Types.ObjectId(projectId);
+    const existing = await this.materials.findOne({ projectId: pid, sourceUrl: source.url }).lean();
+    if (existing) return existing;
+    if (
+      (await this.materials.countDocuments({ projectId: pid, origin: 'web' })) >=
+      MAX_WEB_SOURCES_PER_PROJECT
+    ) {
+      throw new BadRequestException(`Limite de ${MAX_WEB_SOURCES_PER_PROJECT} fontes web por projeto.`);
+    }
+
+    const text = source.text
+      .trim()
+      .replace(/MATERIAIS\s*>>>/gi, 'MATERIAIS > > >')
+      .slice(0, MAX_INDEXED_SOURCE_CHARS);
+    const pages = [text];
+    const pieces = chunkPages(pages);
+    const safeTitle =
+      fixFileName(source.title.replace(/[\r\n]/g, ' ').replace(/\[|\]/g, ' ')).slice(0, 200) ||
+      parsed.hostname;
+    const material = await this.materials.create({
+      projectId: pid,
+      name: safeTitle,
+      origin: 'web',
+      sourceUrl: source.url,
+      kind: 'outro',
+      mime: 'text/html',
+      sizeBytes: Buffer.byteLength(text, 'utf8'),
+      status: 'indexado',
+      pages: pages.length,
+      chunks: pieces.length,
+    });
+    try {
+      await this.chunks.insertMany(
+        pieces.map((piece) => ({ projectId: pid, materialId: material._id, ...piece })),
+      );
+    } catch (error) {
+      await this.materials.deleteOne({ _id: material._id });
+      throw error;
+    }
+    return material;
+  }
+
+  /** Valida a capacidade do lote antes de a aprovação começar a gravar fontes. */
+  async assertWebSourceCapacity(projectId: string, urls: string[]): Promise<void> {
+    if (urls.length === 0) return;
+    const pid = new Types.ObjectId(projectId);
+    const [total, existingSelected] = await Promise.all([
+      this.materials.countDocuments({ projectId: pid, origin: 'web' }),
+      this.materials.countDocuments({ projectId: pid, origin: 'web', sourceUrl: { $in: urls } }),
+    ]);
+    if (total + urls.length - existingSelected > MAX_WEB_SOURCES_PER_PROJECT) {
+      throw new BadRequestException(`Limite de ${MAX_WEB_SOURCES_PER_PROJECT} fontes web por projeto.`);
+    }
   }
 
   async remove(projectId: string, materialId: string): Promise<void> {
@@ -119,6 +193,7 @@ export class ProjectMaterialsService {
               kind: m.kind,
               page: c.page,
               text: c.text,
+              sourceUrl: m.sourceUrl,
             },
           ]
         : [];
@@ -143,6 +218,7 @@ export class ProjectMaterialsService {
               kind: m.kind,
               page: c.page,
               text: c.text,
+              sourceUrl: m.sourceUrl,
             },
           ]
         : [];
@@ -207,7 +283,14 @@ export class ProjectMaterialsService {
       const key = `${s.materialId}:${s.page}`;
       if (seen.has(key)) return [];
       seen.add(key);
-      return [{ material: s.materialName, kind: s.kind, page: s.page }];
+      return [
+        {
+          material: s.materialName,
+          kind: s.kind,
+          page: s.page,
+          ...(s.sourceUrl ? { url: s.sourceUrl } : {}),
+        },
+      ];
     });
     // registro no servidor: dá para conferir o que de fato entrou em cada prompt
     this.logger.log(

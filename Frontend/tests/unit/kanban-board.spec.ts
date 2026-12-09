@@ -135,6 +135,11 @@ const task = (id: string, extra: Record<string, unknown> = {}) => ({
 
 let wrapper: VueWrapper | null = null;
 
+/** Folha de zoom (componente), tipada como VueWrapper para ler props e vm. */
+function zoomedPaper(w: ReturnType<typeof mountBoard>) {
+  return w.findComponent('.zoomed-task-paper') as unknown as VueWrapper<any>;
+}
+
 function mountBoard(props: Record<string, unknown> = {}) {
   wrapper = mount(KanbanBoard, {
     attachTo: document.body,
@@ -720,12 +725,12 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
     const w = mountBoard({ tasks: [], initialZoomedTask: { name: 'nova' } });
     await vi.waitFor(() => expect(w.emitted('zoom-in')).toHaveLength(1));
     expect(w.find('.zoomed-task-paper').exists()).toBe(true);
-    expect(w.findComponent('.zoomed-task-paper').props('create')).toBe(true);
-    expect(w.findComponent('.zoomed-task-paper').props('zoomed')).toBe(true);
+    expect(zoomedPaper(w).props('create')).toBe(true);
+    expect(zoomedPaper(w).props('zoomed')).toBe(true);
 
     await w.setProps({ initialZoomedTask: { _id: 'x', name: 'existente' } });
     await vi.waitFor(() => expect(w.emitted('zoom-in')).toHaveLength(2));
-    expect(w.findComponent('.zoomed-task-paper').props('create')).toBe(false);
+    expect(zoomedPaper(w).props('create')).toBe(false);
   });
 
   it('com uma folha em zoom o quadro trava: não arrasta, não solta e esconde as colunas', async () => {
@@ -744,7 +749,7 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
   it('salvar toca a pena e excluir toca a folha rasgando, repassando o trabalho às ações', async () => {
     const w = mountBoard({ tasks: [], initialZoomedTask: { _id: 'x', name: 'aberta' } });
     await vi.waitFor(() => expect(w.find('.zoomed-task-paper').exists()).toBe(true));
-    const paper = w.findComponent('.zoomed-task-paper');
+    const paper = zoomedPaper(w);
 
     paper.vm.$emit('edit-task', { _id: 'x', name: 'novo nome' });
     expect(audio.playQuillScratchSound).toHaveBeenCalledTimes(1);
@@ -764,7 +769,7 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
       initialZoomedTask: { _id: 'a', name: 'aberta' },
     });
     await vi.waitFor(() => expect(w.find('.zoomed-task-paper').exists()).toBe(true));
-    const paper = () => w.findComponent('.zoomed-task-paper');
+    const paper = () => zoomedPaper(w);
 
     paper().vm.$emit('navigate-task', 'b');
     await nextTick();
@@ -790,7 +795,7 @@ describe('KanbanBoard: zoom, edição e navegação', () => {
         initialZoomedTask: { _id: 'x', name: 'aberta' },
       });
       await vi.waitFor(() => expect(w.find('.zoomed-task-paper').exists()).toBe(true));
-      const paper = w.findComponent('.zoomed-task-paper');
+      const paper = zoomedPaper(w);
 
       paper.vm.$emit('navigate-context', { level: 'objective', projectId: 'Chinês' });
       expect(window.location.href).toBe('/projects?projectId=p9&focus=objective&from=task-lineage');

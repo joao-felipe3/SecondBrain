@@ -5,6 +5,9 @@ import type { WBSNodeDto } from '../../dto/wbs.dto';
 import { WbsDraftService } from '../../services/wbs/core/wbs-draft.service';
 import type { AgentStep, AgentStepContext } from '../agent.types';
 import { SMART_STEP_ID } from './smart.step';
+import { AUTONOMOUS_RESEARCH_STEP_ID, AutonomousResearchOutput } from './autonomous-research.step';
+import { WBS_THEME_MAP_STEP_ID } from './wbs-theme-map.step';
+import type { WbsThemeMap } from '../../interfaces';
 
 export const WBS_STEP_ID = 'wbs';
 
@@ -14,6 +17,7 @@ export interface WbsStepOutput {
   budgetValidation: BudgetValidationSummary;
   materialsUsed: unknown;
   researchUsed: unknown;
+  themeMap: WbsThemeMap;
 }
 
 /**
@@ -43,7 +47,12 @@ export class WbsStep implements AgentStep {
         useResearch: ctx.input.useResearch === true,
         feedback: ctx.feedback,
       },
-      { smart },
+      {
+        smart,
+        autonomousResearch: ctx.draft[AUTONOMOUS_RESEARCH_STEP_ID] as
+          AutonomousResearchOutput | undefined,
+        themeMap: ctx.draft[WBS_THEME_MAP_STEP_ID] as WbsThemeMap | undefined,
+      },
     );
   }
 

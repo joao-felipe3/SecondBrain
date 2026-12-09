@@ -215,7 +215,7 @@ const mobileLayout = computed(() =>
 const px = (n: number) => `${n.toFixed(2)}px`;
 const safeZoneStyle = computed<Record<string, string>>(() => {
   const L = mobileLayout.value;
-  if (!L) return {};
+  if (!L) return {} as Record<string, string>;
   return {
     position: 'absolute',
     left: px(L.stageLeft),
@@ -230,7 +230,7 @@ const cameraStyle = computed<Record<string, string>>(() => {
   const L = mobileLayout.value;
   return L
     ? { width: px(L.worldW), display: 'block', inset: 'auto', left: '0', top: '0', height: '100%' }
-    : {};
+    : ({} as Record<string, string>);
 });
 
 // câmera arrastável (só mobile) + dica de arraste na primeira visita

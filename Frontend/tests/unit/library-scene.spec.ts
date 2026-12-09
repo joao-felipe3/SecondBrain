@@ -21,15 +21,15 @@ describe('sala da biblioteca', () => {
   });
 
   it('a caixa do sprite fica centrada na chama e com a base sobre a base pintada', () => {
-    const torch = LIBRARY_FLAMES[0];
+    const torch = LIBRARY_FLAMES[0]!;
     const style = libraryFlameStyle(torch);
-    const left = parseFloat(style.left) / 100;
-    const width = parseFloat(style.width) / 100;
+    const left = parseFloat(style.left!) / 100;
+    const width = parseFloat(style.width!) / 100;
     // centro da chama do sprite (0.5 no quadro 128×192) cai sobre o centro do copo
     expect((left + width * 0.5) * 2560).toBeCloseTo(torch.x, 0);
     // tocha grande o bastante para cobrir as línguas de fogo pintadas (~115 px de altura)
     expect(width * 2560).toBeGreaterThan(75);
-    const top = parseFloat(style.top) / 100;
+    const top = parseFloat(style.top!) / 100;
     expect(top * 1440).toBeGreaterThan(torch.top);
     expect(top * 1440).toBeLessThan(torch.base);
   });
@@ -42,8 +42,8 @@ describe('bayArchClipPath', () => {
       .replace(/^polygon\(|\)$/g, '')
       .split(', ')
       .map((p) => p.split(' ').map((v) => parseFloat(v) / 100));
-    const ys = pts.map(([, y]) => y);
-    const xs = pts.map(([x]) => x);
+    const ys = pts.map(([, y]) => y!);
+    const xs = pts.map(([x]) => x!);
     expect(Math.min(...ys)).toBeCloseTo(BAY_ARCH.apex, 3);
     expect(Math.max(...ys)).toBeCloseTo(1.4, 3);
     expect(Math.min(...xs)).toBeCloseTo(BAY_ARCH.left, 3);

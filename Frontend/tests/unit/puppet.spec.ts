@@ -643,7 +643,7 @@ describe('marionete (player próprio)', () => {
       let cheio = -1;
       for (let f = 0; f <= a.frames; f += 2) if (evalPose(p, a, f).opacity[ultimo]! > 0.99) cheio = f;
       expect(cheio).toBeGreaterThan(0);
-      expect(p.draw.find((d) => d.id === ultimo)!.mesh.bones).toContain(osso);
+      expect(p.draw.find((d) => d.id === ultimo)!.mesh!.bones).toContain(osso);
       const sc = Array.from({ length: a.frames + 1 }, (_, f) => evalPose(p, a, f).bones[osso]!.scale);
       expect(Math.max(...sc) - Math.min(...sc)).toBeGreaterThan(0.005);
     }
@@ -700,8 +700,8 @@ describe('marionete com parâmetros contínuos (avatar do jogador)', () => {
     const mesh = avatar().draw[0]!.mesh!;
     const out = new Float32Array(mesh.v.length);
     expect(morphMesh(mesh, { massa: 0 }, out)).toBe(mesh.v);
-    close([...morphMesh(mesh, { massa: 0.5 }, out)], [20, 12, 40, 14]);
-    close([...morphMesh(mesh, { massa: 1 }, out)], [20, 14, 40, 18]);
+    close(Array.from(morphMesh(mesh, { massa: 0.5 }, out)), [20, 12, 40, 14]);
+    close(Array.from(morphMesh(mesh, { massa: 1 }, out)), [20, 14, 40, 18]);
   });
 
   it('o skinning parte das posições deformadas: em repouso elas aparecem exatamente', () => {

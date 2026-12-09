@@ -4,6 +4,7 @@ import type { WBSNodeDto } from '../dto/wbs.dto';
 import { ProjectsService } from '../projects.service';
 import { RiskService } from '../services/execution/risk.service';
 import { isSameRisk } from '../services/execution/utils/risk-context.util';
+import { ProjectMaterialsService } from '../services/materials/project-materials.service';
 import { RollingWaveService } from '../services/strategy/rolling-wave.service';
 import { WbsValidationService } from '../services/wbs/core/wbs-validation.service';
 import { WBSService } from '../services/wbs/core/wbs.service';
@@ -13,6 +14,7 @@ import { AGENT_STEPS, type AgentRunData, type AgentStep } from './agent.types';
 import { SMART_STEP_ID } from './steps/smart.step';
 import { RISKS_STEP_ID, RisksStepOutput } from './steps/risks.step';
 import { WBS_STEP_ID, WbsStepOutput } from './steps/wbs.step';
+import { AUTONOMOUS_RESEARCH_STEP_ID, AutonomousResearchOutput } from './steps/autonomous-research.step';
 
 /**
  * A aprovação: o único ponto em que o agente grava no projeto. Segue a ordem que o usuário já conhece (SMART, WBS,
@@ -30,6 +32,7 @@ export class AgentApproveService {
     private readonly validation: WbsValidationService,
     private readonly waves: RollingWaveService,
     private readonly risks: RiskService,
+    private readonly materials: ProjectMaterialsService,
     @Inject(AGENT_STEPS) private readonly steps: AgentStep[] = [],
   ) {}
 
@@ -44,6 +47,10 @@ export class AgentApproveService {
       );
     }
     const plan = this.plan(run, dto);
+    await this.materials.assertWebSourceCapacity(
+      projectId,
+      plan.webSources.map(([, source]) => source.url),
+    );
 
     if (plan.smart && !run.applied.includes('smart')) {
       const smart = run.draft[SMART_STEP_ID] as SmartObjectiveDto;
@@ -71,6 +78,13 @@ export class AgentApproveService {
     if (plan.waves && !run.applied.includes('waves')) {
       await this.waves.createInitialWavesForProject(projectId);
       await this.mark(run, 'waves');
+    }
+
+    for (const [index, source] of plan.webSources) {
+      const key = `web-source:${index}`;
+      if (run.applied.includes(key)) continue;
+      await this.materials.addWebSource(projectId, source);
+      await this.mark(run, key);
     }
 
     const proposed = (run.draft[RISKS_STEP_ID] as RisksStepOutput | undefined)?.risks ?? [];
@@ -121,6 +135,7 @@ export class AgentApproveService {
     const waves = dto.waves === true;
     const journey = dto.journey === true;
     const risks = [...new Set(dto.risks ?? [])];
+    const selectedSourceUrls = [...new Set(dto.webSources ?? [])];
 
     if (wbs && !smart && !run.applied.includes('smart')) {
       throw new BadRequestException('A WBS parte do objetivo SMART: aprove o SMART junto.');
@@ -153,6 +168,15 @@ export class AgentApproveService {
     if (risks.some((i) => i >= proposedCount)) {
       throw new BadRequestException('Algum dos riscos escolhidos não existe no rascunho.');
     }
-    return { smart, wbs, waves, journey, risks, wbsNodes };
+    const research = run.draft[AUTONOMOUS_RESEARCH_STEP_ID] as AutonomousResearchOutput | undefined;
+    const webSources = selectedSourceUrls.map((url) => {
+      const index = research?.sources.findIndex((source) => source.url === url && Boolean(source.text));
+      const source = index !== undefined && index >= 0 ? research?.sources[index] : undefined;
+      if (!source?.text || index === undefined || index < 0) {
+        throw new BadRequestException('A fonte escolhida não está disponível no rascunho do agente.');
+      }
+      return [index, { title: source.title, url: source.url, text: source.text }] as const;
+    });
+    return { smart, wbs, waves, journey, risks, wbsNodes, webSources };
   }
 }
