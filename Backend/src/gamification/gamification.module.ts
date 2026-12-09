@@ -27,6 +27,9 @@ import { RewardsController } from './controllers/rewards.controller';
 import { GameEventsListener } from './listeners/game-events.listener';
 import { CharacterController } from './controllers/character.controller';
 import { GameController } from './controllers/game.controller';
+import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-signal.schema';
+import { DurabilityService } from './services/durability.service';
+import { DurabilityController } from './controllers/durability.controller';
 
 const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLedgerEntry.name, schema: GameLedgerSchema },
@@ -36,6 +39,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLoot.name, schema: GameLootSchema },
   { name: XpEntry.name, schema: XpEntrySchema },
   { name: Checkin.name, schema: CheckinSchema },
+  { name: DurabilitySignal.name, schema: DurabilitySignalSchema },
 ]);
 
 @Module({
@@ -54,12 +58,14 @@ const gameMongooseFeature = MongooseModule.forFeature([
     RewardsController,
     CyclesController,
     LootController,
+    DurabilityController,
   ],
   providers: [
     GameLedgerService,
     CharacterService,
     HpService,
     ConsistencyService,
+    DurabilityService,
     RewardsService,
     CyclesService,
     LootService,
@@ -67,6 +73,6 @@ const gameMongooseFeature = MongooseModule.forFeature([
     GameBackfillService,
     GameEventsListener,
   ],
-  exports: [GameLedgerService, CharacterService],
+  exports: [GameLedgerService, CharacterService, DurabilityService],
 })
 export class GamificationModule {}

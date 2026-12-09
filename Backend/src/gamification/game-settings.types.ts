@@ -15,5 +15,8 @@ export interface GameSettings {
   rewardWeightFocus?: number;
   deepFocusBonus?: number;
   noiseWarnings?: boolean;
+  durabilityEnabled?: boolean;
+  deepMissionMinDifficulty?: number;
+  deepMissionMinPomodoros?: number;
   [key: string]: unknown;
 }

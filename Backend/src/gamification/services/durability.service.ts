@@ -1,0 +1,201 @@
+import { Injectable } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { DEFAULT_UPKEEP_PILLAR, TASK_PILLARS } from '../../tasks/domain/task.types';
+import type { GameSettings } from '../game-settings.types';
+import {
+  DURABILITY_TUNING,
+  durabilityOn,
+  maintenanceStatus,
+  type DurabilitySignalPoint,
+  type Pillar,
+  type PillarStatus,
+  type SignalSource,
+} from '../rules/durability-rules.util';
+import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
+import { DurabilitySignal } from '../schemas/durability-signal.schema';
+import { GameLedgerService } from './game-ledger.service';
+
+export interface DebtSuggestion {
+  taskId: string | null;
+  pillar: Pillar;
+  title: string;
+}
+
+export interface DurabilityStateView {
+  enabled: boolean;
+  value: number;
+  pillars: Record<Pillar, PillarStatus>;
+  damaged: boolean;
+  bypassToday: boolean;
+  sleepAnsweredToday: boolean;
+  debt: {
+    weakestPillars: Pillar[];
+    suggestions: DebtSuggestion[];
+  } | null;
+  noDataDays: number | null;
+}
+
+const FALLBACK_UPKEEP_SUGGESTIONS: Record<Pillar, string> = {
+  sleep: 'Deitar 30 min mais cedo',
+  food: 'Preparar uma refeição simples',
+  order: 'Arrumar a mesa por 10 min',
+};
+
+const isRecurringTemplate = (task: Record<string, unknown>) =>
+  Boolean(task.recurringRule) && task.isRecurringInstance === false && !task.parentRecurringId;
+
+const normalizePillar = (pillar: unknown): Pillar =>
+  TASK_PILLARS.includes(pillar as Pillar) ? (pillar as Pillar) : DEFAULT_UPKEEP_PILLAR;
+
+@Injectable()
+export class DurabilityService {
+  constructor(
+    @InjectModel(DurabilitySignal.name) private readonly signals: Model<DurabilitySignal>,
+    private readonly ledger: GameLedgerService,
+    private readonly tasks: TaskRepository,
+  ) {}
+
+  private async dayKeyOf(userId: string, now: Date): Promise<string> {
+    const state = await this.ledger.getState(userId);
+    return localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+  }
+
+  /**
+   * Registra um sinal diário de Durabilidade para um pilar.
+   *
+   * - `manual`: usa `$set` (a última resposta do dia prevalece, permitindo corrigir).
+   * - `upkeep` / `health`: usa `$max` (repetir no mesmo dia não infla a nota).
+   *
+   * Contrato com a Fatia 2 (Âncoras): ao confirmar a âncora da refeição, chamar
+   * `recordSignal(userId, 'food', value, 'manual', day)`.
+   */
+  async recordSignal(
+    userId: string,
+    pillar: Pillar,
+    value: number,
+    source: SignalSource,
+    day?: string,
+    now: Date = new Date(),
+  ): Promise<void> {
+    const cleanPillar = normalizePillar(pillar);
+    const cleanValue = Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
+    const dayKey = day ?? (await this.dayKeyOf(userId, now));
+    const filter = { userId: String(userId), pillar: cleanPillar, day: dayKey, source };
+    const update =
+      source === 'manual'
+        ? { $set: { value: cleanValue }, $setOnInsert: filter }
+        : { $max: { value: cleanValue }, $setOnInsert: filter };
+    await this.signals.updateOne(filter, update, { upsert: true });
+  }
+
+  /** Registra o sinal de conclusão de um Upkeep (80 no dia do pilar correspondente). */
+  async recordUpkeep(
+    userId: string,
+    pillar: Pillar | unknown = DEFAULT_UPKEEP_PILLAR,
+    at: Date = new Date(),
+  ): Promise<void> {
+    await this.recordSignal(
+      userId,
+      normalizePillar(pillar),
+      DURABILITY_TUNING.upkeepSignal,
+      'upkeep',
+      undefined,
+      at,
+    );
+  }
+
+  /** Perdão do passado ao ligar a Durabilidade: sinais anteriores a hoje ficam fora da conta. */
+  async forgive(userId: string, now: Date = new Date()): Promise<void> {
+    const today = await this.dayKeyOf(userId, now);
+    await this.ledger.setExtra(userId, { durabilityForgivenFrom: today });
+  }
+
+  /** Concede bypass da penalidade de Durabilidade só para o dia local atual. */
+  async bypassToday(userId: string, now: Date = new Date()): Promise<void> {
+    const today = await this.dayKeyOf(userId, now);
+    await this.ledger.setExtra(userId, { durabilityBypassDay: today });
+  }
+
+  /** Estado completo da Durabilidade para o painel, o snapshot e o modificador de penalidade. */
+  async state(
+    userId: string,
+    settings: GameSettings,
+    now: Date = new Date(),
+  ): Promise<DurabilityStateView> {
+    const ledgerState = await this.ledger.getState(userId);
+    const tz = normalizeTzOffset(ledgerState.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    const extra = ledgerState.extra ?? {};
+    const forgivenFrom =
+      typeof extra.durabilityForgivenFrom === 'string' ? extra.durabilityForgivenFrom : null;
+    const bypassToday = extra.durabilityBypassDay === today;
+
+    // 9 dias cobrem a janela de 7 dias para hoje, ontem e anteontem (dívida de 3 dias).
+    const since = addDays(today, -8);
+    const rows = (await this.signals
+      .find({ userId: String(userId), day: { $gte: since, $lte: today } })
+      .lean()) as unknown as DurabilitySignalPoint[];
+
+    const snap = durabilityOn(rows, today, forgivenFrom);
+    const maintenance = maintenanceStatus(rows, today, forgivenFrom);
+    const sleepAnsweredToday = rows.some(
+      (r) =>
+        r.pillar === 'sleep' &&
+        r.day === today &&
+        r.source === 'manual' &&
+        (!forgivenFrom || r.day >= forgivenFrom),
+    );
+
+    let debt: DurabilityStateView['debt'] = null;
+    if (maintenance.debt) {
+      const suggestions = await this.debtSuggestions(maintenance.weakestPillars);
+      debt = { weakestPillars: maintenance.weakestPillars, suggestions };
+    }
+
+    return {
+      enabled: settings?.durabilityEnabled === true,
+      value: snap.value,
+      pillars: snap.pillars,
+      damaged: snap.damaged,
+      bypassToday,
+      sleepAnsweredToday,
+      debt,
+      noDataDays: maintenance.noDataDays,
+    };
+  }
+
+  private async debtSuggestions(weakestPillars: Pillar[]): Promise<DebtSuggestion[]> {
+    const rows = (await this.tasks.find(
+      { concluded: false, done: false },
+      { sort: [['priority', -1], ['id', 1]], limit: 30 },
+    )) as unknown as Array<Record<string, unknown>>;
+
+    const picked: DebtSuggestion[] = [];
+    for (const task of rows) {
+      if (picked.length >= 3) break;
+      if (task.kind !== 'upkeep' || isRecurringTemplate(task)) continue;
+      const pillar = normalizePillar(task.pillar);
+      if (!weakestPillars.includes(pillar)) continue;
+      const id = (task._id as { toString?: () => string } | undefined)?.toString?.() ?? null;
+      picked.push({
+        taskId: id,
+        pillar,
+        title: typeof task.name === 'string' ? task.name : FALLBACK_UPKEEP_SUGGESTIONS[pillar],
+      });
+    }
+
+    for (const pillar of weakestPillars) {
+      if (picked.length >= 3) break;
+      if (picked.some((s) => s.pillar === pillar)) continue;
+      picked.push({
+        taskId: null,
+        pillar,
+        title: FALLBACK_UPKEEP_SUGGESTIONS[pillar],
+      });
+    }
+
+    return picked.slice(0, 3);
+  }
+}

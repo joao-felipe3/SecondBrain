@@ -5,6 +5,18 @@
     <CommonTextField v-model="task.name" label="Quest Title" :required="true" />
     <CommonDescriptionField v-model="task.description" class="grow-field" />
 
+    <v-row dense class="mb-1">
+      <v-col :cols="taskKind === 'upkeep' ? 6 : 12">
+        <v-btn-toggle v-model="taskKind" mandatory density="compact" color="amber-darken-2">
+          <v-btn value="quest" size="small">⚔️ Quest</v-btn>
+          <v-btn value="upkeep" size="small">🔨 Upkeep</v-btn>
+        </v-btn-toggle>
+      </v-col>
+      <v-col v-if="taskKind === 'upkeep'" cols="6">
+        <CommonSelect v-model="taskPillar" label="Pilar da Durabilidade" :items="pillarOptions" />
+      </v-col>
+    </v-row>
+
     <v-row>
       <v-col cols="6"><CommonSlider v-model="task.difficult" label="Difficulty" /></v-col>
       <v-col cols="6"><CommonSlider v-model="task.priority" label="Priority" /></v-col>
@@ -162,6 +174,30 @@ function formatDateToDDMMYYYY(date) {
 
 const microTaskTypeOptions = ['None', 'subtask', 'habit', 'quick', 'complex'];
 const microTaskTypeUi = ref(props.task.microTaskType || 'None');
+
+// Quest (padrão) vs Upkeep (manutenção de pilar, sem XP nem moedas)
+const pillarOptions = [
+  { title: 'Sono', value: 'sleep' },
+  { title: 'Alimentação', value: 'food' },
+  { title: 'Ordem', value: 'order' },
+];
+const taskKind = computed({
+  get: () => (props.task.kind === 'upkeep' ? 'upkeep' : 'quest'),
+  set: (value) => {
+    props.task.kind = value;
+    if (value === 'upkeep' && !props.task.pillar) {
+      props.task.pillar = 'order';
+    } else if (value === 'quest') {
+      props.task.pillar = undefined;
+    }
+  },
+});
+const taskPillar = computed({
+  get: () => props.task.pillar || 'order',
+  set: (value) => {
+    props.task.pillar = value;
+  },
+});
 
 // Backend requires `pomodorosPlanned` (Number). If the user hasn't selected effort yet,
 // default to 1 to prevent POST /tasks 400.

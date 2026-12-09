@@ -36,6 +36,15 @@
         ação · melhor {{ character.streak.best }} · {{ freezesText }}
       </p>
 
+      <DurabilityPanel
+        v-if="durabilityState?.enabled"
+        :state="durabilityState"
+        :busy="durabilityBusy"
+        compact
+        @sleep="recordSleep"
+        @bypass="bypassDurability"
+      />
+
       <!-- transparência da sorte (item 18): sempre visível quando o sorteio está ligado -->
       <p v-if="character.variableRewards" class="note">
         Recompensas aleatórias ligadas (faixa {{ character.variableRewards.label }}): cerca de
@@ -158,7 +167,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
+import DurabilityPanel from '~/features/durability/components/DurabilityPanel.vue';
 import { currentCharacter, useCharacter } from '~/composables/useCharacter';
+import { useDurability } from '~/composables/useDurability';
 import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
@@ -177,6 +188,12 @@ const emit = defineEmits<{ navigate: [] }>();
 const character = currentCharacter;
 const startSmallWins = (hours: number) => useCharacter().startSmallWins(hours);
 const stopSmallWins = () => useCharacter().stopSmallWins();
+const {
+  state: durabilityState,
+  busy: durabilityBusy,
+  recordSleep,
+  bypass: bypassDurability,
+} = useDurability();
 const taskStore = useTaskStore();
 
 const freezesText = computed(() => {

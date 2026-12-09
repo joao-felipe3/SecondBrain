@@ -1,0 +1,55 @@
+import { BadRequestException, Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { IsIn } from 'class-validator';
+import {
+  DURABILITY_TUNING,
+  FOOD_ANSWERS,
+  SLEEP_ANSWERS,
+} from '../rules/durability-rules.util';
+import { CharacterService } from '../services/character.service';
+import { DurabilityService } from '../services/durability.service';
+
+export class RecordDurabilitySignalDto {
+  @IsIn(['sleep', 'food'])
+  pillar!: 'sleep' | 'food';
+
+  @IsIn([...SLEEP_ANSWERS, ...FOOD_ANSWERS])
+  answer!: string;
+}
+
+@ApiTags('durability')
+@Controller('durability')
+export class DurabilityController {
+  constructor(
+    private readonly durability: DurabilityService,
+    private readonly character: CharacterService,
+  ) {}
+
+  @Get(':userId')
+  @ApiOperation({ summary: 'Estado da Durabilidade (Sono, Alimentação, Ordem, dívida e bypass)' })
+  async state(@Param('userId') userId: string) {
+    return this.durability.state(userId, await this.character.settingsOf(userId));
+  }
+
+  @Post(':userId/signals')
+  @ApiOperation({ summary: 'Registrar toque manual de Sono (bem/ok/mal) ou Alimentação (comi/pulei)' })
+  async recordSignal(@Param('userId') userId: string, @Body() body: RecordDurabilitySignalDto) {
+    let value: number;
+    if (body.pillar === 'sleep' && (SLEEP_ANSWERS as readonly string[]).includes(body.answer)) {
+      value = DURABILITY_TUNING.sleep[body.answer as (typeof SLEEP_ANSWERS)[number]];
+    } else if (body.pillar === 'food' && (FOOD_ANSWERS as readonly string[]).includes(body.answer)) {
+      value = DURABILITY_TUNING.food[body.answer as (typeof FOOD_ANSWERS)[number]];
+    } else {
+      throw new BadRequestException('Resposta inválida para o pilar informado.');
+    }
+    await this.durability.recordSignal(userId, body.pillar, value, 'manual');
+    return this.durability.state(userId, await this.character.settingsOf(userId));
+  }
+
+  @Post(':userId/bypass')
+  @ApiOperation({ summary: 'Dispensar a penalidade de Durabilidade só para hoje' })
+  async bypass(@Param('userId') userId: string) {
+    await this.durability.bypassToday(userId);
+    return this.durability.state(userId, await this.character.settingsOf(userId));
+  }
+}

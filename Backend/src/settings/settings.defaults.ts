@@ -39,6 +39,9 @@ export const PRODUCTIVITY_LIMITS = {
   rewardWeightFocus: { min: 0, max: 200 },
   /** Bônus do trabalho profundo, em % sobre XP e moedas (0 desliga). */
   deepFocusBonus: { min: 0, max: 200 },
+  /** Fase 9 (Durabilidade): dificuldade mínima e pomodoros planejados mínimos da missão profunda. */
+  deepMissionMinDifficulty: { min: 1, max: 5 },
+  deepMissionMinPomodoros: { min: 1, max: 12 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -54,6 +57,7 @@ export const GAME_BOOLEAN_KEYS = [
   'penaltiesEnabled',
   'gentleMode',
   'noiseWarnings',
+  'durabilityEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -95,6 +99,10 @@ export const SETTINGS_DEFAULTS = {
   deepFocusBonus: 50,
   /** Aviso "isso está virando ruído" com sugestão de uma tarefa profunda: opt-in (item 24). */
   noiseWarnings: false,
+  /** Fase 9 (Durabilidade): desligada por padrão, separada do HP; ao ligar, o passado é perdoado. */
+  durabilityEnabled: false,
+  deepMissionMinDifficulty: 3,
+  deepMissionMinPomodoros: 3,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

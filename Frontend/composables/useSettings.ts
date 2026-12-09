@@ -57,6 +57,10 @@ export interface Settings {
   deepFocusBonus: number;
   /** Aviso "isso está virando ruído" com sugestão de tarefa profunda (opt-in). */
   noiseWarnings: boolean;
+  /** Fase 9: Durabilidade desligada por padrão, separada da Vida. */
+  durabilityEnabled: boolean;
+  deepMissionMinDifficulty: number;
+  deepMissionMinPomodoros: number;
 }
 
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
@@ -95,6 +99,9 @@ export const DEFAULT_SETTINGS: Settings = {
   rewardWeightFocus: 100,
   deepFocusBonus: 50,
   noiseWarnings: false,
+  durabilityEnabled: false,
+  deepMissionMinDifficulty: 3,
+  deepMissionMinPomodoros: 3,
 };
 
 const settings = ref<Partial<Settings> | null>(null);

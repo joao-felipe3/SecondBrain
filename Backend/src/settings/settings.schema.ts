@@ -116,6 +116,16 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.noiseWarnings })
   noiseWarnings: boolean;
 
+  /** Fase 9: Durabilidade desligada por padrão, separada do HP. */
+  @Prop({ default: SETTINGS_DEFAULTS.durabilityEnabled })
+  durabilityEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deepMissionMinDifficulty })
+  deepMissionMinDifficulty: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deepMissionMinPomodoros })
+  deepMissionMinPomodoros: number;
+
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })
   savedViews: SavedView[];

@@ -17,9 +17,14 @@ export interface ModifierContext {
   facts?: Record<string, unknown>;
 }
 
+/** Piso único de penalidade no pipeline (Q23): nenhuma penalidade reduz abaixo de ×0,5. */
+export const PENALTY_FLOOR = 0.5;
+
 export interface RewardModifier {
   /** Identificador estável (vai para o snapshot e para o lançamento). */
   readonly id: string;
+  /** Fator multiplicativo (< 1) quando o modificador é uma penalidade; só a pior penalidade se aplica. */
+  penaltyFactor?: (ctx: ModifierContext) => number;
   /** Aplica-se a este lançamento? */
   applies(ctx: ModifierContext): boolean;
   /** Devolve um ganho novo (não altere o recebido). */
@@ -34,7 +39,7 @@ export interface ModifiedReward {
 
 const sameReward = (a: Reward, b: Reward) => a.xp === b.xp && a.coins === b.coins && a.hp === b.hp;
 
-/** Passa o ganho pela lista de modificadores, na ordem. */
+/** Passa o ganho pela lista de modificadores: bônus na ordem e, no fim, só a pior penalidade (piso ×0,5). */
 export function applyModifiers(
   reward: Reward,
   ctx: ModifierContext,
@@ -42,7 +47,15 @@ export function applyModifiers(
 ): ModifiedReward {
   let current: Reward = { ...reward, explanation: [...reward.explanation] };
   const applied: string[] = [];
+  const penalties: Array<{ modifier: RewardModifier; factor: number }> = [];
+
   for (const modifier of modifiers) {
+    if (modifier.penaltyFactor) {
+      if (modifier.applies(ctx)) {
+        penalties.push({ modifier, factor: modifier.penaltyFactor(ctx) });
+      }
+      continue;
+    }
     if (!modifier.applies(ctx)) continue;
     const next = modifier.apply(current, ctx);
     if (!sameReward(current, next) || next.explanation.length !== current.explanation.length) {
@@ -50,5 +63,21 @@ export function applyModifiers(
     }
     current = next;
   }
+
+  if (penalties.length > 0) {
+    penalties.sort((a, b) => a.factor - b.factor);
+    const worst = penalties[0];
+    const effectiveFactor = Math.max(PENALTY_FLOOR, worst.factor);
+    const penaltyCtx: ModifierContext = {
+      ...ctx,
+      facts: { ...(ctx.facts ?? {}), penaltyFactor: effectiveFactor },
+    };
+    const next = worst.modifier.apply(current, penaltyCtx);
+    if (!sameReward(current, next) || next.explanation.length !== current.explanation.length) {
+      applied.push(worst.modifier.id);
+    }
+    current = next;
+  }
+
   return { reward: current, applied };
 }

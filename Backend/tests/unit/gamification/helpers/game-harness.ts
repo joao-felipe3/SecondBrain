@@ -10,6 +10,11 @@ import { GameEventsListener } from '@src/gamification/listeners/game-events.list
 import { GameBackfillService } from '@src/gamification/services/backfill.service';
 import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
+import { DurabilityService } from '@src/gamification/services/durability.service';
+import {
+  DurabilitySignal,
+  DurabilitySignalSchema,
+} from '@src/gamification/schemas/durability-signal.schema';
 import { CyclesService } from '@src/gamification/services/cycles.service';
 import { CycleEventsListener } from '@src/projects/listeners/cycle-events.listener';
 import { LootService } from '@src/gamification/services/loot.service';
@@ -51,6 +56,8 @@ export interface GameHarness {
   ledger: GameLedgerService;
   hp: HpService;
   consistency: ConsistencyService;
+  durability: DurabilityService;
+  durabilitySignalModel: Model<DurabilitySignal>;
   character: CharacterService;
   listener: GameEventsListener;
   backfill: GameBackfillService;
@@ -72,8 +79,13 @@ export async function startGameHarness(): Promise<GameHarness> {
   const lootModel = conn.model<GameLoot>(GameLoot.name, GameLootSchema);
   const oldXpModel = conn.model<XpEntry>(XpEntry.name, XpEntrySchema);
   const oldCheckinModel = conn.model<Checkin>(Checkin.name, CheckinSchema);
+  const durabilitySignalModel = conn.model<DurabilitySignal>(
+    DurabilitySignal.name,
+    DurabilitySignalSchema,
+  );
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
+  await durabilitySignalModel.syncIndexes();
 
   // `emitAsync` leva os eventos de ciclo ao ouvinte real do módulo de projetos (arquivar e desarquivar)
   // os serviços leem e gravam pelos repositórios de verdade, sobre o banco em memória
@@ -103,6 +115,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     lootModel,
     oldXpModel,
     oldCheckinModel,
+    durabilitySignalModel,
     emitter,
     settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
   } as GameHarness;
@@ -111,6 +124,11 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);
   harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
+  harness.durability = new DurabilityService(
+    durabilitySignalModel,
+    harness.ledger,
+    taskRepository,
+  );
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
@@ -118,6 +136,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     bus,
     taskRepository,
     harness.consistency,
+    harness.durability,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
@@ -137,6 +156,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.character,
     harness.hp,
     harness.consistency,
+    harness.durability,
   );
   harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 
@@ -153,6 +173,7 @@ export async function startGameHarness(): Promise<GameHarness> {
       lootModel.deleteMany({}),
       oldXpModel.deleteMany({}),
       oldCheckinModel.deleteMany({}),
+      durabilitySignalModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
     emitter.emitAsync.mockClear();
