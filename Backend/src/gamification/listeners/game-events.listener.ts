@@ -154,6 +154,8 @@ export class GameEventsListener {
     completedAt: Date,
     options: { backfill?: boolean } = {},
   ): Promise<boolean> {
+    // Upkeep (manutenção) não rende XP nem moedas (Fase 9, item 5): a recompensa é a Durabilidade, que vem separada
+    if (task.kind === 'upkeep') return false;
     const taskId = idOf(task._id);
     const key = `task.completed:${taskId}`;
     const settings = await this.character.settingsOf(userId);

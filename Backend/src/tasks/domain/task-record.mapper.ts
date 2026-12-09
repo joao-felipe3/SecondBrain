@@ -11,6 +11,7 @@ import {
 import {
   RecurringState,
   TaskChecklistEntry,
+  TaskClassificationContext,
   TaskCoreContext,
   TaskDraft,
   TaskPatch,
@@ -19,6 +20,9 @@ import {
   TaskRecurrenceRule,
   TaskStatus,
   TaskTraceabilityContext,
+  DEFAULT_UPKEEP_PILLAR,
+  TASK_PILLARS,
+  type TaskPillar,
 } from './task.types';
 
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'review', 'done'];
@@ -75,12 +79,15 @@ const PLANNING_FIELDS = [
   'themeTag',
 ] as const;
 
+const CLASSIFICATION_FIELDS = ['kind', 'pillar'] as const;
+
 const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
 
 /** Todos os campos que o repositório lê e grava. `experience` e `prize` ficam de fora (P-06). */
 export const TASK_FIELDS: readonly string[] = [
   ...CORE_FIELDS,
   ...PLANNING_FIELDS,
+  ...CLASSIFICATION_FIELDS,
   ...TRACEABILITY_FIELDS,
 ];
 const WRITABLE = new Set<string>(TASK_FIELDS);
@@ -179,6 +186,15 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
   });
 }
 
+/** Tarefa sem o campo é Quest. O pilar só vale em Upkeep; Upkeep sem pilar válido fica com a Ordem. */
+export function toTaskClassification(raw: Raw): TaskClassificationContext {
+  if (raw.kind !== 'upkeep') return { kind: 'quest' };
+  const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)
+    ? (raw.pillar as TaskPillar)
+    : DEFAULT_UPKEEP_PILLAR;
+  return { kind: 'upkeep', pillar };
+}
+
 export function toTaskTraceability(raw: Raw): TaskTraceabilityContext {
   return compact({
     requirementIds: textListOf(raw.requirementIds),
@@ -197,7 +213,12 @@ export function toTaskRecord(source: unknown): TaskRecord {
     throw new Error('toTaskRecord: documento vazio');
   }
   const raw = toPlain(source) as Raw;
-  return { ...toTaskCore(raw), ...toTaskPlanning(raw), ...toTaskTraceability(raw) };
+  return {
+    ...toTaskCore(raw),
+    ...toTaskPlanning(raw),
+    ...toTaskClassification(raw),
+    ...toTaskTraceability(raw),
+  };
 }
 
 /** Só os campos graváveis, sem `undefined`. Serve para criar (`TaskDraft`) e para `$set`. */

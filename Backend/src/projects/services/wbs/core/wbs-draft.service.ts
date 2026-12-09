@@ -104,7 +104,7 @@ function normalizeThemeMap(
     return {
       ...milestone,
       order: index + 1,
-      themes: milestoneThemes.length ? milestoneThemes : [themes[0]!.name],
+      themes: milestoneThemes.length ? milestoneThemes : [themes[0].name],
     };
   });
   return { themes, milestones, totalExamFrequency };

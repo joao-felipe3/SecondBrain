@@ -176,6 +176,22 @@ export class CreateTaskDto {
   @IsNumber()
   difficult?: number;
 
+  @ApiPropertyOptional({
+    enum: ['quest', 'upkeep'],
+    description: 'Quest (progresso) ou Upkeep (manutenção)',
+  })
+  @IsOptional()
+  @IsIn(['quest', 'upkeep'])
+  kind?: 'quest' | 'upkeep';
+
+  @ApiPropertyOptional({
+    enum: ['sleep', 'food', 'order'],
+    description: 'Pilar da Durabilidade que o Upkeep restaura (só vale em Upkeep)',
+  })
+  @IsOptional()
+  @IsIn(['sleep', 'food', 'order'])
+  pillar?: 'sleep' | 'food' | 'order';
+
   @ApiPropertyOptional()
   @IsOptional()
   project?: string | Types.ObjectId;

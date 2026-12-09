@@ -100,6 +100,44 @@ describe('useDayPlan', () => {
     expect(w.text()).toBe('local');
   });
 
+  it('com rotina, o plano do servidor vale mesmo com capacidade diferente da das configurações', async () => {
+    api.get.mockResolvedValue({
+      data: serverPlan({ capacityMinutes: 150, capacitySource: 'routine' }),
+      error: null,
+    });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.source).toBe('server');
+    expect(view.plan.value.capacityMinutes).toBe(150);
+    expect(view.plan.value.capacitySource).toBe('routine');
+  });
+
+  it('sem rotina, plano do servidor com outra capacidade continua sendo recusado (vale o local)', async () => {
+    api.get.mockResolvedValue({
+      data: serverPlan({ capacityMinutes: 150, capacitySource: 'query' }),
+      error: null,
+    });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.source).toBe('local');
+  });
+
   it('com o plano do servidor, troca o local e normaliza `id` em `_id`', async () => {
     api.get.mockResolvedValue({ data: serverPlan(), error: null });
     const sources: string[] = [];

@@ -2,6 +2,7 @@ import { Types, model } from 'mongoose';
 import { TaskSchema } from '@src/tasks/schemas/task.schema';
 import {
   TASK_FIELDS,
+  toTaskClassification,
   toTaskCore,
   toTaskInsert,
   toTaskPlanning,
@@ -103,17 +104,57 @@ describe('mapeador de tarefa (Fase 7, itens 4 e 5)', () => {
       expect(fromDoc).not.toHaveProperty('save');
     });
 
-    it('os três contextos juntos formam o registro, sem sobreposição de campos', () => {
+    it('os quatro contextos juntos formam o registro, sem sobreposição de campos', () => {
       const raw = { _id: oid(), name: 'T', deadline: new Date(), pertVariance: 4, rtmRisk: true };
       const core = Object.keys(toTaskCore(raw));
       const planning = Object.keys(toTaskPlanning(raw));
+      const classification = Object.keys(toTaskClassification(raw));
       const traceability = Object.keys(toTaskTraceability(raw));
 
-      expect(core.filter((k) => planning.includes(k) || traceability.includes(k))).toEqual([]);
+      expect(
+        core.filter(
+          (k) => planning.includes(k) || classification.includes(k) || traceability.includes(k),
+        ),
+      ).toEqual([]);
       expect(toTaskRecord(raw)).toEqual({
         ...toTaskCore(raw),
         ...toTaskPlanning(raw),
+        ...toTaskClassification(raw),
         ...toTaskTraceability(raw),
+      });
+    });
+
+    describe('Quest e Upkeep (Fase 9)', () => {
+      it('tarefa antiga, sem o campo, é Quest e não tem pilar', () => {
+        expect(toTaskClassification({})).toEqual({ kind: 'quest' });
+        expect(toTaskRecord({ _id: oid(), name: 'T', deadline: new Date() })).toMatchObject({
+          kind: 'quest',
+        });
+      });
+
+      it('Upkeep guarda o pilar escolhido', () => {
+        expect(toTaskClassification({ kind: 'upkeep', pillar: 'sleep' })).toEqual({
+          kind: 'upkeep',
+          pillar: 'sleep',
+        });
+      });
+
+      it('Upkeep sem pilar válido fica com a Ordem', () => {
+        expect(toTaskClassification({ kind: 'upkeep' })).toEqual({ kind: 'upkeep', pillar: 'order' });
+        expect(toTaskClassification({ kind: 'upkeep', pillar: 'xyz' }).pillar).toBe('order');
+      });
+
+      it('o pilar de uma Quest é descartado, e valor desconhecido de kind vira Quest', () => {
+        expect(toTaskClassification({ kind: 'quest', pillar: 'food' })).toEqual({ kind: 'quest' });
+        expect(toTaskClassification({ kind: 'qualquer' })).toEqual({ kind: 'quest' });
+      });
+
+      it('kind e pillar são campos graváveis', () => {
+        expect(TASK_FIELDS).toEqual(expect.arrayContaining(['kind', 'pillar']));
+        expect(toTaskInsert({ name: 'T', kind: 'upkeep', pillar: 'food' } as any)).toMatchObject({
+          kind: 'upkeep',
+          pillar: 'food',
+        });
       });
     });
 

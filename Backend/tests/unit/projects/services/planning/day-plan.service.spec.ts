@@ -24,6 +24,7 @@ describe('DayPlanService', () => {
   let alerts: { createUnique: jest.Mock };
   let explainAi: { explain: jest.Mock };
   let settings: { getSettings: jest.Mock };
+  let routine: { capacityFor: jest.Mock };
 
   const build = () => {
     alerts = { createUnique: jest.fn().mockResolvedValue({}) };
@@ -31,6 +32,7 @@ describe('DayPlanService', () => {
       explain: jest.fn().mockResolvedValue({ available: true, summary: 'ok', items: [], cached: false }),
     };
     settings = { getSettings: jest.fn().mockResolvedValue({ quickAddAiMaxPerDay: 30 }) };
+    routine = { capacityFor: jest.fn().mockResolvedValue(null) }; // sem rotina: vale a capacidade do pedido
     // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
     const taskRepo = new InMemoryTaskRepository();
     const projectRepo = new InMemoryProjectRepository();
@@ -52,6 +54,7 @@ describe('DayPlanService', () => {
       alerts as any,
       explainAi as any,
       settings as any,
+      routine as any,
     );
   };
 
@@ -207,6 +210,37 @@ describe('DayPlanService', () => {
       await service.explain(query());
       expect(explainAi.explain.mock.calls[0]![0].userId).toBe('default-user');
       expect(settings.getSettings).toHaveBeenCalledWith('default-user');
+    });
+  });
+
+  describe('capacidade do dia (rotina, Fase 9)', () => {
+    it('sem rotina, vale a capacidade do pedido, e o plano diz de onde veio', async () => {
+      const plan = await service.getPlan(query({ capacityMinutes: 300 }));
+      expect(plan).toMatchObject({ capacityMinutes: 300, capacitySource: 'query' });
+    });
+
+    it('sem rotina e sem pedido, vale o padrão', async () => {
+      const plan = await service.getPlan({ date: TODAY, tzOffsetMinutes: 180 } as any);
+      expect(plan).toMatchObject({ capacityMinutes: 240, capacitySource: 'default' });
+    });
+
+    it('com rotina, a capacidade vem dela, mesmo que o cliente peça outra', async () => {
+      routine.capacityFor.mockResolvedValue(150);
+      const plan = await service.getPlan(query({ capacityMinutes: 240, userId: 'u1' }));
+      expect(plan).toMatchObject({ capacityMinutes: 150, capacitySource: 'routine' });
+      expect(routine.capacityFor).toHaveBeenCalledWith('u1', TODAY);
+    });
+
+    it('a capacidade da rotina limita os blocos sugeridos', async () => {
+      tasks = [row('a', TODAY, { pomodorosPlanned: 8 })];
+      routine.capacityFor.mockResolvedValue(60); // 2 pomodoros de 30 min
+      const plan = await service.getPlan(query());
+      expect(plan.blocks.reduce((sum, b) => sum + b.pomodoros, 0)).toBeLessThanOrEqual(2);
+    });
+
+    it('rotina com zero minutos livres vale zero, e não cai no padrão', async () => {
+      routine.capacityFor.mockResolvedValue(0);
+      expect((await service.getPlan(query())).capacityMinutes).toBe(0);
     });
   });
 

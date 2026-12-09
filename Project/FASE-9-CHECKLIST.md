@@ -135,14 +135,20 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 1: Rotina Invisível, orçamento e Quest/Upkeep (itens 1 a 5, 29)
 
-- [ ] Schema `RoutineBlock` (tipo, dias da semana, início, duração, exceções por dia, `isAnchor`, `energyCost` opcional)
-- [ ] CRUD da rotina (`/routine`) e modelos prontos de rotina (Q9)
-- [ ] Capacidade do dia = capacidade menos rotina, por dia (acordar a dormir), com o ciclo de sono atravessando a meia-noite
-- [ ] `day-plan` e carga semanal do WBS passam a usar a capacidade real (Q4)
-- [ ] Campo `kind` (`quest` | `upkeep`) e `pillar` na tarefa; padrão `quest`; migração sem reclassificar nada (Q30)
-- [ ] Upkeep sem XP e sem moedas (item 5)
-- [ ] Estados de overcommit: folgado, apertado, estourou (Q15)
-- [ ] Testes: rotina com exceção, sono atravessando meia-noite, overcommit, orçamento com dia vazio, `kind` padrão
+- [x] Schema `RoutineBlock` (tipo, dias da semana, início, duração, exceções por dia, `isAnchor`, `energyCost` opcional)
+- [x] CRUD da rotina (`/routine/:userId`), exceções por dia e modelos prontos (Estudante, Trabalho, Em branco) (Q9)
+- [x] Capacidade do dia = tempo livre menos 20% de folga, por dia (acordar a dormir), com o sono atravessando a meia-noite
+      (`routine.util.ts`, funções puras)
+- [x] `day-plan` usa a capacidade da rotina (a rotina vence o pedido; `capacitySource` diz de onde veio) (Q4)
+- [x] Horas por semana do agente (Fase 8): a pergunta passa a sugerir o que a rotina deixa livre na semana (Q4)
+- [x] Campo `kind` (`quest` | `upkeep`) e `pillar` na tarefa; padrão `quest`; tarefa antiga vale Quest; Upkeep sem pilar
+      fica com a Ordem (Q30)
+- [x] Upkeep sem XP e sem moedas (item 5)
+- [x] Estados de overcommit (folgado, apertado, estourou) no orçamento do dia, com o excedente em minutos (Q15)
+- [x] Testes: rotina com exceção, sono atravessando a meia-noite, cochilo, janelas, overcommit, orçamento com dia vazio,
+      `kind` padrão, capacidade no `day-plan`, Upkeep sem recompensa, sugestão de horas
+- [ ] Frontend desta fatia: nenhuma tela (a Rotina entra na tela `/day`, fatia 3; o formulário da tarefa ganha a chave
+      Upkeep e o pilar na fatia 4)
 
 ## Fatia 2: Âncoras e Combo X2 (itens 6 a 11, 25, 28)
 

@@ -21,6 +21,8 @@ import { todayKey } from '~/composables/utils/quickAddParser';
 export interface DayPlanView {
   date: string;
   capacityMinutes: number;
+  /** De onde veio a capacidade: da Rotina Invisível (livre menos folga), do pedido ou do padrão. */
+  capacitySource?: 'routine' | 'query' | 'default';
   top: ScoredTask[];
   blocks: Block[];
   risks: RiskItem[];
@@ -54,6 +56,7 @@ function fromServer(data: any): DayPlanView {
   return {
     date: String(data.date),
     capacityMinutes: Number(data.capacityMinutes),
+    capacitySource: data.capacitySource,
     top: (data.top ?? []).map(withIds),
     blocks: (data.blocks ?? []).map(withIds),
     risks: (data.risks ?? []).map(withIds),
@@ -94,7 +97,8 @@ export function useDayPlan(date: Ref<string>) {
   const plan = computed<DayPlanView>(() =>
     server.value &&
     server.value.date === date.value &&
-    server.value.capacityMinutes === capacity.value &&
+    // com rotina, a capacidade é do servidor (livre menos folga) e difere da das configurações de propósito
+    (server.value.capacitySource === 'routine' || server.value.capacityMinutes === capacity.value) &&
     serverTodayMax === todayMax.value
       ? server.value
       : local.value,

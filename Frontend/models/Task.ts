@@ -38,6 +38,10 @@ export interface Task {
   deadline: string | Date;
   priority?: number;
   difficult?: number;
+  /** Quest (progresso, nível) ou Upkeep (manutenção). Tarefa antiga, sem o campo, é Quest. */
+  kind?: 'quest' | 'upkeep';
+  /** Pilar da Durabilidade que o Upkeep restaura (só vale em Upkeep). */
+  pillar?: 'sleep' | 'food' | 'order';
   project?: string;
   parentTaskId?: string;
   parentWbsNodeId?: string;

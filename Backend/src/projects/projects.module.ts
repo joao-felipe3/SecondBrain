@@ -105,6 +105,7 @@ import { DayPlanService } from './services/planning/day-plan.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
+import { RoutineModule } from '../routine/routine.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
@@ -134,6 +135,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     SettingsModule,
     // as sessões de pomodoro são do PomodoroModule; a revisão semanal só as lê
     PomodoroModule,
+    // a rotina do usuário define a capacidade do dia no plano (Fase 9)
+    RoutineModule,
     projectMongooseFeature,
   ],
   controllers: [
