@@ -130,6 +130,7 @@ export class AnchorService {
     const owner = userIdOr(userId);
     const manual = isManualAnchor(input.blockId);
     let name = (input.label ?? '').trim();
+    let kind = 'manual';
     if (manual) {
       if (!name) throw new BadRequestException('A âncora avulsa precisa de um nome');
     } else {
@@ -137,6 +138,7 @@ export class AnchorService {
       if (!block) throw new NotFoundException('Bloco da rotina não encontrado');
       if (!block.isAnchor) throw new BadRequestException('Este bloco não é uma âncora');
       name = block.name;
+      kind = block.kind;
     }
     const existing = await this.completionAt(owner, input.blockId, input.day);
     if (existing) {
@@ -156,7 +158,7 @@ export class AnchorService {
     });
     this.events.publish(
       DomainEvents.AnchorCompleted,
-      new AnchorCompletedEvent(owner, input.blockId, input.day, name, at),
+      new AnchorCompletedEvent(owner, input.blockId, input.day, name, at, kind),
     );
     return { blockId: input.blockId, day: input.day, completedAt: at.toISOString(), alreadyDone: false };
   }

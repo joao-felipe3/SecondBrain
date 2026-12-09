@@ -9,6 +9,7 @@ export class AnchorCompletedEvent extends DomainEvent {
     readonly day: string,
     readonly name: string,
     readonly completedAt: Date,
+    readonly kind: string = 'other',
   ) {
     super(userId);
   }

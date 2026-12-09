@@ -50,17 +50,8 @@
         />
       </aside>
 
-      <!-- placa dos medalhões: os pilares da Durabilidade (chegam na Fatia 4) -->
-      <div
-        class="gems"
-        :style="rectStyle(DAY_RECTS.gems)"
-        role="group"
-        aria-label="Pilares da Durabilidade"
-      >
-        <span v-for="gem in GEMS" :key="gem.id" class="gem" :title="`${gem.label}: sem dados ainda`">
-          <span aria-hidden="true">{{ gem.icon }}</span>
-        </span>
-      </div>
+      <!-- placa dos medalhões: os pilares da Durabilidade -->
+      <DayDurabilityHud :style="rectStyle(DAY_RECTS.gems)" />
 
       <!-- rolo de baixo: a bandeja de fichas -->
       <DayTray
@@ -75,6 +66,9 @@
       <nav class="bench" :style="rectStyle(DAY_RECTS.bench)" aria-label="Ações do dia">
         <button type="button" class="plaque" @click="distribute">
           <span class="plaque-text">Distribuir dia</span>
+        </button>
+        <button type="button" class="plaque" :disabled="!makerTargetId" @click="openMaker">
+          <span class="plaque-text">Iniciar bloco</span>
         </button>
         <button type="button" class="plaque" :disabled="!hasPlaced" @click="day.clearDay">
           <span class="plaque-text">Limpar</span>
@@ -95,6 +89,23 @@
       @distribute="distribute"
       @back="goBack"
     />
+
+    <MakerBlockDialog
+      v-model:duration="maker.durationMin.value"
+      v-model:intention="maker.intention.value"
+      v-model:first-touch="maker.firstTouch.value"
+      :phase="maker.phase.value"
+      :kit="maker.kitItems.value"
+      :warmup-remaining="maker.warmupRemaining.value"
+      @next="maker.beginWarmup()"
+      @launch="maker.launchMaker()"
+      @cancel="maker.cancelSetup()"
+    />
+    <MakerCooldownDialog
+      :open="maker.phase.value === 'cooldown'"
+      :remaining="maker.cooldownRemaining.value"
+      @submit="maker.finishCooldown($event)"
+    />
   </div>
 </template>
 
@@ -110,16 +121,17 @@ import DayTimeline from '~/features/day/components/DayTimeline.vue';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
 import DayMobile from '~/features/day/components/DayMobile.vue';
-
-const GEMS = [
-  { id: 'sleep', label: 'Sono', icon: '🌙' },
-  { id: 'food', label: 'Alimentação', icon: '🍞' },
-  { id: 'order', label: 'Ordem', icon: '🧹' },
-];
+import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
+import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
+import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
+import { useDurability } from '~/composables/useDurability';
+import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
+const durability = useDurability();
+const maker = useMakerBlock();
 
 /** Só decidido no cliente (nulo no servidor), para o HTML do servidor não divergir do da hidratação. */
 const layoutMode = ref<'scene' | 'mobile' | null>(null);
@@ -148,6 +160,14 @@ const say = (text: string) => {
 
 const toggleSelected = (id: string) => (selected.value = selected.value === id ? null : id);
 const hasPlaced = computed(() => Object.keys(day.placed.value).length > 0);
+const makerTargetId = computed(
+  () => selected.value ?? Object.keys(day.placed.value)[0] ?? day.tray.value[0]?.id ?? null,
+);
+
+function openMaker() {
+  if (!makerTargetId.value) return;
+  maker.openForTask(makerTargetId.value);
+}
 
 function place(chipId: string, index: number) {
   dragOver.value = null;
@@ -180,6 +200,7 @@ const goBack = () => void router.push('/');
 onMounted(() => {
   uiGuild.setActiveRoom('day');
   checkLayout();
+  void durability.fetchDurability();
   window.addEventListener('resize', checkLayout);
 });
 onBeforeUnmount(() => {
@@ -299,25 +320,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.gems {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  box-sizing: border-box;
-  padding: 0 0.5cqw;
-}
-.gem {
-  display: grid;
-  place-items: center;
-  width: 2.7cqw;
-  height: 2.7cqw;
-  border-radius: 50%;
-  font-size: 1.4cqw;
-  opacity: 0.55;
-  filter: grayscale(0.4);
-}
-
 .tray {
   position: absolute;
 }
@@ -334,7 +336,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 38%;
+  width: 30%;
   height: 100%;
   padding: 0;
   border: 0;

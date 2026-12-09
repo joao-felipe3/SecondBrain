@@ -1,7 +1,7 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
-import { TaskCompletedEvent } from '@src/shared/events';
+import { AnchorCompletedEvent, TaskCompletedEvent } from '@src/shared/events';
 
 jest.setTimeout(60_000);
 
@@ -93,5 +93,38 @@ describe('Combo X2 (Fase 9, Fatia 2)', () => {
     h.anchors.touch('lunch', DAY, at(12, 0));
     await complete(at(12, 5), { ...anchored, kind: 'upkeep', pillar: 'food' });
     expect(await h.ledgerModel.countDocuments({ kind: 'task-completed' })).toBe(0);
+  });
+
+  it('compõe Combo X2 (×2) com Durabilidade avariada (×0,5) em sequência (×1 no XP, ×2 nas moedas)', async () => {
+    const plain = await complete(at(12, 0));
+    await h.reset();
+
+    for (const day of ['2026-12-07', '2026-12-08', '2026-12-09']) {
+      await h.durability.recordSignal(U, 'sleep', 30, 'manual', day);
+      await h.durability.recordSignal(U, 'food', 30, 'manual', day);
+      await h.durability.recordSignal(U, 'order', 30, 'upkeep', day);
+    }
+    h.settings.durabilityEnabled = true;
+    h.anchors.touch('lunch', DAY, at(12, 0));
+
+    const composed = await complete(at(12, 10), anchored);
+    expect(composed!.deltas.xp).toBe(plain!.deltas.xp);
+    expect(composed!.deltas.coins).toBe(plain!.deltas.coins * 2);
+    expect(composed!.modifiers).toEqual(expect.arrayContaining(['anchor-combo', 'durability']));
+  });
+
+  it('âncora de refeição registra sinal de Alimentação (100), e outras âncoras não', async () => {
+    await h.listener.onAnchorCompleted(
+      new AnchorCompletedEvent(U, 'lunch', DAY, 'Almoço', at(12, 0), 'meal'),
+    );
+    await h.listener.onAnchorCompleted(
+      new AnchorCompletedEvent(U, 'commute', DAY, 'Chegar em casa', at(18, 0), 'commute'),
+    );
+
+    const rows = await h.durabilitySignalModel.find({ userId: U, day: DAY }).lean();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].pillar).toBe('food');
+    expect(rows[0].value).toBe(100);
+    expect(rows[0].source).toBe('manual');
   });
 });

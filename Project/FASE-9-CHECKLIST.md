@@ -159,7 +159,7 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 - [x] Perder a janela não bloqueia nem pune (item 10)
 - [x] Âncora substituta sugerida quando a original fica "não registrada" (Q33)
 - [x] Primeira Quest pós-âncora, com "trocar" (item 28)
-- [x] Evento de domínio `anchor.completed` no catálogo (só auditoria até a Fatia 3 e a Fase 10; o Combo consulta o toque da âncora direto na conclusão da tarefa)
+- [x] Evento de domínio `anchor.completed` no catálogo, com ouvinte (`GameEventsListener.onAnchorCompleted` registra sinal de Alimentação na Durabilidade)
 - [x] Testes: janela, uma vez por dia, composição com a penalidade, âncora não registrada
 
 ## Fatia 3: Tela `/day` (itens 2 e 3 e alocação das missões)
@@ -175,19 +175,19 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 - [x] Aba do calendário vira resumo curto (substitui o plano lateral)
 - [x] Testes de unidade (alocação) e de componente
 - [ ] Verificação visual em 2560×1080 (a captura travou; as de 1920×940 e 1440×900 estão feitas)
-- Fora desta fatia, por dependerem de outras: botões "Iniciar bloco" (Fatia 5) e "Encerrar o dia" (Fatia 6); medalhões e armadura com a Durabilidade (Fatia 4); edição da rotina nas engrenagens 3D (Fatia 7). Até lá a rotina é cadastrada pela API (`/routine`).
+- Fora desta fatia, por dependerem de outras: botão "Encerrar o dia" (Fatia 6) e edição da rotina nas engrenagens 3D (Fatia 7). Até lá a rotina é cadastrada pela API (`/routine`). Botão "Iniciar bloco" (Fatia 5) e medalhões/armadura da Durabilidade (Fatia 4) já conectados no `/day`.
 - Verificado no navegador em 1920×940 e 1440×900 (com dados reais) e em celular (390×844).
 
 ## Fatia 4: Durabilidade (itens 21 a 24, 27)
 
 - [x] Schema de sinais diários por pilar (`pillar`, `day`, `value`, `source`)
 - [x] Cálculo: média de 7 dias, dia sem dado fora da conta, início em 70 até 3 dias de dados (Q18)
-- [x] Toque matinal de sono; sinal de Alimentação pela âncora da refeição; sinal de Ordem pelo Upkeep (Q21, Q22) _(contrato `recordSignal`/`recordFood` pronto para a âncora da refeição na Fatia 2)_
+- [x] Toque matinal de sono; sinal de Alimentação pela âncora da refeição; sinal de Ordem pelo Upkeep (Q21, Q22)
 - [x] `RewardModifier` de penalidade abaixo de 40 (−50% de XP em profundas) com bypass diário (Q19)
 - [x] Piso único de penalidade no pipeline (só a pior vale, total ≥ ×0,5) (Q23)
 - [x] Dívida de manutenção após 3 dias abaixo de 40 com dados reais; lembrete sem dados (Q24)
 - [x] Interruptor próprio, desligado por padrão, com perdão do passado (Q20)
-- [x] Medalhões com gema, armadura reagindo à Durabilidade e linguagem de base building (item 24) _(`DurabilityPanel` pronto e montado no herói; posicionamento sobre a arte do `/day` na Fatia 3)_
+- [x] Medalhões com gema, armadura reagindo à Durabilidade e linguagem de base building (item 24)
 - [x] Testes: média móvel, dia sem dado, limiar, bypass, composição com Combo, interruptor
 
 ## Fatia 5: Bloco Maker, aquecimento, esfriamento e kit (itens 12 a 16, 30, 31)

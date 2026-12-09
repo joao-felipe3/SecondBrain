@@ -72,8 +72,6 @@ export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEve
   DomainEvents.GameRewardGranted,
   DomainEvents.GameLevelUp,
   DomainEvents.CharacterCheckedIn,
-  // a Fatia 3 (tela /day) e a Fase 10 (WebSocket) passam a ouvir; o Combo X2 consulta a âncora na conclusão da tarefa
-  DomainEvents.AnchorCompleted,
 ]);
 
 export const ALL_DOMAIN_EVENTS: readonly DomainEventName[] = Object.values(DomainEvents);

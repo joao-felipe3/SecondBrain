@@ -3,11 +3,13 @@ import {
   DomainEvents,
   OnDomainEvent,
   idText,
+  type AnchorCompletedEvent,
   type PomodoroSessionLoggedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
+import { DURABILITY_TUNING } from '../rules/durability-rules.util';
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
@@ -118,6 +120,20 @@ export class GameEventsListener {
     }
     // `new Date`: no reprocessamento o evento volta do Mongo, e a data pode vir como texto
     await this.grantTask(userId, task!, completedAt);
+  }
+
+  /** Âncora de refeição tocada registra o sinal diário de Alimentação (Q21). */
+  @OnDomainEvent(DomainEvents.AnchorCompleted)
+  async onAnchorCompleted(event: AnchorCompletedEvent): Promise<void> {
+    if (!event?.userId || event.kind !== 'meal') return;
+    await this.durability.recordSignal(
+      event.userId,
+      'food',
+      DURABILITY_TUNING.food.ate,
+      'manual',
+      event.day,
+      new Date(event.completedAt ?? Date.now()),
+    );
   }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)

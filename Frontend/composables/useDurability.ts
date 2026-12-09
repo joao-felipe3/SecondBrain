@@ -60,6 +60,8 @@ export const useDurability = () => {
     try {
       durabilityRef.value = await get<DurabilityState>(`/durability/${encodeURIComponent(userId)}`);
       return durabilityRef.value;
+    } catch {
+      return null;
     } finally {
       loadingRef.value = false;
     }
