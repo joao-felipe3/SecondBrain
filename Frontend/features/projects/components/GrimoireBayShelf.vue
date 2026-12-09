@@ -138,7 +138,7 @@ const HEIGHT_VARIETY = [1, 0.94, 0.98, 0.95, 1, 0.92, 0.97, 0.93, 0.99];
 // Giro de cada tomo (graus): livros quase de lado na prateleira, mostrando a lombada (com o título) e a
 // capa em escorço. A variação é por fileira, não por livro: livros vizinhos ficam paralelos e se encostam,
 // como numa estante de verdade (ângulos diferentes entre vizinhos abriam uma cunha vazia entre eles).
-const BAY_TURN = [88, 88, 88];
+const BAY_TURN = [60, 60, 60];
 const ROW_TURN_JITTER = [0, 4, -3, 2, -4, 3];
 function bookVariety(bayIndex: number, rowIndex: number, cellIndex: number) {
   const slot = bayIndex * ROWS.length * SLOTS_PER_ROW + rowIndex * SLOTS_PER_ROW + cellIndex;
@@ -166,7 +166,7 @@ function bookKey(project: any) {
   /* largura do livro em relação à altura (as capas da arte são 519×720, mas na prateleira ficam mais estreitas) */
   --book-aspect: 0.495;
   /* fração da largura do livro que ele ocupa na prateleira, girado (define o encosto entre vizinhos) */
-  --book-fit: 0.52;
+  --book-fit: 0.46;
   /* cobre o palco todo: o mouse atravessa para os objetos da sala, e só os controles o recebem */
   pointer-events: none;
 }
