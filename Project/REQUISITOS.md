@@ -692,14 +692,15 @@
 >   legais"; painel de validação da WBS (recusar, renomear, ajustar horas e desfazer antes de salvar), agora na página da
 >   WBS, separada do diálogo do SMART. Todos com teste manual aprovado em 07/12/2026.
 > - **Feitos nesta entrega (1, 2 e 4):** a Pesquisa Autônoma inicia ligada no agente; o Curriculum Builder pesquisa
->   fontes web, propõe pilares e marcos junto da WBS e apresenta até cinco guias/metodologias. O usuário escolhe quais
+>   fontes web, propõe pilares e marcos junto da WBS e apresenta até doze guias/metodologias. O usuário escolhe quais
 >   URLs registradas quer indexar; o texto extraído entra na busca BM25 do projeto somente após a aprovação.
 > - **Fora desta entrega (5):** embeddings e tutor do projeto (a busca nos materiais continua lexical, por BM25).
 > - **Agente (08/12/2026):** na página da WBS, um agente monta o plano (SMART, WBS, jornada, ondas, ritmo, riscos e
 >   calibração) e só grava o que for aprovado. Há também a aba "Fontes", as perguntas dirigidas antes de começar, o
 >   observador na revisão semanal e uma conversa sobre o projeto (sem embeddings). Não muda a contagem dos 9 itens.
 > - **Pesquisa autônoma:** no máximo uma pesquisa forte por execução, uma pesquisa real por projeto/dia para o tipo
->   `curriculum`, cache de 30 dias e até cinco páginas-fontes no Starter Pack. Busca remota valida DNS/IP e cada
+>   `curriculum`, cache de 30 dias e até doze páginas-fontes no Starter Pack, baixadas em grupos de até três. O projeto
+>   pode indexar até 50 fontes web; o limite de uploads segue separado. Busca remota valida DNS/IP e cada
 >   redirecionamento, restringe protocolos e portas e limita tempo, bytes e páginas PDF. O conteúdo web no prompt é
 >   delimitado como dado e os links exibidos vêm exclusivamente das URLs registradas pela busca.
 > - **Base:** materiais do usuário em PDF, TXT e MD (fatia 1), revisão do plano com resultados informados, até 3 por

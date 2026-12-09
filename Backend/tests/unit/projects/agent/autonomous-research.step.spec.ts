@@ -60,8 +60,8 @@ describe('AutonomousResearchStep', () => {
     });
   });
 
-  it('baixa no máximo cinco páginas, ainda que o grounding retorne mais links', async () => {
-    const sources = Array.from({ length: 8 }, (_, index) => ({
+  it('baixa no máximo doze páginas, ainda que o grounding retorne mais links', async () => {
+    const sources = Array.from({ length: 16 }, (_, index) => ({
       title: `Guia ${index}`,
       url: `https://example.org/${index}`,
     }));
@@ -74,8 +74,34 @@ describe('AutonomousResearchStep', () => {
 
     const result = await step.run(context);
 
-    expect(fetchWebPageText).toHaveBeenCalledTimes(5);
-    expect(result.sources).toHaveLength(5);
+    expect(fetchWebPageText).toHaveBeenCalledTimes(12);
+    expect(result.sources).toHaveLength(12);
+  });
+
+  it('limita os downloads a três fontes simultâneas', async () => {
+    const sources = Array.from({ length: 12 }, (_, index) => ({
+      title: `Guia ${index}`,
+      url: `https://example.org/${index}`,
+    }));
+    const research = {
+      research: jest.fn().mockResolvedValue({ method: 'Resumo', cached: true, sources }),
+      cacheWebContent: jest.fn().mockResolvedValue(undefined),
+    };
+    let active = 0;
+    let maxActive = 0;
+    jest.mocked(fetchWebPageText).mockImplementation(async () => {
+      active++;
+      maxActive = Math.max(maxActive, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active--;
+      return { finalUrl: '', text: 'Conteúdo' };
+    });
+    const step = new AutonomousResearchStep(research as never);
+
+    const result = await step.run(context);
+
+    expect(result.sources).toHaveLength(12);
+    expect(maxActive).toBe(3);
   });
 
   it('reusa texto extraído do cache sem abrir outra conexão e ignora URLs não web', async () => {

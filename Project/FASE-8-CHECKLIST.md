@@ -224,9 +224,10 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] A Pesquisa Autônoma inicia ligada no diálogo do agente; uma execução usa no máximo uma pesquisa forte,
       com limite de uma pesquisa real por projeto/dia e cache de 30 dias
 - [x] Curriculum Builder pesquisa e resume fontes da web para propor pilares, marcos e trilha junto da WBS;
-      até cinco fontes registradas são apresentadas com link e prévia
-- [x] Starter Pack: até cinco guias/metodologias sugeridos são baixados e extraídos com limites de segurança;
+      até doze fontes registradas são apresentadas com link e prévia
+- [x] Starter Pack: até doze guias/metodologias sugeridos são baixados em grupos de até três e extraídos com limites de segurança;
       o usuário escolhe URLs registradas antes de indexar o texto na busca BM25 do projeto
+- [x] Limite de fontes web indexadas ampliado de 20 para 50 por projeto; limite de uploads permanece 10
 - [x] Texto externo é delimitado no prompt e tratado como dado; URLs apresentadas vêm do registro da busca,
       nunca de texto gerado pelo modelo
 - [x] Busca de páginas remotas protege contra SSRF: valida DNS/IP, cada redirecionamento, protocolo e porta;

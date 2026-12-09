@@ -1,4 +1,5 @@
 import {
+  collectGroundingSources,
   GeminiExecutorService,
   visibleResponseText,
 } from '@src/ai/services/core/gemini-executor.service';
@@ -26,6 +27,15 @@ describe('GeminiExecutorService', () => {
 
   afterEach(() => {
     process.env.NODE_ENV = originalEnv;
+  });
+
+  it('retém até doze URLs distintas devolvidas pelo grounding', () => {
+    const chunks = Array.from({ length: 15 }, (_, index) => ({
+      web: { title: `Fonte ${index}`, uri: `https://example.org/${index}` },
+    }));
+    const sources = collectGroundingSources(chunks);
+    expect(sources).toHaveLength(12);
+    expect(sources.at(-1)?.url).toBe('https://example.org/11');
   });
 
   describe('thinkingConfigFor', () => {

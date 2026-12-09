@@ -143,7 +143,8 @@ Objetivo e contexto: ${input.objective || '(ainda não detalhado)'}
 Faça uma síntese do consenso atual entre especialistas, comunidades de prática, cursos e fóruns. Identifique:
 1. De 4 a 8 pilares de conhecimento ou prática, em uma ordem de aprendizagem coerente.
 2. Marcos observáveis que indiquem domínio suficiente para avançar entre os pilares.
-3. De 3 a 5 guias, cursos ou metodologias de referência, dando preferência a fontes primárias ou reconhecidas pela comunidade.
+3. De 3 a 5 guias ou metodologias principais para o Starter Pack.
+4. Apoie a síntese em 8 a 12 fontes distintas, variadas entre documentação oficial, cursos, pesquisas, artigos de especialistas e comunidades ou fóruns de prática. Não repita domínios quando houver alternativas confiáveis.
 
-Explique em uma frase por que cada pilar e cada marco importa. Aponte quando houver divergência ou pouca evidência; não apresente opinião isolada como consenso. Para cada guia, diga o título e por que é útil, mas não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados da busca. Resuma em até 700 palavras.`;
+Explique em uma frase por que cada pilar e cada marco importa. Aponte quando houver divergência ou pouca evidência; não apresente opinião isolada como consenso. Para cada guia principal, diga o título e por que é útil; resuma também como as demais fontes apoiam a trilha. Não escreva URLs: as fontes e os links serão anexados pelo sistema a partir dos resultados da busca. Resuma em até 900 palavras.`;
 }

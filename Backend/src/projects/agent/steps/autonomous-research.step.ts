@@ -5,7 +5,8 @@ import type { AgentStep, AgentStepContext } from '../agent.types';
 import { SMART_STEP_ID } from './smart.step';
 
 export const AUTONOMOUS_RESEARCH_STEP_ID = 'autonomousResearch';
-export const MAX_GUIDE_SOURCES_PER_RUN = 5;
+export const MAX_GUIDE_SOURCES_PER_RUN = 12;
+export const MAX_CONCURRENT_WEB_SOURCE_FETCHES = 3;
 
 export interface AutonomousResearchSource {
   /** Título e URL são copiados diretamente dos resultados de grounding. */
@@ -44,30 +45,36 @@ export class AutonomousResearchStep implements AgentStep {
     });
     const cachedPages = new Map((result.webContent ?? []).map((page) => [page.url, page]));
     const newPages: Array<{ title: string; url: string; text: string }> = [];
-    // Limite também o tráfego de saída: uma execução baixa no máximo cinco páginas.
-    const sources = await Promise.all(
-      result.sources
-        .filter(({ url }) => {
-          try {
-            return ['http:', 'https:'].includes(new URL(url).protocol);
-          } catch {
-            return false;
-          }
-        })
-        .slice(0, MAX_GUIDE_SOURCES_PER_RUN)
-        .map(async ({ title, url }) => {
-          const cached = cachedPages.get(url);
-          if (cached) return cached;
-          try {
-            const page = await fetchWebPageText(url);
-            newPages.push({ title, url, text: page.text });
-            return { title, url, text: page.text } satisfies AutonomousResearchSource;
-          } catch (error) {
-            this.logger.warn(`Falha ao indexar ${new URL(url).hostname}: ${messageOf(error)}`);
-            return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
-          }
-        }),
-    );
+    const candidates = result.sources
+      .filter(({ url }) => {
+        try {
+          return ['http:', 'https:'].includes(new URL(url).protocol);
+        } catch {
+          return false;
+        }
+      })
+      .slice(0, MAX_GUIDE_SOURCES_PER_RUN);
+    const sources: AutonomousResearchSource[] = [];
+    // Limita a pressão de rede mantendo a ordem retornada pela busca.
+    for (let start = 0; start < candidates.length; start += MAX_CONCURRENT_WEB_SOURCE_FETCHES) {
+      const batch = await Promise.all(
+        candidates
+          .slice(start, start + MAX_CONCURRENT_WEB_SOURCE_FETCHES)
+          .map(async ({ title, url }) => {
+            const cached = cachedPages.get(url);
+            if (cached) return cached;
+            try {
+              const page = await fetchWebPageText(url);
+              newPages.push({ title, url, text: page.text });
+              return { title, url, text: page.text } satisfies AutonomousResearchSource;
+            } catch (error) {
+              this.logger.warn(`Falha ao indexar ${new URL(url).hostname}: ${messageOf(error)}`);
+              return { title, url, error: messageOf(error) } satisfies AutonomousResearchSource;
+            }
+          }),
+      );
+      sources.push(...batch);
+    }
     if (newPages.length) await this.research.cacheWebContent(ctx.projectId, 'curriculum', newPages);
     return { summary: result.method, sources, cached: result.cached };
   }

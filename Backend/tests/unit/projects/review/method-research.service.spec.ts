@@ -105,6 +105,7 @@ describe('MethodResearchService', () => {
     await service.research(pid, { objective: 'Aprender marcenaria básica', kind: 'curriculum' });
     expect(executor.searchGrounded).toHaveBeenCalledTimes(1);
     expect((executor.searchGrounded.mock.calls[0] as [string])[0]).toContain('4 a 8 pilares');
+    expect((executor.searchGrounded.mock.calls[0] as [string])[0]).toContain('8 a 12 fontes distintas');
     expect(executor.searchGrounded).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({ promptId: 'projects.curriculum-research' }),

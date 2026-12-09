@@ -16,7 +16,7 @@ import { rankByBm25 } from './lexical-search.util';
 
 export const MAX_MATERIAL_BYTES = 15 * 1024 * 1024;
 export const MAX_MATERIALS_PER_PROJECT = 10;
-export const MAX_WEB_SOURCES_PER_PROJECT = 20;
+export const MAX_WEB_SOURCES_PER_PROJECT = 50;
 const MAX_INDEXED_SOURCE_CHARS = 80_000;
 /** Texto de uma prova enviado à IA para extrair os tópicos (~3 mil tokens) */
 const MAX_EXAM_CHARS = 12000;

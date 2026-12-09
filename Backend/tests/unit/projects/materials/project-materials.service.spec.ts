@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import {
   MAX_MATERIALS_PER_PROJECT,
+  MAX_WEB_SOURCES_PER_PROJECT,
   ProjectMaterialsService,
 } from '../../../../src/projects/services/materials/project-materials.service';
 
@@ -78,6 +79,17 @@ describe('ProjectMaterialsService', () => {
       page: 1,
       text: expect.stringContaining('Conteúdo'),
     });
+  });
+
+  it('aplica o limite de cinquenta fontes web por projeto', async () => {
+    const { service } = setup(MAX_WEB_SOURCES_PER_PROJECT);
+    await expect(
+      service.addWebSource(pid, {
+        title: 'Guia',
+        url: 'https://example.org/guide',
+        text: 'Conteúdo útil '.repeat(20),
+      }),
+    ).rejects.toThrow('Limite de 50 fontes web por projeto.');
   });
 
   it('reutiliza uma fonte já indexada e não duplica seus trechos', async () => {

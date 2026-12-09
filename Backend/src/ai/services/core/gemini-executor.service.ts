@@ -13,6 +13,24 @@ interface ResponseWithParts {
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
 }
 
+const MAX_GROUNDED_WEB_SOURCES = 12;
+
+/** Extrai apenas URLs distintas fornecidas pelo grounding, sem aceitar links escritos no texto do modelo. */
+export function collectGroundingSources(
+  chunks: Array<{ web?: { uri?: string; title?: string } }>,
+): { title: string; url: string }[] {
+  const seen = new Set<string>();
+  const sources: { title: string; url: string }[] = [];
+  for (const chunk of chunks) {
+    const url = chunk.web?.uri;
+    if (!url || seen.has(url)) continue;
+    seen.add(url);
+    sources.push({ title: chunk.web?.title || url, url });
+    if (sources.length >= MAX_GROUNDED_WEB_SOURCES) break;
+  }
+  return sources;
+}
+
 /**
  * Texto da resposta SEM o raciocínio do modelo. Modelos que "pensam" (ex.: Gemma 4) devolvem uma
  * parte marcada `thought: true` antes da resposta, e o `response.text()` do SDK junta as duas: o
@@ -329,18 +347,11 @@ export class GeminiExecutorService {
       );
     }
     const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
-    const seen = new Set<string>();
-    const sources: { title: string; url: string }[] = [];
-    for (const chunk of chunks) {
-      const url = chunk.web?.uri;
-      if (!url || seen.has(url)) continue;
-      seen.add(url);
-      sources.push({ title: chunk.web?.title || url, url });
-    }
+    const sources = collectGroundingSources(chunks);
     this.logger.log(
       `[web-search] model=${this.sanitizeModelNameForLog(model)} fontes=${sources.length}`,
     );
-    return { text, sources: sources.slice(0, 8), model };
+    return { text, sources, model };
   }
 
   /**
