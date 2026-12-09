@@ -201,6 +201,24 @@
   border-left: 2px solid rgba(90, 52, 22, 0.3);
   white-space: pre-wrap;
 }
+.agent-theme-list,
+.agent-milestone-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.82rem;
+}
+.agent-theme-list li + li,
+.agent-milestone-list li + li {
+  margin-top: 0.3rem;
+}
+.agent-theme-list p {
+  margin: 0.1rem 0 0;
+  color: #6b4a2b;
+}
+.agent-milestone-list {
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(90, 52, 22, 0.15);
+}
 .agent-warn {
   margin: 0.2rem 0;
   font-size: 0.8rem;

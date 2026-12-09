@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { WbsAiService } from './wbs-ai.service';
 import { WBSNodeDto } from '../../../dto/wbs.dto';
-import { GenerateWbsInput } from '../../../interfaces';
+import { GenerateWbsInput, WbsThemeMapAiOutput } from '../../../interfaces';
+import type { WbsThemeMapPromptInput } from '../../../../ai/prompts/projects/wbs.prompts';
 
 interface RawWBSNode {
   name?: string;
   description?: string;
   estimatedHours?: number;
   order?: number;
+  sources?: string[];
   children?: RawWBSNode[];
 }
 
@@ -15,6 +17,10 @@ interface RawWBSNode {
 @Injectable()
 export class WbsGenerationService {
   constructor(private readonly wbsAiService: WbsAiService) {}
+
+  async generateThemeMap(input: WbsThemeMapPromptInput): Promise<WbsThemeMapAiOutput> {
+    return this.wbsAiService.generateThemeMap(input);
+  }
 
   // Generate a WBS from a SMART objective using Gemini
   async generate(smartObjective: GenerateWbsInput): Promise<WBSNodeDto[]> {
@@ -34,6 +40,9 @@ export class WbsGenerationService {
       level: level,
       estimatedHours: Number(node.estimatedHours) || 0,
       order: node.order || index + 1,
+      sources: Array.isArray(node.sources)
+        ? node.sources.filter((source): source is string => typeof source === 'string')
+        : [],
       children:
         node.children && Array.isArray(node.children)
           ? this.normalizeNodes(node.children, level + 1)

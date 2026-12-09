@@ -5,16 +5,20 @@ import {
   buildWbsDecompositionPrompt,
   buildAuditPrompt,
   buildFixMonotonyPrompt,
+  buildWbsThemeMapPrompt,
 } from '../../../../ai/prompts';
 import { extractJsonArray, extractJsonObject } from '../../../../ai/guardrails/json-output';
+import { generateValidated } from '../../../../ai/guardrails/validated-generation';
 import {
   AuditAction,
   AuditDiagnosis,
   AuditLeafDiscrepancyAiInput,
   AuditLeafDiscrepancyAiResult,
   GenerateWbsInput,
+  WbsThemeMapAiOutput,
   FixMonotonyBatchParams,
 } from '../../../interfaces';
+import type { WbsThemeMapPromptInput } from '../../../../ai/prompts/projects/wbs.prompts';
 
 import { AiOutputInvalidError } from '../../../../ai/guardrails/validated-generation';
 import { promptTag } from '../../../../ai/registry/prompt-registry';
@@ -22,6 +26,16 @@ import { promptTag } from '../../../../ai/registry/prompt-registry';
 @Injectable()
 export class WbsAiService {
   constructor(private readonly geminiExecutor: GeminiExecutorService) {}
+
+  /** Etapa 1: sintetiza temas e marcos com saída validada pelo catálogo de prompts. */
+  async generateThemeMap(input: WbsThemeMapPromptInput): Promise<WbsThemeMapAiOutput> {
+    return generateValidated(
+      this.geminiExecutor,
+      'projects.wbs-theme-map',
+      buildWbsThemeMapPrompt(input),
+      { responseMimeType: 'application/json', maxOutputTokens: 4096, temperature: 0.2 },
+    );
+  }
 
   // Generate WBS nodes from a SMART objective
   async generateWbs(smartObjective: GenerateWbsInput): Promise<Record<string, unknown>[]> {

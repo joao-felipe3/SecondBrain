@@ -173,6 +173,36 @@
               </p>
             </section>
 
+            <section
+              v-if="agent.run.value.draft.wbsThemeMap"
+              class="agent-section agent-theme-map"
+              data-testid="agent-wbs-theme-map"
+            >
+              <strong>🧭 Mapa de temas e marcos</strong>
+              <p class="agent-meta">
+                Etapa 1 da WBS. A frequência e o peso vêm dos tópicos extraídos das provas; a etapa
+                seguinte usa este mapa para ordenar os pacotes e distribuir as horas.
+              </p>
+              <ul class="agent-theme-list">
+                <li v-for="theme in agent.run.value.draft.wbsThemeMap.themes" :key="theme.name">
+                  <strong>{{ theme.name }}</strong>
+                  <span v-if="theme.examFrequency">
+                    · {{ theme.examFrequency }} ocorrência(s), {{ theme.weightPercent }}% das provas
+                  </span>
+                  <span v-else>· sem frequência registrada em provas</span>
+                  <p>{{ theme.rationale }}</p>
+                </li>
+              </ul>
+              <ol class="agent-milestone-list">
+                <li
+                  v-for="milestone in agent.run.value.draft.wbsThemeMap.milestones"
+                  :key="milestone.order"
+                >
+                  <strong>{{ milestone.name }}</strong> — {{ milestone.outcome }}
+                </li>
+              </ol>
+            </section>
+
             <section v-if="agent.run.value.draft.wbs" class="agent-section">
               <v-checkbox
                 v-model="agent.approveWbs.value"

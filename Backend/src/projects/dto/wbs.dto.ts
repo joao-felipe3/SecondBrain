@@ -44,6 +44,12 @@ export class WBSNodeDto {
   @IsNumber()
   order?: number;
 
+  @ApiPropertyOptional({ description: 'Registered materials or research references used for this node' })
+  @IsOptional()
+  @IsArray()
+  @IsString({ each: true })
+  sources?: string[];
+
   @ApiPropertyOptional({ description: 'Children nodes' })
   @IsOptional()
   @IsArray()

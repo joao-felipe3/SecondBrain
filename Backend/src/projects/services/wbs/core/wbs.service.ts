@@ -12,7 +12,9 @@ import {
   GenerateTasksForSingleLeafParams,
   GenerateWbsInput,
   GenerateTasksForSingleLeafResult,
+  WbsThemeMapAiOutput,
 } from '../../../interfaces';
+import type { WbsThemeMapPromptInput } from '../../../../ai/prompts/projects/wbs.prompts';
 
 @Injectable()
 export class WBSService {
@@ -88,6 +90,10 @@ export class WBSService {
   // Generate a WBS from a SMART objective using Gemini (delegate to generation service)
   async generateWBS(smartObjective: GenerateWbsInput): Promise<WBSNodeDto[]> {
     return this.generation.generate(smartObjective);
+  }
+
+  async generateThemeMap(input: WbsThemeMapPromptInput): Promise<WbsThemeMapAiOutput> {
+    return this.generation.generateThemeMap(input);
   }
 
   // Generate tasks for a single leaf node only (interactive mode)

@@ -699,6 +699,11 @@
 > - **Agente (08/12/2026):** na página da WBS, um agente monta o plano (SMART, WBS, jornada, ondas, ritmo, riscos e
 >   calibração) e só grava o que for aprovado. Há também a aba "Fontes", as perguntas dirigidas antes de começar, o
 >   observador na revisão semanal e uma conversa sobre o projeto (sem embeddings). Não muda a contagem dos 9 itens.
+> - **WBS em duas etapas:** primeiro o agente sintetiza temas e marcos a partir do SMART, dos materiais, das provas e da
+>   pesquisa aprovada; o servidor calcula os pesos usando as frequências reais extraídas das provas. Em seguida, a WBS
+>   ordena os pacotes e distribui as horas com base nesse mapa. O mapa e a árvore aparecem no rascunho antes da aprovação;
+>   referências por pacote são preservadas somente quando correspondem a materiais ou fontes registrados.
+>   Cada parte continua disponível para ser refeita pela página própria.
 > - **Pesquisa autônoma:** até 15 buscas focadas por projeto/dia e por execução para o tipo `curriculum`, cache de
 >   30 dias e até 50 páginas-fontes no Starter Pack, baixadas em grupos de até três. Usa o modelo configurado para
 >   busca; a cota gratuita depende do modelo e do nível da conta. O projeto pode indexar até 50 fontes web; o limite

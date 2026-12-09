@@ -6820,6 +6820,13 @@
             "type": "number",
             "description": "Sort order"
           },
+          "sources": {
+            "description": "Registered materials or research references used for this node",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "children": {
             "description": "Children nodes",
             "type": "array",

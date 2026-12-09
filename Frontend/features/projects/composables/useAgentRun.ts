@@ -53,6 +53,7 @@ export interface AutonomousResearchSource {
 export const AGENT_STEP_LABELS: Record<string, string> = {
   smart: '🎯 Objetivo SMART',
   autonomousResearch: '🔎 Pesquisa Autônoma',
+  wbsThemeMap: '🧭 Mapa de temas',
   wbs: '🌳 WBS',
   journey: '🧭 Jornada',
   waves: '🌊 Ondas',
@@ -68,6 +69,10 @@ export const AGENT_STEP_FLAVOR: Record<string, string[]> = {
   autonomousResearch: [
     'Buscando pilares e guias de referência…',
     'Lendo as fontes para o caderno do projeto…',
+  ],
+  wbsThemeMap: [
+    'Pesando os temas que mais aparecem nas provas…',
+    'Organizando os marcos antes de distribuir as horas…',
   ],
   wbs: [
     'Esculpindo a árvore de pacotes de trabalho…',
@@ -101,6 +106,8 @@ export function agentStepResult(stepId: string, draft: Record<string, any>): str
       const nodes: WBSNodeUI[] = out.nodes ?? [];
       return `${countLeaves(nodes)} pacotes · ${Math.round(sumHours(nodes))}h`;
     }
+    case 'wbsThemeMap':
+      return `${out.themes?.length ?? 0} tema(s) · ${out.milestones?.length ?? 0} marco(s)`;
     case 'autonomousResearch':
       return `${out.sources?.filter((source: AutonomousResearchSource) => source.text).length ?? 0} fonte(s) indexáveis`;
     case 'journey':

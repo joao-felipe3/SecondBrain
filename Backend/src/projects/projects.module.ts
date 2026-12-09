@@ -41,6 +41,7 @@ import { AgentQuestionsController } from './agent/agent-questions.controller';
 import { AgentQuestionsService } from './agent/agent-questions.service';
 import { SmartStep } from './agent/steps/smart.step';
 import { WbsStep } from './agent/steps/wbs.step';
+import { WbsThemeMapStep } from './agent/steps/wbs-theme-map.step';
 import { WavesStep } from './agent/steps/waves.step';
 import { PaceStep } from './agent/steps/pace.step';
 import { RisksStep } from './agent/steps/risks.step';
@@ -174,6 +175,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     { provide: AgentRunStore, useClass: MongooseAgentRunStore },
     SmartStep,
     AutonomousResearchStep,
+    WbsThemeMapStep,
     WbsStep,
     WavesStep,
     PaceStep,
@@ -184,6 +186,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
       inject: [
         SmartStep,
         AutonomousResearchStep,
+        WbsThemeMapStep,
         WbsStep,
         WavesStep,
         PaceStep,

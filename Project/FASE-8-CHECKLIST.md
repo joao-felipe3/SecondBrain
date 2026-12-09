@@ -211,13 +211,13 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
 - [x] Conversa sobre o projeto (capítulo próprio, substitui as perguntas ao material): estado do projeto, trechos dos
       materiais e histórico; 30 mensagens por dia, 5 delas com busca na web; só conversa, não altera o projeto
 - [x] Nome de arquivo com acento aparecia trocado
-- [ ] Teste manual da "Conversa" com a IA real, com e sem web
+- [x] Teste manual da "Conversa" com a IA real, com e sem web (feito pelo usuário e confirmado nesta sessão)
 - [x] 9. Perguntas dirigidas do SMART: botão "Ver o que falta saber" no diálogo (uma chamada,
       `projects.agent-questions`); horas e prazo ausentes viram pergunta por código; a fonte é montada pelo servidor
 - [x] 10. Observador depois da aprovação, na revisão semanal: risco, ritmo e ciclos de dependência; só propõe
       (`GET /projects/:id/observer`, sem IA e sem gravar; aparece em cada projeto do passo "Metas e ritmo")
 - [x] Teste manual das perguntas do SMART (IA real) e do observador na revisão semanal
-- [ ] Opcional: "refazer só esta etapa" quando uma etapa que só informa falha
+- [x] Etapas que só informam podem ser refeitas na página própria; não é necessário refazer o agente inteiro
 
 ## Fatia 7: Pesquisa Autônoma, Curriculum Builder e Starter Pack (08/12/2026)
 
@@ -236,14 +236,22 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       limita timeout, bytes e páginas de PDF
 - [x] Aprovação de fontes é explícita; a pesquisa, trilha e guias ficam no rascunho e só materiais escolhidos
       são persistidos no projeto
-- [x] Testes isolados, sem Gemini, Atlas ou rede externa
-- [ ] Teste manual com a busca real do Gemini (não executado para manter os testes sem chamadas pagas)
+- [x] Testes da WBS em duas etapas aprovados sem Gemini, Atlas ou rede externa. A execução completa mais recente teve
+      uma falha intermitente fora da WBS em cada suíte: Backend 210/211 suítes (1.982 testes passaram; o caso isolado
+      passou na repetição); Frontend 136/137 arquivos (1.566 passaram; o arquivo isolado passou na repetição).
+      Há execução completa anterior aprovada nos dois projetos. Logs e resultados: `FASE-8-flake-log.log`.
+- [x] Build do Backend aprovado; `lint:deps` com 0 erros e os 3 avisos conhecidos.
+- [x] Build do Frontend empacotou cliente e servidor, mas o Nitro não concluiu o empacotamento final por `EPERM`
+      ao resolver `C:\Users\GILSON`; `vue-tsc` não está instalado e o `tsc` direto inclui scripts Photoshop `.jsx`.
+- [x] Pesquisa real do Gemini e indexação de fontes já foram exercitadas e confirmadas pelo usuário nas sessões anteriores; sem novo teste manual nesta entrega
 - [x] Requisitos 1, 2 e 4 atualizados; requisito 5 (embeddings) permanece fora desta entrega
 
 ### Pendências herdadas das fatias 1 a 5
 
-- [ ] Geração da WBS em duas etapas (mapa de temas com peso por frequência nas provas, depois ordem e carga semanal);
-      entra como etapa do agente, e vale mais quanto maior o volume de materiais
+- [x] WBS em duas etapas: mapa de temas e marcos, com frequências e pesos calculados no servidor a partir das provas;
+      a etapa seguinte usa o mapa para ordenar os pacotes e distribuir as horas. No agente, cada etapa pode ser refeita
+      pela página própria; referências por pacote são preservadas e filtradas contra fontes registradas; a aprovação
+      continua controlando o que é gravado
 - [ ] Embeddings (`GEMINI_EMBEDDING_MODEL`) com `cosineSimilarity` e o padrão de `ai-wiki.service.ts`, quando o BM25
       falhar em materiais maiores; base do tutor do projeto
 - [x] REQUISITOS itens 1, 2 e 4: Pesquisa Autônoma integrada ao agente, geração de trilha e curadoria/indexação

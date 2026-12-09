@@ -3623,7 +3623,7 @@ export interface components {
       answers?: string[];
       /** @description Usar a pesquisa já guardada (método e pré-mortem) como contexto */
       useResearch?: boolean;
-      /** @description Executar a pesquisa autônoma de pilares, marcos e guias (1 busca por execução e por projeto ao dia) */
+      /** @description Executar até 15 buscas focadas de pilares, marcos e guias por execução e por projeto ao dia */
       useAutonomousResearch?: boolean;
       /** @description Calibrar as horas com a pesquisa de executores reais (usa o modelo forte) */
       calibrate?: boolean;
@@ -3678,6 +3678,8 @@ export interface components {
       estimatedHours: number;
       /** @description Sort order */
       order?: number;
+      /** @description Registered materials or research references used for this node */
+      sources?: string[];
       /** @description Children nodes */
       children?: string[];
     };

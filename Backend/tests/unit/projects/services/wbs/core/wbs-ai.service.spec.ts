@@ -20,6 +20,48 @@ describe('WbsAiService', () => {
     service = module.get<WbsAiService>(WbsAiService);
   });
 
+  describe('generateThemeMap', () => {
+    it('usa o prompt registrado e valida temas e marcos estruturados', async () => {
+      const expected = {
+        themes: [
+          {
+            name: 'Fundamentos',
+            examTopics: ['Escuta'],
+            rationale: 'Tema recorrente.',
+            sourceRefs: ['Guia de referência'],
+          },
+        ],
+        milestones: [
+          { name: 'Base', outcome: 'Reconhecer conceitos', order: 1, themes: ['Fundamentos'] },
+        ],
+      };
+      mockGeminiExecutor.generateContent.mockResolvedValue(JSON.stringify(expected));
+
+      const result = await service.generateThemeMap({
+        specific: 'Aprender',
+        measurable: 'Aprovar',
+        achievable: 'Estudar',
+        relevant: 'Meta',
+        temporal: '1 ano',
+        budgetHours: 1200,
+        weeklyHours: 10,
+        weeksAvailable: 120,
+        packageCount: 30,
+        examTopics: [{ name: 'Escuta', count: 8 }],
+      });
+
+      expect(result).toEqual(expected);
+      expect(mockGeminiExecutor.generateContent).toHaveBeenCalledWith(
+        expect.stringContaining('PRIMEIRA ETAPA'),
+        expect.objectContaining({
+          promptId: 'projects.wbs-theme-map',
+          responseMimeType: 'application/json',
+          maxOutputTokens: 4096,
+        }),
+      );
+    });
+  });
+
   describe('generateWbs', () => {
     it('deve gerar nós WBS a partir de um objetivo SMART com markdown code block', async () => {
       const responseJson = '```json\n[{"name": "Fase 1", "estimatedHours": 20}]\n```';
