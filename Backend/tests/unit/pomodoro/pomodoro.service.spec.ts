@@ -34,6 +34,10 @@ describe('sanitizeSession', () => {
       actualSeconds: 1500,
       completed: true,
       switchReason: null,
+      intention: null,
+      firstTouch: null,
+      debrief: null,
+      interruptions: [],
       startedAt: new Date(T0),
       endedAt: new Date(T1),
     });
@@ -130,6 +134,7 @@ describe('PomodoroService', () => {
       completed: true,
       startedAt: new Date(T0),
       endedAt: new Date(T1),
+      interruptionCount: 0,
     });
   });
 
