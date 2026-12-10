@@ -2,7 +2,7 @@ import type { Schema } from 'mongoose';
 import { currentRequestContext } from './request-context';
 
 /** De onde veio a mudança. Cada rótulo derruba as visões que dependem dele (`views.ts`). */
-export type ChangeSource = 'task' | 'task-dependency' | 'wave' | 'project' | 'game' | 'pomodoro';
+export type ChangeSource = 'task' | 'task-dependency' | 'wave' | 'project' | 'game' | 'pomodoro' | 'rpg';
 
 export interface DataChange {
   source: ChangeSource;

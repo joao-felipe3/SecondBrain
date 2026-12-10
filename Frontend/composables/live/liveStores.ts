@@ -2,6 +2,7 @@
 // aviso, quando o Pinia já está de pé.
 import { onLiveView } from './useLiveUpdates';
 import { scheduleCharacterRefresh } from '../useCharacter';
+import { useRpgEntities } from '../useRpgEntities';
 import { useTaskStore } from '../../stores/task';
 import { useProjectStore } from '../../stores/project';
 
@@ -12,6 +13,7 @@ export function registerLiveStores(): () => void {
     onLiveView('projects', () => void useProjectStore().loadProjects(true)),
     // a ficha só recarrega se já foi aberta (scheduleCharacterRefresh não faz nada antes)
     onLiveView('character', () => scheduleCharacterRefresh(0)),
+    onLiveView('rpg', () => void useRpgEntities().refresh()),
   ];
   return () => offs.forEach((off) => off());
 }

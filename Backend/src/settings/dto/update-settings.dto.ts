@@ -54,6 +54,10 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsInt()
+  rpgAiMaxPerDay?: number;
+
+  @IsOptional()
+  @IsInt()
   deadlineReminderHour?: number;
 
   @IsOptional()

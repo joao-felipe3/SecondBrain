@@ -3,6 +3,7 @@
     <div class="title" ref="titleRef" :title="isTruncated ? task.name : ''">
       <strong>{{ task.name }}</strong>
     </div>
+    <TaskRpgBadge :task-id="task._id" :kind="task.kind" compact />
     <em class="description" ref="descriptionRef">{{ task.description }}</em
     ><br />
 
@@ -48,6 +49,7 @@
 <script setup>
 import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue';
 import SvgEffortButton from '~/components/ui/svg/EffortButton.vue';
+import TaskRpgBadge from '~/features/rpg/components/TaskRpgBadge.vue';
 
 import { useTaskStore } from '~/stores/task';
 import { playTask } from '~/composables/usePlayTask';

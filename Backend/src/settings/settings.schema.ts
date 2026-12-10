@@ -45,6 +45,9 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
   quickAddAiMaxPerDay: number;
 
+  @Prop({ default: SETTINGS_DEFAULTS.rpgAiMaxPerDay })
+  rpgAiMaxPerDay: number;
+
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
   deadlineReminderHour: number;
 

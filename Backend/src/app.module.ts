@@ -12,6 +12,7 @@ import { RoutineModule } from './routine/routine.module';
 import { PlayerModule } from './player/player.module';
 import { AIModule } from './ai/ai.module';
 import { GamificationModule } from './gamification/gamification.module';
+import { RpgModule } from './rpg/rpg.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
@@ -69,6 +70,7 @@ import { LiveUpdatesModule } from './shared/live/live-updates.module';
     PlayerModule,
     AIModule,
     GamificationModule,
+    RpgModule,
   ],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
   providers: [

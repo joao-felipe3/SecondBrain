@@ -168,7 +168,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Backend
 
-- [ ] **Schemas Mongoose** (`Backend/src/rpg/schemas/`):
+- [x] **Schemas Mongoose** (`Backend/src/rpg/schemas/`):
   - `rpg-entity.schema.ts` (`rpg_entities`, com `trackChanges('rpg')`): `userId`, `taskId` (único), `projectId`,
     `waveId`, `kind` (`encounter | boss | dungeon`), `narrativeTitle`, `monsterType` (`goblin | slime | golem | boss`),
     `maxHp`, `currentHp`, `status` (`active | defeated`), `gates` (`minSessions`, `minDrills`, `minDurability`),
@@ -178,39 +178,39 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
   - `rpg-generation-job.schema.ts` (`rpg_generation_jobs`, com `trackChanges('rpg')`): `taskId`, `status`
     (`queued | running | succeeded | failed`), `attempts`, `nextRunAt`, `idempotencyKey` (`taskId:version`),
     `generationVersion`, `lastError`
-- [ ] **Worker Queue em processo** (`RpgQueueService`, padrão `P-01` do `AgentRunStore`):
+- [x] **Worker Queue em processo** (`RpgQueueService`, padrão `P-01` do `AgentRunStore`):
   - Retomada de jobs `running`/`queued` no `onApplicationBootstrap`
   - Backoff exponencial em falhas, idempotência por `idempotencyKey` e replay determinístico (mesmo input + versão →
     mesmo resultado, item 5)
-- [ ] **Prompt + Zod + Fallback procedural**:
+- [x] **Prompt + Zod + Fallback procedural**:
   - Registrar prompt `rpg.generate-entity` no `PromptRegistry` (`Backend/src/ai/registry/`) com esquema Zod estrito
     (respostas inválidas são rejeitadas e reprocessadas conforme item 3)
   - Gerador procedural determinístico local (semente `taskId` + versão) para lotes WBS, IA desligada ou acima do teto
     diário (`rpgAiMaxPerDay` em `settings.defaults.ts`)
   - Upkeeps (`task.kind === 'upkeep'`) nunca geram entidade RPG
-- [ ] **Ouvinte e Boss Gates**:
+- [x] **Ouvinte e Boss Gates**:
   - Ouvinte de `task.created` (unitário) enfileira job sem bloquear `POST /tasks`; `task.bulk_created` usa gerador
     procedural em lote
   - `BossGateService`: avalia `gates` (sessões no projeto/tarefa, drills concluídos, `DurabilityService.state`) e
     bloqueia apenas o enfrentamento na arena/avanço de Ato RPG — nunca bloqueia `concludeTask` no mural/Kanban
-- [ ] **Rotas** (`RpgController`): `GET /rpg/entities?projectId=&taskId=`, `GET /rpg/jobs/:taskId`,
+- [x] **Rotas** (`RpgController`): `GET /rpg/entities?projectId=&taskId=`, `GET /rpg/jobs/:taskId`,
       `POST /rpg/entities/:taskId/conjure` (IA sob demanda), `GET /rpg/realms/:projectId`
 
 ### Frontend
 
-- [ ] `composables/useRpgEntities.ts` e atualização via `LiveUpdates` (`views.ts` mapeando `rpg` para atualizar a UI
+- [x] `composables/useRpgEntities.ts` e atualização via `LiveUpdates` (`views.ts` mapeando `rpg` para atualizar a UI
       automaticamente quando o job concluir)
-- [ ] Estado de carregamento **"Mago conjurando o portal"** no cartão da tarefa/detalhe enquanto o job estiver em
+- [x] Estado de carregamento **"Mago conjurando o portal"** no cartão da tarefa/detalhe enquanto o job estiver em
       `queued`/`running` (item 6)
-- [ ] Exibição do `narrativeTitle` ao lado do título real (sem sobrescrever `task.name`), badge de **Chefe de Fase** e
+- [x] Exibição do `narrativeTitle` ao lado do título real (sem sobrescrever `task.name`), badge de **Chefe de Fase** e
       lista de pré-requisitos (**Boss Gates**) quando travado, além do botão *"Conjurar com IA"* para itens gerados
       proceduralmente
 
 ### Testes
 
-- [ ] Jest: fila (enfileirar sem bloquear `POST /tasks`, retries + backoff, idempotência, replay determinístico, retomada
+- [x] Jest: fila (enfileirar sem bloquear `POST /tasks`, retries + backoff, idempotência, replay determinístico, retomada
       no boot), rejeição de JSON inválido no Zod, respeito a `rpgAiMaxPerDay`, Upkeep ignorado, avaliação de Boss Gate
-- [ ] Vitest: estado *"Mago conjurando o portal"*, exibição de `narrativeTitle` e Boss Gate no cartão
+- [x] Vitest: estado *"Mago conjurando o portal"*, exibição de `narrativeTitle` e Boss Gate no cartão
 
 ## Fatia 3: Motor de Combate — FSM, Socket.io, Regen e Crítico Universal (itens 7 a 14)
 
