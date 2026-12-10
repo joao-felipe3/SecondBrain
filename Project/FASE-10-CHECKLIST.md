@@ -48,11 +48,15 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
       aparece dentro da **tela de Modo Foco** existente (com chave minimalista para ocultar animação durante deep work).
       `INTERRUPTED` dispara por pausa prolongada/abandono, interrupção registrada no Bloco Maker (Fatia 5 da Fase 9) ou
       evento `combo-breaker` (endpoint/evento WS pronto para o Guardião do OS da Fase 13) (Q6).
-- [x] **Webhook `push` do GitHub (`CRITICAL_STRIKE` −20% Max_HP do Boss):** resolução do alvo em cascata (1º tag/id da
-      tarefa na mensagem de commit ou branch → 2º inimigo em combate ativo → 3º Boss aberto da Onda atual do Projeto
-      vinculado a `githubRepo`). Segurança com validação HMAC-SHA256 (`X-Hub-Signature-256` sobre raw body),
-      idempotência por `X-GitHub-Delivery` + commit SHA e rate limit/cooldown anti-spam (1 acerto crítico a cada 10 min
-      por usuário/boss) (Q7).
+- [x] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) como Prova de Entrega agnóstica de domínio:** funciona em qualquer
+      projeto (idiomas, estudos, escrita, código) por duas vias, ambas com idempotência e cooldown anti-spam (1 acerto
+      crítico a cada 10 min por usuário/boss):
+      1. **Fontes universais:** concluir um passo-chave do checklist da Quest durante o foco ou fechar um Bloco Maker
+         sem interrupções na missão.
+      2. **Conector opcional de Webhook `push` do GitHub (itens 11–12):** só aparece quando o projeto configura
+         `githubRepo`. Validação HMAC-SHA256 (`X-Hub-Signature-256` sobre raw body), idempotência por
+         `X-GitHub-Delivery` + commit SHA e alvo restrito apenas à tarefa citada por tag/id ou ao Boss aberto da Onda
+         atual do Projeto vinculado àquele repositório (nunca acerta combate ativo de outro projeto) (Q7).
 
 ### Energia, Sanidade, Procrastinação (`Threat_Level`) e Web Push (itens 13 a 21)
 
@@ -155,11 +159,12 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 - [ ] Fórmula de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
 - [ ] Gateway Socket.io (`/combat`) sincronizando Boss HP, FSM, buffs e eventos em tempo real; ponto `combo-breaker`
       pronto para Fase 13
-- [ ] Webhook `POST /webhooks/github` com assinatura HMAC-SHA256 (`X-Hub-Signature-256`), idempotência por delivery/SHA,
-      cooldown anti-spam e resolução em cascata emitindo `CRITICAL_STRIKE` (−20% Max_HP do Boss)
+- [ ] `CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio: gatilho universal (passo-chave do checklist em foco
+      ou Bloco Maker sem interrupções) + conector opcional `POST /webhooks/github` (HMAC-SHA256, idempotência por
+      delivery/SHA, restrito a tag/id ou `githubRepo` do projeto) com cooldown de 10 min
 - [ ] Acoplar início/pausa/interrupção/fim do Foco e Bloco Maker à sessão de combate no servidor e no cliente
-- [ ] Testes Jest (transições FSM, DPS por estado e energia, regen por timestamp, HMAC/idempotência/cooldown do webhook)
-      e Vitest (store/cliente `/combat`)
+- [ ] Testes Jest (transições FSM, DPS por estado e energia, regen por timestamp, crítico universal,
+      HMAC/idempotência/isolamento de `githubRepo` do webhook) e Vitest (store/cliente `/combat`)
 
 ## Fatia 4: Procrastinação (`Threat_Level`), Web Push e Roguelite (itens 15 a 17, 40 + Q10 Fase 9)
 
