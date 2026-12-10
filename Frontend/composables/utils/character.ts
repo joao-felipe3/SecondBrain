@@ -77,12 +77,56 @@ export interface CharacterSnapshot {
     modifiers: string[];
     at: string;
   } | null;
-  energy: null;
-  mana: null;
-  sanity: null;
+  energy: number | null;
+  mana: number | null;
+  sanity: number | null;
+  class?: CharacterClassView | null;
+  buffs?: string[];
   updatedAt: string | null;
   [key: string]: unknown;
 }
+
+export type CharacterClassId = 'adventurer' | 'mage' | 'rogue' | 'guardian';
+
+export interface CharacterClassView {
+  id: CharacterClassId;
+  name: string;
+  title: string;
+  description: string;
+  canSwitchToday: boolean;
+  energyFallback?: boolean;
+  energySource?: 'manual' | 'health';
+}
+
+export const CHARACTER_CLASS_CATALOG: readonly Omit<
+  CharacterClassView,
+  'canSwitchToday' | 'energyFallback' | 'energySource'
+>[] = [
+  {
+    id: 'adventurer',
+    name: 'Aventureiro',
+    title: 'Versátil da Guilda',
+    description: 'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras.',
+  },
+  {
+    id: 'mage',
+    name: 'Mago',
+    title: 'Arcanista do Deep Work',
+    description: 'Entra em Flow State mais cedo (12 min) e +15% XP em missões profundas/Maker; perde mais Sanidade ao interromper.',
+  },
+  {
+    id: 'rogue',
+    name: 'Ladino',
+    title: 'Batedor das Âncoras',
+    description: 'Mais DPS no aquecimento, janela do Combo X2 estendida (45 min) e +15% XP/moedas em Sprints e Âncoras.',
+  },
+  {
+    id: 'guardian',
+    name: 'Guardião',
+    title: 'Sentinela da Base',
+    description: 'Reduz REGEN dos Bosses em 30%, sofre pouca perda de Sanidade e ganha +15% XP com base firme ou prevenção.',
+  },
+];
 
 /** Streak diário (fonte única no servidor) com os congelamentos do mês. */
 export interface StreakView {

@@ -4,6 +4,11 @@ import type { RewardModifier } from './reward-modifiers';
 import { deepFocusModifier, isActiveTier, variableRewardModifier } from './bonus-rules.util';
 import { SMALL_WINS_TUNING } from './consistency-rules.util';
 import { DURABILITY_TUNING, durabilityPenaltyModifier } from './durability-rules.util';
+import {
+  resolveCharacterClass,
+  type CharacterClass,
+  type CharacterClassId,
+} from './character-classes';
 
 /** As configurações que os modificadores consultam. */
 export interface ModifierSettings {
@@ -52,6 +57,8 @@ export interface ModifierState {
   durabilityBypassDay?: string | null;
   /** Dia local atual (AAAA-MM-DD), para checar o bypass. */
   today?: string;
+  /** Classe metodológica ativa do personagem (Fase 10, Fatia 1). */
+  characterClass?: CharacterClassId | CharacterClass | null;
 }
 
 /** Modo vitórias pequenas (item 20): tarefas fáceis (dificuldade até 2) rendem em dobro enquanto ele dura. */
@@ -86,6 +93,11 @@ export function activeModifiers(
   if (deep > 0) list.push(deepFocusModifier(deep));
   // o Combo vem do mérito de ter feito a rotina; vale antes da sorte e do corte da Durabilidade (que entra na Fatia 4)
   list.push(anchorComboModifier);
+  const cls =
+    state.characterClass && typeof state.characterClass === 'object'
+      ? state.characterClass
+      : resolveCharacterClass(state.characterClass);
+  list.push(...cls.rewardModifiers());
   if (isActiveTier(settings.variableRewardsTier)) {
     list.push(variableRewardModifier(settings.variableRewardsTier));
   }

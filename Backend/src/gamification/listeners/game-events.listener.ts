@@ -207,10 +207,22 @@ export class GameEventsListener {
       { ...facts, trivialsEarlierToday },
       CharacterService.weightsOf(settings),
     );
+    const modState = await this.character.modifierState(userId, completedAt);
     const { reward: final, applied } = applyModifiers(
       reward,
-      { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial, anchorCombo } },
-      activeModifiers(settings, await this.character.modifierState(userId, completedAt)),
+      {
+        source: 'task-completed',
+        dayKey,
+        seed: key,
+        facts: {
+          ...facts,
+          trivial,
+          anchorCombo,
+          prevention: task.prevention === true,
+          durability: modState.durability ?? null,
+        },
+      },
+      activeModifiers(settings, modState),
     );
     const result = await this.ledger.record({
       userId,

@@ -36,6 +36,8 @@
         ação · melhor {{ character.streak.best }} · {{ freezesText }}
       </p>
 
+      <HeroClassSelector />
+
       <DurabilityPanel
         v-if="durabilityState?.enabled"
         :state="durabilityState"
@@ -168,6 +170,7 @@
 import { computed, ref } from 'vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import DurabilityPanel from '~/features/durability/components/DurabilityPanel.vue';
+import HeroClassSelector from '~/features/hero/components/HeroClassSelector.vue';
 import { currentCharacter, useCharacter } from '~/composables/useCharacter';
 import { useDurability } from '~/composables/useDurability';
 import { playTask } from '~/composables/usePlayTask';

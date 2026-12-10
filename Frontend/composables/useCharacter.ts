@@ -6,7 +6,12 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { newlyDoneMissions, newlyUnlocked, surpriseBonusLine } from './utils/character';
-import type { CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
+import type {
+  CharacterClassId,
+  CharacterSnapshot,
+  LedgerEntryView,
+  Mood,
+} from './utils/character';
 
 const snapshot = ref<CharacterSnapshot | null>(null);
 const loading = ref(false);
@@ -171,6 +176,33 @@ export const useCharacter = () => {
     await fetchCharacter(userId);
   };
 
+  /** Troca a classe metodológica (1× por dia, fora de combate ativo). */
+  const switchClass = async (classId: CharacterClassId, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/class`,
+        { classId },
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível trocar de classe agora.', 'info');
+      return false;
+    }
+  };
+
+  /** Envia o nível discreto manual de energia (0–100) para a porta EnergyReader do servidor. */
+  const setManualEnergy = async (level: number, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/energy`,
+        { level: Math.round(level) },
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   return {
     snapshot,
     loading,
@@ -183,6 +215,8 @@ export const useCharacter = () => {
     checkIn,
     startSmallWins,
     stopSmallWins,
+    switchClass,
+    setManualEnergy,
     fetchLedger,
     rebuildCharacter,
   };
