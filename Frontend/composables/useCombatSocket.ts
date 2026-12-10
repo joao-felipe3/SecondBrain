@@ -75,6 +75,11 @@ export function useCombatSocket() {
     socket?.emit('combo-breaker', { userId, reason });
   }
 
+  function syncFocusEvent(event: string, payload: Record<string, unknown> = {}) {
+    if (!socket?.connected) return;
+    socket.emit(event, { userId: getUserId(), ...payload });
+  }
+
   async function refreshState() {
     const userId = encodeURIComponent(getUserId());
     const snap = await get<CombatSnapshot>(`/combat/state/${userId}`);
@@ -131,6 +136,7 @@ export function useCombatSocket() {
     connect,
     disconnect: disconnectCombatSocket,
     emitComboBreaker,
+    syncFocusEvent,
     refreshState,
     startCombat,
     tickCombat,

@@ -82,6 +82,47 @@
           O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a
           cabeça e o tronco.
         </p>
+
+        <section class="lab-action2d" aria-label="Ação 2D">
+          <h2>Ação 2D</h2>
+          <div class="lab-buttons">
+            <ActionSpritePlayer
+              manifest-url="/sprites/synthetic/hero/manifest.json"
+              :action="selectedAction"
+              :equipped="equipped"
+              :size="96"
+            />
+            <ActionSpritePlayer
+              :manifest-url="MONSTER_ACTORS[selectedMonster].manifestUrl"
+              action="idle"
+              fallback-mode="emoji"
+              :fallback-emoji="MONSTER_ACTORS[selectedMonster].emoji"
+              :size="96"
+            />
+          </div>
+          <div class="lab-buttons">
+            <button
+              v-for="act in HERO_ACTIONS"
+              :key="act"
+              type="button"
+              :aria-pressed="selectedAction === act"
+              @click="selectedAction = act"
+            >
+              {{ act }}
+            </button>
+          </div>
+          <div class="lab-buttons">
+            <button
+              v-for="m in Object.values(MONSTER_ACTORS)"
+              :key="m.type"
+              type="button"
+              :aria-pressed="selectedMonster === m.type"
+              @click="selectedMonster = m.type"
+            >
+              {{ m.emoji }} {{ m.type }}
+            </button>
+          </div>
+        </section>
       </div>
     </section>
   </main>
@@ -90,9 +131,19 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import { heroBodyParams } from '~/features/hero/composables/useWellbeing';
-import { deriveActorParams, REACTIONS, type ReactionKind } from '~/features/hero/composables/heroActor';
+import {
+  deriveActorParams,
+  HERO_ACTIONS,
+  REACTIONS,
+  type HeroAction,
+  type ReactionKind,
+} from '~/features/hero/composables/heroActor';
+import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { HERO_ITEMS, type HeroEquipped, type HeroSlot } from '~/features/hero/composables/useHeroAvatar';
+const selectedAction = ref<HeroAction>('idle');
+const selectedMonster = ref<MonsterType>('goblin');
 import { useHeroActorStore } from '~/stores/heroActor';
 
 definePageMeta({ layout: false });

@@ -23,6 +23,8 @@
       <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
     </div>
 
+    <CombatStage v-if="!isBreak" />
+
     <!-- fim de um foco completo (item 2, P-02): a pausa começa e é a hora natural de marcar como está o dia -->
     <CheckInPicker
       v-if="showBreakCheckIn"
@@ -219,6 +221,7 @@ import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useCombatSocket } from '~/composables/useCombatSocket';
+import CombatStage from '~/features/hero/components/CombatStage.vue';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';

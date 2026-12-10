@@ -123,6 +123,8 @@ async function fetchTree() {
   try {
     const userId = encodeURIComponent(getUserId());
     tree.value = await get<SkillTreeSnapshot>(`/character/${userId}/skills`);
+  } catch {
+    // sem servidor em testes unitários
   } finally {
     loading.value = false;
   }

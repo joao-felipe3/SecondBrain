@@ -53,8 +53,23 @@ export function reactionForGain(source: string): ReactionKind | null {
 /** Os estados da FSM de combate do servidor (Fase 10, requisito 8). */
 export type CombatState = 'IDLE' | 'CHARGING' | 'FLOW_STATE' | 'INTERRUPTED';
 
+/** Todas as 9 ações do player 2D de combate (Fase 10, item 49). */
+export const HERO_ACTIONS = [
+  'idle',
+  'run',
+  'attack',
+  'defend',
+  'hit',
+  'victory',
+  'gather',
+  'flee',
+  'hide',
+] as const;
+export type HeroAction = (typeof HERO_ACTIONS)[number];
+
 export interface CombatPose {
   actor: ActorState;
+  action: HeroAction;
   /** gesto a tocar na entrada do estado; `null` = nenhum ainda */
   gesture: string | null;
   /** a arte do gesto ainda não existe (a Fase 10 entrega o rig de combate); hoje cai no `actor` */
@@ -66,10 +81,15 @@ export interface CombatPose {
  * combate (dano, ataque, vitória): a Fase 10 acrescenta o rig e troca `gesture`, sem mexer em quem chama.
  */
 export const COMBAT_STATE_MAP: Record<CombatState, CombatPose> = {
-  IDLE: { actor: 'idle', gesture: null, pendingArt: false },
-  CHARGING: { actor: 'focus', gesture: null, pendingArt: false },
-  FLOW_STATE: { actor: 'energized', gesture: 'animado', pendingArt: false },
-  INTERRUPTED: { actor: 'tired', gesture: null, pendingArt: true },
+  IDLE: { actor: 'idle', action: 'idle', gesture: null, pendingArt: false },
+  CHARGING: { actor: 'focus', action: 'gather', gesture: null, pendingArt: false },
+  FLOW_STATE: { actor: 'energized', action: 'attack', gesture: 'animado', pendingArt: false },
+  INTERRUPTED: { actor: 'tired', action: 'defend', gesture: null, pendingArt: true },
 };
 
 export const actorForCombat = (state: CombatState): CombatPose => COMBAT_STATE_MAP[state];
+
+export function reactionToHeroAction(reaction: ReactionKind | null): HeroAction {
+  if (!reaction) return 'idle';
+  return 'victory';
+}

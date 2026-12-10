@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import * as webPush from 'web-push';
+import type * as WebPushType from 'web-push';
 import { envString } from '../config/env';
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
@@ -27,6 +27,8 @@ export class PushService {
   private readonly logger = new Logger(PushService.name);
   private vapidConfigured = false;
   private readonly publicKey: string | null;
+  private readonly privateKey: string | null;
+  private readonly subject: string;
 
   constructor(
     @InjectModel(PushSubscription.name)
@@ -34,18 +36,24 @@ export class PushService {
     private readonly settingsService: SettingsService,
     private readonly routineService: RoutineService,
   ) {
-    const pub = envString('VAPID_PUBLIC_KEY') ?? null;
-    const priv = envString('VAPID_PRIVATE_KEY') ?? null;
-    const subject = envString('VAPID_SUBJECT') ?? 'mailto:admin@secondbrain.local';
-    this.publicKey = pub;
+    this.publicKey = envString('VAPID_PUBLIC_KEY') ?? null;
+    this.privateKey = envString('VAPID_PRIVATE_KEY') ?? null;
+    this.subject = envString('VAPID_SUBJECT') ?? 'mailto:admin@secondbrain.local';
+    this.vapidConfigured = Boolean(this.publicKey && this.privateKey);
+  }
 
-    if (pub && priv) {
-      try {
-        webPush.setVapidDetails(subject, pub, priv);
-        this.vapidConfigured = true;
-      } catch (err) {
-        this.logger.warn(`VAPID configuration invalid: ${err instanceof Error ? err.message : String(err)}`);
-      }
+  private async loadWebPush(): Promise<typeof WebPushType | null> {
+    if (!this.publicKey || !this.privateKey) return null;
+    try {
+      const mod = (await import('web-push')) as typeof WebPushType & {
+        default?: typeof WebPushType;
+      };
+      const wp = mod.default ?? mod;
+      wp.setVapidDetails(this.subject, this.publicKey, this.privateKey);
+      return wp;
+    } catch (err) {
+      this.logger.warn(`VAPID/web-push unavailable: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
     }
   }
 
@@ -104,6 +112,11 @@ export class PushService {
     const subs = await this.subModel.find({ userId }).lean().exec();
     if (subs.length === 0) {
       return { sent: 0, deferred: false, reason: 'no-subscriptions' };
+    }
+
+    const webPush = await this.loadWebPush();
+    if (!webPush) {
+      return { sent: 0, deferred: false, reason: 'vapid-not-configured' };
     }
 
     let sent = 0;

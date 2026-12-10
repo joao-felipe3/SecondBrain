@@ -377,27 +377,27 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Scripts / Pipeline de Arte (fora do runtime do app)
 
-- [ ] `scripts/action-sprites/blender_render.py`: render em lote no Blender com câmera fixa 3/4 lateral e PNG com fundo
+- [x] `scripts/action-sprites/blender_render.py`: render em lote no Blender com câmera fixa 3/4 lateral e PNG com fundo
       transparente (item 46)
-- [ ] `scripts/action-sprites/pack_sprites.py` (ou `.mjs`): empacota PNGs em folha WebP + `manifest.json` (`frames`,
+- [x] `scripts/action-sprites/pack_sprites.py` (ou `.mjs`): empacota PNGs em folha WebP + `manifest.json` (`frames`,
       `fps`, `loop`, `frameSize`, `layers`) respeitando orçamento de tamanho (item 47)
-- [ ] `.gitignore` bloqueando FBX crus do Mixamo e referências pessoais + `scripts/action-sprites/LICENSES.md` para
+- [x] `.gitignore` bloqueando FBX crus do Mixamo e referências pessoais + `scripts/action-sprites/LICENSES.md` para
       origem/licença dos assets (itens 43, 53)
-- [ ] Gerador de sprites sintéticos de prova (círculo/silhueta com 4 ações) para validar o player antes dos renders do
+- [x] Gerador de sprites sintéticos de prova (círculo/silhueta com 4 ações) para validar o player antes dos renders do
       Blender chegarem
 
 ### Frontend
 
-- [ ] `ActionSpritePlayer.vue` (`features/hero/components/`): toca folha WebP via `manifest.json`, pausa automaticamente
+- [x] `ActionSpritePlayer.vue` (`features/hero/components/`): toca folha WebP via `manifest.json`, pausa automaticamente
       quando fora da tela (`IntersectionObserver`), respeita `prefers-reduced-motion`, compõe camadas de equipamento por
       slot/tier no mesmo esqueleto (item 51) e cai para `HeroAvatar`/retrato quando `pendingArt` ou sem folha disponível
       (item 54)
-- [ ] **Tabelas de estados e ações**:
+- [x] **Tabelas de estados e ações**:
   - `heroActor.ts`: mapear todas as 9 ações do item 49 (`idle`, `run`, `attack`, `defend`, `hit`, `victory`, `gather`,
     `flee`, `hide`) e ligar `COMBAT_STATE_MAP` sem quebrar enquanto a arte final não chega (item 50)
   - `monsterActors.ts` (`goblin`, `slime`, `boss`): cada monstro com sua própria tabela de estados/ações e player
     independente (item 52)
-- [ ] **Palco no Modo Foco + `/hero-lab`**:
+- [x] **Palco no Modo Foco + `/hero-lab`**:
   - `CombatStage.vue` montado dentro da tela de Modo Foco (`PomodoroWidget.vue`) mostrando Herói × Inimigo, barra de HP
     do Boss, estado da FSM (`CHARGING` / `FLOW_STATE` / `INTERRUPTED`), `CRITICAL_STRIKE` e chave minimalista para ocultar
     a animação durante deep work
@@ -405,12 +405,12 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Testes
 
-- [ ] Vitest: `ActionSpritePlayer.vue` (carregamento de `manifest.json`, `IntersectionObserver`, `prefers-reduced-motion`,
+- [x] Vitest: `ActionSpritePlayer.vue` (carregamento de `manifest.json`, `IntersectionObserver`, `prefers-reduced-motion`,
       fallback para retrato), `heroActor` (9 ações + `COMBAT_STATE_MAP`), `monsterActors` (`goblin`/`slime`) e aba do
       `/hero-lab`
 
 ## Fechamento
 
-- [ ] Atualizar `REQUISITOS.md` (marcar os itens, 54/54)
-- [ ] ADR da fase em `Project/adr/`
-- [ ] Testes completos do Backend e do Frontend, `vue-tsc`, `lint`, `lint:deps`, `lint:size` e `build`
+- [x] Atualizar `REQUISITOS.md` (marcar os itens, 54/54)
+- [x] ADR da fase em `Project/adr/`
+- [x] Testes completos do Backend e do Frontend, `vue-tsc`, `lint`, `lint:deps`, `lint:size` e `build`

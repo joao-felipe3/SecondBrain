@@ -63,6 +63,16 @@ web_modules/
 .rts2_cache_es/
 .rts2_cache_umd/
 
+# Raw 3D rigs (Mixamo FBX) e referências pessoais (Fase 10, itens 43 e 53)
+*.fbx
+*.FBX
+assets-raw/
+personal-refs/
+.rpt2_cache/
+.rts2_cache_cjs/
+.rts2_cache_es/
+.rts2_cache_umd/
+
 # Optional REPL history
 .node_repl_history
 
