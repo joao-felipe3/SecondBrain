@@ -45,7 +45,8 @@
       <ul class="list">
         <li
           v-for="(window, index) in day.windows.value"
-          :key="window.start"
+          v-show="window.minutes || day.chipsIn(index).length"
+          :key="index"
           class="window"
           :class="{ 'is-target': selected !== null }"
         >
@@ -56,15 +57,42 @@
             min
             <span v-if="window.fit === 'manager'" class="badge">curta</span>
           </button>
-          <button
-            v-for="chip in day.chipsIn(index)"
-            :key="chip.id"
-            type="button"
-            class="placed"
-            @click="day.unassign(chip.id)"
-          >
-            {{ chip.name }} ✕
-          </button>
+          <ol class="queue" v-day-sortable="sortable" :data-zone="index">
+            <li
+              v-for="(chip, k) in day.chipsIn(index)"
+              :key="chip.id"
+              class="placed"
+              :data-chip="chip.id"
+            >
+              <span class="placed-name">{{ chip.name }}</span>
+              <button
+                type="button"
+                class="tool"
+                :disabled="k === 0"
+                :aria-label="`Fazer ${chip.name} antes`"
+                @click="$emit('move', chip.id, index, k - 1)"
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                class="tool"
+                :disabled="k === day.chipsIn(index).length - 1"
+                :aria-label="`Fazer ${chip.name} depois`"
+                @click="$emit('move', chip.id, index, k + 1)"
+              >
+                ↓
+              </button>
+              <button
+                type="button"
+                class="tool"
+                :aria-label="`Tirar ${chip.name} da janela`"
+                @click="day.unassign(chip.id)"
+              >
+                ✕
+              </button>
+            </li>
+          </ol>
         </li>
       </ul>
     </section>
@@ -72,12 +100,13 @@
     <section class="block" aria-label="Missões para distribuir">
       <h2 class="heading">Missões</h2>
       <p v-if="!day.tray.value.length" class="note">Todas as missões do dia já têm janela.</p>
-      <div class="chips">
+      <div v-day-sortable="sortable" class="chips" data-zone="tray">
         <button
           v-for="chip in day.tray.value"
           :key="chip.id"
           type="button"
           class="chip"
+          :data-chip="chip.id"
           :class="{ 'is-selected': selected === chip.id }"
           :aria-pressed="selected === chip.id"
           @click="$emit('select', chip.id)"
@@ -86,6 +115,14 @@
         </button>
       </div>
       <button type="button" class="distribute" @click="$emit('distribute')">Distribuir dia</button>
+      <button
+        v-if="day.isToday.value && Object.keys(day.placed.value).length"
+        type="button"
+        class="distribute"
+        @click="$emit('reschedule')"
+      >
+        Atrasei, reorganizar
+      </button>
       <button type="button" class="distribute" @click="$emit('close-day')">Encerrar o dia</button>
       <button type="button" class="distribute" @click="$emit('edit-routine')">Rotina</button>
     </section>
@@ -96,10 +133,18 @@
 import { clock } from '~/composables/utils/dayAllocation';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import type { useDay } from '~/features/day/composables/useDay';
+import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 
-defineProps<{ day: ReturnType<typeof useDay>; title: string; selected: string | null }>();
+defineProps<{
+  day: ReturnType<typeof useDay>;
+  title: string;
+  selected: string | null;
+  sortable: DaySortableOptions;
+}>();
 defineEmits<{
   (e: 'select', id: string): void;
+  (e: 'move', chipId: string, index: number, position: number): void;
+  (e: 'reschedule'): void;
   (e: 'pick-window', index: number): void;
   (e: 'complete-anchor', blockId: string): void;
   (e: 'distribute'): void;
@@ -216,6 +261,38 @@ defineEmits<{
   margin-left: 0.4rem;
   font-size: 0.75rem;
   opacity: 0.8;
+}
+.queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-height: 0.5rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.placed {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.placed-name {
+  flex: 1;
+  min-width: 0;
+}
+.tool {
+  min-width: 2.2rem;
+  min-height: 2.2rem;
+  border: 1px solid #5a3510;
+  border-radius: 0.3rem;
+  background: #f3dcaa;
+  color: #2a1204;
+}
+.tool:disabled {
+  opacity: 0.35;
+}
+.drag-ghost {
+  opacity: 0.5;
 }
 .placed,
 .chip {

@@ -83,6 +83,8 @@ const mountRoom = async () => {
 };
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date(`${TODAY}T06:00:00`));
   setActivePinia(createPinia());
   window.localStorage.clear();
   window.localStorage.setItem('day-view', 'day'); // a linha do tempo; o padrão é o "agora"
@@ -94,6 +96,7 @@ beforeEach(() => {
   api.post.mockResolvedValue({ data: {}, error: null });
 });
 afterEach(() => {
+  vi.useRealTimers();
   wrapper?.unmount();
   wrapper = null;
 });
@@ -179,6 +182,19 @@ describe('Gabinete do Dia (/day)', () => {
     );
     const w = await mountRoom();
     expect(w.find('.hint').text()).toContain('Sem rotina: o dia vai das 7h às 23h');
+  });
+
+  it('"Atrasei, reorganizar" faz a fila começar na hora de agora', async () => {
+    const w = await mountRoom();
+    await w.findAll('.bench .plaque')[0]!.trigger('click');
+    expect(w.find('.window .placed .when').text()).toBe('09:00');
+    w.unmount();
+
+    vi.setSystemTime(new Date(`${TODAY}T09:43:00`));
+    const late = await mountRoom();
+    await late.find('.cap-left .expand:last-child').trigger('click');
+    expect(late.find('.window .placed .when').text()).toBe('09:45');
+    expect(late.find('.notice').text()).toContain('a partir das 09:45'.slice(1));
   });
 
   it('abre no "agora", vai para o dia inteiro e volta, lembrando a escolha', async () => {

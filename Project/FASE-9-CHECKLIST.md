@@ -224,7 +224,7 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 - [x] Atualizar `REQUISITOS.md` (31/31 completos)
 - [x] ADR da fase em `Project/adr/` (ADR-016)
-- [x] Testes completos do Backend (2116) e do Frontend (1661), `vue-tsc`, lint sem erros e build
+- [x] Testes completos do Backend (2116) e do Frontend (1680), `vue-tsc`, lint sem erros e build
 - [x] Verificação visual em 2560×1080 (o topo da placa da data era cortado: corrigido no enquadramento)
 
 ### Telas que faltavam no fechamento

@@ -45,13 +45,20 @@ precisava de um orçamento real, de gatilhos por evento da rotina e de um jeito 
 - `/day` tem duas visões no desktop: "agora" (padrão, uma Quest de cada vez, calculada por `nowState`) e o dia
   inteiro (linha do tempo). A última usada fica no aparelho. Isso separa a tela do calendário: ele planeja, ela
   executa. No celular continua a lista.
+- Mover e reordenar (`dayMoves`): arrastar com SortableJS (dependência nova) ou, sem arrastar, com ↑ ↓ ✕ e "toque na
+  missão, toque na janela" (WCAG 2.2, 2.5.7). Janela cheia empurra o excedente para a seguinte, com "Desfazer".
+- "Atrasei, reorganizar" e "Distribuir dia" de hoje gravam a hora a partir da qual o dia vale; antes dela não se
+  planeja. Como a alocação, essa hora fica só no aparelho. "Mandar para amanhã" só muda o prazo de quem vence hoje
+  ou não tem prazo.
+- O "planejado × feito" usa as sessões de foco já registradas (`GET /pomodoro/sessions`), sem mudança no Backend. No
+  "agora", o relógio do dia fica no lugar do orçamento.
 - O bloqueio das tarefas ancoradas vale na tela `/day` (bandeja, distribuição e painel da âncora). O mural de
   missões não mostra o cadeado.
 - Em telas ultralargas (2560×1080) a roda de cima fica em parte atrás da barra de navegação.
 
 ## Validação
 
-Backend: 223 suítes, 2116 testes. Frontend: 147 arquivos, 1661 testes. `vue-tsc`, lint sem erros e build dos dois.
+Backend: 223 suítes, 2116 testes. Frontend: 150 arquivos, 1680 testes. `vue-tsc`, lint sem erros e build dos dois.
 Telas conferidas em 1920×940, 2560×1080 e celular (390×844).
 
 ## ADRs Relacionadas

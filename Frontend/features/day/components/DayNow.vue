@@ -28,6 +28,9 @@
       <button v-if="state.quests.length > 1" type="button" class="link" @click="skip += 1">
         Trocar
       </button>
+      <button v-if="canReschedule" type="button" class="link all" @click="$emit('reschedule')">
+        Atrasei, reorganizar
+      </button>
       <button type="button" class="link all" @click="$emit('full-day')">Ver o dia inteiro</button>
     </div>
   </div>
@@ -39,11 +42,11 @@ import { clock } from '~/composables/utils/dayAllocation';
 import type { NowState } from '~/composables/utils/dayNow';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
-const props = defineProps<{ state: NowState; due: AnchorDayItem | null }>();
+const props = defineProps<{ state: NowState; due: AnchorDayItem | null; canReschedule?: boolean }>();
 defineEmits<{
   (e: 'start', taskId: string): void;
   (e: 'happened', blockId: string): void;
-  (e: 'full-day' | 'close-day'): void;
+  (e: 'full-day' | 'close-day' | 'reschedule'): void;
 }>();
 
 const skip = ref(0);
@@ -66,7 +69,9 @@ const when = computed(() => {
     phase === 'free'
       ? `${minutesLeft} min livres ${until}`
       : `Às ${clock(window!.start)} você tem ${minutesLeft} min livres`;
-  return quest.value ? `${span} · pede ${quest.value.minutes} min` : span;
+  if (!quest.value) return span;
+  const from = quest.value.stackedTo ? ` · preparada para depois de ${quest.value.stackedTo}` : '';
+  return `${span} · pede ${quest.value.minutes} min${from}`;
 });
 </script>
 

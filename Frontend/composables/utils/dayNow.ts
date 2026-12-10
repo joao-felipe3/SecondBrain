@@ -38,10 +38,19 @@ export function nowState(
 
   const minutesLeft = window.end - Math.max(minute, window.start);
   const at = windows.indexOf(window);
-  // só o que está livre nessa hora; primeiro o que foi posto nesta janela, depois o que cabe, depois o resto
+  // só o que está livre nessa hora: o que foi posto nesta janela, o preparo das âncoras, o que cabe e o resto
   const open = chips.filter((c) => c.notBefore === undefined || c.notBefore <= window.start);
-  const rank = (c: DayChip) => (placed[c.id] === at ? 0 : c.minutes <= minutesLeft ? 1 : 2);
-  const quests = [...open].sort((a, b) => rank(a) - rank(b));
+  const rank = (c: DayChip) => {
+    if (placed[c.id] === at) return 0;
+    const prepared = c.stackedAt !== undefined && c.stackedAt <= window.start;
+    if (c.minutes <= minutesLeft) return prepared ? 1 : 2;
+    return prepared ? 3 : 4;
+  };
+  // empate: vale a ordem que o usuário deu dentro da janela
+  const order = Object.keys(placed);
+  const quests = [...open].sort(
+    (a, b) => rank(a) - rank(b) || (rank(a) === 0 ? order.indexOf(a.id) - order.indexOf(b.id) : 0),
+  );
   const free = !block && minute >= window.start;
   return { phase: free ? 'free' : 'busy', block, minutesLeft, window, quests, next };
 }

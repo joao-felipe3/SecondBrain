@@ -6,18 +6,14 @@ import { sceneFlameStyle, type LibraryFlame } from '~/composables/scene/useLibra
 export const DAY_IMAGE = { w: 3840, h: 2161 } as const;
 export const DAY_BG_URL = '/imagens/Day-expandido.webp';
 
-/** Retângulo da linha do tempo ampliada: cobre o rolo e desce até a bandeja, sem tapar a placa da data. */
-export const DAY_TIMELINE_EXPANDED: SceneRect = { x: 0.2, y: 0.215, w: 0.6, h: 0.52 };
-
-/** Faixa de legenda e botão: o cilindro do rolo de cima, e o topo do painel quando ampliado. */
+/** Faixa de legenda e botões: o cilindro do rolo de cima (ampliada, a linha do tempo toma a janela). */
 export const DAY_TIMELINE_CAP: SceneRect = { x: 0.36, y: 0.292, w: 0.28, h: 0.036 };
-export const DAY_TIMELINE_CAP_EXPANDED: SceneRect = { x: 0.2, y: 0.222, w: 0.6, h: 0.036 };
 
 export const DAY_RECTS = {
   /** rolo central: a linha do tempo horizontal do dia (a parte lisa do pergaminho) */
   scroll: { x: 0.352, y: 0.34, w: 0.296, h: 0.27 },
   /** folha presa à direita: o orçamento do dia */
-  sheet: { x: 0.715, y: 0.41, w: 0.0651, h: 0.1643 },
+  sheet: { x: 0.7078, y: 0.41, w: 0.0651, h: 0.1643 },
   /** placa de madeira pendurada: data e setas */
   sign: { x: 0.405, y: 0.135, w: 0.19, h: 0.062 },
   /** placa de latão com os três medalhões: Sono, Alimentação e Ordem (a Durabilidade total chega na Fatia 4) */

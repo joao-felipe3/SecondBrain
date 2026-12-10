@@ -1,5 +1,12 @@
 <template>
-  <div class="tray" role="list" aria-label="Missões para distribuir" @wheel="onWheel">
+  <div
+    v-day-sortable="sortable"
+    class="tray"
+    data-zone="tray"
+    role="list"
+    aria-label="Missões para distribuir"
+    @wheel="onWheel"
+  >
     <p v-if="!chips.length" class="empty">Todas as missões do dia já têm janela.</p>
     <button
       v-for="chip in chips"
@@ -8,14 +15,13 @@
       class="chip"
       :class="{ 'is-selected': selected === chip.id }"
       role="listitem"
-      draggable="true"
+      :data-chip="chip.id"
       :aria-pressed="selected === chip.id"
       :title="
         chip.lockedBy
           ? `${chip.name}: disponível após ${chip.lockedBy}.`
           : `${chip.name} (${chip.minutes} min). Arraste para uma janela, ou toque e depois toque na janela.`
       "
-      @dragstart="onDragStart($event, chip.id)"
       @click="$emit('select', chip.id)"
     >
       <span v-if="chip.lockedBy" class="chip-lock" aria-label="bloqueada">🔒</span>
@@ -27,8 +33,9 @@
 
 <script setup lang="ts">
 import type { DayChip } from '~/composables/utils/dayAllocation';
+import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 
-defineProps<{ chips: DayChip[]; selected: string | null }>();
+defineProps<{ chips: DayChip[]; selected: string | null; sortable: DaySortableOptions }>();
 defineEmits<{ (e: 'select', id: string): void }>();
 
 /** A roda do mouse corre a bandeja de lado (não há barra de rolagem: a bandeja é um rolo de pergaminho). */
@@ -37,10 +44,6 @@ function onWheel(event: WheelEvent) {
   if (el.scrollWidth <= el.clientWidth) return;
   event.preventDefault();
   el.scrollLeft += event.deltaY || event.deltaX;
-}
-
-function onDragStart(event: DragEvent, id: string) {
-  event.dataTransfer?.setData('text/plain', id);
 }
 </script>
 

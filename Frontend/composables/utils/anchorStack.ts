@@ -24,11 +24,23 @@ export function lockedTasks(anchors: AnchorDayItem[]): Record<string, { name: st
 /** Marca nas fichas do dia as que esperam uma âncora (cadeado e hora mínima para entrar numa janela). */
 export function withLocks(chips: DayChip[], anchors: AnchorDayItem[]): DayChip[] {
   const locks = lockedTasks(anchors);
+  const stacked = new Map(
+    anchors.flatMap((a) => a.stack.map((task) => [task.id, { name: a.name, start: a.start }] as const)),
+  );
   return chips.map((chip) => {
+    const anchor = stacked.get(chip.id);
     const lock = locks[chip.id];
-    return lock ? { ...chip, lockedBy: lock.name, notBefore: lock.start } : chip;
+    return {
+      ...chip,
+      ...(anchor && { stackedTo: anchor.name, stackedAt: anchor.start }),
+      ...(lock && { lockedBy: lock.name, notBefore: lock.start }),
+    };
   });
 }
+
+/** Quests abertas presas a alguma âncora do dia: entram no dia mesmo que o plano não as tenha escolhido. */
+export const stackedQuests = (anchors: AnchorDayItem[]) =>
+  anchors.flatMap((a) => a.stack.filter((task) => !task.concluded && task.kind !== 'upkeep'));
 
 export interface QuestSuggestion {
   id: string;

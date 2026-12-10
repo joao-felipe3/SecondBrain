@@ -19,6 +19,9 @@ export interface DayChip {
   /** Presa a uma âncora que ainda não aconteceu: o nome dela e a hora antes da qual a missão não entra. */
   lockedBy?: string;
   notBefore?: number;
+  /** Presa a uma âncora (bloqueada ou não): o nome e a hora dela. É o preparo que o "agora" põe na frente. */
+  stackedTo?: string;
+  stackedAt?: number;
 }
 
 /** Missão que cabe numa janela "manager" (curta): até um pomodoro. */
@@ -85,9 +88,10 @@ export function allocateDay(
   keep: Assignments = {},
 ): AllocationResult {
   const assignments: Assignments = {};
-  for (const chip of chips) {
-    const at = keep[chip.id];
-    if (at !== undefined && windows[at]) assignments[chip.id] = at;
+  // na ordem em que o usuário deixou, que é a ordem dentro de cada janela
+  const known = new Set(chips.map((chip) => chip.id));
+  for (const [id, at] of Object.entries(keep)) {
+    if (known.has(id) && windows[at]) assignments[id] = at;
   }
   let planned = chips.reduce(
     (sum, chip) => (assignments[chip.id] !== undefined ? sum + chip.minutes : sum),

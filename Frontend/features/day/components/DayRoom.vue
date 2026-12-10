@@ -44,7 +44,7 @@
       <section
         class="scroll"
         :class="{ 'is-expanded': expanded }"
-        :style="rectStyle(expanded ? DAY_TIMELINE_EXPANDED : DAY_RECTS.scroll)"
+        :style="expanded ? undefined : rectStyle(DAY_RECTS.scroll)"
         aria-label="Linha do tempo do dia"
       >
         <p v-if="!day.budget.value" class="empty">Lendo a rotina do dia…</p>
@@ -55,23 +55,30 @@
           @start="startQuest"
           @happened="onCompleteAnchor"
           @full-day="setView('day')"
+          :can-reschedule="hasPlaced"
+          @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
         />
         <template v-else>
           <DayTimeline
-            :budget="day.budget.value"
+            :budget="{ ...day.budget.value, windows: day.windows.value }"
             :anchors="day.anchors.value"
             :chips-in="day.chipsIn"
             :used="day.used"
             :selected="selected"
-            :drag-over="dragOver"
+            :done="day.done.value"
+            :name-of="nameOfTask"
+            :dragging="dragging"
+            :accepts="accepts"
+            :sortable="sortable"
             :wide="expanded"
-            @drop-chip="onDropChip"
+            :now="day.isToday.value ? minute : null"
+            @select="toggleSelected"
+            @move="place"
             @pick-window="onPickWindow"
             @unassign="day.unassign"
             @complete-anchor="onCompleteAnchor"
             @open-anchor="anchorPanel.show"
-            @drag-over="(i) => (dragOver = i)"
           />
         </template>
       </section>
@@ -81,11 +88,18 @@
         v-if="!showNow"
         class="cap"
         :class="{ 'is-expanded': expanded }"
-        :style="rectStyle(expanded ? DAY_TIMELINE_CAP_EXPANDED : DAY_TIMELINE_CAP)"
+        :style="expanded ? undefined : rectStyle(DAY_TIMELINE_CAP)"
       >
         <div class="cap-left">
           <button type="button" class="expand" @click="backToNow">← Agora</button>
+          <!-- ampliada, a bancada fica coberta: o botão dela vem para cá -->
+          <button v-if="expanded" type="button" class="expand" @click="distribute">
+            Distribuir dia
+          </button>
           <button v-if="hasPlaced" type="button" class="expand" @click="day.clearDay">Limpar</button>
+          <button v-if="hasPlaced && day.isToday.value" type="button" class="expand" @click="reschedule">
+            Atrasei, reorganizar
+          </button>
         </div>
         <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
           <button type="button" class="hint-link" @click="routine.show()">
@@ -103,9 +117,21 @@
         </button>
       </div>
 
-      <!-- folha presa à direita: o orçamento -->
-      <aside class="sheet" :style="rectStyle(DAY_RECTS.sheet)" aria-label="Orçamento do dia">
+      <!-- folha presa à direita: o relógio do dia no "agora", o orçamento na linha do tempo -->
+      <aside
+        class="sheet"
+        :style="rectStyle(DAY_RECTS.sheet)"
+        :aria-label="showNow ? 'Relógio do dia' : 'Orçamento do dia'"
+      >
+        <DayDial
+          v-if="showNow && day.budget.value"
+          :budget="day.budget.value"
+          :done="day.done.value"
+          :minute="minute"
+          @open="setView('day')"
+        />
         <DayBudgetSheet
+          v-else
           :budget="day.budget.value"
           :planned="day.planned.value"
           :overcommit="day.overcommit.value"
@@ -119,9 +145,11 @@
       <DayTray
         v-if="!showNow"
         class="tray"
-        :style="rectStyle(DAY_RECTS.tray)"
+        :class="{ 'is-expanded': expanded }"
+        :style="expanded ? undefined : rectStyle(DAY_RECTS.tray)"
         :chips="day.tray.value"
         :selected="selected"
+        :sortable="traySortable"
         @select="toggleSelected"
       />
 
@@ -143,7 +171,6 @@
           <span class="plaque-text">Encerrar o dia</span>
         </button>
       </nav>
-      <p v-if="notice" class="notice" role="status">{{ notice }}</p>
     </div>
 
     <!-- Celular e telas estreitas: as janelas do dia em lista vertical -->
@@ -152,7 +179,10 @@
       :day="day"
       :title="title"
       :selected="selected"
+      :sortable="sortable"
       @select="toggleSelected"
+      @move="place"
+      @reschedule="reschedule"
       @pick-window="onPickWindow"
       @complete-anchor="onCompleteAnchor"
       @distribute="distribute"
@@ -161,6 +191,19 @@
       @edit-routine="routine.show()"
       @back="goBack"
     />
+
+    <p v-if="notice" class="notice" role="status">
+      {{ notice }}
+      <button
+        v-for="action in noticeActions"
+        :key="action.label"
+        type="button"
+        class="notice-action"
+        @click="act(action)"
+      >
+        {{ action.label }}
+      </button>
+    </p>
 
     <DayClosing />
     <AnchorPanel
@@ -204,14 +247,16 @@ import {
   DAY_BG_URL,
   DAY_RECTS,
   DAY_TIMELINE_CAP,
-  DAY_TIMELINE_CAP_EXPANDED,
-  DAY_TIMELINE_EXPANDED,
   rectStyle,
 } from '~/features/day/composables/useDayScene';
 import { isCompactCalendar } from '~/features/calendar/composables/useCalendarScene';
-import { dayToDate } from '~/composables/utils/dayKeys';
+import { addDays, dayToDate, dayToDeadline, deadlineDay } from '~/composables/utils/dayKeys';
+import { canEnter } from '~/composables/utils/dayMoves';
+import { clock } from '~/composables/utils/dayAllocation';
+import type { DayDrop } from '~/features/day/composables/vDaySortable';
 import DayTimeline from '~/features/day/components/DayTimeline.vue';
 import DayNow from '~/features/day/components/DayNow.vue';
+import DayDial from '~/features/day/components/DayDial.vue';
 import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
@@ -261,7 +306,11 @@ function startClock() {
     minute.value = h ? h * 60 + (m || 0) : date.getHours() * 60 + date.getMinutes();
   };
   tick();
-  clockTimer = setInterval(tick, 30_000);
+  // a cada meia volta do relógio, também o que foi feito (o foco pode terminar com a tela aberta)
+  clockTimer = setInterval(() => {
+    tick();
+    if (day.isToday.value) void day.loadDone();
+  }, 30_000);
 }
 
 const router = useRouter();
@@ -309,13 +358,21 @@ const expanded = ref(false);
 const onEscape = (e: KeyboardEvent) => {
   if (e.key === 'Escape') expanded.value = false;
 };
-const dragOver = ref<number | null>(null);
+/** Missão sendo arrastada: as janelas mostram se ela entra. */
+const dragging = ref<string | null>(null);
 const notice = ref('');
+/** Botões do aviso: desfazer o empurrão, ou mandar para amanhã o que ficou de fora. */
+const noticeActions = ref<Array<{ label: string; run: () => void }>>([]);
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
-const say = (text: string) => {
+const say = (text: string, actions: Array<{ label: string; run: () => void }> = []) => {
   notice.value = text;
+  noticeActions.value = actions;
   if (noticeTimer) clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => (notice.value = ''), 3500);
+  noticeTimer = setTimeout(() => (notice.value = ''), actions.length ? 12_000 : 3500);
+};
+const act = (action: { run: () => void }) => {
+  notice.value = '';
+  action.run();
 };
 
 const toggleSelected = (id: string) => (selected.value = selected.value === id ? null : id);
@@ -329,21 +386,84 @@ function openMaker() {
   maker.openForTask(makerTargetId.value);
 }
 
-function place(chipId: string, index: number) {
-  dragOver.value = null;
-  if (day.assign(chipId, index)) {
-    selected.value = null;
-    return;
-  }
-  say('Essa missão não cabe nessa janela.');
+const nameOfTask = (taskId: string | null): string => {
+  const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === taskId);
+  return task?.name ?? (taskId ? 'uma missão' : 'foco livre');
+};
+
+const accepts = (index: number) => {
+  const chip = day.chips.value.find((c) => c.id === dragging.value);
+  const window = day.windows.value[index];
+  return !!chip && !!window && canEnter(window, chip);
+};
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Coloca, move ou reordena; o que foi empurrado é avisado e pode ser desfeito. */
+function place(chipId: string, index: number, position?: number) {
+  const before = { ...day.placed.value };
+  const result = day.move(chipId, index, position);
+  if (!result) return say('Essa missão não cabe nessa janela.');
+  selected.value = null;
+  const parts = [
+    result.pushed.length &&
+      `${plural(result.pushed.length, 'missão passou', 'missões passaram')} adiante`,
+    result.returned.length &&
+      `${plural(result.returned.length, 'missão voltou', 'missões voltaram')} para a bandeja`,
+  ].filter(Boolean);
+  if (parts.length)
+    say(`${parts.join(' e ')}.`, [{ label: 'Desfazer', run: () => day.replace(before) }]);
 }
-const onDropChip = (chipId: string, index: number) => place(chipId, index);
 const onPickWindow = (index: number) => {
   if (selected.value) place(selected.value, index);
 };
+const sortable = {
+  onDrag: (chipId: string | null) => (dragging.value = chipId),
+  onDrop: ({ chipId, to, position }: DayDrop) =>
+    to === null ? day.unassign(chipId) : place(chipId, to, position),
+};
+const traySortable = { ...sortable, sort: false };
+
+/** Só muda o prazo de quem venceria hoje ou não tem prazo: quem vence depois continua como está. */
+async function sendToTomorrow(ids: string[]) {
+  const today = day.date.value;
+  const tomorrow = addDays(today, 1);
+  const due = ids.filter((id) => {
+    const task: any = taskStore.tasks.find((t: any) => String(t._id ?? t.id) === id);
+    const deadline = deadlineDay(task?.deadline);
+    return task && (!deadline || deadline <= today);
+  });
+  const saved = await Promise.all(
+    due.map((id) => taskStore.updateTask(id, { deadline: dayToDeadline(tomorrow) } as any)),
+  );
+  const moved = saved.filter(Boolean).length;
+  const kept = ids.length - due.length;
+  say(
+    [
+      moved && `${plural(moved, 'missão foi', 'missões foram')} para amanhã.`,
+      kept &&
+        `${plural(kept, 'missão já vence', 'missões já vencem')} depois: o prazo ficou como estava.`,
+      due.length > moved && 'Não foi possível mudar o prazo de todas.',
+    ]
+      .filter(Boolean)
+      .join(' '),
+  );
+}
+
+function reschedule() {
+  const before = { placed: { ...day.placed.value }, resumeAt: day.resumeAt.value };
+  const { returned } = day.reschedule(minute.value);
+  const undo = { label: 'Desfazer', run: () => day.restore(before) };
+  const from = clock(day.resumeAt.value!);
+  if (!returned.length) return say(`Reorganizado a partir das ${from}.`, [undo]);
+  say(
+    `A partir das ${from}, ${plural(returned.length, 'missão não cabe', 'missões não cabem')} mais hoje.`,
+    [{ label: 'Mandar para amanhã', run: () => void sendToTomorrow(returned) }, undo],
+  );
+}
 
 function distribute() {
-  const left = day.distribute();
+  const left = day.distribute(day.isToday.value ? minute.value : undefined);
   say(
     left
       ? `${left} ${left === 1 ? 'missão não coube' : 'missões não couberam'} hoje.`
@@ -528,16 +648,37 @@ onBeforeUnmount(() => {
   color: #3d1f08;
   overflow: hidden;
 }
+/* ampliada, a linha do tempo toma a janela: a altura é o que dá espaço aos blocos, em qualquer proporção */
 .scroll.is-expanded {
-  z-index: 30;
-  padding: 2.4cqw 1.4cqw 1.1cqw;
-  border: 0.2cqw solid #6a4520;
-  border-radius: 0.6cqw;
-  background: radial-gradient(ellipse at center, #f7dfae 0%, #ecc98a 100%);
-  box-shadow: 0 1cqw 3cqw rgba(10, 4, 0, 0.7);
+  position: fixed;
+  z-index: 40;
+  top: 72px;
+  bottom: 12px;
+  left: 50%;
+  width: min(1240px, 94vw);
+  box-sizing: border-box;
+  transform: translateX(-50%);
+  padding: 52px 22px 68px;
+  border: 4px solid #5a3510;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at center, #f9e3b2 0%, #e8c282 100%);
+  box-shadow:
+    inset 0 0 0 2px #c8923a,
+    inset 0 0 60px rgba(120, 66, 16, 0.4),
+    0 22px 60px rgba(10, 4, 0, 0.75);
 }
-.scroll.is-expanded :deep(.timeline) {
-  font-size: max(13px, 1cqw);
+.cap.is-expanded {
+  position: fixed;
+  z-index: 41;
+  top: 82px;
+  left: 50%;
+  width: calc(min(1240px, 94vw) - 28px);
+  height: 36px;
+  transform: translateX(-50%);
+}
+.cap.is-expanded .expand {
+  padding: 4px 12px;
+  font-size: 13px;
 }
 /* a faixa fica sobre o rolo de cima (arte vazia) e, ampliada, no topo do painel */
 .cap {
@@ -617,9 +758,23 @@ onBeforeUnmount(() => {
   color: #3d1f08;
   overflow: hidden;
 }
+/* o conteúdo ocupa a folha inteira: sem largura, encolhia e encostava à esquerda */
+.sheet > * {
+  width: 100%;
+}
 
 .tray {
   position: absolute;
+}
+.tray.is-expanded {
+  position: fixed;
+  z-index: 42;
+  bottom: 24px;
+  left: 50%;
+  width: calc(min(1240px, 94vw) - 48px);
+  height: 46px;
+  transform: translateX(-50%);
+  border-top: 2px solid rgba(90, 55, 20, 0.35);
 }
 
 .bench {
@@ -683,5 +838,30 @@ onBeforeUnmount(() => {
   background: rgba(30, 12, 4, 0.9);
   color: #f3dcaa;
   font-size: max(11px, 0.9cqw);
+  z-index: 2300;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem 0.8rem;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+/* no celular, acima dos botões flutuantes */
+@media (max-width: 640px) {
+  .notice {
+    top: auto;
+    bottom: 92px;
+  }
+}
+.notice-action {
+  border: 1px solid #c8923a;
+  border-radius: 0.3rem;
+  background: none;
+  color: #fde68a;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
 </style>
