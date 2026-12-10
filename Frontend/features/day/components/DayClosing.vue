@@ -132,14 +132,43 @@
                       {{ d.label }}
                     </button>
                   </span>
-                  <textarea
-                    v-if="closing.destinationOf(task.id) === 'split'"
-                    v-model="closing.steps.value[task.id]"
-                    class="steps"
-                    rows="2"
-                    :aria-label="`Micro-passos de ${task.name}`"
-                    placeholder="Um passo por linha (o primeiro deve levar 2 minutos)"
-                  />
+                  <div v-if="closing.destinationOf(task.id) === 'split'" class="split">
+                    <textarea
+                      v-model="closing.steps.value[task.id]"
+                      class="steps"
+                      rows="3"
+                      :aria-label="`Micro-passos de ${task.name}`"
+                      placeholder="Um passo por linha (o primeiro deve levar 2 minutos)"
+                    />
+                    <div class="ai-row">
+                      <input
+                        v-model="closing.hints.value[task.id]"
+                        class="hint-input"
+                        type="text"
+                        maxlength="400"
+                        :aria-label="`Contexto para a IA sobre ${task.name}`"
+                        placeholder="Contexto para a IA (opcional): onde parou, o que falta"
+                        @keydown.enter.prevent="closing.suggestSteps(task)"
+                      />
+                      <button
+                        type="button"
+                        class="btn small ai"
+                        :disabled="closing.suggestingId.value !== null"
+                        @click="closing.suggestSteps(task)"
+                      >
+                        {{
+                          closing.suggestingId.value === task.id
+                            ? 'Pensando…'
+                            : closing.steps.value[task.id]?.trim()
+                              ? 'Sugerir mais passos'
+                              : 'Quebrar com IA'
+                        }}
+                      </button>
+                    </div>
+                    <p v-if="closing.suggestNotice.value[task.id]" class="notice" role="status">
+                      {{ closing.suggestNotice.value[task.id] }}
+                    </p>
+                  </div>
                 </li>
               </ul>
             </template>
@@ -341,6 +370,38 @@ async function finish() {
   color: inherit;
   font: inherit;
   font-size: 0.95rem;
+}
+.split {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.hint-input {
+  flex: 1 1 240px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 1px solid rgba(74, 42, 12, 0.5);
+  border-radius: 6px;
+  background: rgba(255, 250, 232, 0.8);
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+}
+.btn.ai:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.notice {
+  margin: 0;
+  font-size: 0.85rem;
+  font-style: italic;
+  color: #8a1c10;
 }
 .steps {
   flex: 1 1 100%;

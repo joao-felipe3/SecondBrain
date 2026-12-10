@@ -14,6 +14,7 @@
       <DayProps />
       <DayLights />
       <DayFlames />
+      <DayGears @open="routine.show()" />
 
       <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
       <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
@@ -67,7 +68,9 @@
       >
         <button v-if="hasPlaced" type="button" class="expand clear" @click="day.clearDay">Limpar</button>
         <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
-          Sem rotina cadastrada: o dia vai das 7h às 23h.
+          <button type="button" class="hint-link" @click="routine.show()">
+            Sem rotina: o dia vai das 7h às 23h. Cadastrar
+          </button>
         </p>
         <button
           type="button"
@@ -127,10 +130,12 @@
       @complete-anchor="onCompleteAnchor"
       @distribute="distribute"
       @close-day="closing.show(day.date.value)"
+      @edit-routine="routine.show()"
       @back="goBack"
     />
 
     <DayClosing />
+    <RoutineEditor :day="day.date.value" />
 
     <MakerBlockDialog
       v-model:duration="maker.durationMin.value"
@@ -152,7 +157,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
@@ -175,7 +180,10 @@ import DayMobile from '~/features/day/components/DayMobile.vue';
 import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
+import DayGears from '~/features/day/components/DayGears.vue';
 import DayClosing from '~/features/day/components/DayClosing.vue';
+import RoutineEditor from '~/features/day/components/RoutineEditor.vue';
+import { useRoutineEditor } from '~/features/day/composables/useRoutineEditor';
 import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
@@ -186,6 +194,8 @@ const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
 const closing = useDayClosing();
+const routine = useRoutineEditor();
+watch(routine.version, () => void day.load());
 const durability = useDurability();
 const maker = useMakerBlock();
 
@@ -460,6 +470,16 @@ onBeforeUnmount(() => {
 .hint {
   text-align: center;
   font-size: max(9px, 0.68cqw);
+}
+.hint-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6a3a10;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .sheet {

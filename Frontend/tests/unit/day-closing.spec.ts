@@ -389,3 +389,46 @@ describe('estante (parking lot)', () => {
     expect(shelf.failed.value).toBe(true);
   });
 });
+
+describe('quebrar com IA', () => {
+  const task = { id: 't1', name: 'Exercitar vogais', kind: 'quest' as const, minutes: 30 };
+
+  beforeEach(() => {
+    api.post.mockReset();
+    useDayClosing().steps.value = {};
+    useDayClosing().hints.value = {};
+  });
+
+  it('manda o contexto digitado e acrescenta os passos sem apagar os que já existem', async () => {
+    const closing = useDayClosing();
+    closing.show(TODAY);
+    closing.steps.value = { t1: 'Abrir o guia' };
+    closing.hints.value = { t1: 'só tenho o celular' };
+    api.post.mockResolvedValue({
+      data: { available: true, steps: ['Ler a vogal a', 'Repetir 3 vezes'] },
+      error: null,
+    });
+    expect(await closing.suggestSteps(task)).toBe(true);
+    expect(api.post).toHaveBeenCalledWith(expect.stringContaining('/suggest-steps'), {
+      taskId: 't1',
+      day: TODAY,
+      hint: 'só tenho o celular',
+      existingSteps: ['Abrir o guia'],
+    });
+    expect(closing.steps.value.t1).toBe('Abrir o guia\nLer a vogal a\nRepetir 3 vezes');
+    expect(closing.suggestingId.value).toBeNull();
+  });
+
+  it('sem crédito ou limite, avisa em português e deixa os passos como estavam', async () => {
+    const closing = useDayClosing();
+    closing.steps.value = { t1: 'Abrir o guia' };
+    api.post.mockResolvedValue({ data: { available: false, reason: 'credits' }, error: null });
+    expect(await closing.suggestSteps(task)).toBe(false);
+    expect(closing.suggestNotice.value.t1).toContain('sem créditos');
+    expect(closing.steps.value.t1).toBe('Abrir o guia');
+
+    api.post.mockResolvedValue({ data: null, error: new Error('fora do ar') });
+    expect(await closing.suggestSteps(task)).toBe(false);
+    expect(closing.suggestNotice.value.t1).toContain('não conseguiu');
+  });
+});

@@ -6,6 +6,7 @@ import type { TaskRecord } from '../../tasks/domain/task.types';
 import { DayClosedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import { userIdOr } from '../../shared/user/default-user';
 import { AnchorService } from '../anchor.service';
+import { SplitStepsAiService } from '../../ai/services/tasks/split-steps-ai.service';
 import { canStackMore, dayStartMs } from '../anchor.util';
 import { addDays, isDayKey } from '../routine.util';
 import { DayClosing, type ClosingItemRecord } from './day-closing.schema';
@@ -68,6 +69,7 @@ export class ClosingService {
     private readonly tasks: TaskRepository,
     private readonly anchors: AnchorService,
     private readonly events: DomainEventBus,
+    private readonly stepsAi: SplitStepsAiService,
   ) {}
 
   private async closingOf(userId: string, day: string): Promise<DayClosing | null> {
@@ -245,6 +247,30 @@ export class ClosingService {
       items,
       notAnchored,
     };
+  }
+
+  /**
+   * Micro-passos sugeridos pela IA para uma tarefa que ficou aberta, a partir do que a tarefa já diz (descrição,
+   * projeto, tamanho) e do contexto que a pessoa digitou. Só sugere: quem decide é a pessoa, no campo de passos.
+   */
+  async suggestSteps(
+    userId: string | undefined,
+    input: { taskId: string; day: string; hint?: string; existingSteps?: string[] },
+  ) {
+    const owner = userIdOr(userId);
+    this.assertDay(input.day);
+    const task = await this.tasks.findById(input.taskId);
+    if (!task) throw new NotFoundException('Tarefa não encontrada');
+    return this.stepsAi.suggest(owner, input.day, {
+      name: task.name,
+      description: task.description,
+      definitionOfDone: task.definitionOfDone,
+      project: task.project,
+      kind: task.kind ?? 'quest',
+      minutes: toView(task).minutes,
+      existingSteps: cleanSteps(input.existingSteps ?? []),
+      hint: input.hint?.trim() || undefined,
+    });
   }
 
   /** O que está guardado na estante (a revisão semanal mostra esta lista). */

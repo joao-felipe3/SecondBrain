@@ -45,6 +45,7 @@ import {
 } from '../prompts/tasks/rtm.prompts';
 import { buildQuickAddPrompt } from '../prompts/tasks/quick-add.prompts';
 import { buildDayPlanExplainPrompt } from '../prompts/tasks/day-plan-explain.prompts';
+import { buildSplitStepsPrompt } from '../prompts/tasks/split-steps.prompts';
 import {
   buildCatchballQuestionsPrompt,
   buildEffortEstimatePrompt,
@@ -241,6 +242,16 @@ export const PROMPT_CATALOG = {
       reasons: z.array(z.string()).nullish(),
     }),
     budget: { maxPromptTokens: 3000 },
+  }),
+  'tasks.split-steps': definePrompt({
+    id: 'tasks.split-steps',
+    version: 1,
+    description: 'Micro-passos de uma tarefa que ficou aberta, a partir do contexto dela',
+    model: 'default',
+    format: 'array',
+    build: buildSplitStepsPrompt,
+    output: aiTextList(300, 1, 12),
+    budget: { maxPromptTokens: 2000 },
   }),
   'tasks.day-plan-explain': definePrompt({
     id: 'tasks.day-plan-explain',

@@ -177,6 +177,6 @@ describe('Gabinete do Dia (/day)', () => {
       }),
     );
     const w = await mountRoom();
-    expect(w.find('.hint').text()).toContain('Sem rotina cadastrada');
+    expect(w.find('.hint').text()).toContain('Sem rotina: o dia vai das 7h às 23h');
   });
 });

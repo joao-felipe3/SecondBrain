@@ -213,10 +213,12 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 7: Engrenagens 3D (acabamento)
 
-- [ ] Geometria das engrenagens e do pêndulo em px da arte (molde: `useArmillary.ts`), medidas da pintura original
-- [ ] Componente WebGL (molde: `CalendarSphere.vue`), alinhado à região x 0 a 0,14 e y 0,10 a 0,64
-- [ ] Ponteiros com a hora real, rodas girando devagar, pêndulo balançando; sem WebGL, a parede fica lisa
-- [ ] Clique abre o editor da Rotina Invisível; cursor e realce só por causa desse clique
+- [x] Geometria das engrenagens e do pêndulo em px da arte (molde: `useArmillary.ts`), medidas da pintura original
+- [x] Componente WebGL (molde: `CalendarSphere.vue`), alinhado à região x 0 a 0,14 e y 0,10 a 0,64
+- [x] Ponteiros com a hora real, rodas girando devagar, pêndulo balançando; sem WebGL, a parede fica lisa
+- [x] Clique abre o editor da Rotina Invisível; cursor e realce só por causa desse clique
+- Feito: três rodas encaixadas (24, 10 e 8 dentes, mesmo módulo; fase calculada para os dentes caberem nos vãos), ponteiros com a hora local, pêndulo de 2 s, rodas aceleram com o mouse em cima. Editor da Rotina (blocos, dias, âncora, pular um dia, modelos) em `RoutineEditor.vue`; também abre pelo aviso "Sem rotina" e pelo botão "Rotina" do celular.
+- Verificado no navegador em 1920×940. Testes: `day-gears.spec.ts` (encaixe, limites da parede, hora, pêndulo), `routine-editor.spec.ts`.
 
 ## Fechamento
 

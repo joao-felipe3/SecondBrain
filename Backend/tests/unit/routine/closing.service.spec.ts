@@ -45,8 +45,19 @@ function setup(withAnchor = true) {
   const publish = jest.fn();
   const routine = { list: jest.fn().mockResolvedValue(withAnchor ? blocks : []) };
   const anchors = new AnchorService(anchorModel as never, routine as never, tasks, { publish } as never);
-  const service = new ClosingService(closingModel as never, tasks, anchors, { publish } as never);
-  return { service, tasks, closingModel, publish };
+  const stepsAi = {
+    suggest: jest
+      .fn()
+      .mockResolvedValue({ available: true, steps: ['Abrir o guia', 'Ler a primeira vogal'] }),
+  };
+  const service = new ClosingService(
+    closingModel as never,
+    tasks,
+    anchors,
+    { publish } as never,
+    stepsAi as never,
+  );
+  return { service, tasks, closingModel, publish, stepsAi };
 }
 
 const open = (tasks: InMemoryTaskRepository, ...extra: Array<Record<string, unknown>>) =>
@@ -235,5 +246,46 @@ describe('plano do dia', () => {
     tasks.seed({ name: 'No jogo' }, { name: 'Guardada', shelf: 'parked' });
     const visible = await tasks.find({ concluded: false, done: false, shelved: false });
     expect(visible.map((t) => t.name)).toEqual(['No jogo']);
+  });
+});
+
+describe('ClosingService.suggestSteps', () => {
+  it('manda à IA o contexto da tarefa e o que a pessoa digitou', async () => {
+    const { service, tasks, stepsAi } = setup();
+    const [task] = open(tasks, {
+      name: 'Exercitar pronúncia das vogais',
+      description: 'com áudio guia',
+      project: 'Mandarim',
+      pomodorosPlanned: 2,
+    });
+    const result = await service.suggestSteps('u1', {
+      taskId: task!.id,
+      day: '2026-12-09',
+      hint: '  só tenho o celular  ',
+      existingSteps: ['Abrir o guia', ' '],
+    });
+    expect(result).toEqual({ available: true, steps: ['Abrir o guia', 'Ler a primeira vogal'] });
+    expect(stepsAi.suggest).toHaveBeenCalledWith(
+      'u1',
+      '2026-12-09',
+      expect.objectContaining({
+        name: 'Exercitar pronúncia das vogais',
+        description: 'com áudio guia',
+        project: 'Mandarim',
+        hint: 'só tenho o celular',
+        existingSteps: ['Abrir o guia'],
+      }),
+    );
+  });
+
+  it('tarefa que não existe dá 404 e dia inválido dá 400, sem gastar a IA', async () => {
+    const { service, stepsAi } = setup();
+    await expect(service.suggestSteps('u1', { taskId: 'nada', day: '2026-12-09' })).rejects.toThrow(
+      'Tarefa não encontrada',
+    );
+    await expect(service.suggestSteps('u1', { taskId: 'x', day: 'ontem' })).rejects.toThrow(
+      'AAAA-MM-DD',
+    );
+    expect(stepsAi.suggest).not.toHaveBeenCalled();
   });
 });

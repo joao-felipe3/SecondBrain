@@ -100,3 +100,27 @@ export class CloseDayDto {
   @IsBoolean()
   late?: boolean;
 }
+
+export class SuggestStepsDto {
+  @IsString()
+  @MinLength(1)
+  taskId!: string;
+
+  /** Dia local do cliente (AAAA-MM-DD): conta o limite diário de pedidos à IA. */
+  @Matches(DAY_KEY, { message: DAY_MESSAGE })
+  day!: string;
+
+  /** Contexto livre que a pessoa digitou ("só tenho o celular", "falta o material"). */
+  @IsOptional()
+  @IsString()
+  @MaxLength(400)
+  hint?: string;
+
+  /** O que ela já escreveu no campo de passos: a IA continua dali. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(CLOSING_TUNING.stepsMax)
+  @IsString({ each: true })
+  @MaxLength(CLOSING_TUNING.stepMaxLength, { each: true })
+  existingSteps?: string[];
+}

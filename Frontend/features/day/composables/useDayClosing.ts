@@ -10,6 +10,7 @@ import {
   LATE_DISMISSED_KEY,
   isMorning,
   markClosedHere,
+  stepsFromText,
   wasClosedHere,
   type ClosingDestination,
 } from '~/composables/utils/dayClosing';
@@ -62,6 +63,18 @@ const lateOffer = ref(false);
 const destinations = ref<Record<string, ClosingDestination>>({});
 const steps = ref<Record<string, string>>({});
 const prepare = ref<PrepareEntry[]>([]);
+/** Contexto livre por tarefa ("só tenho o celular"), enviado à IA junto com o que a tarefa já diz. */
+const hints = ref<Record<string, string>>({});
+/** Tarefa com pedido de passos em andamento e o aviso do último pedido que não deu. */
+const suggestingId = ref<string | null>(null);
+const suggestNotice = ref<Record<string, string>>({});
+
+const SUGGEST_UNAVAILABLE: Record<string, string> = {
+  'daily-limit': 'O limite de sugestões de hoje acabou. Escreva os passos à mão.',
+  credits: 'A IA está sem créditos agora. Escreva os passos à mão.',
+  'rate-limit': 'A IA está ocupada. Tente de novo em instantes.',
+  'ai-error': 'A IA não conseguiu sugerir passos. Escreva à mão ou tente com mais contexto.',
+};
 
 /** Ids das tarefas que o rascunho do dia alocou nas janelas (o servidor soma às que ele já acha pendentes). */
 function allocatedIds(forDay: string): string[] {
@@ -110,6 +123,8 @@ export function useDayClosing() {
     result.value = null;
     destinations.value = {};
     steps.value = {};
+    hints.value = {};
+    suggestNotice.value = {};
     prepare.value = [];
     view.value = null;
     failed.value = false;
@@ -190,6 +205,35 @@ export function useDayClosing() {
     }
   }
 
+  /**
+   * Pede à IA micro-passos para a tarefa, com o contexto dela e o que a pessoa digitou. Os passos sugeridos entram no
+   * fim do campo (sem apagar o que ela já escreveu) e continuam editáveis.
+   */
+  async function suggestSteps(task: ClosingTask): Promise<boolean> {
+    if (suggestingId.value) return false;
+    suggestingId.value = task.id;
+    suggestNotice.value = { ...suggestNotice.value, [task.id]: '' };
+    const existing = stepsFromText(steps.value[task.id] ?? '');
+    const { data, error } = await useApi(`/closing/${getUserId()}/suggest-steps`).post({
+      taskId: task.id,
+      day: day.value,
+      hint: hints.value[task.id]?.trim() || undefined,
+      existingSteps: existing,
+    });
+    suggestingId.value = null;
+    const ok = !error && data?.available === true && Array.isArray(data.steps) && data.steps.length > 0;
+    if (!ok) {
+      const reason = data?.available === false ? data.reason : 'ai-error';
+      suggestNotice.value = {
+        ...suggestNotice.value,
+        [task.id]: SUGGEST_UNAVAILABLE[reason] ?? SUGGEST_UNAVAILABLE['ai-error']!,
+      };
+      return false;
+    }
+    steps.value = { ...steps.value, [task.id]: [...existing, ...(data.steps as string[])].join('\n') };
+    return true;
+  }
+
   return {
     open,
     day,
@@ -202,6 +246,10 @@ export function useDayClosing() {
     lateOffer,
     destinations,
     steps,
+    hints,
+    suggestingId,
+    suggestNotice,
+    suggestSteps,
     prepare,
     slotsLeft,
     destinationOf,

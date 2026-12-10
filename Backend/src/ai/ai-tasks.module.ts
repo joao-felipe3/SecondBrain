@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ChecklistAiService } from './services/tasks/checklist-ai.service';
+import { SplitStepsAiService } from './services/tasks/split-steps-ai.service';
 import { PertAiService } from './services/tasks/pert-ai.service';
 import { SuggestionsAiService } from './services/tasks/suggestions-ai.service';
 import { DependencyAiService } from './services/tasks/dependency-ai.service';
@@ -11,6 +12,7 @@ import { GeminiExecutorService } from './services/core/gemini-executor.service';
   providers: [
     GeminiExecutorService,
     ChecklistAiService,
+    SplitStepsAiService,
     PertAiService,
     SuggestionsAiService,
     DependencyAiService,
@@ -19,6 +21,7 @@ import { GeminiExecutorService } from './services/core/gemini-executor.service';
   ],
   exports: [
     ChecklistAiService,
+    SplitStepsAiService,
     PertAiService,
     SuggestionsAiService,
     DependencyAiService,

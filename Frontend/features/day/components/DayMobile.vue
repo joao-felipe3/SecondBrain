@@ -84,6 +84,7 @@
       </div>
       <button type="button" class="distribute" @click="$emit('distribute')">Distribuir dia</button>
       <button type="button" class="distribute" @click="$emit('close-day')">Encerrar o dia</button>
+      <button type="button" class="distribute" @click="$emit('edit-routine')">Rotina</button>
     </section>
   </div>
 </template>
@@ -100,6 +101,7 @@ defineEmits<{
   (e: 'complete-anchor', blockId: string): void;
   (e: 'distribute'): void;
   (e: 'close-day'): void;
+  (e: 'edit-routine'): void;
   (e: 'back'): void;
 }>();
 </script>
