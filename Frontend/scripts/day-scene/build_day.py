@@ -2,7 +2,7 @@
 
 Uso (na pasta Frontend):  python scripts/day-scene/build_day.py
 
-Entrada:  art-source/scenes/day-expandido.jpg   (arte final, 5440x3060, upscale do Gemini; fica fora do Git)
+Entrada:  art-source/scenes/day-expandido.png ou .jpg   (arte final, 5440x3060, upscale do Gemini; fica fora do Git)
 Saída:    public/imagens/Day-expandido.webp      (3840 px de largura: o que a tela carrega)
 
 As engrenagens e o pêndulo da esquerda foram tiradas da pintura de propósito: vão ser desenhadas em 3D por cima
@@ -15,7 +15,8 @@ from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / 'art-source' / 'scenes' / 'day-expandido.jpg'
+SOURCES = [ROOT / 'art-source' / 'scenes' / f'day-expandido.{ext}' for ext in ('png', 'jpg')]
+SOURCE = next((path for path in SOURCES if path.exists()), SOURCES[0])
 WEBP = ROOT / 'public' / 'imagens' / 'Day-expandido.webp'
 WIDTH = 3840
 
