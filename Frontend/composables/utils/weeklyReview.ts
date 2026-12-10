@@ -31,6 +31,7 @@ export interface ReviewSections {
 const isOpen = (task: any) =>
   Boolean(task?._id) &&
   !isTaskDone(task) &&
+  !task?.shelf &&
   !(Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId);
 
 export function reviewSections(tasks: any[], today: DayKey, capacityMinutes: number): ReviewSections {

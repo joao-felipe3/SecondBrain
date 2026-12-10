@@ -55,7 +55,13 @@ import { useRoute, useRouter } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { currentCharacter } from '~/composables/useCharacter';
 import { usePlayerStore } from '~/stores/player';
-import { GUILD_ROOMS, roomOf, roomOfShortcut, type GuildRoomLink } from '~/composables/ui/useRoomNav';
+import {
+  GUILD_ROOMS,
+  isDayShortcut,
+  roomOf,
+  roomOfShortcut,
+  type GuildRoomLink,
+} from '~/composables/ui/useRoomNav';
 
 const player = usePlayerStore();
 const heroTitle = computed(() => {
@@ -84,8 +90,19 @@ function onGo(room: GuildRoomLink) {
   if (room.id !== current.value?.id) playFootstepsStoneSound();
 }
 
-// Alt+1..5 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
+// Alt+1..6 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
 function onKeydown(event: KeyboardEvent) {
+  // H abre o dia, de qualquer sala (menos o saguão e o próprio dia)
+  if (
+    current.value &&
+    current.value.id !== 'hall' &&
+    current.value.id !== 'day' &&
+    isDayShortcut(event)
+  ) {
+    event.preventDefault();
+    void router.push('/day');
+    return;
+  }
   const room = roomOfShortcut(event);
   if (!room || !current.value || room.id === current.value.id) return;
   event.preventDefault();

@@ -154,4 +154,5 @@ __pycache__/
 
 # Artes temporárias de expansão e atalhos do Windows
 Frontend/art-source/**/*-expandido.png
+Frontend/art-source/**/*-expandido.jpg
 *.lnk

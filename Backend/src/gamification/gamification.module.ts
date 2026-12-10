@@ -8,6 +8,7 @@ import { ProjectStoreModule } from '../projects/repositories/project-store.modul
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { Checkin, CheckinSchema, XpEntry, XpEntrySchema } from '../player/player.schema';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { RoutineModule } from '../routine/routine.module';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
 import { GameLedgerService } from './services/game-ledger.service';
@@ -27,6 +28,9 @@ import { RewardsController } from './controllers/rewards.controller';
 import { GameEventsListener } from './listeners/game-events.listener';
 import { CharacterController } from './controllers/character.controller';
 import { GameController } from './controllers/game.controller';
+import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-signal.schema';
+import { DurabilityService } from './services/durability.service';
+import { DurabilityController } from './controllers/durability.controller';
 
 const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLedgerEntry.name, schema: GameLedgerSchema },
@@ -36,6 +40,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLoot.name, schema: GameLootSchema },
   { name: XpEntry.name, schema: XpEntrySchema },
   { name: Checkin.name, schema: CheckinSchema },
+  { name: DurabilitySignal.name, schema: DurabilitySignalSchema },
 ]);
 
 @Module({
@@ -43,6 +48,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
     SettingsModule,
     TemplatesModule,
     TaskStoreModule,
+    // só para o Combo X2 perguntar quando a âncora foi tocada
+    RoutineModule,
     ProjectStoreModule,
     // as sessões de pomodoro são do PomodoroModule; os ciclos só as leem
     PomodoroModule,
@@ -54,12 +61,14 @@ const gameMongooseFeature = MongooseModule.forFeature([
     RewardsController,
     CyclesController,
     LootController,
+    DurabilityController,
   ],
   providers: [
     GameLedgerService,
     CharacterService,
     HpService,
     ConsistencyService,
+    DurabilityService,
     RewardsService,
     CyclesService,
     LootService,
@@ -67,6 +76,6 @@ const gameMongooseFeature = MongooseModule.forFeature([
     GameBackfillService,
     GameEventsListener,
   ],
-  exports: [GameLedgerService, CharacterService],
+  exports: [GameLedgerService, CharacterService, DurabilityService],
 })
 export class GamificationModule {}

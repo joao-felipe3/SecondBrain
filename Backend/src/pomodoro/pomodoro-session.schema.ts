@@ -2,8 +2,37 @@ import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { trackChanges } from '../shared/live/change-feed';
 
-export const SESSION_KINDS = ['focus', 'short-break', 'long-break', 'sprint'] as const;
+export const SESSION_KINDS = ['focus', 'short-break', 'long-break', 'sprint', 'maker'] as const;
 export type SessionKind = (typeof SESSION_KINDS)[number];
+
+/** Durações aceitas de Bloco Maker em minutos (Fase 9, item 12). */
+export const MAKER_DURATIONS_MIN = [60, 90, 120] as const;
+export type MakerDurationMin = (typeof MAKER_DURATIONS_MIN)[number];
+
+/** Motivos de interrupção durante um Bloco Maker. */
+export const INTERRUPTION_REASONS = ['person', 'notification', 'urgency', 'physical', 'other'] as const;
+export type InterruptionReason = (typeof INTERRUPTION_REASONS)[number];
+
+/**
+ * Origem do registro de interrupção.
+ * `'os-guardian'` é o ponto de integração pronto para o Guardião do OS da Fase 13.
+ */
+export const INTERRUPTION_SOURCES = ['manual', 'os-guardian'] as const;
+export type InterruptionSource = (typeof INTERRUPTION_SOURCES)[number];
+
+export interface MakerDebrief {
+  progress?: string;
+  nextStep?: string;
+  blocker?: string;
+  intrusions?: string[];
+}
+
+export interface MakerInterruption {
+  at: Date;
+  reason: InterruptionReason;
+  note?: string;
+  source: InterruptionSource;
+}
 
 /** Por que a pessoa trocou de tarefa no meio de uma sessão (item 19). */
 export const SWITCH_REASONS = [
@@ -38,6 +67,32 @@ export class PomodoroSession extends Document {
 
   @Prop({ type: String, enum: [...SWITCH_REASONS, null], default: null })
   switchReason: SwitchReason | null;
+
+  /** Intenção do aquecimento de 60 s (só Bloco Maker). */
+  @Prop({ type: String, default: null })
+  intention: string | null;
+
+  /** "Primeiro toque" definido no aquecimento (só Bloco Maker). */
+  @Prop({ type: String, default: null })
+  firstTouch: string | null;
+
+  /** Debrief do esfriamento de 45 s (progresso, próximo passo, impedimento, intrusões). */
+  @Prop({ type: Object, default: null })
+  debrief: MakerDebrief | null;
+
+  /** Interrupções registradas no Bloco Maker (manuais ou pelo Guardião do OS na Fase 13). */
+  @Prop({
+    type: [
+      {
+        at: { type: Date, required: true },
+        reason: { type: String, enum: INTERRUPTION_REASONS, required: true },
+        note: { type: String },
+        source: { type: String, enum: INTERRUPTION_SOURCES, default: 'manual' },
+      },
+    ],
+    default: [],
+  })
+  interruptions: MakerInterruption[];
 
   @Prop({ required: true })
   startedAt: Date;

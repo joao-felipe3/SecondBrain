@@ -7,6 +7,12 @@ import { useTaskStore } from '~/stores/task';
 import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
 import { dueReminders, idleDue } from '~/composables/utils/reminders';
 import { reviewDue } from '~/composables/utils/weeklyReview';
+import {
+  CLOSING_NOTICE_LOG_KEY,
+  CLOSING_PROMPT,
+  shutdownDue,
+  wasClosedHere,
+} from '~/composables/utils/dayClosing';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
 
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
@@ -101,8 +107,27 @@ export function useReminders() {
     return true;
   }
 
+  /** À hora de encerrar o dia (padrão 22h), lembra uma vez por dia, com o app aberto. Fechar o dia ou ignorar não pune. */
+  function checkShutdown(now: Date = new Date()): boolean {
+    const s = effective.value;
+    if (!s.notifyShutdown || s.silenceNotifications || !shutdownDue(now, s.shutdownHour)) return false;
+    const day = localDayKey(now);
+    if (wasClosedHere(day)) return false;
+    const log = createDailyLog(CLOSING_NOTICE_LOG_KEY, () => now);
+    if (log.has(day)) return false;
+    notifyUser({
+      title: 'Hora de encerrar o dia',
+      body: `${CLOSING_PROMPT} Abra o Gabinete do Dia (tecla H).`,
+      tag: 'day-shutdown',
+      fallbackType: 'info',
+    });
+    log.add(day);
+    return true;
+  }
+
   function tick() {
     checkDeadlines();
+    checkShutdown();
     checkIdle();
     checkWeeklyReview();
   }
@@ -124,5 +149,14 @@ export function useReminders() {
     for (const name of ACTIVITY_EVENTS) window.removeEventListener(name, onActivity);
   }
 
-  return { checkDeadlines, checkIdle, checkWeeklyReview, markActivity, tick, start, stop };
+  return {
+    checkDeadlines,
+    checkIdle,
+    checkWeeklyReview,
+    checkShutdown,
+    markActivity,
+    tick,
+    start,
+    stop,
+  };
 }

@@ -79,7 +79,42 @@ export interface TaskPlanningContext {
   microTaskType?: string;
   cognitiveMode?: string;
   contextTag?: string;
+  /** Tema / tag. */
   themeTag?: string[];
+  /** Kit de equipamento da Quest profunda (Fase 9, item 16). */
+  kit?: TaskKitItem[];
+}
+
+export interface TaskKitItem {
+  label: string;
+  ready: boolean;
+}
+
+/** Quest (progresso, nível) ou Upkeep (manutenção, restaura um pilar da Durabilidade). Fase 9. */
+export type TaskKind = 'quest' | 'upkeep';
+/** Pilar da Durabilidade que um Upkeep restaura. */
+export type TaskPillar = 'sleep' | 'food' | 'order';
+
+/** Onde uma pendência do "Encerrar o dia" fica guardada. Sem o campo, a tarefa está no jogo. */
+export type TaskShelf = 'parked' | 'archived';
+export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived'];
+
+export const TASK_KINDS: readonly TaskKind[] = ['quest', 'upkeep'];
+export const TASK_PILLARS: readonly TaskPillar[] = ['sleep', 'food', 'order'];
+/** Upkeep sem pilar escolhido restaura a Ordem (o mais genérico: ambiente e arrumação). */
+export const DEFAULT_UPKEEP_PILLAR: TaskPillar = 'order';
+
+/** O tipo da tarefa. Tarefa antiga, sem o campo, é Quest. O pilar só existe em Upkeep. */
+export interface TaskClassificationContext {
+  kind?: TaskKind;
+  pillar?: TaskPillar;
+  /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
+  anchorBlockId?: string;
+  anchorDay?: string;
+  /** Estante (Fase 9, Fatia 6): `parked` = guardada sem aviso até a próxima janela planejada; `archived` = fora do jogo. */
+  shelf?: TaskShelf;
+  /** Dia (AAAA-MM-DD) em que foi para a estante. */
+  shelvedDay?: string;
 }
 
 /** Rastreabilidade (RTM): de quais requisitos e itens de jornada a tarefa vem, e o risco apontado. */
@@ -91,7 +126,10 @@ export interface TaskTraceabilityContext {
 }
 
 /** A tarefa inteira, como o repositório devolve. */
-export type TaskRecord = TaskCoreContext & TaskPlanningContext & TaskTraceabilityContext;
+export type TaskRecord = TaskCoreContext &
+  TaskPlanningContext &
+  TaskClassificationContext &
+  TaskTraceabilityContext;
 
 /** Campos que se pode gravar. `id`, `_id` e `createdAt` são do banco. */
 export type TaskWritableFields = Omit<TaskRecord, 'id' | '_id'>;

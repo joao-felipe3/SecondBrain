@@ -120,6 +120,9 @@ export class SettingsService {
     if (typeof updateDto?.notifyIdle === 'boolean') {
       sanitizedUpdate.notifyIdle = updateDto.notifyIdle;
     }
+    if (typeof updateDto?.notifyShutdown === 'boolean') {
+      sanitizedUpdate.notifyShutdown = updateDto.notifyShutdown;
+    }
     for (const key of GAME_BOOLEAN_KEYS) {
       if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
     }

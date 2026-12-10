@@ -22,6 +22,9 @@ export interface Settings {
   quickAddAiMaxPerDay: number;
   /** Hora (0 a 23) a partir da qual o lembrete de prazo aparece. */
   deadlineReminderHour: number;
+  /** Hora em que o app aberto lembra de encerrar o dia (ritual do `/day`). */
+  shutdownHour: number;
+  notifyShutdown: boolean;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
   /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
@@ -57,6 +60,10 @@ export interface Settings {
   deepFocusBonus: number;
   /** Aviso "isso está virando ruído" com sugestão de tarefa profunda (opt-in). */
   noiseWarnings: boolean;
+  /** Fase 9: Durabilidade desligada por padrão, separada da Vida. */
+  durabilityEnabled: boolean;
+  deepMissionMinDifficulty: number;
+  deepMissionMinPomodoros: number;
 }
 
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
@@ -73,6 +80,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
   deadlineReminderHour: 9,
+  shutdownHour: 22,
+  notifyShutdown: true,
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,
@@ -95,6 +104,9 @@ export const DEFAULT_SETTINGS: Settings = {
   rewardWeightFocus: 100,
   deepFocusBonus: 50,
   noiseWarnings: false,
+  durabilityEnabled: false,
+  deepMissionMinDifficulty: 3,
+  deepMissionMinPomodoros: 3,
 };
 
 const settings = ref<Partial<Settings> | null>(null);

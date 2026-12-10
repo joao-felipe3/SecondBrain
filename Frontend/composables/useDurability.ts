@@ -1,0 +1,123 @@
+// Durabilidade da base (Fase 9, Fatia 4): pilares Sono, Alimentação e Ordem, toque matinal, bypass diário e dívida.
+import { computed, ref } from 'vue';
+import { useApiFetch } from './useApiFetch';
+import { getUserId } from './utils/userId';
+import { currentCharacter } from './useCharacter';
+
+export type DurabilityPillar = 'sleep' | 'food' | 'order';
+export type SleepAnswer = 'good' | 'ok' | 'bad';
+export type FoodAnswer = 'ate' | 'skipped';
+
+export interface PillarStatus {
+  value: number;
+  calibrating: boolean;
+  daysWithData: number;
+}
+
+export interface DebtSuggestion {
+  taskId: string | null;
+  pillar: DurabilityPillar;
+  title: string;
+}
+
+export interface DurabilityState {
+  enabled: boolean;
+  value: number;
+  pillars: Record<DurabilityPillar, PillarStatus>;
+  damaged: boolean;
+  bypassToday: boolean;
+  sleepAnsweredToday: boolean;
+  debt: {
+    weakestPillars: DurabilityPillar[];
+    suggestions: DebtSuggestion[];
+  } | null;
+  noDataDays: number | null;
+}
+
+const durabilityRef = ref<DurabilityState | null>(null);
+const loadingRef = ref(false);
+const busyRef = ref(false);
+
+/** Volta ao estado inicial (usado nos testes). */
+export function resetDurabilityState() {
+  durabilityRef.value = null;
+  loadingRef.value = false;
+  busyRef.value = false;
+}
+
+export const useDurability = () => {
+  const { get, post } = useApiFetch();
+
+  const state = computed<DurabilityState | null>(() => {
+    if (durabilityRef.value) return durabilityRef.value;
+    const fromChar = (currentCharacter.value as { durability?: DurabilityState | null } | null)
+      ?.durability;
+    return fromChar ?? null;
+  });
+
+  const fetchDurability = async (userId: string = getUserId()) => {
+    loadingRef.value = true;
+    try {
+      durabilityRef.value = await get<DurabilityState>(`/durability/${encodeURIComponent(userId)}`);
+      return durabilityRef.value;
+    } catch {
+      return null;
+    } finally {
+      loadingRef.value = false;
+    }
+  };
+
+  /** Toque matinal de sono (bem 85, mais ou menos 60, mal 30). */
+  const recordSleep = async (answer: SleepAnswer, userId: string = getUserId()) => {
+    busyRef.value = true;
+    try {
+      durabilityRef.value = await post<DurabilityState>(
+        `/durability/${encodeURIComponent(userId)}/signals`,
+        { pillar: 'sleep', answer },
+      );
+      return durabilityRef.value;
+    } finally {
+      busyRef.value = false;
+    }
+  };
+
+  /**
+   * Contrato com a Fatia 2 (Âncoras): ao confirmar a âncora da refeição, chamar `recordFood('ate' | 'skipped')`.
+   */
+  const recordFood = async (answer: FoodAnswer, userId: string = getUserId()) => {
+    busyRef.value = true;
+    try {
+      durabilityRef.value = await post<DurabilityState>(
+        `/durability/${encodeURIComponent(userId)}/signals`,
+        { pillar: 'food', answer },
+      );
+      return durabilityRef.value;
+    } finally {
+      busyRef.value = false;
+    }
+  };
+
+  /** Dispensa a penalidade de Durabilidade apenas para o dia de hoje. */
+  const bypass = async (userId: string = getUserId()) => {
+    busyRef.value = true;
+    try {
+      durabilityRef.value = await post<DurabilityState>(
+        `/durability/${encodeURIComponent(userId)}/bypass`,
+        {},
+      );
+      return durabilityRef.value;
+    } finally {
+      busyRef.value = false;
+    }
+  };
+
+  return {
+    state,
+    loading: loadingRef,
+    busy: busyRef,
+    fetchDurability,
+    recordSleep,
+    recordFood,
+    bypass,
+  };
+};

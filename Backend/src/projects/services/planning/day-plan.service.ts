@@ -11,10 +11,12 @@ import {
   type ExplainResult,
 } from '../../../ai/services/tasks/day-plan-explain-ai.service';
 import { SettingsService } from '../../../settings/settings.service';
+import { RoutineService } from '../../../routine/routine.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
 import { userIdOr } from '../../../shared/user/default-user';
 import {
+  CapacitySource,
   DayPlan,
   PlanContext,
   PlanTask,
@@ -72,11 +74,12 @@ export class DayPlanService {
     private readonly alerts: AlertsService,
     private readonly explainAi: DayPlanExplainAiService,
     private readonly settings: SettingsService,
+    private readonly routine: RoutineService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
-    const { tasks, context } = await this.load(query);
-    return buildDayPlan(tasks, context);
+    const { tasks, context, capacitySource } = await this.load(query);
+    return { ...buildDayPlan(tasks, context), capacitySource };
   }
 
   /**
@@ -130,9 +133,24 @@ export class DayPlanService {
     return { created, risks: plan.risks.length };
   }
 
-  private async load(query: DayPlanQueryDto): Promise<{ tasks: PlanTask[]; context: PlanContext }> {
+  /**
+   * A capacidade do dia (Fase 9): com rotina cadastrada, é o tempo livre do dia menos a folga (a rotina vence). Sem
+   * rotina, vale o que o cliente pediu ou o padrão, como antes.
+   */
+  private async capacityOf(
+    query: DayPlanQueryDto,
+  ): Promise<{ minutes: number; source: CapacitySource }> {
+    const fromRoutine = await this.routine.capacityFor(query.userId, query.date);
+    if (fromRoutine !== null) return { minutes: fromRoutine, source: 'routine' };
+    if (query.capacityMinutes !== undefined) return { minutes: query.capacityMinutes, source: 'query' };
+    return { minutes: DEFAULT_CAPACITY_MINUTES, source: 'default' };
+  }
+
+  private async load(
+    query: DayPlanQueryDto,
+  ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
     const tzOffsetMinutes = query.tzOffsetMinutes ?? 0;
-    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false });
+    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false, shelved: false });
 
     const tasks: PlanTask[] = rows.map((row) => ({
       id: String(row._id),
@@ -151,10 +169,11 @@ export class DayPlanService {
       parentRecurringId: idOf(row.parentRecurringId),
     }));
 
+    const capacity = await this.capacityOf(query);
     const context: PlanContext = {
       today: query.date,
       tzOffsetMinutes,
-      capacityMinutes: query.capacityMinutes ?? DEFAULT_CAPACITY_MINUTES,
+      capacityMinutes: capacity.minutes,
       weightPercent: {
         deadline: query.weightDeadline,
         priority: query.weightPriority,
@@ -166,7 +185,7 @@ export class DayPlanService {
       waveRole: await this.loadWaveRoles(tasks),
       projectDeadlineDays: await this.loadProjectDeadlines(tasks, query.date, tzOffsetMinutes),
     };
-    return { tasks, context };
+    return { tasks, context, capacitySource: capacity.source };
   }
 
   /** Quem bloqueia quem: só conta predecessora que ainda está aberta. */

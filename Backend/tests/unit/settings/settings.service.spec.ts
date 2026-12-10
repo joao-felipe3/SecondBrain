@@ -207,6 +207,7 @@ describe('SettingsService', () => {
         dailyCapacityMinutes: 240,
         quickAddAiMaxPerDay: 30,
         deadlineReminderHour: 9,
+        shutdownHour: 22,
         deadlineReminderLeadDays: 0,
         planWeightDeadline: 100,
         planWeightPriority: 100,
@@ -215,6 +216,7 @@ describe('SettingsService', () => {
         minimalToday: true,
         notifyDeadline: true,
         notifyIdle: false,
+        notifyShutdown: true,
         lastWeeklyReviewAt: null,
       });
     });

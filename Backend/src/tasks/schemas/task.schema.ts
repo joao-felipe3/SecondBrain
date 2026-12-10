@@ -6,6 +6,7 @@ import {
   TaskPertMetrics,
   TaskEvmMetrics,
   TaskTraceability,
+  TaskClassification,
   TaskGamification,
   TaskRecurrence,
   TaskChecklistContext,
@@ -20,6 +21,7 @@ export type TaskContexts = TaskOperationalInfo &
   TaskEvmMetrics &
   TaskTraceability &
   TaskGamification &
+  TaskClassification &
   TaskRecurrence &
   TaskChecklistContext;
 
@@ -61,6 +63,25 @@ export const TaskSchema = new Schema<TaskDocument>({
   late: { type: Boolean, required: true, default: false },
   prize: { type: Number, default: 0 }, // Calculado automaticamente
   recurrency: { type: String, required: true, default: 'no-recurrence' },
+  // Fase 9: Quest (progresso) ou Upkeep (manutenção); tarefa antiga, sem o campo, vale Quest
+  kind: { type: String, enum: ['quest', 'upkeep'], default: 'quest' },
+  pillar: { type: String, enum: ['sleep', 'food', 'order'] },
+  // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
+  anchorBlockId: { type: String },
+  anchorDay: { type: String },
+  // Fase 9 (Encerrar o dia): estante das pendências — guardada sem aviso ou arquivada — e o dia em que foi guardada
+  shelf: { type: String, enum: ['parked', 'archived'] },
+  shelvedDay: { type: String },
+  // Fase 9 (Bloco Maker): kit opcional de equipamento para Quests profundas
+  kit: {
+    type: [
+      {
+        label: { type: String, required: true },
+        ready: { type: Boolean, default: false },
+      },
+    ],
+    default: undefined,
+  },
   notification: { type: Date },
   microTaskType: { type: String },
   parentRecurringId: { type: Schema.Types.ObjectId, ref: 'Task' },

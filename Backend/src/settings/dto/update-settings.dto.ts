@@ -58,6 +58,14 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsInt()
+  shutdownHour?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyShutdown?: boolean;
+
+  @IsOptional()
+  @IsInt()
   deadlineReminderLeadDays?: number;
 
   @IsOptional()
@@ -136,6 +144,18 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   noiseWarnings?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  durabilityEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  deepMissionMinDifficulty?: number;
+
+  @IsOptional()
+  @IsInt()
+  deepMissionMinPomodoros?: number;
 
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()

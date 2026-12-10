@@ -1,8 +1,22 @@
 // Máquina de estados do Pomodoro, sem tela e sem timer: o tempo vem sempre do relógio (`now` em milissegundos), nunca
 // de contagem de ticks. Assim a aba em segundo plano, o computador dormindo e o recarregar da página não desviam a conta.
-export type PomodoroKind = 'focus' | 'short-break' | 'long-break' | 'sprint';
+export type PomodoroKind = 'focus' | 'short-break' | 'long-break' | 'sprint' | 'maker';
 export type PomodoroStatus = 'idle' | 'running' | 'paused';
 export type SwitchReason = 'real-urgency' | 'blocked' | 'energy-dropped' | 'external-interruption';
+
+export interface MakerDebrief {
+  progress?: string;
+  nextStep?: string;
+  blocker?: string;
+  intrusions?: string[];
+}
+
+export interface MakerInterruption {
+  at: string;
+  reason: 'person' | 'notification' | 'urgency' | 'physical' | 'other';
+  note?: string;
+  source: 'manual' | 'os-guardian';
+}
 
 export interface PomodoroConfig {
   focusSeconds: number;
@@ -44,6 +58,10 @@ export interface SessionRecord {
   actualSeconds: number;
   completed: boolean;
   switchReason: SwitchReason | null;
+  intention?: string | null;
+  firstTouch?: string | null;
+  debrief?: MakerDebrief | null;
+  interruptions?: MakerInterruption[];
   startedAt: string;
   endedAt: string;
 }
@@ -65,6 +83,7 @@ export const secondsFor = (kind: PomodoroKind, config: PomodoroConfig): number =
     'short-break': config.shortBreakSeconds,
     'long-break': config.longBreakSeconds,
     sprint: config.sprintSeconds,
+    maker: 60 * 60,
   })[kind];
 
 /** Começa uma sessão (a anterior, se houver, deve ter sido encerrada antes). Mantém a contagem de focos do ciclo. */
@@ -74,8 +93,9 @@ export function start(
   kind: PomodoroKind,
   taskId: string | null,
   config: PomodoroConfig,
+  customPlannedSeconds?: number,
 ): PomodoroState {
-  const planned = secondsFor(kind, config);
+  const planned = customPlannedSeconds ?? secondsFor(kind, config);
   return {
     status: 'running',
     kind,
@@ -145,7 +165,8 @@ export function finish(
     plannedSeconds: state.plannedSeconds,
     actualSeconds: actual,
     completed,
-    switchReason: state.kind === 'focus' || state.kind === 'sprint' ? switchReason : null,
+    switchReason:
+      state.kind === 'focus' || state.kind === 'sprint' || state.kind === 'maker' ? switchReason : null,
     startedAt: new Date(state.startedAt).toISOString(),
     endedAt: new Date(now).toISOString(),
   };

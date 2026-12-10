@@ -153,6 +153,30 @@
               />
             </div>
             <v-checkbox
+              v-model="localSettings.notifyShutdown"
+              label="Lembrar de encerrar o dia"
+              hint="Avisa com o app aberto, uma vez por dia. Ignorar não tem punição"
+              persistent-hint
+              :color="ACCENT"
+              :disabled="localSettings.silenceNotifications"
+            />
+            <div
+              v-if="localSettings.notifyShutdown && !localSettings.silenceNotifications"
+              class="cfg-field"
+            >
+              <label class="cfg-label">
+                Avisar às <strong>{{ localSettings.shutdownHour }}h</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.shutdownHour"
+                :min="0"
+                :max="23"
+                :step="1"
+                :color="ACCENT"
+                hide-details
+              />
+            </div>
+            <v-checkbox
               v-model="localSettings.notifyIdle"
               label="Sugerir voltar ao foco quando eu parar"
               hint="Só com uma missão em andamento e sem pomodoro rodando"
@@ -386,6 +410,13 @@
               :color="ACCENT"
               :disabled="!localSettings.gamificationEnabled"
             />
+            <DurabilitySettingsSection
+              v-model:durability-enabled="localSettings.durabilityEnabled"
+              v-model:deep-mission-min-difficulty="localSettings.deepMissionMinDifficulty"
+              v-model:deep-mission-min-pomodoros="localSettings.deepMissionMinPomodoros"
+              :gamification-enabled="localSettings.gamificationEnabled"
+              :accent="ACCENT"
+            />
             <button type="button" class="cfg-link" @click="rewardsOpen = true">
               Minhas recompensas
             </button>
@@ -414,6 +445,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
+import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
@@ -475,6 +507,8 @@ const localSettings = reactive({
   notifyDeadline: true,
   notifyIdle: false,
   deadlineReminderHour: 9,
+  shutdownHour: 22,
+  notifyShutdown: true,
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,
   minimalToday: true,
@@ -493,6 +527,9 @@ const localSettings = reactive({
   rewardWeightEffort: 100,
   rewardWeightFocus: 100,
   noiseWarnings: false,
+  durabilityEnabled: false,
+  deepMissionMinDifficulty: 3,
+  deepMissionMinPomodoros: 3,
 });
 
 /** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */

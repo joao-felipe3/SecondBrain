@@ -1,14 +1,19 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import {
   DomainEvents,
   OnDomainEvent,
   idText,
+  type AnchorCompletedEvent,
   type PomodoroSessionLoggedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
+import { DURABILITY_TUNING } from '../rules/durability-rules.util';
+import { AnchorService } from '../../routine/anchor.service';
+import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
+import { DurabilityService } from '../services/durability.service';
 import { HpService } from '../services/hp.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
@@ -46,6 +51,7 @@ export function taskRewardFacts(task: Record<string, unknown> | null | undefined
     pomodorosPlanned: n(task?.pomodorosPlanned),
     pomodorosDid: n(task?.pomodorosDid),
     isKeyTask: Boolean(task?.milestoneId || task?.waveId),
+    taskKind: task?.kind === 'upkeep' ? 'upkeep' : 'quest',
   };
 }
 
@@ -62,6 +68,9 @@ export class GameEventsListener {
     private readonly character: CharacterService,
     private readonly hp: HpService,
     private readonly consistency: ConsistencyService,
+    // só a pergunta "quando a âncora foi tocada?"; a gamificação não conhece o resto da rotina
+    @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'completionAt'>,
+    private readonly durability: DurabilityService,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -94,6 +103,9 @@ export class GameEventsListener {
     if (!event?.userId || !event.changed || !Object.keys(event.changed).length) return;
     await this.hp.forgiveUntilYesterday(event.userId);
     await this.consistency.forgiveStreakUntilYesterday(event.userId);
+    if (event.changed.durabilityEnabled === true) {
+      await this.durability.forgive(event.userId);
+    }
   }
 
   @OnDomainEvent(DomainEvents.TaskCompleted)
@@ -101,10 +113,25 @@ export class GameEventsListener {
     const task = event?.task as unknown as Record<string, unknown> | undefined;
     const taskId = idOf(task?._id);
     if (!taskId) return;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    const completedAt = new Date(event.completedAt ?? Date.now());
+    if (task?.kind === 'upkeep') {
+      await this.durability.recordUpkeep(userId, task.pillar, completedAt);
+    }
     // `new Date`: no reprocessamento o evento volta do Mongo, e a data pode vir como texto
-    await this.grantTask(
-      event.userId || DEFAULT_GAME_USER_ID,
-      task!,
+    await this.grantTask(userId, task!, completedAt);
+  }
+
+  /** Âncora de refeição tocada registra o sinal diário de Alimentação (Q21). */
+  @OnDomainEvent(DomainEvents.AnchorCompleted)
+  async onAnchorCompleted(event: AnchorCompletedEvent): Promise<void> {
+    if (!event?.userId || event.kind !== 'meal') return;
+    await this.durability.recordSignal(
+      event.userId,
+      'food',
+      DURABILITY_TUNING.food.ate,
+      'manual',
+      event.day,
       new Date(event.completedAt ?? Date.now()),
     );
   }
@@ -154,6 +181,8 @@ export class GameEventsListener {
     completedAt: Date,
     options: { backfill?: boolean } = {},
   ): Promise<boolean> {
+    // Upkeep (manutenção) não rende XP nem moedas (Fase 9, item 5): a recompensa é a Durabilidade, que vem separada
+    if (task.kind === 'upkeep') return false;
     const taskId = idOf(task._id);
     const key = `task.completed:${taskId}`;
     const settings = await this.character.settingsOf(userId);
@@ -173,13 +202,14 @@ export class GameEventsListener {
             'meta.trivial': true,
           })
         : 0;
+    const anchorCombo = await this.anchorComboOf(userId, task, completedAt);
     const reward = rewardForTask(
       { ...facts, trivialsEarlierToday },
       CharacterService.weightsOf(settings),
     );
     const { reward: final, applied } = applyModifiers(
       reward,
-      { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial } },
+      { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial, anchorCombo } },
       activeModifiers(settings, await this.character.modifierState(userId, completedAt)),
     );
     const result = await this.ledger.record({
@@ -194,6 +224,7 @@ export class GameEventsListener {
       modifiers: applied,
       meta: {
         trivial,
+        ...(anchorCombo ? { anchorCombo: true } : {}),
         difficulty: facts.difficulty ?? null,
         pomodorosDid: facts.pomodorosDid ?? null,
         ...(options.backfill ? { backfill: true } : {}),
@@ -203,6 +234,18 @@ export class GameEventsListener {
       await this.grantLoot(userId, task, taskId, completedAt, dayKey);
     }
     return result !== null;
+  }
+
+  /** A tarefa está presa a uma âncora que foi tocada até 30 min antes da conclusão? (Combo X2) */
+  private async anchorComboOf(
+    userId: string,
+    task: Record<string, unknown>,
+    completedAt: Date,
+  ): Promise<boolean> {
+    const blockId = typeof task.anchorBlockId === 'string' ? task.anchorBlockId : '';
+    const day = typeof task.anchorDay === 'string' ? task.anchorDay : '';
+    if (!blockId || !day) return false;
+    return comboActive(await this.anchors.completionAt(userId, blockId, day), completedAt);
   }
 
   /**

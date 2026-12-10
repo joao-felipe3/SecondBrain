@@ -63,6 +63,7 @@ describe('reviewSections', () => {
     task('em7', '2026-12-10'),
     task('em8', '2026-12-11'),
     task('solta', null),
+    task('guardada', '2026-12-01', { shelf: 'parked' }),
     task('feita', '2026-12-01', { isConcluded: true }),
     task('modelo', null, { recurringRule: { frequency: 'daily' }, isRecurringInstance: false }),
   ];
@@ -181,7 +182,7 @@ describe('WeeklyReviewDialog', () => {
   it('mostra os passos, um de cada vez, e que ainda não houve revisão', async () => {
     await mountReview([task('velha', '2026-12-01'), task('solta', null), task('amanha', '2026-12-04')]);
     expect(wrapper!.find('.wr-note').text()).toBe('Você ainda não fez a revisão da semana.');
-    expect(wrapper!.findAll('nav .wr-step')).toHaveLength(5);
+    expect(wrapper!.findAll('nav .wr-step')).toHaveLength(6);
     expect(section('Retrospectiva').exists()).toBe(true); // abre no primeiro
     expect(section('Atrasadas').exists()).toBe(false);
 
@@ -194,22 +195,29 @@ describe('WeeklyReviewDialog', () => {
     expect(section('Próxima semana').find('.wr-chip').text()).toBe('04/12');
   });
 
-  it('Próximo e Anterior andam pelos cinco passos; no último vira Concluir revisão', async () => {
+  it('Próximo e Anterior andam pelos seis passos; no último vira Concluir revisão', async () => {
     await mountReview([]);
     const label = () => wrapper!.find('section').attributes('aria-label');
     const next = () => wrapper!.findAll('.wr-actions button').find((b) => b.text() === 'Próximo');
     const previous = () => wrapper!.findAll('.wr-actions button').find((b) => b.text() === 'Anterior')!;
     expect(previous().attributes('disabled')).toBeDefined();
     const seen: string[] = [label()!];
-    for (let i = 0; i < 4; i++) {
+    for (let i = 0; i < 5; i++) {
       await next()!.trigger('click');
       seen.push(label()!);
     }
-    expect(seen).toEqual(['Retrospectiva', 'Metas e ritmo', 'Atrasadas', 'Sem prazo', 'Próxima semana']);
+    expect(seen).toEqual([
+      'Retrospectiva',
+      'Metas e ritmo',
+      'Atrasadas',
+      'Sem prazo',
+      'Estante',
+      'Próxima semana',
+    ]);
     expect(next()).toBeUndefined();
     expect(finishButton()).toBeDefined();
     await previous().trigger('click');
-    expect(label()).toBe('Sem prazo');
+    expect(label()).toBe('Estante');
   });
 
   it('passos vazios dizem que está tudo em ordem', async () => {

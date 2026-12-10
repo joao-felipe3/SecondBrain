@@ -100,6 +100,44 @@ describe('useDayPlan', () => {
     expect(w.text()).toBe('local');
   });
 
+  it('com rotina, o plano do servidor vale mesmo com capacidade diferente da das configurações', async () => {
+    api.get.mockResolvedValue({
+      data: serverPlan({ capacityMinutes: 150, capacitySource: 'routine' }),
+      error: null,
+    });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.source).toBe('server');
+    expect(view.plan.value.capacityMinutes).toBe(150);
+    expect(view.plan.value.capacitySource).toBe('routine');
+  });
+
+  it('sem rotina, plano do servidor com outra capacidade continua sendo recusado (vale o local)', async () => {
+    api.get.mockResolvedValue({
+      data: serverPlan({ capacityMinutes: 150, capacitySource: 'query' }),
+      error: null,
+    });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value.source).toBe('local');
+  });
+
   it('com o plano do servidor, troca o local e normaliza `id` em `_id`', async () => {
     api.get.mockResolvedValue({ data: serverPlan(), error: null });
     const sources: string[] = [];
@@ -371,14 +409,16 @@ describe('AgendaPlan (aba Plano do calendário)', () => {
     return wrapper;
   };
 
-  it('mostra as quatro seções do plano do servidor, com as razões', async () => {
+  it('é só um resumo (o que fazer primeiro e o que está em risco) e leva ao dia', async () => {
     api.get.mockResolvedValue({ data: serverPlan(), error: null });
     const w = await mountPlan();
     const section = (label: string) => w.find(`[aria-label="${label}"]`);
-    expect(section('Blocos sugeridos').text()).toContain('2 pomodoros');
     expect(section('Para o dia').text()).toContain('Libera 2 tarefas');
     expect(section('Em risco').text()).toContain('Atrasada há 2 dias');
-    expect(section('A fazer no dia').text()).toContain('Do servidor');
+    // blocos e lista do dia moraram aqui até a Fase 9; agora estão na tela /day
+    expect(section('Blocos sugeridos').exists()).toBe(false);
+    expect(section('A fazer no dia').exists()).toBe(false);
+    expect(w.find('.open-day').text()).toContain('Abrir o dia');
   });
 
   it('Replanejar grava o novo prazo da tarefa e avisa', async () => {

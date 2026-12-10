@@ -90,6 +90,13 @@ export function toTaskFilter(criteria: TaskCriteria = {}): Filter {
       ],
     });
   }
+  if (criteria.shelved === false) filter.shelf = { $in: [null] };
+  if (criteria.shelved === true) filter.shelf = { $in: ['parked', 'archived'] };
+  if (criteria.shelf) filter.shelf = criteria.shelf;
+  if (criteria.anchoredTo) {
+    filter.anchorBlockId = criteria.anchoredTo.blockId;
+    filter.anchorDay = criteria.anchoredTo.day;
+  }
   if (criteria.challenging) {
     and.push({ isConcluded: { $ne: true } });
     and.push({

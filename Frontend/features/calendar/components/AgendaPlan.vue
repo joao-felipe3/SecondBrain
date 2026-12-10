@@ -3,22 +3,6 @@
   <div class="plan" aria-label="Plano do dia">
     <p v-if="isEmpty" class="empty">Nada pede pressa neste dia. Aproveite para adiantar o que quiser.</p>
 
-    <section v-if="plan.blocks.length" class="section" aria-label="Blocos sugeridos">
-      <h3 class="heading">Blocos sugeridos</h3>
-      <p class="note">{{ capacityPomodoros }} pomodoros de capacidade; nada é agendado.</p>
-      <ul class="cards">
-        <li v-for="block in plan.blocks" :key="block.task._id" class="card">
-          <span class="name">{{ block.task.name }}</span>
-          <span class="chip"
-            >{{ block.pomodoros }} {{ block.pomodoros === 1 ? 'pomodoro' : 'pomodoros' }}</span
-          >
-          <button v-if="canStart" type="button" class="action" @click="start(block.task)">
-            Iniciar
-          </button>
-        </li>
-      </ul>
-    </section>
-
     <section v-if="plan.top.length" class="section" aria-label="Para o dia">
       <h3 class="heading">Para fazer primeiro</h3>
       <p v-if="explanation?.summary" class="note">✨ {{ explanation.summary }}</p>
@@ -50,50 +34,32 @@
       </ul>
     </section>
 
-    <section v-if="plan.today.shown.length" class="section" aria-label="A fazer no dia">
-      <h3 class="heading">No dia</h3>
-      <ul class="cards">
-        <li v-for="item in visibleToday" :key="item.task._id" class="card">
-          <span class="name">{{ item.task.name }}</span>
-        </li>
-      </ul>
-      <button v-if="plan.today.hidden.length" type="button" class="more" @click="showAll = !showAll">
-        {{ showAll ? 'Mostrar menos' : `mais ${plan.today.hidden.length}` }}
-      </button>
-    </section>
+    <button type="button" class="open-day" title="Abrir o dia (tecla H)" @click="openDay">
+      Abrir o dia ⏳
+    </button>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue';
+import { computed, toRef } from 'vue';
+import { useRouter } from 'vue-router';
 import { useDayPlan } from '~/composables/useDayPlan';
-import { usePomodoro } from '~/composables/usePomodoro';
-import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
-import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
+import type { RiskItem } from '~/composables/utils/dayPlan';
 import { useTaskStore } from '~/stores/task';
 
 const props = defineProps<{ day: string }>();
 
 const taskStore = useTaskStore();
-const pomodoro = usePomodoro();
+// o plano completo (janelas, orçamento, alocação) mora na tela do dia; aqui fica só o resumo
+const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 const { plan, explanation, explainNote, explaining, explain } = useDayPlan(toRef(props, 'day'));
 
-const showAll = ref(false);
-const visibleToday = computed(() =>
-  showAll.value ? [...plan.value.today.shown, ...plan.value.today.hidden] : plan.value.today.shown,
-);
-const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
-const isEmpty = computed(
-  () => !plan.value.top.length && !plan.value.risks.length && !plan.value.today.shown.length,
-);
-/** só oferece iniciar com nenhuma sessão rodando (o painel do pomodoro cuida da troca) */
-const canStart = computed(() => pomodoro.isIdle.value);
+const isEmpty = computed(() => !plan.value.top.length && !plan.value.risks.length);
+const openDay = () => void router?.push('/day');
 
 const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
-const start = (task: any) => void playTask(task);
-
 async function reschedule(risk: RiskItem) {
   const saved = await taskStore.updateTask(risk.task._id, {
     deadline: dayToDeadline(risk.suggestedDay),
@@ -216,5 +182,21 @@ async function reschedule(risk: RiskItem) {
   font-size: max(10px, 0.72cqw);
   text-decoration: underline;
   cursor: pointer;
+}
+.open-day {
+  align-self: stretch;
+  padding: 0.5cqw 0.8cqw;
+  border: 1px solid #5a3510;
+  border-radius: 0.4cqw;
+  background: #c8923a;
+  color: #2a1204;
+  font-size: max(11px, 0.85cqw);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.open-day:hover,
+.open-day:focus-visible {
+  filter: brightness(1.1);
 }
 </style>

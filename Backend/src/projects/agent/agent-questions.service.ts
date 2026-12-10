@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { AiOutputInvalidError, generateValidated } from '../../ai/guardrails/validated-generation';
 import { buildAgentQuestionsPrompt } from '../../ai/prompts';
 import { GeminiExecutorService } from '../../ai/services/core/gemini-executor.service';
+import { RoutineService } from '../../routine/routine.service';
 import { ProjectsService } from '../projects.service';
 import { ProjectMaterialsService } from '../services/materials/project-materials.service';
 import { MethodResearchService } from '../services/review/method-research.service';
@@ -36,6 +37,7 @@ export class AgentQuestionsService {
     private readonly materials: ProjectMaterialsService,
     private readonly research: MethodResearchService,
     private readonly executor: GeminiExecutorService,
+    private readonly routine: RoutineService,
   ) {}
 
   async questions(projectId: string): Promise<AgentQuestion[]> {
@@ -93,11 +95,31 @@ export class AgentQuestionsService {
 
     const mentions = (pattern: RegExp) => questions.some((q) => pattern.test(q.question));
     if (!(Number(smart?.weeklyHours) > 0) && !mentions(/hora/i)) {
-      questions.push({ question: HOURS_QUESTION, suggestedAnswer: '', source: null });
+      questions.push({ question: HOURS_QUESTION, ...(await this.hoursSuggestion()) });
     }
     if (!smart?.deadline && !smart?.temporal && !mentions(/prazo|até quando|data/i)) {
       questions.push({ question: DEADLINE_QUESTION, suggestedAnswer: '', source: null });
     }
     return questions;
+  }
+
+  /**
+   * Sugestão para as horas por semana a partir da Rotina Invisível (Fase 9): o que sobra livre, descontada a folga.
+   * É um teto para todos os projetos juntos, e o usuário ajusta. Sem rotina cadastrada, sem sugestão.
+   */
+  private async hoursSuggestion(): Promise<{ suggestedAnswer: string; source: string | null }> {
+    const none = { suggestedAnswer: '', source: null };
+    try {
+      const today = new Date().toISOString().slice(0, 10); // 7 dias seguidos cobrem a semana toda, qualquer que seja o início
+      const week = await this.routine.weekly(undefined, today);
+      if (!week.hasRoutine || !(week.hours > 0)) return none;
+      return {
+        suggestedAnswer: `Até ${week.hours} horas por semana (é o que a sua rotina deixa livre, já com folga, somando todos os projetos).`,
+        source: 'sua rotina',
+      };
+    } catch (error) {
+      this.logger.warn(`Sem sugestão de horas pela rotina: ${String(error)}`);
+      return none;
+    }
   }
 }

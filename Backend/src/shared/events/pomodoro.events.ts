@@ -5,12 +5,13 @@ import { DomainEvent } from './domain-event';
 export interface LoggedSession {
   id: string;
   taskId: string | null;
-  kind: 'focus' | 'short-break' | 'long-break' | 'sprint';
+  kind: 'focus' | 'short-break' | 'long-break' | 'sprint' | 'maker';
   plannedSeconds: number;
   actualSeconds: number;
   completed: boolean;
   startedAt: Date;
   endedAt: Date;
+  interruptionCount?: number;
 }
 
 /** `pomodoro.session_logged`: uma sessão de pomodoro foi gravada. */

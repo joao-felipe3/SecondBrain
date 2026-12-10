@@ -2,6 +2,7 @@ import { Module, Global } from '@nestjs/common';
 import { GeminiService } from './services/core/gemini.service';
 import { GeminiExecutorService } from './services/core/gemini-executor.service';
 import { ChecklistAiService } from './services/tasks/checklist-ai.service';
+import { SplitStepsAiService } from './services/tasks/split-steps-ai.service';
 import { PertAiService } from './services/tasks/pert-ai.service';
 import { SuggestionsAiService } from './services/tasks/suggestions-ai.service';
 import { DependencyAiService } from './services/tasks/dependency-ai.service';
@@ -18,6 +19,7 @@ import { AiProjectsModule } from './ai-projects.module';
     GeminiService,
     GeminiExecutorService,
     ChecklistAiService,
+    SplitStepsAiService,
     PertAiService,
     SuggestionsAiService,
     DependencyAiService,
@@ -29,6 +31,7 @@ import { AiProjectsModule } from './ai-projects.module';
     GeminiService,
     GeminiExecutorService,
     ChecklistAiService,
+    SplitStepsAiService,
     PertAiService,
     SuggestionsAiService,
     DependencyAiService,

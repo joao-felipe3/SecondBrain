@@ -26,14 +26,16 @@ describe('salas da guilda', () => {
     expect(roomOf('/projects/')!.id).toBe('projects');
     expect(roomOf('/calendar')!.id).toBe('calendar');
     expect(roomOf('/shop')!.id).toBe('shop');
+    expect(roomOf('/day')!.id).toBe('day');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
-  it('Alt+1..5 escolhem a sala pela ordem; outras combinações não', () => {
+  it('Alt+1..6 escolhem a sala pela ordem; outras combinações não', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
     expect(roomOfShortcut(key('5'))!.id).toBe('shop');
-    expect(roomOfShortcut(key('6'))).toBeNull();
+    expect(roomOfShortcut(key('6'))!.id).toBe('day');
+    expect(roomOfShortcut(key('7'))).toBeNull();
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
@@ -64,7 +66,7 @@ describe('GuildRoomNav', () => {
     wrapper = null;
   });
 
-  it('em cada sala mostra as cinco salas e marca a atual', () => {
+  it('em cada sala mostra as seis salas e marca a atual', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
@@ -75,6 +77,7 @@ describe('GuildRoomNav', () => {
       '/projects',
       '/calendar',
       '/shop',
+      '/day',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
@@ -82,11 +85,32 @@ describe('GuildRoomNav', () => {
       false,
       true,
       false,
+      false,
     ]);
     expect(links[4]!.attributes('title')).toBe('Taverna (Alt+5)');
     expect(links[3]!.attributes('aria-current')).toBe('page');
     expect(links[0]!.attributes('aria-current')).toBeUndefined();
     expect(links[1]!.attributes('title')).toBe('Mural de Contratos (Alt+2)');
+  });
+
+  it('a tecla H abre o dia, mas não dentro de um campo de texto nem no próprio dia', async () => {
+    mountNav();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', cancelable: true }));
+    expect(push).toHaveBeenCalledWith('/day');
+
+    push.mockClear();
+    const input = document.createElement('input');
+    document.body.appendChild(input);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true }));
+    expect(push).not.toHaveBeenCalled();
+    input.remove();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', ctrlKey: true }));
+    expect(push).not.toHaveBeenCalled();
+
+    route.path = '/day';
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'h' }));
+    expect(push).not.toHaveBeenCalled();
   });
 
   it('o botão do herói abre a ficha de qualquer sala e mostra o nível', async () => {

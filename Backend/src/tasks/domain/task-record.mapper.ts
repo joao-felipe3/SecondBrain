@@ -11,6 +11,7 @@ import {
 import {
   RecurringState,
   TaskChecklistEntry,
+  TaskClassificationContext,
   TaskCoreContext,
   TaskDraft,
   TaskPatch,
@@ -19,6 +20,11 @@ import {
   TaskRecurrenceRule,
   TaskStatus,
   TaskTraceabilityContext,
+  DEFAULT_UPKEEP_PILLAR,
+  TASK_PILLARS,
+  TASK_SHELVES,
+  type TaskPillar,
+  type TaskShelf,
 } from './task.types';
 
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'review', 'done'];
@@ -73,6 +79,16 @@ const PLANNING_FIELDS = [
   'cognitiveMode',
   'contextTag',
   'themeTag',
+  'kit',
+] as const;
+
+const CLASSIFICATION_FIELDS = [
+  'kind',
+  'pillar',
+  'anchorBlockId',
+  'anchorDay',
+  'shelf',
+  'shelvedDay',
 ] as const;
 
 const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
@@ -81,6 +97,7 @@ const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtm
 export const TASK_FIELDS: readonly string[] = [
   ...CORE_FIELDS,
   ...PLANNING_FIELDS,
+  ...CLASSIFICATION_FIELDS,
   ...TRACEABILITY_FIELDS,
 ];
 const WRITABLE = new Set<string>(TASK_FIELDS);
@@ -151,6 +168,21 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
   });
 }
 
+function kitOf(raw: Raw) {
+  if (raw.kind === 'upkeep' || !Array.isArray(raw.kit)) return undefined;
+  const items = raw.kit
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const obj = item as Record<string, unknown>;
+      const label = typeof obj.label === 'string' ? obj.label.trim().slice(0, 60) : '';
+      if (!label) return null;
+      return { label, ready: Boolean(obj.ready) };
+    })
+    .filter((item): item is { label: string; ready: boolean } => Boolean(item))
+    .slice(0, 12);
+  return items.length ? items : undefined;
+}
+
 export function toTaskPlanning(raw: Raw): TaskPlanningContext {
   return compact({
     pomodorosPlanned: numberOf(raw.pomodorosPlanned) ?? 0,
@@ -176,7 +208,26 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
     cognitiveMode: textOf(raw.cognitiveMode),
     contextTag: textOf(raw.contextTag),
     themeTag: textListOf(raw.themeTag),
+    kit: kitOf(raw),
   });
+}
+
+/** Tarefa sem o campo é Quest. O pilar só vale em Upkeep; Upkeep sem pilar válido fica com a Ordem. */
+export function toTaskClassification(raw: Raw): TaskClassificationContext {
+  const anchorBlockId = textOf(raw.anchorBlockId);
+  const anchorDay = textOf(raw.anchorDay);
+  const shelvedDay = textOf(raw.shelvedDay);
+  const anchor = {
+    ...(anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {}),
+    ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
+      ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }
+      : {}),
+  };
+  if (raw.kind !== 'upkeep') return { kind: 'quest', ...anchor };
+  const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)
+    ? (raw.pillar as TaskPillar)
+    : DEFAULT_UPKEEP_PILLAR;
+  return { kind: 'upkeep', pillar, ...anchor };
 }
 
 export function toTaskTraceability(raw: Raw): TaskTraceabilityContext {
@@ -197,7 +248,12 @@ export function toTaskRecord(source: unknown): TaskRecord {
     throw new Error('toTaskRecord: documento vazio');
   }
   const raw = toPlain(source) as Raw;
-  return { ...toTaskCore(raw), ...toTaskPlanning(raw), ...toTaskTraceability(raw) };
+  return {
+    ...toTaskCore(raw),
+    ...toTaskPlanning(raw),
+    ...toTaskClassification(raw),
+    ...toTaskTraceability(raw),
+  };
 }
 
 /** Só os campos graváveis, sem `undefined`. Serve para criar (`TaskDraft`) e para `$set`. */

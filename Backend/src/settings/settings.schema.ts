@@ -48,6 +48,13 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
   deadlineReminderHour: number;
 
+  /** Hora em que o app aberto lembra de encerrar o dia. */
+  @Prop({ default: SETTINGS_DEFAULTS.shutdownHour })
+  shutdownHour: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.notifyShutdown })
+  notifyShutdown: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;
 
@@ -115,6 +122,16 @@ export class Settings extends Document {
   /** Aviso de ruído com sugestão de tarefa profunda (opt-in). */
   @Prop({ default: SETTINGS_DEFAULTS.noiseWarnings })
   noiseWarnings: boolean;
+
+  /** Fase 9: Durabilidade desligada por padrão, separada do HP. */
+  @Prop({ default: SETTINGS_DEFAULTS.durabilityEnabled })
+  durabilityEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deepMissionMinDifficulty })
+  deepMissionMinDifficulty: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.deepMissionMinPomodoros })
+  deepMissionMinPomodoros: number;
 
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })

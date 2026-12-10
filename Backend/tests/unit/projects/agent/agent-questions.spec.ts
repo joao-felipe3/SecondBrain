@@ -12,7 +12,7 @@ const saved = {
   deadline: new Date('2030-07-31T12:00:00Z'),
 };
 
-function setup(options: { smart?: object; reply?: unknown } = {}) {
+function setup(options: { smart?: object; reply?: unknown; week?: object | Error } = {}) {
   const projects = {
     findOne: jest.fn().mockResolvedValue({ name: 'Chinês', smartObjective: options.smart }),
   };
@@ -34,11 +34,21 @@ function setup(options: { smart?: object; reply?: unknown } = {}) {
       ),
     ),
   };
+  const routine = {
+    weekly: jest
+      .fn()
+      .mockImplementation(() =>
+        options.week instanceof Error
+          ? Promise.reject(options.week)
+          : Promise.resolve(options.week ?? { hasRoutine: false, hours: 0 }),
+      ),
+  };
   const service = new AgentQuestionsService(
     projects as never,
     materials as never,
     research as never,
     executor as never,
+    routine as never,
   );
   return { service, executor, projects };
 }
@@ -56,6 +66,20 @@ describe('AgentQuestionsService', () => {
     const { service } = setup({ reply: { questions: [] } });
     const out = await service.questions(pid);
     expect(out.map((q) => q.question)).toEqual([HOURS_QUESTION, DEADLINE_QUESTION]);
+    expect(out[0]).toMatchObject({ suggestedAnswer: '', source: null }); // sem rotina, sem sugestão
+  });
+
+  it('com rotina cadastrada, sugere as horas livres da semana na pergunta de horas', async () => {
+    const { service } = setup({ reply: { questions: [] }, week: { hasRoutine: true, hours: 31.5 } });
+    const hours = (await service.questions(pid)).find((q) => q.question === HOURS_QUESTION);
+    expect(hours?.suggestedAnswer).toContain('31.5 horas por semana');
+    expect(hours?.source).toBe('sua rotina');
+  });
+
+  it('se a rotina falhar, a pergunta continua, sem sugestão', async () => {
+    const { service } = setup({ reply: { questions: [] }, week: new Error('banco fora') });
+    const hours = (await service.questions(pid)).find((q) => q.question === HOURS_QUESTION);
+    expect(hours).toMatchObject({ suggestedAnswer: '', source: null });
   });
 
   it('com o essencial salvo, pode não haver pergunta nenhuma; o salvo vai no prompt', async () => {

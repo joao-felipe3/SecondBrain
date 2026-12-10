@@ -8,6 +8,7 @@ import { TraceabilityModule } from './traceability/traceability.module';
 import { SettingsModule } from './settings/settings.module';
 import { TemplatesModule } from './templates/templates.module';
 import { PomodoroModule } from './pomodoro/pomodoro.module';
+import { RoutineModule } from './routine/routine.module';
 import { PlayerModule } from './player/player.module';
 import { AIModule } from './ai/ai.module';
 import { GamificationModule } from './gamification/gamification.module';
@@ -64,6 +65,7 @@ import { LiveUpdatesModule } from './shared/live/live-updates.module';
     SettingsModule,
     TemplatesModule,
     PomodoroModule,
+    RoutineModule,
     PlayerModule,
     AIModule,
     GamificationModule,

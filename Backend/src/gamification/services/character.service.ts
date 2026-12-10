@@ -5,6 +5,7 @@ import { SettingsService } from '../../settings/settings.service';
 import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
+import { DurabilityService } from './durability.service';
 import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
   MOOD_LABELS,
@@ -47,13 +48,26 @@ export class CharacterService {
     private readonly events: DomainEventBus,
     private readonly tasks: TaskRepository,
     private readonly consistency: ConsistencyService,
+    private readonly durability: DurabilityService,
   ) {}
 
-  /** Estado que liga modificadores com janela (vitórias pequenas). */
+  /** Estado que liga modificadores com janela (vitórias pequenas e Durabilidade). */
   async modifierState(userId: string, now: Date = new Date()): Promise<ModifierState> {
-    const state = await this.ledger.getState(userId);
+    const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
     const smallWins = state.extra?.smallWins as { until?: string } | undefined;
-    return { smallWinsUntil: smallWins?.until ?? null, now };
+    if (settings.durabilityEnabled !== true) {
+      return { smallWinsUntil: smallWins?.until ?? null, now };
+    }
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    const durState = await this.durability.state(userId, settings, now);
+    return {
+      smallWinsUntil: smallWins?.until ?? null,
+      now,
+      durability: durState.value,
+      durabilityBypassDay: durState.bypassToday ? today : null,
+      today,
+    };
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -162,20 +176,28 @@ export class CharacterService {
       );
       noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
     }
-    const [lootItems, lootDrops] = await Promise.all([
+    const [lootItems, lootDrops, durability] = await Promise.all([
       this.ledger.lootItemIds(userId),
       this.ledger.lootDrops(userId),
+      this.durability.state(userId, settings, now),
     ]);
     const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
 
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
       // o mesmo que `modifierState`, sem ler o estado de novo
-      modifiers: activeModifiers(settings, { smallWinsUntil, now }).map((m) => m.id),
+      modifiers: activeModifiers(settings, {
+        smallWinsUntil,
+        now,
+        durability: durability.value,
+        durabilityBypassDay: durability.bypassToday ? today : null,
+        today,
+      }).map((m) => m.id),
       streak,
       missions,
       achievements,
       smallWins,
+      durability,
       // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
       variableRewards: isActiveTier(tier)
         ? {

@@ -28,6 +28,7 @@ export interface TaskOperationalInfo {
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];
+  kit?: Array<{ label: string; ready: boolean }>;
   notification: Date;
   createdAt?: Date;
 }
@@ -72,6 +73,16 @@ export interface TaskGamification {
   prize: number;
 }
 
+/** Quest ou Upkeep (Fase 9); tarefa antiga, sem o campo, é Quest. O pilar só existe em Upkeep. */
+export interface TaskClassification {
+  kind?: 'quest' | 'upkeep';
+  pillar?: 'sleep' | 'food' | 'order';
+  anchorBlockId?: string;
+  anchorDay?: string;
+  shelf?: 'parked' | 'archived';
+  shelvedDay?: string;
+}
+
 export interface TaskRecurrence {
   recurrency: string;
   parentRecurringId?: string;
@@ -89,6 +100,7 @@ export type TaskDomainEntity = TaskOperationalInfo &
   TaskEvmMetrics &
   TaskTraceability &
   TaskGamification &
+  TaskClassification &
   TaskRecurrence &
   TaskChecklistContext & {
     _id?: unknown;

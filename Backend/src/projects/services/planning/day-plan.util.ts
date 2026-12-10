@@ -100,9 +100,14 @@ export interface Block {
   reasons: string[];
 }
 
+/** De onde veio a capacidade do dia: da rotina (livre menos folga), do pedido ou do padrão. */
+export type CapacitySource = 'routine' | 'query' | 'default';
+
 export interface DayPlan {
   date: string;
   capacityMinutes: number;
+  /** Só o serviço preenche (a função pura recebe a capacidade pronta). */
+  capacitySource?: CapacitySource;
   top: ScoredTask[];
   blocks: Block[];
   risks: RiskItem[];

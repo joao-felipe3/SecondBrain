@@ -1,0 +1,300 @@
+// Estado da tela do dia: o orçamento da rotina, as âncoras, as missões do plano e onde cada uma foi alocada.
+// A alocação (missão → janela) fica só neste aparelho, por dia: é um rascunho do dia, não um agendamento.
+import { computed, onMounted, ref, watch } from 'vue';
+import { useApi } from '~/composables/api/useApi';
+import { getUserId } from '~/composables/utils/userId';
+import { addDays } from '~/composables/utils/dayKeys';
+import { todayKey } from '~/composables/utils/quickAddParser';
+import { useDayPlan } from '~/composables/useDayPlan';
+import {
+  allocateDay,
+  chipsFrom,
+  overcommitOf,
+  plannedMinutes,
+  usedMinutes,
+  type Assignments,
+  type DayWindow,
+} from '~/composables/utils/dayAllocation';
+import { stackedQuests, withLocks } from '~/composables/utils/anchorStack';
+import { insertChip, nextFive, rescheduleFrom, windowsFrom } from '~/composables/utils/dayMoves';
+import { dayRange, doneBlocks, type DoneBlock } from '~/composables/utils/dayDone';
+import { useTaskStore } from '~/stores/task';
+
+export interface DayBudgetView {
+  date: string;
+  wakeMinute: number;
+  bedMinute: number;
+  awakeMinutes: number;
+  routineMinutes: number;
+  freeMinutes: number;
+  reserveMinutes: number;
+  plannableMinutes: number;
+  longestWindowMinutes: number;
+  windows: DayWindow[];
+  fixed: Array<{
+    blockId: string;
+    name: string;
+    kind: string;
+    isAnchor: boolean;
+    start: number;
+    end: number;
+  }>;
+  hasRoutine: boolean;
+}
+
+export interface AnchorDayItem {
+  blockId: string;
+  name: string;
+  kind: string;
+  start: number;
+  end: number;
+  status: 'upcoming' | 'due' | 'done' | 'unregistered';
+  completedAt: string | null;
+  stack: Array<{
+    id: string;
+    name: string;
+    state: string;
+    concluded: boolean;
+    kind?: 'quest' | 'upkeep';
+  }>;
+  substitute: { blockId: string; name: string; start: number } | null;
+}
+
+const STORAGE_PREFIX = 'day-allocation:';
+/** Hora a partir da qual o dia foi reorganizado: antes dela não se planeja mais. */
+const RESUME_PREFIX = 'day-resume:';
+
+function readResume(date: string): number | null {
+  try {
+    const value = Number(window.localStorage.getItem(RESUME_PREFIX + date) ?? NaN);
+    return Number.isFinite(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function readStored(date: string): Assignments {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_PREFIX + date);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? (parsed as Assignments) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeStored(date: string, value: Assignments) {
+  try {
+    window.localStorage.setItem(STORAGE_PREFIX + date, JSON.stringify(value));
+  } catch {
+    // armazenamento bloqueado: o rascunho vale só até fechar a tela
+  }
+}
+
+export function useDay(initialDate: string = todayKey()) {
+  const date = ref(initialDate);
+  const budget = ref<DayBudgetView | null>(null);
+  const anchors = ref<AnchorDayItem[]>([]);
+  const loading = ref(false);
+  const done = ref<DoneBlock[]>([]);
+  const assignments = ref<Assignments>({});
+
+  const { plan } = useDayPlan(date);
+  const taskStore = useTaskStore();
+  /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
+  const prepared = computed(() =>
+    stackedQuests(anchors.value).map(
+      (item) => taskStore.tasks.find((t: any) => String(t._id ?? t.id) === item.id) ?? item,
+    ),
+  );
+  const planChips = computed(() =>
+    chipsFrom(
+      plan.value.top.map((item) => item.task),
+      plan.value.blocks.map((block) => block.task),
+      plan.value.today.shown.map((item) => item.task),
+      prepared.value,
+    ),
+  );
+  const chips = computed(() => withLocks(planChips.value, anchors.value));
+  const resumeAt = ref<number | null>(null);
+  const windows = computed<DayWindow[]>(() => windowsFrom(budget.value?.windows ?? [], resumeAt.value));
+  const freeMinutes = computed(() => budget.value?.freeMinutes ?? 0);
+  const capacityMinutes = computed(() => budget.value?.plannableMinutes ?? plan.value.capacityMinutes);
+
+  /** Só vale a alocação de fichas e janelas que ainda existem (a rotina pode ter mudado). */
+  const placed = computed<Assignments>(() => {
+    const ids = new Set(chips.value.map((chip) => chip.id));
+    return Object.fromEntries(
+      Object.entries(assignments.value).filter(([id, index]) => ids.has(id) && windows.value[index]),
+    );
+  });
+  const tray = computed(() => chips.value.filter((chip) => placed.value[chip.id] === undefined));
+  const planned = computed(() => plannedMinutes(placed.value, chips.value));
+  const overcommit = computed(() => overcommitOf(planned.value, freeMinutes.value));
+
+  const used = (index: number) => usedMinutes(index, placed.value, chips.value);
+  /** Na ordem da janela (a das chaves da alocação), não a do plano. */
+  const chipsIn = (index: number) =>
+    Object.keys(placed.value)
+      .filter((id) => placed.value[id] === index)
+      .map((id) => chips.value.find((chip) => chip.id === id)!);
+
+  async function load() {
+    loading.value = true;
+    const userId = getUserId();
+    const tz = new Date().getTimezoneOffset();
+    const day = date.value;
+    const [b, a] = await Promise.all([
+      useApi(`/routine/${userId}/budget?date=${day}`).get(),
+      useApi(`/anchors/${userId}/day?date=${day}&tzOffsetMinutes=${tz}`).get(),
+    ]);
+    if (day !== date.value) return; // mudou de dia no meio
+    budget.value = b.data && !b.error ? (b.data as DayBudgetView) : null;
+    anchors.value = a.data && !a.error ? ((a.data.anchors ?? []) as AnchorDayItem[]) : [];
+    loading.value = false;
+  }
+
+  /** Os blocos de foco que já aconteceram no dia mostrado; falha silenciosa: é só um registro. */
+  async function loadDone() {
+    const day = date.value;
+    const { from, to } = dayRange(day);
+    const { data, error } = await useApi(
+      `/pomodoro/sessions/${getUserId()}?from=${from}&to=${to}`,
+    ).get();
+    if (day === date.value && !error) done.value = doneBlocks(data);
+  }
+
+  function persist() {
+    writeStored(date.value, assignments.value);
+  }
+
+  function replace(next: Assignments) {
+    assignments.value = next;
+    persist();
+  }
+
+  /** Coloca, move ou reordena; quem não couber é empurrado. `null`: a missão não entra nessa janela. */
+  function move(chipId: string, index: number, position?: number) {
+    const result = insertChip(windows.value, chips.value, placed.value, chipId, index, position);
+    if (result) replace(result.assignments);
+    return result;
+  }
+
+  function unassign(chipId: string) {
+    const { [chipId]: _removed, ...rest } = placed.value;
+    assignments.value = rest;
+    persist();
+  }
+
+  function setResume(minute: number | null) {
+    resumeAt.value = minute;
+    try {
+      if (minute === null) window.localStorage.removeItem(RESUME_PREFIX + date.value);
+      else window.localStorage.setItem(RESUME_PREFIX + date.value, String(minute));
+    } catch {
+      // armazenamento bloqueado: vale só até fechar a tela
+    }
+  }
+
+  /**
+   * "Atrasei, reorganizar": o dia passa a começar em `minute`. O que está nas janelas é refeito, na mesma ordem, no
+   * tempo que resta.
+   */
+  function reschedule(minute: number) {
+    // o que estava guardado, antes de encolher as janelas
+    const before = { ...placed.value };
+    setResume(nextFive(minute));
+    const result = rescheduleFrom(windows.value, chips.value, before, resumeAt.value!);
+    replace(result.assignments);
+    return result;
+  }
+
+  /**
+   * "Distribuir dia": as regras acomodam o que ainda está na bandeja, sem mexer no que já foi posto à mão. Hoje
+   * (`minute` informado), nada é posto em hora que já passou.
+   */
+  function distribute(minute?: number) {
+    const left = minute === undefined ? [] : reschedule(minute).returned;
+    const free = windows.value.reduce((sum, w) => sum + w.minutes, 0);
+    const capacity =
+      minute === undefined
+        ? capacityMinutes.value
+        : Math.min(capacityMinutes.value, Math.floor(free * 0.8));
+    const result = allocateDay(windows.value, chips.value, capacity, placed.value);
+    assignments.value = result.assignments;
+    persist();
+    return new Set([...left, ...result.unplaced]).size;
+  }
+
+  function clearDay() {
+    assignments.value = {};
+    setResume(null);
+    persist();
+  }
+
+  /** Volta ao que era antes de uma mudança (o "Desfazer"). */
+  function restore(snapshot: { placed: Assignments; resumeAt: number | null }) {
+    setResume(snapshot.resumeAt);
+    replace(snapshot.placed);
+  }
+
+  async function completeAnchor(blockId: string): Promise<boolean> {
+    const { error } = await useApi(`/anchors/${getUserId()}/complete`).post({
+      blockId,
+      day: date.value,
+    });
+    if (error) return false;
+    await load();
+    return true;
+  }
+
+  const go = (days: number) => (date.value = addDays(date.value, days));
+  const isToday = computed(() => date.value === todayKey());
+
+  watch(date, () => {
+    assignments.value = readStored(date.value);
+    resumeAt.value = readResume(date.value);
+    done.value = [];
+    void load();
+    void loadDone();
+  });
+  onMounted(() => {
+    assignments.value = readStored(date.value);
+    resumeAt.value = readResume(date.value);
+    void load();
+    void loadDone();
+  });
+
+  return {
+    date,
+    isToday,
+    budget,
+    anchors,
+    loading,
+    done,
+    loadDone,
+    plan,
+    chips,
+    windows,
+    tray,
+    placed,
+    planned,
+    overcommit,
+    freeMinutes,
+    capacityMinutes,
+    used,
+    chipsIn,
+    load,
+    move,
+    reschedule,
+    replace,
+    restore,
+    resumeAt,
+    unassign,
+    distribute,
+    clearDay,
+    completeAnchor,
+    go,
+    goToday: () => (date.value = todayKey()),
+  };
+}

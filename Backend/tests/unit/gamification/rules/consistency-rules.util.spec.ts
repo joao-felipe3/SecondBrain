@@ -144,6 +144,6 @@ describe('small wins mode', () => {
       activeModifiers({ deepFocusBonus: 0 }, { smallWinsUntil: '2026-12-05T00:00:00Z', now }).map(
         (m) => m.id,
       ),
-    ).toEqual(['small-wins']);
+    ).toEqual(['small-wins', 'anchor-combo']);
   });
 });

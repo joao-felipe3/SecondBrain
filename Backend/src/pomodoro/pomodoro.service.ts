@@ -3,15 +3,21 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { DomainEventBus, DomainEvents, PomodoroSessionLoggedEvent } from '../shared/events';
 import {
+  INTERRUPTION_REASONS,
+  INTERRUPTION_SOURCES,
+  MAKER_DURATIONS_MIN,
   PomodoroSession,
   SESSION_KINDS,
   SWITCH_REASONS,
+  type MakerDebrief,
+  type MakerInterruption,
   type SessionKind,
   type SwitchReason,
 } from './pomodoro-session.schema';
 
 export const MAX_SESSION_SECONDS = 3 * 60 * 60;
 export const MAX_QUERY_RESULTS = 500;
+const MAKER_SECONDS_SET = new Set<number>(MAKER_DURATIONS_MIN.map((m) => m * 60));
 
 export interface SessionInput {
   taskId?: unknown;
@@ -20,6 +26,10 @@ export interface SessionInput {
   actualSeconds?: unknown;
   completed?: unknown;
   switchReason?: unknown;
+  intention?: unknown;
+  firstTouch?: unknown;
+  debrief?: unknown;
+  interruptions?: unknown;
   startedAt?: unknown;
   endedAt?: unknown;
 }
@@ -31,6 +41,10 @@ export interface CleanSession {
   actualSeconds: number;
   completed: boolean;
   switchReason: SwitchReason | null;
+  intention: string | null;
+  firstTouch: string | null;
+  debrief: MakerDebrief | null;
+  interruptions: MakerInterruption[];
   startedAt: Date;
   endedAt: Date;
 }
@@ -41,12 +55,57 @@ const seconds = (value: unknown, min: number): number | null => {
 };
 
 const asDate = (value: unknown): Date | null => {
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
   if (typeof value !== 'string' && typeof value !== 'number') return null;
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 };
 
-/** Valida e limpa uma sessão: tipo, tempos em segundos inteiros, datas e a razão de troca (só em foco). */
+const cleanText = (value: unknown, max: number): string | undefined => {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed.slice(0, max) : undefined;
+};
+
+function sanitizeDebrief(raw: unknown): MakerDebrief | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const progress = cleanText(obj.progress, 280);
+  const nextStep = cleanText(obj.nextStep, 280);
+  const blocker = cleanText(obj.blocker, 280);
+  const intrusions = Array.isArray(obj.intrusions)
+    ? obj.intrusions
+        .map((item) => cleanText(item, 140))
+        .filter((item): item is string => Boolean(item))
+        .slice(0, 10)
+    : undefined;
+  const result: MakerDebrief = {
+    ...(progress ? { progress } : {}),
+    ...(nextStep ? { nextStep } : {}),
+    ...(blocker ? { blocker } : {}),
+    ...(intrusions && intrusions.length ? { intrusions } : {}),
+  };
+  return Object.keys(result).length ? result : null;
+}
+
+function sanitizeInterruptions(raw: unknown): MakerInterruption[] {
+  if (!Array.isArray(raw)) return [];
+  const list: MakerInterruption[] = [];
+  for (const item of raw) {
+    if (list.length >= 20) break;
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const at = asDate(obj.at);
+    const reason = INTERRUPTION_REASONS.find((r) => r === obj.reason);
+    if (!at || !reason) continue;
+    const source = INTERRUPTION_SOURCES.find((s) => s === obj.source) ?? 'manual';
+    const note = cleanText(obj.note, 140);
+    list.push({ at, reason, source, ...(note ? { note } : {}) });
+  }
+  return list;
+}
+
+/** Valida e limpa uma sessão: tipo, tempos em segundos inteiros, datas e a razão de troca (só em foco/maker). */
 export function sanitizeSession(input: SessionInput): CleanSession {
   const kind = SESSION_KINDS.find((k) => k === input?.kind);
   if (!kind) throw new BadRequestException('Tipo de sessão inválido.');
@@ -55,6 +114,9 @@ export function sanitizeSession(input: SessionInput): CleanSession {
   const actualSeconds = seconds(input?.actualSeconds, 0);
   if (plannedSeconds === null || actualSeconds === null) {
     throw new BadRequestException('Os tempos da sessão precisam ser segundos inteiros (até 3 horas).');
+  }
+  if (kind === 'maker' && !MAKER_SECONDS_SET.has(plannedSeconds)) {
+    throw new BadRequestException('Bloco Maker aceita apenas 60, 90 ou 120 minutos.');
   }
 
   const startedAt = asDate(input?.startedAt);
@@ -65,15 +127,16 @@ export function sanitizeSession(input: SessionInput): CleanSession {
 
   const taskId =
     typeof input?.taskId === 'string' && input.taskId.trim() ? input.taskId.trim().slice(0, 64) : null;
-  if ((kind === 'focus' || kind === 'sprint') && !taskId) {
+  if ((kind === 'focus' || kind === 'sprint' || kind === 'maker') && !taskId) {
     throw new BadRequestException('Uma sessão de foco precisa de uma tarefa.');
   }
 
-  const switchReason =
-    kind === 'focus' || kind === 'sprint'
-      ? (SWITCH_REASONS.find((r) => r === input?.switchReason) ?? null)
-      : null;
+  const acceptsTask = kind === 'focus' || kind === 'sprint' || kind === 'maker';
+  const switchReason = acceptsTask
+    ? (SWITCH_REASONS.find((r) => r === input?.switchReason) ?? null)
+    : null;
 
+  const isMaker = kind === 'maker';
   return {
     taskId: kind === 'short-break' || kind === 'long-break' ? null : taskId,
     kind,
@@ -81,6 +144,10 @@ export function sanitizeSession(input: SessionInput): CleanSession {
     actualSeconds,
     completed: input?.completed === true,
     switchReason,
+    intention: isMaker ? (cleanText(input?.intention, 200) ?? null) : null,
+    firstTouch: isMaker ? (cleanText(input?.firstTouch, 200) ?? null) : null,
+    debrief: isMaker ? sanitizeDebrief(input?.debrief) : null,
+    interruptions: isMaker ? sanitizeInterruptions(input?.interruptions) : [],
     startedAt,
     endedAt,
   };
@@ -109,6 +176,7 @@ export class PomodoroService {
         completed: clean.completed,
         startedAt: clean.startedAt,
         endedAt: clean.endedAt,
+        interruptionCount: clean.interruptions.length,
       }),
     );
     return saved;
