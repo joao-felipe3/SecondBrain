@@ -85,6 +85,7 @@ const mountRoom = async () => {
 beforeEach(() => {
   setActivePinia(createPinia());
   window.localStorage.clear();
+  window.localStorage.setItem('day-view', 'day'); // a linha do tempo; o padrão é o "agora"
   api.get.mockReset();
   api.post.mockReset();
   api.get.mockImplementation((path: string) =>
@@ -178,5 +179,21 @@ describe('Gabinete do Dia (/day)', () => {
     );
     const w = await mountRoom();
     expect(w.find('.hint').text()).toContain('Sem rotina: o dia vai das 7h às 23h');
+  });
+
+  it('abre no "agora", vai para o dia inteiro e volta, lembrando a escolha', async () => {
+    window.localStorage.removeItem('day-view');
+    const w = await mountRoom();
+    expect(w.find('.now').exists()).toBe(true);
+    expect(w.find('.tray').exists()).toBe(false);
+    expect(w.find('[aria-label="Dia seguinte"]').exists()).toBe(false);
+
+    await w.find('.now .all').trigger('click');
+    expect(w.findAll('.window')).toHaveLength(2);
+    expect(window.localStorage.getItem('day-view')).toBe('day');
+
+    await w.find('.cap-left .expand').trigger('click');
+    expect(w.find('.now').exists()).toBe(true);
+    expect(window.localStorage.getItem('day-view')).toBe('now');
   });
 });

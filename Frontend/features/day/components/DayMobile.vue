@@ -24,6 +24,9 @@
           :class="`is-${anchor.status}`"
         >
           <span>{{ clock(anchor.start) }} · {{ anchor.name }}</span>
+          <button type="button" class="act" @click="$emit('open-anchor', anchor.blockId)">
+            Tarefas{{ anchor.stack.length ? ` (${anchor.stack.length})` : '' }}
+          </button>
           <button
             type="button"
             class="act"
@@ -101,6 +104,7 @@ defineEmits<{
   (e: 'complete-anchor', blockId: string): void;
   (e: 'distribute'): void;
   (e: 'close-day'): void;
+  (e: 'open-anchor', blockId: string): void;
   (e: 'edit-routine'): void;
   (e: 'back'): void;
 }>();
@@ -142,6 +146,7 @@ defineEmits<{
   font-weight: 700;
 }
 .mobile .budget {
+  height: auto;
   font-size: 0.95rem;
   margin: 0.75rem 0;
   padding: 0.6rem;
@@ -180,8 +185,11 @@ defineEmits<{
 }
 .row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 0.5rem;
+}
+.row > span {
+  flex: 1;
 }
 .row.is-done {
   opacity: 0.7;

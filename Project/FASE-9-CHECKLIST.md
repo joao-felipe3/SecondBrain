@@ -222,15 +222,17 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fechamento
 
-- [x] Atualizar `REQUISITOS.md` (25/31 completos; os 6 abaixo têm só o Backend)
+- [x] Atualizar `REQUISITOS.md` (31/31 completos)
 - [x] ADR da fase em `Project/adr/` (ADR-016)
-- [x] Testes completos do Backend (2116) e do Frontend (1649), `vue-tsc`, lint sem erros e build
+- [x] Testes completos do Backend (2116) e do Frontend (1661), `vue-tsc`, lint sem erros e build
 - [x] Verificação visual em 2560×1080 (o topo da placa da data era cortado: corrigido no enquadramento)
 
-### Falta na interface (o Backend já atende)
+### Telas que faltavam no fechamento
 
-- [ ] Itens 7, 8 e 11: prender tarefas a uma âncora e ver a pilha com o estado bloqueado ou pronto (hoje só o ritual
-      de encerramento prende)
-- [ ] Item 25: mostrar a âncora substituta quando a original fica "não registrada"
-- [ ] Item 28: mostrar a "primeira Quest pós-âncora", com "trocar"
-- [ ] Item 31: cadastrar o kit na tarefa (o Bloco Maker já o mostra)
+- [x] Itens 7, 8 e 11: painel por âncora para prender e soltar tarefas (máximo 3), cadeado com "Disponível após X" e
+      estado "pronta"; a ficha bloqueada não entra em janela antes da âncora
+- [x] Item 28: "Primeira Quest" no painel quando a âncora acontece, com "Começar agora" e "Trocar"
+- [x] Itens 25 e 31: já tinham tela (a lista anterior estava errada): a linha do tempo mostra a âncora substituta e o
+      kit é cadastrado no formulário da Quest profunda
+- [x] Celular: o orçamento ocupava a tela inteira e escondia as âncoras; os botões flutuantes cobriam o aviso de
+      ontem

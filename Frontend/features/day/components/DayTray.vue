@@ -10,10 +10,15 @@
       role="listitem"
       draggable="true"
       :aria-pressed="selected === chip.id"
-      :title="`${chip.name} (${chip.minutes} min). Arraste para uma janela, ou toque e depois toque na janela.`"
+      :title="
+        chip.lockedBy
+          ? `${chip.name}: disponível após ${chip.lockedBy}.`
+          : `${chip.name} (${chip.minutes} min). Arraste para uma janela, ou toque e depois toque na janela.`
+      "
       @dragstart="onDragStart($event, chip.id)"
       @click="$emit('select', chip.id)"
     >
+      <span v-if="chip.lockedBy" class="chip-lock" aria-label="bloqueada">🔒</span>
       <span class="chip-name">{{ chip.name }}</span>
       <span class="chip-min">{{ chip.minutes }}min</span>
     </button>

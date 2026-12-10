@@ -102,6 +102,15 @@
             {{ anchor.stack.length === 1 ? 'tarefa presa' : 'tarefas presas' }}
           </span>
         </button>
+        <button
+          type="button"
+          class="anchor-open"
+          :aria-label="`Tarefas presas a ${anchor.name}`"
+          :title="`Tarefas presas a ${anchor.name}`"
+          @click="$emit('open-anchor', anchor.blockId)"
+        >
+          {{ anchor.stack.length ? '☰' : '＋' }}
+        </button>
       </li>
     </ul>
     <p v-if="substitute" class="anchor-sub">
@@ -131,6 +140,7 @@ const emit = defineEmits<{
   (e: 'pick-window', index: number): void;
   (e: 'unassign', chipId: string): void;
   (e: 'complete-anchor', blockId: string): void;
+  (e: 'open-anchor', blockId: string): void;
   (e: 'drag-over', index: number | null): void;
 }>();
 
@@ -483,6 +493,8 @@ function onDrop(event: DragEvent, index: number) {
   list-style: none;
 }
 .anchor-item {
+  display: flex;
+  align-items: center;
   font-size: max(9px, 0.7cqw);
 }
 .anchor {
@@ -495,6 +507,19 @@ function onDrop(event: DragEvent, index: number) {
   font: inherit;
   color: #3d1f08;
   cursor: pointer;
+}
+.anchor-open {
+  margin-left: 4px;
+  padding: 0 5px;
+  border: 1px solid rgba(74, 42, 12, 0.45);
+  border-radius: 4px;
+  background: rgba(255, 244, 214, 0.5);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.anchor-open:hover {
+  background: rgba(253, 224, 71, 0.5);
 }
 .anchor:disabled {
   cursor: default;

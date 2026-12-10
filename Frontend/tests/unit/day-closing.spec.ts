@@ -150,6 +150,7 @@ const press = async (label: string) => {
 beforeEach(() => {
   setActivePinia(createPinia());
   window.localStorage.clear();
+  window.localStorage.setItem('day-view', 'day'); // a âncora é tocada na linha do tempo
   useDayClosing().dismiss();
   api.get.mockReset();
   api.post.mockReset();

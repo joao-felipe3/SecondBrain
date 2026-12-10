@@ -1,0 +1,143 @@
+<template>
+  <!-- Visão "agora": o centro da sala diz uma coisa só -->
+  <div class="now">
+    <p v-if="due" class="due">
+      {{ due.name }} já aconteceu?
+      <button type="button" class="link" @click="$emit('happened', due.blockId)">Sim</button>
+    </p>
+
+    <template v-if="state.phase === 'over'">
+      <p class="eyebrow">Agora</p>
+      <h2 class="quest">O dia acabou</h2>
+      <p class="when">Não há mais janela livre hoje.</p>
+      <button type="button" class="go" @click="$emit('close-day')">Encerrar o dia</button>
+    </template>
+
+    <template v-else>
+      <p class="eyebrow">{{ eyebrow }}</p>
+      <h2 class="quest">{{ quest?.name ?? 'Nada pede pressa' }}</h2>
+      <p class="when">{{ when }}</p>
+      <template v-if="quest">
+        <button type="button" class="go" @click="$emit('start', quest.id)">
+          {{ state.phase === 'free' ? 'Começar' : 'Começar mesmo assim' }}
+        </button>
+      </template>
+    </template>
+
+    <div class="links">
+      <button v-if="state.quests.length > 1" type="button" class="link" @click="skip += 1">
+        Trocar
+      </button>
+      <button type="button" class="link all" @click="$emit('full-day')">Ver o dia inteiro</button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { clock } from '~/composables/utils/dayAllocation';
+import type { NowState } from '~/composables/utils/dayNow';
+import type { AnchorDayItem } from '~/features/day/composables/useDay';
+
+const props = defineProps<{ state: NowState; due: AnchorDayItem | null }>();
+defineEmits<{
+  (e: 'start', taskId: string): void;
+  (e: 'happened', blockId: string): void;
+  (e: 'full-day' | 'close-day'): void;
+}>();
+
+const skip = ref(0);
+const quest = computed(() => {
+  const list = props.state.quests;
+  return list.length ? list[skip.value % list.length] : null;
+});
+
+const eyebrow = computed(() => {
+  const { phase, block, window } = props.state;
+  if (phase === 'free') return 'Agora';
+  if (block) return `Agora: ${block.name} até ${clock(block.end)}`;
+  return 'Daqui a pouco';
+});
+
+const when = computed(() => {
+  const { phase, minutesLeft, window, next } = props.state;
+  const until = next && next.start >= window!.end ? `até ${next.name}` : `até ${clock(window!.end)}`;
+  const span =
+    phase === 'free'
+      ? `${minutesLeft} min livres ${until}`
+      : `Às ${clock(window!.start)} você tem ${minutesLeft} min livres`;
+  return quest.value ? `${span} · pede ${quest.value.minutes} min` : span;
+});
+</script>
+
+<style scoped>
+.now {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5cqw;
+  padding: 0 2cqw;
+  text-align: center;
+  color: #35190a;
+}
+.eyebrow {
+  margin: 0;
+  font-size: max(11px, 0.85cqw);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7a4a1c;
+}
+.quest {
+  margin: 0;
+  display: -webkit-box;
+  flex: 0 0 auto;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: max(16px, 1.4cqw);
+  line-height: 1.2;
+}
+.when {
+  margin: 0;
+  font-size: max(11px, 0.9cqw);
+  font-style: italic;
+}
+.go {
+  margin-top: 0.4cqw;
+  padding: 0.55cqw 3cqw;
+  border: 2px solid #5a130b;
+  border-radius: 0.5cqw;
+  background: linear-gradient(180deg, #9a2f1e, #62150c);
+  color: #f8e3b4;
+  font-family: var(--font-guild-title, 'Cinzel', serif);
+  font-size: max(13px, 1.15cqw);
+  cursor: pointer;
+}
+.go:hover {
+  filter: brightness(1.15);
+}
+.link {
+  border: 0;
+  background: none;
+  color: #6a4520;
+  font: inherit;
+  font-size: max(11px, 0.8cqw);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.links {
+  display: flex;
+  gap: 1.6cqw;
+}
+.all {
+  opacity: 0.8;
+}
+.due {
+  margin: 0;
+  font-size: max(11px, 0.8cqw);
+}
+</style>

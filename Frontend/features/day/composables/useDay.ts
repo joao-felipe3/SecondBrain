@@ -16,6 +16,7 @@ import {
   type Assignments,
   type DayWindow,
 } from '~/composables/utils/dayAllocation';
+import { withLocks } from '~/composables/utils/anchorStack';
 
 export interface DayBudgetView {
   date: string;
@@ -47,7 +48,13 @@ export interface AnchorDayItem {
   end: number;
   status: 'upcoming' | 'due' | 'done' | 'unregistered';
   completedAt: string | null;
-  stack: Array<{ id: string; name: string; state: string; concluded: boolean }>;
+  stack: Array<{
+    id: string;
+    name: string;
+    state: string;
+    concluded: boolean;
+    kind?: 'quest' | 'upkeep';
+  }>;
   substitute: { blockId: string; name: string; start: number } | null;
 }
 
@@ -79,13 +86,14 @@ export function useDay(initialDate: string = todayKey()) {
   const assignments = ref<Assignments>({});
 
   const { plan } = useDayPlan(date);
-  const chips = computed(() =>
+  const planChips = computed(() =>
     chipsFrom(
       plan.value.top.map((item) => item.task),
       plan.value.blocks.map((block) => block.task),
       plan.value.today.shown.map((item) => item.task),
     ),
   );
+  const chips = computed(() => withLocks(planChips.value, anchors.value));
   const windows = computed<DayWindow[]>(() => budget.value?.windows ?? []);
   const freeMinutes = computed(() => budget.value?.freeMinutes ?? 0);
   const capacityMinutes = computed(() => budget.value?.plannableMinutes ?? plan.value.capacityMinutes);

@@ -18,7 +18,13 @@
 
       <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
       <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
-        <button type="button" class="arrow" aria-label="Dia anterior" @click="day.go(-1)">
+        <button
+          v-if="!showNow"
+          type="button"
+          class="arrow"
+          aria-label="Dia anterior"
+          @click="day.go(-1)"
+        >
           <svg class="arrow-icon" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M6.5 1.5 3 5l3.5 3.5" />
           </svg>
@@ -27,7 +33,7 @@
           <span class="sign-weekday">{{ titleParts.weekday }}</span>
           <span class="sign-date">{{ titleParts.date }}</span>
         </h1>
-        <button type="button" class="arrow" aria-label="Dia seguinte" @click="day.go(1)">
+        <button v-if="!showNow" type="button" class="arrow" aria-label="Dia seguinte" @click="day.go(1)">
           <svg class="arrow-icon" viewBox="0 0 10 10" aria-hidden="true">
             <path d="M3.5 1.5 7 5 3.5 8.5" />
           </svg>
@@ -42,6 +48,15 @@
         aria-label="Linha do tempo do dia"
       >
         <p v-if="!day.budget.value" class="empty">Lendo a rotina do dia…</p>
+        <DayNow
+          v-else-if="showNow"
+          :state="now"
+          :due="dueAnchor"
+          @start="startQuest"
+          @happened="onCompleteAnchor"
+          @full-day="setView('day')"
+          @close-day="closing.show(day.date.value)"
+        />
         <template v-else>
           <DayTimeline
             :budget="day.budget.value"
@@ -55,6 +70,7 @@
             @pick-window="onPickWindow"
             @unassign="day.unassign"
             @complete-anchor="onCompleteAnchor"
+            @open-anchor="anchorPanel.show"
             @drag-over="(i) => (dragOver = i)"
           />
         </template>
@@ -62,11 +78,15 @@
 
       <!-- faixa no rolo de cima: a legenda e o botão ficam fora do pergaminho, que é só da linha do tempo -->
       <div
+        v-if="!showNow"
         class="cap"
         :class="{ 'is-expanded': expanded }"
         :style="rectStyle(expanded ? DAY_TIMELINE_CAP_EXPANDED : DAY_TIMELINE_CAP)"
       >
-        <button v-if="hasPlaced" type="button" class="expand clear" @click="day.clearDay">Limpar</button>
+        <div class="cap-left">
+          <button type="button" class="expand" @click="backToNow">← Agora</button>
+          <button v-if="hasPlaced" type="button" class="expand" @click="day.clearDay">Limpar</button>
+        </div>
         <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
           <button type="button" class="hint-link" @click="routine.show()">
             Sem rotina: o dia vai das 7h às 23h. Cadastrar
@@ -97,6 +117,7 @@
 
       <!-- rolo de baixo: a bandeja de fichas -->
       <DayTray
+        v-if="!showNow"
         class="tray"
         :style="rectStyle(DAY_RECTS.tray)"
         :chips="day.tray.value"
@@ -106,10 +127,16 @@
 
       <!-- placa da bancada: ações -->
       <nav class="bench" :style="rectStyle(DAY_RECTS.bench)" aria-label="Ações do dia">
-        <button type="button" class="plaque" @click="distribute">
+        <button v-if="!showNow" type="button" class="plaque" @click="distribute">
           <span class="plaque-text">Distribuir dia</span>
         </button>
-        <button type="button" class="plaque" :disabled="!makerTargetId" @click="openMaker">
+        <button
+          v-if="!showNow"
+          type="button"
+          class="plaque"
+          :disabled="!makerTargetId"
+          @click="openMaker"
+        >
           <span class="plaque-text">Iniciar bloco</span>
         </button>
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
@@ -130,11 +157,21 @@
       @complete-anchor="onCompleteAnchor"
       @distribute="distribute"
       @close-day="closing.show(day.date.value)"
+      @open-anchor="anchorPanel.show"
       @edit-routine="routine.show()"
       @back="goBack"
     />
 
     <DayClosing />
+    <AnchorPanel
+      :day="day.date.value"
+      :anchors="day.anchors.value"
+      :chips="day.chips.value"
+      :windows="day.windows.value"
+      :tasks="openTasks"
+      @happened="onCompleteAnchor"
+      @start="startQuest"
+    />
     <RoutineEditor :day="day.date.value" />
 
     <MakerBlockDialog
@@ -174,6 +211,8 @@ import {
 import { isCompactCalendar } from '~/features/calendar/composables/useCalendarScene';
 import { dayToDate } from '~/composables/utils/dayKeys';
 import DayTimeline from '~/features/day/components/DayTimeline.vue';
+import DayNow from '~/features/day/components/DayNow.vue';
+import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
 import DayMobile from '~/features/day/components/DayMobile.vue';
@@ -182,6 +221,10 @@ import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayGears from '~/features/day/components/DayGears.vue';
 import DayClosing from '~/features/day/components/DayClosing.vue';
+import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
+import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
+import { firstQuestCandidates } from '~/composables/utils/anchorStack';
+import { useTaskStore } from '~/stores/task';
 import RoutineEditor from '~/features/day/components/RoutineEditor.vue';
 import { useRoutineEditor } from '~/features/day/composables/useRoutineEditor';
 import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
@@ -190,12 +233,52 @@ import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDia
 import { useDurability } from '~/composables/useDurability';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 
+// ---- duas visões do dia: "agora" (uma coisa só, o padrão) e o dia inteiro; fica lembrada a última usada ----
+const VIEW_KEY = 'day-view';
+const view = ref<'now' | 'day'>('now');
+const minute = ref(0);
+let clockTimer: ReturnType<typeof setInterval> | null = null;
+function setView(next: 'now' | 'day') {
+  view.value = next;
+  try {
+    window.localStorage.setItem(VIEW_KEY, next);
+  } catch {
+    // armazenamento bloqueado: a escolha vale só até fechar a tela
+  }
+}
+function startClock() {
+  try {
+    if (window.localStorage.getItem(VIEW_KEY) === 'day') view.value = 'day';
+  } catch {
+    // sem armazenamento, abre no "agora"
+  }
+  // só no desenvolvimento: /day?agora=14:30 simula a hora
+  const query = import.meta.dev ? new URLSearchParams(window.location.search).get('agora') : null;
+  if (query !== null) view.value = 'now';
+  const [h, m] = (query ?? '').split(':').map(Number);
+  const tick = () => {
+    const date = new Date();
+    minute.value = h ? h * 60 + (m || 0) : date.getHours() * 60 + date.getMinutes();
+  };
+  tick();
+  clockTimer = setInterval(tick, 30_000);
+}
+
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
 const closing = useDayClosing();
 const routine = useRoutineEditor();
 watch(routine.version, () => void day.load());
+const anchorPanel = useAnchorPanel();
+watch(anchorPanel.version, () => void day.load());
+const taskStore = useTaskStore();
+/** O que se pode prender a uma âncora: tarefas abertas e fora da estante. */
+const openTasks = computed(() =>
+  taskStore.tasks
+    .filter((t: any) => !t.isConcluded && !t.shelf)
+    .map((t: any) => ({ id: String(t._id ?? t.id), name: String(t.name ?? '') })),
+);
 const durability = useDurability();
 const maker = useMakerBlock();
 
@@ -272,14 +355,49 @@ async function onCompleteAnchor(blockId: string) {
   const anchor = day.anchors.value.find((a) => a.blockId === blockId);
   if (!(await day.completeAnchor(blockId))) return say('Não deu para registrar a âncora agora.');
   // "Chegar em casa" também dispara o ritual de encerramento (o dia de hoje, com o app aberto)
-  if (isHomeAnchor(anchor) && day.isToday.value) void closing.show(day.date.value);
+  if (isHomeAnchor(anchor) && day.isToday.value) {
+    anchorPanel.dismiss();
+    void closing.show(day.date.value);
+    return;
+  }
+  // depois do evento, uma sugestão só do que fazer primeiro
+  const done = day.anchors.value.find((a) => a.blockId === blockId);
+  if (done && firstQuestCandidates(done, day.chips.value, day.windows.value).length) {
+    anchorPanel.show(blockId);
+  }
 }
+
+function startQuest(taskId: string) {
+  anchorPanel.dismiss();
+  maker.openForTask(taskId);
+}
+
+/** O "agora" só existe para hoje: outro dia mostra sempre a linha do tempo. */
+const showNow = computed(() => view.value === 'now' && day.isToday.value);
+function backToNow() {
+  expanded.value = false;
+  day.goToday();
+  setView('now');
+}
+const now = computed(() =>
+  nowState(
+    minute.value,
+    day.windows.value,
+    day.budget.value?.fixed ?? [],
+    day.chips.value,
+    day.placed.value,
+  ),
+);
+const dueAnchor = computed(
+  () => day.anchors.value.filter((a) => a.status !== 'done' && a.end <= minute.value).at(-1) ?? null,
+);
 
 const goBack = () => void router.push('/');
 
 onMounted(() => {
   uiGuild.setActiveRoom('day');
   checkLayout();
+  startClock();
   void durability.fetchDurability();
   window.addEventListener('resize', checkLayout);
   window.addEventListener('keydown', onEscape);
@@ -288,6 +406,7 @@ onBeforeUnmount(() => {
   window.removeEventListener('resize', checkLayout);
   window.removeEventListener('keydown', onEscape);
   if (noticeTimer) clearTimeout(noticeTimer);
+  if (clockTimer) clearInterval(clockTimer);
 });
 </script>
 
@@ -448,9 +567,18 @@ onBeforeUnmount(() => {
   font-size: max(9px, 0.62cqw);
   cursor: pointer;
 }
-.expand.clear {
-  right: auto;
+.cap-left {
+  position: absolute;
   left: 1cqw;
+  top: 50%;
+  display: flex;
+  gap: 0.5cqw;
+  transform: translateY(-50%);
+}
+.cap-left .expand {
+  position: static;
+  transform: none;
+  white-space: nowrap;
 }
 .expand:hover {
   background: #fde68a;

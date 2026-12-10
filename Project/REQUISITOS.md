@@ -18,7 +18,7 @@
 | Fase 6 - Gamificação Essencial                      | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%   |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
 | Fase 8 - Criação de Projetos com Agente             | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%   |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 25/31       | 25/31      | 31/31 ✅   | 25/31      | 🟡 81%    |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%   |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
@@ -758,11 +758,11 @@
 | #   | Requisito                                                                                                                                                       | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 6   | Definir “Âncoras” como eventos fortes da rotina (ex.: Almoço, Chegar em casa, Pós-aula), derivadas da Rotina Invisível ou criadas manualmente                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
-| 7   | Permitir criar “Tarefas Ancoradas” que só ficam **disponíveis** imediatamente após a âncora (ex.: concluir evento “Almoço” → destrava Quest “Leitura”)          | Funcional     |    ⬜     |    ⬜    |   ✅    | ⬜  |
-| 8   | UI deve mostrar estado **bloqueado** antes da âncora (ex.: cadeado + “Disponível após Almoço”) e estado “pronto” após concluir a âncora                         | Funcional     |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 7   | Permitir criar “Tarefas Ancoradas” que só ficam **disponíveis** imediatamente após a âncora (ex.: concluir evento “Almoço” → destrava Quest “Leitura”)          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | UI deve mostrar estado **bloqueado** antes da âncora (ex.: cadeado + “Disponível após Almoço”) e estado “pronto” após concluir a âncora                         | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 | 9   | Ao concluir uma Tarefa Ancorada dentro de uma janela configurável pós-âncora, aplicar bônus de **Combo X2** (ex.: XP/loot/streak) para reforçar o comportamento | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 | 10  | Se o usuário perder a janela da âncora, a tarefa deve continuar disponível (não punir com bloqueio), porém sem bônus de Combo                                   | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 11  | Permitir “pilhas” de ancoragem (sequência curta após a mesma âncora, ex.: 2–3 tarefas), evitando listas longas para não virar tabuleta infinita                 | Não Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 11  | Permitir “pilhas” de ancoragem (sequência curta após a mesma âncora, ex.: 2–3 tarefas), evitando listas longas para não virar tabuleta infinita                 | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Maker’s Schedule: Timeboxing (Blocos Longos e Ininterruptos)
 
@@ -796,13 +796,13 @@
 
 | #   | Requisito                                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 25  | Âncoras podem ter “contexto” (local, horário, energia) e o sistema recomenda âncoras alternativas quando a rotina quebra (ex.: “sem almoço hoje → usar âncora ‘fim da reunião’”) | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 25  | Âncoras podem ter “contexto” (local, horário, energia) e o sistema recomenda âncoras alternativas quando a rotina quebra (ex.: “sem almoço hoje → usar âncora ‘fim da reunião’”) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 26  | No ritual “Encerrar o dia”, exigir escolher destino para pendências: (a) ancorar amanhã, (b) parking lot (sem notificação), (c) arquivar, (d) quebrar em micro-passos            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 27  | “Dívida de manutenção”: se Durabilidade ficar baixa por X dias, gerar plano de recuperação com 2–3 Upkeeps mínimos e bloquear sugestão de Quests pesadas (com bypass)            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 28  | Sugestão automática da “Primeira Quest pós-âncora” (1 item) para reduzir decisão na hora, com opção “trocar”                                                                     | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 28  | Sugestão automática da “Primeira Quest pós-âncora” (1 item) para reduzir decisão na hora, com opção “trocar”                                                                     | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 29  | **Rotina Invisível + Âncoras avançadas como “programa fixo”**: modelar sono, refeições, deslocamento, aquecimento, treino e cooldown como pipeline do dia (visível e editável)   | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 30  | **Warm-up e Cooldown**: antes do Bloco Maker, 30–90s de intenção/material/“primeiro toque”; após, 30–60s de próximo passo + descarregar intrusões                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
-| 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 > **Decisões de projeto (09/12/2026), detalhes em `FASE-9-CHECKLIST.md`.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
 

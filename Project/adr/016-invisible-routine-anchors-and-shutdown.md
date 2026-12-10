@@ -42,15 +42,17 @@ precisava de um orçamento real, de gatilhos por evento da rotina e de um jeito 
 - Trade-offs: a alocação das missões nas janelas é rascunho do navegador (`localStorage`); a janela do Combo (30 min)
   é constante em `ANCHOR_TUNING`, não configuração do usuário; os lembretes só disparam com o app aberto (push fica
   para a Fase 10); os limites diários de IA são em memória e zeram se o servidor reiniciar.
-- **Pendências de interface** (o servidor já atende): ver ou montar a pilha de tarefas de uma âncora e o estado
-  bloqueado/pronto (itens 7, 8, 11), sugestão de âncora substituta (25) e de "primeira Quest" (28), e cadastro do kit
-  na tarefa (31). Hoje só o ritual de encerramento prende tarefas a uma âncora.
+- `/day` tem duas visões no desktop: "agora" (padrão, uma Quest de cada vez, calculada por `nowState`) e o dia
+  inteiro (linha do tempo). A última usada fica no aparelho. Isso separa a tela do calendário: ele planeja, ela
+  executa. No celular continua a lista.
+- O bloqueio das tarefas ancoradas vale na tela `/day` (bandeja, distribuição e painel da âncora). O mural de
+  missões não mostra o cadeado.
 - Em telas ultralargas (2560×1080) a roda de cima fica em parte atrás da barra de navegação.
 
 ## Validação
 
-Backend: 223 suítes, 2116 testes. Frontend: 145 arquivos, 1649 testes. `vue-tsc`, lint sem erros e build dos dois.
-Telas conferidas em 1920×940, 2560×1080 e celular (390×844, antes das engrenagens).
+Backend: 223 suítes, 2116 testes. Frontend: 147 arquivos, 1661 testes. `vue-tsc`, lint sem erros e build dos dois.
+Telas conferidas em 1920×940, 2560×1080 e celular (390×844).
 
 ## ADRs Relacionadas
 

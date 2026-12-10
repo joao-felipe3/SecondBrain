@@ -16,6 +16,9 @@ export interface DayChip {
   name: string;
   /** Tempo que a missão pede: pomodoros que faltam × 30 min. */
   minutes: number;
+  /** Presa a uma âncora que ainda não aconteceu: o nome dela e a hora antes da qual a missão não entra. */
+  lockedBy?: string;
+  notBefore?: number;
 }
 
 /** Missão que cabe numa janela "manager" (curta): até um pomodoro. */
@@ -57,6 +60,8 @@ export function fitsWindow(
 ): boolean {
   const window = windows[index];
   if (!window) return false;
+  // presa a uma âncora que ainda não aconteceu: não entra antes dela
+  if (chip.notBefore !== undefined && window.start < chip.notBefore) return false;
   if (window.fit === 'manager' && chip.minutes > MANAGER_MAX_MINUTES) return false;
   const others = chips.filter((c) => c.id !== chip.id);
   return usedMinutes(index, assignments, others) + chip.minutes <= window.minutes;

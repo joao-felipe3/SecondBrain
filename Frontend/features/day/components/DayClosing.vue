@@ -245,6 +245,17 @@ async function finish() {
   box-shadow: 0 6px 18px rgba(10, 4, 0, 0.5);
   color: #35190a;
   transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  box-sizing: border-box;
+}
+@media (max-width: 640px) {
+  .late {
+    bottom: 140px;
+    flex-wrap: wrap;
+    justify-content: center;
+    text-align: center;
+  }
 }
 .closing-backdrop {
   position: fixed;
