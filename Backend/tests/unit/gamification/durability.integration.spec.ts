@@ -86,8 +86,8 @@ describe('DurabilityService & integration (Fase 9, Fatia 4)', () => {
     h.settings.durabilityEnabled = false;
     await completeTask({ _id: new Types.ObjectId(), kind: 'quest', difficult: 4 });
     const fullEntry = await h.ledgerModel.findOne({ kind: 'task-completed' }).lean();
-    const fullXp = fullEntry!.deltas.xp!;
-    const fullCoins = fullEntry!.deltas.coins!;
+    const fullXp = fullEntry!.deltas.xp;
+    const fullCoins = fullEntry!.deltas.coins;
     expect(fullXp).toBeGreaterThan(0);
 
     await h.reset();

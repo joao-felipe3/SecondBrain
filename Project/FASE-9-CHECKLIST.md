@@ -222,6 +222,15 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fechamento
 
-- [ ] Atualizar `REQUISITOS.md` (marcar os itens, 31/31)
-- [ ] ADR da fase em `Project/adr/`
-- [ ] Testes completos do Backend e do Frontend, `vue-tsc`, lint e build
+- [x] Atualizar `REQUISITOS.md` (25/31 completos; os 6 abaixo têm só o Backend)
+- [x] ADR da fase em `Project/adr/` (ADR-016)
+- [x] Testes completos do Backend (2116) e do Frontend (1649), `vue-tsc`, lint sem erros e build
+- [x] Verificação visual em 2560×1080 (o topo da placa da data era cortado: corrigido no enquadramento)
+
+### Falta na interface (o Backend já atende)
+
+- [ ] Itens 7, 8 e 11: prender tarefas a uma âncora e ver a pilha com o estado bloqueado ou pronto (hoje só o ritual
+      de encerramento prende)
+- [ ] Item 25: mostrar a âncora substituta quando a original fica "não registrada"
+- [ ] Item 28: mostrar a "primeira Quest pós-âncora", com "trocar"
+- [ ] Item 31: cadastrar o kit na tarefa (o Bloco Maker já o mostra)

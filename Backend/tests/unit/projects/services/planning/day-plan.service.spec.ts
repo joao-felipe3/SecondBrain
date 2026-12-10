@@ -220,7 +220,7 @@ describe('DayPlanService', () => {
     });
 
     it('sem rotina e sem pedido, vale o padrão', async () => {
-      const plan = await service.getPlan({ date: TODAY, tzOffsetMinutes: 180 } as any);
+      const plan = await service.getPlan({ date: TODAY, tzOffsetMinutes: 180 });
       expect(plan).toMatchObject({ capacityMinutes: 240, capacitySource: 'default' });
     });
 

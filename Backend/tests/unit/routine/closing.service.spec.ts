@@ -71,7 +71,7 @@ describe('ClosingService.view', () => {
     tasks.seed({ name: 'Feita', isConcluded: true, status: 'done' });
 
     const view = await service.view(U, WED, 0);
-    expect(view.pending.map((t) => t.id)).toEqual([a!.id]);
+    expect(view.pending.map((t) => t.id)).toEqual([a.id]);
     expect(view.suggestions.map((t) => t.name)).toEqual(['Próxima quest']);
     expect(view.tomorrow).toMatchObject({
       day: THU,
@@ -84,7 +84,7 @@ describe('ClosingService.view', () => {
   it('soma as tarefas que o cliente alocou no dia e recusa dia inválido', async () => {
     const { service, tasks } = setup();
     const [t] = tasks.seed({ name: 'Alocada', status: 'todo', deadline: new Date('2026-12-30') });
-    expect((await service.view(U, WED, 0, [t!.id])).pending).toHaveLength(1);
+    expect((await service.view(U, WED, 0, [t.id])).pending).toHaveLength(1);
     await expect(service.view(U, '09/12', 0)).rejects.toBeInstanceOf(BadRequestException);
   });
 
@@ -103,12 +103,12 @@ describe('ClosingService.close', () => {
     const [a, b] = open(tasks, { name: 'A' }, { name: 'B' });
     const result = await service.close(
       U,
-      { day: WED, items: [{ taskId: a!.id }, { taskId: b!.id }] },
+      { day: WED, items: [{ taskId: a.id }, { taskId: b.id }] },
       NOW,
     );
     expect(result.items.map((i) => i.destination)).toEqual(['park', 'park']);
-    expect((await tasks.findById(a!.id))?.shelf).toBe('parked');
-    expect((await tasks.findById(a!.id))?.shelvedDay).toBe(WED);
+    expect((await tasks.findById(a.id))?.shelf).toBe('parked');
+    expect((await tasks.findById(a.id))?.shelvedDay).toBe(WED);
     expect(tasks.rows.size).toBe(2);
     expect(publish).toHaveBeenCalledWith(
       'day.closed',
@@ -126,9 +126,9 @@ describe('ClosingService.close', () => {
     );
     const anchored = result.items.filter((i) => i.destination === 'anchor');
     expect(anchored).toHaveLength(3);
-    expect(result.notAnchored).toEqual([four[3]!.id]);
-    expect((await tasks.findById(four[3]!.id))?.shelf).toBe('parked');
-    expect(await tasks.findById(four[0]!.id)).toMatchObject({ anchorBlockId: 'lunch', anchorDay: THU });
+    expect(result.notAnchored).toEqual([four[3].id]);
+    expect((await tasks.findById(four[3].id))?.shelf).toBe('parked');
+    expect(await tasks.findById(four[0].id)).toMatchObject({ anchorBlockId: 'lunch', anchorDay: THU });
   });
 
   it('prepara até 3 itens: tarefa existente ou item novo, presos à âncora de amanhã', async () => {
@@ -138,12 +138,7 @@ describe('ClosingService.close', () => {
       U,
       {
         day: WED,
-        prepare: [
-          { taskId: existing!.id },
-          { name: 'Separar o material' },
-          { name: 'a' },
-          { name: 'b' },
-        ],
+        prepare: [{ taskId: existing.id }, { name: 'Separar o material' }, { name: 'a' }, { name: 'b' }],
       },
       NOW,
     );
@@ -170,12 +165,12 @@ describe('ClosingService.close', () => {
       {
         day: WED,
         items: [
-          { taskId: t!.id, destination: 'split', steps: ['abrir o arquivo', ' ', 'ler a seção 1'] },
+          { taskId: t.id, destination: 'split', steps: ['abrir o arquivo', ' ', 'ler a seção 1'] },
         ],
       },
       NOW,
     );
-    const saved = await tasks.findById(t!.id);
+    const saved = await tasks.findById(t.id);
     expect(saved?.shelf).toBe('parked');
     expect(saved?.checklist).toEqual([
       { item: 'abrir o arquivo', completed: false, order: 0 },
@@ -186,23 +181,23 @@ describe('ClosingService.close', () => {
   it('arquiva quando o destino é arquivar', async () => {
     const { service, tasks } = setup();
     const [t] = open(tasks, { name: 'Velha' });
-    await service.close(U, { day: WED, items: [{ taskId: t!.id, destination: 'archive' }] }, NOW);
-    expect((await tasks.findById(t!.id))?.shelf).toBe('archived');
+    await service.close(U, { day: WED, items: [{ taskId: t.id, destination: 'archive' }] }, NOW);
+    expect((await tasks.findById(t.id))?.shelf).toBe('archived');
   });
 
   it('fechar de novo devolve o primeiro encerramento, sem regravar nem reavisar', async () => {
     const { service, tasks, closingModel, publish } = setup();
     const [t] = open(tasks, { name: 'A' });
-    await service.close(U, { day: WED, items: [{ taskId: t!.id }] }, NOW);
+    await service.close(U, { day: WED, items: [{ taskId: t.id }] }, NOW);
     const again = await service.close(
       U,
-      { day: WED, items: [{ taskId: t!.id, destination: 'archive' }] },
+      { day: WED, items: [{ taskId: t.id, destination: 'archive' }] },
       new Date(),
     );
     expect(again.alreadyClosed).toBe(true);
     expect(closingModel.rows).toHaveLength(1);
     expect(publish.mock.calls.filter((c) => c[0] === 'day.closed')).toHaveLength(1);
-    expect((await tasks.findById(t!.id))?.shelf).toBe('parked');
+    expect((await tasks.findById(t.id))?.shelf).toBe('parked');
   });
 
   it('a versão rápida da manhã seguinte fecha o dia anterior e marca como tardia', async () => {
@@ -210,7 +205,7 @@ describe('ClosingService.close', () => {
     const [t] = open(tasks, { name: 'A' });
     await service.close(
       U,
-      { day: WED, late: true, items: [{ taskId: t!.id }] },
+      { day: WED, late: true, items: [{ taskId: t.id }] },
       new Date(Date.UTC(2026, 11, 10, 8)),
     );
     expect(publish).toHaveBeenCalledWith('day.closed', expect.objectContaining({ late: true }));
@@ -232,10 +227,10 @@ describe('ClosingService: estante', () => {
       { name: 'B', shelf: 'parked', shelvedDay: '2026-12-09' },
     );
     expect((await service.shelf(U)).map((t) => t.name)).toEqual(['A', 'B']);
-    await service.returnFromShelf(a!.id);
-    expect((await tasks.findById(a!.id))?.shelf).toBeUndefined();
-    await service.archive(b!.id, WED);
-    expect((await tasks.findById(b!.id))?.shelf).toBe('archived');
+    await service.returnFromShelf(a.id);
+    expect((await tasks.findById(a.id))?.shelf).toBeUndefined();
+    await service.archive(b.id, WED);
+    expect((await tasks.findById(b.id))?.shelf).toBe('archived');
     await expect(service.returnFromShelf('f'.repeat(24))).rejects.toBeInstanceOf(NotFoundException);
   });
 });
@@ -259,7 +254,7 @@ describe('ClosingService.suggestSteps', () => {
       pomodorosPlanned: 2,
     });
     const result = await service.suggestSteps('u1', {
-      taskId: task!.id,
+      taskId: task.id,
       day: '2026-12-09',
       hint: '  só tenho o celular  ',
       existingSteps: ['Abrir o guia', ' '],

@@ -1,0 +1,58 @@
+# ADR-016: Rotina Invisível, âncoras, Durabilidade e ritual de encerramento
+
+## Contexto
+
+O plano do dia partia de um dia em branco ("falácia da tábula rasa"): a capacidade era um número fixo, manutenção
+(sono, comida, ordem) não aparecia em lugar nenhum e o que sobrava no fim do dia continuava cobrando atenção. A Fase 9
+precisava de um orçamento real, de gatilhos por evento da rotina e de um jeito de fechar o dia sem punir.
+
+## Decisão
+
+1. **A Rotina Invisível é entidade própria** (`RoutineBlock`, repetição semanal com exceções), não tarefa recorrente:
+   não gera XP, instâncias nem ruído nas listas. Horários são minutos do relógio de parede; o dia chega do cliente
+   como chave `AAAA-MM-DD`.
+2. **Âncora é um bloco da rotina marcado como tal.** Concluir é um toque manual; sem toque, fica "não registrada" e
+   nada é bloqueado nem punido. O Combo X2 é um `RewardModifier` (ADR-011), com pilha de até 3 tarefas.
+3. **Durabilidade é média de sinais diários** por pilar (7 dias, dia sem dado não conta), não saldo acumulado. A
+   penalidade é única no pipeline (só a pior vale, piso ×0,5) e o interruptor nasce desligado.
+4. **Bloco Maker é um `kind` do pomodoro**, sem tabela nova de sessão.
+5. **Guardar é um atributo da tarefa** (`shelf: 'parked' | 'archived'`), não uma lista à parte: o plano do dia e os
+   lembretes filtram por ele e a revisão semanal devolve. O encerramento é idempotente por `(userId, dia)`.
+6. **IA só sob pedido e com saída de emergência.** "Quebrar com IA" usa o contexto da tarefa e uma dica digitada,
+   com limite diário e queda para o preenchimento manual (ADR-014).
+7. **A tela `/day` segue o padrão de cena** (arte 3840×2161, retângulos em fração). As engrenagens são WebGL próprio,
+   com geometria pura separada do desenho; sem WebGL a parede fica lisa e o editor da rotina abre por botões.
+
+## Drivers
+
+- Esquecer de registrar não pode derrubar o usuário (média sem os dias vazios, âncora sem punição).
+- Créditos de IA são finitos: nada é gerado sem clique.
+- Reaproveitar o que já existia (eventos de domínio, pipeline de recompensa, pomodoro, cena das outras salas).
+
+## Onde no código
+
+- Backend: `src/routine/` (orçamento, âncoras, `closing/`), `src/gamification/services/durability.service.ts`,
+  `src/ai/services/tasks/split-steps-ai.service.ts`, `src/shared/events/routine.events.ts`.
+- Frontend: `features/day/` (cena, editor, encerramento, `useGears.ts`), `features/durability/`,
+  `features/pomodoro/` (Bloco Maker), `composables/utils/dayAllocation.ts`.
+
+## Consequências
+
+- Positivas: o orçamento do dia é real; pendências saem da vista sem se perder; os cálculos são funções puras.
+- Trade-offs: a alocação das missões nas janelas é rascunho do navegador (`localStorage`); a janela do Combo (30 min)
+  é constante em `ANCHOR_TUNING`, não configuração do usuário; os lembretes só disparam com o app aberto (push fica
+  para a Fase 10); os limites diários de IA são em memória e zeram se o servidor reiniciar.
+- **Pendências de interface** (o servidor já atende): ver ou montar a pilha de tarefas de uma âncora e o estado
+  bloqueado/pronto (itens 7, 8, 11), sugestão de âncora substituta (25) e de "primeira Quest" (28), e cadastro do kit
+  na tarefa (31). Hoje só o ritual de encerramento prende tarefas a uma âncora.
+- Em telas ultralargas (2560×1080) a roda de cima fica em parte atrás da barra de navegação.
+
+## Validação
+
+Backend: 223 suítes, 2116 testes. Frontend: 145 arquivos, 1649 testes. `vue-tsc`, lint sem erros e build dos dois.
+Telas conferidas em 1920×940, 2560×1080 e celular (390×844, antes das engrenagens).
+
+## ADRs Relacionadas
+
+[ADR-011](011-domain-events-bus.md),
+[ADR-014](014-prompt-registry-and-ai-guardrails.md), [ADR-015](015-hero-actor-and-stage.md)

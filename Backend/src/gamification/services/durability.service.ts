@@ -93,7 +93,7 @@ export class DurabilityService {
   /** Registra o sinal de conclusão de um Upkeep (80 no dia do pilar correspondente). */
   async recordUpkeep(
     userId: string,
-    pillar: Pillar | unknown = DEFAULT_UPKEEP_PILLAR,
+    pillar: unknown = DEFAULT_UPKEEP_PILLAR,
     at: Date = new Date(),
   ): Promise<void> {
     await this.recordSignal(

@@ -307,7 +307,7 @@ onBeforeUnmount(() => {
   position: absolute;
   left: calc((100vw - var(--stage-w)) / 2);
   /* mais chão à mostra que as outras salas: a arte do dia tem o tapete na base, e o teto (vigas) sobra */
-  top: calc((100dvh - var(--stage-h)) * 0.6);
+  top: max((100dvh - var(--stage-h)) * 0.6, var(--stage-h) * -0.115);
   width: var(--stage-w);
   height: var(--stage-h);
   container-type: size;

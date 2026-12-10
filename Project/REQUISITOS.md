@@ -18,7 +18,7 @@
 | Fase 6 - Gamificação Essencial                      | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%   |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
 | Fase 8 - Criação de Projetos com Agente             | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%   |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 0/31        | 0/31       | 0/31       | 0/31       | ⬜ 0%     |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 25/31       | 25/31      | 31/31 ✅   | 25/31      | 🟡 81%    |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
@@ -747,62 +747,62 @@
 
 | #   | Requisito                                                                                                                                          | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Permitir cadastrar a “Rotina Invisível” como compromissos recorrentes (ex.: aulas, deslocamento, refeições, sono) com repetição semanal e exceções | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Exibir no início do dia um “Orçamento de Capacidade” (horas e/ou energia) já **descontando** a Rotina Invisível, evitando tela vazia por padrão    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Ao planejar/ancorar tarefas, validar conflito com o orçamento restante e sinalizar “overcommit” (ex.: ultrapassou horas/energia disponíveis)       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Classificar tarefas em pelo menos 2 macro-tipos: **Quest (progresso/nível)** e **Upkeep (manutenção)**, com UI explícita para valorizar manutenção | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Upkeep deve afetar “Durabilidade” (ver seção abaixo), mas não precisa conceder XP de nível (progressão pode ser separada)                          | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Permitir cadastrar a “Rotina Invisível” como compromissos recorrentes (ex.: aulas, deslocamento, refeições, sono) com repetição semanal e exceções | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | Exibir no início do dia um “Orçamento de Capacidade” (horas e/ou energia) já **descontando** a Rotina Invisível, evitando tela vazia por padrão    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 3   | Ao planejar/ancorar tarefas, validar conflito com o orçamento restante e sinalizar “overcommit” (ex.: ultrapassou horas/energia disponíveis)       | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 4   | Classificar tarefas em pelo menos 2 macro-tipos: **Quest (progresso/nível)** e **Upkeep (manutenção)**, com UI explícita para valorizar manutenção | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 5   | Upkeep deve afetar “Durabilidade” (ver seção abaixo), mas não precisa conceder XP de nível (progressão pode ser separada)                          | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Habit Stacking: Tarefas Ancoradas (Disponibilidade por Evento)
 
 | #   | Requisito                                                                                                                                                       | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | Definir “Âncoras” como eventos fortes da rotina (ex.: Almoço, Chegar em casa, Pós-aula), derivadas da Rotina Invisível ou criadas manualmente                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Permitir criar “Tarefas Ancoradas” que só ficam **disponíveis** imediatamente após a âncora (ex.: concluir evento “Almoço” → destrava Quest “Leitura”)          | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | UI deve mostrar estado **bloqueado** antes da âncora (ex.: cadeado + “Disponível após Almoço”) e estado “pronto” após concluir a âncora                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Ao concluir uma Tarefa Ancorada dentro de uma janela configurável pós-âncora, aplicar bônus de **Combo X2** (ex.: XP/loot/streak) para reforçar o comportamento | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Se o usuário perder a janela da âncora, a tarefa deve continuar disponível (não punir com bloqueio), porém sem bônus de Combo                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Permitir “pilhas” de ancoragem (sequência curta após a mesma âncora, ex.: 2–3 tarefas), evitando listas longas para não virar tabuleta infinita                 | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | Definir “Âncoras” como eventos fortes da rotina (ex.: Almoço, Chegar em casa, Pós-aula), derivadas da Rotina Invisível ou criadas manualmente                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 7   | Permitir criar “Tarefas Ancoradas” que só ficam **disponíveis** imediatamente após a âncora (ex.: concluir evento “Almoço” → destrava Quest “Leitura”)          | Funcional     |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 8   | UI deve mostrar estado **bloqueado** antes da âncora (ex.: cadeado + “Disponível após Almoço”) e estado “pronto” após concluir a âncora                         | Funcional     |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 9   | Ao concluir uma Tarefa Ancorada dentro de uma janela configurável pós-âncora, aplicar bônus de **Combo X2** (ex.: XP/loot/streak) para reforçar o comportamento | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 10  | Se o usuário perder a janela da âncora, a tarefa deve continuar disponível (não punir com bloqueio), porém sem bônus de Combo                                   | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 11  | Permitir “pilhas” de ancoragem (sequência curta após a mesma âncora, ex.: 2–3 tarefas), evitando listas longas para não virar tabuleta infinita                 | Não Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
 
 ### Maker’s Schedule: Timeboxing (Blocos Longos e Ininterruptos)
 
 | #   | Requisito                                                                                                                                                                                       | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 12  | Criar “Bloco Maker” como uma sessão de execução com **timebox** (ex.: 60/90/120 min) vinculada a **1 tarefa**                                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 13  | Durante o Bloco Maker, desencorajar alternância: trocar a tarefa ativa deve exigir confirmação (custo de troca/Resíduo de Atenção)                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Registrar interrupções (manual-first, com integração opcional ao Guardião do OS da Fase 13) e aplicar uma regra de “Custo da Interrupção” (ex.: cooldown sugerido de 25 min para retomar fluxo) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Diferenciar visualmente Blocos Maker (deep work) de janelas curtas tipo “Manager” (tarefas administrativas) para reduzir frustração por fragmentação                                            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Ao encerrar um Bloco Maker, registrar rapidamente: progresso, próximo passo e impedimento (se houver), alimentando o debriefing/metacognição (Fase 14)                                          | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Criar “Bloco Maker” como uma sessão de execução com **timebox** (ex.: 60/90/120 min) vinculada a **1 tarefa**                                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 13  | Durante o Bloco Maker, desencorajar alternância: trocar a tarefa ativa deve exigir confirmação (custo de troca/Resíduo de Atenção)                                                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 14  | Registrar interrupções (manual-first, com integração opcional ao Guardião do OS da Fase 13) e aplicar uma regra de “Custo da Interrupção” (ex.: cooldown sugerido de 25 min para retomar fluxo) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 15  | Diferenciar visualmente Blocos Maker (deep work) de janelas curtas tipo “Manager” (tarefas administrativas) para reduzir frustração por fragmentação                                            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 16  | Ao encerrar um Bloco Maker, registrar rapidamente: progresso, próximo passo e impedimento (se houver), alimentando o debriefing/metacognição (Fase 14)                                          | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Boundary Management: “Encerrar o dia” e o Ritual de Save (Shutdown)
 
 | #   | Requisito                                                                                                                                                                                                  | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 17  | Implementar o ponto de encerramento do dia (“Encerrar o dia”) acionado por horário configurável e/ou por âncora (ex.: “Chegar em casa”)                                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | No ritual “Encerrar o dia”, executar micro-interação: “O dia lá fora foi duro. Guarde suas armas. O que você quer deixar preparado para o seu ‘Eu’ de amanhã?”                                             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | No ritual, permitir selecionar até 3 itens para preparar (ex.: próximas Quests, material necessário, primeira ação) e ancorar automaticamente no dia seguinte                                              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Ritual deve “fechar loops” (Efeito Zeigarnik): tarefas não concluídas ficam registradas como **guardadas na estante** (parking lot) e não devem gerar ansiedade/notificação até a próxima janela planejada | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | Implementar o ponto de encerramento do dia (“Encerrar o dia”) acionado por horário configurável e/ou por âncora (ex.: “Chegar em casa”)                                                                    | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 18  | No ritual “Encerrar o dia”, executar micro-interação: “O dia lá fora foi duro. Guarde suas armas. O que você quer deixar preparado para o seu ‘Eu’ de amanhã?”                                             | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 19  | No ritual, permitir selecionar até 3 itens para preparar (ex.: próximas Quests, material necessário, primeira ação) e ancorar automaticamente no dia seguinte                                              | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Ritual deve “fechar loops” (Efeito Zeigarnik): tarefas não concluídas ficam registradas como **guardadas na estante** (parking lot) e não devem gerar ansiedade/notificação até a próxima janela planejada | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Manutenção de Infraestrutura: Durabilidade e Base Building (Valor do Invisível)
 
 | #   | Requisito                                                                                                                                                                             | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 21  | Introduzir “Durabilidade” (0–100) como métrica agregada de manutenção (sono, alimentação, ordem/ambiente) e expor de forma clara para o usuário                                       | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Tarefas Upkeep devem restaurar Durabilidade (ex.: “Dormir 8h”, “Preparar marmitas”), com regras simples e configuráveis                                                               | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Se Durabilidade cair abaixo de um limiar (ex.: <40), aplicar consequência explícita no loop (ex.: progresso/dano reduzido em 50% em tarefas profundas) e sugerir recuperação          | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | O sistema deve tratar manutenção como pré-requisito de combate (não “perda de tempo”): alertas e recomendações devem usar linguagem de base building (“sua espada precisa de reparo”) | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | Introduzir “Durabilidade” (0–100) como métrica agregada de manutenção (sono, alimentação, ordem/ambiente) e expor de forma clara para o usuário                                       | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 22  | Tarefas Upkeep devem restaurar Durabilidade (ex.: “Dormir 8h”, “Preparar marmitas”), com regras simples e configuráveis                                                               | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 23  | Se Durabilidade cair abaixo de um limiar (ex.: <40), aplicar consequência explícita no loop (ex.: progresso/dano reduzido em 50% em tarefas profundas) e sugerir recuperação          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 24  | O sistema deve tratar manutenção como pré-requisito de combate (não “perda de tempo”): alertas e recomendações devem usar linguagem de base building (“sua espada precisa de reparo”) | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (âncoras, shutdown e dívida)
 
 | #   | Requisito                                                                                                                                                                        | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 25  | Âncoras podem ter “contexto” (local, horário, energia) e o sistema recomenda âncoras alternativas quando a rotina quebra (ex.: “sem almoço hoje → usar âncora ‘fim da reunião’”) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | No ritual “Encerrar o dia”, exigir escolher destino para pendências: (a) ancorar amanhã, (b) parking lot (sem notificação), (c) arquivar, (d) quebrar em micro-passos            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | “Dívida de manutenção”: se Durabilidade ficar baixa por X dias, gerar plano de recuperação com 2–3 Upkeeps mínimos e bloquear sugestão de Quests pesadas (com bypass)            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 28  | Sugestão automática da “Primeira Quest pós-âncora” (1 item) para reduzir decisão na hora, com opção “trocar”                                                                     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 29  | **Rotina Invisível + Âncoras avançadas como “programa fixo”**: modelar sono, refeições, deslocamento, aquecimento, treino e cooldown como pipeline do dia (visível e editável)   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 30  | **Warm-up e Cooldown**: antes do Bloco Maker, 30–90s de intenção/material/“primeiro toque”; após, 30–60s de próximo passo + descarregar intrusões                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 25  | Âncoras podem ter “contexto” (local, horário, energia) e o sistema recomenda âncoras alternativas quando a rotina quebra (ex.: “sem almoço hoje → usar âncora ‘fim da reunião’”) | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 26  | No ritual “Encerrar o dia”, exigir escolher destino para pendências: (a) ancorar amanhã, (b) parking lot (sem notificação), (c) arquivar, (d) quebrar em micro-passos            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 27  | “Dívida de manutenção”: se Durabilidade ficar baixa por X dias, gerar plano de recuperação com 2–3 Upkeeps mínimos e bloquear sugestão de Quests pesadas (com bypass)            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 28  | Sugestão automática da “Primeira Quest pós-âncora” (1 item) para reduzir decisão na hora, com opção “trocar”                                                                     | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
+| 29  | **Rotina Invisível + Âncoras avançadas como “programa fixo”**: modelar sono, refeições, deslocamento, aquecimento, treino e cooldown como pipeline do dia (visível e editável)   | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 30  | **Warm-up e Cooldown**: antes do Bloco Maker, 30–90s de intenção/material/“primeiro toque”; após, 30–60s de próximo passo + descarregar intrusões                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ⬜     |    ⬜    |   ✅    | ⬜  |
 
 > **Decisões de projeto (09/12/2026), detalhes em `FASE-9-CHECKLIST.md`.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
 
