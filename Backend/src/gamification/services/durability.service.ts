@@ -85,7 +85,7 @@ export class DurabilityService {
     // Só texto no filtro: um objeto vindo da requisição não vira operador do Mongo.
     const filter = {
       userId: String(userId),
-      pillar: cleanPillar,
+      pillar: String(cleanPillar),
       day: String(dayKey),
       source: String(source),
     };
