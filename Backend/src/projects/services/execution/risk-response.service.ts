@@ -153,7 +153,9 @@ export class RiskResponseService {
       update.habitTaskId = await this.createHabit(projectId, risk, dto.frequency ?? 'weekly');
     }
 
-    return this.riskModel.findByIdAndUpdate(String(riskId), { $set: update }, { new: true }).exec();
+    return this.riskModel
+      .findByIdAndUpdate(String(riskId), { $set: update }, { returnDocument: 'after' })
+      .exec();
   }
 
   /**
@@ -166,7 +168,9 @@ export class RiskResponseService {
     const update = happened
       ? { triggeredAt: now, status: 'mitigando' as const }
       : { triggeredAt: null, lastCheckAt: now, handledAt: now };
-    return this.riskModel.findByIdAndUpdate(String(riskId), { $set: update }, { new: true }).exec();
+    return this.riskModel
+      .findByIdAndUpdate(String(riskId), { $set: update }, { returnDocument: 'after' })
+      .exec();
   }
 
   private async find(projectId: string, riskId: string): Promise<Risk> {

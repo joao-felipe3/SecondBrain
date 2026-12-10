@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, SortOrder, Types } from 'mongoose';
+import { QueryFilter, Model, SortOrder, Types } from 'mongoose';
 import { TaskDocument } from '../schemas/task.schema';
 import { TaskDraft, TaskPatch, TaskRecord } from '../domain/task.types';
 import { toTaskInsert, toTaskRecord, toTaskUpdate } from '../domain/task-record.mapper';
@@ -12,7 +12,8 @@ import {
   TaskSortField,
 } from './task.repository';
 
-type Filter = FilterQuery<TaskDocument>;
+// Sem o tipo do documento: o filtro leva ObjectId onde a classe declara texto (o Mongoose converte na consulta).
+type Filter = QueryFilter<Record<string, unknown>>;
 
 /** Filtro que não casa com nada: id que não é ObjectId não existe no banco. */
 const NOTHING: Filter = { _id: { $in: [] } };
@@ -180,7 +181,10 @@ export class MongooseTaskRepository extends TaskRepository {
     if (!id || !isId(String(id))) return null;
     const update = toTaskUpdate(patch);
     if (!update.$set && !update.$unset) return this.findById(id);
-    const doc = await this.model.findByIdAndUpdate(String(id), update, { new: true }).lean().exec();
+    const doc = await this.model
+      .findByIdAndUpdate(String(id), update, { returnDocument: 'after' })
+      .lean()
+      .exec();
     return doc ? toTaskRecord(doc) : null;
   }
 
@@ -194,7 +198,7 @@ export class MongooseTaskRepository extends TaskRepository {
       .filter((change) => change.update.$set || change.update.$unset)
       .map((change) => ({ updateOne: { filter: { _id: change.id }, update: change.update } }));
     if (ops.length === 0) return 0;
-    const result = await this.model.bulkWrite(ops as Parameters<Model<TaskDocument>['bulkWrite']>[0], {
+    const result = await this.model.bulkWrite(ops, {
       ordered: false,
     });
     return result.modifiedCount;

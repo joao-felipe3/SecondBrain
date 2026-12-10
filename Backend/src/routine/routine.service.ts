@@ -95,11 +95,13 @@ export class RoutineService {
     if (dto.energyCost !== undefined)
       patch.energyCost = dto.energyCost === null ? null : Number(dto.energyCost);
     const updated = await this.model
-      .findOneAndUpdate({ _id: this.objectId(id), userId: userIdOr(userId) }, patch, { new: true })
+      .findOneAndUpdate({ _id: this.objectId(id), userId: userIdOr(userId) }, patch, {
+        returnDocument: 'after',
+      })
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Bloco da rotina não encontrado.');
-    return toView(updated);
+    return toView(updated as unknown as Record<string, unknown>);
   }
 
   async remove(userId: string | undefined, id: string): Promise<{ deleted: true }> {
@@ -197,11 +199,13 @@ export class RoutineService {
     update: Record<string, unknown>,
   ) {
     const updated = await this.model
-      .findOneAndUpdate({ _id: this.objectId(id), userId: userIdOr(userId) }, update, { new: true })
+      .findOneAndUpdate({ _id: this.objectId(id), userId: userIdOr(userId) }, update, {
+        returnDocument: 'after',
+      })
       .lean()
       .exec();
     if (!updated) throw new NotFoundException('Bloco da rotina não encontrado.');
-    return toView(updated);
+    return toView(updated as unknown as Record<string, unknown>);
   }
 
   private objectId(id: string): string {

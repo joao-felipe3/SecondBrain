@@ -129,7 +129,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     durabilitySignalModel,
     emitter,
     settings: { ...SETTINGS_DEFAULTS } as Record<string, any>,
-  } as GameHarness;
+  } as unknown as GameHarness;
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);

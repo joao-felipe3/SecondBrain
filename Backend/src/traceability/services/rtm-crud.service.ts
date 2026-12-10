@@ -139,6 +139,7 @@ export class RTMCrudService {
       const created = await this.requirementModel.create({
         projectId,
         ...restOfItem,
+        type: restOfItem.type as RequirementSchema['type'],
         title: item.description,
         parentItemId,
         traceableItems: [],
@@ -209,7 +210,7 @@ export class RTMCrudService {
           },
           $set: { status: 'satisfied' },
         },
-        { new: true },
+        { returnDocument: 'after' },
       );
 
       if (!requirement) {
@@ -238,7 +239,7 @@ export class RTMCrudService {
             traceableItems: String(taskId),
           },
         },
-        { new: true },
+        { returnDocument: 'after' },
       );
 
       if (!requirement) {

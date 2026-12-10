@@ -108,7 +108,7 @@ describe('RollingWaveService', () => {
       expect(mockWaveModel.findByIdAndUpdate).toHaveBeenCalledWith(
         validWaveId,
         { $addToSet: { taskIds: new Types.ObjectId(validTaskId) } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -122,7 +122,7 @@ describe('RollingWaveService', () => {
       expect(mockWaveModel.findByIdAndUpdate).toHaveBeenCalledWith(
         validWaveId,
         { $pull: { taskIds: new Types.ObjectId(validTaskId) } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

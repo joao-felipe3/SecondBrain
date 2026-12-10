@@ -1,12 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { FilterQuery, Model, Types } from 'mongoose';
+import { QueryFilter, Model, Types } from 'mongoose';
 import { ProjectDocument } from '../schemas/project.schema';
 import { ProjectDraft, ProjectPatch, ProjectRecord } from '../domain/project.types';
 import { toProjectInsert, toProjectRecord, toProjectUpdate } from '../domain/project-record.mapper';
 import { ProjectCriteria, ProjectRepository } from './project.repository';
 
-type Filter = FilterQuery<ProjectDocument>;
+type Filter = QueryFilter<ProjectDocument>;
 
 const NOTHING: Filter = { _id: { $in: [] } };
 const isId = (value: string): boolean => Types.ObjectId.isValid(String(value));
@@ -61,7 +61,7 @@ export class MongooseProjectRepository extends ProjectRepository {
       .findOneAndUpdate(
         toProjectFilter(criteria),
         { $setOnInsert: toProjectInsert(draft) },
-        { upsert: true, new: true, setDefaultsOnInsert: true },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
       )
       .lean()
       .exec();
@@ -73,7 +73,7 @@ export class MongooseProjectRepository extends ProjectRepository {
     const update = toProjectUpdate(patch);
     if (!update.$set && !update.$unset) return this.findById(id);
     const doc = await this.model
-      .findByIdAndUpdate(String(id), update, { new: true, runValidators: true })
+      .findByIdAndUpdate(String(id), update, { returnDocument: 'after', runValidators: true })
       .lean()
       .exec();
     return doc ? toProjectRecord(doc) : null;
@@ -102,7 +102,8 @@ export class MongooseProjectRepository extends ProjectRepository {
             },
           },
         ],
-        { new: true },
+        // o Mongoose 9 só aceita atualização em pipeline com a opção explícita
+        { returnDocument: 'after', updatePipeline: true },
       )
       .lean()
       .exec();

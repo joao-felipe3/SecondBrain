@@ -143,7 +143,7 @@ export class TemplatesService {
     const updated = await this.model.findOneAndUpdate(
       { _id: id, userId: uid },
       { $set: { name } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     if (!updated) throw new NotFoundException('Modelo não encontrado.');
     return updated;

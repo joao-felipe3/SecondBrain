@@ -148,7 +148,7 @@ export class SettingsService {
       { userId: String(userId) },
       { $set: sanitizedUpdate },
       {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
       },
     );

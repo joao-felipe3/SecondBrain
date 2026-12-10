@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import { Model, QueryFilter, Types } from 'mongoose';
 import { Risk, RiskDocument } from '../../schemas/risk.schema';
 import { GeminiService } from '../../../ai/services/core/gemini.service';
 import { buildRiskAssessmentPrompt } from '../../../ai/prompts';
@@ -57,7 +57,7 @@ export class RiskService {
         // riscos em que o usuário já decidiu o que fazer ficam
         response: { $in: [null, undefined] },
         $or: [{ source: 'ai' }, { source: { $exists: false } }],
-      });
+      } as QueryFilter<RiskDocument>);
 
       const savedRisks: Risk[] = [];
       for (const risk of generatedRisks) {
@@ -200,7 +200,9 @@ Prefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a 
       updates.severity = updateRiskDto.severity;
     }
 
-    return this.riskModel.findByIdAndUpdate(String(riskId), { $set: updates }, { new: true }).exec();
+    return this.riskModel
+      .findByIdAndUpdate(String(riskId), { $set: updates }, { returnDocument: 'after' })
+      .exec();
   }
 
   async getRisksByProject(projectId: string): Promise<RiskDocument[]> {
@@ -224,13 +226,15 @@ Prefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a 
       .findByIdAndUpdate(
         String(riskId),
         { $set: { mitigationPlan: String(mitigationPlan) } },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .exec();
   }
 
   async updateRiskStatus(riskId: string, status: RiskStatus): Promise<Risk | null> {
-    return this.riskModel.findByIdAndUpdate(String(riskId), { $set: { status } }, { new: true }).exec();
+    return this.riskModel
+      .findByIdAndUpdate(String(riskId), { $set: { status } }, { returnDocument: 'after' })
+      .exec();
   }
 
   /** "Virar tarefa": a ação de mitigação vira micro-tarefa da onda atual e o risco passa a "mitigando" */
@@ -248,7 +252,11 @@ Prefira, entre os riscos, as causas reais de falha da pesquisa que se aplicam a 
       mitigationPlan: risk.mitigationPlan,
     });
     const updated = await this.riskModel
-      .findByIdAndUpdate(String(riskId), { $set: { taskId, status: 'mitigando' } }, { new: true })
+      .findByIdAndUpdate(
+        String(riskId),
+        { $set: { taskId, status: 'mitigando' } },
+        { returnDocument: 'after' },
+      )
       .exec();
     return { risk: updated, taskId, waveNumber };
   }

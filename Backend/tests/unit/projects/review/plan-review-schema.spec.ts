@@ -7,7 +7,7 @@ import {
 describe('ProjectPlanReview schema', () => {
   const Review = model<ProjectPlanReview>('PlanReviewSchemaSpec', ProjectPlanReviewSchema);
 
-  it('aceita a pesquisa de método sem resumo (summary vazio)', () => {
+  it('aceita a pesquisa de método sem resumo (summary vazio)', async () => {
     const doc = new Review({
       projectId: '6b15fcc58ab09ab00647b03b',
       kind: 'method',
@@ -17,6 +17,6 @@ describe('ProjectPlanReview schema', () => {
       sources: [{ title: 'a', url: 'https://a.com' }],
       fresh: true,
     });
-    expect(doc.validateSync()).toBeUndefined();
+    await expect(doc.validate()).resolves.toBeUndefined();
   });
 });

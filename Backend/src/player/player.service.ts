@@ -75,11 +75,12 @@ export class PlayerService {
 
   /** O herói do usuário; cria na primeira vez (upsert: duas chamadas juntas não duplicam). */
   async get(userId: string): Promise<Player> {
-    return this.players.findOneAndUpdate(
+    const player: unknown = await this.players.findOneAndUpdate(
       { userId: String(userId) },
       { $setOnInsert: { userId: String(userId) } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: 'after' },
     );
+    return player as Player;
   }
 
   async view(userId: string): Promise<PlayerView> {

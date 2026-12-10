@@ -248,7 +248,7 @@ describe('TemplatesService', () => {
     expect(model.findOneAndUpdate).toHaveBeenCalledWith(
       { _id: 'id1', userId: 'ana' },
       { $set: { name: 'Novo' } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     expect(model.exists.mock.calls[0]![0]._id).toEqual({ $ne: 'id1' });
 

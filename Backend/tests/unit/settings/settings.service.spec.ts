@@ -94,7 +94,7 @@ describe('SettingsService', () => {
         { userId: String(userId) },
         { $set: updateDto },
         {
-          new: true,
+          returnDocument: 'after',
           upsert: true,
         },
       );

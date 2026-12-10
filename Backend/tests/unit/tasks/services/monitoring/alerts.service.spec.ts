@@ -150,7 +150,7 @@ describe('AlertsService', () => {
       expect(mockAlertModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: validAlertId, userId: 'user-1' },
         { isRead: true },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -165,7 +165,7 @@ describe('AlertsService', () => {
       expect(mockAlertModel.findOneAndUpdate).toHaveBeenCalledWith(
         { _id: validAlertId },
         { isRead: true },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });
