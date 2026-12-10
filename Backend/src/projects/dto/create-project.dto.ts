@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsNumber, IsDate } from 'class-validator';
+import { IsString, IsOptional, IsNumber, IsDate, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -78,4 +78,9 @@ export class CreateProjectDto {
   @IsOptional()
   @IsString()
   githubRepo?: string;
+
+  @ApiPropertyOptional({ enum: ['journey', 'training-arc'] })
+  @IsOptional()
+  @IsIn(['journey', 'training-arc'])
+  narrativeMode?: 'journey' | 'training-arc';
 }

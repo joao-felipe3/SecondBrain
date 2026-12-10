@@ -310,40 +310,40 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Backend
 
-- [x] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
+- [ ] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
   - 3 ramos (~9 a 12 nós no total): **Foco** (ex.: entrada acelerada em `FLOW_STATE`, escudo contra 1ª interrupção do
     dia), **Execução** (ex.: janela extra no Combo de Âncora, atalho de decomposição tática no Boss), **Consistência**
     (ex.: +1 congelamento mensal de streak, radar/ordenação por `Threat_Level`)
   - Regra de ouro: nenhum nó tranca tela ou funcionalidade básica que já existe no app
-- [x] **Verificador de Evidência Real** (`SkillTreeService`):
+- [ ] **Verificador de Evidência Real** (`SkillTreeService`):
   - Lê o livro-razão (`GameLedgerService`) para comprovar evidência mínima (ex.: X Quests profundas concluídas, Y
     blocos Maker completos, streak de Z dias) — impedindo grind artificial por micro-tarefas triviais (item 41)
   - Valida gasto de Ponto de Habilidade ganho por nível e persiste `unlockedSkillIds` em `CharacterState`
   - Rotas `GET /character/:userId/skills` e `POST /character/:userId/skills/unlock` (`{ skillId }`)
-- [x] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
+- [ ] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
       `ConsistencyService` (`freezesPerMonth`) e ordenação do `day-plan`
 
 ### Frontend
 
-- [x] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
+- [ ] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
       ramos, pontos disponíveis, barra de **Evidência Real** por nó (quanto falta no livro-razão) e botão de desbloqueio
-- [x] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
+- [ ] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
 
 ### Testes
 
-- [x] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
+- [ ] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
       ponto de nível, efeito real de cada nó nos serviços
-- [x] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
+- [ ] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
 
 ## Fatia 6: Landmarks, Training Arcs, Saguão Vivo e Sala `/chronicles` (itens 27, 29 a 35, 37)
 
 ### Backend
 
-- [ ] **Landmarks (4 Atos) e Training Arcs (3 Atos)**:
+- [x] **Landmarks (4 Atos) e Training Arcs (3 Atos)**:
   - Adicionar `narrativeMode` (`'journey' | 'training-arc'`, padrão `'journey'`) no schema `Project` e no DTO
   - Serviço `NarrativeProgressService`: calcula progresso por **Landmarks** sobre Ondas/Marcos para **4 Atos**
     (*Chamado, Provações, Transformação, Resultado*) ou **3 Atos** (*Base, Intensificação, Prova com Boss Gate*)
-- [ ] **Diário, Bardo, Cena com o Mestre e Escolha Narrativa** (`Backend/src/chronicles/`):
+- [x] **Diário, Bardo, Cena com o Mestre e Escolha Narrativa** (`Backend/src/chronicles/`):
   - Schemas `chronicle_entries` (vitórias, epílogos, relíquias, crônicas semanais do Bardo e notas do Mestre)
   - **NPC Bardo**: prompt `chronicles.bard-weekly` no `PromptRegistry` + Zod consumindo contexto estruturado (`realm_lore`
     + vitórias + streaks da `ConsistencyService` sem duplicar cálculo, item 31) + fallback determinístico local
@@ -356,22 +356,22 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [ ] **Grimório (`/projects`)**: substituir barra fria de `%` pelo componente `ProjectLandmarks.vue` (4 Atos ou 3 Atos
+- [x] **Grimório (`/projects`)**: substituir barra fria de `%` pelo componente `ProjectLandmarks.vue` (4 Atos ou 3 Atos
       no modo Arco de Treino) e seletor de modo na criação/edição do projeto; modal de **Escolha Narrativa** ao concluir
       projeto/ciclo
-- [ ] **Nova sala `/chronicles` (`Salão de Crônicas`, `Alt+7`)**:
+- [x] **Nova sala `/chronicles` (`Salão de Crônicas`, `Alt+7`)**:
   - Registrar `'chronicles'` em `GUILD_ROOMS` (`useRoomNav.ts`) e `GuildRoomNav.vue`
   - `Frontend/pages/chronicles/index.vue` + `features/chronicles/` (`CHRONICLES_RECTS` pronto para pintura opcional,
     layout diegético funcional em grimório/pergaminho à luz de vela) com 3 painéis: **Diário de Aventuras**, **Crônica
     do Bardo** e **Cena com o Mestre**
-- [ ] **Saguão (`/`) dinâmico** (`pages/index.vue` / `GuildHall*`): estandartes/brasas/avisos reagindo ao streak atual,
+- [x] **Saguão (`/`) dinâmico** (`pages/index.vue` / `GuildHall*`): estandartes/brasas/avisos reagindo ao streak atual,
       `Threat_Level` alto e aviso de crônica nova do Bardo (item 29)
 
 ### Testes
 
-- [ ] Jest: cálculo de 4 Atos / 3 Atos, Bardo (IA mockada + fallback local + reuso de streak), Cena com o Mestre
+- [x] Jest: cálculo de 4 Atos / 3 Atos, Bardo (IA mockada + fallback local + reuso de streak), Cena com o Mestre
       atualizando PTI/pesos, Escolha Narrativa
-- [ ] Vitest: `ProjectLandmarks.vue`, `useRoomNav` (`Alt+7`), `/chronicles` e elementos dinâmicos do Saguão
+- [x] Vitest: `ProjectLandmarks.vue`, `useRoomNav` (`Alt+7`), `/chronicles` e elementos dinâmicos do Saguão
 
 ## Fatia 7: Player 2D de Ação, Scripts Blender/Packer, Monstros e Palco no Modo Foco (itens 43 a 54)
 

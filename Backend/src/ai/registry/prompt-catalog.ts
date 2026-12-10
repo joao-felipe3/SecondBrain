@@ -31,6 +31,7 @@ import {
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
 import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
+import { buildBardWeeklyPrompt } from '../prompts/chronicles/bard-weekly.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
@@ -803,6 +804,22 @@ export const PROMPT_CATALOG = {
       realmName: aiText(80).optional(),
       realmFaction: aiText(80).optional(),
       realmTone: aiText(60).optional(),
+    }),
+    budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Crônica Semanal do Bardo (Fase 10, Fatia 6)
+  'chronicles.bard-weekly': definePrompt({
+    id: 'chronicles.bard-weekly',
+    version: 1,
+    description: 'Gera a crônica semanal do Bardo com base em realm_lore, vitórias e streak',
+    model: 'default',
+    format: 'object',
+    build: buildBardWeeklyPrompt,
+    output: aiLooseObject({
+      title: aiRequiredText(120),
+      narrative: aiRequiredText(1500),
+      highlight: aiRequiredText(240),
     }),
     budget: { maxPromptTokens: 2000 },
   }),

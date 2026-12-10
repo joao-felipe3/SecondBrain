@@ -46,3 +46,11 @@ export interface RpgEntityPromptInput {
   realmFaction?: string;
   realmTone?: string;
 }
+
+/** Entrada da Crônica Semanal do Bardo (Fase 10, Fatia 6). */
+export interface BardWeeklyPromptInput {
+  realmSummaries: string[];
+  victories: string[];
+  currentStreakDays: number;
+  bestStreakDays: number;
+}

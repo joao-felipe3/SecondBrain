@@ -29,3 +29,4 @@ export * from './projects/microtask-detail.prompts';
 
 // RPG Prompts
 export * from './rpg/rpg-entity.prompts';
+export * from './chronicles/bard-weekly.prompts';

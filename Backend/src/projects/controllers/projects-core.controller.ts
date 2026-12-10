@@ -8,8 +8,10 @@ import {
   Delete,
   NotFoundException,
   Query,
+  Optional,
 } from '@nestjs/common';
 import { ProjectsService } from '../projects.service';
+import { NarrativeProgressService } from '../services/planning/narrative-progress.service';
 import { CreateProjectDto } from '../dto/create-project.dto';
 import { UpdateProjectDto } from '../dto/update-project.dto';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
@@ -17,7 +19,10 @@ import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 @ApiTags('projects')
 @Controller('projects')
 export class ProjectsCoreController {
-  constructor(private readonly projectsService: ProjectsService) {}
+  constructor(
+    private readonly projectsService: ProjectsService,
+    @Optional() private readonly narrativeProgress?: NarrativeProgressService,
+  ) {}
 
   @Post()
   @ApiOperation({ summary: 'Create a new project' })
@@ -103,6 +108,15 @@ export class ProjectsCoreController {
     const removed = await this.projectsService.remove(id);
     if (!removed) throw new NotFoundException('Project not found');
     return { message: 'Project removed successfully' };
+  }
+
+  @Get(':id/landmarks')
+  @ApiOperation({ summary: 'Get narrative landmarks (4 Acts or 3 Acts Training Arc)' })
+  getLandmarks(@Param('id') id: string) {
+    if (!this.narrativeProgress) {
+      throw new NotFoundException('NarrativeProgressService not available');
+    }
+    return this.narrativeProgress.getLandmarks(id);
   }
 
   @Get(':id/tasks')
