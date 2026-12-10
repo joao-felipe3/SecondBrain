@@ -126,23 +126,23 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Backend
 
-- [ ] **Strategy `CharacterClass`** (`Backend/src/gamification/rules/character-classes.ts`): interface pura com
+- [x] **Strategy `CharacterClass`** (`Backend/src/gamification/rules/character-classes.ts`): interface pura com
       `id`, `name`, `description`, `flowThresholdMinutes` (tempo para `FLOW_STATE`), `chargingDpsMultiplier`,
       `flowDpsMultiplier`, `interruptionSanityDrain`, `regenResistance`, `deepQuestBonusPct`,
       `anchorComboWindowMinutes` e `rewardModifiers(ctx)` (zero `if/else` espalhado no motor)
-- [ ] **4 estratégias concretas**: `adventurer` (padrão neutro), `mage` (foco profundo/Maker: `FLOW_STATE` mais cedo e
+- [x] **4 estratégias concretas**: `adventurer` (padrão neutro), `mage` (foco profundo/Maker: `FLOW_STATE` mais cedo e
       mais forte, bônus em Quests profundas, maior drenagem de Sanidade ao interromper), `rogue` (agilidade/Sprints/Âncoras:
       DPS maior em `CHARGING` e janela de Combo de Âncora estendida), `guardian` (consistência/Rotina/Prevenção: reduz
       `REGEN` de Boss e perda de Sanidade, bônus com Durabilidade alta e prevenção)
-- [ ] **Ligação em `activeModifiers`**: `active-modifiers.ts` recebe a estratégia ativa via `ModifierState.characterClass`
+- [x] **Ligação em `activeModifiers`**: `active-modifiers.ts` recebe a estratégia ativa via `ModifierState.characterClass`
       e injeta os modificadores da classe antes do `PENALTY_FLOOR`
-- [ ] **Sanidade e Classe no estado/razão**: `CharacterState.extra` + `GameLedgerService` (`sanity` 0–100, inicia em
+- [x] **Sanidade e Classe no estado/razão**: `CharacterState.extra` + `GameLedgerService` (`sanity` 0–100, inicia em
       100; respeita `penaltiesEnabled` e `gentleMode`; `classId` padrão `'adventurer'` e `classChangedDay` para limite de
       troca de 1×/dia local, bloqueada durante combate ativo)
-- [ ] **Porta `EnergyReader`** (`Backend/src/gamification/services/energy-reader.service.ts`): interface read-only que lê
+- [x] **Porta `EnergyReader`** (`Backend/src/gamification/services/energy-reader.service.ts`): interface read-only que lê
       nível discreto manual (0–100, `source: 'manual'`, sem peso/biometria bruta) e devolve fallback neutro `60` quando
       ausente (item 20), já preparada para `source: 'health'` da Fase 14
-- [ ] **Rotas e Snapshot**:
+- [x] **Rotas e Snapshot**:
   - `POST /character/:userId/class` (`{ classId }`) para trocar a classe com validação de 1×/dia e fora de combate
   - `POST /character/:userId/energy` (`{ level, source: 'manual' }`) para registrar nível manual de energia
   - `character-snapshot.util.ts` (`SNAPSHOT_SCHEMA_VERSION` / aditivo): passa a preencher `energy`, `mana` (derivada de
@@ -151,18 +151,18 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [ ] `composables/utils/character.ts` e `useCharacter.ts`: tipar `sanity`, `energy`, `class` e `buffs` no
+- [x] `composables/utils/character.ts` e `useCharacter.ts`: tipar `sanity`, `energy`, `class` e `buffs` no
       `CharacterSnapshot`, adicionar `switchClass(classId)` e `setEnergyLevel(level)`
-- [ ] Ficha do Herói (`HeroCharacterSheet.vue` / `HeroGameSections.vue`): seletor de Classe Metodológica com descrição
+- [x] Ficha do Herói (`HeroCharacterSheet.vue` / `HeroGameSections.vue`): seletor de Classe Metodológica com descrição
       dos trade-offs, indicador de troca disponível hoje e barra de **Sanidade** ao lado de Vida/XP
-- [ ] `EnergyCheckin.vue` / `useWellbeing.ts`: sincronizar o nível discreto de energia (0–100, sem peso/biometria) com
+- [x] `EnergyCheckin.vue` / `useWellbeing.ts`: sincronizar o nível discreto de energia (0–100, sem peso/biometria) com
       `POST /character/:userId/energy` quando alterado
 
 ### Testes
 
-- [ ] Jest: `character-classes.spec.ts` (4 estratégias, troca 1×/dia, bloqueio em combate, composição com `PENALTY_FLOOR`,
+- [x] Jest: `character-classes.spec.ts` (4 estratégias, troca 1×/dia, bloqueio em combate, composição com `PENALTY_FLOOR`,
       Sanidade com Modo Gentil e `EnergyReader` com fallback `60`)
-- [ ] Vitest: seleção/troca de classe na Ficha do Herói e snapshot com `energy`/`sanity`/`buffs`
+- [x] Vitest: seleção/troca de classe na Ficha do Herói e snapshot com `energy`/`sanity`/`buffs`
 
 ## Fatia 2: Gerador de Masmorras, Entidades RPG e Worker Queue (itens 1 a 6, 26, 28, 36, 42)
 
