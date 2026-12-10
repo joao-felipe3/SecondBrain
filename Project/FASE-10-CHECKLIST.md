@@ -124,95 +124,290 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ## Fatia 1: Classes Metodológicas, Sanidade e `EnergyReader` (itens 18 a 25, 39)
 
-- [ ] Interface `CharacterClass` (Strategy) com DPS, sensibilidade a `INTERRUPTED`, modificação de Sanidade e
-      modificadores de recompensa (sem `if/else` no motor)
-- [ ] 4 estratégias concretas: `adventurer`, `mage`, `rogue`, `guardian`, plugadas em `activeModifiers`
-- [ ] Persistência da classe no estado do personagem e troca configurável (até 1×/dia local, fora de combate ativo)
-- [ ] Sanidade (`sanity` 0–100) no razão/estado do personagem (respeitando `penaltiesEnabled` e `gentleMode`)
-- [ ] Porta `EnergyReader` (read-only, `source: 'manual'` 0–100 + fallback neutro `60`, pronta para `health` da Fase 14)
-- [ ] `CharacterSnapshot` versionado expondo `energy`, `mana`, `sanity` e `buffs` sem dados brutos sensíveis (item 21)
-- [ ] UI na Ficha do Herói e Configurações para escolher/trocar Classe e informar nível manual de energia
-- [ ] Testes Jest (estratégias, troca 1×/dia, composição com `PENALTY_FLOOR`, Sanidade, `EnergyReader` fallback) e Vitest
+### Backend
+
+- [ ] **Strategy `CharacterClass`** (`Backend/src/gamification/rules/character-classes.ts`): interface pura com
+      `id`, `name`, `description`, `flowThresholdMinutes` (tempo para `FLOW_STATE`), `chargingDpsMultiplier`,
+      `flowDpsMultiplier`, `interruptionSanityDrain`, `regenResistance`, `deepQuestBonusPct`,
+      `anchorComboWindowMinutes` e `rewardModifiers(ctx)` (zero `if/else` espalhado no motor)
+- [ ] **4 estratégias concretas**: `adventurer` (padrão neutro), `mage` (foco profundo/Maker: `FLOW_STATE` mais cedo e
+      mais forte, bônus em Quests profundas, maior drenagem de Sanidade ao interromper), `rogue` (agilidade/Sprints/Âncoras:
+      DPS maior em `CHARGING` e janela de Combo de Âncora estendida), `guardian` (consistência/Rotina/Prevenção: reduz
+      `REGEN` de Boss e perda de Sanidade, bônus com Durabilidade alta e prevenção)
+- [ ] **Ligação em `activeModifiers`**: `active-modifiers.ts` recebe a estratégia ativa via `ModifierState.characterClass`
+      e injeta os modificadores da classe antes do `PENALTY_FLOOR`
+- [ ] **Sanidade e Classe no estado/razão**: `CharacterState.extra` + `GameLedgerService` (`sanity` 0–100, inicia em
+      100; respeita `penaltiesEnabled` e `gentleMode`; `classId` padrão `'adventurer'` e `classChangedDay` para limite de
+      troca de 1×/dia local, bloqueada durante combate ativo)
+- [ ] **Porta `EnergyReader`** (`Backend/src/gamification/services/energy-reader.service.ts`): interface read-only que lê
+      nível discreto manual (0–100, `source: 'manual'`, sem peso/biometria bruta) e devolve fallback neutro `60` quando
+      ausente (item 20), já preparada para `source: 'health'` da Fase 14
+- [ ] **Rotas e Snapshot**:
+  - `POST /character/:userId/class` (`{ classId }`) para trocar a classe com validação de 1×/dia e fora de combate
+  - `POST /character/:userId/energy` (`{ level, source: 'manual' }`) para registrar nível manual de energia
+  - `character-snapshot.util.ts` (`SNAPSHOT_SCHEMA_VERSION` / aditivo): passa a preencher `energy`, `mana` (derivada de
+    energia/classe ou `null` se não usada), `sanity`, `class` (`id`, `name`, `canSwitchToday`) e `buffs` sem dados
+    brutos sensíveis (item 21)
+
+### Frontend
+
+- [ ] `composables/utils/character.ts` e `useCharacter.ts`: tipar `sanity`, `energy`, `class` e `buffs` no
+      `CharacterSnapshot`, adicionar `switchClass(classId)` e `setEnergyLevel(level)`
+- [ ] Ficha do Herói (`HeroCharacterSheet.vue` / `HeroGameSections.vue`): seletor de Classe Metodológica com descrição
+      dos trade-offs, indicador de troca disponível hoje e barra de **Sanidade** ao lado de Vida/XP
+- [ ] `EnergyCheckin.vue` / `useWellbeing.ts`: sincronizar o nível discreto de energia (0–100, sem peso/biometria) com
+      `POST /character/:userId/energy` quando alterado
+
+### Testes
+
+- [ ] Jest: `character-classes.spec.ts` (4 estratégias, troca 1×/dia, bloqueio em combate, composição com `PENALTY_FLOOR`,
+      Sanidade com Modo Gentil e `EnergyReader` com fallback `60`)
+- [ ] Vitest: seleção/troca de classe na Ficha do Herói e snapshot com `energy`/`sanity`/`buffs`
 
 ## Fatia 2: Gerador de Masmorras, Entidades RPG e Worker Queue (itens 1 a 6, 26, 28, 36, 42)
 
-- [ ] Schemas `rpg_entities` (Quest/Boss/Dungeon + `narrativeTitle`, `generationVersion`, `rawResponse`,
-      `validatedEntity`, `gates`) e `realm_lore` (Projeto = Reino/Facção estruturado)
-- [ ] Fila persistida em Mongo (`rpg_generation_jobs`, padrão `P-01` do `AgentRunStore`) com retries, backoff,
-      idempotência por `taskId` + versão, replay determinístico e retomada no boot
-- [ ] `POST /tasks` unitário para Quests enfileira geração sem bloquear; proteção de cota (`rpgAiMaxPerDay`) e lotes
-      WBS com gerador procedural determinístico local + botão sob demanda para conjurar IA
-- [ ] Prompt no `PromptRegistry` + schema Zod estrito (`validated-generation.ts`) para entidade RPG + `narrativeTitle`
-- [ ] Boss Gates (item 36: critérios configuráveis como sessões, drills, Durabilidade mínima) travando apenas a arena RPG,
-      nunca a conclusão da tarefa real
-- [ ] Frontend: loading state *"Mago conjurando o portal"* atualizado via `LiveUpdates`, exibição de `narrativeTitle` e
-      gates no cartão/grimório
-- [ ] Testes Jest (fila, backoff, idempotência, replay, Zod inválido rejeitado/reprocessado, teto diário, Upkeep fora,
-      gate de Boss) e Vitest
+### Backend
 
-## Fatia 3: Motor de Combate — FSM, Socket.io, Regen e Webhook GitHub (itens 7 a 14)
+- [ ] **Schemas Mongoose** (`Backend/src/rpg/schemas/`):
+  - `rpg-entity.schema.ts` (`rpg_entities`, com `trackChanges('rpg')`): `userId`, `taskId` (único), `projectId`,
+    `waveId`, `kind` (`encounter | boss | dungeon`), `narrativeTitle`, `monsterType` (`goblin | slime | golem | boss`),
+    `maxHp`, `currentHp`, `status` (`active | defeated`), `gates` (`minSessions`, `minDrills`, `minDurability`),
+    `generationVersion`, `generationSource` (`ai | procedural`), `rawResponse`, `validatedEntity`
+  - `realm-lore.schema.ts` (`realm_lore`): contexto estruturado por Projeto (`realmName`, `faction`, `tone`,
+    `summary`), evitando histórico longo (item 42)
+  - `rpg-generation-job.schema.ts` (`rpg_generation_jobs`, com `trackChanges('rpg')`): `taskId`, `status`
+    (`queued | running | succeeded | failed`), `attempts`, `nextRunAt`, `idempotencyKey` (`taskId:version`),
+    `generationVersion`, `lastError`
+- [ ] **Worker Queue em processo** (`RpgQueueService`, padrão `P-01` do `AgentRunStore`):
+  - Retomada de jobs `running`/`queued` no `onApplicationBootstrap`
+  - Backoff exponencial em falhas, idempotência por `idempotencyKey` e replay determinístico (mesmo input + versão →
+    mesmo resultado, item 5)
+- [ ] **Prompt + Zod + Fallback procedural**:
+  - Registrar prompt `rpg.generate-entity` no `PromptRegistry` (`Backend/src/ai/registry/`) com esquema Zod estrito
+    (respostas inválidas são rejeitadas e reprocessadas conforme item 3)
+  - Gerador procedural determinístico local (semente `taskId` + versão) para lotes WBS, IA desligada ou acima do teto
+    diário (`rpgAiMaxPerDay` em `settings.defaults.ts`)
+  - Upkeeps (`task.kind === 'upkeep'`) nunca geram entidade RPG
+- [ ] **Ouvinte e Boss Gates**:
+  - Ouvinte de `task.created` (unitário) enfileira job sem bloquear `POST /tasks`; `task.bulk_created` usa gerador
+    procedural em lote
+  - `BossGateService`: avalia `gates` (sessões no projeto/tarefa, drills concluídos, `DurabilityService.state`) e
+    bloqueia apenas o enfrentamento na arena/avanço de Ato RPG — nunca bloqueia `concludeTask` no mural/Kanban
+- [ ] **Rotas** (`RpgController`): `GET /rpg/entities?projectId=&taskId=`, `GET /rpg/jobs/:taskId`,
+      `POST /rpg/entities/:taskId/conjure` (IA sob demanda), `GET /rpg/realms/:projectId`
 
-- [ ] Instalar `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io` (Backend) e `socket.io-client` (Frontend)
-- [ ] FSM pura de combate (`IDLE`, `CHARGING`, `FLOW_STATE`, `INTERRUPTED`) com DPS 0 / 1× / 5×, acoplada à
-      `CharacterClass` e influenciada por `EnergyReader` (baixa energia reduz janela de `FLOW_STATE` e aumenta risco de
-      interrupção)
-- [ ] Fórmula de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
-- [ ] Gateway Socket.io (`/combat`) sincronizando Boss HP, FSM, buffs e eventos em tempo real; ponto `combo-breaker`
-      pronto para Fase 13
-- [ ] `CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio: gatilho universal (passo-chave do checklist em foco
-      ou Bloco Maker sem interrupções) + conector opcional `POST /webhooks/github` (HMAC-SHA256, idempotência por
-      delivery/SHA, restrito a tag/id ou `githubRepo` do projeto) com cooldown de 10 min
-- [ ] Acoplar início/pausa/interrupção/fim do Foco e Bloco Maker à sessão de combate no servidor e no cliente
-- [ ] Testes Jest (transições FSM, DPS por estado e energia, regen por timestamp, crítico universal,
-      HMAC/idempotência/isolamento de `githubRepo` do webhook) e Vitest (store/cliente `/combat`)
+### Frontend
+
+- [ ] `composables/useRpgEntities.ts` e atualização via `LiveUpdates` (`views.ts` mapeando `rpg` para atualizar a UI
+      automaticamente quando o job concluir)
+- [ ] Estado de carregamento **"Mago conjurando o portal"** no cartão da tarefa/detalhe enquanto o job estiver em
+      `queued`/`running` (item 6)
+- [ ] Exibição do `narrativeTitle` ao lado do título real (sem sobrescrever `task.name`), badge de **Chefe de Fase** e
+      lista de pré-requisitos (**Boss Gates**) quando travado, além do botão *"Conjurar com IA"* para itens gerados
+      proceduralmente
+
+### Testes
+
+- [ ] Jest: fila (enfileirar sem bloquear `POST /tasks`, retries + backoff, idempotência, replay determinístico, retomada
+      no boot), rejeição de JSON inválido no Zod, respeito a `rpgAiMaxPerDay`, Upkeep ignorado, avaliação de Boss Gate
+- [ ] Vitest: estado *"Mago conjurando o portal"*, exibição de `narrativeTitle` e Boss Gate no cartão
+
+## Fatia 3: Motor de Combate — FSM, Socket.io, Regen e Crítico Universal (itens 7 a 14)
+
+### Infra / Pacotes
+
+- [ ] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
+- [ ] Instalar no Frontend: `socket.io-client`
+
+### Backend
+
+- [ ] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
+  - Estados `IDLE` (DPS=0), `CHARGING` (0–15 min, DPS=1×), `FLOW_STATE` (16+ min, DPS=5×), `INTERRUPTED` (DPS=0,
+    habilita penalidades)
+  - Acoplada à `CharacterClass` (Fatia 1) e à `EnergyReader` (energia baixa aumenta limiar de `FLOW_STATE` e risco de
+    `INTERRUPTED`)
+  - Cálculo de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
+- [ ] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
+  - `CombatState` persistido por usuário (`combat_sessions`) + `CombatService` (iniciar combate em `taskId`, tick de DPS,
+    pausar/interromper, aplicar `REGEN` por timestamp, finalizar vitória ao zerar HP ou concluir tarefa)
+  - `CombatGateway` (`@WebSocketGateway({ namespace: '/combat' })`): emite `combat:state`, `combat:damage`,
+    `combat:critical_strike`, `combat:interrupted` em tempo real; recebe `combo-breaker` (ponto pronto para o Guardião
+    do OS da Fase 13)
+  - Reagir a `pomodoro.session_logged` (ou início/fim em tempo real via WS/REST) mantendo `IDLE/CHARGING/FLOW_STATE/INTERRUPTED`
+    sincronizados com Foco e Bloco Maker
+- [ ] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
+  - `CriticalStrikeService`: aplica −20% do `Max_HP` do Boss com idempotência por chave do gatilho e cooldown anti-spam
+    de 10 min por usuário/boss; emite `combat:critical_strike` via Socket.io
+  - **Gatilhos universais** (qualquer projeto): concluir passo-chave do checklist em foco (`task.progress_updated` /
+    endpoint dedicado) ou concluir Bloco Maker sem interrupções (`pomodoro.session_logged` com `kind: 'maker'` e
+    `interruptionCount === 0`)
+  - **Conector opcional GitHub** (`POST /webhooks/github` + `githubRepo` no schema `Project`): valida HMAC-SHA256
+    (`X-Hub-Signature-256` sobre raw body — garantir `rawBody: true` no NestJS), checa idempotência por
+    `X-GitHub-Delivery` + commit SHA e resolve o alvo **apenas** na tarefa citada por tag/id ou no Boss aberto da Onda
+    atual do Projeto ligado àquele `githubRepo` (nunca acerta combate ativo de outro projeto)
+
+### Frontend
+
+- [ ] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
+      HP do Boss em tempo real, dano acumulado, `CRITICAL_STRIKE` e evento `combo-breaker`
+- [ ] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
+      Bloco Maker dirige a sessão de combate; marcar item do checklist durante foco dispara verificação de crítico
+      universal
+- [ ] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
+      projetos não técnicos)
+
+### Testes
+
+- [ ] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
+      timestamp, `CRITICAL_STRIKE` universal (passo do checklist e Bloco Maker limpo), cooldown de 10 min,
+      HMAC-SHA256 / idempotência / isolamento de `githubRepo` no webhook
+- [ ] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
 
 ## Fatia 4: Procrastinação (`Threat_Level`), Web Push e Roguelite (itens 15 a 17, 40 + Q10 Fase 9)
 
-- [ ] Varredura horária no servidor calculando `Threat_Level = 1 / Dias_Para_Deadline` em tarefas abertas; < 24h drena
-      Sanidade e gera alerta (*"O Golem está em fúria! Defenda-se!"*)
-- [ ] `web-push` (VAPID opt-in), rotas de inscrição push (`/notifications/push`), Service Worker `Frontend/public/sw.js`
-      e fallback `browserNotify`/WS
-- [ ] Quiet hours derivadas automaticamente do bloco de Sono da Rotina Invisível (Fase 9) ou faixa manual configurável
-      (resolve também o push com app fechado da Fase 9 Q10)
-- [ ] Mecânica Roguelite opt-in (`rogueliteEnabled`, inativo em Modo Gentil): *Recuo ao Acampamento* quando HP ou
-      Sanidade zera (preserva Nível, XP, Moedas, Loot e Skill Tree; limpa buffs temporários e restaura 70%)
-- [ ] Testes Jest (`Threat_Level`, drenagem de Sanidade, quiet hours com sono da rotina, Roguelite) e Vitest
+### Infra / Pacotes
+
+- [ ] Instalar `web-push` e `@types/web-push` no Backend (configurar chaves VAPID em `.env` e fallback seguro quando
+      chaves não existirem em teste/dev)
+- [ ] Criar Service Worker `Frontend/public/sw.js` para receber e exibir notificações Web Push com app fechado
+
+### Backend
+
+- [ ] **Varredura horária de `Threat_Level`** (`ThreatScannerService`):
+  - Cron/intervalo horário (desligado em `NODE_ENV === 'test'`, expondo método `scanNow()` testável) que calcula
+    `Threat_Level = 1 / Dias_Para_Deadline` em tarefas abertas (`Quest`)
+  - Tarefas com prazo < 24h drenam `sanity` proporcionalmente ao `Threat_Level` (respeitando `penaltiesEnabled` e
+    `gentleMode`) e disparam alerta *"O Golem está em fúria! Defenda-se!"* (com idempotência por tarefa/dia)
+- [ ] **Web Push + Quiet Hours** (`NotificationsPushModule` / `PushService`):
+  - Schema `push_subscriptions` (`userId`, `endpoint`, `keys`) + rotas `GET /notifications/push/vapid-key`,
+    `POST /notifications/push/subscribe`, `DELETE /notifications/push/subscribe`
+  - **Quiet hours**: lê automaticamente o bloco `sleep` da Rotina Invisível (`RoutineService`, Fase 9) ou faixa manual
+    configurável (`quietHoursStart`/`quietHoursEnd` em `Settings`), adiando/suprimindo push fora da janela (resolve
+    também o push com app fechado do ritual *"Encerrar o dia"*, Q10 da Fase 9)
+  - Configurações opt-in (`pushNotificationsEnabled` em `Settings`, padrão `false`)
+- [ ] **Roguelite opt-in (*Recuo ao Acampamento*)**:
+  - Interruptor `rogueliteEnabled` em `Settings` (padrão `false`; inativo se `gentleMode` estiver ligado)
+  - Quando `hp <= 0` ou `sanity <= 0`: preserva Nível, XP, Moedas, Loot, Conquistas e Skill Tree; limpa apenas
+    buffs/combos temporários da expedição, aplica +25% regen no Boss atual e restaura Herói a 70% de HP e Sanidade
+    com lançamento explicativo no livro-razão
+
+### Frontend
+
+- [ ] `composables/usePushNotifications.ts`: registro do `sw.js`, pedido opt-in de permissão do navegador, envio da
+      assinatura para o Backend e fallback para `browserNotify`/WS quando push estiver desligado ou indisponível
+- [ ] `SettingsDialog.vue`: controles para Web Push opt-in, quiet hours (usar sono da rotina ou manual) e interruptor
+      *Modo Roguelite (Recuo ao Acampamento)*
+- [ ] Modal/aviso diegético de *Recuo ao Acampamento* quando o Roguelite disparar e selo de ameaça (`Threat_Level`) nas
+      tarefas em fúria (< 24h)
+
+### Testes
+
+- [ ] Jest: cálculo de `Threat_Level`, drenagem de Sanidade < 24h, quiet hours lendo bloco de Sono da rotina, envio
+      mockado de `web-push` respeitando opt-in/quiet hours, transição Roguelite preservando inventário/skills
+- [ ] Vitest: `usePushNotifications`, configurações de push/roguelite e banner de `Threat_Level`
 
 ## Fatia 5: Árvore de Habilidades Utilitárias por Evidência (itens 38, 41)
 
-- [ ] Catálogo versionado de nós em 3 ramos (*Foco*, *Execução*, *Consistência*, ~9 a 12 nós) com melhorias reais e
-      atalhos sem trancar recursos básicos do app
-- [ ] Verificador de **Evidência Real** no livro-razão (Quests profundas, blocos Maker, streak) + gasto de Ponto de
-      Habilidade por nível
-- [ ] Aplicação dos nós ativos nos serviços (entrada acelerada em `FLOW_STATE`, janela extra de Combo de Âncora, escudo
-      contra 1ª interrupção do dia, ordenação/radar de `Threat_Level`, etc.)
-- [ ] UI da Árvore de Habilidades na Ficha do Herói com requisitos de evidência transparentes
-- [ ] Testes Jest (evidência mínima, anti-grind, desbloqueio e efeito real) e Vitest
+### Backend
+
+- [ ] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
+  - 3 ramos (~9 a 12 nós no total): **Foco** (ex.: entrada acelerada em `FLOW_STATE`, escudo contra 1ª interrupção do
+    dia), **Execução** (ex.: janela extra no Combo de Âncora, atalho de decomposição tática no Boss), **Consistência**
+    (ex.: +1 congelamento mensal de streak, radar/ordenação por `Threat_Level`)
+  - Regra de ouro: nenhum nó tranca tela ou funcionalidade básica que já existe no app
+- [ ] **Verificador de Evidência Real** (`SkillTreeService`):
+  - Lê o livro-razão (`GameLedgerService`) para comprovar evidência mínima (ex.: X Quests profundas concluídas, Y
+    blocos Maker completos, streak de Z dias) — impedindo grind artificial por micro-tarefas triviais (item 41)
+  - Valida gasto de Ponto de Habilidade ganho por nível e persiste `unlockedSkillIds` em `CharacterState`
+  - Rotas `GET /character/:userId/skills` e `POST /character/:userId/skills/unlock` (`{ skillId }`)
+- [ ] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
+      `ConsistencyService` (`freezesPerMonth`) e ordenação do `day-plan`
+
+### Frontend
+
+- [ ] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
+      ramos, pontos disponíveis, barra de **Evidência Real** por nó (quanto falta no livro-razão) e botão de desbloqueio
+- [ ] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
+
+### Testes
+
+- [ ] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
+      ponto de nível, efeito real de cada nó nos serviços
+- [ ] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
 
 ## Fatia 6: Landmarks, Training Arcs, Saguão Vivo e Sala `/chronicles` (itens 27, 29 a 35, 37)
 
-- [ ] Landmarks em 4 Atos (*Chamado, Provações, Transformação, Resultado*) no Grimório (`/projects`) sem barra fria de
-      `%`
-- [ ] Modo **Arco de Treino** em 3 Atos (*Base, Intensificação, Prova com Boss Gate*) configurável em projetos/ciclos
-- [ ] Escolha Narrativa (item 32) ao concluir Projeto/Ciclo grande, gravando epílogo e relíquia no Diário
-- [ ] Nova sala `/chronicles` (`Salão de Crônicas`, `Alt+7` em `GUILD_ROOMS`, `CHRONICLES_RECTS`): Diário de Aventuras
-      (integrado aos streaks da Fase 6), NPC Bardo (crônica semanal via `PromptRegistry` + Zod + fallback local) e Cenas
-      com o Mestre (1×/semana atualizando PTI/pesos/capacidade)
-- [ ] Saguão (`/`) dinâmico reagindo a streak, `Threat_Level` e crônica semanal nova (item 29)
-- [ ] Testes Jest (Bardo, Cenas com o Mestre, Escolha Narrativa, 4 Atos / 3 Atos) e Vitest (`/chronicles`, `useRoomNav`
-      Alt+7, Grimório)
+### Backend
+
+- [ ] **Landmarks (4 Atos) e Training Arcs (3 Atos)**:
+  - Adicionar `narrativeMode` (`'journey' | 'training-arc'`, padrão `'journey'`) no schema `Project` e no DTO
+  - Serviço `NarrativeProgressService`: calcula progresso por **Landmarks** sobre Ondas/Marcos para **4 Atos**
+    (*Chamado, Provações, Transformação, Resultado*) ou **3 Atos** (*Base, Intensificação, Prova com Boss Gate*)
+- [ ] **Diário, Bardo, Cena com o Mestre e Escolha Narrativa** (`Backend/src/chronicles/`):
+  - Schemas `chronicle_entries` (vitórias, epílogos, relíquias, crônicas semanais do Bardo e notas do Mestre)
+  - **NPC Bardo**: prompt `chronicles.bard-weekly` no `PromptRegistry` + Zod consumindo contexto estruturado (`realm_lore`
+    + vitórias + streaks da `ConsistencyService` sem duplicar cálculo, item 31) + fallback determinístico local
+  - **Cena com o Mestre** (1×/semana): conversa guiada curta (*"o que aprendeu? o que ajustar?"*) que registra insight e
+    ajusta parâmetros reais (capacidade/pesos do PTI/Settings)
+  - **Escolha Narrativa** (item 32): ao concluir Projeto/Ciclo grande, oferece escolha de desfecho que grava epílogo +
+    relíquia no Diário
+  - Rotas `GET /chronicles/:userId`, `POST /chronicles/:userId/bard/generate`, `POST /chronicles/:userId/mentor-scene`,
+    `POST /chronicles/:userId/project-ending`
+
+### Frontend
+
+- [ ] **Grimório (`/projects`)**: substituir barra fria de `%` pelo componente `ProjectLandmarks.vue` (4 Atos ou 3 Atos
+      no modo Arco de Treino) e seletor de modo na criação/edição do projeto; modal de **Escolha Narrativa** ao concluir
+      projeto/ciclo
+- [ ] **Nova sala `/chronicles` (`Salão de Crônicas`, `Alt+7`)**:
+  - Registrar `'chronicles'` em `GUILD_ROOMS` (`useRoomNav.ts`) e `GuildRoomNav.vue`
+  - `Frontend/pages/chronicles/index.vue` + `features/chronicles/` (`CHRONICLES_RECTS` pronto para pintura opcional,
+    layout diegético funcional em grimório/pergaminho à luz de vela) com 3 painéis: **Diário de Aventuras**, **Crônica
+    do Bardo** e **Cena com o Mestre**
+- [ ] **Saguão (`/`) dinâmico** (`pages/index.vue` / `GuildHall*`): estandartes/brasas/avisos reagindo ao streak atual,
+      `Threat_Level` alto e aviso de crônica nova do Bardo (item 29)
+
+### Testes
+
+- [ ] Jest: cálculo de 4 Atos / 3 Atos, Bardo (IA mockada + fallback local + reuso de streak), Cena com o Mestre
+      atualizando PTI/pesos, Escolha Narrativa
+- [ ] Vitest: `ProjectLandmarks.vue`, `useRoomNav` (`Alt+7`), `/chronicles` e elementos dinâmicos do Saguão
 
 ## Fatia 7: Player 2D de Ação, Scripts Blender/Packer, Monstros e Palco no Modo Foco (itens 43 a 54)
 
-- [ ] Scripts em `scripts/action-sprites/`: render em lote Blender (câmera 3/4 lateral, PNG transparente) + empacotador
-      WebP + `manifest.json` + `.gitignore` bloqueando FBX crus do Mixamo + registro de licença/origem
-- [ ] `ActionSpritePlayer` 2D (pausa fora da tela via `IntersectionObserver`, respeita `prefers-reduced-motion`, camadas
-      de equipamento por slot/tier e fallback para retrato/`HeroAvatar` quando `pendingArt` ou sem folha WebP)
-- [ ] Tabelas de estados e ações: Herói (9 ações do item 49 ligadas ao `heroActor` e `COMBAT_STATE_MAP` sem
-      `pendingArt` quebrado) + Monstros (`goblin`, `slime`) com tabela própria
-- [ ] Palco Herói × Inimigo integrado à tela de Modo Foco (com interruptor minimalista para ocultar animação) e aba de
-      prova no `/hero-lab` com sprites sintéticos de validação
-- [ ] Testes Vitest (player 2D, manifesto, fallback, `COMBAT_STATE_MAP`, monstros e `/hero-lab`)
+### Scripts / Pipeline de Arte (fora do runtime do app)
+
+- [ ] `scripts/action-sprites/blender_render.py`: render em lote no Blender com câmera fixa 3/4 lateral e PNG com fundo
+      transparente (item 46)
+- [ ] `scripts/action-sprites/pack_sprites.py` (ou `.mjs`): empacota PNGs em folha WebP + `manifest.json` (`frames`,
+      `fps`, `loop`, `frameSize`, `layers`) respeitando orçamento de tamanho (item 47)
+- [ ] `.gitignore` bloqueando FBX crus do Mixamo e referências pessoais + `scripts/action-sprites/LICENSES.md` para
+      origem/licença dos assets (itens 43, 53)
+- [ ] Gerador de sprites sintéticos de prova (círculo/silhueta com 4 ações) para validar o player antes dos renders do
+      Blender chegarem
+
+### Frontend
+
+- [ ] `ActionSpritePlayer.vue` (`features/hero/components/`): toca folha WebP via `manifest.json`, pausa automaticamente
+      quando fora da tela (`IntersectionObserver`), respeita `prefers-reduced-motion`, compõe camadas de equipamento por
+      slot/tier no mesmo esqueleto (item 51) e cai para `HeroAvatar`/retrato quando `pendingArt` ou sem folha disponível
+      (item 54)
+- [ ] **Tabelas de estados e ações**:
+  - `heroActor.ts`: mapear todas as 9 ações do item 49 (`idle`, `run`, `attack`, `defend`, `hit`, `victory`, `gather`,
+    `flee`, `hide`) e ligar `COMBAT_STATE_MAP` sem quebrar enquanto a arte final não chega (item 50)
+  - `monsterActors.ts` (`goblin`, `slime`, `boss`): cada monstro com sua própria tabela de estados/ações e player
+    independente (item 52)
+- [ ] **Palco no Modo Foco + `/hero-lab`**:
+  - `CombatStage.vue` montado dentro da tela de Modo Foco (`PomodoroWidget.vue`) mostrando Herói × Inimigo, barra de HP
+    do Boss, estado da FSM (`CHARGING` / `FLOW_STATE` / `INTERRUPTED`), `CRITICAL_STRIKE` e chave minimalista para ocultar
+    a animação durante deep work
+  - Aba **"Ação 2D"** em `/hero-lab` (`pages/hero-lab.vue`) para testar as ações, camadas e monstros com o player 2D
+
+### Testes
+
+- [ ] Vitest: `ActionSpritePlayer.vue` (carregamento de `manifest.json`, `IntersectionObserver`, `prefers-reduced-motion`,
+      fallback para retrato), `heroActor` (9 ações + `COMBAT_STATE_MAP`), `monsterActors` (`goblin`/`slime`) e aba do
+      `/hero-lab`
 
 ## Fechamento
 
