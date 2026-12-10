@@ -15,7 +15,7 @@
     </div>
 
     <!-- a agenda, como num caderno: horas à esquerda, a linha do dia e as entradas -->
-    <div class="agenda">
+    <div ref="agendaEl" class="agenda">
       <template v-for="(entry, at) in agenda" :key="entry.key">
         <div v-if="entry.type === 'fixed'" class="row fixed-row" :class="`kind-${entry.kind}`">
           <time class="when">{{ clock(entry.start) }}</time>
@@ -184,7 +184,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, nextTick, ref, watch } from 'vue';
 import { clock, type DayChip } from '~/composables/utils/dayAllocation';
 import { doneByEntry, doneMinutes, type DoneBlock } from '~/composables/utils/dayDone';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
@@ -251,6 +251,20 @@ const isPast = (row: Row) => props.now !== null && row.start + row.chip.minutes 
 /** Missões numeradas na ordem do dia inteiro, não por janela. */
 const questNumber = (index: number, k: number) =>
   props.budget.windows.slice(0, index).reduce((sum, _w, i) => sum + props.chipsIn(i).length, 0) + k + 1;
+
+// ampliada, abre já na missão da vez: de manhã para cá é só rotina que passou
+const agendaEl = ref<HTMLElement | null>(null);
+watch(
+  () => props.wide,
+  async (wide) => {
+    if (!wide) return;
+    await nextTick();
+    const list = agendaEl.value;
+    const target = list?.querySelector<HTMLElement>('.placed.is-current, .placed:not(.is-past)');
+    // deixa à vista o título da janela acima da missão
+    if (list && target) list.scrollTop = Math.max(0, target.offsetTop - 52);
+  },
+);
 
 const totalDone = computed(() => doneMinutes(props.done));
 const donePct = computed(() =>
@@ -945,5 +959,29 @@ const anchorTitle = (anchor: AnchorDayItem) =>
 }
 .is-wide .anchor-item {
   font-size: 13px;
+}
+/* tela baixa: a altura vai para as missões */
+@media (max-height: 820px) {
+  .is-wide {
+    gap: 6px;
+  }
+  .is-wide .summary {
+    padding-bottom: 6px;
+    font-size: 15px;
+  }
+  .is-wide .agenda {
+    gap: 5px;
+  }
+  .is-wide .fixed-row,
+  .is-wide .done-row {
+    min-height: 28px;
+  }
+  .is-wide .placed {
+    min-height: 52px;
+    padding: 4px 0;
+  }
+  .is-wide .anchor-sub {
+    display: none;
+  }
 }
 </style>

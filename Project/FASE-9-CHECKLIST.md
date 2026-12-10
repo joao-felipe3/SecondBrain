@@ -129,9 +129,9 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
       (`art-source/scenes/day-expandido.jpg`, fora do Git)
 - [x] `scripts/day-scene/build_day.py` gera `public/imagens/Day-expandido.webp` (3840 px)
 - [x] Cor medida contra as outras salas por material (pergaminho e pedra ainda um pouco pálidos/amarelados, aceitável)
-- [ ] Medir os retângulos da interface sobre a arte (pergaminho central, folha lateral, placa, medalhões, faixa da
+- [x] Medir os retângulos da interface sobre a arte (pergaminho central, folha lateral, placa, medalhões, faixa da
       mesa, região das engrenagens: x 0 a 0,14 e y 0,10 a 0,64) e definir `DAY_RECTS`
-- [ ] Testar o enquadramento em 1920×940, 1440×900 e 2560×1080
+- [x] Testar o enquadramento em 1920×940, 1440×900 e 2560×1080
 
 ## Fatia 1: Rotina Invisível, orçamento e Quest/Upkeep (itens 1 a 5, 29)
 
@@ -174,7 +174,7 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 - [x] Visão vertical de janelas no celular
 - [x] Aba do calendário vira resumo curto (substitui o plano lateral)
 - [x] Testes de unidade (alocação) e de componente
-- [ ] Verificação visual em 2560×1080 (a captura travou; as de 1920×940 e 1440×900 estão feitas)
+- [x] Verificação visual em 2560×1080 (feita depois, junto com 1366×650, 1024×768 e 390×844)
 - Fora desta fatia, por dependerem de outras: botão "Encerrar o dia" (Fatia 6) e edição da rotina nas engrenagens 3D (Fatia 7). Até lá a rotina é cadastrada pela API (`/routine`). Botão "Iniciar bloco" (Fatia 5) e medalhões/armadura da Durabilidade (Fatia 4) já conectados no `/day`.
 - Verificado no navegador em 1920×940 e 1440×900 (com dados reais) e em celular (390×844).
 

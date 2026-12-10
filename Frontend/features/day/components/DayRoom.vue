@@ -775,6 +775,22 @@ onBeforeUnmount(() => {
   height: 46px;
   transform: translateX(-50%);
   border-top: 2px solid rgba(90, 55, 20, 0.35);
+  /* o botão "Foco" flutua no canto: a bandeja começa depois dele */
+  padding-left: max(1.2cqw, calc(124px - (100vw - min(1240px, 94vw)) / 2 - 24px));
+}
+@media (max-height: 820px) {
+  .scroll.is-expanded {
+    top: 64px;
+    bottom: 6px;
+    padding: 46px 18px 58px;
+  }
+  .cap.is-expanded {
+    top: 70px;
+  }
+  .tray.is-expanded {
+    bottom: 12px;
+    height: 40px;
+  }
 }
 
 .bench {
