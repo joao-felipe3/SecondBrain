@@ -87,12 +87,13 @@ export class RoutineService {
   ): Promise<RoutineBlockView> {
     const patch: Record<string, unknown> = {};
     if (dto.name !== undefined) patch.name = dto.name.trim();
-    if (dto.kind !== undefined) patch.kind = dto.kind;
-    if (dto.daysOfWeek !== undefined) patch.daysOfWeek = uniqueSorted(dto.daysOfWeek);
-    if (dto.startMinute !== undefined) patch.startMinute = dto.startMinute;
-    if (dto.durationMinutes !== undefined) patch.durationMinutes = dto.durationMinutes;
-    if (dto.isAnchor !== undefined) patch.isAnchor = dto.isAnchor;
-    if (dto.energyCost !== undefined) patch.energyCost = dto.energyCost;
+    if (dto.kind !== undefined) patch.kind = String(dto.kind);
+    if (dto.daysOfWeek !== undefined) patch.daysOfWeek = uniqueSorted(dto.daysOfWeek.map(Number));
+    if (dto.startMinute !== undefined) patch.startMinute = Number(dto.startMinute);
+    if (dto.durationMinutes !== undefined) patch.durationMinutes = Number(dto.durationMinutes);
+    if (dto.isAnchor !== undefined) patch.isAnchor = dto.isAnchor === true;
+    if (dto.energyCost !== undefined)
+      patch.energyCost = dto.energyCost === null ? null : Number(dto.energyCost);
     const updated = await this.model
       .findOneAndUpdate({ _id: this.objectId(id), userId: userIdOr(userId) }, patch, { new: true })
       .lean()
@@ -205,7 +206,7 @@ export class RoutineService {
 
   private objectId(id: string): string {
     if (!isValidObjectId(id)) throw new NotFoundException('Bloco da rotina não encontrado.');
-    return id;
+    return String(id);
   }
 
   private dayKey(date: string): string {

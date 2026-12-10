@@ -82,7 +82,13 @@ export class DurabilityService {
     const cleanPillar = normalizePillar(pillar);
     const cleanValue = Math.min(100, Math.max(0, Math.round(Number(value) || 0)));
     const dayKey = day ?? (await this.dayKeyOf(userId, now));
-    const filter = { userId: String(userId), pillar: cleanPillar, day: dayKey, source };
+    // Só texto no filtro: um objeto vindo da requisição não vira operador do Mongo.
+    const filter = {
+      userId: String(userId),
+      pillar: cleanPillar,
+      day: String(dayKey),
+      source: String(source),
+    };
     const update =
       source === 'manual'
         ? { $set: { value: cleanValue }, $setOnInsert: filter }

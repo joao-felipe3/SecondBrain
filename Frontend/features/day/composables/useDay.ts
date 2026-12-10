@@ -9,7 +9,6 @@ import { useDayPlan } from '~/composables/useDayPlan';
 import {
   allocateDay,
   chipsFrom,
-  fitsWindow,
   overcommitOf,
   plannedMinutes,
   usedMinutes,

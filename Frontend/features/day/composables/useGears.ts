@@ -3,15 +3,7 @@
 // arte (x, y) vira (x, -y). Quem desenha é `features/day/components/DayGears.vue`.
 
 import { cylinderMesh, sphereMesh, type Mesh } from '~/features/calendar/composables/useArmillary';
-import {
-  identity,
-  multiply,
-  rotX,
-  rotY,
-  rotZ,
-  translate,
-  type Mat4,
-} from '~/composables/scene/meshMath';
+import { identity, multiply, rotY, rotZ, translate, type Mat4 } from '~/composables/scene/meshMath';
 
 export { identity, multiply, rotZ, translate, type Mat4, type Mesh };
 

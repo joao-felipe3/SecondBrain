@@ -55,7 +55,10 @@ export class AnchorService {
   ) {}
 
   private async completionsOf(userId: string, day: string) {
-    const rows = await this.model.find({ userId, day }).lean().exec();
+    const rows = await this.model
+      .find({ userId: String(userId), day: String(day) })
+      .lean()
+      .exec();
     return (rows as unknown as Array<Record<string, unknown>>).map((row) => ({
       blockId: String(row.blockId),
       completedAt: new Date(row.completedAt as Date),
@@ -66,7 +69,7 @@ export class AnchorService {
   /** O instante em que a âncora foi tocada naquele dia, ou `null`. É o que o Combo X2 consulta ao concluir a tarefa. */
   async completionAt(userId: string, blockId: string, day: string): Promise<Date | null> {
     const row = await this.model
-      .findOne({ userId: userIdOr(userId), blockId, day })
+      .findOne({ userId: userIdOr(userId), blockId: String(blockId), day: String(day) })
       .lean()
       .exec();
     return row ? new Date((row as unknown as { completedAt: Date }).completedAt) : null;
