@@ -10,15 +10,36 @@
         draggable="false"
       />
 
+      <!-- a cena ganha vida: estandartes que balançam e chamas nas tochas, velas e na fogueira -->
+      <DayProps />
+      <DayLights />
+      <DayFlames />
+
       <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
       <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
-        <button type="button" class="arrow" aria-label="Dia anterior" @click="day.go(-1)">‹</button>
-        <h1 class="sign-title" aria-live="polite">{{ title }}</h1>
-        <button type="button" class="arrow" aria-label="Dia seguinte" @click="day.go(1)">›</button>
+        <button type="button" class="arrow" aria-label="Dia anterior" @click="day.go(-1)">
+          <svg class="arrow-icon" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M6.5 1.5 3 5l3.5 3.5" />
+          </svg>
+        </button>
+        <h1 class="sign-title" aria-live="polite" :aria-label="title">
+          <span class="sign-weekday">{{ titleParts.weekday }}</span>
+          <span class="sign-date">{{ titleParts.date }}</span>
+        </h1>
+        <button type="button" class="arrow" aria-label="Dia seguinte" @click="day.go(1)">
+          <svg class="arrow-icon" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M3.5 1.5 7 5 3.5 8.5" />
+          </svg>
+        </button>
       </header>
 
       <!-- rolo central: a linha do tempo do dia acordado -->
-      <section class="scroll" :style="rectStyle(DAY_RECTS.scroll)" aria-label="Linha do tempo do dia">
+      <section
+        class="scroll"
+        :class="{ 'is-expanded': expanded }"
+        :style="rectStyle(expanded ? DAY_TIMELINE_EXPANDED : DAY_RECTS.scroll)"
+        aria-label="Linha do tempo do dia"
+      >
         <p v-if="!day.budget.value" class="empty">Lendo a rotina do dia…</p>
         <template v-else>
           <DayTimeline
@@ -28,18 +49,35 @@
             :used="day.used"
             :selected="selected"
             :drag-over="dragOver"
+            :wide="expanded"
             @drop-chip="onDropChip"
             @pick-window="onPickWindow"
             @unassign="day.unassign"
             @complete-anchor="onCompleteAnchor"
             @drag-over="(i) => (dragOver = i)"
           />
-          <p v-if="!day.budget.value.hasRoutine" class="hint">
-            Sem rotina cadastrada: o dia usa o padrão (7h às 23h). A rotina entra na edição das
-            engrenagens.
-          </p>
         </template>
       </section>
+
+      <!-- faixa no rolo de cima: a legenda e o botão ficam fora do pergaminho, que é só da linha do tempo -->
+      <div
+        class="cap"
+        :class="{ 'is-expanded': expanded }"
+        :style="rectStyle(expanded ? DAY_TIMELINE_CAP_EXPANDED : DAY_TIMELINE_CAP)"
+      >
+        <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
+          Sem rotina cadastrada: o dia vai das 7h às 23h.
+        </p>
+        <button
+          type="button"
+          class="expand"
+          :aria-pressed="expanded"
+          :title="expanded ? 'Recolher a linha do tempo (Esc)' : 'Ampliar a linha do tempo'"
+          @click="expanded = !expanded"
+        >
+          {{ expanded ? '⤡ Recolher' : '⤢ Ampliar' }}
+        </button>
+      </div>
 
       <!-- folha presa à direita: o orçamento -->
       <aside class="sheet" :style="rectStyle(DAY_RECTS.sheet)" aria-label="Orçamento do dia">
@@ -114,13 +152,23 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
-import { DAY_BG_URL, DAY_RECTS, rectStyle } from '~/features/day/composables/useDayScene';
+import {
+  DAY_BG_URL,
+  DAY_RECTS,
+  DAY_TIMELINE_CAP,
+  DAY_TIMELINE_CAP_EXPANDED,
+  DAY_TIMELINE_EXPANDED,
+  rectStyle,
+} from '~/features/day/composables/useDayScene';
 import { isCompactCalendar } from '~/features/calendar/composables/useCalendarScene';
 import { dayToDate } from '~/composables/utils/dayKeys';
 import DayTimeline from '~/features/day/components/DayTimeline.vue';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
 import DayMobile from '~/features/day/components/DayMobile.vue';
+import DayProps from '~/features/day/components/DayProps.vue';
+import DayLights from '~/features/day/components/DayLights.vue';
+import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
@@ -147,8 +195,19 @@ const title = computed(() => {
   return text.charAt(0).toUpperCase() + text.slice(1);
 });
 
+/** A placa tem duas linhas (dia da semana e data): numa só o texto passava da madeira. */
+const titleParts = computed(() => {
+  const [weekday, ...rest] = title.value.split(', ');
+  return { weekday: weekday ?? '', date: rest.join(', ') };
+});
+
 // ---- colocar fichas: arrastar, ou tocar na ficha e depois na janela (teclado e celular) ----
 const selected = ref<string | null>(null);
+/** A linha do tempo aberta sobre a cena: o rolo da arte é pequeno para uma agenda cheia. */
+const expanded = ref(false);
+const onEscape = (e: KeyboardEvent) => {
+  if (e.key === 'Escape') expanded.value = false;
+};
 const dragOver = ref<number | null>(null);
 const notice = ref('');
 let noticeTimer: ReturnType<typeof setTimeout> | null = null;
@@ -202,9 +261,11 @@ onMounted(() => {
   checkLayout();
   void durability.fetchDurability();
   window.addEventListener('resize', checkLayout);
+  window.addEventListener('keydown', onEscape);
 });
 onBeforeUnmount(() => {
   window.removeEventListener('resize', checkLayout);
+  window.removeEventListener('keydown', onEscape);
   if (noticeTimer) clearTimeout(noticeTimer);
 });
 </script>
@@ -220,11 +281,12 @@ onBeforeUnmount(() => {
 
 /* palco com a proporção da arte (3840×2160), ampliado até cobrir a tela */
 .stage {
-  --stage-w: max(100vw, calc(100dvh * 3840 / 2160));
-  --stage-h: calc(var(--stage-w) * 2160 / 3840);
+  --stage-w: max(100vw, calc(100dvh * 3840 / 2161));
+  --stage-h: calc(var(--stage-w) * 2161 / 3840);
   position: absolute;
   left: calc((100vw - var(--stage-w)) / 2);
-  top: calc((100dvh - var(--stage-h)) * 0.25);
+  /* mais chão à mostra que as outras salas: a arte do dia tem o tapete na base, e o teto (vigas) sobra */
+  top: calc((100dvh - var(--stage-h)) * 0.6);
   width: var(--stage-w);
   height: var(--stage-h);
   container-type: size;
@@ -252,7 +314,12 @@ onBeforeUnmount(() => {
 
 .sign-title {
   flex: 1;
+  min-width: 0;
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
   text-align: center;
   white-space: nowrap;
   font-family: var(--font-guild-title, 'Cinzel', serif);
@@ -264,13 +331,20 @@ onBeforeUnmount(() => {
     0 0 0.7cqw rgba(0, 0, 0, 0.7);
 }
 
+.sign-weekday {
+  font-size: 0.62em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
 .arrow {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
   width: max(24px, 2.1cqw);
   height: max(24px, 2.1cqw);
-  padding: 0 0 0.15cqw;
+  padding: 0;
   border: 2px solid #3a1c08;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #f2d58a, #b0851f 62%, #6b4a10);
@@ -285,6 +359,16 @@ onBeforeUnmount(() => {
     transform 0.15s ease,
     filter 0.15s ease;
 }
+.arrow-icon {
+  width: 46%;
+  height: 46%;
+  fill: none;
+  stroke: #2e1606;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .arrow:hover {
   transform: scale(1.1);
   filter: brightness(1.12);
@@ -294,12 +378,62 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
+/* a linha do tempo toma o que sobra; o aviso fica embaixo, escrito a tinta no pergaminho */
 .scroll {
   position: absolute;
+  display: flex;
+  flex-direction: column;
   box-sizing: border-box;
-  padding: 0.6cqw 0.8cqw;
+  padding: 0.3cqw 0.5cqw;
   color: #3d1f08;
   overflow: hidden;
+}
+.scroll.is-expanded {
+  z-index: 30;
+  padding: 2.4cqw 1.4cqw 1.1cqw;
+  border: 0.2cqw solid #6a4520;
+  border-radius: 0.6cqw;
+  background: radial-gradient(ellipse at center, #f7dfae 0%, #ecc98a 100%);
+  box-shadow: 0 1cqw 3cqw rgba(10, 4, 0, 0.7);
+}
+.scroll.is-expanded :deep(.timeline) {
+  font-size: max(13px, 1cqw);
+}
+/* a faixa fica sobre o rolo de cima (arte vazia) e, ampliada, no topo do painel */
+.cap {
+  position: absolute;
+  z-index: 31;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1cqw;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+.cap > * {
+  pointer-events: auto;
+}
+.expand {
+  position: absolute;
+  right: 1cqw;
+  top: 50%;
+  transform: translateY(-50%);
+  padding: 0.1cqw 0.5cqw;
+  border: 1px solid rgba(74, 42, 12, 0.7);
+  border-radius: 0.3cqw;
+  background: rgba(255, 244, 214, 0.75);
+  color: #4a2a0c;
+  font: inherit;
+  font-size: max(9px, 0.62cqw);
+  cursor: pointer;
+}
+.expand:hover {
+  background: #fde68a;
+}
+.scroll :deep(.timeline) {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
 }
 .empty,
 .hint {
@@ -309,13 +443,14 @@ onBeforeUnmount(() => {
   color: #6a4520;
 }
 .hint {
-  margin-top: 0.4cqw;
+  text-align: center;
+  font-size: max(9px, 0.68cqw);
 }
 
 .sheet {
   position: absolute;
   box-sizing: border-box;
-  padding: 0.4cqw 0.5cqw;
+  padding: 0;
   color: #3d1f08;
   overflow: hidden;
 }
@@ -336,14 +471,15 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30%;
+  width: 31%;
   height: 100%;
-  padding: 0;
+  padding: 0 7%;
   border: 0;
   background: none;
   color: #3d1700;
   font-family: 'IM Fell English SC', var(--font-guild-title, 'Cinzel', serif);
-  font-size: max(11px, 1cqw);
+  font-size: max(10px, 0.82cqw);
+  letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;

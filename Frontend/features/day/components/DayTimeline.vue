@@ -1,78 +1,84 @@
 <template>
-  <div class="timeline">
-    <div class="ruler" aria-hidden="true">
-      <span v-for="tick in ticks" :key="tick.minute" class="tick" :style="{ left: `${tick.left}%` }">
-        {{ tick.label }}
+  <div class="timeline" :class="{ 'is-wide': wide }">
+    <!-- resumo do dia: quanto já foi planejado do tempo livre -->
+    <div class="summary" :class="{ 'is-over': totalUsed > budget.freeMinutes }">
+      <span>
+        <b>{{ hours(totalUsed) }}</b> planejadas de <b>{{ hours(budget.freeMinutes) }}</b> livres
       </span>
+      <span class="meter" aria-hidden="true"><i :style="{ width: `${meterPct}%` }" /></span>
     </div>
 
-    <div class="track">
-      <!-- a rotina: o que já está comprometido -->
-      <div
-        v-for="segment in budget.fixed"
-        :key="`${segment.blockId}-${segment.start}`"
-        class="fixed"
-        :class="`kind-${segment.kind}`"
-        :style="spanStyle(segment.start, segment.end)"
-        :title="`${segment.name} · ${clock(segment.start)}–${clock(segment.end)}`"
-      >
-        <span class="fixed-name">{{ segment.name }}</span>
-      </div>
+    <!-- a agenda, como num caderno: horas à esquerda, a linha do dia e as entradas -->
+    <div class="agenda">
+      <template v-for="entry in agenda" :key="entry.key">
+        <div v-if="entry.type === 'fixed'" class="row fixed-row" :class="`kind-${entry.kind}`">
+          <time class="when">{{ clock(entry.start) }}</time>
+          <span class="what">{{ entry.name }}</span>
+          <span class="len">{{ entry.minutes }} min</span>
+        </div>
 
-      <!-- as janelas livres: onde as missões entram -->
-      <div
-        v-for="(window, index) in budget.windows"
-        :key="`w-${window.start}`"
-        class="window"
-        :class="{
-          'is-manager': window.fit === 'manager',
-          'is-over': dragOver === index,
-          'is-target': selected !== null,
-        }"
-        :style="spanStyle(window.start, window.end)"
-        role="button"
-        tabindex="0"
-        :aria-label="`Janela livre das ${clock(window.start)} às ${clock(window.end)}, ${window.minutes} minutos`"
-        @dragover.prevent="$emit('drag-over', index)"
-        @dragleave="$emit('drag-over', null)"
-        @drop.prevent="onDrop($event, index)"
-        @click="$emit('pick-window', index)"
-        @keydown.enter.prevent="$emit('pick-window', index)"
-      >
-        <span class="window-head"
-          >{{ clock(window.start) }} · {{ used(index) }}/{{ window.minutes }} min</span
+        <div
+          v-else
+          class="window"
+          :class="{
+            'is-manager': entry.fit === 'manager',
+            'is-over': dragOver === entry.index,
+            'is-target': selected !== null,
+          }"
+          role="button"
+          tabindex="0"
+          :aria-label="`Janela livre das ${clock(entry.start)} às ${clock(entry.end)}, ${entry.minutes} minutos`"
+          @dragover.prevent="$emit('drag-over', entry.index)"
+          @dragleave="$emit('drag-over', null)"
+          @drop.prevent="onDrop($event, entry.index)"
+          @click="$emit('pick-window', entry.index)"
+          @keydown.enter.prevent="$emit('pick-window', entry.index)"
         >
-        <button
-          v-for="chip in chipsIn(index)"
-          :key="chip.id"
-          type="button"
-          class="placed"
-          :title="`${chip.name} (${chip.minutes} min). Toque para tirar da janela.`"
-          draggable="true"
-          @dragstart="onDragStart($event, chip.id)"
-          @click.stop="$emit('unassign', chip.id)"
-        >
-          {{ chip.name }}
-        </button>
-      </div>
-
-      <!-- as âncoras -->
-      <button
-        v-for="anchor in anchors"
-        :key="anchor.blockId"
-        type="button"
-        class="anchor"
-        :class="`is-${anchor.status}`"
-        :style="{ left: `${leftOf(anchor.start)}%` }"
-        :disabled="anchor.status === 'done'"
-        :title="anchorTitle(anchor)"
-        :aria-label="anchorTitle(anchor)"
-        @click="$emit('complete-anchor', anchor.blockId)"
-      >
-        ◆
-      </button>
+          <div class="row window-head">
+            <time class="when">{{ clock(entry.start) }}</time>
+            <span class="what">
+              {{ entry.fit === 'manager' ? 'Janela curta' : 'Janela livre' }} até {{ clock(entry.end) }}
+            </span>
+            <span class="len" :class="{ 'is-full': used(entry.index) > entry.minutes }">
+              {{ Math.max(0, entry.minutes - used(entry.index)) }} min livres
+            </span>
+          </div>
+          <button
+            v-for="(row, k) in rowsIn(entry.index)"
+            :key="row.chip.id"
+            type="button"
+            class="row placed"
+            :class="[`tone-${k % 3}`, { 'is-spill': row.spill }]"
+            :style="{ '--mins': row.chip.minutes }"
+            :title="`${row.chip.name} (${row.chip.minutes} min). Toque para tirar da janela.`"
+            draggable="true"
+            @dragstart="onDragStart($event, row.chip.id)"
+            @click.stop="$emit('unassign', row.chip.id)"
+          >
+            <time class="when">{{ clock(row.start) }}</time>
+            <span class="what">{{ row.chip.name }}</span>
+            <span class="len">{{ row.chip.minutes }} min<i aria-hidden="true">✕</i></span>
+          </button>
+          <div
+            v-if="rowsIn(entry.index).length && used(entry.index) < entry.minutes"
+            class="row free-row"
+          >
+            <time class="when">{{ clock(entry.start + used(entry.index)) }}</time>
+            <span class="what">Livre até {{ clock(entry.end) }}</span>
+            <span class="len">{{ entry.minutes - used(entry.index) }} min</span>
+          </div>
+          <p v-if="!rowsIn(entry.index).length" class="empty">
+            {{
+              selected !== null
+                ? 'Toque aqui para colocar a missão escolhida.'
+                : 'Vazia. Arraste uma missão da bandeja.'
+            }}
+          </p>
+        </div>
+      </template>
     </div>
 
+    <!-- âncoras numa linha só; a sugestão de substituta aparece uma vez, não por âncora -->
     <ul v-if="anchors.length" class="anchor-list" aria-label="Âncoras do dia">
       <li
         v-for="anchor in anchors"
@@ -80,14 +86,28 @@
         class="anchor-item"
         :class="`is-${anchor.status}`"
       >
-        <span>{{ clock(anchor.start) }} {{ anchor.name }}</span>
-        <span class="anchor-state">{{ STATUS_LABEL[anchor.status] }}</span>
-        <span v-if="anchor.substitute" class="anchor-sub">
-          Sugestão: use “{{ anchor.substitute.name }}” ({{ clock(anchor.substitute.start) }})
-        </span>
-        <span v-for="task in anchor.stack" :key="task.id" class="anchor-task">{{ task.name }}</span>
+        <button
+          type="button"
+          class="anchor"
+          :disabled="anchor.status === 'done'"
+          :title="anchorTitle(anchor)"
+          :aria-label="anchorTitle(anchor)"
+          @click="$emit('complete-anchor', anchor.blockId)"
+        >
+          <span class="diamond" aria-hidden="true">◆</span>
+          <span>{{ clock(anchor.start) }} {{ anchor.name }}</span>
+          <span class="anchor-state">{{ STATUS_LABEL[anchor.status] }}</span>
+          <span v-if="anchor.stack.length" class="anchor-state">
+            · {{ anchor.stack.length }}
+            {{ anchor.stack.length === 1 ? 'tarefa presa' : 'tarefas presas' }}
+          </span>
+        </button>
       </li>
     </ul>
+    <p v-if="substitute" class="anchor-sub">
+      Sugestão: use “{{ substitute.name }}” ({{ clock(substitute.start) }}) no lugar das âncoras não
+      registradas.
+    </p>
   </div>
 </template>
 
@@ -103,6 +123,8 @@ const props = defineProps<{
   used: (index: number) => number;
   selected: string | null;
   dragOver: number | null;
+  /** Visão do dia inteiro (painel ampliado): entradas mais baixas para caber sem rolagem. */
+  wide?: boolean;
 }>();
 const emit = defineEmits<{
   (e: 'drop-chip', chipId: string, index: number): void;
@@ -112,6 +134,69 @@ const emit = defineEmits<{
   (e: 'drag-over', index: number | null): void;
 }>();
 
+/** Missões de uma janela, em fila a partir do começo dela; `spill` marca a que passa do fim. */
+const rowsIn = (index: number) => {
+  const window = props.budget.windows[index];
+  let cursor = window?.start ?? 0;
+  return props.chipsIn(index).map((chip) => {
+    const start = cursor;
+    cursor += chip.minutes;
+    return { chip, start, spill: !!window && cursor > window.end };
+  });
+};
+
+const totalUsed = computed(() =>
+  props.budget.windows.reduce((sum, _w, index) => sum + props.used(index), 0),
+);
+const meterPct = computed(() =>
+  Math.min(100, (totalUsed.value / Math.max(1, props.budget.freeMinutes)) * 100),
+);
+
+/** 150 -> "2h30"; 45 -> "45min". */
+function hours(minutes: number): string {
+  const m = Math.round(minutes);
+  if (m < 60) return `${m}min`;
+  return `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}`;
+}
+
+/** Rotina e janelas na ordem do relógio. */
+const agenda = computed(() => {
+  const list: Array<
+    | { type: 'fixed'; key: string; start: number; name: string; kind: string; minutes: number }
+    | {
+        type: 'window';
+        key: string;
+        start: number;
+        end: number;
+        minutes: number;
+        fit: string;
+        index: number;
+      }
+  > = [];
+  for (const f of props.budget.fixed) {
+    list.push({
+      type: 'fixed',
+      key: `f-${f.blockId}-${f.start}`,
+      start: f.start,
+      name: f.name,
+      kind: f.kind,
+      minutes: f.end - f.start,
+    });
+  }
+  props.budget.windows.forEach((w, index) => {
+    list.push({
+      type: 'window',
+      key: `w-${w.start}`,
+      start: w.start,
+      end: w.end,
+      minutes: w.minutes,
+      fit: w.fit,
+      index,
+    });
+  });
+  return list.sort((x, y) => x.start - y.start);
+});
+
 const STATUS_LABEL: Record<AnchorDayItem['status'], string> = {
   upcoming: 'em breve',
   due: 'agora',
@@ -119,23 +204,8 @@ const STATUS_LABEL: Record<AnchorDayItem['status'], string> = {
   unregistered: 'não registrada',
 };
 
-const span = computed(() => Math.max(60, props.budget.bedMinute - props.budget.wakeMinute));
-const leftOf = (minute: number) =>
-  Math.min(100, Math.max(0, ((minute - props.budget.wakeMinute) / span.value) * 100));
-function spanStyle(start: number, end: number) {
-  const left = leftOf(start);
-  return { left: `${left}%`, width: `${Math.max(0.5, leftOf(end) - left)}%` };
-}
-
-/** Uma marca de hora cheia a cada 3 h dentro do dia acordado. */
-const ticks = computed(() => {
-  const list: Array<{ minute: number; left: number; label: string }> = [];
-  const first = Math.ceil(props.budget.wakeMinute / 180) * 180;
-  for (let m = first; m <= props.budget.bedMinute; m += 180) {
-    list.push({ minute: m, left: leftOf(m), label: `${Math.floor((m % 1440) / 60)}h` });
-  }
-  return list;
-});
+/** A primeira substituta sugerida entre as âncoras sem registro. */
+const substitute = computed(() => props.anchors.find((a) => a.substitute)?.substitute ?? null);
 
 const anchorTitle = (anchor: AnchorDayItem) =>
   `${anchor.name}, ${clock(anchor.start)}: ${STATUS_LABEL[anchor.status]}${
@@ -154,118 +224,257 @@ function onDrop(event: DragEvent, index: number) {
 
 <style scoped>
 .timeline {
+  --gutter: 3.6cqw;
   display: flex;
   flex-direction: column;
-  gap: 0.4cqw;
+  gap: 0.35cqw;
   height: 100%;
+  min-height: 0;
   font-size: max(10px, 0.8cqw);
+  color: #35190a;
 }
-.ruler {
-  position: relative;
-  height: 1.1cqw;
+
+/* visão do dia inteiro: uma coluna larga e entradas mais baixas, para o dia caber sem rolagem */
+.is-wide .placed,
+.is-wide .placed .what {
+  min-height: calc(1.25cqw + var(--mins, 30) * 0.006cqw);
+  line-height: calc(1.25cqw + var(--mins, 30) * 0.006cqw);
+}
+.is-wide .window-head,
+.is-wide .free-row,
+.is-wide .fixed-row {
+  min-height: 1.4cqw;
+}
+
+/* resumo do dia */
+.summary {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0.8cqw;
+  padding: 0 0.4cqw 0.3cqw;
+  border-bottom: 1px solid rgba(90, 55, 20, 0.3);
   color: #6a4520;
 }
-.tick {
-  position: absolute;
-  transform: translateX(-50%);
+.summary b {
+  color: #35190a;
 }
-.track {
+.meter {
+  flex: 1;
+  height: 0.45cqw;
+  border-radius: 999px;
+  background: rgba(90, 55, 20, 0.18);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #a9672a;
+}
+.summary.is-over .meter i {
+  background: #b0392a;
+}
+
+/* a agenda: a linha do dia corre na vertical, logo depois da coluna das horas */
+.agenda {
   position: relative;
   flex: 1 1 auto;
-  min-height: 7cqw;
-  border-radius: 0.3cqw;
-  background: rgba(120, 80, 30, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(90, 55, 20, 0.35);
-}
-.fixed {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  overflow: hidden;
-  padding: 0.15cqw 0.25cqw;
-  background: rgba(110, 90, 70, 0.42);
-  border-left: 1px solid rgba(70, 45, 20, 0.5);
-  color: #3d1f08;
-}
-.fixed.kind-sleep {
-  background: rgba(60, 60, 110, 0.35);
-}
-.fixed.kind-meal {
-  background: rgba(150, 110, 40, 0.42);
-}
-.fixed-name {
-  display: block;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-size: max(9px, 0.7cqw);
-}
-.window {
-  position: absolute;
-  top: 0;
-  bottom: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 0.2cqw;
-  overflow: hidden;
-  padding: 0.2cqw 0.25cqw;
-  border: 1.5px dashed rgba(90, 55, 20, 0.7);
-  border-radius: 0.3cqw;
-  background: rgba(255, 240, 200, 0.55);
-  cursor: pointer;
+  overflow-y: auto;
+  padding-right: 0.3cqw;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(106, 69, 32, 0.55) transparent;
 }
-.window.is-manager {
-  border-style: dotted;
-  background: rgba(255, 240, 200, 0.35);
+/* a linha do dia é desenhada em cada entrada, para as colunas da visão ampliada continuarem emendadas */
+.row::before {
+  content: '';
+  position: absolute;
+  top: -0.2cqw;
+  bottom: -0.2cqw;
+  left: calc(var(--gutter) - 0.1cqw);
+  width: 1px;
+  background: rgba(90, 55, 20, 0.4);
+}
+
+/* cada linha: hora | nome | duração */
+.row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--gutter) minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.7cqw;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.when {
+  padding-right: 0.7cqw;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: #6a4520;
+}
+/* o ponto da hora, sobre a linha do dia */
+.when::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--gutter) - 0.1cqw - 0.22cqw);
+  top: 50%;
+  width: 0.44cqw;
+  height: 0.44cqw;
+  margin-top: -0.22cqw;
+  border-radius: 50%;
+  background: #8a5a10;
+}
+.what {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.len {
+  white-space: nowrap;
+  font-size: 0.88em;
+  color: #6a4520;
+}
+.len.is-full {
+  color: #a32a1c;
+  font-weight: 700;
+}
+
+/* rotina: faixa suave de cor */
+.fixed-row {
+  min-height: 1.6cqw;
+  border-radius: 0 0.3cqw 0.3cqw 0;
+  background: rgba(110, 90, 70, 0.16);
+  color: #4a2a0c;
+}
+.fixed-row.kind-sleep {
+  background: rgba(70, 80, 140, 0.16);
+}
+.fixed-row.kind-meal {
+  background: rgba(190, 140, 50, 0.2);
+}
+.fixed-row .what {
+  grid-column: 2;
+  padding-left: 0.5cqw;
+}
+.fixed-row .len {
+  padding-right: 0.5cqw;
+}
+
+/* janela livre: papel limpo; só ganha cor quando é alvo de uma missão */
+.window {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15cqw;
+  padding-bottom: 0.25cqw;
+  cursor: pointer;
+  border-radius: 0 0.3cqw 0.3cqw 0;
 }
 .window.is-over,
 .window.is-target:hover,
 .window:focus-visible {
-  background: rgba(253, 224, 71, 0.45);
+  background: rgba(253, 224, 71, 0.35);
   outline: none;
 }
 .window-head {
-  font-size: max(9px, 0.65cqw);
+  min-height: 1.6cqw;
   color: #6a4520;
-  white-space: nowrap;
+  font-style: italic;
 }
+.free-row {
+  min-height: 1.6cqw;
+  color: #6a4520;
+  font-style: italic;
+}
+.free-row .what {
+  padding-left: 0.5cqw;
+}
+.free-row .when::after {
+  background: transparent;
+  border: 1px solid #8a5a10;
+}
+.window-head .what {
+  padding-left: 0.5cqw;
+}
+.window-head .when::after {
+  background: transparent;
+  border: 1px solid #8a5a10;
+}
+
+/* missão: entrada escrita no papel, a altura acompanha a duração */
 .placed {
-  padding: 0.15cqw 0.3cqw;
-  border: 1px solid #5a3510;
-  border-radius: 0.25cqw;
-  background: #c8923a;
-  color: #2a1204;
-  font-size: max(9px, 0.7cqw);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-height: calc(1.5cqw + var(--mins, 30) * 0.012cqw);
   cursor: grab;
+  border-radius: 0 0.3cqw 0.3cqw 0;
+  background: rgba(106, 69, 32, 0.07);
 }
-.anchor {
-  position: absolute;
-  bottom: -0.5cqw;
-  transform: translateX(-50%);
-  padding: 0;
-  border: 0;
-  background: none;
-  font-size: 1.2cqw;
-  line-height: 1;
-  color: #8a5a10;
-  cursor: pointer;
-  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.8);
+.placed:hover,
+.placed:focus-visible {
+  background: rgba(106, 69, 32, 0.17);
+  outline: none;
 }
-.anchor.is-done {
-  color: #3b7a2a;
-  cursor: default;
+.placed .what {
+  padding-left: 0.5cqw;
+  border-left: 0.28cqw solid var(--tone, #a9672a);
+  font-weight: 600;
+  /* linha da altura da entrada: centra o texto e mantém as reticências */
+  line-height: calc(1.5cqw + var(--mins, 30) * 0.012cqw);
 }
-.anchor.is-unregistered {
-  color: #9b9185;
+.placed.tone-0 {
+  --tone: #a9672a;
 }
-.anchor.is-due {
-  color: #c0392b;
+.placed.tone-1 {
+  --tone: #c98f3f;
 }
+.placed.tone-2 {
+  --tone: #7a4a1c;
+}
+.placed.is-spill {
+  --tone: #b0392a;
+  background: rgba(176, 57, 42, 0.12);
+}
+.placed.is-spill .len {
+  color: #a32a1c;
+  font-weight: 700;
+}
+.placed .len {
+  padding-right: 0.5cqw;
+}
+.placed .len i {
+  display: inline-block;
+  width: 0;
+  overflow: hidden;
+  vertical-align: bottom;
+  font-style: normal;
+  transition: width 0.12s;
+}
+.placed:hover .len i,
+.placed:focus-visible .len i {
+  width: 1.1em;
+  margin-left: 0.3cqw;
+}
+.empty {
+  margin: 0;
+  padding: 0.2cqw 0 0.2cqw calc(var(--gutter) + 0.7cqw);
+  font-style: italic;
+  font-size: 0.92em;
+  color: #6a4520;
+}
+
 .anchor-list {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.25cqw 0.8cqw;
@@ -274,10 +483,40 @@ function onDrop(event: DragEvent, index: number) {
   list-style: none;
 }
 .anchor-item {
+  font-size: max(9px, 0.7cqw);
+}
+.anchor {
   display: flex;
   flex-wrap: wrap;
   gap: 0 0.4cqw;
-  font-size: max(9px, 0.7cqw);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: #3d1f08;
+  cursor: pointer;
+}
+.anchor:disabled {
+  cursor: default;
+}
+.anchor .diamond {
+  color: #8a5a10;
+}
+.is-done .anchor .diamond {
+  color: #3b7a2a;
+}
+.is-unregistered .anchor .diamond {
+  color: #9b9185;
+}
+.is-due .anchor .diamond {
+  color: #c0392b;
+}
+.anchor-sub {
+  flex: none;
+  margin: 0;
+  font-size: max(9px, 0.68cqw);
+  font-style: italic;
+  color: #8a5a10;
 }
 .anchor-state {
   font-style: italic;
@@ -285,13 +524,5 @@ function onDrop(event: DragEvent, index: number) {
 }
 .anchor-item.is-done .anchor-state {
   color: #3b7a2a;
-}
-.anchor-sub {
-  color: #8a5a10;
-}
-.anchor-task {
-  padding: 0 0.3cqw;
-  border-radius: 0.2cqw;
-  background: rgba(90, 55, 20, 0.15);
 }
 </style>

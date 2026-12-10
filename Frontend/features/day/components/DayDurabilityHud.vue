@@ -63,19 +63,20 @@ const pillarPct = (id: DurabilityPillar) =>
 <style scoped>
 .gems {
   position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
+  /* três colunas iguais: o centro de cada coluna cai no centro de cada aro pintado na placa */
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  place-items: center;
   box-sizing: border-box;
-  padding: 0 0.5cqw;
 }
 
 .gems-trigger {
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 0.4cqw;
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  place-items: center;
   width: 100%;
   height: 100%;
   border: 0;
@@ -92,10 +93,12 @@ const pillarPct = (id: DurabilityPillar) =>
   position: relative;
   display: grid;
   place-items: center;
-  width: 2.5cqw;
-  height: 2.5cqw;
+  width: 1.75cqw;
+  height: 1.75cqw;
+  box-sizing: border-box;
   border-radius: 50%;
-  font-size: 1.3cqw;
+  font-size: 1.05cqw;
+  line-height: 1;
   opacity: 0.55;
   filter: grayscale(0.4);
   overflow: hidden;
@@ -122,6 +125,10 @@ const pillarPct = (id: DurabilityPillar) =>
 }
 
 .armor-chip {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
   font-size: max(10px, 0.75cqw);
   font-weight: 700;
   white-space: nowrap;
