@@ -216,18 +216,18 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Infra / Pacotes
 
-- [ ] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
-- [ ] Instalar no Frontend: `socket.io-client`
+- [x] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
+- [x] Instalar no Frontend: `socket.io-client`
 
 ### Backend
 
-- [ ] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
+- [x] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
   - Estados `IDLE` (DPS=0), `CHARGING` (0–15 min, DPS=1×), `FLOW_STATE` (16+ min, DPS=5×), `INTERRUPTED` (DPS=0,
     habilita penalidades)
   - Acoplada à `CharacterClass` (Fatia 1) e à `EnergyReader` (energia baixa aumenta limiar de `FLOW_STATE` e risco de
     `INTERRUPTED`)
   - Cálculo de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
-- [ ] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
+- [x] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
   - `CombatState` persistido por usuário (`combat_sessions`) + `CombatService` (iniciar combate em `taskId`, tick de DPS,
     pausar/interromper, aplicar `REGEN` por timestamp, finalizar vitória ao zerar HP ou concluir tarefa)
   - `CombatGateway` (`@WebSocketGateway({ namespace: '/combat' })`): emite `combat:state`, `combat:damage`,
@@ -235,7 +235,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
     do OS da Fase 13)
   - Reagir a `pomodoro.session_logged` (ou início/fim em tempo real via WS/REST) mantendo `IDLE/CHARGING/FLOW_STATE/INTERRUPTED`
     sincronizados com Foco e Bloco Maker
-- [ ] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
+- [x] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
   - `CriticalStrikeService`: aplica −20% do `Max_HP` do Boss com idempotência por chave do gatilho e cooldown anti-spam
     de 10 min por usuário/boss; emite `combat:critical_strike` via Socket.io
   - **Gatilhos universais** (qualquer projeto): concluir passo-chave do checklist em foco (`task.progress_updated` /
@@ -248,20 +248,20 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [ ] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
+- [x] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
       HP do Boss em tempo real, dano acumulado, `CRITICAL_STRIKE` e evento `combo-breaker`
-- [ ] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
+- [x] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
       Bloco Maker dirige a sessão de combate; marcar item do checklist durante foco dispara verificação de crítico
       universal
-- [ ] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
+- [x] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
       projetos não técnicos)
 
 ### Testes
 
-- [ ] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
+- [x] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
       timestamp, `CRITICAL_STRIKE` universal (passo do checklist e Bloco Maker limpo), cooldown de 10 min,
       HMAC-SHA256 / idempotência / isolamento de `githubRepo` no webhook
-- [ ] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
+- [x] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
 
 ## Fatia 4: Procrastinação (`Threat_Level`), Web Push e Roguelite (itens 15 a 17, 40 + Q10 Fase 9)
 

@@ -73,4 +73,9 @@ export class CreateProjectDto {
   @IsOptional()
   @IsNumber()
   reward?: number;
+
+  @ApiPropertyOptional({ description: 'Optional GitHub repository slug (owner/repo)' })
+  @IsOptional()
+  @IsString()
+  githubRepo?: string;
 }

@@ -34,6 +34,7 @@ export const PROJECT_FIELDS: readonly string[] = [
   'tasks',
   'backlogIdeas',
   'archivedByCycle',
+  'githubRepo',
   'smartObjective',
   'shortTermGoal',
   'midTermGoal',
@@ -105,6 +106,7 @@ export function toProjectCore(raw: Raw): ProjectCoreContext {
       mark && mark.cycleId
         ? { cycleId: idOf(mark.cycleId) as string, previousStatus: textOf(mark.previousStatus) ?? '' }
         : undefined,
+    githubRepo: textOf(raw.githubRepo),
   });
 }
 

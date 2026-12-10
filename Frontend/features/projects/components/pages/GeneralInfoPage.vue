@@ -56,6 +56,16 @@
             />
           </label>
         </div>
+        <label class="field">
+          <span>Repositório GitHub (opcional — projetos técnicos)</span>
+          <input
+            type="text"
+            class="field-input edit-github-repo"
+            :value="local.githubRepo || ''"
+            placeholder="owner/repo"
+            @input="emitField('githubRepo', inputValue($event))"
+          />
+        </label>
       </template>
 
       <template v-else-if="project">

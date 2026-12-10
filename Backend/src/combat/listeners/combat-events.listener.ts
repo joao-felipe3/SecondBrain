@@ -1,0 +1,43 @@
+import { Injectable } from '@nestjs/common';
+import {
+  DomainEvents,
+  OnDomainEvent,
+  type PomodoroSessionLoggedEvent,
+  type TaskCompletedEvent,
+} from '../../shared/events';
+import { CombatService } from '../services/combat.service';
+import { CriticalStrikeService } from '../services/critical-strike.service';
+
+@Injectable()
+export class CombatEventsListener {
+  constructor(
+    private readonly combat: CombatService,
+    private readonly criticalStrike: CriticalStrikeService,
+  ) {}
+
+  @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
+  async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {
+    const { session, userId } = event;
+    if (session.kind === 'short-break' || session.kind === 'long-break') {
+      return;
+    }
+
+    if (session.kind === 'maker' && session.completed && (session.interruptionCount ?? 0) === 0) {
+      await this.criticalStrike.triggerCleanMakerBlock(userId, {
+        sessionId: session.id,
+        taskId: session.taskId,
+        interruptionCount: session.interruptionCount ?? 0,
+      });
+    }
+
+    await this.combat.finishCombat(userId, { completed: false });
+  }
+
+  @OnDomainEvent(DomainEvents.TaskCompleted)
+  async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
+    const state = await this.combat.getState(event.userId);
+    if (state.taskId && state.taskId === event.task._id) {
+      await this.combat.finishCombat(event.userId, { completed: true });
+    }
+  }
+}

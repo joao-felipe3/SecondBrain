@@ -1,0 +1,54 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { Document } from 'mongoose';
+import { trackChanges } from '../../shared/live/change-feed';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import type { CombatFsmState } from '../rules/combat-fsm.util';
+
+@Schema({ collection: 'combat_sessions', timestamps: true })
+export class CombatSession extends Document {
+  @Prop({ type: String, required: true, unique: true, default: DEFAULT_USER_ID })
+  userId!: string;
+
+  @Prop({ type: String, default: null })
+  taskId!: string | null;
+
+  @Prop({ type: String, default: null })
+  projectId!: string | null;
+
+  @Prop({ type: String, default: null })
+  entityId!: string | null;
+
+  @Prop({
+    type: String,
+    enum: ['IDLE', 'CHARGING', 'FLOW_STATE', 'INTERRUPTED'],
+    default: 'IDLE',
+  })
+  state!: CombatFsmState;
+
+  @Prop({ type: Date, default: null })
+  startedAt!: Date | null;
+
+  @Prop({ type: Date, default: null })
+  lastTickAt!: Date | null;
+
+  @Prop({ type: Date, default: null })
+  interruptedAt!: Date | null;
+
+  @Prop({ type: Number, default: 0 })
+  focusedSeconds!: number;
+
+  @Prop({ type: Number, default: 0 })
+  damageDealt!: number;
+
+  @Prop({ type: Number, default: 0 })
+  lastDps!: number;
+
+  @Prop({ type: Number, default: 0 })
+  interruptionCount!: number;
+
+  @Prop({ type: String, enum: ['focus', 'maker', 'sprint', null], default: null })
+  focusKind!: 'focus' | 'maker' | 'sprint' | null;
+}
+
+export const CombatSessionSchema = SchemaFactory.createForClass(CombatSession);
+CombatSessionSchema.plugin(trackChanges('combat'));
