@@ -393,6 +393,14 @@
               :gamification-enabled="localSettings.gamificationEnabled"
               :accent="ACCENT"
             />
+            <RpgPushSettingsSection
+              v-model:roguelite-enabled="localSettings.rogueliteEnabled"
+              v-model:push-notifications-enabled="localSettings.pushNotificationsEnabled"
+              v-model:quiet-hours-use-routine-sleep="localSettings.quietHoursUseRoutineSleep"
+              :gamification-enabled="localSettings.gamificationEnabled"
+              :gentle-mode="localSettings.gentleMode"
+              :accent="ACCENT"
+            />
             <button type="button" class="cfg-link" @click="rewardsOpen = true">
               Minhas recompensas
             </button>
@@ -422,6 +430,7 @@
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
+import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
@@ -504,6 +513,11 @@ const localSettings = reactive({
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  pushNotificationsEnabled: false,
+  quietHoursUseRoutineSleep: true,
+  quietHoursStart: 1320,
+  quietHoursEnd: 420,
+  rogueliteEnabled: false,
 });
 
 /** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */

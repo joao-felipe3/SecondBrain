@@ -1,0 +1,124 @@
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { envString } from '../../config/env';
+import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
+import { clampSanity } from '../../gamification/rules/sanity-rules.util';
+import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { PushService } from '../../notifications-push/push.service';
+import { SettingsService } from '../../settings/settings.service';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { computeThreatLevel } from '../rules/threat-roguelite.util';
+
+export interface ThreatScanSummary {
+  scanned: number;
+  furiousTasks: Array<{ taskId: string; name: string; threatLevel: number; sanityDrain: number }>;
+  drainedSanity: number;
+  alertsSent: number;
+}
+
+const ONE_HOUR_MS = 60 * 60 * 1000;
+
+@Injectable()
+export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(ThreatScannerService.name);
+  private intervalHandle: ReturnType<typeof setInterval> | null = null;
+
+  constructor(
+    private readonly tasks: TaskRepository,
+    private readonly ledger: GameLedgerService,
+    private readonly settingsService: SettingsService,
+    private readonly push: PushService,
+  ) {}
+
+  onModuleInit(): void {
+    if (envString('NODE_ENV') === 'test') return;
+    this.intervalHandle = setInterval(() => {
+      void this.scanNow(DEFAULT_USER_ID).catch((err) => {
+        this.logger.warn(`Threat scan error: ${err instanceof Error ? err.message : String(err)}`);
+      });
+    }, ONE_HOUR_MS);
+  }
+
+  onModuleDestroy(): void {
+    if (this.intervalHandle) {
+      clearInterval(this.intervalHandle);
+      this.intervalHandle = null;
+    }
+  }
+
+  async scanNow(
+    userId: string = DEFAULT_USER_ID,
+    now: Date = new Date(),
+  ): Promise<ThreatScanSummary> {
+    const settings = await this.settingsService.getSettings(userId).catch(() => null);
+    if (settings?.gamificationEnabled === false || settings?.gamificationPaused === true) {
+      return { scanned: 0, furiousTasks: [], drainedSanity: 0, alertsSent: 0 };
+    }
+
+    const openTasks = (await this.tasks.find({})).filter((t) => t.status !== 'done');
+
+    const state = await this.ledger.getState(userId);
+    const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+    const canDrain = !settings?.gentleMode && settings?.penaltiesEnabled !== false;
+
+    const furiousTasks: ThreatScanSummary['furiousTasks'] = [];
+    let drainedSanity = 0;
+    let alertsSent = 0;
+
+    for (const task of openTasks) {
+      if (task.kind === 'upkeep' || !task.deadline) continue;
+      const threat = computeThreatLevel(task.deadline, now);
+      if (!threat.inFury) continue;
+
+      furiousTasks.push({
+        taskId: task._id,
+        name: task.name,
+        threatLevel: threat.threatLevel,
+        sanityDrain: canDrain ? threat.sanityDrain : 0,
+      });
+
+      const idempotencyKey = `threat:${userId}:${task._id}:${dayKey}`;
+      if (canDrain && threat.sanityDrain > 0) {
+        const res = await this.ledger.record({
+          userId,
+          kind: 'hp-change',
+          deltas: { hp: 0 },
+          idempotencyKey,
+          dayKey,
+          occurredAt: now,
+          source: { event: 'threat.scanner', refId: task._id },
+          explanation: [
+            `Ameaça (${threat.threatLevel}×) em "${task.name}": -${threat.sanityDrain} Sanidade.`,
+          ],
+        });
+
+        if (res) {
+          const latest = await this.ledger.getState(userId);
+          const currentSanity = clampSanity(latest.extra?.sanity);
+          await this.ledger.setExtra(userId, {
+            sanity: clampSanity(currentSanity - threat.sanityDrain),
+          });
+          drainedSanity += threat.sanityDrain;
+          const pushRes = await this.push.sendPush(
+            userId,
+            {
+              title: 'O Golem está em fúria! Defenda-se!',
+              body: `"${task.name}" vence em menos de 24h (Threat ${threat.threatLevel}×).`,
+              tag: `threat-${task._id}`,
+              data: { taskId: task._id, url: '/' },
+            },
+            now,
+          );
+          if (pushRes.sent > 0) alertsSent += 1;
+        }
+      }
+    }
+
+    return {
+      scanned: openTasks.length,
+      furiousTasks,
+      drainedSanity,
+      alertsSent,
+    };
+  }
+}

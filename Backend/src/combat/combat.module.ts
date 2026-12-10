@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GamificationModule } from '../gamification/gamification.module';
+import { NotificationsPushModule } from '../notifications-push/notifications-push.module';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { RpgModule } from '../rpg/rpg.module';
+import { SettingsModule } from '../settings/settings.module';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { CombatController } from './combat.controller';
 import { CombatGateway } from './combat.gateway';
 import { GithubWebhookController } from './github-webhook.controller';
@@ -15,12 +18,17 @@ import {
 import { CombatRealtimeBus } from './services/combat-realtime.bus';
 import { CombatService } from './services/combat.service';
 import { CriticalStrikeService } from './services/critical-strike.service';
+import { RogueliteService } from './services/roguelite.service';
+import { ThreatScannerService } from './services/threat-scanner.service';
 
 @Module({
   imports: [
     GamificationModule,
+    NotificationsPushModule,
     ProjectStoreModule,
     RpgModule,
+    SettingsModule,
+    TaskStoreModule,
     MongooseModule.forFeature([
       { name: CombatSession.name, schema: CombatSessionSchema },
       { name: CriticalStrikeLog.name, schema: CriticalStrikeLogSchema },
@@ -31,9 +39,11 @@ import { CriticalStrikeService } from './services/critical-strike.service';
     CombatRealtimeBus,
     CombatService,
     CriticalStrikeService,
+    ThreatScannerService,
+    RogueliteService,
     CombatGateway,
     CombatEventsListener,
   ],
-  exports: [CombatService, CriticalStrikeService],
+  exports: [CombatService, CriticalStrikeService, ThreatScannerService, RogueliteService],
 })
 export class CombatModule {}

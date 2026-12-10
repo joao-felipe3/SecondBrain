@@ -216,18 +216,18 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Infra / Pacotes
 
-- [x] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
-- [x] Instalar no Frontend: `socket.io-client`
+- [ ] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
+- [ ] Instalar no Frontend: `socket.io-client`
 
 ### Backend
 
-- [x] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
+- [ ] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
   - Estados `IDLE` (DPS=0), `CHARGING` (0–15 min, DPS=1×), `FLOW_STATE` (16+ min, DPS=5×), `INTERRUPTED` (DPS=0,
     habilita penalidades)
   - Acoplada à `CharacterClass` (Fatia 1) e à `EnergyReader` (energia baixa aumenta limiar de `FLOW_STATE` e risco de
     `INTERRUPTED`)
   - Cálculo de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
-- [x] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
+- [ ] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
   - `CombatState` persistido por usuário (`combat_sessions`) + `CombatService` (iniciar combate em `taskId`, tick de DPS,
     pausar/interromper, aplicar `REGEN` por timestamp, finalizar vitória ao zerar HP ou concluir tarefa)
   - `CombatGateway` (`@WebSocketGateway({ namespace: '/combat' })`): emite `combat:state`, `combat:damage`,
@@ -235,7 +235,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
     do OS da Fase 13)
   - Reagir a `pomodoro.session_logged` (ou início/fim em tempo real via WS/REST) mantendo `IDLE/CHARGING/FLOW_STATE/INTERRUPTED`
     sincronizados com Foco e Bloco Maker
-- [x] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
+- [ ] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
   - `CriticalStrikeService`: aplica −20% do `Max_HP` do Boss com idempotência por chave do gatilho e cooldown anti-spam
     de 10 min por usuário/boss; emite `combat:critical_strike` via Socket.io
   - **Gatilhos universais** (qualquer projeto): concluir passo-chave do checklist em foco (`task.progress_updated` /
@@ -248,44 +248,44 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [x] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
+- [ ] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
       HP do Boss em tempo real, dano acumulado, `CRITICAL_STRIKE` e evento `combo-breaker`
-- [x] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
+- [ ] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
       Bloco Maker dirige a sessão de combate; marcar item do checklist durante foco dispara verificação de crítico
       universal
-- [x] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
+- [ ] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
       projetos não técnicos)
 
 ### Testes
 
-- [x] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
+- [ ] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
       timestamp, `CRITICAL_STRIKE` universal (passo do checklist e Bloco Maker limpo), cooldown de 10 min,
       HMAC-SHA256 / idempotência / isolamento de `githubRepo` no webhook
-- [x] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
+- [ ] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
 
 ## Fatia 4: Procrastinação (`Threat_Level`), Web Push e Roguelite (itens 15 a 17, 40 + Q10 Fase 9)
 
 ### Infra / Pacotes
 
-- [ ] Instalar `web-push` e `@types/web-push` no Backend (configurar chaves VAPID em `.env` e fallback seguro quando
+- [x] Instalar `web-push` e `@types/web-push` no Backend (configurar chaves VAPID em `.env` e fallback seguro quando
       chaves não existirem em teste/dev)
-- [ ] Criar Service Worker `Frontend/public/sw.js` para receber e exibir notificações Web Push com app fechado
+- [x] Criar Service Worker `Frontend/public/sw.js` para receber e exibir notificações Web Push com app fechado
 
 ### Backend
 
-- [ ] **Varredura horária de `Threat_Level`** (`ThreatScannerService`):
+- [x] **Varredura horária de `Threat_Level`** (`ThreatScannerService`):
   - Cron/intervalo horário (desligado em `NODE_ENV === 'test'`, expondo método `scanNow()` testável) que calcula
     `Threat_Level = 1 / Dias_Para_Deadline` em tarefas abertas (`Quest`)
   - Tarefas com prazo < 24h drenam `sanity` proporcionalmente ao `Threat_Level` (respeitando `penaltiesEnabled` e
     `gentleMode`) e disparam alerta *"O Golem está em fúria! Defenda-se!"* (com idempotência por tarefa/dia)
-- [ ] **Web Push + Quiet Hours** (`NotificationsPushModule` / `PushService`):
+- [x] **Web Push + Quiet Hours** (`NotificationsPushModule` / `PushService`):
   - Schema `push_subscriptions` (`userId`, `endpoint`, `keys`) + rotas `GET /notifications/push/vapid-key`,
     `POST /notifications/push/subscribe`, `DELETE /notifications/push/subscribe`
   - **Quiet hours**: lê automaticamente o bloco `sleep` da Rotina Invisível (`RoutineService`, Fase 9) ou faixa manual
     configurável (`quietHoursStart`/`quietHoursEnd` em `Settings`), adiando/suprimindo push fora da janela (resolve
     também o push com app fechado do ritual *"Encerrar o dia"*, Q10 da Fase 9)
   - Configurações opt-in (`pushNotificationsEnabled` em `Settings`, padrão `false`)
-- [ ] **Roguelite opt-in (*Recuo ao Acampamento*)**:
+- [x] **Roguelite opt-in (*Recuo ao Acampamento*)**:
   - Interruptor `rogueliteEnabled` em `Settings` (padrão `false`; inativo se `gentleMode` estiver ligado)
   - Quando `hp <= 0` ou `sanity <= 0`: preserva Nível, XP, Moedas, Loot, Conquistas e Skill Tree; limpa apenas
     buffs/combos temporários da expedição, aplica +25% regen no Boss atual e restaura Herói a 70% de HP e Sanidade
@@ -293,18 +293,18 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [ ] `composables/usePushNotifications.ts`: registro do `sw.js`, pedido opt-in de permissão do navegador, envio da
+- [x] `composables/usePushNotifications.ts`: registro do `sw.js`, pedido opt-in de permissão do navegador, envio da
       assinatura para o Backend e fallback para `browserNotify`/WS quando push estiver desligado ou indisponível
-- [ ] `SettingsDialog.vue`: controles para Web Push opt-in, quiet hours (usar sono da rotina ou manual) e interruptor
+- [x] `SettingsDialog.vue`: controles para Web Push opt-in, quiet hours (usar sono da rotina ou manual) e interruptor
       *Modo Roguelite (Recuo ao Acampamento)*
-- [ ] Modal/aviso diegético de *Recuo ao Acampamento* quando o Roguelite disparar e selo de ameaça (`Threat_Level`) nas
+- [x] Modal/aviso diegético de *Recuo ao Acampamento* quando o Roguelite disparar e selo de ameaça (`Threat_Level`) nas
       tarefas em fúria (< 24h)
 
 ### Testes
 
-- [ ] Jest: cálculo de `Threat_Level`, drenagem de Sanidade < 24h, quiet hours lendo bloco de Sono da rotina, envio
+- [x] Jest: cálculo de `Threat_Level`, drenagem de Sanidade < 24h, quiet hours lendo bloco de Sono da rotina, envio
       mockado de `web-push` respeitando opt-in/quiet hours, transição Roguelite preservando inventário/skills
-- [ ] Vitest: `usePushNotifications`, configurações de push/roguelite e banner de `Threat_Level`
+- [x] Vitest: `usePushNotifications`, configurações de push/roguelite e banner de `Threat_Level`
 
 ## Fatia 5: Árvore de Habilidades Utilitárias por Evidência (itens 38, 41)
 

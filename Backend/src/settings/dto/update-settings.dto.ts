@@ -153,6 +153,26 @@ export class UpdateSettingsDto {
   @IsInt()
   deepMissionMinPomodoros?: number;
 
+  @IsOptional()
+  @IsBoolean()
+  pushNotificationsEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  quietHoursUseRoutineSleep?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  quietHoursStart?: number;
+
+  @IsOptional()
+  @IsInt()
+  quietHoursEnd?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  rogueliteEnabled?: boolean;
+
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()
   @IsDateString()

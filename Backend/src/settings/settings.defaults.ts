@@ -44,6 +44,9 @@ export const PRODUCTIVITY_LIMITS = {
   /** Fase 9 (Durabilidade): dificuldade mínima e pomodoros planejados mínimos da missão profunda. */
   deepMissionMinDifficulty: { min: 1, max: 5 },
   deepMissionMinPomodoros: { min: 1, max: 12 },
+  /** Janela manual de Quiet Hours (minutos desde meia-noite). */
+  quietHoursStart: { min: 0, max: 1439 },
+  quietHoursEnd: { min: 0, max: 1439 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -60,6 +63,9 @@ export const GAME_BOOLEAN_KEYS = [
   'gentleMode',
   'noiseWarnings',
   'durabilityEnabled',
+  'pushNotificationsEnabled',
+  'quietHoursUseRoutineSleep',
+  'rogueliteEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -106,6 +112,12 @@ export const SETTINGS_DEFAULTS = {
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  /** Fase 10 (Fatia 4): Web Push opt-in, Quiet Hours e Modo Roguelite (Recuo ao Acampamento). */
+  pushNotificationsEnabled: false,
+  quietHoursUseRoutineSleep: true,
+  quietHoursStart: 22 * 60,
+  quietHoursEnd: 7 * 60,
+  rogueliteEnabled: false,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

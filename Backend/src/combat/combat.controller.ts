@@ -5,6 +5,8 @@ import {
   CriticalStrikeService,
   type CriticalStrikeResult,
 } from './services/critical-strike.service';
+import { RogueliteService, type RogueliteRetreatResult } from './services/roguelite.service';
+import { ThreatScannerService, type ThreatScanSummary } from './services/threat-scanner.service';
 
 @ApiTags('combat')
 @Controller('combat')
@@ -12,6 +14,8 @@ export class CombatController {
   constructor(
     private readonly combat: CombatService,
     private readonly criticalStrike: CriticalStrikeService,
+    private readonly threatScanner: ThreatScannerService,
+    private readonly roguelite: RogueliteService,
   ) {}
 
   @Get('state/:userId')
@@ -60,5 +64,15 @@ export class CombatController {
     @Body() body: { taskId: string; stepId: string },
   ): Promise<CriticalStrikeResult> {
     return this.criticalStrike.triggerChecklistStep(userId, body);
+  }
+
+  @Post('threat-scan/:userId')
+  runThreatScan(@Param('userId') userId: string): Promise<ThreatScanSummary> {
+    return this.threatScanner.scanNow(userId);
+  }
+
+  @Post('roguelite/retreat/:userId')
+  retreatRoguelite(@Param('userId') userId: string): Promise<RogueliteRetreatResult> {
+    return this.roguelite.evaluateAndRetreat(userId);
   }
 }
