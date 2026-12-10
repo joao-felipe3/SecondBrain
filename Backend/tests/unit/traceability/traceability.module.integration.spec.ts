@@ -7,6 +7,7 @@ import { Types } from 'mongoose';
 import { DomainEventsModule } from '@src/shared/events/domain-events.module';
 import { CacheModule } from '@src/shared/cache/cache.module';
 import { AIModule } from '@src/ai/ai.module';
+import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
 import { TraceabilityModule } from '@src/traceability/traceability.module';
 import { TasksModule } from '@src/tasks/tasks.module';
 import { RTMController } from '@src/traceability/rtm.controller';
@@ -33,7 +34,11 @@ describe('TraceabilityModule (subir o módulo)', () => {
         AIModule,
         TraceabilityModule,
       ],
-    }).compile();
+    })
+      // O teste é sobre a injeção, não sobre IA: sem o substituto ele exige uma chave do Gemini (o CI não tem).
+      .overrideProvider(GeminiExecutorService)
+      .useValue({})
+      .compile();
   }, 120000);
 
   afterAll(async () => {
