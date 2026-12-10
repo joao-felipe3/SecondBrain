@@ -17,7 +17,7 @@ import type {
 } from './game.events';
 import type { PomodoroSessionLoggedEvent } from './pomodoro.events';
 import type { SettingsUpdatedEvent } from './settings.events';
-import type { AnchorCompletedEvent } from './routine.events';
+import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -40,6 +40,7 @@ export const DomainEvents = {
   CycleClosed: 'cycle.closed',
   CycleReopened: 'cycle.reopened',
   AnchorCompleted: 'anchor.completed',
+  DayClosed: 'day.closed',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -62,6 +63,7 @@ export interface DomainEventMap {
   'cycle.closed': CycleClosedEvent;
   'cycle.reopened': CycleReopenedEvent;
   'anchor.completed': AnchorCompletedEvent;
+  'day.closed': DayClosedEvent;
 }
 
 /**
@@ -72,6 +74,7 @@ export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEve
   DomainEvents.GameRewardGranted,
   DomainEvents.GameLevelUp,
   DomainEvents.CharacterCheckedIn,
+  DomainEvents.DayClosed,
 ]);
 
 export const ALL_DOMAIN_EVENTS: readonly DomainEventName[] = Object.values(DomainEvents);

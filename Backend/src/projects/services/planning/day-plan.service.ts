@@ -150,7 +150,7 @@ export class DayPlanService {
     query: DayPlanQueryDto,
   ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
     const tzOffsetMinutes = query.tzOffsetMinutes ?? 0;
-    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false });
+    const rows: TaskRow[] = await this.tasks.find({ concluded: false, done: false, shelved: false });
 
     const tasks: PlanTask[] = rows.map((row) => ({
       id: String(row._id),

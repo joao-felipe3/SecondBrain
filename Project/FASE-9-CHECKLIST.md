@@ -202,12 +202,14 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
 
 ## Fatia 6: Ritual "Encerrar o dia" (itens 17 a 20, 26)
 
-- [ ] Gatilho por horário (padrão 22:00) ou pela âncora "Chegar em casa", com o app aberto, via `browserNotify`
-- [ ] Painel final do `/day`: pergunta do "Eu de amanhã" e até 3 itens preparados, ancorados no dia seguinte
-- [ ] Destino das pendências (ancorar, guardar, arquivar, quebrar em micro-passos); padrão guardar
-- [ ] Parking lot sem notificação; volta na revisão semanal
-- [ ] Sem punição se não abrir; versão rápida na manhã seguinte
-- [ ] Testes
+- [x] Gatilho por horário (padrão 22:00) ou pela âncora "Chegar em casa", com o app aberto, via `browserNotify`
+- [x] Painel final do `/day`: pergunta do "Eu de amanhã" e até 3 itens preparados, ancorados no dia seguinte
+- [x] Destino das pendências (ancorar, guardar, arquivar, quebrar em micro-passos); padrão guardar
+- [x] Parking lot sem notificação; volta na revisão semanal
+- [x] Sem punição se não abrir; versão rápida na manhã seguinte
+- [x] Testes
+- Decisões: quebrar = micro-passos viram checklist da tarefa e ela é guardada; arquivar usa `shelf: 'archived'`; guardado fica fora do plano do dia e dos lembretes e aparece no passo "Estante" da revisão semanal; configurações `shutdownHour` (padrão 22) e `notifyShutdown`; "Limpar" da timeline foi para a faixa do pergaminho.
+- Verificado no navegador (1920×940 e celular 390×844): painel, chips cortando com reticências, micro-passos do "Quebrar".
 
 ## Fatia 7: Engrenagens 3D (acabamento)
 

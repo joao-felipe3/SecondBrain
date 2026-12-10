@@ -32,6 +32,10 @@ export interface TaskCriteria {
   finishedBetween?: { from: Date; to: Date };
   /** Prazo até esta data e (ainda aberta, ou mexida desde `openOrTouchedSince`): a janela de HP do jogo. */
   dueUntil?: { until: Date; openOrTouchedSince: Date };
+  /** Estante (Fase 9, Fatia 6): `true` = guardada ou arquivada; `false` = no jogo (sem estante). */
+  shelved?: boolean;
+  /** Só as tarefas desta estante. */
+  shelf?: 'parked' | 'archived';
   /** Presa a esta âncora neste dia (Fase 9). */
   anchoredTo?: { blockId: string; day: string };
   /** Aberta e "desafiadora": dificuldade ≥ `difficult` ou pomodoros planejados ≥ `pomodorosPlanned`. */

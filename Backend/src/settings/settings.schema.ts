@@ -48,6 +48,13 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
   deadlineReminderHour: number;
 
+  /** Hora em que o app aberto lembra de encerrar o dia. */
+  @Prop({ default: SETTINGS_DEFAULTS.shutdownHour })
+  shutdownHour: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.notifyShutdown })
+  notifyShutdown: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderLeadDays })
   deadlineReminderLeadDays: number;
 

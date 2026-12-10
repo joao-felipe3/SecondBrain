@@ -58,6 +58,14 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsInt()
+  shutdownHour?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  notifyShutdown?: boolean;
+
+  @IsOptional()
+  @IsInt()
   deadlineReminderLeadDays?: number;
 
   @IsOptional()

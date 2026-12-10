@@ -6,18 +6,22 @@ import { RoutineController } from './routine.controller';
 import { AnchorCompletion, AnchorCompletionSchema } from './anchor-completion.schema';
 import { AnchorService } from './anchor.service';
 import { AnchorController } from './anchor.controller';
+import { DayClosing, DayClosingSchema } from './closing/day-closing.schema';
+import { ClosingService } from './closing/closing.service';
+import { ClosingController } from './closing/closing.controller';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 
 /** Rotina Invisível (Fase 9): dona da coleção `routine_blocks`; o plano do dia a importa para descontar a rotina. */
 const routineFeature = MongooseModule.forFeature([
   { name: RoutineBlock.name, schema: RoutineBlockSchema },
   { name: AnchorCompletion.name, schema: AnchorCompletionSchema },
+  { name: DayClosing.name, schema: DayClosingSchema },
 ]);
 
 @Module({
   imports: [routineFeature, TaskStoreModule],
-  controllers: [RoutineController, AnchorController],
-  providers: [RoutineService, AnchorService],
-  exports: [RoutineService, AnchorService, routineFeature],
+  controllers: [RoutineController, AnchorController, ClosingController],
+  providers: [RoutineService, AnchorService, ClosingService],
+  exports: [RoutineService, AnchorService, ClosingService, routineFeature],
 })
 export class RoutineModule {}

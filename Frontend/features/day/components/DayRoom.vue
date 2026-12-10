@@ -65,6 +65,7 @@
         :class="{ 'is-expanded': expanded }"
         :style="rectStyle(expanded ? DAY_TIMELINE_CAP_EXPANDED : DAY_TIMELINE_CAP)"
       >
+        <button v-if="hasPlaced" type="button" class="expand clear" @click="day.clearDay">Limpar</button>
         <p v-if="day.budget.value && !day.budget.value.hasRoutine" class="hint">
           Sem rotina cadastrada: o dia vai das 7h às 23h.
         </p>
@@ -108,8 +109,8 @@
         <button type="button" class="plaque" :disabled="!makerTargetId" @click="openMaker">
           <span class="plaque-text">Iniciar bloco</span>
         </button>
-        <button type="button" class="plaque" :disabled="!hasPlaced" @click="day.clearDay">
-          <span class="plaque-text">Limpar</span>
+        <button type="button" class="plaque" @click="closing.show(day.date.value)">
+          <span class="plaque-text">Encerrar o dia</span>
         </button>
       </nav>
       <p v-if="notice" class="notice" role="status">{{ notice }}</p>
@@ -125,8 +126,11 @@
       @pick-window="onPickWindow"
       @complete-anchor="onCompleteAnchor"
       @distribute="distribute"
+      @close-day="closing.show(day.date.value)"
       @back="goBack"
     />
+
+    <DayClosing />
 
     <MakerBlockDialog
       v-model:duration="maker.durationMin.value"
@@ -152,6 +156,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
+import { useDayClosing } from '~/features/day/composables/useDayClosing';
+import { isHomeAnchor } from '~/composables/utils/dayClosing';
 import {
   DAY_BG_URL,
   DAY_RECTS,
@@ -169,6 +175,7 @@ import DayMobile from '~/features/day/components/DayMobile.vue';
 import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
+import DayClosing from '~/features/day/components/DayClosing.vue';
 import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
@@ -178,6 +185,7 @@ import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
+const closing = useDayClosing();
 const durability = useDurability();
 const maker = useMakerBlock();
 
@@ -251,7 +259,10 @@ function distribute() {
 }
 
 async function onCompleteAnchor(blockId: string) {
-  if (!(await day.completeAnchor(blockId))) say('Não deu para registrar a âncora agora.');
+  const anchor = day.anchors.value.find((a) => a.blockId === blockId);
+  if (!(await day.completeAnchor(blockId))) return say('Não deu para registrar a âncora agora.');
+  // "Chegar em casa" também dispara o ritual de encerramento (o dia de hoje, com o app aberto)
+  if (isHomeAnchor(anchor) && day.isToday.value) void closing.show(day.date.value);
 }
 
 const goBack = () => void router.push('/');
@@ -426,6 +437,10 @@ onBeforeUnmount(() => {
   font: inherit;
   font-size: max(9px, 0.62cqw);
   cursor: pointer;
+}
+.expand.clear {
+  right: auto;
+  left: 1cqw;
 }
 .expand:hover {
   background: #fde68a;

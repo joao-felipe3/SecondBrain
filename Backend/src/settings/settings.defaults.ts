@@ -20,6 +20,8 @@ export const PRODUCTIVITY_LIMITS = {
   quickAddAiMaxPerDay: { min: 0, max: 500 },
   /** Hora do dia (0 a 23) a partir da qual o lembrete de prazo pode aparecer. */
   deadlineReminderHour: { min: 0, max: 23 },
+  /** Hora (0 a 23) em que o app aberto lembra de encerrar o dia (ritual do `/day`). */
+  shutdownHour: { min: 0, max: 23 },
   /** 0 = avisa no dia do prazo; 1 = avisa na véspera. */
   deadlineReminderLeadDays: { min: 0, max: 1 },
   /** Pesos do plano do dia, em % (100 = o padrão; 0 ignora aquele fator; 200 dobra). */
@@ -73,6 +75,7 @@ export const SETTINGS_DEFAULTS = {
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
   deadlineReminderHour: 9,
+  shutdownHour: 22,
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,
@@ -82,6 +85,7 @@ export const SETTINGS_DEFAULTS = {
   minimalToday: true,
   notifyDeadline: true,
   notifyIdle: false,
+  notifyShutdown: true,
   lastWeeklyReviewAt: null as Date | null,
   savedViews: [] as SavedView[],
   // Fase 6: gamificação ligada por padrão (opt-out e pausa a qualquer hora, item 1).

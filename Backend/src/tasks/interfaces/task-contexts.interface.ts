@@ -79,6 +79,8 @@ export interface TaskClassification {
   pillar?: 'sleep' | 'food' | 'order';
   anchorBlockId?: string;
   anchorDay?: string;
+  shelf?: 'parked' | 'archived';
+  shelvedDay?: string;
 }
 
 export interface TaskRecurrence {

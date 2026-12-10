@@ -28,6 +28,8 @@ describe('dueReminders', () => {
     task('ontem', '2026-12-02'),
     task('sem', null),
     task('feita', TODAY, { isConcluded: true }),
+    task('guardada', TODAY, { shelf: 'parked' }),
+    task('arquivada', TODAY, { shelf: 'archived' }),
     task('done', TODAY, { status: 'done' }),
     task('modelo', TODAY, { recurringRule: { frequency: 'daily' }, isRecurringInstance: false }),
     { name: 'sem id', deadline: dayToDeadline(TODAY) },
@@ -248,5 +250,51 @@ describe('useReminders: inatividade', () => {
     await vi.advanceTimersByTimeAsync(30 * MIN);
     expect(notices()).toEqual(['Voltar ao foco?: Retomar “Estudar” quando estiver pronto.']);
     r.stop();
+  });
+});
+
+describe('lembrete de encerrar o dia', () => {
+  const NIGHT = new Date(2026, 11, 3, 22, 5);
+  const settings = (over: Record<string, unknown> = {}) => {
+    useSettings().settings.value = { notifyShutdown: true, shutdownHour: 22, ...over } as any;
+  };
+  const notices = () => useNotices().notices.value.map((n) => n.text);
+
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    resetSettingsState();
+    resetPomodoroState();
+    resetRemindersState(NIGHT.getTime());
+    window.localStorage.clear();
+    clearNotices();
+  });
+
+  it('às 22h avisa uma vez, com a pergunta do ritual', () => {
+    settings();
+    expect(useReminders().checkShutdown(NIGHT)).toBe(true);
+    expect(notices()[0]).toContain('Hora de encerrar o dia');
+    expect(useReminders().checkShutdown(NIGHT)).toBe(false);
+    expect(notices()).toHaveLength(1);
+  });
+
+  it('antes da hora, desligado, silenciado ou com o dia já fechado, não avisa', () => {
+    settings();
+    expect(useReminders().checkShutdown(new Date(2026, 11, 3, 21, 0))).toBe(false);
+    settings({ notifyShutdown: false });
+    expect(useReminders().checkShutdown(NIGHT)).toBe(false);
+    settings({ silenceNotifications: true });
+    expect(useReminders().checkShutdown(NIGHT)).toBe(false);
+    settings();
+    window.localStorage.setItem('secondbrain:day-closed:2026-12-03', '1');
+    expect(useReminders().checkShutdown(NIGHT)).toBe(false);
+    expect(notices()).toEqual([]);
+  });
+
+  it('respeita a hora configurada e avisa de novo no dia seguinte', () => {
+    settings({ shutdownHour: 23 });
+    expect(useReminders().checkShutdown(NIGHT)).toBe(false);
+    settings({ shutdownHour: 21 });
+    expect(useReminders().checkShutdown(NIGHT)).toBe(true);
+    expect(useReminders().checkShutdown(new Date(2026, 11, 4, 21, 30))).toBe(true);
   });
 });

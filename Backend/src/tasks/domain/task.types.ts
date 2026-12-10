@@ -95,6 +95,10 @@ export type TaskKind = 'quest' | 'upkeep';
 /** Pilar da Durabilidade que um Upkeep restaura. */
 export type TaskPillar = 'sleep' | 'food' | 'order';
 
+/** Onde uma pendência do "Encerrar o dia" fica guardada. Sem o campo, a tarefa está no jogo. */
+export type TaskShelf = 'parked' | 'archived';
+export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived'];
+
 export const TASK_KINDS: readonly TaskKind[] = ['quest', 'upkeep'];
 export const TASK_PILLARS: readonly TaskPillar[] = ['sleep', 'food', 'order'];
 /** Upkeep sem pilar escolhido restaura a Ordem (o mais genérico: ambiente e arrumação). */
@@ -107,6 +111,10 @@ export interface TaskClassificationContext {
   /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
   anchorBlockId?: string;
   anchorDay?: string;
+  /** Estante (Fase 9, Fatia 6): `parked` = guardada sem aviso até a próxima janela planejada; `archived` = fora do jogo. */
+  shelf?: TaskShelf;
+  /** Dia (AAAA-MM-DD) em que foi para a estante. */
+  shelvedDay?: string;
 }
 
 /** Rastreabilidade (RTM): de quais requisitos e itens de jornada a tarefa vem, e o risco apontado. */

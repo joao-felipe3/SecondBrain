@@ -22,6 +22,9 @@ export interface Settings {
   quickAddAiMaxPerDay: number;
   /** Hora (0 a 23) a partir da qual o lembrete de prazo aparece. */
   deadlineReminderHour: number;
+  /** Hora em que o app aberto lembra de encerrar o dia (ritual do `/day`). */
+  shutdownHour: number;
+  notifyShutdown: boolean;
   /** 0 = no dia do prazo; 1 = na véspera. */
   deadlineReminderLeadDays: number;
   /** Quanto cada fator pesa no plano do dia, em % (100 = padrão; 0 ignora o fator). */
@@ -77,6 +80,8 @@ export const DEFAULT_SETTINGS: Settings = {
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
   deadlineReminderHour: 9,
+  shutdownHour: 22,
+  notifyShutdown: true,
   deadlineReminderLeadDays: 0,
   planWeightDeadline: 100,
   planWeightPriority: 100,

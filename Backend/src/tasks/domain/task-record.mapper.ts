@@ -22,7 +22,9 @@ import {
   TaskTraceabilityContext,
   DEFAULT_UPKEEP_PILLAR,
   TASK_PILLARS,
+  TASK_SHELVES,
   type TaskPillar,
+  type TaskShelf,
 } from './task.types';
 
 const STATUSES: readonly TaskStatus[] = ['todo', 'doing', 'review', 'done'];
@@ -80,7 +82,14 @@ const PLANNING_FIELDS = [
   'kit',
 ] as const;
 
-const CLASSIFICATION_FIELDS = ['kind', 'pillar', 'anchorBlockId', 'anchorDay'] as const;
+const CLASSIFICATION_FIELDS = [
+  'kind',
+  'pillar',
+  'anchorBlockId',
+  'anchorDay',
+  'shelf',
+  'shelvedDay',
+] as const;
 
 const TRACEABILITY_FIELDS = ['requirementIds', 'journeyItemIds', 'rtmRisk', 'rtmRiskReason'] as const;
 
@@ -207,7 +216,13 @@ export function toTaskPlanning(raw: Raw): TaskPlanningContext {
 export function toTaskClassification(raw: Raw): TaskClassificationContext {
   const anchorBlockId = textOf(raw.anchorBlockId);
   const anchorDay = textOf(raw.anchorDay);
-  const anchor = anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {};
+  const shelvedDay = textOf(raw.shelvedDay);
+  const anchor = {
+    ...(anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {}),
+    ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
+      ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }
+      : {}),
+  };
   if (raw.kind !== 'upkeep') return { kind: 'quest', ...anchor };
   const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)
     ? (raw.pillar as TaskPillar)

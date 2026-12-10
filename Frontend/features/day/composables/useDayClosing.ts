@@ -1,0 +1,217 @@
+// Estado do painel "Encerrar o dia": um só para a sala inteira (o toque na âncora "Chegar em casa", o botão da mesa e a
+// versão rápida da manhã abrem o mesmo painel). O servidor monta a lista; aqui só se escolhe o destino de cada coisa.
+import { computed, ref } from 'vue';
+import { useApi } from '~/composables/api/useApi';
+import { getUserId } from '~/composables/utils/userId';
+import { todayKey } from '~/composables/utils/quickAddParser';
+import { addDays } from '~/composables/utils/dayKeys';
+import {
+  DEFAULT_DESTINATION,
+  LATE_DISMISSED_KEY,
+  isMorning,
+  markClosedHere,
+  wasClosedHere,
+  type ClosingDestination,
+} from '~/composables/utils/dayClosing';
+
+export interface ClosingTask {
+  id: string;
+  name: string;
+  kind: 'quest' | 'upkeep';
+  minutes: number;
+}
+
+export interface ClosingView {
+  day: string;
+  closed: { closedAt: string; late: boolean; preparedCount: number; shelvedCount: number } | null;
+  pending: ClosingTask[];
+  suggestions: ClosingTask[];
+  tomorrow: {
+    day: string;
+    anchor: { blockId: string; name: string; start: number } | null;
+    slots: number;
+  };
+  parkedCount: number;
+}
+
+export interface ClosingResult {
+  day: string;
+  alreadyClosed: boolean;
+  prepared: Array<{ taskId: string; name: string; anchored: boolean }>;
+  items: Array<{ taskId: string; name: string; destination: ClosingDestination }>;
+  notAnchored: string[];
+}
+
+export interface PrepareEntry {
+  /** Tarefa que já existe; sem ela, `name` vira uma tarefa nova. */
+  taskId?: string;
+  name: string;
+}
+
+const open = ref(false);
+const day = ref(todayKey());
+const late = ref(false);
+const view = ref<ClosingView | null>(null);
+const loading = ref(false);
+const saving = ref(false);
+const failed = ref(false);
+const result = ref<ClosingResult | null>(null);
+/** De manhã, com o dia anterior aberto e com pendências: oferece a versão rápida (sem insistir). */
+const lateOffer = ref(false);
+
+const destinations = ref<Record<string, ClosingDestination>>({});
+const steps = ref<Record<string, string>>({});
+const prepare = ref<PrepareEntry[]>([]);
+
+/** Ids das tarefas que o rascunho do dia alocou nas janelas (o servidor soma às que ele já acha pendentes). */
+function allocatedIds(forDay: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(`day-allocation:${forDay}`);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === 'object' ? Object.keys(parsed) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function useDayClosing() {
+  /** Quantas vagas de âncora sobram em amanhã depois do preparo e das pendências marcadas como "Amanhã". */
+  const slotsLeft = computed(() => {
+    const total = view.value?.tomorrow.slots ?? 0;
+    if (!view.value?.tomorrow.anchor) return 0;
+    const anchoredPending = Object.values(destinations.value).filter((d) => d === 'anchor').length;
+    return Math.max(0, total - prepare.value.length - anchoredPending);
+  });
+
+  const destinationOf = (taskId: string): ClosingDestination =>
+    destinations.value[taskId] ?? DEFAULT_DESTINATION;
+
+  function setDestination(taskId: string, destination: ClosingDestination) {
+    if (destination === 'anchor' && destinationOf(taskId) !== 'anchor' && slotsLeft.value <= 0) return;
+    destinations.value = { ...destinations.value, [taskId]: destination };
+  }
+
+  function togglePrepare(entry: PrepareEntry): boolean {
+    const index = prepare.value.findIndex((p) =>
+      entry.taskId ? p.taskId === entry.taskId : !p.taskId && p.name === entry.name,
+    );
+    if (index >= 0) {
+      prepare.value = prepare.value.filter((_, i) => i !== index);
+      return true;
+    }
+    if (prepare.value.length >= 3) return false;
+    prepare.value = [...prepare.value, entry];
+    return true;
+  }
+
+  async function show(forDay: string = todayKey(), options: { late?: boolean } = {}) {
+    day.value = forDay;
+    late.value = options.late === true;
+    result.value = null;
+    destinations.value = {};
+    steps.value = {};
+    prepare.value = [];
+    view.value = null;
+    failed.value = false;
+    open.value = true;
+    await refresh();
+  }
+
+  async function refresh() {
+    loading.value = true;
+    const tz = new Date().getTimezoneOffset();
+    const ids = allocatedIds(day.value).join(',');
+    const query = `date=${day.value}&tzOffsetMinutes=${tz}${ids ? `&taskIds=${encodeURIComponent(ids)}` : ''}`;
+    const { data, error } = await useApi(`/closing/${getUserId()}/day?${query}`).get();
+    loading.value = false;
+    if (error || !data) {
+      failed.value = true;
+      return;
+    }
+    view.value = data as ClosingView;
+    if (view.value.closed) markClosedHere(day.value);
+  }
+
+  async function close(): Promise<ClosingResult | null> {
+    if (!view.value || saving.value) return null;
+    saving.value = true;
+    const body = {
+      day: day.value,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
+      late: late.value,
+      prepare: prepare.value.map((p) => (p.taskId ? { taskId: p.taskId } : { name: p.name })),
+      items: view.value.pending.map((task) => ({
+        taskId: task.id,
+        destination: destinationOf(task.id),
+        ...(destinationOf(task.id) === 'split' && steps.value[task.id]
+          ? { steps: steps.value[task.id]!.split(/[\n;]/) }
+          : {}),
+      })),
+    };
+    const { data, error } = await useApi(`/closing/${getUserId()}/close`).post(body);
+    saving.value = false;
+    if (error || !data) return null;
+    markClosedHere(day.value);
+    result.value = data as ClosingResult;
+    return result.value;
+  }
+
+  const dismiss = () => {
+    open.value = false;
+  };
+
+  /** A versão rápida da manhã seguinte: só se ontem ficou aberto com pendências e ainda não foi dispensada hoje. */
+  async function checkLate(now: Date = new Date()) {
+    lateOffer.value = false;
+    if (!isMorning(now)) return;
+    const yesterday = addDays(todayKey(), -1);
+    try {
+      if (wasClosedHere(yesterday) || window.localStorage.getItem(LATE_DISMISSED_KEY) === todayKey())
+        return;
+    } catch {
+      return;
+    }
+    const tz = new Date().getTimezoneOffset();
+    const { data, error } = await useApi(
+      `/closing/${getUserId()}/day?date=${yesterday}&tzOffsetMinutes=${tz}`,
+    ).get();
+    if (error || !data) return;
+    const found = data as ClosingView;
+    if (found.closed) markClosedHere(yesterday);
+    lateOffer.value = !found.closed && (found.pending?.length ?? 0) > 0;
+  }
+
+  function dismissLate() {
+    lateOffer.value = false;
+    try {
+      window.localStorage.setItem(LATE_DISMISSED_KEY, todayKey());
+    } catch {
+      // sem armazenamento: a oferta volta na próxima visita, sem prejuízo
+    }
+  }
+
+  return {
+    open,
+    day,
+    late,
+    view,
+    loading,
+    saving,
+    failed,
+    result,
+    lateOffer,
+    destinations,
+    steps,
+    prepare,
+    slotsLeft,
+    destinationOf,
+    setDestination,
+    togglePrepare,
+    show,
+    refresh,
+    close,
+    dismiss,
+    checkLate,
+    dismissLate,
+  };
+}

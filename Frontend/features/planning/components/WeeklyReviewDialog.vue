@@ -201,9 +201,34 @@
           </p>
         </section>
 
-        <!-- 5. a semana que vem -->
+        <!-- 5. a estante do "Encerrar o dia": o guardado volta aqui, nunca antes -->
+        <section v-else-if="step === 'shelf'" class="wr-section" aria-label="Estante">
+          <h3>5. Estante</h3>
+          <p v-if="shelf.loading.value && !shelf.items.value.length" class="wr-empty">
+            Olhando a estante…
+          </p>
+          <p v-else-if="shelf.failed.value" class="wr-empty">Não foi possível abrir a estante agora.</p>
+          <p v-else-if="!shelf.items.value.length" class="wr-empty">
+            Nada guardado. A estante está vazia.
+          </p>
+          <template v-else>
+            <p class="wr-hint">
+              Guardado no “Encerrar o dia”, sem aviso até agora. Decida: trazer de volta ou arquivar.
+            </p>
+            <ul class="wr-list">
+              <li v-for="item in shelf.items.value" :key="item.id" class="wr-item">
+                <span class="wr-name">{{ item.name }}</span>
+                <span v-if="item.shelvedDay" class="wr-chip">desde {{ shortDay(item.shelvedDay) }}</span>
+                <button type="button" class="wr-btn" @click="bringBack(item)">Trazer de volta</button>
+                <button type="button" class="wr-link" @click="archiveShelved(item)">Arquivar</button>
+              </li>
+            </ul>
+          </template>
+        </section>
+
+        <!-- 6. a semana que vem -->
         <section v-else class="wr-section" aria-label="Próxima semana">
-          <h3>5. Próxima semana</h3>
+          <h3>6. Próxima semana</h3>
           <p v-if="!sections.nextWeek.length" class="wr-empty">Nada vence nos próximos 7 dias.</p>
           <ul v-else class="wr-list">
             <li v-for="item in sections.nextWeek" :key="item.task._id" class="wr-item">
@@ -237,6 +262,7 @@ import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 import ProjectObserver from '~/features/planning/components/ProjectObserver.vue';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
+import { useShelf, type ShelfItem } from '~/composables/useShelf';
 import {
   PACE_LABEL,
   barHeights,
@@ -276,6 +302,7 @@ const STEPS = [
   { id: 'rhythm', label: 'Metas e ritmo', short: 'Ritmo' },
   { id: 'overdue', label: 'Atrasadas', short: 'Atrasadas' },
   { id: 'undated', label: 'Sem prazo', short: 'Sem prazo' },
+  { id: 'shelf', label: 'Estante', short: 'Estante' },
   { id: 'next', label: 'Próxima semana', short: 'Próxima' },
 ] as const;
 type StepId = (typeof STEPS)[number]['id'];
@@ -290,6 +317,23 @@ const go = (delta: number) => {
 };
 
 const { summary, loading, failed } = useWeeklyReviewSummary(isOpen, now);
+
+const shelf = useShelf();
+watch(isOpen, (open) => {
+  if (open) void shelf.load();
+});
+async function bringBack(item: ShelfItem) {
+  const ok = await shelf.bringBack(item.id);
+  if (ok) void taskStore.loadTasks();
+  notify(
+    ok ? `“${item.name}” voltou para o jogo.` : 'Não foi possível trazer de volta.',
+    ok ? 'success' : 'error',
+  );
+}
+async function archiveShelved(item: ShelfItem) {
+  const ok = await shelf.archive(item.id);
+  notify(ok ? `“${item.name}” foi arquivada.` : 'Não foi possível arquivar.', ok ? 'success' : 'error');
+}
 const emptyRetro: Retrospective = {
   from: '',
   to: '',

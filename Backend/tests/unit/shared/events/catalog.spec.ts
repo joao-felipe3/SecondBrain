@@ -68,6 +68,6 @@ describe('catálogo de eventos de domínio (Fase 7, item 1)', () => {
   it('os nomes do catálogo são os do inventário da linha de base', () => {
     expect(DomainEvents.TaskStatusMoved).toBe('task.status_moved');
     expect(DomainEvents.TaskProgressUpdated).toBe('task.progress_updated');
-    expect(ALL_DOMAIN_EVENTS).toHaveLength(16);
+    expect(ALL_DOMAIN_EVENTS).toHaveLength(17);
   });
 });

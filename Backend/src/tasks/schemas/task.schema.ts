@@ -69,6 +69,9 @@ export const TaskSchema = new Schema<TaskDocument>({
   // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
   anchorBlockId: { type: String },
   anchorDay: { type: String },
+  // Fase 9 (Encerrar o dia): estante das pendências — guardada sem aviso ou arquivada — e o dia em que foi guardada
+  shelf: { type: String, enum: ['parked', 'archived'] },
+  shelvedDay: { type: String },
   // Fase 9 (Bloco Maker): kit opcional de equipamento para Quests profundas
   kit: {
     type: [

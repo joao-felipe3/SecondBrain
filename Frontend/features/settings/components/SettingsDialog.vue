@@ -153,6 +153,30 @@
               />
             </div>
             <v-checkbox
+              v-model="localSettings.notifyShutdown"
+              label="Lembrar de encerrar o dia"
+              hint="Avisa com o app aberto, uma vez por dia. Ignorar não tem punição"
+              persistent-hint
+              :color="ACCENT"
+              :disabled="localSettings.silenceNotifications"
+            />
+            <div
+              v-if="localSettings.notifyShutdown && !localSettings.silenceNotifications"
+              class="cfg-field"
+            >
+              <label class="cfg-label">
+                Avisar às <strong>{{ localSettings.shutdownHour }}h</strong>
+              </label>
+              <v-slider
+                v-model="localSettings.shutdownHour"
+                :min="0"
+                :max="23"
+                :step="1"
+                :color="ACCENT"
+                hide-details
+              />
+            </div>
+            <v-checkbox
               v-model="localSettings.notifyIdle"
               label="Sugerir voltar ao foco quando eu parar"
               hint="Só com uma missão em andamento e sem pomodoro rodando"
@@ -483,6 +507,8 @@ const localSettings = reactive({
   notifyDeadline: true,
   notifyIdle: false,
   deadlineReminderHour: 9,
+  shutdownHour: 22,
+  notifyShutdown: true,
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,
   minimalToday: true,

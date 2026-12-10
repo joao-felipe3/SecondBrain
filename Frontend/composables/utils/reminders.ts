@@ -14,6 +14,8 @@ export interface DeadlineReminder {
 const isReminderTask = (task: any) =>
   Boolean(task?._id) &&
   !isTaskDone(task) &&
+  // guardada ou arquivada no "Encerrar o dia": sem aviso até voltar para o jogo
+  !task?.shelf &&
   !(Boolean(task?.recurringRule) && task?.isRecurringInstance === false && !task?.parentRecurringId);
 
 /**

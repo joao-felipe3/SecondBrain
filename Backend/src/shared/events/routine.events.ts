@@ -14,3 +14,20 @@ export class AnchorCompletedEvent extends DomainEvent {
     super(userId);
   }
 }
+
+/** `day.closed`: o ritual "Encerrar o dia" foi concluído. Só auditoria; não gera ganho nem punição. */
+export class DayClosedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    readonly day: string,
+    readonly closedAt: Date,
+    /** Tarefas preparadas para o dia seguinte. */
+    readonly preparedCount: number,
+    /** Pendências que foram para a estante (guardadas, quebradas em passos ou arquivadas). */
+    readonly shelvedCount: number,
+    /** Fechado na manhã seguinte, na versão rápida. */
+    readonly late: boolean,
+  ) {
+    super(userId);
+  }
+}
