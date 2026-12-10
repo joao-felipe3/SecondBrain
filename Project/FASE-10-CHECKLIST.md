@@ -310,30 +310,30 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Backend
 
-- [ ] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
+- [x] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
   - 3 ramos (~9 a 12 nós no total): **Foco** (ex.: entrada acelerada em `FLOW_STATE`, escudo contra 1ª interrupção do
     dia), **Execução** (ex.: janela extra no Combo de Âncora, atalho de decomposição tática no Boss), **Consistência**
     (ex.: +1 congelamento mensal de streak, radar/ordenação por `Threat_Level`)
   - Regra de ouro: nenhum nó tranca tela ou funcionalidade básica que já existe no app
-- [ ] **Verificador de Evidência Real** (`SkillTreeService`):
+- [x] **Verificador de Evidência Real** (`SkillTreeService`):
   - Lê o livro-razão (`GameLedgerService`) para comprovar evidência mínima (ex.: X Quests profundas concluídas, Y
     blocos Maker completos, streak de Z dias) — impedindo grind artificial por micro-tarefas triviais (item 41)
   - Valida gasto de Ponto de Habilidade ganho por nível e persiste `unlockedSkillIds` em `CharacterState`
   - Rotas `GET /character/:userId/skills` e `POST /character/:userId/skills/unlock` (`{ skillId }`)
-- [ ] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
+- [x] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
       `ConsistencyService` (`freezesPerMonth`) e ordenação do `day-plan`
 
 ### Frontend
 
-- [ ] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
+- [x] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
       ramos, pontos disponíveis, barra de **Evidência Real** por nó (quanto falta no livro-razão) e botão de desbloqueio
-- [ ] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
+- [x] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
 
 ### Testes
 
-- [ ] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
+- [x] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
       ponto de nível, efeito real de cada nó nos serviços
-- [ ] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
+- [x] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
 
 ## Fatia 6: Landmarks, Training Arcs, Saguão Vivo e Sala `/chronicles` (itens 27, 29 a 35, 37)
 

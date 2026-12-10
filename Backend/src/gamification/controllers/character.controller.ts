@@ -14,6 +14,7 @@ import {
 import { listCharacterClasses } from '../rules/character-classes';
 import { ConsistencyService } from '../services/consistency.service';
 import { PlayerXpImportService } from '../services/player-xp-import.service';
+import { SkillTreeService } from '../services/skill-tree.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -24,6 +25,7 @@ export class CharacterController {
     private readonly backfill: GameBackfillService,
     private readonly consistency: ConsistencyService,
     private readonly playerXpImport: PlayerXpImportService,
+    private readonly skillTree: SkillTreeService,
   ) {}
 
   @Post(':userId/import-player-xp')
@@ -51,6 +53,18 @@ export class CharacterController {
   @ApiOperation({ summary: 'Catálogo das classes metodológicas disponíveis (Strategy Pattern)' })
   classes() {
     return listCharacterClasses();
+  }
+
+  @Get(':userId/skills')
+  @ApiOperation({ summary: 'Árvore de habilidades utilitárias e evidências reais do livro-razão' })
+  skills(@Param('userId') userId: string) {
+    return this.skillTree.getSkillTree(userId);
+  }
+
+  @Post(':userId/skills/unlock')
+  @ApiOperation({ summary: 'Desbloquear habilidade utilitária validando pré-requisitos, evidência e pontos' })
+  unlockSkill(@Param('userId') userId: string, @Body() body: { skillId: string }) {
+    return this.skillTree.unlockSkill(userId, body.skillId);
   }
 
   @Post(':userId/class')

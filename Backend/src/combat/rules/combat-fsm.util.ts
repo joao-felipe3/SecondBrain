@@ -19,8 +19,12 @@ export const REGEN_HOURLY_RATE = 0.05;
 export function effectiveFlowThresholdMinutes(
   characterClass: CharacterClass = ADVENTURER_CLASS,
   energyLevel = 60,
+  unlockedSkillIds: string[] = [],
 ): number {
-  const base = characterClass.flowThresholdMinutes;
+  let base = characterClass.flowThresholdMinutes;
+  if (unlockedSkillIds.includes('focus_quick_flow')) {
+    base = Math.max(5, base - 2);
+  }
   if (energyLevel < 20) return base + 6;
   if (energyLevel < 40) return base + 4;
   return base;
@@ -49,11 +53,13 @@ export function computeCombatDps(
   state: CombatFsmState,
   characterClass: CharacterClass = ADVENTURER_CLASS,
   energyLevel = 60,
+  unlockedSkillIds: string[] = [],
 ): number {
   if (state === 'IDLE' || state === 'INTERRUPTED') return 0;
   const factor = energyDpsFactor(energyLevel);
   if (state === 'CHARGING') {
-    return Number((BASE_COMBAT_DPS * characterClass.chargingDpsMultiplier * factor).toFixed(2));
+    const blitz = unlockedSkillIds.includes('exec_blitz_opener') ? 1.15 : 1;
+    return Number((BASE_COMBAT_DPS * characterClass.chargingDpsMultiplier * factor * blitz).toFixed(2));
   }
   return Number(
     (BASE_COMBAT_DPS * FLOW_DPS_MULTIPLIER * characterClass.flowDpsMultiplier * factor).toFixed(2),

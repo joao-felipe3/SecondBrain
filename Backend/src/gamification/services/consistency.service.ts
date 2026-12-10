@@ -171,7 +171,11 @@ export class ConsistencyService {
       best: Number((extra.streak as StreakState | undefined)?.best ?? 0),
     };
     const settled = typeof extra.streakSettledThrough === 'string' ? extra.streakSettledThrough : null;
-    const perMonth = Math.max(0, Number(settings.streakFreezesPerMonth ?? 2));
+    const unlockedSkills = Array.isArray(extra.unlockedSkillIds)
+      ? (extra.unlockedSkillIds as string[])
+      : [];
+    const extraFreeze = unlockedSkills.includes('cons_extra_freeze') ? 1 : 0;
+    const perMonth = Math.max(0, Number(settings.streakFreezesPerMonth ?? 2)) + extraFreeze;
 
     if (!settled) {
       await this.ledger.setExtra(userId, { streak, streakSettledThrough: addDays(today, -1) });

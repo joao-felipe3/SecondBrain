@@ -59,6 +59,10 @@ export interface ModifierState {
   today?: string;
   /** Classe metodológica ativa do personagem (Fase 10, Fatia 1). */
   characterClass?: CharacterClassId | CharacterClass | null;
+  /** Habilidades utilitárias desbloqueadas na Skill Tree (Fase 10, Fatia 5). */
+  unlockedSkillIds?: string[];
+  /** Streak atual em dias (para habilidades de consistência). */
+  currentStreakDays?: number;
 }
 
 /** Modo vitórias pequenas (item 20): tarefas fáceis (dificuldade até 2) rendem em dobro enquanto ele dura. */
@@ -98,6 +102,44 @@ export function activeModifiers(
       ? state.characterClass
       : resolveCharacterClass(state.characterClass);
   list.push(...cls.rewardModifiers());
+  const skills = new Set(state.unlockedSkillIds ?? []);
+  if (skills.has('focus_deep_mastery')) {
+    list.push({
+      id: 'skill-focus-deep-mastery',
+      applies: (ctx) =>
+        (ctx.source === 'focus-session' && ctx.facts?.kind === 'maker' && ctx.facts?.completed === true) ||
+        (ctx.source === 'task-completed' &&
+          ctx.facts?.taskKind !== 'upkeep' &&
+          (Number(ctx.facts?.difficulty ?? 0) >= 3 || Number(ctx.facts?.pomodorosPlanned ?? 0) >= 3)),
+      apply: (reward) => ({
+        ...reward,
+        xp: Math.round(reward.xp * 1.1),
+        explanation: [...reward.explanation, 'Skill Maestria Profunda: +10% XP'],
+      }),
+    });
+  }
+  if (skills.has('exec_anchor_extend')) {
+    list.push({
+      id: 'skill-exec-anchor-extend',
+      applies: (ctx) => ctx.source === 'task-completed' && ctx.facts?.anchorCombo === true,
+      apply: (reward) => ({
+        ...reward,
+        xp: Math.round(reward.xp * 1.1),
+        explanation: [...reward.explanation, 'Skill Eco da Âncora: +10% XP'],
+      }),
+    });
+  }
+  if (skills.has('cons_steady_aura') && (state.currentStreakDays ?? 0) >= 7) {
+    list.push({
+      id: 'skill-cons-steady-aura',
+      applies: (ctx) => ctx.source === 'task-completed',
+      apply: (reward) => ({
+        ...reward,
+        xp: Math.round(reward.xp * 1.1),
+        explanation: [...reward.explanation, 'Skill Aura Inabalável: +10% XP'],
+      }),
+    });
+  }
   if (isActiveTier(settings.variableRewardsTier)) {
     list.push(variableRewardModifier(settings.variableRewardsTier));
   }

@@ -32,6 +32,7 @@ import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-s
 import { DurabilityService } from './services/durability.service';
 import { DurabilityController } from './controllers/durability.controller';
 import { EnergyReaderService } from './services/energy-reader.service';
+import { SkillTreeService } from './services/skill-tree.service';
 
 const gameMongooseFeature = MongooseModule.forFeature([
   { name: GameLedgerEntry.name, schema: GameLedgerSchema },
@@ -71,6 +72,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     ConsistencyService,
     DurabilityService,
     EnergyReaderService,
+    SkillTreeService,
     RewardsService,
     CyclesService,
     LootService,
@@ -78,6 +80,6 @@ const gameMongooseFeature = MongooseModule.forFeature([
     GameBackfillService,
     GameEventsListener,
   ],
-  exports: [GameLedgerService, CharacterService, DurabilityService, EnergyReaderService],
+  exports: [GameLedgerService, CharacterService, DurabilityService, EnergyReaderService, SkillTreeService],
 })
 export class GamificationModule {}
