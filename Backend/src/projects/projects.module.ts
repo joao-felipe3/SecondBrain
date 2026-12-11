@@ -102,6 +102,7 @@ import {
 
 import { SettingsModule } from '../settings/settings.module';
 import { DayPlanService } from './services/planning/day-plan.service';
+import { NarrativeProgressService } from './services/planning/narrative-progress.service';
 import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
@@ -210,6 +211,7 @@ const projectMongooseFeature = MongooseModule.forFeature([
     PaceService,
     WaveSpreadService,
     DayPlanService,
+    NarrativeProgressService,
     WeeklyReviewService,
     YearlyGoalSuggestionService,
     RiskService,

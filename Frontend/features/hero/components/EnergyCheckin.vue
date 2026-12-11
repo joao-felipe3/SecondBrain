@@ -64,6 +64,7 @@ import {
   type EnergyDay,
 } from '~/features/hero/composables/useWellbeing';
 import { useWellbeingStore } from '~/stores/wellbeing';
+import { useCharacter } from '~/composables/useCharacter';
 
 /** `levels`: os botões (aba Hoje); `week`: o histórico (aba Herói). Sem `part`, os dois. */
 const props = defineProps<{ part?: 'levels' | 'week' }>();
@@ -77,6 +78,7 @@ const week = computed(() => wellbeing.energyWeek);
 
 function choose(value: number) {
   wellbeing.log({ energy: value, energySource: 'manual' });
+  void useCharacter().setManualEnergy(value);
 }
 
 const timeOf = (at: number) =>

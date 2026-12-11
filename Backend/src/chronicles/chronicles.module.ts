@@ -1,0 +1,23 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { AIModule } from '../ai/ai.module';
+import { GamificationModule } from '../gamification/gamification.module';
+import { RpgModule } from '../rpg/rpg.module';
+import { SettingsModule } from '../settings/settings.module';
+import { ChroniclesController } from './chronicles.controller';
+import { ChroniclesService } from './chronicles.service';
+import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.schema';
+
+@Module({
+  imports: [
+    AIModule,
+    GamificationModule,
+    RpgModule,
+    SettingsModule,
+    MongooseModule.forFeature([{ name: ChronicleEntry.name, schema: ChronicleEntrySchema }]),
+  ],
+  controllers: [ChroniclesController],
+  providers: [ChroniclesService],
+  exports: [ChroniclesService],
+})
+export class ChroniclesModule {}

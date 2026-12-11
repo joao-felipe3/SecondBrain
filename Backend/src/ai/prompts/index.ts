@@ -26,3 +26,7 @@ export * from './projects/audit.prompts';
 export * from './projects/monotony.prompts';
 export * from './projects/microtask-outline.prompts';
 export * from './projects/microtask-detail.prompts';
+
+// RPG Prompts
+export * from './rpg/rpg-entity.prompts';
+export * from './chronicles/bard-weekly.prompts';

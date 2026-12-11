@@ -2,6 +2,7 @@
 // sobreviver a recarregar a página. O tempo vem do relógio (`pomodoroMachine`), então a aba em segundo plano não
 // desvia a conta. Cada sessão encerrada é registrada no servidor; se o servidor falhar, fica numa fila e é reenviada.
 import { computed, ref } from 'vue';
+import { getActivePinia } from 'pinia';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
@@ -13,6 +14,7 @@ import {
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
 import { getUserId } from '~/composables/utils/userId';
+import { useCombatSocket } from '~/composables/useCombatSocket';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   DEFAULT_POMODORO_CONFIG,
@@ -88,6 +90,7 @@ export const formatClock = (totalSeconds: number): string => {
 export function usePomodoro() {
   const { post } = useApiFetch();
   const { effective } = useSettings();
+  const combat = getActivePinia() ? useCombatSocket() : null;
   const taskStore = useTaskStore();
 
   const config = computed<PomodoroConfig>(() => ({
@@ -162,6 +165,9 @@ export function usePomodoro() {
     const { record, next } = finish(state.value, now, completed, config.value, switchReason, early);
     nowMs.value = now;
     setState(next);
+    if (combat && record && record.kind !== 'short-break' && record.kind !== 'long-break') {
+      combat.syncFocusEvent('combat:finish', { completed });
+    }
     if (!record) return;
 
     if (completed && record.kind === 'focus' && record.taskId) {
@@ -235,6 +241,15 @@ export function usePomodoro() {
   /** Atualiza o relógio; se o tempo acabou, encerra como completa. */
   function tick() {
     nowMs.value = Date.now();
+    if (
+      combat &&
+      state.value.status === 'running' &&
+      state.value.kind !== 'short-break' &&
+      state.value.kind !== 'long-break' &&
+      Math.floor(nowMs.value / 1000) % 15 === 0
+    ) {
+      combat.syncFocusEvent('combat:tick');
+    }
     if (isFinished(state.value, nowMs.value)) void end(true);
   }
 
@@ -255,6 +270,9 @@ export function usePomodoro() {
     const now = Date.now();
     nowMs.value = now;
     setState(start(state.value, now, kind, taskId, config.value, customPlannedSeconds));
+    if (combat && taskId && (kind === 'focus' || kind === 'maker' || kind === 'sprint')) {
+      combat.syncFocusEvent('combat:start', { taskId, focusKind: kind });
+    }
   }
 
   /** Começa um foco de pomodoro inteiro. Se já há uma sessão, não faz nada (use `switchTask`). */
@@ -294,6 +312,7 @@ export function usePomodoro() {
       ...(note?.trim() ? { note: note.trim().slice(0, 140) } : {}),
       source,
     });
+    if (combat) combat.syncFocusEvent('combat:interrupt', { reason });
   }
 
   /** Finaliza o Bloco Maker após o esfriamento, anexando o debrief e enviando pela fila. */
@@ -318,12 +337,18 @@ export function usePomodoro() {
 
   function pause() {
     setState(pauseState(state.value, Date.now()));
+    if (combat && state.value.kind !== 'short-break' && state.value.kind !== 'long-break') {
+      combat.syncFocusEvent('combat:interrupt', { reason: 'pause' });
+    }
   }
 
   function resume() {
     const now = Date.now();
     nowMs.value = now;
     setState(resumeState(state.value, now));
+    if (combat && state.value.kind !== 'short-break' && state.value.kind !== 'long-break') {
+      combat.syncFocusEvent('combat:resume');
+    }
   }
 
   /** Pula a pausa ou abandona o foco/sprint: registra o que passou como não completo. */

@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "actorId": "hero-synthetic",
+  "frameSize": 96,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/synthetic/hero/idle.svg",
+      "frames": 4,
+      "fps": 4,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/synthetic/hero/attack.svg",
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "hit": {
+      "sheet": "/sprites/synthetic/hero/hit.svg",
+      "frames": 4,
+      "fps": 10,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/synthetic/hero/victory.svg",
+      "frames": 4,
+      "fps": 6,
+      "loop": true
+    }
+  }
+}

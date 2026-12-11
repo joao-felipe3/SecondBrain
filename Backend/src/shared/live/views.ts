@@ -2,7 +2,16 @@ import type { ChangeSource } from './change-feed';
 
 /** As visões que o Frontend recarrega quando avisado. O nome vai no aviso (`view.updated`). */
 export type LiveView =
-  'tasks' | 'projects' | 'gantt' | 'pert' | 'critical-path' | 'waves' | 'character' | 'pomodoro';
+  | 'tasks'
+  | 'projects'
+  | 'gantt'
+  | 'pert'
+  | 'critical-path'
+  | 'waves'
+  | 'character'
+  | 'pomodoro'
+  | 'rpg'
+  | 'combat';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
 export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
@@ -12,6 +21,8 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   project: ['projects', 'gantt', 'pert'],
   game: ['character'],
   pomodoro: ['pomodoro'],
+  rpg: ['rpg'],
+  combat: ['combat', 'rpg'],
 };
 
 /** Etiqueta de cache de uma visão. */

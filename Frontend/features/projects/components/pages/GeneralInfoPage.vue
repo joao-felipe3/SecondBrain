@@ -56,6 +56,27 @@
             />
           </label>
         </div>
+        <label class="field">
+          <span>Repositório GitHub (opcional — projetos técnicos)</span>
+          <input
+            type="text"
+            class="field-input edit-github-repo"
+            :value="local.githubRepo || ''"
+            placeholder="owner/repo"
+            @input="emitField('githubRepo', inputValue($event))"
+          />
+        </label>
+        <label class="field">
+          <span>Modo narrativo dos Marcos</span>
+          <select
+            class="field-input edit-narrative-mode"
+            :value="local.narrativeMode || 'journey'"
+            @change="emitField('narrativeMode', inputValue($event))"
+          >
+            <option value="journey">Jornada (4 Atos)</option>
+            <option value="training-arc">Arco de Treino (3 Atos)</option>
+          </select>
+        </label>
       </template>
 
       <template v-else-if="project">
@@ -90,16 +111,25 @@
                 }}%)</strong
               >
             </div>
-            <div
-              class="work-bar"
-              role="progressbar"
-              :aria-valuenow="donePct"
-              aria-valuemin="0"
-              aria-valuemax="100"
-            >
-              <div class="work-fill" :style="{ width: `${donePct}%` }" />
-            </div>
+            <ProjectLandmarks
+              :project-id="project._id"
+              :narrative-mode="project.narrativeMode"
+              :done-pct="donePct"
+            />
             <p v-if="waveText" class="cover-note">{{ waveText }}</p>
+            <button
+              v-if="project.status === 'completed' || donePct >= 100"
+              type="button"
+              class="cover-ending-btn"
+              @click="endingDialogOpen = true"
+            >
+              🏆 Escolha Narrativa do Desfecho
+            </button>
+            <ProjectEndingDialog
+              v-model="endingDialogOpen"
+              :project-id="project._id"
+              :project-name="project.name"
+            />
           </section>
 
           <section v-if="steps.length" class="cover-card">
@@ -192,6 +222,9 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
+import ProjectLandmarks from '~/features/projects/components/ProjectLandmarks.vue';
+import ProjectEndingDialog from '~/features/projects/components/ProjectEndingDialog.vue';
+const endingDialogOpen = ref(false);
 import { useApi } from '~/composables/api';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';

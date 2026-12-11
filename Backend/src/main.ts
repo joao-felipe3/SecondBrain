@@ -9,7 +9,7 @@ import { corsOptions } from './common/config/cors.config';
 import { envFlag, envNumber, envString } from './config/env';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true });
 
   // Enable global DTO validation & transformation
   app.useGlobalPipes(
@@ -31,7 +31,14 @@ async function bootstrap() {
 
   // Increase body size limits to support bulk task saves (e.g. /tasks/bulk)
   // Default express/json limit (100kb) is too small for dozens/hundreds of tasks.
-  app.use(express.json({ limit: envString('BODY_LIMIT') ?? '10mb' }));
+  app.use(
+    express.json({
+      limit: envString('BODY_LIMIT') ?? '10mb',
+      verify: (req: express.Request & { rawBody?: Buffer }, _res, buf) => {
+        req.rawBody = buf;
+      },
+    }),
+  );
   app.use(
     express.urlencoded({
       extended: true,

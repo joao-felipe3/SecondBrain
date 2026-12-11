@@ -54,6 +54,10 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsInt()
+  rpgAiMaxPerDay?: number;
+
+  @IsOptional()
+  @IsInt()
   deadlineReminderHour?: number;
 
   @IsOptional()
@@ -156,6 +160,26 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsInt()
   deepMissionMinPomodoros?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  pushNotificationsEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  quietHoursUseRoutineSleep?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  quietHoursStart?: number;
+
+  @IsOptional()
+  @IsInt()
+  quietHoursEnd?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  rogueliteEnabled?: boolean;
 
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()

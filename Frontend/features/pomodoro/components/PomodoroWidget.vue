@@ -23,6 +23,8 @@
       <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
     </div>
 
+    <CombatStage v-if="!isBreak" />
+
     <!-- fim de um foco completo (item 2, P-02): a pausa começa e é a hora natural de marcar como está o dia -->
     <CheckInPicker
       v-if="showBreakCheckIn"
@@ -218,6 +220,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { useCombatSocket } from '~/composables/useCombatSocket';
+import CombatStage from '~/features/hero/components/CombatStage.vue';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
@@ -334,9 +338,18 @@ async function toggleStep(step: { index: number; completed: boolean }) {
       return index === step.index ? { ...asObject, completed: true } : asObject;
     });
     await taskStore.updateMicroTaskChecklistFull(id, full);
+    void useCombatSocket()
+      .triggerChecklistCriticalStrike(id, String(step.index))
+      .catch(() => undefined);
     return;
   }
-  await taskStore.updateMicroTaskChecklistItem(id, step.index, !step.completed);
+  const nextDone = !step.completed;
+  await taskStore.updateMicroTaskChecklistItem(id, step.index, nextDone);
+  if (nextDone) {
+    void useCombatSocket()
+      .triggerChecklistCriticalStrike(id, String(step.index))
+      .catch(() => undefined);
+  }
 }
 
 const activeTaskName = computed(

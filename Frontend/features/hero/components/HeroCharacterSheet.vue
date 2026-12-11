@@ -224,6 +224,16 @@
 
               <HeroGameSections part="history" @navigate="player.closeSheet()" />
             </div>
+
+            <div
+              v-show="tab === 'skills'"
+              id="hero-panel-skills"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-skills"
+            >
+              <HeroSkillTree />
+            </div>
           </div>
         </div>
       </div>
@@ -240,6 +250,7 @@ import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
 import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
+import HeroSkillTree from '~/features/hero/components/HeroSkillTree.vue';
 import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   levelProgress,
@@ -257,7 +268,7 @@ import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDia
 import { isTypingTarget } from '~/composables/ui/useSearchPalette';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 
-type SheetTab = 'hoje' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'historico';
+type SheetTab = 'hoje' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'skills' | 'historico';
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'hoje', label: 'Hoje' },
   { id: 'missoes', label: 'Missões' },
@@ -265,6 +276,7 @@ const TABS: { id: SheetTab; label: string }[] = [
   { id: 'heroi', label: 'Herói' },
   { id: 'itens', label: 'Itens' },
   { id: 'historico', label: 'Histórico' },
+  { id: 'skills', label: 'Habilidades' },
 ];
 const tab = ref<SheetTab>('hoje');
 /** Setas, Home e End trocam de aba, como num tablist. */

@@ -18,6 +18,8 @@ export const PRODUCTIVITY_LIMITS = {
   dailyCapacityMinutes: { min: 30, max: 1440 },
   /** Chamadas de IA por dia no Quick Add (os créditos são finitos); 0 desliga a IA e deixa só as regras locais. */
   quickAddAiMaxPerDay: { min: 0, max: 500 },
+  /** Chamadas de IA por dia no Gerador de Masmorras (Fase 10); 0 usa só geração procedural local. */
+  rpgAiMaxPerDay: { min: 0, max: 500 },
   /** Hora do dia (0 a 23) a partir da qual o lembrete de prazo pode aparecer. */
   deadlineReminderHour: { min: 0, max: 23 },
   /** Hora (0 a 23) em que o app aberto lembra de encerrar o dia (ritual do `/day`). */
@@ -44,6 +46,9 @@ export const PRODUCTIVITY_LIMITS = {
   /** Fase 9 (Durabilidade): dificuldade mínima e pomodoros planejados mínimos da missão profunda. */
   deepMissionMinDifficulty: { min: 1, max: 5 },
   deepMissionMinPomodoros: { min: 1, max: 12 },
+  /** Janela manual de Quiet Hours (minutos desde meia-noite). */
+  quietHoursStart: { min: 0, max: 1439 },
+  quietHoursEnd: { min: 0, max: 1439 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -60,6 +65,9 @@ export const GAME_BOOLEAN_KEYS = [
   'gentleMode',
   'noiseWarnings',
   'durabilityEnabled',
+  'pushNotificationsEnabled',
+  'quietHoursUseRoutineSleep',
+  'rogueliteEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -74,6 +82,7 @@ export const SETTINGS_DEFAULTS = {
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
   quickAddAiMaxPerDay: 30,
+  rpgAiMaxPerDay: 20,
   deadlineReminderHour: 9,
   shutdownHour: 22,
   deadlineReminderLeadDays: 0,
@@ -107,6 +116,12 @@ export const SETTINGS_DEFAULTS = {
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  /** Fase 10 (Fatia 4): Web Push opt-in, Quiet Hours e Modo Roguelite (Recuo ao Acampamento). */
+  pushNotificationsEnabled: false,
+  quietHoursUseRoutineSleep: true,
+  quietHoursStart: 22 * 60,
+  quietHoursEnd: 7 * 60,
+  rogueliteEnabled: false,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

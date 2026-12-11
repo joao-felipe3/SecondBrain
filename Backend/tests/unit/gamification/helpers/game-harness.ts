@@ -11,6 +11,7 @@ import { GameBackfillService } from '@src/gamification/services/backfill.service
 import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
 import { DurabilityService } from '@src/gamification/services/durability.service';
+import { EnergyReaderService } from '@src/gamification/services/energy-reader.service';
 import {
   DurabilitySignal,
   DurabilitySignalSchema,
@@ -58,6 +59,7 @@ export interface GameHarness {
   consistency: ConsistencyService;
   durability: DurabilityService;
   durabilitySignalModel: Model<DurabilitySignal>;
+  energy: EnergyReaderService;
   character: CharacterService;
   /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
   anchors: {
@@ -136,6 +138,7 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
+  harness.energy = new EnergyReaderService(harness.ledger);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
@@ -144,6 +147,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     taskRepository,
     harness.consistency,
     harness.durability,
+    harness.energy,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(

@@ -64,6 +64,11 @@ export interface Settings {
   durabilityEnabled: boolean;
   deepMissionMinDifficulty: number;
   deepMissionMinPomodoros: number;
+  pushNotificationsEnabled: boolean;
+  quietHoursUseRoutineSleep: boolean;
+  quietHoursStart: number;
+  quietHoursEnd: number;
+  rogueliteEnabled: boolean;
 }
 
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
@@ -107,6 +112,11 @@ export const DEFAULT_SETTINGS: Settings = {
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  pushNotificationsEnabled: false,
+  quietHoursUseRoutineSleep: true,
+  quietHoursStart: 1320,
+  quietHoursEnd: 420,
+  rogueliteEnabled: false,
 };
 
 const settings = ref<Partial<Settings> | null>(null);

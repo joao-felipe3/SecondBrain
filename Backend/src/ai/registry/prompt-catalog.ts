@@ -31,8 +31,10 @@ import {
   buildPremortemResearchPrompt,
 } from '../prompts/projects/research.prompts';
 import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
+import { buildBardWeeklyPrompt } from '../prompts/chronicles/bard-weekly.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
+import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
 import { buildFeedbackPrompt, buildNextStepsPrompt } from '../prompts/tasks/feedback.prompts';
 import { buildRiskAssessmentPrompt } from '../prompts/tasks/risk.prompts';
 import {
@@ -795,6 +797,42 @@ export const PROMPT_CATALOG = {
     build: buildWikiAnswerPrompt,
     output: aiRequiredText(20000),
     budget: { maxPromptTokens: 8000 },
+  }),
+
+  // Gerador de Masmorras (Fase 10, Fatia 2)
+  'rpg.generate-entity': definePrompt({
+    id: 'rpg.generate-entity',
+    version: 1,
+    description: 'Gera título medieval, monstro e ambientação para uma Quest ou Boss',
+    model: 'default',
+    format: 'object',
+    build: buildRpgEntityPrompt,
+    output: aiLooseObject({
+      narrativeTitle: aiRequiredText(120),
+      monsterName: aiRequiredText(80),
+      monsterType: aiEnum(['goblin', 'slime', 'golem', 'boss'] as const),
+      flavorText: aiText(240).optional(),
+      realmName: aiText(80).optional(),
+      realmFaction: aiText(80).optional(),
+      realmTone: aiText(60).optional(),
+    }),
+    budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Crônica Semanal do Bardo (Fase 10, Fatia 6)
+  'chronicles.bard-weekly': definePrompt({
+    id: 'chronicles.bard-weekly',
+    version: 1,
+    description: 'Gera a crônica semanal do Bardo com base em realm_lore, vitórias e streak',
+    model: 'default',
+    format: 'object',
+    build: buildBardWeeklyPrompt,
+    output: aiLooseObject({
+      title: aiRequiredText(120),
+      narrative: aiRequiredText(1500),
+      highlight: aiRequiredText(240),
+    }),
+    budget: { maxPromptTokens: 2000 },
   }),
 } as const;
 
