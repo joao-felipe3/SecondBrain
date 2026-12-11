@@ -42,9 +42,11 @@ const emit = defineEmits<{
   (e: 'navigateProjects'): void;
   (e: 'navigateCalendar'): void;
   (e: 'navigateShop'): void;
+  (e: 'navigateDay'): void;
 }>();
 
 const items = [
+  { label: 'Hoje', icon: '⏳', color: 'amber', action: () => emit('navigateDay') },
   { label: 'Missões', icon: '⚔️', color: 'red', action: () => emit('navigateTasks') },
   { label: 'Arquivos', icon: '📚', color: 'blue', action: () => emit('navigateProjects') },
   { label: 'Mapa', icon: '🗺️', color: 'amber', action: () => emit('navigateCalendar') },
@@ -54,7 +56,7 @@ const items = [
 </script>
 
 <style scoped>
-/* BARRA FLUTUANTE DE NAVEGAÇÃO (MOBILE): prancha de madeira com um pergaminho e cinco selos */
+/* BARRA FLUTUANTE DE NAVEGAÇÃO (MOBILE): prancha de madeira com um pergaminho e seis selos */
 .mobile-bottom-journal {
   position: absolute;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
@@ -135,7 +137,7 @@ const items = [
 .journal-parchment {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   padding: 14px 4px 6px;
   border-radius: 7px;
   background: radial-gradient(
@@ -184,8 +186,16 @@ const items = [
 
 .journal-label {
   font-family: var(--font-guild-title, serif);
-  font-size: 0.72rem;
-  letter-spacing: 0.3px;
+  font-size: 0.68rem;
+  letter-spacing: 0.1px;
   line-height: 1;
+}
+
+/* telas bem estreitas: seis selos lado a lado apertam os nomes, vão em duas fileiras de três */
+@media (max-width: 359px) {
+  .journal-parchment {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    row-gap: 6px;
+  }
 }
 </style>

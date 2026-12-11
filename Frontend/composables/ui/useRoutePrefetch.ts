@@ -11,6 +11,7 @@ const SCENE_BG_BY_ROUTE: Record<string, string> = {
   '/projects': '/imagens/Projects-expandido.webp',
   '/calendar': '/imagens/Calendar-expandido.webp',
   '/shop': '/imagens/Shop-expandido.webp',
+  '/day': '/imagens/Day-expandido.webp',
 };
 
 const prefetchedRoutes = new Set<string>();

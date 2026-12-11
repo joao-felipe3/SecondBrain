@@ -53,6 +53,14 @@
             @click="handleBackDoorClick"
             @update-tooltip="(msg) => (hoverTooltip = msg)"
           />
+          <!-- PORTA DO MEZANINO E ESTANDARTE → GABINETE DO DIA (/day) -->
+          <GuildDayDoorPortal
+            :is-transitioning="isTransitioning"
+            :force-open="isDayDoorHovered"
+            @hover="onDayDoorHover"
+            @click="handleDayDoorClick"
+            @update-tooltip="(msg) => (hoverTooltip = msg)"
+          />
           <GuildNpcLayer @update-tooltip="(msg) => (hoverTooltip = msg)" />
           <!-- MISSÕES DO DIA escritas na folha de pergaminho pintada no balcão -->
           <GuildCounterLedger @update-tooltip="(msg) => (hoverTooltip = msg)" @open="openReception" />
@@ -127,6 +135,7 @@
         @navigate-projects="handleRightDoorClick"
         @navigate-calendar="handleStairsClick"
         @navigate-shop="handleBackDoorClick"
+        @navigate-day="handleDayDoorClick"
       />
 
       <!-- MODAL DIEGÉTICO DE METRICAS (GRIMÓRIO DE REGISTRO) -->
@@ -162,6 +171,7 @@ import GuildTopBanner from '~/features/hall/components/GuildTopBanner.vue';
 import GuildMobileJournal from '~/features/hall/components/GuildMobileJournal.vue';
 import GuildReceptionDesk from '~/features/hall/components/GuildReceptionDesk.vue';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
+import GuildDayDoorPortal from '~/features/hall/components/GuildDayDoorPortal.vue';
 
 definePageMeta({
   layout: false,
@@ -197,6 +207,8 @@ const isStairsHovered = ref(false);
 const isRightDoorHovered = ref(false);
 // Porta do fundo (Taverna): fica acesa durante a transição, como as outras portas
 const isBackDoorHovered = ref(false);
+// Porta do mezanino (Gabinete do Dia): idem
+const isDayDoorHovered = ref(false);
 const hoverTooltip = ref<string | null>(null);
 const { isReady: bootstrapReady } = useAppBootstrap();
 const hallAssetLoading = ref(!bootstrapReady.value);
@@ -316,6 +328,7 @@ async function navigateThroughPortal(
       isLeftArchHovered.value = false;
       isStairsHovered.value = false;
       isRightDoorHovered.value = false;
+      isDayDoorHovered.value = false;
     }
   }
 }
@@ -398,6 +411,22 @@ async function handleRightDoorClick() {
     if (isMobile.value) {
       playDoorOpenSound(500);
     }
+    playSFX('footsteps-stone');
+  });
+}
+
+function onDayDoorHover() {
+  prefetchSceneRoute('/day');
+  if (!isNavigating.value) zoomTransformOrigin.value = '56% 23%';
+}
+
+/** Porta do mezanino → Gabinete do Dia. */
+async function handleDayDoorClick() {
+  if (isNavigating.value) return;
+
+  isDayDoorHovered.value = true;
+  await navigateThroughPortal(0.56, '56% 23%', '/day', () => {
+    if (isMobile.value) playDoorOpenSound(400);
     playSFX('footsteps-stone');
   });
 }
