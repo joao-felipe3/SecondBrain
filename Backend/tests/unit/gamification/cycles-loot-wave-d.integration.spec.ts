@@ -133,7 +133,7 @@ describe('cycles (items 13 and 15)', () => {
     });
     expect(cycle.legacy.xpEarned).toBeGreaterThan(0);
     expect((await h.ledger.getState(U)).xp).toBe(xpBefore);
-    const stored = (await h.projectModel.findById(p._id).lean()) as any;
+    const stored = await h.projectModel.findById(p._id).lean<any>();
     expect(stored?.status).toBe('archived');
     expect(stored?.archivedByCycle).toEqual({
       cycleId: String(cycle._id),
@@ -151,10 +151,10 @@ describe('cycles (items 13 and 15)', () => {
       'cycle.closed',
       expect.objectContaining({ userId: U, projectId: String(p._id), cycleId: String(cycle._id) }),
     );
-    expect(((await h.projectModel.findById(p._id).lean()) as any).status).toBe('archived');
+    expect((await h.projectModel.findById(p._id).lean<any>()).status).toBe('archived');
 
     await h.cycles.reopen(U, String(cycle._id), NOW);
-    const back = (await h.projectModel.findById(p._id).lean()) as any;
+    const back = await h.projectModel.findById(p._id).lean<any>();
     expect(back.status).toBe('on-hold');
     expect(back.archivedByCycle).toBeUndefined();
   });
@@ -164,7 +164,7 @@ describe('cycles (items 13 and 15)', () => {
     await h.projectModel.updateOne({ _id: byHand._id }, { $set: { status: 'archived' } });
     const first = await h.cycles.close(U, String(byHand._id), {}, NOW);
     await h.cycles.reopen(U, String(first._id), NOW);
-    const stillArchived = (await h.projectModel.findById(byHand._id).lean()) as any;
+    const stillArchived = await h.projectModel.findById(byHand._id).lean<any>();
     expect(stillArchived.status).toBe('archived'); // não foi o ciclo que arquivou
     expect(stillArchived.archivedByCycle).toBeUndefined();
 
@@ -172,7 +172,7 @@ describe('cycles (items 13 and 15)', () => {
     const second = await h.cycles.close(U, String(changed._id), {}, NOW);
     await h.projectModel.updateOne({ _id: changed._id }, { $set: { status: 'completed' } });
     await h.cycles.reopen(U, String(second._id), NOW);
-    const kept = (await h.projectModel.findById(changed._id).lean()) as any;
+    const kept = await h.projectModel.findById(changed._id).lean<any>();
     expect(kept.status).toBe('completed'); // a escolha feita à mão fica
     expect(kept.archivedByCycle).toBeUndefined();
   });

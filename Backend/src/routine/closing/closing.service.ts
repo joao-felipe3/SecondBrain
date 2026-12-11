@@ -73,10 +73,10 @@ export class ClosingService {
   ) {}
 
   private async closingOf(userId: string, day: string): Promise<DayClosing | null> {
-    return (await this.model
+    return await this.model
       .findOne({ userId: String(userId), day: String(day) })
       .lean()
-      .exec()) as unknown as DayClosing | null;
+      .exec();
   }
 
   private assertDay(day: string) {
