@@ -41,14 +41,14 @@ export class MongooseAgentRunStore extends AgentRunStore {
   async get(id: string): Promise<AgentRunData | null> {
     if (!Types.ObjectId.isValid(id)) return null;
     const doc = await this.model.findById(id).lean();
-    return doc ? this.toData(doc) : null;
+    return doc ? this.toData(doc as unknown as Record<string, unknown>) : null;
   }
 
   async findOpen(projectId: string): Promise<AgentRunData | null> {
     const doc = await this.model
       .findOne({ projectId: new Types.ObjectId(projectId), open: true })
       .lean();
-    return doc ? this.toData(doc) : null;
+    return doc ? this.toData(doc as unknown as Record<string, unknown>) : null;
   }
 
   async save(run: AgentRunData): Promise<void> {

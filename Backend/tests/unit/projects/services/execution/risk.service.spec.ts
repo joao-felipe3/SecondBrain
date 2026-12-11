@@ -258,7 +258,7 @@ describe('RiskService', () => {
             severity: 'média',
           }),
         }),
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 

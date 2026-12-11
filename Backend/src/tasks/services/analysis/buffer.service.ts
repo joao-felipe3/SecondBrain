@@ -62,7 +62,7 @@ export class BufferService {
     const buffer = await this.bufferModel.findOneAndUpdate(
       { projectId },
       { $inc: { consumed: hoursUsed } },
-      { new: true },
+      { returnDocument: 'after' },
     );
 
     if (!buffer) {
@@ -81,7 +81,7 @@ export class BufferService {
     const buffer = await this.bufferModel.findOneAndUpdate(
       { projectId },
       { consumed: 0 },
-      { new: true },
+      { returnDocument: 'after' },
     );
     return buffer || null;
   }
@@ -151,7 +151,11 @@ export class BufferService {
       taskVariances: mapTaskVariances(criticalTasks),
     };
 
-    return this.bufferModel.findOneAndUpdate({ projectId }, bufferData, { upsert: true, new: true });
+    const buffer: unknown = await this.bufferModel.findOneAndUpdate({ projectId }, bufferData, {
+      upsert: true,
+      returnDocument: 'after',
+    });
+    return buffer as ProjectBufferDocument | null;
   }
 
   private logBufferCalculationResult(bufferDoc: ProjectBufferDocument, totalVariance: number): void {

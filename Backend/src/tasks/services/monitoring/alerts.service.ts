@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types, FilterQuery } from 'mongoose';
+import { Model, Types, QueryFilter } from 'mongoose';
 import { TaskAlertDocument } from '../../schemas/task-alert.schema';
 
 export interface CreateAlertInput {
@@ -59,7 +59,7 @@ export class AlertsService {
     projectId?: string;
     limit?: number;
   }): Promise<TaskAlertDocument[]> {
-    const query: FilterQuery<TaskAlertDocument> = {};
+    const query: QueryFilter<TaskAlertDocument> = {};
 
     if (options?.userId) query.userId = String(options.userId);
 
@@ -80,11 +80,11 @@ export class AlertsService {
   }
 
   async markRead(id: string, userId?: string): Promise<TaskAlertDocument | null> {
-    const query: FilterQuery<TaskAlertDocument> = { _id: String(id) };
+    const query: QueryFilter<TaskAlertDocument> = { _id: String(id) };
     if (userId) {
       query.userId = String(userId);
     }
 
-    return this.alertModel.findOneAndUpdate(query, { isRead: true }, { new: true }).exec();
+    return this.alertModel.findOneAndUpdate(query, { isRead: true }, { returnDocument: 'after' }).exec();
   }
 }

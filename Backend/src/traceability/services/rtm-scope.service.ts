@@ -279,7 +279,10 @@ export class RTMScopeService {
     let current = byId.get(parentId);
     while (current && !seen.has(String(current._id))) {
       seen.add(String(current._id));
-      await this.wbsNodeModel.updateOne({ _id: current._id }, { $inc: { estimatedHours: hours } });
+      await this.wbsNodeModel.updateOne(
+        { _id: String(current._id) },
+        { $inc: { estimatedHours: hours } },
+      );
       current = current.parentId ? byId.get(String(current.parentId)) : undefined;
     }
   }

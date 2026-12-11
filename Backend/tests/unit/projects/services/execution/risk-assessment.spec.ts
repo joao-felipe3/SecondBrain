@@ -220,7 +220,7 @@ describe('RiskService.createMitigationTask', () => {
     expect(riskModel.findByIdAndUpdate).toHaveBeenCalledWith(
       'r1',
       { $set: { taskId: 't9', status: 'mitigando' } },
-      { new: true },
+      { returnDocument: 'after' },
     );
     expect(result).toMatchObject({ taskId: 't9', waveNumber: 2 });
   });

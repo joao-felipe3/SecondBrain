@@ -173,7 +173,7 @@ describe('RTMService', () => {
           },
           $set: { status: 'satisfied' },
         }),
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -213,7 +213,7 @@ describe('RTMService', () => {
             traceableActionItems: mockTaskId,
           },
         },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

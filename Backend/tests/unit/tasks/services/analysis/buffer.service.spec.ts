@@ -80,7 +80,7 @@ describe('BufferService', () => {
           projectBuffer: expect.any(Number) as number,
           consumed: 0,
         }),
-        { upsert: true, new: true },
+        { upsert: true, returnDocument: 'after' },
       );
     });
 
@@ -140,7 +140,7 @@ describe('BufferService', () => {
       expect(mockModel.findOneAndUpdate).toHaveBeenCalledWith(
         { projectId: mockProjectId },
         { $inc: { consumed: 5 } },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
 
@@ -267,7 +267,7 @@ describe('BufferService', () => {
       expect(mockModel.findOneAndUpdate).toHaveBeenCalledWith(
         { projectId: mockProjectId },
         { consumed: 0 },
-        { new: true },
+        { returnDocument: 'after' },
       );
     });
   });

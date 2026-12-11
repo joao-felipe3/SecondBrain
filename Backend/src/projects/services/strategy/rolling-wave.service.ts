@@ -59,7 +59,7 @@ export class RollingWaveService {
     }
 
     return this.waveModel
-      .findByIdAndUpdate(String(waveId), { status: String(status) }, { new: true })
+      .findByIdAndUpdate(String(waveId), { status: String(status) }, { returnDocument: 'after' })
       .exec();
   }
 
@@ -68,14 +68,18 @@ export class RollingWaveService {
       .findByIdAndUpdate(
         String(waveId),
         { $addToSet: { taskIds: new Types.ObjectId(String(taskId)) } },
-        { new: true },
+        { returnDocument: 'after' },
       )
       .exec();
   }
 
   async removeTaskFromWave(waveId: string, taskId: string): Promise<ProjectWave | null> {
     return this.waveModel
-      .findByIdAndUpdate(waveId, { $pull: { taskIds: new Types.ObjectId(taskId) } }, { new: true })
+      .findByIdAndUpdate(
+        waveId,
+        { $pull: { taskIds: new Types.ObjectId(taskId) } },
+        { returnDocument: 'after' },
+      )
       .exec();
   }
 

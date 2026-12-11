@@ -1,4 +1,5 @@
 import { Types } from 'mongoose';
+import type { XpEntry } from '@src/player/player.schema';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
 import { TaskCompletedEvent } from '@src/shared/events';
@@ -21,7 +22,8 @@ beforeEach(async () => {
 });
 
 const AT = new Date('2026-12-04T15:00:00.000Z');
-const oldRows = (taskId: string) => [
+type OldRow = Pick<XpEntry, 'userId' | 'source' | 'sourceId' | 'amount' | 'label' | 'at'>;
+const oldRows = (taskId: string): OldRow[] => [
   { userId: U, source: 'task', sourceId: taskId, amount: 24, label: 'Escrever relatório', at: AT },
   {
     userId: U,

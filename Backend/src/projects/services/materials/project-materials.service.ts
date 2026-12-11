@@ -76,7 +76,7 @@ export class ProjectMaterialsService {
     const base = {
       projectId: pid,
       name: fixFileName(file.originalname).slice(0, 200),
-      origin: 'upload' satisfies MaterialOrigin,
+      origin: 'upload' as MaterialOrigin,
       kind,
       mime: file.mimetype,
       sizeBytes: file.size,
