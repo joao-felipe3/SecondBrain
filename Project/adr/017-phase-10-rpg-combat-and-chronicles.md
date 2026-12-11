@@ -1,4 +1,4 @@
-# ADR 016 — Fase 10: Narrativa, Motor RPG, Combate em Tempo Real e Crônicas
+# ADR-017: Fase 10: Narrativa, Motor RPG, Combate em Tempo Real e Crônicas
 
 - **Status**: Aceito (2026-12-10)
 - **Contexto**: A Fase 10 transforma o trabalho diário do SecondBrain em progressão RPG sem bloquear nenhuma tarefa real no Kanban/Mural e sem privilegiar projetos técnicos sobre projetos generalistas.
@@ -26,3 +26,17 @@
    - `SkillTreeService` valida evidência real no livro-razão (`GameLedgerService`), bloqueando grind por micro-tarefas triviais.
    - `NarrativeProgressService` (4 Atos / 3 Atos), `ChroniclesService` (Bardo semanal com `chronicles.bard-weekly`, Cena com o Mestre 1×/semana, Escolha Narrativa) e sala `/chronicles` (`Alt+7`).
    - `ActionSpritePlayer.vue` e `CombatStage.vue` rodam folhas com `manifest.json`, `IntersectionObserver`, `prefers-reduced-motion` e fallback seguro para retrato/emoji.
+
+## Revisão (11/12/2026): ligações que faltavam
+
+A verificação da fase mostrou peças prontas e testadas isoladamente, mas não ligadas entre si. Decisões da correção:
+
+- **O Modo Foco fala com o combate por REST**, em fila (uma ação de cada vez). O socket `/combat` só traz o que o
+  servidor decide sozinho: dano, crítico e interrupção.
+- **Fim de pomodoro não derrota o inimigo.** Só a tarefa real concluída derrota (ouvinte de `task.completed`).
+- **Tempo creditado por tick tem teto** (`MAX_TICK_SECONDS`): app fechado não vira dano.
+- **Pausar não é falta.** Perde Sanidade só quem registra interrupção ou quebra o combo.
+- **O servidor decide o Recuo ao Acampamento** (ouve `game.reward_granted` e confere após drenar Sanidade); a tela só
+  avisa, pelo `retreatAt` do snapshot.
+- **Boss Gate** vale no início do combate e no acerto crítico.
+- `tests/integration/combat-wiring.spec.ts` sobe o app inteiro para pegar ligação quebrada.

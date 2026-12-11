@@ -27,15 +27,17 @@ describe('salas da guilda', () => {
     expect(roomOf('/calendar')!.id).toBe('calendar');
     expect(roomOf('/shop')!.id).toBe('shop');
     expect(roomOf('/day')!.id).toBe('day');
+    expect(roomOf('/chronicles')!.id).toBe('chronicles');
     expect(roomOf('/outra-coisa')).toBeNull();
   });
 
-  it('Alt+1..6 escolhem a sala pela ordem; outras combinações não', () => {
+  it('Alt+1..7 escolhem a sala pela ordem; outras combinações não', () => {
     expect(roomOfShortcut(key('1'))!.id).toBe('hall');
     expect(roomOfShortcut(key('4'))!.id).toBe('calendar');
     expect(roomOfShortcut(key('5'))!.id).toBe('shop');
     expect(roomOfShortcut(key('6'))!.id).toBe('day');
-    expect(roomOfShortcut(key('7'))).toBeNull();
+    expect(roomOfShortcut(key('7'))!.id).toBe('chronicles');
+    expect(roomOfShortcut(key('8'))).toBeNull();
     expect(roomOfShortcut(key('a'))).toBeNull();
     expect(roomOfShortcut(key('2', { altKey: false }))).toBeNull();
     expect(roomOfShortcut(key('2', { ctrlKey: true }))).toBeNull();
@@ -66,7 +68,7 @@ describe('GuildRoomNav', () => {
     wrapper = null;
   });
 
-  it('em cada sala mostra as seis salas e marca a atual', () => {
+  it('em cada sala mostra as sete salas e marca a atual', () => {
     const nav = mountNav();
     const links = nav.findAll('.room-link');
 
@@ -78,12 +80,14 @@ describe('GuildRoomNav', () => {
       '/calendar',
       '/shop',
       '/day',
+      '/chronicles',
     ]);
     expect(links.map((l) => l.classes().includes('is-current'))).toEqual([
       false,
       false,
       false,
       true,
+      false,
       false,
       false,
     ]);

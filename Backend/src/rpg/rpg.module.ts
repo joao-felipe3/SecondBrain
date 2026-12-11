@@ -11,6 +11,7 @@ import { RealmLore, RealmLoreSchema } from './schemas/realm-lore.schema';
 import { RpgEntity, RpgEntitySchema } from './schemas/rpg-entity.schema';
 import { RpgGenerationJob, RpgGenerationJobSchema } from './schemas/rpg-generation-job.schema';
 import { BossGateService } from './services/boss-gate.service';
+import { RpgQueryService } from './services/rpg-query.service';
 import { RpgQueueService } from './services/rpg-queue.service';
 
 const rpgFeature = MongooseModule.forFeature([
@@ -22,7 +23,7 @@ const rpgFeature = MongooseModule.forFeature([
 @Module({
   imports: [AIModule, SettingsModule, TaskStoreModule, PomodoroModule, GamificationModule, rpgFeature],
   controllers: [RpgController],
-  providers: [RpgQueueService, BossGateService, RpgTaskListener],
+  providers: [RpgQueueService, RpgQueryService, BossGateService, RpgTaskListener],
   exports: [RpgQueueService, BossGateService, rpgFeature],
 })
 export class RpgModule {}

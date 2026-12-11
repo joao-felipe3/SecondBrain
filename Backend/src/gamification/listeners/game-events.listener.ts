@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { resolveCharacterClass } from '../rules/character-classes';
 import {
   DomainEvents,
   OnDomainEvent,
@@ -202,12 +203,13 @@ export class GameEventsListener {
             'meta.trivial': true,
           })
         : 0;
-    const anchorCombo = await this.anchorComboOf(userId, task, completedAt);
+    const modState = await this.character.modifierState(userId, completedAt);
+    const comboWindow = resolveCharacterClass(modState.characterClass).anchorComboWindowMinutes;
+    const anchorCombo = await this.anchorComboOf(userId, task, completedAt, comboWindow);
     const reward = rewardForTask(
       { ...facts, trivialsEarlierToday },
       CharacterService.weightsOf(settings),
     );
-    const modState = await this.character.modifierState(userId, completedAt);
     const { reward: final, applied } = applyModifiers(
       reward,
       {
@@ -248,16 +250,21 @@ export class GameEventsListener {
     return result !== null;
   }
 
-  /** A tarefa está presa a uma âncora que foi tocada até 30 min antes da conclusão? (Combo X2) */
+  /** A tarefa está presa a uma âncora tocada dentro da janela da classe antes da conclusão? (Combo X2) */
   private async anchorComboOf(
     userId: string,
     task: Record<string, unknown>,
     completedAt: Date,
+    windowMinutes: number,
   ): Promise<boolean> {
     const blockId = typeof task.anchorBlockId === 'string' ? task.anchorBlockId : '';
     const day = typeof task.anchorDay === 'string' ? task.anchorDay : '';
     if (!blockId || !day) return false;
-    return comboActive(await this.anchors.completionAt(userId, blockId, day), completedAt);
+    return comboActive(
+      await this.anchors.completionAt(userId, blockId, day),
+      completedAt,
+      windowMinutes,
+    );
   }
 
   /**

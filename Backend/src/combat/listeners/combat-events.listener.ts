@@ -2,18 +2,27 @@ import { Injectable } from '@nestjs/common';
 import {
   DomainEvents,
   OnDomainEvent,
+  type GameRewardGrantedEvent,
   type PomodoroSessionLoggedEvent,
   type TaskCompletedEvent,
 } from '../../shared/events';
 import { CombatService } from '../services/combat.service';
 import { CriticalStrikeService } from '../services/critical-strike.service';
+import { RogueliteService } from '../services/roguelite.service';
 
 @Injectable()
 export class CombatEventsListener {
   constructor(
     private readonly combat: CombatService,
     private readonly criticalStrike: CriticalStrikeService,
+    private readonly roguelite: RogueliteService,
   ) {}
+
+  /** Perdeu vida: se zerou e o Roguelite está ligado, recua ao acampamento. */
+  @OnDomainEvent(DomainEvents.GameRewardGranted)
+  async onRewardGranted(event: GameRewardGrantedEvent): Promise<void> {
+    if (event.deltas.hp < 0) await this.roguelite.evaluateAndRetreat(event.userId);
+  }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
   async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {

@@ -8,13 +8,14 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
+import { corsOptions } from '../common/config/cors.config';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { CombatRealtimeBus, combatRoomForUser } from './services/combat-realtime.bus';
 import { CombatService } from './services/combat.service';
 
 @WebSocketGateway({
   namespace: '/combat',
-  cors: { origin: true, credentials: true },
+  cors: { origin: corsOptions.origin, credentials: true },
 })
 export class CombatGateway implements OnGatewayInit, OnGatewayConnection {
   @WebSocketServer()

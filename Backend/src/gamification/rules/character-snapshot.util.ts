@@ -36,6 +36,7 @@ export interface SnapshotExtras {
   energy?: number | null;
   mana?: number | null;
   sanity?: number | null;
+  retreatAt?: string | null;
   buffs?: string[];
   [key: string]: unknown;
 }
@@ -60,6 +61,8 @@ export interface CharacterSnapshot {
   energy: number | null;
   mana: number | null;
   sanity: number | null;
+  /** Último Recuo ao Acampamento (Roguelite), para a tela avisar uma vez. */
+  retreatAt: string | null;
   buffs: string[];
   updatedAt: string | null;
   [key: string]: unknown;
@@ -81,6 +84,7 @@ export function buildSnapshot(
     energy = null,
     mana = null,
     sanity = null,
+    retreatAt = null,
     buffs = [],
     ...rest
   } = extras;
@@ -102,6 +106,7 @@ export function buildSnapshot(
     energy,
     mana,
     sanity,
+    retreatAt,
     buffs,
     updatedAt: state?.updatedAt ? new Date(state.updatedAt).toISOString() : null,
   };

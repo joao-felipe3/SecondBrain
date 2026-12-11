@@ -9,6 +9,7 @@ import {
 import { CharacterService } from '../../gamification/services/character.service';
 import { EnergyReaderService } from '../../gamification/services/energy-reader.service';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
+import { BossGateService } from '../../rpg/services/boss-gate.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import {
   computeBossRegen,
@@ -20,6 +21,20 @@ import {
 } from '../rules/combat-fsm.util';
 import { CombatSession } from '../schemas/combat-session.schema';
 import { CombatRealtimeBus } from './combat-realtime.bus';
+import { RogueliteService } from './roguelite.service';
+
+/**
+ * Teto do tempo creditado de uma vez. A tela manda um tick a cada 15 s (até ~60 s com a aba escondida): um intervalo
+ * maior significa app fechado, e esse tempo não vira dano.
+ */
+export const MAX_TICK_SECONDS = 150;
+
+interface HeroContext {
+  characterClass: CharacterClass;
+  energyLevel: number;
+  skills: string[];
+  today: string;
+}
 
 export interface StartCombatInput {
   taskId: string;
@@ -44,6 +59,7 @@ export interface CombatSnapshot {
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
+  gate: { locked: boolean; reasons: string[] };
   entity: {
     id: string;
     taskId: string;
@@ -66,12 +82,11 @@ export class CombatService {
     private readonly characterService: CharacterService,
     private readonly energyReader: EnergyReaderService,
     private readonly realtime: CombatRealtimeBus,
+    private readonly bossGate: BossGateService,
+    private readonly roguelite: RogueliteService,
   ) {}
 
-  private async resolveContext(userId: string): Promise<{
-    characterClass: CharacterClass;
-    energyLevel: number;
-  }> {
+  private async resolveContext(userId: string): Promise<HeroContext> {
     const [modState, energy] = await Promise.all([
       this.characterService.modifierState(userId).catch(() => null),
       this.energyReader.read(userId).catch(() => ({ level: 60 })),
@@ -81,13 +96,23 @@ export class CombatService {
     return {
       characterClass: resolveCharacterClass(classId),
       energyLevel: energy.level,
+      skills: modState?.unlockedSkillIds ?? [],
+      today: modState?.today ?? new Date().toISOString().slice(0, 10),
     };
   }
 
   private async ensureSession(userId: string): Promise<CombatSession> {
     const existing = await this.sessionModel.findOne({ userId }).exec();
     if (existing) return existing;
-    return this.sessionModel.create({ userId: userId || DEFAULT_USER_ID, state: 'IDLE' });
+    try {
+      return await this.sessionModel.create({ userId: userId || DEFAULT_USER_ID, state: 'IDLE' });
+    } catch (error) {
+      // A tela pede o estado enquanto o foco inicia o combate: no primeiro uso, as duas tentam criar.
+      if ((error as { code?: number }).code !== 11000) throw error;
+      const created = await this.sessionModel.findOne({ userId }).exec();
+      if (!created) throw error;
+      return created;
+    }
   }
 
   private async findEntityForSession(session: CombatSession): Promise<RpgEntity | null> {
@@ -104,10 +129,10 @@ export class CombatService {
   private toSnapshot(
     session: CombatSession,
     entity: RpgEntity | null,
-    characterClass: CharacterClass,
-    energyLevel: number,
+    ctx: HeroContext,
   ): CombatSnapshot {
-    const dps = computeCombatDps(session.state, characterClass, energyLevel);
+    const { characterClass, energyLevel, skills } = ctx;
+    const dps = computeCombatDps(session.state, characterClass, energyLevel, skills);
     return {
       userId: session.userId,
       taskId: session.taskId ?? null,
@@ -115,7 +140,7 @@ export class CombatService {
       entityId: session.entityId ?? null,
       state: session.state,
       dps,
-      flowThresholdMinutes: effectiveFlowThresholdMinutes(characterClass, energyLevel),
+      flowThresholdMinutes: effectiveFlowThresholdMinutes(characterClass, energyLevel, skills),
       energyLevel,
       energyRisk: energyInterruptionRisk(energyLevel),
       focusedSeconds: session.focusedSeconds,
@@ -124,6 +149,7 @@ export class CombatService {
       focusKind: session.focusKind ?? null,
       startedAt: session.startedAt ? session.startedAt.toISOString() : null,
       interruptedAt: session.interruptedAt ? session.interruptedAt.toISOString() : null,
+      gate: { locked: Boolean(session.gateLocked), reasons: [...(session.gateReasons ?? [])] },
       entity: entity
         ? {
             id: String(entity._id),
@@ -139,26 +165,106 @@ export class CombatService {
     };
   }
 
-  async getState(userId: string = DEFAULT_USER_ID): Promise<CombatSnapshot> {
-    const [session, { characterClass, energyLevel }] = await Promise.all([
-      this.ensureSession(userId),
-      this.resolveContext(userId),
-    ]);
+  private broadcast(userId: string, snapshot: CombatSnapshot): CombatSnapshot {
+    this.realtime.emitState(userId, snapshot as unknown as Record<string, unknown>);
+    return snapshot;
+  }
+
+  /** Sessão, contexto do herói e inimigo: o que toda ação do combate precisa. */
+  private async load(userId: string) {
+    const [session, ctx] = await Promise.all([this.ensureSession(userId), this.resolveContext(userId)]);
     const entity = await this.findEntityForSession(session);
-    return this.toSnapshot(session, entity, characterClass, energyLevel);
+    return { session, ctx, entity };
+  }
+
+  private fsmFor(session: CombatSession, ctx: HeroContext): CombatFsmState {
+    return evaluateFsmState({
+      active: true,
+      elapsedFocusMinutes: session.focusedSeconds / 60,
+      characterClass: ctx.characterClass,
+      energyLevel: ctx.energyLevel,
+      unlockedSkillIds: ctx.skills,
+    });
+  }
+
+  /** Credita o foco desde o último tick e aplica o dano no chefe (se o portão estiver aberto). */
+  private async accrue(
+    session: CombatSession,
+    entity: RpgEntity | null,
+    ctx: HeroContext,
+    now: Date,
+  ): Promise<void> {
+    if (session.state !== 'CHARGING' && session.state !== 'FLOW_STATE') return;
+    const lastMs = session.lastTickAt ? session.lastTickAt.getTime() : now.getTime();
+    const deltaSec = Math.min(MAX_TICK_SECONDS, Math.max(0, (now.getTime() - lastMs) / 1000));
+    session.focusedSeconds += Math.round(deltaSec);
+    session.lastTickAt = now;
+    session.state = this.fsmFor(session, ctx);
+    const dps = computeCombatDps(session.state, ctx.characterClass, ctx.energyLevel, ctx.skills);
+    session.lastDps = dps;
+
+    const damage = session.gateLocked ? 0 : Math.max(0, Math.round(dps * deltaSec));
+    if (!damage || !entity || entity.status !== 'active') return;
+    session.damageDealt += damage;
+    entity.currentHp = Math.max(0, entity.currentHp - damage);
+    if (entity.currentHp === 0) entity.status = 'defeated';
+    await entity.save();
+    this.realtime.emitDamage(session.userId, {
+      userId: session.userId,
+      taskId: session.taskId,
+      entityId: session.entityId,
+      damage,
+      dps,
+      state: session.state,
+      currentHp: entity.currentHp,
+      maxHp: entity.maxHp,
+    });
+  }
+
+  private async regen(
+    session: CombatSession,
+    entity: RpgEntity | null,
+    characterClass: CharacterClass,
+    now: Date,
+  ): Promise<boolean> {
+    if (!entity || entity.status !== 'active') return false;
+    const regen = computeBossRegen({
+      currentHp: entity.currentHp,
+      maxHp: entity.maxHp,
+      interruptedAt: session.interruptedAt,
+      now,
+      characterClass,
+    });
+    if (!regen.applied) return false;
+    entity.currentHp = regen.nextHp;
+    await entity.save();
+    return true;
+  }
+
+  async getState(userId: string = DEFAULT_USER_ID): Promise<CombatSnapshot> {
+    const { session, ctx, entity } = await this.load(userId);
+    return this.toSnapshot(session, entity, ctx);
   }
 
   async startCombat(userId: string = DEFAULT_USER_ID, input: StartCombatInput): Promise<CombatSnapshot> {
     const now = input.now ?? new Date();
-    const [session, entity, { characterClass, energyLevel }] = await Promise.all([
+    const [session, entity, ctx] = await Promise.all([
       this.ensureSession(userId),
       this.entityModel.findOne({ taskId: input.taskId }).exec(),
       this.resolveContext(userId),
     ]);
 
+    // o portão trava só o enfrentamento na arena: o foco e a tarefa seguem normalmente
+    const gate =
+      entity?.kind === 'boss'
+        ? await this.bossGate.evaluate(userId, entity.taskId, entity.gates, now)
+        : null;
+
     session.taskId = input.taskId;
     session.projectId = input.projectId ?? entity?.projectId ?? null;
     session.entityId = entity ? String(entity._id) : null;
+    session.gateLocked = gate ? !gate.unlocked : false;
+    session.gateReasons = gate?.reasons ?? [];
     session.state = 'CHARGING';
     session.startedAt = now;
     session.lastTickAt = now;
@@ -167,90 +273,25 @@ export class CombatService {
     session.damageDealt = 0;
     session.interruptionCount = 0;
     session.focusKind = input.focusKind ?? 'focus';
-    session.lastDps = computeCombatDps('CHARGING', characterClass, energyLevel);
+    session.lastDps = computeCombatDps('CHARGING', ctx.characterClass, ctx.energyLevel, ctx.skills);
     await session.save();
+    await this.characterService.setCombatActive(userId, true);
 
-    const snapshot = this.toSnapshot(session, entity, characterClass, energyLevel);
-    this.realtime.emitState(userId, snapshot as unknown as Record<string, unknown>);
-    return snapshot;
+    return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
 
   async tickCombat(userId: string = DEFAULT_USER_ID, now: Date = new Date()): Promise<CombatSnapshot> {
-    const [session, { characterClass, energyLevel }] = await Promise.all([
-      this.ensureSession(userId),
-      this.resolveContext(userId),
-    ]);
-    const entity = await this.findEntityForSession(session);
-
-    if (session.state === 'IDLE') {
-      return this.toSnapshot(session, entity, characterClass, energyLevel);
-    }
+    const { session, ctx, entity } = await this.load(userId);
+    if (session.state === 'IDLE') return this.toSnapshot(session, entity, ctx);
 
     if (session.state === 'INTERRUPTED') {
-      if (entity && entity.status === 'active') {
-        const regen = computeBossRegen({
-          currentHp: entity.currentHp,
-          maxHp: entity.maxHp,
-          interruptedAt: session.interruptedAt,
-          now,
-          characterClass,
-        });
-        if (regen.applied) {
-          entity.currentHp = regen.nextHp;
-          await entity.save();
-          session.interruptedAt = now;
-        }
-      }
+      if (await this.regen(session, entity, ctx.characterClass, now)) session.interruptedAt = now;
       session.lastTickAt = now;
-      await session.save();
-      const snap = this.toSnapshot(session, entity, characterClass, energyLevel);
-      this.realtime.emitState(userId, snap as unknown as Record<string, unknown>);
-      return snap;
+    } else {
+      await this.accrue(session, entity, ctx, now);
     }
-
-    const lastMs = session.lastTickAt ? session.lastTickAt.getTime() : now.getTime();
-    const deltaSec = Math.max(0, (now.getTime() - lastMs) / 1000);
-    session.focusedSeconds += Math.round(deltaSec);
-    session.lastTickAt = now;
-
-    const nextState = evaluateFsmState({
-      active: true,
-      elapsedFocusMinutes: session.focusedSeconds / 60,
-      characterClass,
-      energyLevel,
-    });
-    const dps = computeCombatDps(nextState, characterClass, energyLevel);
-    const damage = Math.max(0, Math.round(dps * deltaSec));
-
-    session.state = nextState;
-    session.lastDps = dps;
-    session.damageDealt += damage;
-
-    if (entity && entity.status === 'active' && damage > 0) {
-      entity.currentHp = Math.max(0, entity.currentHp - damage);
-      if (entity.currentHp === 0) {
-        entity.status = 'defeated';
-      }
-      await entity.save();
-    }
-
     await session.save();
-
-    const snap = this.toSnapshot(session, entity, characterClass, energyLevel);
-    if (damage > 0) {
-      this.realtime.emitDamage(userId, {
-        userId,
-        taskId: session.taskId,
-        entityId: session.entityId,
-        damage,
-        dps,
-        state: nextState,
-        currentHp: entity?.currentHp ?? null,
-        maxHp: entity?.maxHp ?? null,
-      });
-    }
-    this.realtime.emitState(userId, snap as unknown as Record<string, unknown>);
-    return snap;
+    return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
 
   async interruptCombat(
@@ -258,22 +299,38 @@ export class CombatService {
     reason = 'manual',
     now: Date = new Date(),
   ): Promise<CombatSnapshot> {
-    const [session, { characterClass, energyLevel }] = await Promise.all([
-      this.ensureSession(userId),
-      this.resolveContext(userId),
-    ]);
-    const entity = await this.findEntityForSession(session);
+    const { session, ctx, entity } = await this.load(userId);
+    if (session.state === 'IDLE') return this.toSnapshot(session, entity, ctx);
 
-    if (session.state !== 'IDLE') {
-      session.state = 'INTERRUPTED';
-      session.interruptedAt = session.interruptedAt ?? now;
-      session.lastTickAt = now;
-      session.lastDps = 0;
-      session.interruptionCount += 1;
+    // pausar o relógio não é falta: só interrupção registrada ou quebra de combo custa Sanidade
+    const penalizing = session.state !== 'INTERRUPTED' && reason !== 'pause';
+    await this.accrue(session, entity, ctx, now);
+
+    if (
+      penalizing &&
+      reason !== 'combo-breaker' &&
+      ctx.skills.includes('focus_interruption_shield') &&
+      session.shieldUsedDay !== ctx.today
+    ) {
+      session.shieldUsedDay = ctx.today;
       await session.save();
+      return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
     }
 
-    const snap = this.toSnapshot(session, entity, characterClass, energyLevel);
+    session.state = 'INTERRUPTED';
+    session.interruptedAt = session.interruptedAt ?? now;
+    session.lastTickAt = now;
+    session.lastDps = 0;
+    session.interruptionCount += 1;
+    await session.save();
+
+    let current = entity;
+    if (penalizing) {
+      await this.characterService.drainSanity(userId, ctx.characterClass.interruptionSanityDrain);
+      const retreat = await this.roguelite.evaluateAndRetreat(userId, now);
+      if (retreat.triggered) current = await this.findEntityForSession(session);
+    }
+
     this.realtime.emitInterrupted(userId, {
       userId,
       taskId: session.taskId,
@@ -282,47 +339,24 @@ export class CombatService {
       interruptionCount: session.interruptionCount,
       at: now.toISOString(),
     });
-    this.realtime.emitState(userId, snap as unknown as Record<string, unknown>);
     this.logger.debug(`Combat interrupted for ${userId}: ${reason}`);
-    return snap;
+    return this.broadcast(userId, this.toSnapshot(session, current, ctx));
   }
 
   async resumeCombat(userId: string = DEFAULT_USER_ID, now: Date = new Date()): Promise<CombatSnapshot> {
-    const [session, { characterClass, energyLevel }] = await Promise.all([
-      this.ensureSession(userId),
-      this.resolveContext(userId),
-    ]);
-    const entity = await this.findEntityForSession(session);
+    const { session, ctx, entity } = await this.load(userId);
+    if (session.state === 'IDLE') return this.toSnapshot(session, entity, ctx);
 
     if (session.state === 'INTERRUPTED') {
-      if (entity && entity.status === 'active') {
-        const regen = computeBossRegen({
-          currentHp: entity.currentHp,
-          maxHp: entity.maxHp,
-          interruptedAt: session.interruptedAt,
-          now,
-          characterClass,
-        });
-        if (regen.applied) {
-          entity.currentHp = regen.nextHp;
-          await entity.save();
-        }
-      }
+      await this.regen(session, entity, ctx.characterClass, now);
       session.interruptedAt = null;
-      session.lastTickAt = now;
-      session.state = evaluateFsmState({
-        active: true,
-        elapsedFocusMinutes: session.focusedSeconds / 60,
-        characterClass,
-        energyLevel,
-      });
-      session.lastDps = computeCombatDps(session.state, characterClass, energyLevel);
-      await session.save();
+      session.state = this.fsmFor(session, ctx);
+      session.lastDps = computeCombatDps(session.state, ctx.characterClass, ctx.energyLevel, ctx.skills);
     }
-
-    const snap = this.toSnapshot(session, entity, characterClass, energyLevel);
-    this.realtime.emitState(userId, snap as unknown as Record<string, unknown>);
-    return snap;
+    // o tempo parado (pausa) não conta como foco
+    session.lastTickAt = now;
+    await session.save();
+    return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
 
   async finishCombat(
@@ -330,12 +364,10 @@ export class CombatService {
     opts?: { completed?: boolean; now?: Date },
   ): Promise<CombatSnapshot> {
     const now = opts?.now ?? new Date();
-    const [session, { characterClass, energyLevel }] = await Promise.all([
-      this.ensureSession(userId),
-      this.resolveContext(userId),
-    ]);
-    const entity = await this.findEntityForSession(session);
+    const { session, ctx, entity } = await this.load(userId);
+    await this.accrue(session, entity, ctx, now);
 
+    // `completed` é a tarefa real concluída, não o fim de um pomodoro
     if (opts?.completed && entity && entity.status === 'active') {
       entity.currentHp = 0;
       entity.status = 'defeated';
@@ -348,9 +380,8 @@ export class CombatService {
     session.lastTickAt = null;
     session.interruptedAt = null;
     await session.save();
+    await this.characterService.setCombatActive(userId, false);
 
-    const snap = this.toSnapshot(session, entity, characterClass, energyLevel);
-    this.realtime.emitState(userId, snap as unknown as Record<string, unknown>);
-    return snap;
+    return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
 }

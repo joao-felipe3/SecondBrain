@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { ProjectRepository } from '../../projects/repositories/project.repository';
+import { CharacterService } from '../../gamification/services/character.service';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
+import { BossGateService } from '../../rpg/services/boss-gate.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { CombatSession } from '../schemas/combat-session.schema';
 import { CriticalStrikeLog, type CriticalStrikeSource } from '../schemas/critical-strike-log.schema';
@@ -10,10 +12,13 @@ import { CombatRealtimeBus } from './combat-realtime.bus';
 
 export const CRITICAL_STRIKE_COOLDOWN_MS = 10 * 60 * 1000;
 export const CRITICAL_STRIKE_HP_FRACTION = 0.2;
+/** Bônus do nó "Decomposição Tática". */
+export const TACTICAL_BREAK_BONUS = 0.05;
 
 export interface CriticalStrikeResult {
   applied: boolean;
-  reason?: 'duplicate' | 'cooldown' | 'no-active-target' | 'not-clean' | 'repo-not-linked';
+  reason?:
+    'duplicate' | 'cooldown' | 'no-active-target' | 'not-clean' | 'repo-not-linked' | 'gate-locked';
   damage?: number;
   entityId?: string;
   taskId?: string;
@@ -41,6 +46,8 @@ export class CriticalStrikeService {
     @InjectModel(CombatSession.name) private readonly sessionModel: Model<CombatSession>,
     private readonly projects: ProjectRepository,
     private readonly realtime: CombatRealtimeBus,
+    private readonly character?: CharacterService,
+    private readonly bossGate?: BossGateService,
   ) {}
 
   async applyCriticalStrike(params: {
@@ -79,7 +86,14 @@ export class CriticalStrikeService {
       return { applied: false, reason: 'no-active-target' };
     }
 
-    const damage = Math.max(1, Math.round(entity.maxHp * CRITICAL_STRIKE_HP_FRACTION));
+    if (entity.kind === 'boss' && this.bossGate) {
+      const gate = await this.bossGate.evaluate(userId, entity.taskId, entity.gates, now);
+      if (!gate.unlocked) return { applied: false, reason: 'gate-locked' };
+    }
+
+    const skills = (await this.character?.modifierState(userId, now))?.unlockedSkillIds ?? [];
+    const bonus = skills.includes('exec_tactical_break') ? TACTICAL_BREAK_BONUS : 0;
+    const damage = Math.max(1, Math.round(entity.maxHp * (CRITICAL_STRIKE_HP_FRACTION + bonus)));
     entity.currentHp = Math.max(0, entity.currentHp - damage);
     if (entity.currentHp === 0) {
       entity.status = 'defeated';

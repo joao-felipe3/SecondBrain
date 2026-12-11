@@ -7,6 +7,9 @@ import {
 } from '../../composables/useCombatSocket';
 import { useCombatStore } from '../../stores/combat';
 
+const api = vi.hoisted(() => ({ post: vi.fn(), get: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => api }));
+
 function createMockSocket() {
   const handlers = new Map<string, Array<(payload?: any) => void>>();
   const socket = {
@@ -118,5 +121,26 @@ describe('useCombatSocket & useCombatStore (Fase 10, Fatia 3)', () => {
     });
     expect(store.state).toBe('INTERRUPTED');
     expect(store.interruptionCount).toBe(1);
+  });
+
+  it('leva o Modo Foco ao servidor em ordem, e o fim do relógio não conta como tarefa concluída', async () => {
+    api.post.mockReset();
+    api.post.mockResolvedValue(null);
+    const { syncFocusEvent } = useCombatSocket();
+    void syncFocusEvent('combat:start', { taskId: 't-1', focusKind: 'focus' });
+    void syncFocusEvent('combat:interrupt', { reason: 'pause' });
+    void syncFocusEvent('combat:resume');
+    void syncFocusEvent('combat:tick');
+    await syncFocusEvent('combat:finish');
+
+    expect(api.post.mock.calls.map((call) => String(call[0]).split('/')[2])).toEqual([
+      'start',
+      'interrupt',
+      'resume',
+      'tick',
+      'finish',
+    ]);
+    expect(api.post.mock.calls[0]![1]).toEqual({ taskId: 't-1', focusKind: 'focus' });
+    expect(api.post.mock.calls[4]![1]).toEqual({ completed: false });
   });
 });

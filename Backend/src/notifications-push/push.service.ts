@@ -3,6 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import type * as WebPushType from 'web-push';
 import { envString } from '../config/env';
+import { normalizeTzOffset } from '../gamification/rules/game-days.util';
+import { GameLedgerService } from '../gamification/services/game-ledger.service';
 import { RoutineService } from '../routine/routine.service';
 import { SettingsService } from '../settings/settings.service';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
@@ -35,6 +37,7 @@ export class PushService {
     private readonly subModel: Model<PushSubscription>,
     private readonly settingsService: SettingsService,
     private readonly routineService: RoutineService,
+    private readonly ledger?: GameLedgerService,
   ) {
     this.publicKey = envString('VAPID_PUBLIC_KEY') ?? null;
     this.privateKey = envString('VAPID_PRIVATE_KEY') ?? null;
@@ -99,9 +102,13 @@ export class PushService {
       .list(userId)
       .catch(() => [] as Awaited<ReturnType<RoutineService['list']>>);
     const sleepBlocks = blocks.filter((b) => b.kind === 'sleep');
+    // o silêncio vale no horário do usuário (o app guarda `getTimezoneOffset`, de sinal invertido)
+    const state = await this.ledger?.getState(userId);
+    const tzOffsetMinutes = state ? -normalizeTzOffset(state.tzOffsetMinutes) : 0;
     if (
       isInQuietHours({
         now,
+        tzOffsetMinutes,
         settings,
         sleepBlocks,
       })

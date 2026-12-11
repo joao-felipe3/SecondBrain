@@ -120,8 +120,8 @@ export function generateProceduralEntity(
   const cleanName = task.name.trim().slice(0, 80) || 'Missão sem nome';
 
   if (kind === 'boss') {
-    const prefix = PREFIXES_BOSS[seed % PREFIXES_BOSS.length]!;
-    const monsterName = BOSS_NAMES[(seed >>> 4) % BOSS_NAMES.length]!;
+    const prefix = PREFIXES_BOSS[seed % PREFIXES_BOSS.length];
+    const monsterName = BOSS_NAMES[(seed >>> 4) % BOSS_NAMES.length];
     return {
       kind,
       narrativeTitle: `${prefix} ${cleanName}`.slice(0, 120),
@@ -135,9 +135,9 @@ export function generateProceduralEntity(
     };
   }
 
-  const bucket = ENCOUNTER_MONSTERS[seed % ENCOUNTER_MONSTERS.length]!;
-  const monsterName = bucket.names[(seed >>> 4) % bucket.names.length]!;
-  const prefix = PREFIXES_ENCOUNTER[(seed >>> 8) % PREFIXES_ENCOUNTER.length]!;
+  const bucket = ENCOUNTER_MONSTERS[seed % ENCOUNTER_MONSTERS.length];
+  const monsterName = bucket.names[(seed >>> 4) % bucket.names.length];
+  const prefix = PREFIXES_ENCOUNTER[(seed >>> 8) % PREFIXES_ENCOUNTER.length];
 
   return {
     kind,

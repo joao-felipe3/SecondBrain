@@ -19,7 +19,7 @@ import {
   resolveCharacterClass,
   type CharacterClassId,
 } from '../rules/character-classes';
-import { clampSanity } from '../rules/sanity-rules.util';
+import { applySanityDelta, clampSanity } from '../rules/sanity-rules.util';
 import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
   MOOD_LABELS,
@@ -72,11 +72,12 @@ export class CharacterService {
     const extra = state.extra ?? {};
     const smallWins = extra.smallWins as { until?: string } | undefined;
     const characterClass = isCharacterClassId(extra.classId) ? extra.classId : DEFAULT_CHARACTER_CLASS;
-    if (settings.durabilityEnabled !== true) {
-      return { smallWinsUntil: smallWins?.until ?? null, now, characterClass };
-    }
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
+    const skills = CharacterService.skillStateOf(extra);
+    if (settings.durabilityEnabled !== true) {
+      return { smallWinsUntil: smallWins?.until ?? null, now, today, characterClass, ...skills };
+    }
     const durState = await this.durability.state(userId, settings, now);
     return {
       smallWinsUntil: smallWins?.until ?? null,
@@ -85,7 +86,37 @@ export class CharacterService {
       durabilityBypassDay: durState.bypassToday ? today : null,
       today,
       characterClass,
+      ...skills,
     };
+  }
+
+  /** Habilidades desbloqueadas e streak atual: o que os nós da Skill Tree precisam para valer. */
+  private static skillStateOf(extra: Record<string, unknown>) {
+    const streak = extra.streak as { current?: number } | undefined;
+    return {
+      unlockedSkillIds: Array.isArray(extra.unlockedSkillIds)
+        ? (extra.unlockedSkillIds as string[])
+        : [],
+      currentStreakDays: Number(streak?.current ?? 0),
+    };
+  }
+
+  /** Marca se há um combate em andamento (trava a troca de classe). */
+  async setCombatActive(userId: string, active: boolean): Promise<void> {
+    await this.ledger.setExtra(userId, { combatActive: active });
+  }
+
+  /** Perda de Sanidade (respeita Modo Gentil e penalidades). Devolve quanto saiu de fato. */
+  async drainSanity(userId: string, amount: number): Promise<number> {
+    const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
+    if (gameStatus(settings) !== 'active') return 0;
+    const current = clampSanity(state.extra?.sanity);
+    const next = applySanityDelta(current, -Math.abs(amount), {
+      penaltiesEnabled: settings.penaltiesEnabled,
+      gentleMode: settings.gentleMode,
+    });
+    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
+    return current - next;
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -215,6 +246,7 @@ export class CharacterService {
       durabilityBypassDay: durability.bypassToday ? today : null,
       today,
       characterClass: characterClassId,
+      ...CharacterService.skillStateOf(extra),
     }).map((m) => m.id);
 
     return buildSnapshot(userId, state, settings, {
@@ -225,6 +257,7 @@ export class CharacterService {
       energy: energyReading.level,
       mana,
       sanity,
+      retreatAt: typeof extra.lastRetreatAt === 'string' ? extra.lastRetreatAt : null,
       class: {
         id: cls.id,
         name: cls.name,

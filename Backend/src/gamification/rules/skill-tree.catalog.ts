@@ -129,7 +129,7 @@ export function computeSkillEvidence(
     const meta = entry.meta ?? {};
     if (entry.kind === 'task-completed') {
       if (entry.dayKey) activeDays.add(entry.dayKey);
-      const taskKind = String(meta.taskKind ?? 'quest');
+      const taskKind = typeof meta.taskKind === 'string' ? meta.taskKind : 'quest';
       const difficulty = Number(meta.difficulty ?? 0);
       const pomodoros = Number(meta.pomodorosPlanned ?? 0);
       if (taskKind !== 'upkeep' && (difficulty >= 3 || pomodoros >= 3)) {

@@ -36,6 +36,10 @@
       </div>
     </div>
 
+    <p v-if="combat.gateReasons.length" class="gate-note">
+      🔒 Chefe protegido: {{ combat.gateReasons.join(' · ') }}
+    </p>
+
     <div v-if="combat.entity" class="boss-hp-wrap">
       <div class="boss-hp-meta">
         <span>{{ combat.entity.narrativeTitle }}</span>
@@ -49,7 +53,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import { actorForCombat, type CombatState } from '~/features/hero/composables/heroActor';
 import {
@@ -57,10 +61,18 @@ import {
   monsterActionForCombat,
   type MonsterType,
 } from '~/features/hero/composables/monsterActors';
+import { useCombatSocket } from '~/composables/useCombatSocket';
 import { useCombatStore } from '~/stores/combat';
 
 const combat = useCombatStore();
 const minimal = ref(false);
+
+// ouve o servidor (dano, crítico, interrupção) e recupera o combate em andamento depois de recarregar a página
+onMounted(() => {
+  const socket = useCombatSocket();
+  socket.connect();
+  void socket.refreshState().catch(() => undefined);
+});
 
 const fsmState = computed<CombatState>(() => combat.state);
 const heroPose = computed(() => actorForCombat(fsmState.value));
@@ -128,6 +140,11 @@ const monsterAction = computed(() => monsterActionForCombat(monsterType.value, f
 .fighter-label {
   font-size: 0.72rem;
   opacity: 0.88;
+}
+.gate-note {
+  margin: 8px 0 0;
+  font-size: 0.72rem;
+  color: #fcd34d;
 }
 .boss-hp-wrap {
   margin-top: 8px;

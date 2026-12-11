@@ -171,7 +171,7 @@ export class ChroniclesService {
     }
 
     if (Object.keys(patch).length > 0) {
-      await this.settingsService.updateSettings(userId, patch as never);
+      await this.settingsService.updateSettings(userId, patch);
     }
 
     const entry = await this.entryModel.create({

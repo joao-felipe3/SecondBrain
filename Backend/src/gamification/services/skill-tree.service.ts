@@ -45,9 +45,7 @@ export class SkillTreeService {
     const unlockedSet = new Set(unlockedSkillIds);
     const totalPoints = level;
     const availablePoints = Math.max(0, totalPoints - unlockedSkillIds.length);
-    const evidence = computeSkillEvidence(
-      entries as Array<{ kind?: string; dayKey?: string; meta?: Record<string, unknown> }>,
-    );
+    const evidence = computeSkillEvidence(entries);
 
     const nodes: SkillNodeView[] = SKILL_TREE_CATALOG.map((node) => {
       const unlocked = unlockedSet.has(node.id);

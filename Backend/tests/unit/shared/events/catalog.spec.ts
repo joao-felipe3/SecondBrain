@@ -60,7 +60,14 @@ describe('catálogo de eventos de domínio (Fase 7, item 1)', () => {
   it('ninguém fora de shared/events usa o EventEmitter2 ou o @OnEvent direto', () => {
     const offenders = files
       .filter((f) => !relative(f).startsWith('shared/events/'))
-      .filter((f) => /EventEmitter2|@OnEvent\(|\.emit(Async)?\(/.test(fs.readFileSync(f, 'utf8')))
+      .filter((f) => {
+        // o `.emit` do combate é do socket.io (mensagem para a tela), não do barramento de domínio
+        const socket = ['combat/combat.gateway.ts', 'combat/services/combat-realtime.bus.ts'];
+        const pattern = socket.includes(relative(f))
+          ? /EventEmitter2|@OnEvent\(/
+          : /EventEmitter2|@OnEvent\(|\.emit(Async)?\(/;
+        return pattern.test(fs.readFileSync(f, 'utf8'));
+      })
       .map(relative);
     expect(offenders).toEqual([]);
   });

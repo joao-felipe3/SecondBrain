@@ -48,6 +48,17 @@ export class CombatSession extends Document {
 
   @Prop({ type: String, enum: ['focus', 'maker', 'sprint', null], default: null })
   focusKind!: 'focus' | 'maker' | 'sprint' | null;
+
+  /** Boss Gate fechado: o foco corre, mas o chefe não leva dano. */
+  @Prop({ type: Boolean, default: false })
+  gateLocked!: boolean;
+
+  @Prop({ type: [String], default: [] })
+  gateReasons!: string[];
+
+  /** Dia local em que o Escudo de Concentração já foi usado. */
+  @Prop({ type: String, default: null })
+  shieldUsedDay!: string | null;
 }
 
 export const CombatSessionSchema = SchemaFactory.createForClass(CombatSession);

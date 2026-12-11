@@ -71,7 +71,6 @@ export interface DomainEventMap {
  * precisa de ao menos um ouvinte (há teste para isso).
  */
 export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEventName>([
-  DomainEvents.GameRewardGranted,
   DomainEvents.GameLevelUp,
   DomainEvents.CharacterCheckedIn,
   DomainEvents.DayClosed,

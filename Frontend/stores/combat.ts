@@ -30,6 +30,7 @@ export interface CombatSnapshot {
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
+  gate?: { locked: boolean; reasons: string[] };
   entity: CombatEntitySnapshot | null;
 }
 
@@ -66,6 +67,7 @@ export const useCombatStore = defineStore('combat', () => {
   const focusedSeconds = ref(0);
   const damageDealt = ref(0);
   const interruptionCount = ref(0);
+  const gateReasons = ref<string[]>([]);
   const lastCriticalStrike = ref<CriticalStrikeEvent | null>(null);
   const lastInterrupted = ref<CombatInterruptedEvent | null>(null);
 
@@ -75,6 +77,8 @@ export const useCombatStore = defineStore('combat', () => {
   });
 
   function applySnapshot(snapshot: CombatSnapshot) {
+    // resposta sem estado (erro do servidor, corpo vazio) não apaga o que está na tela
+    if (!snapshot?.state) return;
     state.value = snapshot.state;
     taskId.value = snapshot.taskId;
     projectId.value = snapshot.projectId;
@@ -86,6 +90,7 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds.value = snapshot.focusedSeconds;
     damageDealt.value = snapshot.damageDealt;
     interruptionCount.value = snapshot.interruptionCount;
+    gateReasons.value = snapshot.gate?.locked ? snapshot.gate.reasons : [];
   }
 
   function applyDamage(payload: {
@@ -142,6 +147,7 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds.value = 0;
     damageDealt.value = 0;
     interruptionCount.value = 0;
+    gateReasons.value = [];
     lastCriticalStrike.value = null;
     lastInterrupted.value = null;
   }
@@ -159,6 +165,7 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds,
     damageDealt,
     interruptionCount,
+    gateReasons,
     lastCriticalStrike,
     lastInterrupted,
     bossHpPercent,

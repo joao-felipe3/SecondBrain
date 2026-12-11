@@ -69,6 +69,7 @@ export interface FsmTransitionInput {
   elapsedFocusMinutes: number;
   characterClass?: CharacterClass;
   energyLevel?: number;
+  unlockedSkillIds?: string[];
 }
 
 /**
@@ -79,7 +80,7 @@ export function evaluateFsmState(input: FsmTransitionInput): CombatFsmState {
   if (input.interrupted) return 'INTERRUPTED';
   if (!input.active) return 'IDLE';
   const cls = input.characterClass ?? ADVENTURER_CLASS;
-  const threshold = effectiveFlowThresholdMinutes(cls, input.energyLevel ?? 60);
+  const threshold = effectiveFlowThresholdMinutes(cls, input.energyLevel ?? 60, input.unlockedSkillIds);
   if (input.elapsedFocusMinutes >= threshold) return 'FLOW_STATE';
   return 'CHARGING';
 }

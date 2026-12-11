@@ -181,7 +181,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
 
         generationSource = 'ai';
         rawResponse = capturedRaw;
-        validatedEntity = out as unknown as Record<string, unknown>;
+        validatedEntity = out;
         narrativeTitle = out.narrativeTitle;
         monsterName = out.monsterName;
         monsterType = out.monsterType;
@@ -293,7 +293,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
         existing.monsterName = parsed.value.monsterName;
         existing.monsterType = parsed.value.monsterType;
         existing.flavorText = parsed.value.flavorText ?? '';
-        existing.validatedEntity = parsed.value as unknown as Record<string, unknown>;
+        existing.validatedEntity = parsed.value;
         return existing.save();
       }
     }

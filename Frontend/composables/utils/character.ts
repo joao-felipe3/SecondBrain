@@ -80,6 +80,8 @@ export interface CharacterSnapshot {
   energy: number | null;
   mana: number | null;
   sanity: number | null;
+  /** Último Recuo ao Acampamento (Roguelite). */
+  retreatAt?: string | null;
   class?: CharacterClassView | null;
   buffs?: string[];
   updatedAt: string | null;

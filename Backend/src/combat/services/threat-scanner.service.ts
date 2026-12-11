@@ -8,6 +8,7 @@ import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { computeThreatLevel } from '../rules/threat-roguelite.util';
+import { RogueliteService } from './roguelite.service';
 
 export interface ThreatScanSummary {
   scanned: number;
@@ -28,6 +29,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     private readonly ledger: GameLedgerService,
     private readonly settingsService: SettingsService,
     private readonly push: PushService,
+    private readonly roguelite?: RogueliteService,
   ) {}
 
   onModuleInit(): void {
@@ -61,6 +63,11 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     const furiousTasks: ThreatScanSummary['furiousTasks'] = [];
     let drainedSanity = 0;
     let alertsSent = 0;
+    // alertas que o silêncio noturno segurou: tentam de novo na próxima varredura
+    const pendingBefore = Array.isArray(state.extra?.threatPendingPush)
+      ? (state.extra.threatPendingPush as string[])
+      : [];
+    const pending = new Set(pendingBefore);
 
     for (const task of openTasks) {
       if (task.kind === 'upkeep' || !task.deadline) continue;
@@ -96,6 +103,9 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
             sanity: clampSanity(currentSanity - threat.sanityDrain),
           });
           drainedSanity += threat.sanityDrain;
+        }
+
+        if (res || pending.has(idempotencyKey)) {
           const pushRes = await this.push.sendPush(
             userId,
             {
@@ -107,9 +117,18 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
             now,
           );
           if (pushRes.sent > 0) alertsSent += 1;
+          if (pushRes.deferred) pending.add(idempotencyKey);
+          else pending.delete(idempotencyKey);
         }
       }
     }
+
+    // só os de hoje continuam valendo
+    const stillPending = [...pending].filter((key) => key.endsWith(`:${dayKey}`));
+    if (stillPending.join() !== pendingBefore.join()) {
+      await this.ledger.setExtra(userId, { threatPendingPush: stillPending });
+    }
+    if (drainedSanity > 0) await this.roguelite?.evaluateAndRetreat(userId, now);
 
     return {
       scanned: openTasks.length,

@@ -9,9 +9,20 @@ import {
   type CriticalStrikeEvent,
 } from '~/stores/combat';
 
+export type FocusEvent =
+  'combat:start' | 'combat:tick' | 'combat:interrupt' | 'combat:resume' | 'combat:finish';
+
+export interface FocusPayload {
+  taskId?: string;
+  focusKind?: 'focus' | 'maker' | 'sprint';
+  reason?: string;
+}
+
 export type SocketFactory = (url: string, opts: Record<string, unknown>) => Socket;
 
 let socket: Socket | null = null;
+/** Ações do foco vão ao servidor uma de cada vez: um `interrupt` não pode chegar antes do `start`. */
+let focusQueue: Promise<unknown> = Promise.resolve();
 let socketFactory: SocketFactory = (url, opts) => io(url, opts);
 
 /** Permite injetar mock de `socket.io-client` nos testes unitários. */
@@ -75,9 +86,23 @@ export function useCombatSocket() {
     socket?.emit('combo-breaker', { userId, reason });
   }
 
-  function syncFocusEvent(event: string, payload: Record<string, unknown> = {}) {
-    if (!socket?.connected) return;
-    socket.emit(event, { userId: getUserId(), ...payload });
+  /**
+   * Leva o que acontece no Modo Foco ao combate. Vai por REST (funciona com ou sem o socket); o socket só traz de
+   * volta o que o servidor decide sozinho (dano, crítico, interrupção do Guardião). Falha de rede não atrapalha o foco.
+   */
+  function syncFocusEvent(event: FocusEvent, payload: FocusPayload = {}): Promise<unknown> {
+    const run = (): Promise<unknown> => {
+      if (event === 'combat:start' && payload.taskId) {
+        return startCombat({ taskId: payload.taskId, focusKind: payload.focusKind });
+      }
+      if (event === 'combat:tick') return tickCombat();
+      if (event === 'combat:interrupt') return interruptCombat(payload.reason);
+      if (event === 'combat:resume') return resumeCombat();
+      if (event === 'combat:finish') return finishCombat(false);
+      return Promise.resolve();
+    };
+    focusQueue = focusQueue.then(run).catch(() => undefined);
+    return focusQueue;
   }
 
   async function refreshState() {

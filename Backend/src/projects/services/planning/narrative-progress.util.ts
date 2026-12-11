@@ -26,7 +26,7 @@ export function computeNarrativeLandmarks(params: {
   tasks?: Array<{ status?: string }>;
 }): NarrativeProgressView {
   const mode: NarrativeMode = params.narrativeMode === 'training-arc' ? 'training-arc' : 'journey';
-  const titles = mode === 'training-arc' ? TRAINING_ARC_ACTS : JOURNEY_ACTS;
+  const titles: readonly string[] = mode === 'training-arc' ? TRAINING_ARC_ACTS : JOURNEY_ACTS;
   const actCount = titles.length;
 
   const allTasks = params.tasks ?? [];

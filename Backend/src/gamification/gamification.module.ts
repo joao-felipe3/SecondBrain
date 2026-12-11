@@ -83,6 +83,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
   exports: [
     GameLedgerService,
     CharacterService,
+    ConsistencyService,
     DurabilityService,
     EnergyReaderService,
     SkillTreeService,

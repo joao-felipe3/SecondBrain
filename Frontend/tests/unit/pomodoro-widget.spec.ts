@@ -11,6 +11,14 @@ import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+// o combate é testado em combat-socket.spec; aqui só importa o que o Pomodoro manda para ele
+const combat = vi.hoisted(() => ({
+  connect: vi.fn(),
+  refreshState: vi.fn(async () => null),
+  syncFocusEvent: vi.fn(async () => undefined),
+  triggerChecklistCriticalStrike: vi.fn(async () => undefined),
+}));
+vi.mock('~/composables/useCombatSocket', () => ({ useCombatSocket: () => combat }));
 
 const T0 = new Date('2026-12-03T12:00:00.000Z').getTime();
 let wrapper: VueWrapper | null = null;

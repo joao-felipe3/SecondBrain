@@ -2,7 +2,7 @@ import { DomainEvent } from './domain-event';
 
 // Eventos que a gamificação emite (Fase 6). A Fase 10 os repassa pelo WebSocket do combate.
 
-/** `game.reward_granted`: um lançamento entrou no razão (ganho ou perda). Só auditoria até a Fase 10. */
+/** `game.reward_granted`: um lançamento entrou no razão (ganho ou perda). O combate ouve (Recuo ao Acampamento). */
 export class GameRewardGrantedEvent extends DomainEvent {
   constructor(
     userId: string,

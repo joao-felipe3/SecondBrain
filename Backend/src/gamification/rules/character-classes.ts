@@ -143,7 +143,8 @@ export function resolveCharacterClass(id: unknown): CharacterClass {
 
 export function listCharacterClasses(): Array<Omit<CharacterClass, 'rewardModifiers'>> {
   return CHARACTER_CLASS_IDS.map((id) => {
-    const { rewardModifiers: _rm, ...meta } = CLASS_REGISTRY[id];
-    return meta;
+    const meta: Partial<CharacterClass> = { ...CLASS_REGISTRY[id] };
+    delete meta.rewardModifiers;
+    return meta as Omit<CharacterClass, 'rewardModifiers'>;
   });
 }

@@ -214,18 +214,18 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Infra / Pacotes
 
-- [ ] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
-- [ ] Instalar no Frontend: `socket.io-client`
+- [x] Instalar no Backend: `@nestjs/websockets`, `@nestjs/platform-socket.io`, `socket.io`
+- [x] Instalar no Frontend: `socket.io-client`
 
 ### Backend
 
-- [ ] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
+- [x] **FSM pura de combate** (`Backend/src/combat/rules/combat-fsm.util.ts`):
   - Estados `IDLE` (DPS=0), `CHARGING` (0–15 min, DPS=1×), `FLOW_STATE` (16+ min, DPS=5×), `INTERRUPTED` (DPS=0,
     habilita penalidades)
   - Acoplada à `CharacterClass` (Fatia 1) e à `EnergyReader` (energia baixa aumenta limiar de `FLOW_STATE` e risco de
     `INTERRUPTED`)
   - Cálculo de `REGEN` após > 10 min em `INTERRUPTED`: `min(Max_HP, Current_HP + Max_HP * 0.05 * Horas_Inativas)`
-- [ ] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
+- [x] **Serviço e Gateway Socket.io** (`Backend/src/combat/`):
   - `CombatState` persistido por usuário (`combat_sessions`) + `CombatService` (iniciar combate em `taskId`, tick de DPS,
     pausar/interromper, aplicar `REGEN` por timestamp, finalizar vitória ao zerar HP ou concluir tarefa)
   - `CombatGateway` (`@WebSocketGateway({ namespace: '/combat' })`): emite `combat:state`, `combat:damage`,
@@ -233,7 +233,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
     do OS da Fase 13)
   - Reagir a `pomodoro.session_logged` (ou início/fim em tempo real via WS/REST) mantendo `IDLE/CHARGING/FLOW_STATE/INTERRUPTED`
     sincronizados com Foco e Bloco Maker
-- [ ] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
+- [x] **`CRITICAL_STRIKE` (−20% Max_HP do Boss) agnóstico de domínio**:
   - `CriticalStrikeService`: aplica −20% do `Max_HP` do Boss com idempotência por chave do gatilho e cooldown anti-spam
     de 10 min por usuário/boss; emite `combat:critical_strike` via Socket.io
   - **Gatilhos universais** (qualquer projeto): concluir passo-chave do checklist em foco (`task.progress_updated` /
@@ -246,20 +246,20 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Frontend
 
-- [ ] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
+- [x] `composables/useCombatSocket.ts` e `stores/combat.ts`: conexão Socket.io em `/combat`, reconexão, estado da FSM,
       HP do Boss em tempo real, dano acumulado, `CRITICAL_STRIKE` e evento `combo-breaker`
-- [ ] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
+- [x] Integração no **Modo Foco** (`PomodoroWidget.vue` / `usePomodoro.ts`): iniciar/pausar/interromper/concluir foco ou
       Bloco Maker dirige a sessão de combate; marcar item do checklist durante foco dispara verificação de crítico
       universal
-- [ ] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
+- [x] Campo opcional `githubRepo` (ex.: `owner/repo`) nas configurações/edição do Projeto (escondido/irrelevante para
       projetos não técnicos)
 
 ### Testes
 
-- [ ] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
+- [x] Jest: transições da FSM (`IDLE → CHARGING → FLOW_STATE → INTERRUPTED`), DPS por classe e energia, `REGEN` por
       timestamp, `CRITICAL_STRIKE` universal (passo do checklist e Bloco Maker limpo), cooldown de 10 min,
       HMAC-SHA256 / idempotência / isolamento de `githubRepo` no webhook
-- [ ] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
+- [x] Vitest: `stores/combat.ts` e `useCombatSocket.ts` com mock do cliente Socket.io
 
 ## Fatia 4: Procrastinação (`Threat_Level`), Web Push e Roguelite (itens 15 a 17, 40 + Q10 Fase 9)
 
@@ -308,30 +308,30 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 
 ### Backend
 
-- [ ] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
+- [x] **Catálogo versionado de Skill Tree** (`Backend/src/gamification/rules/skill-tree.catalog.ts`):
   - 3 ramos (~9 a 12 nós no total): **Foco** (ex.: entrada acelerada em `FLOW_STATE`, escudo contra 1ª interrupção do
     dia), **Execução** (ex.: janela extra no Combo de Âncora, atalho de decomposição tática no Boss), **Consistência**
     (ex.: +1 congelamento mensal de streak, radar/ordenação por `Threat_Level`)
   - Regra de ouro: nenhum nó tranca tela ou funcionalidade básica que já existe no app
-- [ ] **Verificador de Evidência Real** (`SkillTreeService`):
+- [x] **Verificador de Evidência Real** (`SkillTreeService`):
   - Lê o livro-razão (`GameLedgerService`) para comprovar evidência mínima (ex.: X Quests profundas concluídas, Y
     blocos Maker completos, streak de Z dias) — impedindo grind artificial por micro-tarefas triviais (item 41)
   - Valida gasto de Ponto de Habilidade ganho por nível e persiste `unlockedSkillIds` em `CharacterState`
   - Rotas `GET /character/:userId/skills` e `POST /character/:userId/skills/unlock` (`{ skillId }`)
-- [ ] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
+- [x] **Integração real nos serviços**: aplicar bônus dos nós desbloqueados em `CombatFsm`, `activeModifiers`,
       `ConsistencyService` (`freezesPerMonth`) e ordenação do `day-plan`
 
 ### Frontend
 
-- [ ] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
+- [x] `features/hero/components/HeroSkillTree.vue` + aba dedicada na `HeroCharacterSheet.vue`: visualização dos 3
       ramos, pontos disponíveis, barra de **Evidência Real** por nó (quanto falta no livro-razão) e botão de desbloqueio
-- [ ] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
+- [x] Destaque das utilidades desbloqueadas no radar/ordenação de ameaças e no HUD de combate
 
 ### Testes
 
-- [ ] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
+- [x] Jest: verificação anti-grind (micro-tarefas não contam como Quests profundas), pré-requisitos por ramo, consumo de
       ponto de nível, efeito real de cada nó nos serviços
-- [ ] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
+- [x] Vitest: `HeroSkillTree.vue` (nós bloqueados por falta de evidência vs desbloqueáveis vs ativos)
 
 ## Fatia 6: Landmarks, Training Arcs, Saguão Vivo e Sala `/chronicles` (itens 27, 29 a 35, 37)
 
