@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "actorId": "monsters-slime",
+  "frameSize": 256,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/slime/idle.webp",
+      "frames": 12,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/slime/attack.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/slime/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/slime/flee.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/slime/defeat.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "anchor": {
+    "x": 127,
+    "y": 169,
+    "width": 59,
+    "height": 55
+  }
+}

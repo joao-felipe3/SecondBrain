@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "actorId": "hero-aprendiz-tier-aventureiro",
+  "frameSize": 256,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/idle.webp",
+      "frames": 38,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/run.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/attack.webp",
+      "frames": 24,
+      "fps": 12,
+      "loop": true
+    },
+    "defend": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/defend.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/victory.webp",
+      "frames": 36,
+      "fps": 8,
+      "loop": false
+    },
+    "gather": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/gather.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/flee.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "hide": {
+      "sheet": "/sprites/hero/aprendiz/tier-aventureiro/hide.webp",
+      "frames": 20,
+      "fps": 8,
+      "loop": true
+    }
+  }
+}

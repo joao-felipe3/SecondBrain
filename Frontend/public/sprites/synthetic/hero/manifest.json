@@ -14,7 +14,7 @@
       "sheet": "/sprites/synthetic/hero/attack.svg",
       "frames": 4,
       "fps": 10,
-      "loop": false
+      "loop": true
     },
     "hit": {
       "sheet": "/sprites/synthetic/hero/hit.svg",

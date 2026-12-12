@@ -1,0 +1,64 @@
+{
+  "actor": "hero/aprendiz",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/aprendiz-gear.blend",
+  "size": 256,
+  "yaw": 40,
+  "actions": {
+    "idle": {
+      "file": "2hand Idle.fbx",
+      "fps": 8
+    },
+    "run": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 12
+    },
+    "gather": {
+      "file": "Standing To Crouched.fbx",
+      "fps": 12,
+      "pingpong": true
+    },
+    "hide": {
+      "file": "Crouching Idle.fbx",
+      "fps": 8
+    },
+    "defend": {
+      "file": "Sword And Shield Block.fbx",
+      "fps": 12,
+      "pingpong": true,
+      "inPlace": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "file": "Victory.fbx",
+      "fps": 8,
+      "loop": false
+    },
+    "flee": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true,
+      "mirror": true
+    }
+  },
+  "margin": 0.14,
+  "layers": [
+    "base",
+    "capa-manto-azul",
+    "tier-escudeiro",
+    "tier-aventureiro",
+    "tier-veterano",
+    "tier-lendario",
+    "arma-treino",
+    "arma-espada-curta"
+  ]
+}

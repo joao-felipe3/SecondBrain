@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "actorId": "monsters-golem",
+  "frameSize": 256,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/golem/idle.webp",
+      "frames": 29,
+      "fps": 6,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/golem/attack.webp",
+      "frames": 18,
+      "fps": 9,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/golem/hit.webp",
+      "frames": 9,
+      "fps": 9,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/golem/flee.webp",
+      "frames": 8,
+      "fps": 10,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/golem/defeat.webp",
+      "frames": 12,
+      "fps": 9,
+      "loop": false
+    }
+  },
+  "anchor": {
+    "x": 100,
+    "y": 148,
+    "width": 72,
+    "height": 133
+  }
+}

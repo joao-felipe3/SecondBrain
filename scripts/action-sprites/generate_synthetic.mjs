@@ -22,7 +22,7 @@ function makeStripSvg(color, frames = 4, size = 96) {
 
 const specs = {
   idle: { color: '#60a5fa', frames: 4, fps: 4, loop: true },
-  attack: { color: '#f59e0b', frames: 4, fps: 10, loop: false },
+  attack: { color: '#f59e0b', frames: 4, fps: 10, loop: true },
   hit: { color: '#ef4444', frames: 4, fps: 10, loop: false },
   victory: { color: '#22c55e', frames: 4, fps: 6, loop: true },
 };
