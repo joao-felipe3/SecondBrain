@@ -12,6 +12,66 @@
       </p>
     </header>
 
+    <section v-if="!grid" class="lab-action2d" aria-label="Ação 2D">
+      <h2>Ação 2D</h2>
+      <div class="lab-buttons">
+        <button
+          v-for="act in HERO_ACTIONS"
+          :key="act"
+          type="button"
+          :aria-pressed="selectedAction === act"
+          :disabled="!hasArt(act)"
+          :title="hasArt(act) ? undefined : 'sem animação nesta folha'"
+          @click="selectedAction = act"
+        >
+          {{ act }}
+        </button>
+      </div>
+      <div class="lab-buttons" aria-label="Tier do herói (a roupa)">
+        <button
+          v-for="tier in HERO_TIERS"
+          :key="tier.id"
+          type="button"
+          :aria-pressed="labLevel === tier.minLevel"
+          @click="labLevel = tier.minLevel"
+        >
+          {{ tier.name }}
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <button
+          v-for="m in Object.values(MONSTER_ACTORS)"
+          :key="m.type"
+          type="button"
+          :aria-pressed="selectedMonster === m.type"
+          @click="selectedMonster = m.type"
+        >
+          {{ m.emoji }} {{ m.type }}
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <ActionSpritePlayer
+          :manifest-url="heroSheetUrl"
+          :manifest="loopedSheet"
+          :action="selectedAction"
+          :equipped="equipped"
+          :level="labLevel"
+          :size="spriteSize"
+          force-motion
+        />
+        <ActionSpritePlayer
+          :manifest-url="MONSTER_ACTORS[selectedMonster].manifestUrl"
+          action="idle"
+          fallback-mode="emoji"
+          :fallback-emoji="MONSTER_ACTORS[selectedMonster].emoji"
+          :size="spriteSize"
+          force-motion
+        />
+      </div>
+    </section>
+
+    <CombatStageLab v-if="!grid" />
+
     <section v-if="grid" class="lab-grid" aria-label="Massa × energia">
       <figure v-for="cell in gridCells" :key="cell.key" class="lab-cell">
         <HeroAvatar :level="1" :live="cell.params" />
@@ -82,47 +142,6 @@
           O bocejo só tem retalho de rosto depois de gerar <code>rig-yawn</code>; sem ele o gesto é só a
           cabeça e o tronco.
         </p>
-
-        <section class="lab-action2d" aria-label="Ação 2D">
-          <h2>Ação 2D</h2>
-          <div class="lab-buttons">
-            <ActionSpritePlayer
-              manifest-url="/sprites/synthetic/hero/manifest.json"
-              :action="selectedAction"
-              :equipped="equipped"
-              :size="96"
-            />
-            <ActionSpritePlayer
-              :manifest-url="MONSTER_ACTORS[selectedMonster].manifestUrl"
-              action="idle"
-              fallback-mode="emoji"
-              :fallback-emoji="MONSTER_ACTORS[selectedMonster].emoji"
-              :size="96"
-            />
-          </div>
-          <div class="lab-buttons">
-            <button
-              v-for="act in HERO_ACTIONS"
-              :key="act"
-              type="button"
-              :aria-pressed="selectedAction === act"
-              @click="selectedAction = act"
-            >
-              {{ act }}
-            </button>
-          </div>
-          <div class="lab-buttons">
-            <button
-              v-for="m in Object.values(MONSTER_ACTORS)"
-              :key="m.type"
-              type="button"
-              :aria-pressed="selectedMonster === m.type"
-              @click="selectedMonster = m.type"
-            >
-              {{ m.emoji }} {{ m.type }}
-            </button>
-          </div>
-        </section>
       </div>
     </section>
   </main>
@@ -131,7 +150,10 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
-import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import CombatStageLab from '~/features/hero/components/CombatStageLab.vue';
+import ActionSpritePlayer, {
+  type SpriteManifest,
+} from '~/features/hero/components/ActionSpritePlayer.vue';
 import { heroBodyParams } from '~/features/hero/composables/useWellbeing';
 import {
   deriveActorParams,
@@ -141,9 +163,31 @@ import {
   type ReactionKind,
 } from '~/features/hero/composables/heroActor';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
-import { HERO_ITEMS, type HeroEquipped, type HeroSlot } from '~/features/hero/composables/useHeroAvatar';
+import {
+  HERO_ITEMS,
+  HERO_TIERS,
+  type HeroEquipped,
+  type HeroSlot,
+} from '~/features/hero/composables/useHeroAvatar';
 const selectedAction = ref<HeroAction>('idle');
 const selectedMonster = ref<MonsterType>('goblin');
+const labLevel = ref(1);
+// /hero-lab?sheet=hero/ybot&size=256 toca uma folha empacotada em public/sprites/
+const heroSheetUrl = computed(() => `/sprites/${route.query.sheet || 'synthetic/hero'}/manifest.json`);
+const spriteSize = computed(() => num(route.query.size, 96));
+// ações que a folha tem: sem isso, botão sem arte volta ao "idle" calado
+const loopedSheet = ref<SpriteManifest | null>(null);
+const hasArt = (act: string) => !loopedSheet.value || act in loopedSheet.value.actions;
+onMounted(async () => {
+  try {
+    const manifest = (await (await fetch(heroSheetUrl.value)).json()) as SpriteManifest;
+    // na bancada tudo repete, inclusive o que no jogo toca uma vez só, para dar tempo de julgar
+    for (const spec of Object.values(manifest.actions)) spec.loop = true;
+    loopedSheet.value = manifest;
+  } catch {
+    /* sem folha: o player mostra o avatar */
+  }
+});
 import { useHeroActorStore } from '~/stores/heroActor';
 
 definePageMeta({ layout: false });
@@ -285,6 +329,27 @@ const fmt = (x: number) => x.toFixed(2);
   background: linear-gradient(180deg, hsl(45, 85%, 72%), hsl(40, 75%, 56%));
   border: 1px solid hsl(38, 70%, 30%);
   cursor: pointer;
+}
+
+.lab-action2d {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+}
+
+.lab-action2d h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lab-buttons button[aria-pressed='true'] {
+  outline: 2px solid hsl(0, 0%, 100%);
+}
+
+.lab-buttons button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .lab-note {

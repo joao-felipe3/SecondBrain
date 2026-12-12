@@ -61,7 +61,7 @@ describe('ator do herói', () => {
     expect(actorForCombat('CHARGING').actor).toBe('focus');
     expect(actorForCombat('FLOW_STATE').gesture).toBe('animado');
     const interrupted = actorForCombat('INTERRUPTED');
-    expect(interrupted.pendingArt).toBe(true);
+    expect(interrupted.pendingArt).toBe(false);
     expect(interrupted.gesture).toBeNull();
     expect(interrupted.actor).toBe('tired');
   });

@@ -84,7 +84,7 @@ export const COMBAT_STATE_MAP: Record<CombatState, CombatPose> = {
   IDLE: { actor: 'idle', action: 'idle', gesture: null, pendingArt: false },
   CHARGING: { actor: 'focus', action: 'gather', gesture: null, pendingArt: false },
   FLOW_STATE: { actor: 'energized', action: 'attack', gesture: 'animado', pendingArt: false },
-  INTERRUPTED: { actor: 'tired', action: 'defend', gesture: null, pendingArt: true },
+  INTERRUPTED: { actor: 'tired', action: 'defend', gesture: null, pendingArt: false },
 };
 
 export const actorForCombat = (state: CombatState): CombatPose => COMBAT_STATE_MAP[state];

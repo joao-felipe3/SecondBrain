@@ -1,13 +1,22 @@
 <template>
-  <div ref="rootEl" class="action-sprite-player" :style="{ width: `${size}px`, height: `${size}px` }">
-    <div
-      v-if="activeSpec && !useFallback"
-      class="sprite-viewport"
-      role="img"
-      :aria-label="`${action} sprite`"
-      :style="viewportStyle"
-    >
-      <div v-for="layer in equippedLayers" :key="layer" class="sprite-layer-badge" :data-layer="layer" />
+  <div ref="rootEl" class="action-sprite-player" :class="{ 'is-flipped': flip }" :style="rootStyle">
+    <div v-if="activeSpec && !useFallback" class="sprite-stack" :style="stackStyle">
+      <!-- a capa fica atrás do corpo; o tier e a arma vão por cima (cada camada é uma folha com os mesmos quadros) -->
+      <div
+        v-for="layer in behindLayers"
+        :key="layer.id"
+        class="gear-layer"
+        :data-layer="layer.id"
+        :style="layer.style"
+      />
+      <div class="sprite-viewport" role="img" :aria-label="`${action} sprite`" :style="viewportStyle" />
+      <div
+        v-for="layer in frontLayers"
+        :key="layer.id"
+        class="gear-layer"
+        :data-layer="layer.id"
+        :style="layer.style"
+      />
     </div>
 
     <div v-else class="sprite-fallback">
@@ -22,6 +31,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import { tierForLevel } from '~/features/hero/composables/useHeroAvatar';
 
 export interface SpriteActionSpec {
   sheet: string;
@@ -35,7 +45,11 @@ export interface SpriteManifest {
   actorId: string;
   frameSize: number;
   layers?: string[];
+  /** camadas de equipamento (`tier-veterano`, `arma-espada-curta`, `capa-manto-azul`): o endereço do manifesto de cada */
+  gear?: Record<string, string>;
   actions: Record<string, SpriteActionSpec>;
+  /** corpo parado no quadro, em px do quadro: `x` o meio, `y` a linha dos pés (gravado por bounds.py) */
+  anchor?: { x: number; y: number; width: number; height: number };
 }
 
 const props = withDefaults(
@@ -45,10 +59,16 @@ const props = withDefaults(
     action?: string;
     pendingArt?: boolean;
     size?: number;
+    /** altura do corpo parado na tela; com ela o ator é escalado pelo `anchor` e os pés ficam na base da caixa */
+    height?: number;
+    /** espelha o ator (o inimigo olha para o herói) */
+    flip?: boolean;
     level?: number;
     equipped?: Record<string, string | null>;
     fallbackMode?: 'hero' | 'emoji';
     fallbackEmoji?: string;
+    /** toca mesmo com a redução de movimento do sistema (bancada de teste) */
+    forceMotion?: boolean;
   }>(),
   {
     manifestUrl: '',
@@ -56,10 +76,13 @@ const props = withDefaults(
     action: 'idle',
     pendingArt: false,
     size: 96,
+    height: 0,
+    flip: false,
     level: 1,
     equipped: () => ({}),
     fallbackMode: 'hero',
     fallbackEmoji: '⚔️',
+    forceMotion: false,
   },
 );
 
@@ -82,27 +105,104 @@ const activeSpec = computed<SpriteActionSpec | null>(() => {
 
 const useFallback = computed(() => props.pendingArt || loadFailed.value || !activeSpec.value);
 
-const equippedLayers = computed(() =>
-  Object.entries(props.equipped ?? {})
-    .filter(([, v]) => Boolean(v))
-    .map(([slot]) => slot),
-);
-
-const viewportStyle = computed(() => {
-  const spec = activeSpec.value;
-  if (!spec) return {};
-  const frameSize = resolvedManifest.value?.frameSize || props.size;
-  const xOffset = -(frameIndex.value * props.size);
+// Camadas de equipamento que valem agora: o tier do nível, a arma (a de treino quando nada está equipado) e a capa.
+// Só entram as que o manifesto do corpo conhece; o resto (item sem arte 3D) simplesmente não aparece.
+const wantedGear = computed(() => {
+  const gear = resolvedManifest.value?.gear;
+  if (!gear) return { behind: [] as string[], front: [] as string[] };
+  const known = (id: string | null | undefined) => (id && gear[id] ? [id] : []);
+  const capa = props.equipped?.capa;
+  const arma = props.equipped?.arma;
   return {
-    width: `${props.size}px`,
-    height: `${props.size}px`,
+    behind: known(capa ? `capa-${capa}` : null),
+    front: [
+      ...known(`tier-${tierForLevel(props.level).id}`),
+      ...known(arma ? `arma-${arma}` : 'arma-treino'),
+    ],
+  };
+});
+
+const gearManifests = ref<Record<string, SpriteManifest>>({});
+
+async function fetchGear() {
+  const gear = resolvedManifest.value?.gear ?? {};
+  const ids = [...wantedGear.value.behind, ...wantedGear.value.front];
+  for (const id of ids) {
+    const url = gear[id];
+    if (!url || gearManifests.value[url]) continue;
+    try {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('gear manifest not found');
+      gearManifests.value = { ...gearManifests.value, [url]: (await res.json()) as SpriteManifest };
+    } catch {
+      // camada sem folha: o herói aparece sem ela
+    }
+  }
+}
+
+function gearStyle(id: string): Record<string, string> | null {
+  const url = resolvedManifest.value?.gear?.[id];
+  const spec = url
+    ? (gearManifests.value[url]?.actions[props.action] ?? gearManifests.value[url]?.actions.idle)
+    : null;
+  if (!spec) return null;
+  return frameStyle(spec);
+}
+
+const toLayers = (ids: string[]) =>
+  ids.flatMap((id) => {
+    const style = gearStyle(id);
+    return style ? [{ id, style }] : [];
+  });
+const behindLayers = computed(() => toLayers(wantedGear.value.behind));
+const frontLayers = computed(() => toLayers(wantedGear.value.front));
+
+watch(wantedGear, () => void fetchGear(), { deep: true });
+
+// Com `height` e um `anchor` no manifesto, o ator ocupa na tela só o corpo parado (a margem do quadro fica de fora)
+// e o que passa dele (golpe, queda) sai da caixa sem corte. Sem eles, o quadro inteiro cabe em `size`.
+const anchor = computed(() => (props.height > 0 ? (resolvedManifest.value?.anchor ?? null) : null));
+const framePx = computed(() => {
+  const m = resolvedManifest.value;
+  if (anchor.value && m) return (m.frameSize * props.height) / anchor.value.height;
+  return props.size;
+});
+
+const rootStyle = computed<Record<string, string>>(() => {
+  const a = anchor.value;
+  if (!a) return { width: `${props.size}px`, height: `${props.size}px` };
+  return { width: `${(a.width * props.height) / a.height}px`, height: `${props.height}px` };
+});
+
+const stackStyle = computed((): Record<string, string> => {
+  const px = framePx.value;
+  const a = anchor.value;
+  const m = resolvedManifest.value;
+  if (!a || !m) return { width: `${px}px`, height: `${px}px` };
+  const k = px / m.frameSize;
+  return {
+    position: 'absolute',
+    width: `${px}px`,
+    height: `${px}px`,
+    left: `${(a.width / 2 - a.x) * k}px`,
+    top: `${props.height - a.y * k}px`,
+  };
+});
+
+function frameStyle(spec: SpriteActionSpec): Record<string, string> {
+  const px = framePx.value;
+  const xOffset = -(frameIndex.value * px);
+  return {
+    width: `${px}px`,
+    height: `${px}px`,
     backgroundImage: `url(${spec.sheet})`,
     backgroundRepeat: 'no-repeat',
-    backgroundSize: `${spec.frames * props.size}px ${props.size}px`,
+    backgroundSize: `${spec.frames * px}px ${px}px`,
     backgroundPosition: `${xOffset}px 0px`,
-    imageRendering: frameSize <= 128 ? 'pixelated' : 'auto',
-  } as Record<string, string>;
-});
+  };
+}
+
+const viewportStyle = computed(() => (activeSpec.value ? frameStyle(activeSpec.value) : {}));
 
 function stopLoop() {
   if (timer) {
@@ -114,8 +214,10 @@ function stopLoop() {
 function startLoop() {
   stopLoop();
   const spec = activeSpec.value;
-  if (!spec || useFallback.value || !isVisible.value || reducedMotion.value) {
-    frameIndex.value = 0;
+  const still = reducedMotion.value && !props.forceMotion;
+  if (!spec || useFallback.value || !isVisible.value || still) {
+    // parado, a ação que toca uma vez mostra como termina (o monstro caído), não como começa
+    frameIndex.value = spec && still && !spec.loop ? spec.frames - 1 : 0;
     return;
   }
   const intervalMs = Math.max(40, Math.round(1000 / Math.max(1, spec.fps)));
@@ -130,17 +232,25 @@ function startLoop() {
 }
 
 async function fetchManifest() {
-  if (props.manifest || !props.manifestUrl) return;
+  const url = props.manifestUrl;
+  if (props.manifest || !url) return;
   loadFailed.value = false;
+  loadedManifest.value = null;
   try {
-    const res = await fetch(props.manifestUrl);
+    const res = await fetch(url);
     if (!res.ok) throw new Error('manifest not found');
-    loadedManifest.value = (await res.json()) as SpriteManifest;
+    const manifest = (await res.json()) as SpriteManifest;
+    // o endereço pode ter mudado enquanto a resposta vinha
+    if (url === props.manifestUrl) loadedManifest.value = manifest;
   } catch {
-    loadFailed.value = true;
-    loadedManifest.value = null;
+    if (url === props.manifestUrl) loadFailed.value = true;
   }
 }
+
+watch(
+  () => props.manifestUrl,
+  () => void fetchManifest(),
+);
 
 watch([() => props.action, activeSpec, isVisible, reducedMotion, useFallback], () => {
   frameIndex.value = 0;
@@ -157,7 +267,10 @@ onMounted(() => {
     });
     observer.observe(rootEl.value);
   }
-  void fetchManifest().then(startLoop);
+  void fetchManifest().then(() => {
+    startLoop();
+    void fetchGear();
+  });
 });
 
 onBeforeUnmount(() => {
@@ -173,6 +286,17 @@ onBeforeUnmount(() => {
   justify-content: center;
   position: relative;
 }
+.action-sprite-player.is-flipped {
+  transform: scaleX(-1);
+}
+.sprite-stack {
+  position: relative;
+  pointer-events: none;
+}
+.gear-layer {
+  position: absolute;
+  inset: 0;
+}
 .sprite-viewport {
   position: relative;
 }
@@ -182,6 +306,10 @@ onBeforeUnmount(() => {
   justify-content: center;
   width: 100%;
   height: 100%;
+}
+.sprite-fallback :deep(.hero-avatar) {
+  width: 100%;
+  border-radius: 8px;
 }
 .fallback-emoji {
   font-size: 2.4rem;
