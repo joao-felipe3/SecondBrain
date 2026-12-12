@@ -5,7 +5,9 @@ import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
+  EMA_QUESTION_KEYS,
   GAME_BOOLEAN_KEYS,
+  MONITORING_BOOLEAN_KEYS,
   PRODUCTIVITY_LIMITS,
   VARIABLE_REWARD_TIERS,
   SAVED_VIEWS_LIMITS,
@@ -13,6 +15,7 @@ import {
   SAVED_VIEW_SORT_DIRECTIONS,
   SAVED_VIEW_SORT_KEYS,
   SETTINGS_DEFAULTS,
+  type EmaQuestionKey,
   type ProductivityNumericKey,
   type SavedView,
 } from './settings.defaults';
@@ -81,6 +84,18 @@ export function sanitizeSavedViews(input: unknown): SavedView[] {
   return views;
 }
 
+export function sanitizeEmaQuestions(input: unknown): EmaQuestionKey[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const picked: EmaQuestionKey[] = [];
+  for (const item of input) {
+    if (typeof item !== 'string') continue;
+    const match = EMA_QUESTION_KEYS.find((k) => k === item);
+    if (match && !picked.includes(match)) picked.push(match);
+    if (picked.length === 2) break;
+  }
+  return picked.length === 2 ? picked : undefined;
+}
+
 @Injectable()
 export class SettingsService {
   constructor(
@@ -125,6 +140,13 @@ export class SettingsService {
     }
     for (const key of GAME_BOOLEAN_KEYS) {
       if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
+    }
+    for (const key of MONITORING_BOOLEAN_KEYS) {
+      if (typeof updateDto?.[key] === 'boolean') sanitizedUpdate[key] = updateDto[key];
+    }
+    if (updateDto?.emaQuestions !== undefined) {
+      const ema = sanitizeEmaQuestions(updateDto.emaQuestions);
+      if (ema) sanitizedUpdate.emaQuestions = ema;
     }
     const tier = VARIABLE_REWARD_TIERS.find((t) => t === updateDto?.variableRewardsTier);
     if (tier) sanitizedUpdate.variableRewardsTier = tier;

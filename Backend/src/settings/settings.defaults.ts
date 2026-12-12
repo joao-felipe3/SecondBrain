@@ -49,6 +49,10 @@ export const PRODUCTIVITY_LIMITS = {
   /** Janela manual de Quiet Hours (minutos desde meia-noite). */
   quietHoursStart: { min: 0, max: 1439 },
   quietHoursEnd: { min: 0, max: 1439 },
+  /** Fase 11: intervalo de captura (min), cota diária de IA e sequência de distração. */
+  monitoringIntervalMinutes: { min: 5, max: 240 },
+  monitoringAiMaxPerDay: { min: 0, max: 500 },
+  distractionStreakThreshold: { min: 1, max: 10 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -70,6 +74,13 @@ export const GAME_BOOLEAN_KEYS = [
   'rogueliteEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
+
+/** Catálogo de dimensões do check-in ultrarrápido EMA (Fase 11). */
+export const EMA_QUESTION_KEYS = ['energy', 'mood', 'anxiety', 'clarity'] as const;
+export type EmaQuestionKey = (typeof EMA_QUESTION_KEYS)[number];
+
+export const MONITORING_BOOLEAN_KEYS = ['monitoringEnabled', 'monitoringPaused', 'emaEnabled'] as const;
+export type MonitoringBooleanKey = (typeof MONITORING_BOOLEAN_KEYS)[number];
 
 export const SETTINGS_DEFAULTS = {
   silenceNotifications: false,
@@ -122,6 +133,14 @@ export const SETTINGS_DEFAULTS = {
   quietHoursStart: 22 * 60,
   quietHoursEnd: 7 * 60,
   rogueliteEnabled: false,
+  /** Fase 11: Monitoramento assistido (opt-in), privacidade, intervenções e EMA. */
+  monitoringEnabled: false,
+  monitoringPaused: false,
+  monitoringIntervalMinutes: 30,
+  monitoringAiMaxPerDay: 20,
+  distractionStreakThreshold: 2,
+  emaEnabled: false,
+  emaQuestions: ['energy', 'anxiety'] as EmaQuestionKey[],
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

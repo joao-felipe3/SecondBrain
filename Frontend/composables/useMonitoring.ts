@@ -1,0 +1,209 @@
+import { computed, ref } from 'vue';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { useSettings, type Settings } from '~/composables/useSettings';
+import { getUserId } from '~/composables/utils/userId';
+
+export type PrivacyMatchType = 'domain' | 'app' | 'keyword';
+export type SignalClassification = 'productive' | 'neutral' | 'distracted';
+
+export interface MonitoringPrivacyRuleView {
+  _id: string;
+  pattern: string;
+  matchType: PrivacyMatchType;
+  recordSignal: boolean;
+  allowAi: boolean;
+  forcedLabel: SignalClassification | null;
+}
+
+export interface ContextSignalView {
+  _id: string;
+  source: 'manual' | 'app' | 'os-guardian';
+  sanitizedText: string;
+  extractedHost: string | null;
+  appOrSite: string | null;
+  classification: SignalClassification;
+  confidence: number;
+  rationale: string;
+  classificationSource: 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected';
+  allowAiSnapshot: boolean;
+  dayKey: string;
+  occurredAt: string;
+}
+
+const signals = ref<ContextSignalView[]>([]);
+const rules = ref<MonitoringPrivacyRuleView[]>([]);
+const loaded = ref(false);
+const rulesLoaded = ref(false);
+const promptDue = ref(false);
+const lastPromptAt = ref(0);
+const busy = ref(false);
+
+export function resetMonitoringState() {
+  signals.value = [];
+  rules.value = [];
+  loaded.value = false;
+  rulesLoaded.value = false;
+  promptDue.value = false;
+  lastPromptAt.value = 0;
+  busy.value = false;
+}
+
+export function isClientInQuietHours(
+  now: Date,
+  s: Pick<Settings, 'quietHoursStart' | 'quietHoursEnd'>,
+): boolean {
+  const start = ((Number(s.quietHoursStart) % 1440) + 1440) % 1440;
+  const end = ((Number(s.quietHoursEnd) % 1440) + 1440) % 1440;
+  if (start === end) return false;
+  const minuteOfDay = now.getHours() * 60 + now.getMinutes();
+  if (start < end) return minuteOfDay >= start && minuteOfDay < end;
+  return minuteOfDay >= start || minuteOfDay < end;
+}
+
+export function refreshMonitoringIfLoaded() {
+  if (!loaded.value) return;
+  void useMonitoring().loadSignals();
+}
+
+export function useMonitoring() {
+  const { get, post, remove } = useApiFetch();
+  const { effective, fetchSettings } = useSettings();
+
+  const isEnabled = computed(() => effective.value.monitoringEnabled === true);
+  const isPaused = computed(() => effective.value.monitoringPaused === true);
+
+  function checkPromptDue(nowMs = Date.now()): boolean {
+    const s = effective.value;
+    if (!s.monitoringEnabled || s.monitoringPaused || s.silenceNotifications) {
+      promptDue.value = false;
+      return false;
+    }
+    if (isClientInQuietHours(new Date(nowMs), s)) {
+      promptDue.value = false;
+      return false;
+    }
+    const intervalMs = Math.max(5, Number(s.monitoringIntervalMinutes || 30)) * 60_000;
+    if (lastPromptAt.value === 0) {
+      lastPromptAt.value = nowMs;
+      return false;
+    }
+    if (nowMs - lastPromptAt.value >= intervalMs) {
+      promptDue.value = true;
+      return true;
+    }
+    return promptDue.value;
+  }
+
+  function dismissPrompt(nowMs = Date.now()) {
+    promptDue.value = false;
+    lastPromptAt.value = nowMs;
+  }
+
+  async function loadSignals(limit = 30) {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<ContextSignalView[]>(`/monitoring/${userId}/signals?limit=${limit}`);
+      signals.value = Array.isArray(res) ? res : [];
+      loaded.value = true;
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function loadRules() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<MonitoringPrivacyRuleView[]>(`/monitoring/${userId}/privacy-rules`);
+      rules.value = Array.isArray(res) ? res : [];
+      rulesLoaded.value = true;
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function submitSignal(input: {
+    text: string;
+    appOrSite?: string;
+    activeTaskId?: string | null;
+  }) {
+    const cleanText = input.text.trim();
+    if (!cleanText) return null;
+    busy.value = true;
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await post<{ recorded: boolean; reason?: string; signal?: ContextSignalView }>(
+        `/monitoring/${userId}/signals`,
+        {
+          text: cleanText,
+          source: 'manual',
+          ...(input.appOrSite?.trim() ? { appOrSite: input.appOrSite.trim() } : {}),
+          ...(input.activeTaskId ? { activeTaskId: input.activeTaskId } : {}),
+          tzOffsetMinutes: new Date().getTimezoneOffset(),
+        },
+      );
+      dismissPrompt();
+      if (res?.recorded && res.signal) {
+        signals.value = [res.signal, ...signals.value].slice(0, 50);
+      }
+      return res;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  async function togglePause(paused?: boolean) {
+    const userId = encodeURIComponent(getUserId());
+    const res = await post<{ monitoringPaused: boolean }>(`/monitoring/${userId}/toggle-pause`, {
+      ...(typeof paused === 'boolean' ? { paused } : {}),
+    });
+    if (res?.monitoringPaused) promptDue.value = false;
+    await fetchSettings(getUserId()).catch(() => undefined);
+    return res;
+  }
+
+  async function savePrivacyRule(payload: {
+    pattern: string;
+    matchType: PrivacyMatchType;
+    recordSignal: boolean;
+    allowAi: boolean;
+    forcedLabel?: SignalClassification | null;
+  }) {
+    const userId = encodeURIComponent(getUserId());
+    const saved = await post<MonitoringPrivacyRuleView>(
+      `/monitoring/${userId}/privacy-rules`,
+      payload,
+    );
+    if (saved?._id) {
+      const idx = rules.value.findIndex((r) => r.pattern === saved.pattern);
+      if (idx >= 0) rules.value.splice(idx, 1, saved);
+      else rules.value = [saved, ...rules.value];
+    }
+    return saved;
+  }
+
+  async function removePrivacyRule(ruleId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await remove(`/monitoring/${userId}/privacy-rules/${encodeURIComponent(ruleId)}`);
+    rules.value = rules.value.filter((r) => r._id !== ruleId);
+  }
+
+  return {
+    signals,
+    rules,
+    loaded,
+    rulesLoaded,
+    promptDue,
+    lastPromptAt,
+    busy,
+    isEnabled,
+    isPaused,
+    checkPromptDue,
+    dismissPrompt,
+    loadSignals,
+    loadRules,
+    submitSignal,
+    togglePause,
+    savePrivacyRule,
+    removePrivacyRule,
+  };
+}

@@ -3,7 +3,15 @@ import { currentRequestContext } from './request-context';
 
 /** De onde veio a mudança. Cada rótulo derruba as visões que dependem dele (`views.ts`). */
 export type ChangeSource =
-  'task' | 'task-dependency' | 'wave' | 'project' | 'game' | 'pomodoro' | 'rpg' | 'combat';
+  | 'task'
+  | 'task-dependency'
+  | 'wave'
+  | 'project'
+  | 'game'
+  | 'pomodoro'
+  | 'rpg'
+  | 'combat'
+  | 'monitoring';
 
 export interface DataChange {
   source: ChangeSource;

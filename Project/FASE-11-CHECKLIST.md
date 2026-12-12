@@ -42,14 +42,14 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 ### Backend
 
-- [ ] **Configurações** (`settings.defaults.ts`, `settings.schema.ts`, `update-settings.dto.ts`):
+- [x] **Configurações** (`settings.defaults.ts`, `settings.schema.ts`, `update-settings.dto.ts`):
   - `monitoringEnabled` (padrão `false`), `monitoringPaused` (padrão `false`), `monitoringIntervalMinutes` (`5..240`, padrão `30`), `monitoringAiMaxPerDay` (`0..500`, padrão `20`), `distractionStreakThreshold` (`1..10`, padrão `2`), `emaEnabled` (padrão `false`), `emaQuestions` (padrão `['energy', 'anxiety']`).
-- [ ] **Sanitizador determinístico puro** (`Backend/src/monitoring/rules/signal-sanitizer.util.ts`):
+- [x] **Sanitizador determinístico puro** (`Backend/src/monitoring/rules/signal-sanitizer.util.ts`):
   - `sanitizeContextSignal(raw)`: remove URLs completas/query strings/fragmentos, e-mails, tokens/chaves (`Bearer`, `sk-`, hashes longos), CPFs/sequências numéricas sensíveis, caminhos locais (`C:\Users\...`, `/home/...`, `/Users/...`), colapsa espaços e trunca em `140` caracteres.
-- [ ] **Schemas Mongoose** (`Backend/src/monitoring/schemas/`):
+- [x] **Schemas Mongoose** (`Backend/src/monitoring/schemas/`):
   - `monitoring-privacy-rule.schema.ts` (`monitoring_privacy_rules`, com índice único `{ userId, pattern }` e `trackChanges('monitoring')`): `pattern`, `matchType` (`domain | app | keyword`), `recordSignal` (`boolean`), `allowAi` (`boolean`), `forcedLabel` (`productive | neutral | distracted | null`).
   - `context-signal.schema.ts` (`context_signals`, com `trackChanges('monitoring')`): `userId`, `source` (`manual | app | os-guardian`), `sanitizedText`, `categoryHint`, `classification` (`productive | neutral | distracted`), `confidence`, `rationale`, `classificationSource` (`privacy-rule | ai | heuristic | user-corrected`), `dayKey`, `occurredAt`.
-- [ ] **Live Updates & Serviços** (`Backend/src/monitoring/`):
+- [x] **Live Updates & Serviços** (`Backend/src/monitoring/`):
   - Adicionar `'monitoring'` em `ChangeSource` (`change-feed.ts`) e `LiveView` (`views.ts`).
   - `MonitoringPrivacyService`: CRUD idempotente/atômico de regras e resolução de regra aplicável ao sinal.
   - `MonitoringSignalsService`: recebe sinais das 3 fontes (`manual`, `app`, `os-guardian`), sanitiza obrigatoriamente antes de persistir, aplica Denylist (`recordSignal: false` → descarta sem gravar) e registra no Mongo respeitando `tzOffsetMinutes`.
@@ -58,15 +58,15 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 ### Frontend
 
-- [ ] Sincronizar dependências da worktree (`npm.cmd install` no Backend/Frontend se necessário) e inscrever `'monitoring'` em `liveStores.ts` / `useLiveUpdates.ts`.
-- [ ] `composables/useMonitoring.ts`: estado de monitoramento, pausa em 1 clique, timer de prompt discreto no intervalo configurado (respeitando Quiet Hours), envio sanitizado para `/monitoring/:userId/signals` e gestão de regras de privacidade.
-- [ ] `features/monitoring/components/SentinelPill.vue`: pílula global discreta montada com segurança em `app.vue` (sem `$fetch` desprotegido em testes), permitindo pausar/retomar e registrar contexto em 1 clique.
-- [ ] `features/settings/components/MonitoringSettingsSection.vue` em `SettingsDialog.vue`: controles opt-in, intervalo de captura e editor das regras com os 2 controles (*"Gravar?"* e *"Enviar à IA?"*).
+- [x] Sincronizar dependências da worktree (`npm.cmd install` no Backend/Frontend se necessário) e inscrever `'monitoring'` em `liveStores.ts` / `useLiveUpdates.ts`.
+- [x] `composables/useMonitoring.ts`: estado de monitoramento, pausa em 1 clique, timer de prompt discreto no intervalo configurado (respeitando Quiet Hours), envio sanitizado para `/monitoring/:userId/signals` e gestão de regras de privacidade.
+- [x] `features/monitoring/components/SentinelPill.vue`: pílula global discreta montada com segurança em `app.vue` (sem `$fetch` desprotegido em testes), permitindo pausar/retomar e registrar contexto em 1 clique.
+- [x] `features/settings/components/MonitoringSettingsSection.vue` em `SettingsDialog.vue`: controles opt-in, intervalo de captura e editor das regras com os 2 controles (*"Gravar?"* e *"Enviar à IA?"*).
 
 ### Testes & Verificação da Fatia 1
 
-- [ ] Jest: unitário de `signal-sanitizer.util.ts` (URLs, tokens, e-mails, caminhos, CPFs, 140 chars) + regras Gravar/Enviar à IA; integração `monitoring-slice1.integration.spec.ts` com `MongoMemoryServer` (incluindo upsert atômico e Denylist descartando sem gravar); boot real do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
-- [ ] Vitest: `SentinelPill.vue`, `MonitoringSettingsSection.vue`, `useMonitoring.ts` e suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
+- [x] Jest: unitário de `signal-sanitizer.util.ts` (URLs, tokens, e-mails, caminhos, CPFs, 140 chars) + regras Gravar/Enviar à IA; integração `monitoring-slice1.integration.spec.ts` com `MongoMemoryServer` (incluindo upsert atômico e Denylist descartando sem gravar); boot real do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
+- [x] Vitest: `SentinelPill.vue`, `MonitoringSettingsSection.vue`, `useMonitoring.ts` e suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
 - [ ] Verificação manual da Fatia 1 entregue e aprovada pelo usuário.
 
 ## Fatia 2: Classificação por IA, Confiança/Justificativa e Aprendizado por Feedback (itens 4, 5 e 6)
