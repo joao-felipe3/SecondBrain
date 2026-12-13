@@ -142,13 +142,21 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
                         g[y][x] = "K"
             # olho dentro da lente: branco (W/L) + pupila (K)
-            px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
-            white = px - 1 if side >= 0 else px + 1
-            for y in (EYE_Y - 1, EYE_Y):
-                if left < white < right and g[y][white] != ".":
-                    g[y][white] = "W" if y == EYE_Y - 1 else "L"
-                if left < px < right and g[y][px] != ".":
-                    g[y][px] = "K"
+            if right - left >= 3:
+                px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
+                white = left + 1 if px == right - 1 else right - 1
+                for y in (EYE_Y - 1, EYE_Y):
+                    if g[y][white] != ".":
+                        g[y][white] = "W" if y == EYE_Y - 1 else "L"
+                    if g[y][px] != ".":
+                        g[y][px] = "K"
+            else:
+                cx_eye = left + 1
+                if left < cx_eye < right:
+                    if g[EYE_Y - 1][cx_eye] != ".":
+                        g[EYE_Y - 1][cx_eye] = "W"
+                    if g[EYE_Y][cx_eye] != ".":
+                        g[EYE_Y][cx_eye] = "K"
             # sobrancelha arqueada acima do aro
             for i in (-1, 0, 1):
                 bx = int(round(lx + i * squeeze))
@@ -166,21 +174,21 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 g[EYE_Y + 1][nx] = "s"
             if g[EYE_Y + 2][nx] in "Ssx":
                 g[EYE_Y + 2][nx] = "x"
-        # bigode em arco, sorriso branco característico e cavanhaque
+        # bigode em arco, sorriso branco centralizado e cavanhaque
         for dx in range(-2, 3):
             x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
-            by = MUSTACHE_Y + (1 if abs(dx) == 2 and front > 0.35 else 0)
+            by = MUSTACHE_Y + (1 if abs(dx) == 2 and front > 0.85 else 0)
             if 0 <= x < W and 0 <= by < H and g[by][x] != ".":
                 g[by][x] = "D"
         for dx in (-1, 0, 1):
-            x = int(round(fx + side * 0.6 + dx * max(0.6, front)))
+            x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
             if 0 <= x < W and 0 <= GOATEE_Y < H and g[GOATEE_Y][x] != ".":
                 g[GOATEE_Y][x] = "D"
-        if 0 <= int(round(fx + side * 0.6)) < W and g[GOATEE_Y + 1][int(round(fx + side * 0.6))] != ".":
-            g[GOATEE_Y + 1][int(round(fx + side * 0.6))] = "D"
-        mx = int(round(fx + side * 0.7))
-        if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] in "Ssx":
-            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.25 else "x"
+        gx = int(round(fx + side * 0.9))
+        if 0 <= gx < W and g[GOATEE_Y + 1][gx] != ".":
+            g[GOATEE_Y + 1][gx] = "D"
+        if 0 <= gx < W and g[MUSTACHE_Y + 1][gx] in "Ssx":
+            g[MUSTACHE_Y + 1][gx] = "W" if front > 0.65 else "x"
 
     # cabelo em american fade: volume texturizado só em cima; nas laterais e na nuca o cabelo é raspado em degradê
     # (escuro em cima, pontilhado no meio, pele embaixo). O volume vai um pouco para trás quando a cabeça vira.
@@ -221,10 +229,10 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 elif (x * 5 + y * 3) % 11 == 0 and x > top_x - 2:
                     g[y][x] = "K"
     if front > -0.2:
-        # sorriso branco sob o bigode, no meio da barba
-        mx = int(round(fx + side * 0.7))
+        # sorriso branco sob o bigode, alinhado ao centro do bigode
+        mx = int(round(fx + side * 0.9))
         if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] != ".":
-            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.2 else "x"
+            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.65 else "x"
 
     # contorno de 1 px por fora de tudo
     solid = [[c != "." for c in row] for row in g]
