@@ -107,19 +107,29 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     expect(monitoring.rules.value[0]?.pattern).toBe('youtube.com');
   });
 
-  it('anima a gaveta da mesinha no hover e emite open ao clicar', async () => {
+  it('anima a gaveta da mesinha em múltiplos frames no hover e emite open ao clicar', async () => {
+    vi.useFakeTimers();
     const wrapper = mount(DayDrawer);
-    const img = wrapper.find('.drawer-open-img');
+    const frames = wrapper.findAll('.drawer-open-img');
     const hit = wrapper.find('.drawer-hit');
 
-    expect(img.classes()).not.toContain('is-open');
+    expect(frames).toHaveLength(6);
+    expect(frames.some((f) => f.classes().includes('is-open'))).toBe(false);
+
     await hit.trigger('pointerenter');
-    expect(img.classes()).toContain('is-open');
+    expect(frames[0]?.classes()).toContain('is-open');
+
+    vi.advanceTimersByTime(240);
+    await flushPromises();
+    expect(frames[5]?.classes()).toContain('is-open');
 
     await hit.trigger('click');
     expect(wrapper.emitted('open')).toHaveLength(1);
 
     await hit.trigger('pointerleave');
-    expect(img.classes()).not.toContain('is-open');
+    vi.advanceTimersByTime(240);
+    await flushPromises();
+    expect(frames.some((f) => f.classes().includes('is-open'))).toBe(false);
+    vi.useRealTimers();
   });
 });
