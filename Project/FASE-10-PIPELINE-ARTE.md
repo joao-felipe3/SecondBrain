@@ -3,27 +3,29 @@
 Como confeccionar o herói em ação (lutar, defender, coletar ervas, fugir, esconder-se) e os monstros. Requisitos:
 `REQUISITOS.md`, Fase 10, seção 6 (itens 43 a 54). Escrito em 07/12/2026. **Nada disto foi implementado ainda.**
 
+> Em revisão desde 12/12/2026: ver [FASE-10-ARTE-DIRECAO.md](FASE-10-ARTE-DIRECAO.md).
+
 ## Decisões
 
-| Tema | Decisão |
-| --- | --- |
-| Técnica | Modelo 3D usado só na produção; o app toca **quadros 2D prontos**. Nada de 3D em tempo real. |
-| Retrato atual | Continua na ficha, com o corpo vivo (peso, energia). O boneco novo é para as cenas de ação. |
-| Créditos de IA | O pipeline não usa o Gemini. |
-| Maxon (ZBrush, Cinema 4D, Redshift) | Fora: a licença de estudante proíbe uso comercial. O Redshift ainda pede 8 GB de memória de vídeo. |
-| Proporções | Intermediárias: cabeça um pouco maior, sem chibi extremo (as animações do Mixamo são para humanos). |
+| Tema                                | Decisão                                                                                             |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Técnica                             | Modelo 3D usado só na produção; o app toca **quadros 2D prontos**. Nada de 3D em tempo real.        |
+| Retrato atual                       | Continua na ficha, com o corpo vivo (peso, energia). O boneco novo é para as cenas de ação.         |
+| Créditos de IA                      | O pipeline não usa o Gemini.                                                                        |
+| Maxon (ZBrush, Cinema 4D, Redshift) | Fora: a licença de estudante proíbe uso comercial. O Redshift ainda pede 8 GB de memória de vídeo.  |
+| Proporções                          | Intermediárias: cabeça um pouco maior, sem chibi extremo (as animações do Mixamo são para humanos). |
 
 Isto substitui, para os bonecos de ação, o trecho do [ADR-015](adr/015-hero-actor-and-stage.md) que previa o rig de
 combate com `scripts/hero-avatar/` e arte do Gemini. O ator (`heroActor.ts`) e a `COMBAT_STATE_MAP` continuam valendo.
 
 ## Programas
 
-| Programa | Uso |
-| --- | --- |
-| Mixamo (no navegador, Adobe ID) | Esqueleto automático e animações prontas. Só bípedes. |
-| Blender | Modelo, materiais com cara de desenho, render por script. |
-| Photoshop | Conceito e texturas. |
-| After Effects (opcional) | Rastro de arma, impacto, poeira. |
+| Programa                        | Uso                                                       |
+| ------------------------------- | --------------------------------------------------------- |
+| Mixamo (no navegador, Adobe ID) | Esqueleto automático e animações prontas. Só bípedes.     |
+| Blender                         | Modelo, materiais com cara de desenho, render por script. |
+| Photoshop                       | Conceito e texturas.                                      |
+| After Effects (opcional)        | Rastro de arma, impacto, poeira.                          |
 
 ## Etapas
 

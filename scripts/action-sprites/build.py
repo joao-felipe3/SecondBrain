@@ -3,6 +3,7 @@
 Um comando: dos FBX do Mixamo às folhas que o app toca (Fase 10, itens 46 e 47).
 
     python scripts/action-sprites/build.py ybot
+    python scripts/action-sprites/build.py aprendiz-px --no-render   # só reduz e empacota os quadros já renderizados
 
 Lê `actors/<nome>.json`, renderiza no Blender e empacota. Os quadros ficam em `assets-raw/frames/<nome>/`
 (fora do git). Defina `BLENDER` se o executável não estiver na pasta padrão.
@@ -34,6 +35,9 @@ def find_blender() -> str:
 
 def main() -> int:
     sys.stdout.reconfigure(encoding="utf-8")
+    no_render = "--no-render" in sys.argv
+    if no_render:
+        sys.argv.remove("--no-render")
     if len(sys.argv) not in (2, 3):
         sys.exit("uso: python scripts/action-sprites/build.py <nome do ator em actors/> [camada,camada…]")
     only = sys.argv[2] if len(sys.argv) == 3 else ""
@@ -42,24 +46,46 @@ def main() -> int:
         sys.exit(f"erro: não existe {config_path}")
     config = json.loads(config_path.read_text(encoding="utf-8"))
     frames = REPO / "assets-raw" / "frames" / sys.argv[1]
-    if not only:  # com camadas escolhidas, os quadros das outras ficam como estão
+    if not only and not no_render:  # com camadas escolhidas, os quadros das outras ficam como estão
         shutil.rmtree(frames, ignore_errors=True)
 
-    print("renderizando no Blender (alguns minutos)…", flush=True)
-    render = subprocess.run(
-        [
-            find_blender(), "-b", "--factory-startup", "--python-exit-code", "1",
-            "-P", str(HERE / "blender_render.py"),
-            "--", "--config", str(config_path), "--out", str(frames), "--only", only,
-        ],
-        capture_output=True, text=True, encoding="utf-8", errors="replace",
-    )  # fmt: skip
-    # o Blender é muito falador: só o resumo, ou o fim do log quando falha
-    output = (render.stdout + render.stderr).splitlines()
-    if render.returncode != 0:
-        print("\n".join(output[-30:]), file=sys.stderr)
-        return render.returncode
-    print("\n".join(line for line in output if line.startswith("QUADROS")), flush=True)
+    if not no_render:
+        print("renderizando no Blender (alguns minutos)…", flush=True)
+        render = subprocess.run(
+            [
+                find_blender(), "-b", "--factory-startup", "--python-exit-code", "1",
+                "-P", str(HERE / "blender_render.py"),
+                "--", "--config", str(config_path), "--out", str(frames), "--only", only,
+            ],
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )  # fmt: skip
+        # o Blender é muito falador: só o resumo, ou o fim do log quando falha
+        output = (render.stdout + render.stderr).splitlines()
+        if render.returncode != 0:
+            print("\n".join(output[-30:]), file=sys.stderr)
+            return render.returncode
+        print("\n".join(line for line in output if line.startswith("QUADROS")), flush=True)
+
+    size = config["size"]
+    pixel = config.get("pixel")
+    if pixel:
+        # direção de arte de 12/12/2026: os quadros viram pixel art antes de empacotar
+        pixel_frames = frames.with_name(frames.name + "-px")
+        result = subprocess.run(
+            [
+                sys.executable, str(HERE / "pixelate.py"), str(frames), str(pixel_frames),
+                "--body", str(pixel.get("body", 64)), "--colors", str(pixel.get("colors", 28)),
+                *(["--selout"] if pixel.get("selout") else []), "--rim", str(pixel.get("rim", 0)),
+                *(["--palette", str(HERE / pixel["palette"])] if pixel.get("palette") else []),
+                *(["--eyes", str(pixel["eyes"])] if "eyes" in pixel else []),
+            ],
+            capture_output=True, text=True, encoding="utf-8",
+        )  # fmt: skip
+        print(result.stdout.strip(), result.stderr.strip(), flush=True)
+        if result.returncode != 0:
+            return result.returncode
+        size = int(next(line for line in result.stdout.splitlines() if line.startswith("SIDE")).split()[1])
+        frames = pixel_frames
 
     layers = config.get("layers")
     for layer in (only.split(",") if only else layers) or [None]:
@@ -69,9 +95,10 @@ def main() -> int:
                 sys.executable, str(HERE / "pack_sprites.py"),
                 "--frames", str(frames / layer if layer else frames), "--actor", actor,
                 "--require", ",".join(config["actions"]),
-                "--size", str(config["size"]),
+                "--size", str(size),
                 "--max-kb", str(config.get("maxKb", 250)),
                 "--loop", ",".join(config.get("loops", [])),
+                *(["--lossless"] if pixel else []),
             ]
         ).returncode  # fmt: skip
         if code != 0:

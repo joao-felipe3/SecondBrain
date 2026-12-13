@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "hero-aprendiz-px-arma-treino",
+  "frameSize": 84,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/aprendiz-px/arma-treino/idle.webp",
+      "frames": 62,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/aprendiz-px/arma-treino/attack.webp",
+      "frames": 24,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/aprendiz-px/arma-treino/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true
+}

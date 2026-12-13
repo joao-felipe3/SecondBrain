@@ -2,6 +2,10 @@
   <!-- Bancada do palco do combate (só no /hero-lab): um combate de mentira para julgar escala, cenário e golpes -->
   <section class="stage-lab" aria-label="Palco do combate">
     <h2>Palco do combate</h2>
+    <div class="lab-buttons" aria-label="Estilo do palco">
+      <button type="button" :class="{ on: pixel }" @click="pixel = true">Pixel art (prova)</button>
+      <button type="button" :class="{ on: !pixel }" @click="pixel = false">Atual</button>
+    </div>
     <div class="lab-buttons">
       <button
         v-for="type in MONSTER_TYPES"
@@ -31,7 +35,10 @@
       <button type="button" @click="defeat">Derrota</button>
       <button type="button" @click="pick(monster)">Reiniciar</button>
     </div>
-    <div class="stage-frame">
+    <div v-if="pixel" class="stage-frame is-wide">
+      <PixelArena />
+    </div>
+    <div v-else class="stage-frame">
       <CombatStage />
     </div>
   </section>
@@ -40,6 +47,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
+import PixelArena from '~/features/hero/components/PixelArena.vue';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatStore, type CombatFsmState } from '~/stores/combat';
 
@@ -51,6 +59,7 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
+const pixel = ref(true);
 
 function apply() {
   combat.applySnapshot({
@@ -139,6 +148,9 @@ onMounted(() => setTimeout(apply, 600));
 }
 .stage-frame {
   max-width: 420px;
+}
+.stage-frame.is-wide {
+  max-width: 1080px;
 }
 .lab-buttons {
   display: flex;

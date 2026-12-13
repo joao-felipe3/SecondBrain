@@ -1,0 +1,40 @@
+{
+  "actor": "monsters/goblin-px",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/goblin.blend",
+  "size": 256,
+  "yaw": 40,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "file": "Crouching Idle.fbx",
+      "fps": 8,
+      "mirror": true
+    },
+    "attack": {
+      "file": "Stable Sword Inward Slash.fbx",
+      "fps": 12,
+      "mirror": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 12,
+      "mirror": true
+    },
+    "defeat": {
+      "file": "Standing React Large From Front.fbx",
+      "fps": 12,
+      "loop": false,
+      "topple": 0.35,
+      "mirror": true
+    }
+  },
+  "elevation": 30,
+  "pixel": {
+    "body": 40,
+    "selout": true,
+    "rim": 0.3,
+    "palette": "palette.json",
+    "colors": 12
+  }
+}

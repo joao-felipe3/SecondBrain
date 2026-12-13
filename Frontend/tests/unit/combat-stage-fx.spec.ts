@@ -92,6 +92,22 @@ describe('palco do combate: escala, direção e golpes', () => {
     );
   });
 
+  it('pixel art: `zoom` amplia por inteiro, pés na base, sem suavizar', () => {
+    const player = mount(ActionSpritePlayer, {
+      props: { manifest: { ...ANCHORED, pixel: true }, zoom: 3 },
+    });
+    const root = player.find('.action-sprite-player');
+    expect(root.classes()).toContain('is-pixel');
+    expect(root.attributes('style')).toContain('width: 228px'); // 76 × 3
+    expect(root.attributes('style')).toContain('height: 258px'); // 86 × 3
+    const stack = player.find('.sprite-stack').attributes('style');
+    expect(stack).toContain('left: -111px'); // (38 − 75) × 3
+    expect(stack).toContain('top: -192px'); // (86 − 150) × 3
+    expect(player.find('.sprite-viewport').attributes('style')).toContain(
+      'background-size: 3072px 768px',
+    );
+  });
+
   it('sem `height`, o quadro inteiro cabe em `size` como antes', () => {
     const player = mount(ActionSpritePlayer, { props: { manifest: ANCHORED, size: 128 } });
     expect(player.find('.action-sprite-player').attributes('style')).toContain('width: 128px');

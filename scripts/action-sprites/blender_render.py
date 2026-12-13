@@ -65,8 +65,10 @@ def bone(armature, suffix: str):
     return found
 
 
-def sample_frames(action, fps: int, loop: bool, pingpong: bool) -> list[float]:
+def sample_frames(action, fps: int, loop: bool, pingpong: bool, span: list | None = None) -> list[float]:
     start, end = action.frame_range
+    if span:  # só um trecho da animação, em quadros da fonte contados do início
+        start, end = start + span[0], min(end, start + span[1])
     count = max(2, round((end - start) / SOURCE_FPS * fps))
     # em repetição o último quadro é igual ao primeiro: fica de fora
     divisor = count if loop and not pingpong else count - 1
@@ -76,8 +78,9 @@ def sample_frames(action, fps: int, loop: bool, pingpong: bool) -> list[float]:
     return frames
 
 
-def pose_at(armature, frame: float, home: Vector, in_place: bool, topple: float = 0.0) -> None:
-    """`topple` (0 a 1): o quanto o corpo já tombou para trás, pelos pés (ação de derrota dos monstros)."""
+def pose_at(armature, frame: float, home: Vector, in_place: bool, topple: float = 0.0, turn: float = 0.0) -> None:
+    """`topple` (0 a 1): o quanto o corpo já tombou para trás, pelos pés (ação de derrota dos monstros). `turn`: giro
+    em graus em volta do eixo vertical, para uma animação gravada virada para outro lado ficar como as outras."""
     scene = bpy.context.scene
     if "base_rot" in armature:
         armature.rotation_euler = tuple(armature["base_rot"])
@@ -86,6 +89,10 @@ def pose_at(armature, frame: float, home: Vector, in_place: bool, topple: float 
     if in_place:
         hips = armature.matrix_world @ bone(armature, "Hips").head
         armature.location = home - Vector((hips.x, hips.y, 0))
+    if turn:
+        pivot = armature.location.copy()
+        spin = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation(-pivot)
+        armature.matrix_world = spin @ armature.matrix_world
     if topple > 0:
         pivot = armature.location.copy()
         ease = topple * topple * (3 - 2 * topple)
@@ -146,6 +153,124 @@ def blob_points(root) -> list:
     for child in root.children:
         points.extend(child.matrix_world @ Vector(corner) for corner in child.bound_box)
     return points
+
+
+def scale_bones(armature, scales: dict[str, float]) -> list:
+    """Proporção de jogo em pixel art (chibi): cabeça grande, tronco e membros curtos. `scales` usa o nome do osso
+    sem o prefixo do Mixamo e sem `Left`/`Right` (`Head`, `Spine`, `UpLeg`, `Arm`…). Uma restrição de transformação
+    multiplica a escala do osso em qualquer quadro, sem mexer nas animações; os filhos herdam a escala."""
+    rules = []
+    hips = bone(armature, "Hips").name
+    for pb in armature.pose.bones:
+        short = pb.name.split(":")[-1].removeprefix("Left").removeprefix("Right")
+        factor = scales.get(short)
+        if factor is None:
+            continue
+        rule = pb.constraints.new("TRANSFORM")
+        rule.target = armature
+        rule.subtarget = hips
+        rule.map_from = "LOCATION"
+        rule.map_to = "SCALE"
+        rule.from_min_x, rule.from_max_x = -1000.0, 1000.0
+        for axis in ("x", "y", "z"):
+            setattr(rule, f"to_min_{axis}_scale", factor)
+            setattr(rule, f"to_max_{axis}_scale", factor)
+        rule.mix_mode_scale = "MULTIPLY"
+        rule.owner_space = rule.target_space = "LOCAL"
+        rules.append(rule)
+    if not rules:
+        raise SystemExit(f"erro: nenhum osso de boneScale encontrado ({', '.join(scales)})")
+    return rules
+
+
+def srgb_to_linear(hex_color: str) -> tuple:
+    rgb = [int(hex_color[i : i + 2], 16) / 255 for i in (0, 2, 4)]
+    return tuple(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb)
+
+
+def recolor_outfit(material, outfit: dict) -> None:
+    """Troca a cor do linho do desenho (pouca saturação, claro) por outra, mantendo a sombra do traço: a camisa
+    acima de `split` (linha da folha, em px) e a calça abaixo. Pele, cabelo, cinto e botas ficam como estão."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    image = next(n for n in nodes if n.type == "TEX_IMAGE")
+    mix = next(n for n in nodes if n.type == "MIX")
+    hsv = nodes.new("ShaderNodeSeparateColor")
+    hsv.mode = "HSV"
+    links.new(image.outputs["Color"], hsv.inputs["Color"])
+
+    def math(op, a, b):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = op
+        for socket, value in ((node.inputs[0], a), (node.inputs[1], b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                links.new(value, socket)
+        return node.outputs[0]
+
+    cloth = math("MULTIPLY", math("LESS_THAN", hsv.outputs[1], outfit.get("maxSaturation", 0.45)),
+                 math("GREATER_THAN", hsv.outputs[2], outfit.get("minValue", 0.12)))
+    coords = nodes.new("ShaderNodeTexCoord")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coords.outputs["UV"], split.inputs["Vector"])
+    upper = math("GREATER_THAN", split.outputs["Y"], 1 - outfit["split"] / outfit["sheetHeight"])
+    ratio = math("DIVIDE", hsv.outputs[2], outfit.get("linenValue", 0.69))  # o linho claro da folha vale 1
+
+    def tinted(hex_color):
+        node = nodes.new("ShaderNodeVectorMath")
+        node.operation = "SCALE"
+        node.inputs[0].default_value = srgb_to_linear(hex_color)
+        links.new(ratio, node.inputs["Scale"])
+        return node.outputs[0]
+
+    def blend(factor, a, b):
+        node = nodes.new("ShaderNodeMix")
+        node.data_type = "RGBA"
+        links.new(factor, node.inputs[0])
+        links.new(a, node.inputs[6])
+        links.new(b, node.inputs[7])
+        return node.outputs[2]
+
+    garment = blend(upper, tinted(outfit["pants"]), tinted(outfit["shirt"]))
+    links.new(blend(cloth, image.outputs["Color"], garment), mix.inputs[6])
+
+
+def eye_marks(armature, body_name: str, material_name: str) -> callable:
+    """Onde ficam os olhos em cada quadro (u, v da câmera) e se estão virados para ela. Os olhos são o centro de cada
+    lente dos óculos (`material_name`), lidos da malha já deformada pela pose, com a escala do chibi."""
+    from bpy_extras.object_utils import world_to_camera_view  # type: ignore
+
+    body = bpy.data.objects[body_name]
+    slot = next(i for i, m in enumerate(body.data.materials) if m and m.name == material_name)
+    rims = {v for poly in body.data.polygons if poly.material_index == slot for v in poly.vertices}
+    # só o aro da frente: as hastes que vão até a orelha puxariam o centro da lente para fora
+    front = min(body.data.vertices[v].co.y for v in rims)
+    depth = max(body.data.vertices[v].co.y for v in rims) - front
+    rims = {v for v in rims if body.data.vertices[v].co.y < front + depth * 0.25}
+    sides = [sorted(v for v in rims if (body.data.vertices[v].co.x < 0) == left) for left in (True, False)]
+    head = bone(armature, "Head")
+
+    def mark() -> list:
+        depsgraph = bpy.context.evaluated_depsgraph_get()
+        evaluated = body.evaluated_get(depsgraph)
+        mesh = evaluated.to_mesh()
+        scene, camera = bpy.context.scene, bpy.context.scene.camera
+        middle = armature.matrix_world @ ((head.head + head.tail) / 2)
+        depth_center = world_to_camera_view(scene, camera, middle).z
+        marks = []
+        for side in sides:
+            lens = sum((mesh.vertices[v].co for v in side), Vector()) / len(side)
+            u, v, depth = world_to_camera_view(scene, camera, evaluated.matrix_world @ lens)
+            marks.append([round(u, 4), round(v, 4), round(depth_center - depth, 4)])
+        evaluated.to_mesh_clear()
+        return marks
+
+    return mark
+
+
+def lowest_point(armature) -> float:
+    bpy.context.view_layer.update()
+    return min(min((armature.matrix_world @ b.head).z, (armature.matrix_world @ b.tail).z) for b in armature.pose.bones)
 
 
 def toon_material(material) -> None:
@@ -318,6 +443,10 @@ def main() -> None:
         armature["base_rot"] = list(armature.rotation_euler)
         armature.animation_data_clear()
     sword, sword_points = add_placeholder_sword(armature) if config.get("placeholderSword") else (None, [])
+    scales = dict(config.get("boneScale", {}))
+    if config.get("headScale"):
+        scales.setdefault("Head", config["headScale"])
+    rules = scale_bones(armature, scales) if armature and scales else []
 
     plan = []
     for name, spec in config["actions"].items():
@@ -325,7 +454,9 @@ def main() -> None:
             plan.append((name, spec, None, [float(i) for i in range(spec["frames"])]))
             continue
         action = action_from(source / spec["file"])
-        frames = sample_frames(action, spec.get("fps", 12), spec.get("loop", True), spec.get("pingpong", False))
+        frames = sample_frames(
+            action, spec.get("fps", 12), spec.get("loop", True), spec.get("pingpong", False), spec.get("span")
+        )
         plan.append((name, spec, action, frames))
 
     def place(spec, action, frames, index):
@@ -336,7 +467,22 @@ def main() -> None:
         progress = index / max(1, len(frames) - 1)
         start = spec.get("topple")
         fall = 0.0 if start is None else max(0.0, (progress - start) / (1 - start))
-        pose_at(armature, frames[index], home, spec.get("inPlace", False), fall)
+        pose_at(armature, frames[index], home, spec.get("inPlace", False), fall, spec.get("turn", 0.0))
+
+    if rules:
+        # pernas mais curtas: o corpo desce o mesmo tanto, para os pés não flutuarem (medido no primeiro gesto)
+        name, spec, action, frames = plan[0]
+        apply_action(armature, action)
+        drops = []
+        for index in range(0, len(frames), max(1, len(frames) // 6)):
+            place(spec, action, frames, index)
+            for rule in rules:
+                rule.mute = True
+            before = lowest_point(armature)
+            for rule in rules:
+                rule.mute = False
+            drops.append(lowest_point(armature) - before)
+        home.z -= sorted(drops)[len(drops) // 2]
 
     # uma passada só para medir: a mesma câmera vale para todas as ações
     points: list[Vector] = []
@@ -355,6 +501,12 @@ def main() -> None:
                 points.extend(sword.matrix_world @ p for p in sword_points)
     add_camera(config.get("yaw", 40), config.get("elevation", 0), points, config.get("margin", 0.1))
 
+    if config.get("outfit"):
+        recolor_outfit(bpy.data.materials[config["outfit"].get("material", "desenho")], config["outfit"])
+    mark_eyes = (
+        eye_marks(armature, config.get("bodyObject", "aprendiz"), config["eyes"]) if armature and config.get("eyes") else None
+    )
+
     # com `layers`, cada camada vai para a sua pasta e todas usam a mesma pose e a mesma câmera
     layers = [name for name in args.only.split(",") if name] or config.get("layers") or [None]
     for name, spec, action, frames in plan:
@@ -366,15 +518,21 @@ def main() -> None:
             folders[layer].mkdir(parents=True, exist_ok=True)
             for old in folders[layer].glob("*.png"):
                 old.unlink()
+        eyes = []
         for index in range(len(frames)):
             place(spec, action, frames, index)
+            if mark_eyes:
+                eyes.append(mark_eyes())
             for layer in layers:
                 if layer:
                     show_layer(layer, config.get("bodyObject", "aprendiz"))
                 bpy.context.scene.render.filepath = str(folders[layer] / f"frame_{index + 1:04d}.png")
                 bpy.ops.render.render(write_still=True)
         for folder in folders.values():
-            (folder / "meta.json").write_text(json.dumps({"fps": spec.get("fps", 12), "mirror": spec.get("mirror", False)}), encoding="utf-8")
+            meta = {"fps": spec.get("fps", 12), "mirror": spec.get("mirror", False)}
+            if eyes:
+                meta["eyes"] = eyes  # por quadro: [u, v, quanto o olho está à frente do meio da cabeça]
+            (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
         print(f"QUADROS {name}: {len(frames)}")
 
 

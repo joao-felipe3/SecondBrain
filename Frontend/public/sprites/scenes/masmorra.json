@@ -1,0 +1,19 @@
+{
+  "sheet": "/sprites/scenes/masmorra.webp",
+  "width": 360,
+  "height": 200,
+  "stands": {
+    "hero": [112, 150],
+    "enemy": [248, 142]
+  },
+  "torches": [
+    [100, 46],
+    [260, 46]
+  ],
+  "flame": {
+    "sheet": "/sprites/scenes/chama.webp",
+    "frames": 3,
+    "width": 8,
+    "height": 12
+  }
+}

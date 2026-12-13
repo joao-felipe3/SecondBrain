@@ -1,5 +1,10 @@
 <template>
-  <div ref="rootEl" class="action-sprite-player" :class="{ 'is-flipped': flip }" :style="rootStyle">
+  <div
+    ref="rootEl"
+    class="action-sprite-player"
+    :class="{ 'is-flipped': flip, 'is-pixel': resolvedManifest?.pixel }"
+    :style="rootStyle"
+  >
     <div v-if="activeSpec && !useFallback" class="sprite-stack" :style="stackStyle">
       <!-- a capa fica atrás do corpo; o tier e a arma vão por cima (cada camada é uma folha com os mesmos quadros) -->
       <div
@@ -50,6 +55,8 @@ export interface SpriteManifest {
   actions: Record<string, SpriteActionSpec>;
   /** corpo parado no quadro, em px do quadro: `x` o meio, `y` a linha dos pés (gravado por bounds.py) */
   anchor?: { x: number; y: number; width: number; height: number };
+  /** pixel art: folha sem perda, ampliada sem suavizar */
+  pixel?: boolean;
 }
 
 const props = withDefaults(
@@ -61,6 +68,8 @@ const props = withDefaults(
     size?: number;
     /** altura do corpo parado na tela; com ela o ator é escalado pelo `anchor` e os pés ficam na base da caixa */
     height?: number;
+    /** pixel art: amplia o quadro por este inteiro (×2, ×3…) e põe os pés na base da caixa, como `height` */
+    zoom?: number;
     /** espelha o ator (o inimigo olha para o herói) */
     flip?: boolean;
     level?: number;
@@ -77,6 +86,7 @@ const props = withDefaults(
     pendingArt: false,
     size: 96,
     height: 0,
+    zoom: 0,
     flip: false,
     level: 1,
     equipped: () => ({}),
@@ -159,33 +169,39 @@ const frontLayers = computed(() => toLayers(wantedGear.value.front));
 
 watch(wantedGear, () => void fetchGear(), { deep: true });
 
-// Com `height` e um `anchor` no manifesto, o ator ocupa na tela só o corpo parado (a margem do quadro fica de fora)
-// e o que passa dele (golpe, queda) sai da caixa sem corte. Sem eles, o quadro inteiro cabe em `size`.
-const anchor = computed(() => (props.height > 0 ? (resolvedManifest.value?.anchor ?? null) : null));
+// Com `height` (ou `zoom`) e um `anchor` no manifesto, o ator ocupa na tela só o corpo parado (a margem do quadro
+// fica de fora) e o que passa dele (golpe, queda) sai da caixa sem corte. Sem eles, o quadro inteiro cabe em `size`.
+const anchor = computed(() =>
+  props.height > 0 || props.zoom > 0 ? (resolvedManifest.value?.anchor ?? null) : null,
+);
+const scale = computed(() => {
+  const m = resolvedManifest.value;
+  const a = anchor.value;
+  if (a && m) return props.zoom > 0 ? props.zoom : props.height / a.height;
+  return m ? props.size / m.frameSize : 1;
+});
 const framePx = computed(() => {
   const m = resolvedManifest.value;
-  if (anchor.value && m) return (m.frameSize * props.height) / anchor.value.height;
-  return props.size;
+  return m ? m.frameSize * scale.value : props.size;
 });
 
 const rootStyle = computed<Record<string, string>>(() => {
   const a = anchor.value;
   if (!a) return { width: `${props.size}px`, height: `${props.size}px` };
-  return { width: `${(a.width * props.height) / a.height}px`, height: `${props.height}px` };
+  return { width: `${a.width * scale.value}px`, height: `${a.height * scale.value}px` };
 });
 
 const stackStyle = computed((): Record<string, string> => {
   const px = framePx.value;
   const a = anchor.value;
-  const m = resolvedManifest.value;
-  if (!a || !m) return { width: `${px}px`, height: `${px}px` };
-  const k = px / m.frameSize;
+  if (!a) return { width: `${px}px`, height: `${px}px` };
+  const k = scale.value;
   return {
     position: 'absolute',
     width: `${px}px`,
     height: `${px}px`,
     left: `${(a.width / 2 - a.x) * k}px`,
-    top: `${props.height - a.y * k}px`,
+    top: `${(a.height - a.y) * k}px`,
   };
 });
 
@@ -285,6 +301,10 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   position: relative;
+}
+.action-sprite-player.is-pixel :deep(.sprite-viewport),
+.action-sprite-player.is-pixel :deep(.gear-layer) {
+  image-rendering: pixelated;
 }
 .action-sprite-player.is-flipped {
   transform: scaleX(-1);

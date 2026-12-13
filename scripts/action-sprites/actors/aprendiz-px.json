@@ -1,0 +1,45 @@
+{
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/aprendiz-gear.blend",
+  "size": 256,
+  "yaw": 40,
+  "margin": 0.26,
+  "actor": "hero/aprendiz-px",
+  "elevation": 30,
+  "actions": {
+    "idle": {
+      "file": "Warrior Idle.fbx",
+      "fps": 8,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -72
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 12
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "layers": ["base", "arma-treino"],
+  "pixel": {
+    "body": 52,
+    "selout": true,
+    "rim": 0.3,
+    "palette": "palette.json",
+    "colors": 20,
+    "eyes": 0.03
+  },
+  "boneScale": {
+    "Head": 1.9,
+    "Spine": 0.9,
+    "UpLeg": 0.8,
+    "Arm": 0.88,
+    "Hand": 1.25,
+    "Foot": 1.25
+  },
+  "eyes": "armacao"
+}

@@ -55,7 +55,7 @@ def action_meta(folder: Path) -> dict:
     return json.loads(meta.read_text(encoding="utf-8")) if meta.is_file() else {}
 
 
-def build_sheet(action: str, folder: Path, size: int, quality: int) -> tuple[bytes, int]:
+def build_sheet(action: str, folder: Path, size: int, quality: int, lossless: bool = False) -> tuple[bytes, int]:
     files = sorted(folder.glob("*.png"), key=natural_key)
     if not files:
         raise PackError(f"{action}: nenhum PNG em {folder}")
@@ -77,7 +77,8 @@ def build_sheet(action: str, folder: Path, size: int, quality: int) -> tuple[byt
             source_size = image.size
             frame = image.convert("RGBA")
         if frame.width != size:
-            frame = frame.resize((size, size), Image.Resampling.LANCZOS)
+            # pixel art não pode ser suavizada
+            frame = frame.resize((size, size), Image.Resampling.NEAREST if lossless else Image.Resampling.LANCZOS)
         if mirror:
             frame = frame.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
         sheet.paste(frame, (index * size, 0))
@@ -86,7 +87,10 @@ def build_sheet(action: str, folder: Path, size: int, quality: int) -> tuple[byt
         raise PackError(f"{action}: os quadros não têm fundo transparente")
 
     buffer = io.BytesIO()
-    sheet.save(buffer, "WEBP", quality=quality, method=6)
+    if lossless:
+        sheet.save(buffer, "WEBP", lossless=True, quality=100, method=6)
+    else:
+        sheet.save(buffer, "WEBP", quality=quality, method=6)
     return buffer.getvalue(), len(files)
 
 
@@ -115,7 +119,7 @@ def pack(args: argparse.Namespace) -> None:
     for action in ACTION_LOOPS:
         if action not in found:
             continue
-        data, count = build_sheet(action, found[action], args.size, args.quality)
+        data, count = build_sheet(action, found[action], args.size, args.quality, args.lossless)
         if len(data) > args.max_kb * 1024:
             over_budget.append(f"{action} ({len(data) // 1024} KB)")
         sheets[action] = (data, count)
@@ -131,6 +135,8 @@ def pack(args: argparse.Namespace) -> None:
         "layers": ["base"],
         "actions": {},
     }
+    if args.lossless:
+        manifest["pixel"] = True  # o player amplia por inteiro e sem suavizar
     for action, (data, count) in sheets.items():
         (out_dir / f"{action}.webp").write_bytes(data)
         manifest["actions"][action] = {
@@ -155,6 +161,7 @@ def main() -> int:
     parser.add_argument("--loop", default="", help="ações que repetem, mesmo sendo de uma vez só (ex.: hit)")
     parser.add_argument("--fps", type=int, default=12)
     parser.add_argument("--quality", type=int, default=88)
+    parser.add_argument("--lossless", action="store_true", help="pixel art: WebP sem perda e sem suavizar")
     parser.add_argument("--max-kb", type=int, default=250, help="orçamento por folha")
     try:
         args = parser.parse_args()
