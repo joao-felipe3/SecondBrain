@@ -14,14 +14,45 @@
       "pingpong": true,
       "turn": -72
     },
+    "run": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true
+    },
     "attack": {
       "file": "Stable Sword Outward Slash.fbx",
       "fps": 12
+    },
+    "defend": {
+      "file": "Sword And Shield Block.fbx",
+      "fps": 12,
+      "pingpong": true,
+      "inPlace": true
     },
     "hit": {
       "file": "Standing React Small From Headshot.fbx",
       "fps": 12,
       "loop": false
+    },
+    "victory": {
+      "file": "Victory.fbx",
+      "fps": 8,
+      "loop": false
+    },
+    "gather": {
+      "file": "Standing To Crouched.fbx",
+      "fps": 12,
+      "pingpong": true
+    },
+    "flee": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true,
+      "mirror": true
+    },
+    "hide": {
+      "file": "Crouching Idle.fbx",
+      "fps": 8
     }
   },
   "layers": ["base", "arma-treino"],

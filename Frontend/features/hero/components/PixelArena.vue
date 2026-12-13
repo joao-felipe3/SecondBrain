@@ -67,6 +67,30 @@
         />
       </div>
 
+      <!-- efeitos por ação do herói (defesa, corrida/fuga, vitória) -->
+      <span
+        v-if="heroAction === 'defend'"
+        class="pixel-fx is-shield is-loop"
+        :style="{ ...at(scene.stands.hero, 14, -32), '--frames': 6, '--size': 36 }"
+      />
+      <span
+        v-if="heroAction === 'flee' || heroAction === 'run'"
+        class="pixel-fx is-dust is-loop"
+        :style="{ ...at(scene.stands.hero, -8, -8), '--frames': 5, '--size': 24 }"
+      />
+      <span
+        v-if="heroAction === 'victory'"
+        class="pixel-fx is-aura is-loop"
+        :style="{ ...at(scene.stands.hero, 0, -34), '--frames': 6, '--size': 36 }"
+      />
+      <span
+        v-if="enemy.type === 'boss' && combat.gateReasons.length > 0"
+        class="pixel-gate-lock"
+        :style="at(scene.stands.enemy, 0, -enemy.head - 8)"
+      >
+        🔒 Portão selado
+      </span>
+
       <!-- cada golpe: arco e faísca sobre o inimigo, e o número subindo -->
       <template v-for="pop in fx.damagePops.value" :key="pop.id">
         <span
@@ -307,6 +331,34 @@ onBeforeUnmount(() => resize?.disconnect());
   animation-delay: 0.08s;
   opacity: 0;
   animation-name: px-play-delayed;
+}
+.pixel-fx.is-loop {
+  animation-iteration-count: infinite;
+  animation-duration: 0.5s;
+}
+.pixel-fx.is-shield {
+  background-image: url('/sprites/vfx/shield.webp');
+}
+.pixel-fx.is-dust {
+  background-image: url('/sprites/vfx/dust.webp');
+}
+.pixel-fx.is-aura {
+  background-image: url('/sprites/vfx/aura.webp');
+  animation-duration: 0.65s;
+}
+.pixel-gate-lock {
+  position: absolute;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(20, 12, 16, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .pixel-number {

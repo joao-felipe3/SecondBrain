@@ -119,15 +119,78 @@ def digits() -> Image.Image:
     return sheet
 
 
+def shield(frames: int = 6, size: int = 36) -> Image.Image:
+    """Barreira azulada em arco para defesa/bloqueio."""
+    sheet = Image.new("RGBA", (size * frames, size), (0, 0, 0, 0))
+    cx, cy = size * 0.5, size * 0.5
+    for f in range(frames):
+        pulse = 0.7 + 0.3 * math.sin((f / max(1, frames - 1)) * math.pi)
+        r_outer = (size * 0.44) * pulse
+        r_inner = max(2.0, r_outer - 3.5)
+        for y in range(size):
+            for x in range(size):
+                dx, dy = x + 0.5 - cx, y + 0.5 - cy
+                r = math.hypot(dx, dy)
+                if r_inner <= r <= r_outer and dx >= -4:
+                    edge = r > r_outer - 1.4
+                    sheet.putpixel(
+                        (f * size + x, y),
+                        (210, 245, 255, 255) if edge else (90, 175, 245, 255),
+                    )
+    return sheet
+
+
+def dust(frames: int = 5, size: int = 24) -> Image.Image:
+    """Poeira nos pés para corrida/fuga."""
+    sheet = Image.new("RGBA", (size * frames, size), (0, 0, 0, 0))
+    for f in range(frames):
+        t = f / max(1, frames - 1)
+        puffs = [
+            (size * 0.65 - t * 9, size * 0.72 - t * 3, 4.2 * (1 - t * 0.5)),
+            (size * 0.45 - t * 6, size * 0.78 - t * 1.5, 3.2 * (1 - t * 0.4)),
+        ]
+        for y in range(size):
+            for x in range(size):
+                for px, py, rad in puffs:
+                    if math.hypot(x + 0.5 - px, y + 0.5 - py) <= rad:
+                        sheet.putpixel(
+                            (f * size + x, y),
+                            (220, 200, 175, 255) if y < py else (165, 140, 120, 255),
+                        )
+    return sheet
+
+
+def aura(frames: int = 6, size: int = 36) -> Image.Image:
+    """Estrelas douradas subindo na vitória."""
+    sheet = Image.new("RGBA", (size * frames, size), (0, 0, 0, 0))
+    seeds = [(8, 28), (18, 30), (27, 26), (13, 22), (23, 20)]
+    for f in range(frames):
+        t = f / max(1, frames - 1)
+        for idx, (sx, sy) in enumerate(seeds):
+            py = round(sy - t * 18 - (idx % 2) * 3)
+            px = round(sx + math.sin(t * math.pi * 2 + idx) * 1.5)
+            if 1 <= px < size - 1 and 1 <= py < size - 1:
+                col = (255, 245, 170, 255) if (f + idx) % 2 == 0 else (245, 185, 60, 255)
+                for dx, dy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)):
+                    sheet.putpixel((f * size + px + dx, py + dy), col)
+    return sheet
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     save(slash(), "slash.webp")
     save(spark(), "spark.webp")
     save(digits(), "digits.webp")
+    save(shield(), "shield.webp")
+    save(dust(), "dust.webp")
+    save(aura(), "aura.webp")
     meta = {
         "slash": {"sheet": "/sprites/vfx/slash.webp", "frames": 6, "size": 48, "fps": 20},
         "spark": {"sheet": "/sprites/vfx/spark.webp", "frames": 5, "size": 24, "fps": 18},
         "digits": {"sheet": "/sprites/vfx/digits.webp", "order": ORDER, "cellW": CELL_W, "cellH": CELL_H, "advance": 6},
+        "shield": {"sheet": "/sprites/vfx/shield.webp", "frames": 6, "size": 36, "fps": 14},
+        "dust": {"sheet": "/sprites/vfx/dust.webp", "frames": 5, "size": 24, "fps": 14},
+        "aura": {"sheet": "/sprites/vfx/aura.webp", "frames": 6, "size": 36, "fps": 12},
     }
     (OUT / "vfx.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"VFX em {OUT}")

@@ -187,6 +187,8 @@ antigo (só com a paleta e o contorno novos); a paleta ENDESGA 32 não declara l
 
 ### Depois da prova
 
+- **Atualização (13/12/2026):** `hero/aprendiz-px` expandido para todas as **9 ações** (`idle`, `run`, `attack`, `defend`, `hit`, `victory`, `gather`, `flee`, `hide`) com a camada `arma-treino` (1,9–11,4 KB por folha), `vfx_pixel.py` ganhou `shield.webp`, `dust.webp` e `aura.webp`, e `PixelArena.vue` exibe os novos efeitos e o selo `🔒 Portão selado` no chefe.
+
 | Etapa    | O que é                                                                                                                                               |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Herói    | As 9 ações, o equipamento e os 5 tiers no novo render.                                                                                                |
