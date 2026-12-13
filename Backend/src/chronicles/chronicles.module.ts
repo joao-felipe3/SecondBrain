@@ -6,6 +6,7 @@ import { RpgModule } from '../rpg/rpg.module';
 import { SettingsModule } from '../settings/settings.module';
 import { ChroniclesController } from './chronicles.controller';
 import { ChroniclesService } from './chronicles.service';
+import { ChroniclesEventsListener } from './listeners/chronicles-events.listener';
 import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.schema';
 
 @Module({
@@ -17,7 +18,7 @@ import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.
     MongooseModule.forFeature([{ name: ChronicleEntry.name, schema: ChronicleEntrySchema }]),
   ],
   controllers: [ChroniclesController],
-  providers: [ChroniclesService],
+  providers: [ChroniclesService, ChroniclesEventsListener],
   exports: [ChroniclesService],
 })
 export class ChroniclesModule {}

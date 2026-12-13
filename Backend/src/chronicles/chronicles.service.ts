@@ -223,4 +223,36 @@ export class ChroniclesService {
 
     return { epilogue, relic };
   }
+
+  /** Registra vitória no Diário quando uma missão é concluída (Fase 10, item 30). */
+  async recordVictory(
+    userId: string = DEFAULT_USER_ID,
+    input: { taskId: string; taskName: string; projectId?: string },
+  ): Promise<ChronicleEntry | null> {
+    if (!input.taskId) return null;
+    const existing = await this.entryModel
+      .findOne({ userId, kind: 'victory', 'metadata.taskId': input.taskId })
+      .lean()
+      .exec();
+    if (existing) return existing;
+
+    const entity = await this.entityModel.findOne({ userId, taskId: input.taskId }).lean().exec();
+    const monster = entity?.monsterName
+      ? `${entity.monsterName} (${entity.narrativeTitle})`
+      : input.taskName;
+
+    return this.entryModel.create({
+      userId,
+      kind: 'victory',
+      projectId: input.projectId ?? entity?.projectId ?? null,
+      title: `Vitória: ${entity?.narrativeTitle ?? input.taskName}`,
+      body: `Missão "${input.taskName}" concluída — ${monster} derrotado.`,
+      generationSource: 'local',
+      metadata: {
+        taskId: input.taskId,
+        entityKind: entity?.kind ?? null,
+        monsterType: entity?.monsterType ?? null,
+      },
+    });
+  }
 }

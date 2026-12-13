@@ -384,4 +384,13 @@ export class CombatService {
 
     return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
+
+  /** Derrota a entidade RPG de uma tarefa concluída mesmo fora do combate/foco ativo. */
+  async defeatEntityForTask(userId: string = DEFAULT_USER_ID, taskId: string): Promise<boolean> {
+    if (!taskId) return false;
+    const res = await this.entityModel
+      .updateOne({ userId, taskId, status: 'active' }, { $set: { currentHp: 0, status: 'defeated' } })
+      .exec();
+    return res.modifiedCount > 0;
+  }
 }

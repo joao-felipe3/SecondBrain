@@ -119,6 +119,19 @@ export class CharacterService {
     return current - next;
   }
 
+  /** Recuperação de Sanidade após sessões de foco e missões concluídas. */
+  async restoreSanity(userId: string, amount: number): Promise<number> {
+    const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
+    if (gameStatus(settings) !== 'active') return 0;
+    const current = clampSanity(state.extra?.sanity);
+    const next = applySanityDelta(current, Math.abs(amount), {
+      penaltiesEnabled: settings.penaltiesEnabled,
+      gentleMode: settings.gentleMode,
+    });
+    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
+    return next - current;
+  }
+
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
   async deepQuestSuggestion(): Promise<{ id: string; name: string } | null> {
     const rows = (await this.tasks.find(

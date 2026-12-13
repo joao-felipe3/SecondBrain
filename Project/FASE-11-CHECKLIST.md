@@ -137,4 +137,4 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 - [x] Jest: sincronia `EMA -> EnergyReaderService`, gatilho `low-checkin`, cálculo determinístico de correlação abaixo e acima de 5 amostras, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
 - [x] Vitest: `EmaQuickPrompt.vue` (2 cliques), sincronia com `wellbeing`, Aba 3 de correlações; suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
 - [x] Fechamento: marcar as 10 linhas individuais + linha de resumo da Fase 11 em `Project/REQUISITOS.md`; criar `Project/adr/018-phase-11-assisted-monitoring-and-ema.md` e registrar em `Project/adr/README.md`.
-- [ ] Verificação manual da Fatia 4 e fechamento final aprovados pelo usuário.
+- [x] Verificação manual da Fatia 4 e fechamento final aprovados pelo usuário.
