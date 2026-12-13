@@ -71,3 +71,30 @@ export class SignalsQueryDto {
   @IsInt()
   limit?: number;
 }
+
+export class SignalFeedbackDto {
+  @IsIn(['productive', 'neutral', 'distracted'])
+  classification!: SignalClassification;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  note?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  createRule?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  rulePattern?: string;
+
+  @IsOptional()
+  @IsIn(['domain', 'app', 'keyword'])
+  matchType?: PrivacyMatchType;
+
+  @IsOptional()
+  @IsBoolean()
+  allowAi?: boolean;
+}

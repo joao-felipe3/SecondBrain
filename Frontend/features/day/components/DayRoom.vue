@@ -170,6 +170,14 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
+        <button
+          v-if="monitoring.isEnabled.value"
+          type="button"
+          class="plaque"
+          @click="monitoring.openDrawer()"
+        >
+          <span class="plaque-text">Torre de Vigília</span>
+        </button>
       </nav>
     </div>
 
@@ -277,6 +285,9 @@ import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vu
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { useMonitoring } from '~/composables/useMonitoring';
+
+const monitoring = useMonitoring();
 
 // ---- duas visões do dia: "agora" (uma coisa só, o padrão) e o dia inteiro; fica lembrada a última usada ----
 const VIEW_KEY = 'day-view';

@@ -1,11 +1,11 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model } from 'mongoose';
+import { Model, Types } from 'mongoose';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
-import type { RecordSignalDto } from '../dto/monitoring.dto';
+import type { RecordSignalDto, SignalFeedbackDto } from '../dto/monitoring.dto';
 import {
   classifySignalLocally,
   sanitizeContextSignal,
@@ -14,6 +14,7 @@ import {
 } from '../rules/signal-sanitizer.util';
 import { ContextSignal } from '../schemas/context-signal.schema';
 import { MonitoringPrivacyService } from './monitoring-privacy.service';
+import { SignalClassifierService } from './signal-classifier.service';
 
 export type RecordSignalOutcome =
   | {
@@ -34,6 +35,7 @@ export class MonitoringSignalsService {
     private readonly privacy: MonitoringPrivacyService,
     private readonly settingsService: SettingsService,
     private readonly ledger: GameLedgerService,
+    @Optional() private readonly classifier?: SignalClassifierService,
   ) {}
 
   async getStatus(userId: string = DEFAULT_USER_ID) {
@@ -109,6 +111,16 @@ export class MonitoringSignalsService {
     }
 
     const allowAiSnapshot = matchedRule ? Boolean(matchedRule.allowAi) : true;
+    const now = opts?.now ?? new Date();
+    let tz: number;
+    if (typeof dto.tzOffsetMinutes === 'number') {
+      tz = normalizeTzOffset(dto.tzOffsetMinutes);
+    } else {
+      const state = await this.ledger.getState(userId);
+      tz = normalizeTzOffset(state.tzOffsetMinutes);
+    }
+    const dayKey = localDayKey(now, tz);
+
     let classification: SignalClassification;
     let confidence: number;
     let rationale: string;
@@ -119,6 +131,20 @@ export class MonitoringSignalsService {
       confidence = 1;
       rationale = `Regra de privacidade (${matchedRule.pattern})`;
       classificationSource = 'privacy-rule';
+    } else if (this.classifier) {
+      const classified = await this.classifier.classify({
+        userId,
+        sanitizedText: sanitizedTextRes.sanitizedText,
+        appOrSite,
+        categoryHint: dto.categoryHint ?? null,
+        activeTaskId: dto.activeTaskId ?? null,
+        allowAi: allowAiSnapshot,
+        dayKey,
+      });
+      classification = classified.classification;
+      confidence = classified.confidence;
+      rationale = classified.rationale;
+      classificationSource = classified.classificationSource;
     } else {
       const local = classifySignalLocally(sanitizedTextRes.sanitizedText, dto.categoryHint);
       classification = local.classification;
@@ -126,16 +152,6 @@ export class MonitoringSignalsService {
       rationale = local.rationale;
       classificationSource = 'heuristic';
     }
-
-    const now = opts?.now ?? new Date();
-    let tz: number;
-    if (typeof dto.tzOffsetMinutes === 'number') {
-      tz = normalizeTzOffset(dto.tzOffsetMinutes);
-    } else {
-      const state = await this.ledger.getState(userId);
-      tz = normalizeTzOffset(state.tzOffsetMinutes);
-    }
-    const dayKey = localDayKey(now, tz);
 
     const created = await this.signalModel.create({
       userId,
@@ -157,6 +173,60 @@ export class MonitoringSignalsService {
     return {
       recorded: true,
       signal: created.toObject() as unknown as Record<string, unknown>,
+    };
+  }
+
+  async feedbackSignal(userId: string = DEFAULT_USER_ID, signalId: string, dto: SignalFeedbackDto) {
+    if (!Types.ObjectId.isValid(signalId)) {
+      throw new NotFoundException('Sinal de contexto não encontrado.');
+    }
+    const rationale = dto.note?.trim() || 'Corrigido manualmente pelo usuário.';
+    const updated = await this.signalModel
+      .findOneAndUpdate(
+        { _id: signalId, userId },
+        {
+          $set: {
+            classification: dto.classification,
+            classificationSource: 'user-corrected',
+            confidence: 1,
+            rationale: rationale.slice(0, 240),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+
+    if (!updated) {
+      throw new NotFoundException('Sinal de contexto não encontrado.');
+    }
+
+    let createdRule: Record<string, unknown> | null = null;
+    if (dto.createRule) {
+      const pattern = (
+        dto.rulePattern?.trim() ||
+        updated.extractedHost ||
+        updated.appOrSite ||
+        updated.sanitizedText.slice(0, 40)
+      ).toLowerCase();
+      if (pattern) {
+        createdRule = (await this.privacy.upsertRule(
+          userId,
+          {
+            pattern,
+            matchType: dto.matchType ?? (updated.extractedHost ? 'domain' : 'keyword'),
+            recordSignal: true,
+            allowAi: dto.allowAi ?? false,
+            forcedLabel: dto.classification,
+          },
+          'feedback',
+        )) as unknown as Record<string, unknown> | null;
+      }
+    }
+
+    return {
+      signal: updated,
+      createdRule,
     };
   }
 }

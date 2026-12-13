@@ -37,6 +37,7 @@ const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
 const busy = ref(false);
+const drawerOpen = ref(false);
 
 export function resetMonitoringState() {
   signals.value = [];
@@ -46,6 +47,7 @@ export function resetMonitoringState() {
   promptDue.value = false;
   lastPromptAt.value = 0;
   busy.value = false;
+  drawerOpen.value = false;
 }
 
 export function isClientInQuietHours(
@@ -66,7 +68,7 @@ export function refreshMonitoringIfLoaded() {
 }
 
 export function useMonitoring() {
-  const { get, post, remove } = useApiFetch();
+  const { get, post, patch, remove } = useApiFetch();
   const { effective, fetchSettings } = useSettings();
 
   const isEnabled = computed(() => effective.value.monitoringEnabled === true);
@@ -187,6 +189,44 @@ export function useMonitoring() {
     rules.value = rules.value.filter((r) => r._id !== ruleId);
   }
 
+  function openDrawer() {
+    drawerOpen.value = true;
+    void loadSignals();
+  }
+
+  function closeDrawer() {
+    drawerOpen.value = false;
+  }
+
+  async function submitFeedback(
+    signalId: string,
+    payload: {
+      classification: SignalClassification;
+      note?: string;
+      createRule?: boolean;
+      rulePattern?: string;
+      matchType?: PrivacyMatchType;
+      allowAi?: boolean;
+    },
+  ) {
+    const userId = encodeURIComponent(getUserId());
+    const res = await patch<{
+      signal: ContextSignalView;
+      createdRule?: MonitoringPrivacyRuleView | null;
+    }>(`/monitoring/${userId}/signals/${encodeURIComponent(signalId)}/feedback`, payload);
+    if (res?.signal?._id) {
+      const idx = signals.value.findIndex((s) => s._id === res.signal._id);
+      if (idx >= 0) signals.value.splice(idx, 1, res.signal);
+      else signals.value = [res.signal, ...signals.value];
+    }
+    if (res?.createdRule?._id) {
+      const idx = rules.value.findIndex((r) => r.pattern === res.createdRule!.pattern);
+      if (idx >= 0) rules.value.splice(idx, 1, res.createdRule);
+      else rules.value = [res.createdRule, ...rules.value];
+    }
+    return res;
+  }
+
   return {
     signals,
     rules,
@@ -195,6 +235,7 @@ export function useMonitoring() {
     promptDue,
     lastPromptAt,
     busy,
+    drawerOpen,
     isEnabled,
     isPaused,
     checkPromptDue,
@@ -205,5 +246,8 @@ export function useMonitoring() {
     togglePause,
     savePrivacyRule,
     removePrivacyRule,
+    openDrawer,
+    closeDrawer,
+    submitFeedback,
   };
 }

@@ -1,7 +1,8 @@
-import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   RecordSignalDto,
+  SignalFeedbackDto,
   SignalsQueryDto,
   TogglePauseDto,
   UpsertPrivacyRuleDto,
@@ -71,5 +72,15 @@ export class MonitoringController {
     @Body() body: RecordSignalDto,
   ): Promise<RecordSignalOutcome> {
     return this.signals.recordSignal(userId, body);
+  }
+
+  @Patch(':userId/signals/:signalId/feedback')
+  @ApiOperation({ summary: 'Corrigir classificação de um sinal e opcionalmente criar regra local' })
+  feedbackSignal(
+    @Param('userId') userId: string,
+    @Param('signalId') signalId: string,
+    @Body() body: SignalFeedbackDto,
+  ): Promise<Record<string, unknown>> {
+    return this.signals.feedbackSignal(userId, signalId, body);
   }
 }

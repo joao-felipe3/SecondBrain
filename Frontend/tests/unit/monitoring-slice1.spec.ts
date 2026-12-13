@@ -102,7 +102,7 @@ describe('Monitoring Fatia 1 Frontend (useMonitoring, SentinelPill, Settings)', 
     const paused = mount(SentinelPill);
     expect(paused.find('.sentinel-pill.is-paused').exists()).toBe(true);
     expect(paused.find('form.sentinel-form').exists()).toBe(false);
-    expect(paused.text()).toContain('Captura desativada enquanto pausada');
+    expect(paused.find('.sentinel-pause-btn.is-resume').text()).toBe('Retomar');
   });
 
   it('loads privacy rules lazily in MonitoringSettingsSection and creates rule with Gravar? and Enviar à IA?', async () => {

@@ -67,30 +67,30 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 - [x] Jest: unitário de `signal-sanitizer.util.ts` (URLs, tokens, e-mails, caminhos, CPFs, 140 chars) + regras Gravar/Enviar à IA; integração `monitoring-slice1.integration.spec.ts` com `MongoMemoryServer` (incluindo upsert atômico e Denylist descartando sem gravar); boot real do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
 - [x] Vitest: `SentinelPill.vue`, `MonitoringSettingsSection.vue`, `useMonitoring.ts` e suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
-- [ ] Verificação manual da Fatia 1 entregue e aprovada pelo usuário.
+- [x] Verificação manual da Fatia 1 entregue e aprovada pelo usuário.
 
 ## Fatia 2: Classificação por IA, Confiança/Justificativa e Aprendizado por Feedback (itens 4, 5 e 6)
 
 ### Backend
 
-- [ ] **Prompt + Zod no `PromptRegistry`**:
+- [x] **Prompt + Zod no `PromptRegistry`**:
   - Tipo `MonitoringClassifyPromptInput` em `Backend/src/ai/prompts/prompt-inputs.types.ts` (sem importar domínio, respeitando `ai-not-to-domain`).
   - Builder puro `Backend/src/ai/prompts/monitoring/classify-signal.prompts.ts` + registro `'monitoring.classify-signal'` em `prompt-catalog.ts` com schema Zod estrito (`classification`, `confidence`, `rationale`) e `maxOutputTokens: 1024`.
-- [ ] **`SignalClassifierService` e Feedback**:
+- [x] **`SignalClassifierService` e Feedback**:
   - Ordem estrita de avaliação: 1º regras locais/privacidade (custo zero de IA) → 2º Gemini via `PromptRegistry` (injetando missão ativa/projeto + até 6 correções recentes/similares como *few-shot* compacto, respeitando `monitoringAiMaxPerDay` e regras `allowAi: false`) → 3º fallback heurístico determinístico local.
   - Endpoint `PATCH /monitoring/:userId/signals/:signalId/feedback`: atualiza sinal (`classificationSource: 'user-corrected'`), guarda correção para *few-shot* e cria/atualiza regra local opcional em 1 clique.
 
 ### Frontend
 
-- [ ] `features/monitoring/components/VigilTowerDrawer.vue` (Gaveta *Torre de Vigília*) com Aba 1 **Sinais & IA**:
+- [x] `features/monitoring/components/VigilTowerDrawer.vue` (Gaveta *Torre de Vigília*) com Aba 1 **Sinais & IA**:
   - Lista de sinais sanitizados com badge de categoria (`Produtivo | Neutro | Distração`), barra/percentual de confiança (`0–100%`) e justificativa curta (*"por que foi distração?"*).
   - Popover/botões de correção em 1 clique com opção *"Criar regra local para não gastar IA"*.
-- [ ] Atalho discreto para abrir a *Torre de Vigília* pela `SentinelPill.vue` e pelo **Gabinete do Dia (`/day`)**.
+- [x] Atalho discreto para abrir a *Torre de Vigília* pela `SentinelPill.vue` e pelo **Gabinete do Dia (`/day`)**.
 
 ### Testes & Verificação da Fatia 2
 
-- [ ] Jest: `prompt-registry.spec.ts`, respeito a `monitoringAiMaxPerDay` e `allowAi: false`, rejeição de saída inválida no Zod com fallback local, aprendizado *few-shot* + criação de regra local no feedback, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
-- [ ] Vitest: `VigilTowerDrawer.vue` (exibição de confiança, justificativa e fluxo de correção), suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
+- [x] Jest: `prompt-registry.spec.ts`, respeito a `monitoringAiMaxPerDay` e `allowAi: false`, rejeição de saída inválida no Zod com fallback local, aprendizado *few-shot* + criação de regra local no feedback, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
+- [x] Vitest: `VigilTowerDrawer.vue` (exibição de confiança, justificativa e fluxo de correção), suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
 - [ ] Verificação manual da Fatia 2 entregue e aprovada pelo usuário.
 
 ## Fatia 3: Intervenções Leves ("Sem Capataz"), Sprint de 5 min e Regras "Se-Então" (itens 7, 8 e 9)

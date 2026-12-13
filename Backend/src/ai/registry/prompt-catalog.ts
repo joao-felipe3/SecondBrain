@@ -32,6 +32,7 @@ import {
 } from '../prompts/projects/research.prompts';
 import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
 import { buildBardWeeklyPrompt } from '../prompts/chronicles/bard-weekly.prompts';
+import { buildMonitoringClassifyPrompt } from '../prompts/monitoring/classify-signal.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
@@ -833,6 +834,23 @@ export const PROMPT_CATALOG = {
       highlight: aiRequiredText(240),
     }),
     budget: { maxPromptTokens: 2000 },
+  }),
+
+  // Classificação de Sinal de Contexto (Fase 11, Fatia 2)
+  'monitoring.classify-signal': definePrompt({
+    id: 'monitoring.classify-signal',
+    version: 1,
+    description:
+      'Classifica sinal sanitizado em productive, neutral ou distracted com confiança e justificativa',
+    model: 'default',
+    format: 'object',
+    build: buildMonitoringClassifyPrompt,
+    output: aiLooseObject({
+      classification: aiEnum(['productive', 'neutral', 'distracted'] as const),
+      confidence: aiNumber.pipe(z.number().min(0).max(1)),
+      rationale: aiRequiredText(200),
+    }),
+    budget: { maxPromptTokens: 1500 },
   }),
 } as const;
 

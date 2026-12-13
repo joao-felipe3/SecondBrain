@@ -54,3 +54,15 @@ export interface BardWeeklyPromptInput {
   currentStreakDays: number;
   bestStreakDays: number;
 }
+
+/** Entrada da Classificação de Sinal de Contexto (Fase 11, Fatia 2). */
+export interface MonitoringClassifyPromptInput {
+  sanitizedText: string;
+  appOrSite?: string | null;
+  activeTaskName?: string | null;
+  activeProjectName?: string | null;
+  recentCorrections?: Array<{
+    text: string;
+    classification: 'productive' | 'neutral' | 'distracted';
+  }>;
+}
