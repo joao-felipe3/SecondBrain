@@ -125,38 +125,48 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
     if front > -0.15:
         fx = CX + side * FACE_SHIFT
         is_profile = abs(side) > 0.75
+        lenses: list[tuple[int, int, int]] = []
         for lens_side in (-1, 1):
             spread = max(front, 0.0) ** 0.75 if front > 0 else 0.0
             lx = fx + lens_side * EYE_GAP * spread + lens_side * 0.3 * (1 - abs(front))
-            far = lens_side * side < 0  # a lente do lado de lá some quando a cabeça vira
-            if far and is_profile:
+            front_edge = lens_side * side > 0  # em 3/4, a lente na borda frontal do rosto
+            near_ear = lens_side * side < 0  # em 3/4, a lente próxima à orelha visível
+            if near_ear and is_profile:
                 continue
             if is_profile:
                 lx += side * 1.1
-            squeeze = 1.0 if not far else max(0.55, front)
-            # óculos redondos: 5×4 de frente, 4×4 no 3/4, 3×4 no perfil
-            wide = squeeze > 0.75 and not is_profile
-            left = int(round(lx)) - 2
-            right = int(round(lx)) + (2 if wide else 1)
+            squeeze = 1.0 if (not front_edge or abs(side) < 0.2) else max(0.65, front)
+            # óculos redondos simétricos: 5×4 (span=4) de frente, 4×4 (span=3) no 3/4, 3×4 (span=2) no perfil
             if is_profile:
-                left = int(round(lx)) - 1
-                right = int(round(lx)) + 1
+                span = 2
+            elif abs(side) < 0.2:
+                span = 4
+            else:
+                span = 3
+            left = int(round(lx - span / 2))
+            right = left + span
             top, bottom = EYE_Y - 2, EYE_Y + 1
+            lenses.append((lens_side, left, right))
+
+            # haste do óculos saindo APENAS para fora (em direção à orelha), nunca atravessando outra lente
+            draw_arm = (is_profile and front_edge) or (abs(side) > 0.35 and not is_profile and near_ear)
+            if draw_arm:
+                ear_x = int(round(CX - side * 5.2))
+                arm_start = (left - 1) if side > 0 else (right + 1)
+                step = -1 if side > 0 else 1
+                if (step < 0 and arm_start >= ear_x) or (step > 0 and arm_start <= ear_x):
+                    for ax in range(arm_start, ear_x + step, step):
+                        if 0 <= ax < W and g[EYE_Y - 1][ax] != ".":
+                            g[EYE_Y - 1][ax] = "K"
+
             for y in range(top, bottom + 1):
                 for x in range(left, right + 1):
                     edge = x in (left, right) or y in (top, bottom)
                     corner = x in (left, right) and y in (top, bottom)
                     if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
                         g[y][x] = "K"
-            # haste do óculos ligando o aro externo à orelha no 3/4 e no perfil
-            if abs(side) > 0.35 and not far:
-                ear_x = int(round(CX - side * 5.2))
-                arm_start = left if side > 0 else right
-                step = -1 if ear_x < arm_start else 1
-                for ax in range(arm_start, ear_x + step, step):
-                    if 0 <= ax < W and g[EYE_Y - 1][ax] != ".":
-                        g[EYE_Y - 1][ax] = "K"
-            # olho dentro da lente transparente: reflexo L/W + pupila K (1×1 ou 1×2 sem fechar a lente)
+
+            # olho dentro da lente transparente: reflexo W/L + pupila K
             if right - left >= 4:
                 px = min(right - 1, max(left + 1, int(round(lx + side * 0.6))))
                 white = px - 1 if side >= 0 else px + 1
@@ -168,8 +178,8 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 if g[EYE_Y - 1][px] != ".":
                     g[EYE_Y - 1][px] = "K"
             elif right - left >= 3:
-                px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
-                white = left + 1 if px == right - 1 else right - 1
+                px = right - 1 if side >= 0 else left + 1
+                white = left + 1 if side >= 0 else right - 1
                 if g[EYE_Y - 1][white] != ".":
                     g[EYE_Y - 1][white] = "W"
                 if g[EYE_Y][white] != ".":
@@ -191,9 +201,12 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 by = BROW_Y + (1 if i == lens_side and abs(front) > 0.4 else 0)
                 if 0 <= bx < W and 0 <= by < H and g[by][bx] in "Ssx":
                     g[by][bx] = "D"
-        if abs(side) < 0.95:  # ponte dos óculos conectando os dois aros
-            for bx in range(int(round(fx - 1)), int(round(fx + 2))):
-                if 0 <= bx < W and g[EYE_Y - 1][bx] in "Ssx":
+        if len(lenses) == 2:  # ponte dos óculos exatamente no vão entre os dois aros
+            lenses_sorted = sorted(lenses, key=lambda item: item[1])
+            bridge_start = lenses_sorted[0][2] + 1
+            bridge_end = lenses_sorted[1][1] - 1
+            for bx in range(bridge_start, bridge_end + 1):
+                if 0 <= bx < W and g[EYE_Y - 1][bx] != ".":
                     g[EYE_Y - 1][bx] = "K"
         # nariz com brilho sutil na ponte e sombra na ponta
         nx = int(round(fx + side * 1.1))
