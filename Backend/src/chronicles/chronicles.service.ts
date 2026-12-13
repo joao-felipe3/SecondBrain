@@ -15,7 +15,7 @@ export interface MentorSceneInput {
   learned: string;
   adjustment: string;
   targetCapacityMinutes?: number;
-  weightPreset?: 'deadline' | 'balanced' | 'deep-work';
+  weightPreset?: 'keep' | 'deadline' | 'balanced' | 'deep-work';
   force?: boolean;
 }
 
@@ -62,10 +62,19 @@ export class ChroniclesService {
     userId: string = DEFAULT_USER_ID,
     now: Date = new Date(),
   ): Promise<ChronicleEntry> {
+    const cutoff = new Date(now.getTime() - MENTOR_WEEK_MS);
+    const existingWeekly = await this.entryModel
+      .findOne({ userId, kind: 'bard-weekly', createdAt: { $gte: cutoff } })
+      .lean()
+      .exec();
+    if (existingWeekly && (existingWeekly as { kind?: string }).kind === 'bard-weekly') {
+      return existingWeekly;
+    }
+
     const [realms, defeated, settings] = await Promise.all([
       this.realmModel.find({ userId }).limit(5).lean().exec(),
       this.entityModel
-        .find({ userId, status: 'defeated' })
+        .find({ userId, status: 'defeated', updatedAt: { $gte: cutoff } })
         .sort({ updatedAt: -1 })
         .limit(8)
         .lean()
@@ -193,6 +202,14 @@ export class ChroniclesService {
     userId: string = DEFAULT_USER_ID,
     input: ProjectEndingInput,
   ): Promise<{ epilogue: ChronicleEntry; relic: ChronicleEntry }> {
+    const existingEpilogue = await this.entryModel
+      .findOne({ userId, kind: 'epilogue', projectId: input.projectId })
+      .lean()
+      .exec();
+    if (existingEpilogue && (existingEpilogue as { kind?: string }).kind === 'epilogue') {
+      throw new BadRequestException('O desfecho narrativo deste projeto já foi selado.');
+    }
+
     const labelMap: Record<ProjectEndingInput['endingChoice'], { title: string; relic: string }> = {
       triumph: { title: 'Epílogo de Triunfo', relic: 'Estandarte da Conquista' },
       wisdom: { title: 'Epílogo da Sabedoria', relic: 'Tomo da Clareza' },

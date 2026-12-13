@@ -421,6 +421,8 @@
               v-model:roguelite-enabled="localSettings.rogueliteEnabled"
               v-model:push-notifications-enabled="localSettings.pushNotificationsEnabled"
               v-model:quiet-hours-use-routine-sleep="localSettings.quietHoursUseRoutineSleep"
+              v-model:quiet-hours-start="localSettings.quietHoursStart"
+              v-model:quiet-hours-end="localSettings.quietHoursEnd"
               :gamification-enabled="localSettings.gamificationEnabled"
               :gentle-mode="localSettings.gentleMode"
               :accent="ACCENT"

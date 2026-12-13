@@ -179,6 +179,13 @@
         >
           <span class="plaque-text">Torre de Vigília</span>
         </button>
+        <span
+          v-if="unlockedSkillsCount > 0"
+          class="plaque"
+          :title="`${unlockedSkillsCount} habilidade(s) desbloqueada(s) ativa(s) no plano do dia`"
+        >
+          <span class="plaque-text">✨ {{ unlockedSkillsCount }} hab.</span>
+        </span>
       </nav>
     </div>
 
@@ -288,8 +295,12 @@ import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDia
 import { useDurability } from '~/composables/useDurability';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useMonitoring } from '~/composables/useMonitoring';
+import { currentCharacter } from '~/composables/useCharacter';
 
 const monitoring = useMonitoring();
+const unlockedSkillsCount = computed(
+  () => ((currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? []).length,
+);
 
 // ---- duas visões do dia: "agora" (uma coisa só, o padrão) e o dia inteiro; fica lembrada a última usada ----
 const VIEW_KEY = 'day-view';

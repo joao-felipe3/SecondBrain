@@ -260,6 +260,15 @@ export class CombatService {
         ? await this.bossGate.evaluate(userId, entity.taskId, entity.gates, now)
         : null;
 
+    if (
+      session.interruptedAt &&
+      session.taskId === input.taskId &&
+      entity &&
+      entity.status === 'active'
+    ) {
+      await this.regen(session, entity, ctx.characterClass, now);
+    }
+
     session.taskId = input.taskId;
     session.projectId = input.projectId ?? entity?.projectId ?? null;
     session.entityId = entity ? String(entity._id) : null;
@@ -378,7 +387,7 @@ export class CombatService {
     session.lastDps = 0;
     session.startedAt = null;
     session.lastTickAt = null;
-    session.interruptedAt = null;
+    session.interruptedAt = !opts?.completed && entity && entity.status === 'active' ? now : null;
     await session.save();
     await this.characterService.setCombatActive(userId, false);
 

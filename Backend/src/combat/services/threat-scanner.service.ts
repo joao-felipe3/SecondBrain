@@ -1,6 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { envString } from '../../config/env';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
+import { resolveCharacterClass } from '../../gamification/rules/character-classes';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { PushService } from '../../notifications-push/push.service';
@@ -59,6 +60,8 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     const state = await this.ledger.getState(userId);
     const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
     const canDrain = !settings?.gentleMode && settings?.penaltiesEnabled !== false;
+    const charClass = resolveCharacterClass(state.extra?.characterClass);
+    const classDrainFactor = charClass.id === 'guardian' ? 0.6 : charClass.id === 'rogue' ? 0.75 : 1;
 
     const furiousTasks: ThreatScanSummary['furiousTasks'] = [];
     let drainedSanity = 0;
@@ -74,15 +77,20 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
       const threat = computeThreatLevel(task.deadline, now);
       if (!threat.inFury) continue;
 
+      const effectiveDrain =
+        canDrain && threat.sanityDrain > 0
+          ? Math.max(1, Math.round(threat.sanityDrain * classDrainFactor))
+          : 0;
+
       furiousTasks.push({
         taskId: task._id,
         name: task.name,
         threatLevel: threat.threatLevel,
-        sanityDrain: canDrain ? threat.sanityDrain : 0,
+        sanityDrain: effectiveDrain,
       });
 
       const idempotencyKey = `threat:${userId}:${task._id}:${dayKey}`;
-      if (canDrain && threat.sanityDrain > 0) {
+      if (canDrain && effectiveDrain > 0) {
         const res = await this.ledger.record({
           userId,
           kind: 'hp-change',
@@ -92,7 +100,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
           occurredAt: now,
           source: { event: 'threat.scanner', refId: task._id },
           explanation: [
-            `Ameaça (${threat.threatLevel}×) em "${task.name}": -${threat.sanityDrain} Sanidade.`,
+            `Ameaça (${threat.threatLevel}×) em "${task.name}": -${effectiveDrain} Sanidade.`,
           ],
         });
 
@@ -100,9 +108,9 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
           const latest = await this.ledger.getState(userId);
           const currentSanity = clampSanity(latest.extra?.sanity);
           await this.ledger.setExtra(userId, {
-            sanity: clampSanity(currentSanity - threat.sanityDrain),
+            sanity: clampSanity(currentSanity - effectiveDrain),
           });
-          drainedSanity += threat.sanityDrain;
+          drainedSanity += effectiveDrain;
         }
 
         if (res || pending.has(idempotencyKey)) {

@@ -121,14 +121,16 @@
               v-if="project.status === 'completed' || donePct >= 100"
               type="button"
               class="cover-ending-btn"
+              :disabled="endingSealed"
               @click="endingDialogOpen = true"
             >
-              🏆 Escolha Narrativa do Desfecho
+              {{ endingSealed ? '🏆 Desfecho Selado no Salão' : '🏆 Escolha Narrativa do Desfecho' }}
             </button>
             <ProjectEndingDialog
               v-model="endingDialogOpen"
               :project-id="project._id"
               :project-name="project.name"
+              @saved="endingSealed = true"
             />
           </section>
 
@@ -225,6 +227,8 @@ import { computed, reactive, ref, watch } from 'vue';
 import ProjectLandmarks from '~/features/projects/components/ProjectLandmarks.vue';
 import ProjectEndingDialog from '~/features/projects/components/ProjectEndingDialog.vue';
 const endingDialogOpen = ref(false);
+const endingSealed = ref(false);
+const autoEndingPrompted = ref(false);
 import { useApi } from '~/composables/api';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
@@ -320,6 +324,18 @@ const donePct = computed(() => {
   const f = forecast.value;
   return f && f.totalHours > 0 ? Math.min(100, Math.round((f.doneHours / f.totalHours) * 100)) : 0;
 });
+
+watch(
+  () => [props.project?.status, donePct.value] as const,
+  ([status, pct], prev) => {
+    const isNowDone = status === 'completed' || pct >= 100;
+    const wasDone = prev ? prev[0] === 'completed' || prev[1] >= 100 : false;
+    if (isNowDone && !wasDone && !endingSealed.value && !autoEndingPrompted.value) {
+      autoEndingPrompted.value = true;
+      endingDialogOpen.value = true;
+    }
+  },
+);
 const steps = computed(() => nextSteps.value?.ready.slice(0, NEXT_STEPS_SHOWN) ?? []);
 const attention = computed(() => {
   if (loading.value) return [];

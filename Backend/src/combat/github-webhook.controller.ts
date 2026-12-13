@@ -2,6 +2,8 @@ import {
   BadRequestException,
   Controller,
   Headers,
+  HttpException,
+  HttpStatus,
   Post,
   Req,
   UnauthorizedException,
@@ -34,7 +36,23 @@ export function verifyGithubHmac256(
 @ApiTags('webhooks')
 @Controller('webhooks')
 export class GithubWebhookController {
+  private readonly rateHits = new Map<string, number[]>();
+
   constructor(private readonly criticalStrike: CriticalStrikeService) {}
+
+  private enforceRateLimit(key: string, maxPerMinute = 60): void {
+    const now = Date.now();
+    const cutoff = now - 60_000;
+    const prev = (this.rateHits.get(key) ?? []).filter((t) => t > cutoff);
+    if (prev.length >= maxPerMinute) {
+      throw new HttpException(
+        'Limite de requisições do webhook GitHub atingido.',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    prev.push(now);
+    this.rateHits.set(key, prev);
+  }
 
   @Post('github')
   async handleGithubPush(
@@ -43,6 +61,7 @@ export class GithubWebhookController {
     @Headers('x-github-delivery') deliveryId: string | undefined,
     @Headers('x-github-event') eventName: string | undefined,
   ): Promise<CriticalStrikeResult | { ignored: true; event?: string }> {
+    this.enforceRateLimit(req.ip || 'github-webhook');
     const secret = envString('GITHUB_WEBHOOK_SECRET');
     const raw = req.rawBody ?? (req.body ? JSON.stringify(req.body) : undefined);
     if (!verifyGithubHmac256(raw, signature, secret)) {
