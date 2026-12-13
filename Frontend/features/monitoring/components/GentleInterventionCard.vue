@@ -25,15 +25,16 @@
     </p>
 
     <p v-if="showActiveConfirm" class="gentle-warn">
-      Há um foco ativo no momento. Deseja mesmo alternar para o sprint de {{ current.sprintMinutes }} min?
+      Há um foco ativo no momento. Deseja mesmo alternar para o sprint de
+      {{ current.sprintMinutes }} min?
     </p>
 
     <div class="gentle-actions">
       <button type="button" class="gentle-btn is-primary" @click="onAccept">
-        Retomar missão
+        {{ primaryLabel }}
       </button>
       <button
-        v-if="current.suggestedTaskId"
+        v-if="current.suggestedTaskId && current.actionType !== 'gentle-nudge'"
         type="button"
         class="gentle-btn is-sprint"
         @click="onStart5Min"
@@ -51,7 +52,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { usePomodoro } from '~/composables/usePomodoro';
 
@@ -69,20 +70,50 @@ const pomodoro = usePomodoro();
 const confirmSwitch = ref(false);
 
 const current = computed(() => interventions.value[0] ?? null);
+const primaryLabel = computed(() => {
+  switch (current.value?.actionType) {
+    case 'gentle-nudge':
+      return 'Entendido';
+    case 'quick-checkin':
+      return 'Fazer check-in';
+    default:
+      return 'Retomar missão';
+  }
+});
 const showActiveConfirm = computed(
   () => confirmSwitch.value || Boolean(current.value?.activeCombatWarning && !pomodoro.isIdle.value),
 );
 
-onMounted(() => {
-  if (isEnabled.value && !isPaused.value) {
-    void loadInterventions();
-  }
-});
+watch(
+  [isEnabled, isPaused],
+  ([enabled, paused]) => {
+    if (enabled && !paused) {
+      void loadInterventions();
+    }
+  },
+  { immediate: true },
+);
 
 async function onAccept() {
   if (!current.value) return;
+  const actionType = current.value.actionType;
+  const taskId = current.value.suggestedTaskId;
   confirmSwitch.value = false;
   await acceptIntervention(current.value._id);
+  if (actionType === 'gentle-nudge') return;
+  if (typeof navigateTo === 'function') {
+    const target =
+      actionType === 'quick-checkin'
+        ? '/monitoring'
+        : taskId
+          ? `/day?task=${encodeURIComponent(taskId)}`
+          : '/day';
+    try {
+      await navigateTo(target);
+    } catch {
+      // fallback em testes unitários sem router
+    }
+  }
 }
 
 async function onStart5Min() {
@@ -90,6 +121,9 @@ async function onStart5Min() {
   if (!pomodoro.isIdle.value && !confirmSwitch.value) {
     confirmSwitch.value = true;
     return;
+  }
+  if (!pomodoro.isIdle.value) {
+    await pomodoro.skip();
   }
   const seconds = Math.max(1, current.value.sprintMinutes || 5) * 60;
   pomodoro.startSprint(current.value.suggestedTaskId, seconds);

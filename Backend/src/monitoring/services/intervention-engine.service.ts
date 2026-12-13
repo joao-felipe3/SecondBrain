@@ -1,6 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
+import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { TaskRecord } from '../../tasks/domain/task.types';
@@ -34,6 +37,8 @@ export class InterventionEngineService {
     @InjectModel(IfThenRule.name)
     private readonly ruleModel: Model<IfThenRule>,
     private readonly tasks: TaskRepository,
+    @Optional() private readonly settingsService?: SettingsService,
+    @Optional() private readonly ledger?: GameLedgerService,
   ) {}
 
   /** Seleciona tarefa difícil aberta prioritária para sugerir desbloqueio em 5 min. */
@@ -106,23 +111,38 @@ export class InterventionEngineService {
     return created.toObject();
   }
 
-  /** Detecta sequência contínua de distrações (>= 2 seguidas) e sugere retomada gentil. */
+  /** Detecta sequência contínua de distrações (>= limiar configurado) e sugere retomada gentil. */
   async detectDistractionStreak(userId: string) {
+    const settings = this.settingsService
+      ? await this.settingsService.getSettings(userId).catch(() => null)
+      : null;
+    const configuredThreshold = Math.max(1, Number(settings?.distractionStreakThreshold ?? 2) || 2);
+
+    // Verifica se há regra Se-Então customizada para distraction-streak
+    const customRule = await this.ruleModel
+      .findOne({ userId, enabled: true, 'trigger.type': 'distraction-streak' })
+      .lean()
+      .exec();
+
+    const requiredStreak = customRule
+      ? Math.max(1, Number(customRule.trigger.minStreak ?? configuredThreshold) || 2)
+      : configuredThreshold;
+
     const recent = await this.signalModel
       .find({ userId })
       .sort({ occurredAt: -1 })
-      .limit(3)
+      .limit(Math.max(5, requiredStreak + 2))
       .select({ classification: 1, occurredAt: 1 })
       .lean()
       .exec();
 
-    if (recent.length < 2) return null;
+    if (recent.length < requiredStreak) return null;
     let streak = 0;
     for (const s of recent) {
       if (s.classification === 'distracted') streak += 1;
       else break;
     }
-    if (streak < 2) return null;
+    if (streak < requiredStreak) return null;
 
     // Respeita cooldown de 45 min entre intervenções automáticas de distração
     const cooldownSince = new Date(Date.now() - 45 * 60_000);
@@ -136,14 +156,7 @@ export class InterventionEngineService {
       .exec();
     if (recentAuto) return null;
 
-    // Verifica se há regra Se-Então customizada para distraction-streak
-    const customRule = await this.ruleModel
-      .findOne({ userId, enabled: true, 'trigger.type': 'distraction-streak' })
-      .lean()
-      .exec();
-
     if (customRule) {
-      if ((customRule.trigger.minStreak ?? 2) > streak) return null;
       if (
         customRule.lastTriggeredAt &&
         Date.now() - new Date(customRule.lastTriggeredAt).getTime() < customRule.cooldownMinutes * 60_000
@@ -167,12 +180,54 @@ export class InterventionEngineService {
       triggerType: 'distraction-streak',
       actionType: 'suggest-5min-sprint',
       title: 'Pausa para respirar e retomar?',
-      message: 'Notamos dois momentos seguidos fora de foco. Que tal destravar 5 minutos sem pressão?',
+      message: `Notamos ${streak} momentos seguidos fora de foco. Que tal destravar 5 minutos sem pressão?`,
       sprintMinutes: 5,
     });
   }
 
+  /** Avalia regras Se-Então do tipo horário do dia dentro da janela de 60 minutos do horário configurado. */
+  async evaluateTimeOfDay(userId: string, now = new Date()): Promise<void> {
+    const rules = await this.ruleModel
+      .find({ userId, enabled: true, 'trigger.type': 'time-of-day' })
+      .exec();
+    if (!rules.length) return;
+
+    const ledgerState = this.ledger ? await this.ledger.getState(userId).catch(() => null) : null;
+    const tz = normalizeTzOffset(ledgerState?.tzOffsetMinutes ?? now.getTimezoneOffset());
+    const shifted = new Date(now.getTime() - tz * 60_000);
+    const currentMinutes = shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+    const todayKey = localDayKey(now, tz);
+
+    for (const rule of rules) {
+      const hhmm = rule.trigger?.hhmm?.trim();
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) continue;
+      const [hStr, mStr] = hhmm.split(':');
+      const targetMinutes = Number(hStr) * 60 + Number(mStr);
+      const diff = currentMinutes - targetMinutes;
+      if (diff < 0 || diff >= 60) continue;
+
+      if (rule.lastTriggeredAt) {
+        const lastDate = new Date(rule.lastTriggeredAt);
+        if (localDayKey(lastDate, tz) === todayKey) continue;
+        if (now.getTime() - lastDate.getTime() < rule.cooldownMinutes * 60_000) continue;
+      }
+
+      rule.lastTriggeredAt = now;
+      await rule.save();
+      await this.createIntervention({
+        userId,
+        ruleId: String(rule._id),
+        triggerType: 'time-of-day',
+        actionType: rule.action.type,
+        title: rule.name,
+        message: rule.action.message,
+        sprintMinutes: rule.action.sprintMinutes ?? 5,
+      });
+    }
+  }
+
   async listPending(userId: string) {
+    await this.evaluateTimeOfDay(userId).catch(() => undefined);
     const now = new Date();
     return this.logModel
       .find({

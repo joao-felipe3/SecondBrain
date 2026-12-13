@@ -1,3 +1,4 @@
+import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import type { DayPart, EmaDimension } from '../schemas/ema-checkin.schema';
 
 export const EMA_MIN_SAMPLES = 5;
@@ -63,9 +64,15 @@ function avg(nums: number[]): number | null {
   return Number((nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2));
 }
 
-function dayKeyFromDate(d: Date | string): string {
+function dayKeyFromDate(d: Date | string, tzOffsetMinutes?: number): string {
   const dt = new Date(d);
-  return Number.isNaN(dt.getTime()) ? '' : dt.toISOString().slice(0, 10);
+  if (Number.isNaN(dt.getTime())) return '';
+  const tz = normalizeTzOffset(
+    typeof tzOffsetMinutes === 'number' && Number.isFinite(tzOffsetMinutes)
+      ? tzOffsetMinutes
+      : dt.getTimezoneOffset(),
+  );
+  return localDayKey(dt, tz);
 }
 
 const DAY_PARTS: DayPart[] = ['morning', 'afternoon', 'evening', 'night'];
@@ -153,8 +160,12 @@ export function computeEmaCorrelations(input: {
         .filter((c) => typeof c.answers?.energy === 'number' && c.answers.energy <= 2)
         .map((c) => c.dayKey),
     );
-    const highSessions = sessions.filter((s) => highEnergyDays.has(dayKeyFromDate(s.endedAt)));
-    const lowSessions = sessions.filter((s) => lowEnergyDays.has(dayKeyFromDate(s.endedAt)));
+    const highSessions = sessions.filter((s) =>
+      highEnergyDays.has(dayKeyFromDate(s.endedAt, tzOffsetMinutes)),
+    );
+    const lowSessions = sessions.filter((s) =>
+      lowEnergyDays.has(dayKeyFromDate(s.endedAt, tzOffsetMinutes)),
+    );
     if (highSessions.length > 0 && lowSessions.length > 0) {
       const highRate = Math.round(
         (highSessions.filter((s) => s.completed).length / highSessions.length) * 100,

@@ -76,6 +76,8 @@ interface ChronicleEntryItem {
   title: string;
   body: string;
   generationSource: string;
+  createdAt?: string;
+  periodEnd?: string;
 }
 
 const { get, post } = useApiFetch();
@@ -90,7 +92,14 @@ const mentorFeedback = ref('');
 async function loadEntries() {
   const userId = encodeURIComponent(getUserId());
   const res = await get<{ entries: ChronicleEntryItem[] }>(`/chronicles/${userId}`);
-  if (res?.entries) entries.value = res.entries;
+  if (res?.entries) {
+    entries.value = res.entries;
+    const latest = res.entries[0];
+    const latestKey = latest?._id || latest?.createdAt || latest?.periodEnd || '';
+    if (latestKey && typeof localStorage !== 'undefined') {
+      localStorage.setItem('chronicles-last-seen', latestKey);
+    }
+  }
 }
 
 async function generateBard() {

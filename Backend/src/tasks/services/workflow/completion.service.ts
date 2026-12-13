@@ -19,6 +19,16 @@ import { TasksRecurringService } from './recurring.service';
 import { TasksWriteService } from './write.service';
 import { resolveTargetOrder } from './utils/kanban.utils';
 
+function localCalendarDay(date: Date): string {
+  if (date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0) {
+    return date.toISOString().slice(0, 10);
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 @Injectable()
 export class TasksCompletionService {
   constructor(
@@ -142,9 +152,10 @@ export class TasksCompletionService {
 
     // Check if task exists first
     const existing = await this.getTaskOrThrow(taskId);
-    const oldDay = new Date(existing.deadline).toISOString().slice(0, 10);
-    const nextDay = parsedDeadline.toISOString().slice(0, 10);
-    const movedForward = !existing.isConcluded && nextDay > oldDay;
+    const oldDate = new Date(existing.deadline);
+    const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
+    const nextDay = localCalendarDay(parsedDeadline);
+    const movedForward = !existing.isConcluded && Boolean(oldDay) && nextDay > oldDay;
 
     let updatedTask = await this.tasks.update(taskId, {
       deadline: parsedDeadline,

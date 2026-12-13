@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { DomainEvents, OnDomainEvent, TaskPostponedEvent } from '../../shared/events';
+import {
+  DomainEvents,
+  OnDomainEvent,
+  PomodoroSessionLoggedEvent,
+  TaskPostponedEvent,
+} from '../../shared/events';
 import {
   IfThenRule,
   type IfThenAction,
@@ -81,6 +86,16 @@ export class IfThenRulesService {
       taskId: typeof event.task._id === 'string' ? event.task._id : undefined,
       taskName: typeof event.task.name === 'string' ? event.task.name : undefined,
       postponeCount: event.postponeCount,
+    });
+  }
+
+  @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
+  async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent) {
+    const { session, userId } = event;
+    if (session.completed) return;
+    if (session.kind === 'short-break' || session.kind === 'long-break') return;
+    await this.evaluateTrigger(userId, 'focus-interrupted', {
+      taskId: session.taskId ?? undefined,
     });
   }
 

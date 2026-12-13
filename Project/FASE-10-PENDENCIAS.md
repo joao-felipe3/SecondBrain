@@ -220,35 +220,35 @@ Cada um com `idle`, `attack`, `hit`, `flee` e uma ação nova de derrota, em `Fr
 
 ### 2.1 Não funciona
 
-- [ ] **Diário sem as missões vencidas** (item 30). Nada grava entradas do tipo `victory`.
+- [x] **Diário sem as missões vencidas** (item 30). Nada grava entradas do tipo `victory`.
       [chronicles.service.ts](../Backend/src/chronicles/chronicles.service.ts)
-- [ ] **Concluir tarefa fora do foco não derrota o inimigo.** Só o da última missão em combate cai.
+- [x] **Concluir tarefa fora do foco não derrota o inimigo.** Só o da última missão em combate cai.
       [combat-events.listener.ts](../Backend/src/combat/listeners/combat-events.listener.ts)
-- [ ] **Retentativas nunca rodam** (itens 2 e 3). O job volta para a fila e ninguém o executa, nem na subida do app. Após
+- [x] **Retentativas nunca rodam** (itens 2 e 3). O job volta para a fila e ninguém o executa, nem na subida do app. Após
       3 falhas, usar o gerador local para a tarefa não ficar sem inimigo.
       [rpg-queue.service.ts](../Backend/src/rpg/services/rpg-queue.service.ts)
-- [ ] **Interrupção no Bloco Maker trava o dano até o fim do bloco.** O cronômetro segue, o combate não volta.
+- [x] **Interrupção no Bloco Maker trava o dano até o fim do bloco.** O cronômetro segue, o combate não volta.
       [usePomodoro.ts](../Frontend/composables/usePomodoro.ts)
-- [ ] **Desligar o push não avisa o Backend.** O pedido vai para o endereço do Frontend e com o corpo em formato errado.
+- [x] **Desligar o push não avisa o Backend.** O pedido vai para o endereço do Frontend e com o corpo em formato errado.
       [usePushNotifications.ts](../Frontend/composables/usePushNotifications.ts)
-- [ ] **Sanidade só cai.** Recupera apenas pelo Roguelite, desligado por padrão (decisão B1).
-- [ ] **Geração de inimigo pela IA voltou vazia** na única chamada real observada (11/12/2026). Suspeita, não
-      confirmada: o limite de 300 tokens de saída em `rpg-queue.service.ts` é curto para o modelo.
+- [x] **Sanidade só cai.** Recupera apenas pelo Roguelite, desligado por padrão (decisão B1).
+- [x] **Geração de inimigo pela IA voltou vazia** na única chamada real observada (11/12/2026). Suspeita, não
+      confirmada: o limite de 300 tokens de saída em `rpg-queue.service.ts` é curto para o modelo (elevado para 1024).
 
 ### 2.2 Feito pela metade
 
-- [ ] Bardo sem limite semanal (cada clique chama o Gemini) e com vitórias de qualquer época (item 33).
-- [ ] Cena com o Mestre: a opção padrão "Equilibrado" sobrescreve pesos do plano do dia ajustados à mão (item 37).
-- [ ] Escolha Narrativa repetível, gerando relíquias duplicadas, e sem abrir sozinha na conclusão (item 32).
+- [x] Bardo sem limite semanal (cada clique chama o Gemini) e com vitórias de qualquer época (item 33).
+- [x] Cena com o Mestre: a opção padrão "Equilibrado" sobrescreve pesos do plano do dia ajustados à mão (item 37).
+- [x] Escolha Narrativa repetível, gerando relíquias duplicadas, e sem abrir sozinha na conclusão (item 32).
 - [ ] Arco de Treino muda só os nomes dos atos (item 35).
 - [ ] Atos contam só tarefas concluídas, sem ondas, marcos ou Boss Gate (item 27).
-- [ ] Energia baixa não sugere pausa nem recuperação (item 19).
-- [ ] Webhook do GitHub sem limite de requisições (item 12).
-- [ ] Regeneração do chefe se perde ao clicar em "Parar" (item 13).
-- [ ] Perda de Sanidade por prazo ignora a classe (Ladino e Guardião deveriam perder menos).
-- [ ] Horário de silêncio manual sem campo nas configurações (item 17).
-- [ ] Habilidades desbloqueadas sem destaque no combate e no plano do dia.
-- [ ] Saguão sem aviso de crônica nova (item 29).
+- [x] Energia baixa não sugere pausa nem recuperação (item 19).
+- [x] Webhook do GitHub sem limite de requisições (item 12).
+- [x] Regeneração do chefe se perde ao clicar em "Parar" (item 13).
+- [x] Perda de Sanidade por prazo ignora a classe (Ladino e Guardião deveriam perder menos).
+- [x] Horário de silêncio manual sem campo nas configurações (item 17).
+- [x] Habilidades desbloqueadas sem destaque no combate e no plano do dia.
+- [x] Saguão sem aviso de crônica nova (item 29).
 - [ ] "Decomposição tática" virou só mais dano crítico.
 
 ### 2.3 Documentos e configuração

@@ -118,5 +118,23 @@ describe('Monitoramento Fatia 2 ponta a ponta (Fase 11)', () => {
     expect(nextRes.body.signal.classification).toBe('productive');
     expect(nextRes.body.signal.classificationSource).toBe('privacy-rule');
     expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+
+    // Correção com allowAi: false marca allowAiSnapshot: false e não vaza no few-shot para o Gemini
+    const privateSig = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ text: 'Anotação sigilosa interna', source: 'manual' })
+      .expect(201);
+    await http
+      .patch(`/monitoring/${USER}/signals/${privateSig.body.signal._id}/feedback`)
+      .send({ classification: 'neutral', allowAi: false })
+      .expect(200);
+
+    mockGenerateContent.mockClear();
+    await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ text: 'Estudando capítulo 3 de algoritmos', source: 'manual' })
+      .expect(201);
+    const promptSent = JSON.stringify(mockGenerateContent.mock.calls[0] ?? []);
+    expect(promptSent).not.toContain('Anotação sigilosa interna');
   });
 });

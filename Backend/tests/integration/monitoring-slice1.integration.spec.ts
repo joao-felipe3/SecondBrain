@@ -158,4 +158,26 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
     const signals = await conn.collection('context_signals').find({ userId: USER }).toArray();
     expect(signals.some((s) => s.source === 'app' && s.classification === 'productive')).toBe(true);
   });
+
+  it('sanitiza caminhos com espaço e telefones sem mascarar palavras normais nem confundir video com ide', async () => {
+    const pathRes = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({
+        source: 'manual',
+        text: 'Abrindo C:\\Users\\GILSON\\Meus Documentos\\segredo cliente.txt ligando (11) 98765-4321 skateboarding',
+      })
+      .expect(201);
+
+    expect(pathRes.body.signal.sanitizedText).not.toContain('segredo cliente.txt');
+    expect(pathRes.body.signal.sanitizedText).not.toContain('98765-4321');
+    expect(pathRes.body.signal.sanitizedText).toContain('[path]');
+    expect(pathRes.body.signal.sanitizedText).toContain('[num]');
+    expect(pathRes.body.signal.sanitizedText).toContain('skateboarding');
+
+    const videoRes = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'assistindo video no youtube' })
+      .expect(201);
+    expect(videoRes.body.signal.classification).toBe('distracted');
+  });
 });

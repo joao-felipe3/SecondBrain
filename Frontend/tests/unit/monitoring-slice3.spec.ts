@@ -118,4 +118,56 @@ describe('Monitoring Fatia 3 Frontend (GentleInterventionCard, IfThenRulesTab, S
     expect(apiMocks.post).toHaveBeenCalledTimes(1);
     expect(wrapper.text()).toContain('Desbloqueio após adiamentos');
   });
+
+  it('carrega intervenções quando configurações chegam depois da montagem e inicia sprint com foco ativo', async () => {
+    const settings = useSettings();
+    settings.settings.value = {
+      ...settings.settings.value,
+      monitoringEnabled: false,
+      monitoringPaused: false,
+    };
+    const pendingList = [
+      {
+        _id: 'int-2',
+        triggerType: 'distraction-streak' as const,
+        actionType: 'suggest-5min-sprint' as const,
+        title: 'Retomar?',
+        message: 'Que tal 5 min?',
+        suggestedTaskId: 'task-hard',
+        suggestedTaskName: 'Capítulo difícil',
+        sprintMinutes: 5,
+        status: 'pending' as const,
+        activeCombatWarning: false,
+        occurredAt: '2026-12-12T15:00:00.000Z',
+      },
+    ];
+    apiMocks.get.mockResolvedValue(pendingList);
+    apiMocks.post.mockResolvedValue({ status: 'accepted' });
+
+    const wrapper = mount(GentleInterventionCard);
+    await flushPromises();
+    expect(apiMocks.get).not.toHaveBeenCalled();
+
+    settings.settings.value = {
+      ...settings.settings.value,
+      monitoringEnabled: true,
+    };
+    await flushPromises();
+    expect(apiMocks.get).toHaveBeenCalledWith('/monitoring/default-user/interventions');
+    expect(wrapper.text()).toContain('Capítulo difícil');
+
+    // Simula foco ativo antes de clicar no sprint de 5 min
+    const pomodoro = usePomodoro();
+    pomodoro.startSprint('other-task', 600);
+    expect(pomodoro.isIdle.value).toBe(false);
+
+    await wrapper.find('.gentle-btn.is-sprint').trigger('click');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Confirmar 5 min');
+
+    await wrapper.find('.gentle-btn.is-sprint').trigger('click');
+    await flushPromises();
+    expect(pomodoro.state.value.taskId).toBe('task-hard');
+    expect(pomodoro.state.value.plannedSeconds).toBe(300);
+  });
 });

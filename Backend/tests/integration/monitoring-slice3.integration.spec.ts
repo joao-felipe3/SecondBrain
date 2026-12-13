@@ -163,4 +163,45 @@ describe('Monitoramento Fatia 3 ponta a ponta (Fase 11)', () => {
     const after = await http.get(`/monitoring/${USER}/interventions`).expect(200);
     expect(after.body).toHaveLength(0);
   });
+
+  it('respeita distractionStreakThreshold configurado e dispara time-of-day na janela', async () => {
+    await http.patch(`/settings/${USER}`).send({ distractionStreakThreshold: 3 }).expect(200);
+
+    await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'Vendo feed no youtube' })
+      .expect(201);
+    await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'Vendo meme no reddit' })
+      .expect(201);
+    const beforeThird = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+    expect(beforeThird.body).toHaveLength(0);
+
+    await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'Mais um reel no instagram' })
+      .expect(201);
+    const afterThird = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+    expect(
+      afterThird.body.some((i: { triggerType: string }) => i.triggerType === 'distraction-streak'),
+    ).toBe(true);
+
+    const now = new Date();
+    const hhmm = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
+    await http
+      .post(`/monitoring/${USER}/if-then-rules`)
+      .send({
+        name: 'Check-in da tarde',
+        trigger: { type: 'time-of-day', hhmm },
+        action: { type: 'quick-checkin', message: 'Como está sua energia agora?' },
+        cooldownMinutes: 60,
+      })
+      .expect(201);
+
+    const withTimeRule = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+    expect(withTimeRule.body.some((i: { triggerType: string }) => i.triggerType === 'time-of-day')).toBe(
+      true,
+    );
+  });
 });

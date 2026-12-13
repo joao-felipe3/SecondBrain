@@ -40,6 +40,13 @@
         </select>
       </div>
 
+      <div v-if="triggerType === 'time-of-day'" class="ifthen-row">
+        <label class="ifthen-cool">
+          <span>Horário (HH:MM):</span>
+          <input v-model="triggerHhmm" type="time" class="ifthen-num" aria-label="Horário do gatilho" />
+        </label>
+      </div>
+
       <input
         v-model="message"
         type="text"
@@ -70,9 +77,7 @@
           <button type="button" class="ifthen-mini" @click="toggleIfThenRule(r._id, !r.enabled)">
             {{ r.enabled ? 'Ativa' : 'Pausada' }}
           </button>
-          <button type="button" class="ifthen-mini" @click="removeIfThenRule(r._id)">
-            Remover
-          </button>
+          <button type="button" class="ifthen-mini" @click="removeIfThenRule(r._id)">Remover</button>
         </div>
       </li>
     </ul>
@@ -92,6 +97,7 @@ const { ifThenRules, loadIfThenRules, createIfThenRule, toggleIfThenRule, remove
 
 const name = ref('');
 const triggerType = ref<IfThenTriggerType>('task-postponed');
+const triggerHhmm = ref('14:00');
 const actionType = ref<IfThenActionType>('suggest-5min-sprint');
 const message = ref('');
 const cooldownMinutes = ref(60);
@@ -143,7 +149,13 @@ async function onCreate() {
   if (!name.value.trim() || !message.value.trim()) return;
   await createIfThenRule({
     name: name.value.trim(),
-    trigger: { type: triggerType.value, minPostpones: 2, minStreak: 2, maxRating: 2 },
+    trigger: {
+      type: triggerType.value,
+      minPostpones: 2,
+      minStreak: 2,
+      maxRating: 2,
+      hhmm: triggerType.value === 'time-of-day' ? triggerHhmm.value : undefined,
+    },
     action: { type: actionType.value, message: message.value.trim(), sprintMinutes: 5 },
     cooldownMinutes: cooldownMinutes.value,
   });
@@ -153,9 +165,22 @@ async function onCreate() {
 </script>
 
 <style scoped>
-.ifthen-tab { display: flex; flex-direction: column; gap: 12px; }
-.ifthen-caption { margin: 0 0 6px; font-size: 12px; font-weight: 700; color: #46230d; }
-.ifthen-template-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.ifthen-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ifthen-caption {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #46230d;
+}
+.ifthen-template-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
 .ifthen-tpl-btn,
 .ifthen-mini,
 .ifthen-submit {
@@ -177,7 +202,12 @@ async function onCreate() {
   border: 1.5px solid rgba(106, 69, 32, 0.35);
   border-radius: 10px;
 }
-.ifthen-row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ifthen-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
 .ifthen-input,
 .ifthen-select,
 .ifthen-num {
@@ -189,18 +219,50 @@ async function onCreate() {
   font-size: 12px;
 }
 .ifthen-input,
-.ifthen-select { flex: 1; min-width: 140px; }
-.ifthen-num { width: 64px; }
-.ifthen-cool { display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 600; }
-.ifthen-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ifthen-select {
+  flex: 1;
+  min-width: 140px;
+}
+.ifthen-num {
+  width: 64px;
+}
+.ifthen-cool {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.ifthen-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 .ifthen-item {
   padding: 10px;
   background: rgba(255, 246, 224, 0.45);
   border: 1.5px solid rgba(106, 69, 32, 0.35);
   border-radius: 9px;
 }
-.ifthen-item-top { display: flex; justify-content: space-between; font-size: 12.5px; }
-.ifthen-meta { font-size: 11px; opacity: 0.75; }
-.ifthen-item-msg { margin: 4px 0 8px; font-size: 12px; color: #4d2911; }
-.ifthen-item-actions { display: flex; gap: 6px; }
+.ifthen-item-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+.ifthen-meta {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.ifthen-item-msg {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  color: #4d2911;
+}
+.ifthen-item-actions {
+  display: flex;
+  gap: 6px;
+}
 </style>

@@ -128,6 +128,8 @@ export class MonitoringSignalsService {
     let rationale: string;
     let classificationSource: ClassificationSource;
 
+    const isInternalAppSignal = (dto.source ?? 'manual') === 'app';
+
     if (matchedRule?.forcedLabel) {
       classification = matchedRule.forcedLabel;
       confidence = 1;
@@ -140,7 +142,7 @@ export class MonitoringSignalsService {
         appOrSite,
         categoryHint: dto.categoryHint ?? null,
         activeTaskId: dto.activeTaskId ?? null,
-        allowAi: allowAiSnapshot,
+        allowAi: allowAiSnapshot && !isInternalAppSignal,
         dayKey,
       });
       classification = classified.classification;
@@ -187,16 +189,20 @@ export class MonitoringSignalsService {
       throw new NotFoundException('Sinal de contexto não encontrado.');
     }
     const rationale = dto.note?.trim() || 'Corrigido manualmente pelo usuário.';
+    const signalUpdate: Record<string, unknown> = {
+      classification: dto.classification,
+      classificationSource: 'user-corrected',
+      confidence: 1,
+      rationale: rationale.slice(0, 240),
+    };
+    if (typeof dto.allowAi === 'boolean') {
+      signalUpdate.allowAiSnapshot = dto.allowAi;
+    }
     const updated = await this.signalModel
       .findOneAndUpdate(
         { _id: signalId, userId },
         {
-          $set: {
-            classification: dto.classification,
-            classificationSource: 'user-corrected',
-            confidence: 1,
-            rationale: rationale.slice(0, 240),
-          },
+          $set: signalUpdate,
         },
         { returnDocument: 'after' },
       )

@@ -1,5 +1,6 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
+import { trackChanges } from '../../shared/live/change-feed';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import type { IfThenActionType, IfThenTriggerType } from './if-then-rule.schema';
 
@@ -64,3 +65,4 @@ export class InterventionLog {
 
 export const InterventionLogSchema = SchemaFactory.createForClass(InterventionLog);
 InterventionLogSchema.index({ userId: 1, status: 1, occurredAt: -1 });
+InterventionLogSchema.plugin(trackChanges('monitoring'));

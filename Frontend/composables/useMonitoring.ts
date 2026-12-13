@@ -34,17 +34,10 @@ export interface ContextSignalView {
 }
 
 export type IfThenTriggerType =
-  | 'task-postponed'
-  | 'time-of-day'
-  | 'distraction-streak'
-  | 'low-checkin'
-  | 'focus-interrupted';
+  'task-postponed' | 'time-of-day' | 'distraction-streak' | 'low-checkin' | 'focus-interrupted';
 
 export type IfThenActionType =
-  | 'suggest-5min-sprint'
-  | 'gentle-nudge'
-  | 'quick-checkin'
-  | 'resume-mission';
+  'suggest-5min-sprint' | 'gentle-nudge' | 'quick-checkin' | 'resume-mission';
 
 export interface IfThenRuleView {
   _id: string;
@@ -126,10 +119,42 @@ export function resetMonitoringState() {
   drawerOpen.value = false;
 }
 
+export interface RoutineSleepBlock {
+  kind?: string;
+  daysOfWeek: number[];
+  startMinute: number;
+  durationMinutes: number;
+}
+
+const routineSleepBlocks = ref<RoutineSleepBlock[]>([]);
+let routineSleepLoaded = false;
+
 export function isClientInQuietHours(
   now: Date,
-  s: Pick<Settings, 'quietHoursStart' | 'quietHoursEnd'>,
+  s: Pick<Settings, 'quietHoursStart' | 'quietHoursEnd'> & {
+    quietHoursUseRoutineSleep?: boolean;
+  },
+  sleepBlocks: RoutineSleepBlock[] = routineSleepBlocks.value,
 ): boolean {
+  if (s.quietHoursUseRoutineSleep !== false && sleepBlocks.length > 0) {
+    const minuteOfDay = now.getHours() * 60 + now.getMinutes();
+    const dayOfWeek = now.getDay();
+    const prevDayOfWeek = (dayOfWeek + 6) % 7;
+    for (const block of sleepBlocks) {
+      const start = Number(block.startMinute) || 0;
+      const dur = Math.max(0, Number(block.durationMinutes) || 0);
+      const end = start + dur;
+      if (block.daysOfWeek?.includes(dayOfWeek)) {
+        if (end <= 1440 && minuteOfDay >= start && minuteOfDay < end) return true;
+        if (end > 1440 && minuteOfDay >= start) return true;
+      }
+      if (end > 1440 && block.daysOfWeek?.includes(prevDayOfWeek)) {
+        if (minuteOfDay < end - 1440) return true;
+      }
+    }
+    return false;
+  }
+
   const start = ((Number(s.quietHoursStart) % 1440) + 1440) % 1440;
   const end = ((Number(s.quietHoursEnd) % 1440) + 1440) % 1440;
   if (start === end) return false;
@@ -155,6 +180,16 @@ export function useMonitoring() {
     if (!s.monitoringEnabled || s.monitoringPaused || s.silenceNotifications) {
       promptDue.value = false;
       return false;
+    }
+    if (s.quietHoursUseRoutineSleep !== false && !routineSleepLoaded) {
+      routineSleepLoaded = true;
+      void get<RoutineSleepBlock[]>(`/routine/${encodeURIComponent(getUserId())}`)
+        .then((blocks) => {
+          if (Array.isArray(blocks)) {
+            routineSleepBlocks.value = blocks.filter((b) => b.kind === 'sleep');
+          }
+        })
+        .catch(() => undefined);
     }
     if (isClientInQuietHours(new Date(nowMs), s)) {
       promptDue.value = false;
@@ -250,10 +285,7 @@ export function useMonitoring() {
     forcedLabel?: SignalClassification | null;
   }) {
     const userId = encodeURIComponent(getUserId());
-    const saved = await post<MonitoringPrivacyRuleView>(
-      `/monitoring/${userId}/privacy-rules`,
-      payload,
-    );
+    const saved = await post<MonitoringPrivacyRuleView>(`/monitoring/${userId}/privacy-rules`, payload);
     if (saved?._id) {
       const idx = rules.value.findIndex((r) => r.pattern === saved.pattern);
       if (idx >= 0) rules.value.splice(idx, 1, saved);

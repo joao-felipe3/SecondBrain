@@ -71,7 +71,11 @@ export class SignalClassifierService {
           ? this.tasks.findById(input.activeTaskId).catch(() => null)
           : this.tasks.findOne({ status: 'doing' }).catch(() => null),
         this.signalModel
-          .find({ userId: input.userId, classificationSource: 'user-corrected' })
+          .find({
+            userId: input.userId,
+            classificationSource: 'user-corrected',
+            allowAiSnapshot: { $ne: false },
+          })
           .sort({ updatedAt: -1 })
           .limit(6)
           .select({ sanitizedText: 1, classification: 1 })

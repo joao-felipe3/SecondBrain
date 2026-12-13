@@ -6,7 +6,7 @@
       <span v-if="combat.lastCriticalStrike" class="crit-pill">
         ⚡ CRÍTICO −{{ combat.lastCriticalStrike.damage }} HP
       </span>
-      <span v-if="unlockedSkills.length" class="skill-pill" :title="unlockedSkills.join(', ')">
+      <span v-if="unlockedSkills.length" class="skill-pill" :title="unlockedSkillTitles.join(', ')">
         ✨ {{ unlockedSkills.length }} {{ unlockedSkills.length === 1 ? 'habilidade' : 'habilidades' }}
       </span>
       <button type="button" class="minimal-toggle" @click="minimal = !minimal">
@@ -15,7 +15,8 @@
     </div>
 
     <p v-if="lowEnergyAlert" class="energy-recovery-hint" role="status">
-      ⚡ Energia baixa ({{ combat.energyLevel }}%): considere uma pausa curta ou um Upkeep de recuperação.
+      ⚡ Energia baixa ({{ combat.energyLevel }}%): considere uma pausa curta ou um Upkeep de
+      recuperação.
     </p>
 
     <div v-if="!minimal" class="stage-arena" :class="{ 'is-shaking': arenaShake }">
@@ -119,9 +120,24 @@ onMounted(() => {
   void socket.refreshState().catch(() => undefined);
 });
 
+const SKILL_LABELS: Record<string, string> = {
+  focus_quick_flow: 'Fluxo Acelerado',
+  focus_interruption_shield: 'Escudo de Concentração',
+  focus_deep_mastery: 'Maestria Profunda',
+  exec_anchor_extend: 'Eco da Âncora',
+  exec_tactical_break: 'Decomposição Tática',
+  exec_blitz_opener: 'Abertura Relâmpago',
+  cons_extra_freeze: 'Reserva de Inverno',
+  cons_threat_radar: 'Radar de Ameaça',
+  cons_steady_aura: 'Aura Inabalável',
+};
+
 const fsmState = computed<CombatState>(() => combat.state);
 const unlockedSkills = computed<string[]>(
   () => (currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? [],
+);
+const unlockedSkillTitles = computed<string[]>(() =>
+  unlockedSkills.value.map((id) => SKILL_LABELS[id] ?? id),
 );
 const lowEnergyAlert = computed(
   () => combat.energyRisk === 'high' || (combat.energyLevel > 0 && combat.energyLevel < 35),

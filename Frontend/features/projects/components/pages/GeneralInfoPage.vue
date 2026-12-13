@@ -230,6 +230,7 @@ const endingDialogOpen = ref(false);
 const endingSealed = ref(false);
 const autoEndingPrompted = ref(false);
 import { useApi } from '~/composables/api';
+import { getUserId } from '~/composables/utils/userId';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
@@ -356,6 +357,8 @@ function clear() {
   nextSteps.value = null;
   board.value = null;
   balance.value = null;
+  endingSealed.value = false;
+  autoEndingPrompted.value = false;
 }
 
 async function load() {
@@ -365,10 +368,13 @@ async function load() {
   // numa recarga, os números antigos ficam na tela até chegarem os novos
   loading.value = !forecast.value;
   const base = `/projects/${id}`;
-  const [pace, risks, matrix] = await Promise.all([
+  const [pace, risks, matrix, chronicles] = await Promise.all([
     useApi(`${base}/pace`).get(),
     useApi(`${base}/risks/board`).get(),
     useApi(`${base}/rtm-matrix`).get(),
+    useApi(`/chronicles/${encodeURIComponent(getUserId())}?limit=50`)
+      .get()
+      .catch(() => null),
   ]);
   if (sequence !== loadSequence) return;
   const overview = pace.data as { forecast?: PaceForecast; nextSteps?: NextSteps } | null;
@@ -378,6 +384,12 @@ async function load() {
   board.value = Array.isArray(riskData?.items) ? riskData : null;
   const journey = (matrix.data as { balance?: JourneyBalance } | null)?.balance;
   balance.value = journey ?? null;
+  const chronicleEntries =
+    (chronicles?.data as { entries?: Array<{ kind?: string; projectId?: string }> } | null)?.entries ??
+    [];
+  endingSealed.value = chronicleEntries.some(
+    (entry) => entry.kind === 'epilogue' && String(entry.projectId ?? '') === id,
+  );
   loading.value = false;
 
   // projetos antigos guardam um progresso medido só pelas tarefas existentes: corrige ao abrir

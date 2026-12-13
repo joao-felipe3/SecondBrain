@@ -23,6 +23,16 @@ import { ChecklistOperationsService } from '../intelligence/checklist-operations
  */
 const asDraft = (dto: CreateTaskDto): TaskDraft => dto as unknown as TaskDraft;
 
+function localCalendarDay(date: Date): string {
+  if (date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0) {
+    return date.toISOString().slice(0, 10);
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
 @Injectable()
 export class TasksWriteService {
   constructor(
@@ -105,9 +115,10 @@ export class TasksWriteService {
     let updatedTask = await this.tasks.update(String(id), sanitizedPayload as TaskPatch);
 
     if (updatedTask && oldTask && !oldTask.isConcluded && updateTaskDto.deadline) {
-      const oldDay = new Date(oldTask.deadline).toISOString().slice(0, 10);
+      const oldDate = new Date(oldTask.deadline);
+      const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
       const nextDate = new Date(updateTaskDto.deadline);
-      const nextDay = Number.isNaN(nextDate.getTime()) ? '' : nextDate.toISOString().slice(0, 10);
+      const nextDay = Number.isNaN(nextDate.getTime()) ? '' : localCalendarDay(nextDate);
       if (nextDay && oldDay && nextDay > oldDay) {
         const incremented = await this.tasks.incrementPostponeCount(String(id));
         if (incremented) updatedTask = incremented;

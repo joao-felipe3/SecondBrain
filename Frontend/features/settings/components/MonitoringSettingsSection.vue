@@ -45,6 +45,21 @@
       />
     </div>
 
+    <div class="cfg-field">
+      <label class="cfg-label">
+        Distrações seguidas para sugerir retomada: <strong>{{ distractionStreakThreshold }}</strong>
+      </label>
+      <v-slider
+        v-model="distractionStreakThreshold"
+        :min="1"
+        :max="10"
+        :step="1"
+        :color="accent"
+        :disabled="!monitoringEnabled"
+        hide-details
+      />
+    </div>
+
     <div class="ema-settings-box mt-4">
       <v-checkbox
         v-model="emaEnabled"
@@ -111,12 +126,7 @@
           <option value="neutral">Neutro</option>
           <option value="distracted">Distração</option>
         </select>
-        <button
-          type="button"
-          class="rule-add-btn"
-          :disabled="!draftPattern.trim()"
-          @click="addRule"
-        >
+        <button type="button" class="rule-add-btn" :disabled="!draftPattern.trim()" @click="addRule">
           + Adicionar regra
         </button>
       </div>
@@ -159,6 +169,7 @@ const monitoringEnabled = defineModel<boolean>('monitoringEnabled', { default: f
 const monitoringPaused = defineModel<boolean>('monitoringPaused', { default: false });
 const monitoringIntervalMinutes = defineModel<number>('monitoringIntervalMinutes', { default: 30 });
 const monitoringAiMaxPerDay = defineModel<number>('monitoringAiMaxPerDay', { default: 20 });
+const distractionStreakThreshold = defineModel<number>('distractionStreakThreshold', { default: 2 });
 const emaEnabled = defineModel<boolean>('emaEnabled', { default: false });
 const emaQuestions = defineModel<EmaQuestionKey[]>('emaQuestions', {
   default: () => ['energy', 'anxiety'],
@@ -281,7 +292,9 @@ async function addRule() {
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
 }
 .rule-add-btn:hover:not(:disabled) {
   background: rgba(212, 165, 55, 0.38);

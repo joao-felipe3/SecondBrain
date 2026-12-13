@@ -53,6 +53,7 @@ const DISTRACTED_KEYWORDS = [
   'reels',
   'shorts',
   'feed',
+  'youtube',
   'youtube.com',
 ];
 
@@ -96,10 +97,13 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
     redactions.add('token');
     return '[token]';
   });
-  text = text.replace(/\b(?:sk|pk|ghp|gho|glpat|AIza|xox[baprs])[A-Za-z0-9\-_]{8,}\b/g, () => {
-    redactions.add('token');
-    return '[token]';
-  });
+  text = text.replace(
+    /\b(?:(?:sk|pk|ghp|gho|glpat|xox[baprs])[-_][A-Za-z0-9\-_]{8,}|AIza[A-Za-z0-9\-_]{16,})\b/g,
+    () => {
+      redactions.add('token');
+      return '[token]';
+    },
+  );
   text = text.replace(/\beyJ[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\.[A-Za-z0-9\-_]+\b/g, () => {
     redactions.add('token');
     return '[token]';
@@ -109,11 +113,25 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
     return '[token]';
   });
 
-  text = text.replace(/[A-Za-z]:\\[^\s]+/g, () => {
+  text = text.replace(
+    /[A-Za-z]:\\(?:[^\r\n/:*?"<>|]+\\)*[^\r\n/:*?"<>|]*\.[A-Za-z0-9]{1,8}(?=$|\s|[,;.)"'])/g,
+    () => {
+      redactions.add('path');
+      return '[path]';
+    },
+  );
+  text = text.replace(/[A-Za-z]:\\[^\s"'<>|]+/g, () => {
     redactions.add('path');
     return '[path]';
   });
-  text = text.replace(/(^|\s)\/(?:Users|home|var|etc|tmp|mnt|opt)\/[^\s]+/g, (_m, lead: string) => {
+  text = text.replace(
+    /(^|\s)\/(?:Users|home|var|etc|tmp|mnt|opt)\/(?:[^\r\n/:*?"<>|]+\/)*[^\r\n/:*?"<>|]*\.[A-Za-z0-9]{1,8}(?=$|\s|[,;.)"'])/g,
+    (_m, lead: string) => {
+      redactions.add('path');
+      return `${lead}[path]`;
+    },
+  );
+  text = text.replace(/(^|\s)\/(?:Users|home|var|etc|tmp|mnt|opt)\/[^\s"'<>|]+/g, (_m, lead: string) => {
     redactions.add('path');
     return `${lead}[path]`;
   });
@@ -122,6 +140,13 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
     redactions.add('number');
     return '[num]';
   });
+  text = text.replace(
+    /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,3}\)[\s.-]?|\b\d{2,3}[\s.-])\d{4,5}[\s.-]\d{4}\b|\b\d{4,5}-\d{4}\b/g,
+    () => {
+      redactions.add('number');
+      return '[num]';
+    },
+  );
   text = text.replace(/\b\d{6,}\b/g, () => {
     redactions.add('number');
     return '[num]';
@@ -183,6 +208,16 @@ export function matchPrivacyRule<T extends PrivacyRuleLike>(
   return matched[0] ?? null;
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function containsKeyword(lowerText: string, keyword: string): boolean {
+  const escaped = escapeRegExp(keyword.trim().toLowerCase());
+  if (!escaped) return false;
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escaped}(?:$|[^\\p{L}\\p{N}_])`, 'iu').test(lowerText);
+}
+
 /** Classificação heurística determinística local (fallback sem custo de IA). */
 export function classifySignalLocally(
   sanitizedText: string,
@@ -192,7 +227,7 @@ export function classifySignalLocally(
   if (
     categoryHint === 'focus-complete' ||
     categoryHint === 'task-doing' ||
-    PRODUCTIVE_KEYWORDS.some((kw) => lower.includes(kw))
+    PRODUCTIVE_KEYWORDS.some((kw) => containsKeyword(lower, kw))
   ) {
     return {
       classification: 'productive',
@@ -201,7 +236,7 @@ export function classifySignalLocally(
     };
   }
 
-  if (categoryHint === 'idle' || DISTRACTED_KEYWORDS.some((kw) => lower.includes(kw))) {
+  if (categoryHint === 'idle' || DISTRACTED_KEYWORDS.some((kw) => containsKeyword(lower, kw))) {
     return {
       classification: 'distracted',
       confidence: 0.75,
