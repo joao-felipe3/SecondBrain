@@ -57,7 +57,7 @@
   },
   "layers": ["base", "arma-treino"],
   "pixel": {
-    "body": 70,
+    "body": 66,
     "selout": true,
     "rim": 0,
     "palette": "palette.json",

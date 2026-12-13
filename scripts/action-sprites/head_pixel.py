@@ -21,8 +21,8 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "assets-raw" / "heads"
-W, H = 20, 24
-CX, CY = 10, 13  # meio do crânio: é a âncora que o render grava (meio da cabeça)
+W, H = 24, 28
+CX, CY = 12, 16  # meio do crânio: é a âncora que o render grava (meio da cabeça)
 YAWS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 C = {
@@ -36,20 +36,20 @@ C = {
     "W": (255, 255, 255),  # brilho da lente
 }
 
-# o desenho: medidas em pixels (proporção heroica ~5,5–6 cabeças no corpo de 70 px)
-SKULL = (5.4, 6.4)  # meio-eixos do crânio (~11x13 px)
-JAW = 0.34  # queixo mais fino para acompanhar o retrato
+# o desenho: medidas em pixels (meio termo equilibrado: ~4,2 cabeças no corpo de 66 px)
+SKULL = (7.0, 8.2)  # meio-eixos do crânio (~14x16 px)
+JAW = 0.32  # queixo mais fino para acompanhar o retrato
 PROFILE_DEPTH = 0.08  # de lado, quanto a cabeça fica mais comprida
-PROFILE_SQUARE = 0.8  # contorno menos quadrado nas laterais e no topo
-TOP_HEIGHT = 2.4  # volume de cima mais baixo e arredondado (cabelo cacheado curto)
-TOP_LINE = CY - 4  # até onde o volume de cima desce
+PROFILE_SQUARE = 1.0  # contorno menos quadrado nas laterais e no topo
+TOP_HEIGHT = 3.2  # volume de cima intermediário e arredondado (cabelo cacheado curto)
+TOP_LINE = CY - 5  # até onde o volume de cima desce
 FADE_END = CY - 1  # onde o degradê das laterais vira pele
-FACE = (4.2, 5.8)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
-BROW_Y, EYE_Y, LENS_R = CY - 2, CY, 1.4
-EYE_GAP = 2.3  # do meio do rosto ao meio de cada lente, de frente
-FACE_SHIFT = 3.2  # quanto os traços andam para o lado quando a cabeça vira 90°
-MUSTACHE_Y, GOATEE_Y = CY + 3, CY + 5
-NECK_Y = CY + 6  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
+FACE = (5.2, 7.2)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
+BROW_Y, EYE_Y, LENS_R = CY - 2, CY, 1.6
+EYE_GAP = 3.0  # do meio do rosto ao meio de cada lente, de frente
+FACE_SHIFT = 4.2  # quanto os traços andam para o lado quando a cabeça vira 90°
+MUSTACHE_Y, GOATEE_Y = CY + 4, CY + 6
+NECK_Y = CY + 7  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
 
 
 def blank() -> list[list[str]]:
@@ -82,9 +82,9 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
     rx, ry = SKULL
 
     # pescoço (o corpo 3D termina num toco: o pescoço desenhado cobre a emenda)
-    for y in range(CY + 5, H - 1):
-        for x in range(CX - 1, CX + 2):
-            g[y][x] = "x" if y == CY + 5 else "S"
+    for y in range(CY + 6, H - 1):
+        for x in range(CX - 2, CX + 3):
+            g[y][x] = "x" if y == CY + 6 else "S"
 
     # crânio e rosto
     for y in range(H):
@@ -191,10 +191,10 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     x,
                     y,
                     top_x,
-                    CY - 5.2,
-                    rx - 0.8 + abs(side) * 0.4,
+                    CY - 6.6,
+                    rx - 1.0 + abs(side) * 0.5,
                     TOP_HEIGHT,
-                    2.1 + PROFILE_SQUARE * abs(side),
+                    2.3 + PROFILE_SQUARE * abs(side),
                 )
                 and y <= TOP_LINE + (0 if window else 1)
             )
