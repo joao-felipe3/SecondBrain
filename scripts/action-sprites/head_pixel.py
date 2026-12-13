@@ -45,10 +45,10 @@ TOP_HEIGHT = 3.2  # volume de cima intermediário e arredondado (cabelo cacheado
 TOP_LINE = CY - 5  # até onde o volume de cima desce
 FADE_END = CY - 1  # onde o degradê das laterais vira pele
 FACE = (5.2, 7.2)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
-BROW_Y, EYE_Y, LENS_R = CY - 2, CY, 1.6
-EYE_GAP = 3.0  # do meio do rosto ao meio de cada lente, de frente
+BROW_Y, EYE_Y, LENS_R = CY - 3, CY, 1.6
+EYE_GAP = 3.2  # do meio do rosto ao meio de cada lente, de frente
 FACE_SHIFT = 4.2  # quanto os traços andam para o lado quando a cabeça vira 90°
-MUSTACHE_Y, GOATEE_Y = CY + 4, CY + 6
+MUSTACHE_Y, GOATEE_Y = CY + 3, CY + 5
 NECK_Y = CY + 7  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
 
 
@@ -130,52 +130,57 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
             if far and abs(side) > 0.75:
                 continue
             squeeze = 1.0 if not far else max(0.5, front)
-            # aro fino sem fechar visor escuro: borda externa + reflexo sutil + olho legível
+            # óculos redondos 4×4 com os 4 cantos cortados: aro nítido e olho expressivo por dentro
             wide = squeeze > 0.7
             left = int(round(lx)) - (2 if wide else 1)
             right = int(round(lx)) + 1
-            if 0 <= left < W and g[EYE_Y][left] != ".":
-                g[EYE_Y][left] = "K"
-            if 0 <= right < W and g[EYE_Y][right] != ".":
-                g[EYE_Y][right] = "K"
-            if wide and 0 <= EYE_Y + 1 < H:
-                for x in range(left + 1, right):
-                    if 0 <= x < W and g[EYE_Y + 1][x] != ".":
-                        g[EYE_Y + 1][x] = "K"
-            # olho (pupila + branco da lente)
-            px = min(right, max(left, int(round(lx + side * 0.5))))
+            top, bottom = EYE_Y - 2, EYE_Y + 1
+            for y in range(top, bottom + 1):
+                for x in range(left, right + 1):
+                    edge = x in (left, right) or y in (top, bottom)
+                    corner = x in (left, right) and y in (top, bottom)
+                    if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
+                        g[y][x] = "K"
+            # olho dentro da lente: branco (W/L) + pupila (K)
+            px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
             white = px - 1 if side >= 0 else px + 1
-            if 0 <= white < W and g[EYE_Y][white] != ".":
-                g[EYE_Y][white] = "W"
-            if 0 <= px < W and g[EYE_Y][px] != ".":
-                g[EYE_Y][px] = "K"
-            if 0 <= EYE_Y - 1 < H and 0 <= px < W and g[EYE_Y - 1][px] in "Ssx":
-                g[EYE_Y - 1][px] = "L"
-            # sobrancelha
+            for y in (EYE_Y - 1, EYE_Y):
+                if left < white < right and g[y][white] != ".":
+                    g[y][white] = "W" if y == EYE_Y - 1 else "L"
+                if left < px < right and g[y][px] != ".":
+                    g[y][px] = "K"
+            # sobrancelha arqueada acima do aro
             for i in (-1, 0, 1):
                 bx = int(round(lx + i * squeeze))
-                if 0 <= bx < W and 0 <= BROW_Y < H and g[BROW_Y][bx] in "Ssx":
-                    g[BROW_Y][bx] = "D"
+                by = BROW_Y + (1 if i == lens_side and abs(front) > 0.4 else 0)
+                if 0 <= bx < W and 0 <= by < H and g[by][bx] in "Ssx":
+                    g[by][bx] = "D"
         if abs(side) < 0.95:  # ponte dos óculos
             bx = int(round(fx))
-            if 0 <= bx < W and g[EYE_Y][bx] in "Ssx":
-                g[EYE_Y][bx] = "K"
-        # nariz
+            if 0 <= bx < W and g[EYE_Y - 1][bx] in "Ssx":
+                g[EYE_Y - 1][bx] = "K"
+        # nariz com brilho sutil na ponte e sombra na ponta
         nx = int(round(fx + side * 1.1))
-        if 0 <= nx < W and g[EYE_Y + 2][nx] in "Ssx":
-            g[EYE_Y + 2][nx] = "x"
-        # bigode marcante, sorriso e cavanhaque
+        if 0 <= nx < W:
+            if g[EYE_Y + 1][nx] in "Ssx":
+                g[EYE_Y + 1][nx] = "s"
+            if g[EYE_Y + 2][nx] in "Ssx":
+                g[EYE_Y + 2][nx] = "x"
+        # bigode em arco, sorriso branco característico e cavanhaque
         for dx in range(-2, 3):
             x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
-            if 0 <= x < W and g[MUSTACHE_Y][x] != ".":
-                g[MUSTACHE_Y][x] = "D"
+            by = MUSTACHE_Y + (1 if abs(dx) == 2 and front > 0.35 else 0)
+            if 0 <= x < W and 0 <= by < H and g[by][x] != ".":
+                g[by][x] = "D"
         for dx in (-1, 0, 1):
             x = int(round(fx + side * 0.6 + dx * max(0.6, front)))
             if 0 <= x < W and 0 <= GOATEE_Y < H and g[GOATEE_Y][x] != ".":
                 g[GOATEE_Y][x] = "D"
+        if 0 <= int(round(fx + side * 0.6)) < W and g[GOATEE_Y + 1][int(round(fx + side * 0.6))] != ".":
+            g[GOATEE_Y + 1][int(round(fx + side * 0.6))] = "D"
         mx = int(round(fx + side * 0.7))
         if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] in "Ssx":
-            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.35 else "x"
+            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.25 else "x"
 
     # cabelo em american fade: volume texturizado só em cima; nas laterais e na nuca o cabelo é raspado em degradê
     # (escuro em cima, pontilhado no meio, pele embaixo). O volume vai um pouco para trás quando a cabeça vira.
@@ -207,17 +212,19 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     g[y][x] = "D" if (x + y) % 2 == 0 else "x"  # o degradê, pontilhado
                 else:
                     g[y][x] = "x"
-    # textura de cachos curtos em cima: pontos de brilho espaçados, mais na luz (esquerda)
+    # textura de cachos curtos em cima: pontos de brilho espaçados e sombra entre cachos
     for y in range(H):
         for x in range(W):
-            if g[y][x] == "D" and y <= TOP_LINE - 1 and (x * 3 + y * 5) % 7 == 0 and x < top_x + 4:
-                g[y][x] = "H"
+            if g[y][x] == "D" and y <= TOP_LINE - 1:
+                if (x * 3 + y * 5) % 6 == 0 and x < top_x + 4:
+                    g[y][x] = "H"
+                elif (x * 5 + y * 3) % 11 == 0 and x > top_x - 2:
+                    g[y][x] = "K"
     if front > -0.2:
-        # sorriso: boca clara sob o bigode, no meio da barba
-        for dx in (-1, 0, 1):
-            mx = int(round(fx + side * 1.0 + dx * max(0.6, front)))
-            if g[MUSTACHE_Y + 1][mx] != ".":
-                g[MUSTACHE_Y + 1][mx] = "x"
+        # sorriso branco sob o bigode, no meio da barba
+        mx = int(round(fx + side * 0.7))
+        if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] != ".":
+            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.2 else "x"
 
     # contorno de 1 px por fora de tudo
     solid = [[c != "." for c in row] for row in g]
