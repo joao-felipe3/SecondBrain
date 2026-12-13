@@ -9,7 +9,7 @@
       <button
         type="button"
         class="sentinel-status-btn"
-        :title="isPaused ? 'Vigília pausada' : 'Registrar contexto atual'"
+        :title="isPaused ? 'Vigília pausada — captura desativada' : 'Registrar contexto atual'"
         @click="expanded = !expanded"
       >
         <span aria-hidden="true">{{ isPaused ? '⏸️' : promptDue ? '✨' : '👁️' }}</span>
@@ -19,6 +19,7 @@
       <button
         type="button"
         class="sentinel-pause-btn"
+        :class="{ 'is-resume': isPaused }"
         :aria-label="isPaused ? 'Retomar monitoramento' : 'Pausar monitoramento'"
         @click="onTogglePause"
       >
@@ -26,7 +27,11 @@
       </button>
     </div>
 
-    <form v-if="expanded || promptDue" class="sentinel-form" @submit.prevent="onSubmit">
+    <p v-if="isPaused" class="sentinel-paused-note">
+      Captura desativada enquanto pausada. Clique em <strong>Retomar</strong> para registrar.
+    </p>
+
+    <form v-else-if="expanded || promptDue" class="sentinel-form" @submit.prevent="onSubmit">
       <p class="sentinel-hint">
         Em que você está agora? URLs, e-mails e tokens são removidos antes de salvar.
       </p>
@@ -135,6 +140,12 @@ onBeforeUnmount(() => {
   font-size: 0.78rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
+.sentinel-pill.is-paused {
+  border-style: dashed;
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(20, 18, 18, 0.88);
+  color: #cbd5e1;
+}
 .sentinel-pill.is-due {
   border-color: rgba(245, 158, 11, 0.8);
 }
@@ -155,6 +166,17 @@ onBeforeUnmount(() => {
   border-radius: 6px;
   border: 1px solid rgba(212, 165, 55, 0.35);
   font-size: 0.72rem;
+}
+.sentinel-pause-btn.is-resume {
+  border-color: rgba(34, 197, 94, 0.65);
+  background: rgba(34, 197, 94, 0.2);
+  color: #dcfce7;
+  font-weight: 600;
+}
+.sentinel-paused-note {
+  margin: 6px 0 0;
+  font-size: 0.7rem;
+  opacity: 0.82;
 }
 .sentinel-form {
   display: flex;

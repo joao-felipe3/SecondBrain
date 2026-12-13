@@ -86,11 +86,11 @@
         </select>
         <button
           type="button"
-          class="cfg-link"
+          class="rule-add-btn"
           :disabled="!draftPattern.trim()"
           @click="addRule"
         >
-          Adicionar regra
+          + Adicionar regra
         </button>
       </div>
 
@@ -221,5 +221,23 @@ async function addRule() {
 .rule-remove {
   font-size: 0.74rem;
   color: #fca5a5;
+}
+.rule-add-btn {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 165, 55, 0.7);
+  background: rgba(212, 165, 55, 0.24);
+  color: #f5ebd6;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, opacity 0.15s ease;
+}
+.rule-add-btn:hover:not(:disabled) {
+  background: rgba(212, 165, 55, 0.38);
+}
+.rule-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>

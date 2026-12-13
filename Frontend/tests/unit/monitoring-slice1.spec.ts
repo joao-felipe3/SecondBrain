@@ -90,6 +90,19 @@ describe('Monitoring Fatia 1 Frontend (useMonitoring, SentinelPill, Settings)', 
       '/monitoring/default-user/signals',
       expect.objectContaining({ text: 'Codando testes', source: 'manual' }),
     );
+
+    // Quando pausada, oculta formulário de registro e exibe aviso claro de captura desativada
+    resetSettingsState();
+    apiMocks.get.mockResolvedValue({
+      monitoringEnabled: true,
+      monitoringPaused: true,
+      monitoringIntervalMinutes: 30,
+    });
+    await useSettings().fetchSettings('default-user');
+    const paused = mount(SentinelPill);
+    expect(paused.find('.sentinel-pill.is-paused').exists()).toBe(true);
+    expect(paused.find('form.sentinel-form').exists()).toBe(false);
+    expect(paused.text()).toContain('Captura desativada enquanto pausada');
   });
 
   it('loads privacy rules lazily in MonitoringSettingsSection and creates rule with Gravar? and Enviar à IA?', async () => {
@@ -115,7 +128,7 @@ describe('Monitoring Fatia 1 Frontend (useMonitoring, SentinelPill, Settings)', 
     await w.find('input[aria-label="Padrão da regra"]').setValue('bank.com');
     const checkboxes = w.findAll('.rule-check input[type="checkbox"]');
     await checkboxes[0]!.setValue(false); // Gravar? = false (Denylist)
-    await w.find('button.cfg-link').trigger('click');
+    await w.find('button.rule-add-btn').trigger('click');
 
     expect(apiMocks.post).toHaveBeenCalledWith(
       '/monitoring/default-user/privacy-rules',
