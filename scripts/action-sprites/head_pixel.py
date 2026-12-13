@@ -21,8 +21,8 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "assets-raw" / "heads"
-W, H = 28, 34
-CX, CY = 14, 20  # meio do crânio: é a âncora que o render grava (meio da cabeça)
+W, H = 20, 24
+CX, CY = 10, 13  # meio do crânio: é a âncora que o render grava (meio da cabeça)
 YAWS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 C = {
@@ -36,20 +36,20 @@ C = {
     "W": (255, 255, 255),  # brilho da lente
 }
 
-# o desenho: medidas em pixels, para ajustar o rosto sem mexer no resto
-SKULL = (9.0, 10.6)  # meio-eixos do crânio
-JAW = 0.3  # quanto o queixo afina em relação às têmporas
+# o desenho: medidas em pixels (proporção heroica ~5,5–6 cabeças no corpo de 70 px)
+SKULL = (5.4, 6.4)  # meio-eixos do crânio (~11x13 px)
+JAW = 0.34  # queixo mais fino para acompanhar o retrato
 PROFILE_DEPTH = 0.08  # de lado, quanto a cabeça fica mais comprida
-PROFILE_SQUARE = 1.6  # de lado, quanto o contorno fica retangular
-TOP_HEIGHT = 4.6  # meia-altura do volume de cima (american fade)
-TOP_LINE = CY - 6  # até onde o volume de cima desce
-FADE_END = CY - 2  # onde o degradê das laterais vira pele
-FACE = (6.4, 9.6)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
-BROW_Y, EYE_Y, LENS_R = CY - 3, CY, 1.9
-EYE_GAP = 3.9  # do meio do rosto ao meio de cada lente, de frente
-FACE_SHIFT = 5.4  # quanto os traços andam para o lado quando a cabeça vira 90°
-MUSTACHE_Y, GOATEE_Y = CY + 5, CY + 7
-NECK_Y = CY + 8  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
+PROFILE_SQUARE = 0.8  # contorno menos quadrado nas laterais e no topo
+TOP_HEIGHT = 2.4  # volume de cima mais baixo e arredondado (cabelo cacheado curto)
+TOP_LINE = CY - 4  # até onde o volume de cima desce
+FADE_END = CY - 1  # onde o degradê das laterais vira pele
+FACE = (4.2, 5.8)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
+BROW_Y, EYE_Y, LENS_R = CY - 2, CY, 1.4
+EYE_GAP = 2.3  # do meio do rosto ao meio de cada lente, de frente
+FACE_SHIFT = 3.2  # quanto os traços andam para o lado quando a cabeça vira 90°
+MUSTACHE_Y, GOATEE_Y = CY + 3, CY + 5
+NECK_Y = CY + 6  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
 
 
 def blank() -> list[list[str]]:
@@ -82,9 +82,9 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
     rx, ry = SKULL
 
     # pescoço (o corpo 3D termina num toco: o pescoço desenhado cobre a emenda)
-    for y in range(CY + 7, H - 1):
-        for x in range(CX - 2, CX + 3):
-            g[y][x] = "x" if y == CY + 7 else "S"
+    for y in range(CY + 5, H - 1):
+        for x in range(CX - 1, CX + 2):
+            g[y][x] = "x" if y == CY + 5 else "S"
 
     # crânio e rosto
     for y in range(H):
@@ -103,12 +103,8 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
         depth = math.cos(a + ear_side * math.pi / 2)  # > 0 → do lado da câmera
         if depth < -0.35:
             continue
-        # pequena: 3 linhas; de frente só 1 px para fora do crânio, de lado fica dentro do contorno
-        outward = abs(ex - CX) > 7
-        for y in range(EYE_Y, EYE_Y + 3):
-            if outward and y == EYE_Y + 2:
-                continue
-            px = int(round(ex)) + (0 if outward else 0)
+        for y in (EYE_Y, EYE_Y + 1):
+            px = int(round(ex))
             if 0 <= px < W:
                 g[y][px] = "x"
 
@@ -129,59 +125,57 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
     if front > -0.15:
         fx = CX + side * FACE_SHIFT
         for lens_side in (-1, 1):
-            lx = fx + lens_side * EYE_GAP * max(front, 0.0) + lens_side * 0.4 * (1 - abs(front))
+            lx = fx + lens_side * EYE_GAP * max(front, 0.0) + lens_side * 0.3 * (1 - abs(front))
             far = lens_side * side < 0  # a lente do lado de lá some quando a cabeça vira
             if far and abs(side) > 0.75:
                 continue
-            squeeze = 1.0 if not far else max(0.45, front)
-            # aro fino de 5×4 com os cantos cortados (redondo nessa escala); dentro, a pele aparece pela lente
-            # aro de 6×5 (4×5 na lente do lado de lá), cantos cortados
+            squeeze = 1.0 if not far else max(0.5, front)
+            # aro fino sem fechar visor escuro: borda externa + reflexo sutil + olho legível
             wide = squeeze > 0.7
-            left = int(round(lx)) - (3 if wide else 2)
-            right = int(round(lx)) + (2 if wide else 1)
-            top, bottom = EYE_Y - 2, EYE_Y + 2
-            for y in range(top, bottom + 1):
-                for x in range(left, right + 1):
-                    edge = x in (left, right) or y in (top, bottom)
-                    corner = x in (left, right) and y in (top, bottom)
-                    if edge and not corner and g[y][x] != ".":
-                        g[y][x] = "K"
-            # o olho: um pixel escuro olhando para o lado em que a cabeça vira; um reflexo pequeno no vidro
-            # o olho: branco com a pupila de 1×2 virada para onde a cabeça olha
-            px = min(right - 1, max(left + 1, int(round(lx - 0.5 + side * 0.8))))
+            left = int(round(lx)) - (2 if wide else 1)
+            right = int(round(lx)) + 1
+            if 0 <= left < W and g[EYE_Y][left] != ".":
+                g[EYE_Y][left] = "K"
+            if 0 <= right < W and g[EYE_Y][right] != ".":
+                g[EYE_Y][right] = "K"
+            if wide and 0 <= EYE_Y + 1 < H:
+                for x in range(left + 1, right):
+                    if 0 <= x < W and g[EYE_Y + 1][x] != ".":
+                        g[EYE_Y + 1][x] = "K"
+            # olho (pupila + branco da lente)
+            px = min(right, max(left, int(round(lx + side * 0.5))))
             white = px - 1 if side >= 0 else px + 1
-            for y in (EYE_Y - 1, EYE_Y):
-                if left < white < right:
-                    g[y][white] = "W" if y == EYE_Y - 1 else "L"
-                g[y][px] = "K"
-            if right - left >= 5 and g[top + 1][right - 1] in "Ssx":
-                g[top + 1][right - 1] = "L"  # reflexo no vidro
-            # sobrancelha: um traço de 3, um pouco inclinado para fora
+            if 0 <= white < W and g[EYE_Y][white] != ".":
+                g[EYE_Y][white] = "W"
+            if 0 <= px < W and g[EYE_Y][px] != ".":
+                g[EYE_Y][px] = "K"
+            if 0 <= EYE_Y - 1 < H and 0 <= px < W and g[EYE_Y - 1][px] in "Ssx":
+                g[EYE_Y - 1][px] = "L"
+            # sobrancelha
             for i in (-1, 0, 1):
                 bx = int(round(lx + i * squeeze))
-                by = BROW_Y + (1 if i == lens_side else 0)
-                if g[by][bx] in "Ssx":
-                    g[by][bx] = "D"
+                if 0 <= bx < W and 0 <= BROW_Y < H and g[BROW_Y][bx] in "Ssx":
+                    g[BROW_Y][bx] = "D"
         if abs(side) < 0.95:  # ponte dos óculos
-            for x in range(int(round(fx - 1)), int(round(fx + 2))):
-                if g[EYE_Y - 1][x] in "Ssx":
-                    g[EYE_Y - 1][x] = "K"
-        # nariz: uma sombra de 2 px puxada para o lado da luz que não chega
-        nx = int(round(fx + side * 1.6 + 0.5))
-        g[EYE_Y + 3][nx] = "x"
-        # bigode, boca e cavanhaque
-        for dx in range(-3, 4):
-            x = int(round(fx + side * 1.2 + dx * max(0.55, front)))
-            if g[MUSTACHE_Y][x] != ".":
+            bx = int(round(fx))
+            if 0 <= bx < W and g[EYE_Y][bx] in "Ssx":
+                g[EYE_Y][bx] = "K"
+        # nariz
+        nx = int(round(fx + side * 1.1))
+        if 0 <= nx < W and g[EYE_Y + 2][nx] in "Ssx":
+            g[EYE_Y + 2][nx] = "x"
+        # bigode marcante, sorriso e cavanhaque
+        for dx in range(-2, 3):
+            x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
+            if 0 <= x < W and g[MUSTACHE_Y][x] != ".":
                 g[MUSTACHE_Y][x] = "D"
         for dx in (-1, 0, 1):
-            x = int(round(fx + side * 0.8 + dx * max(0.6, front)))
-            for y in (GOATEE_Y, GOATEE_Y + 1):
-                if g[y][x] != ".":
-                    g[y][x] = "D"
-        mx = int(round(fx + side * 1.0))
-        if g[MUSTACHE_Y + 1][mx] in "Ssx":
-            g[MUSTACHE_Y + 1][mx] = "x"
+            x = int(round(fx + side * 0.6 + dx * max(0.6, front)))
+            if 0 <= x < W and 0 <= GOATEE_Y < H and g[GOATEE_Y][x] != ".":
+                g[GOATEE_Y][x] = "D"
+        mx = int(round(fx + side * 0.7))
+        if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] in "Ssx":
+            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.35 else "x"
 
     # cabelo em american fade: volume texturizado só em cima; nas laterais e na nuca o cabelo é raspado em degradê
     # (escuro em cima, pontilhado no meio, pele embaixo). O volume vai um pouco para trás quando a cabeça vira.
@@ -192,11 +186,22 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
         for x in range(W):
             window = front > -0.2 and inside_ellipse(x, y, fx, CY + 2.4, fw, FACE[1])
             on_head = g[y][x] != "."
-            top = inside_box(x, y, top_x, CY - 8.2, rx - 1.2 + abs(side) * 0.8, TOP_HEIGHT, 3.2 + PROFILE_SQUARE * abs(side)) and y <= TOP_LINE + (0 if window else 1)
+            top = (
+                inside_box(
+                    x,
+                    y,
+                    top_x,
+                    CY - 5.2,
+                    rx - 0.8 + abs(side) * 0.4,
+                    TOP_HEIGHT,
+                    2.1 + PROFILE_SQUARE * abs(side),
+                )
+                and y <= TOP_LINE + (0 if window else 1)
+            )
             if top:
                 g[y][x] = "D"
             elif on_head and not window and g[y][x] in "Ssx" and y <= FADE_END:
-                if y <= FADE_END - 3:
+                if y <= FADE_END - 2:
                     g[y][x] = "D"
                 elif y <= FADE_END - 1:
                     g[y][x] = "D" if (x + y) % 2 == 0 else "x"  # o degradê, pontilhado
