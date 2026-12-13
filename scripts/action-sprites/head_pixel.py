@@ -43,8 +43,8 @@ PROFILE_DEPTH = 0.08  # de lado, quanto a cabeça fica mais comprida
 PROFILE_SQUARE = 1.0  # contorno menos quadrado nas laterais e no topo
 TOP_HEIGHT = 3.4  # volume de cima intermediário e arredondado (cabelo cacheado curto)
 TOP_LINE = CY - 5  # até onde o volume de cima desce
-FADE_END = CY - 1  # onde o degradê das laterais vira pele
-FACE = (5.8, 7.8)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
+FADE_END = CY - 2  # onde o degradê das laterais vira pele (deixa têmpora e haste limpas)
+FACE = (6.3, 8.2)  # meio-eixos da janela do rosto (mais aberta nas têmporas e testa)
 BROW_Y, EYE_Y, LENS_R = CY - 3, CY, 1.7
 EYE_GAP = 3.7  # do meio do rosto ao meio de cada lente, mantendo a ponte visível
 FACE_SHIFT = 4.6  # quanto os traços andam para o lado quando a cabeça vira 90°
@@ -148,13 +148,13 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     corner = x in (left, right) and y in (top, bottom)
                     if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
                         g[y][x] = "K"
-            # haste do óculos ligando o aro à orelha apenas na visão de perfil
-            if abs(side) > 0.85 and not far:
-                ear_x = int(round(CX - side * 5.0))
+            # haste do óculos ligando o aro externo à orelha no 3/4 e no perfil
+            if abs(side) > 0.35 and not far:
+                ear_x = int(round(CX - side * 5.2))
                 arm_start = left if side > 0 else right
                 step = -1 if ear_x < arm_start else 1
                 for ax in range(arm_start, ear_x + step, step):
-                    if 0 <= ax < W and g[EYE_Y - 1][ax] in "Ssx":
+                    if 0 <= ax < W and g[EYE_Y - 1][ax] != ".":
                         g[EYE_Y - 1][ax] = "K"
             # olho dentro da lente transparente: reflexo L/W + pupila K (1×1 ou 1×2 sem fechar a lente)
             if right - left >= 4:
@@ -191,10 +191,10 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 by = BROW_Y + (1 if i == lens_side and abs(front) > 0.4 else 0)
                 if 0 <= bx < W and 0 <= by < H and g[by][bx] in "Ssx":
                     g[by][bx] = "D"
-        if abs(side) < 0.95:  # ponte dos óculos
-            bx = int(round(fx))
-            if 0 <= bx < W and g[EYE_Y - 1][bx] in "Ssx":
-                g[EYE_Y - 1][bx] = "K"
+        if abs(side) < 0.95:  # ponte dos óculos conectando os dois aros
+            for bx in range(int(round(fx - 1)), int(round(fx + 2))):
+                if 0 <= bx < W and g[EYE_Y - 1][bx] in "Ssx":
+                    g[EYE_Y - 1][bx] = "K"
         # nariz com brilho sutil na ponte e sombra na ponta
         nx = int(round(fx + side * 1.1))
         if 0 <= nx < W:
