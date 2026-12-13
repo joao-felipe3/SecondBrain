@@ -242,12 +242,12 @@ def build_weapons(g: Gear) -> None:
     grip = hand + (g.tail("RightHand") - hand) * 0.5
 
     def blade(layer, length, half_w, color, guard_color, grip_color):
-        # em repouso o herói olha para -Y: a lâmina aponta para a frente, como a de teste
+        # em repouso o herói olha para -Y: o cabo fica centralizado na palma (grip) e a lâmina aponta para a frente
         blade_bm = M._bm_box(0.012, length / 2, half_w)
-        g.part(layer, "RightHand", blade_bm, color, Matrix.Translation(grip + Vector((0, -0.05 - length / 2, 0))))
-        g.box(layer, "RightHand", grip + Vector((0, -0.05, 0)), (0.016, 0.012, 0.075), guard_color)
-        g.box(layer, "RightHand", grip + Vector((0, 0.04, 0)), (0.014, 0.05, 0.014), grip_color)
-        g.ball(layer, "RightHand", grip + Vector((0, 0.095, 0)), 0.024, guard_color)
+        g.part(layer, "RightHand", blade_bm, color, Matrix.Translation(grip + Vector((0, -0.045 - length / 2, 0))))
+        g.box(layer, "RightHand", grip + Vector((0, -0.045, 0)), (0.016, 0.012, 0.075), guard_color)
+        g.box(layer, "RightHand", grip, (0.014, 0.045, 0.014), grip_color)
+        g.ball(layer, "RightHand", grip + Vector((0, 0.055, 0)), 0.022, guard_color)
 
     blade("arma-treino", 0.62, 0.03, (0.62, 0.45, 0.26), (0.4, 0.28, 0.16), (0.3, 0.2, 0.12))
     blade("arma-espada-curta", 0.55, 0.032, (0.80, 0.84, 0.90), GOLD, (0.28, 0.2, 0.14))
