@@ -54,10 +54,11 @@ def shrink(image: Image.Image, side: int) -> Image.Image:
     return small
 
 
-def load_palette(path: Path, exclude: list[str] | None = None) -> Image.Image:
+def load_palette(path: Path, exclude: list[str] | None = None, extra: list[str] | None = None) -> Image.Image:
     """Paleta fixa do jogo (`palette.json`): todos os atores, a sala e os efeitos usam as mesmas cores. `exclude`
-    tira cores que um ator não deve usar (ex.: os azuis frios num personagem de tons quentes)."""
-    colors = [c for c in json.loads(path.read_text(encoding="utf-8"))["colors"] if c not in (exclude or [])]
+    tira cores que um ator não deve usar (ex.: os azuis frios num personagem de tons quentes); `extra` acrescenta os
+    tons de material que a paleta não tem (o linho cru do herói)."""
+    colors = [c for c in json.loads(path.read_text(encoding="utf-8"))["colors"] if c not in (exclude or [])] + (extra or [])
     flat = [channel for hex_color in colors for channel in bytes.fromhex(hex_color)]
     image = Image.new("P", (1, 1))
     image.putpalette(flat + flat[:3] * (256 - len(colors)))
@@ -130,17 +131,29 @@ class Heads:
         meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
         strip = Image.open(path).convert("RGBA")
         self.yaws = meta["yaws"]
-        width = meta["width"]
-        self.images = [strip.crop((i * width, 0, (i + 1) * width, meta["height"])) for i in range(len(self.yaws))]
+        width, height = meta["width"], meta["height"]
+        # linhas da tira: `variants` quadros animados (chama que tremula) e, se houver, a linha `out` (apagada)
+        self.variants, self.out = meta.get("variants", 1), meta.get("out")
+        self.images = [
+            [strip.crop((i * width, row * height, (i + 1) * width, (row + 1) * height)) for i in range(len(self.yaws))]
+            for row in range(strip.height // height)
+        ]
         self.anchor = meta.get("neck", meta["anchor"])
 
-    def paste(self, image: Image.Image, mark: list) -> Image.Image:
+    def paste(self, image: Image.Image, mark: list, frame: int = 0) -> Image.Image:
         """Cola sobre o quadro a direção mais próxima do ângulo que o render gravou, com a âncora no pescoço."""
         u, v, yaw = mark[0], mark[1], mark[2] % 360
         index = min(range(len(self.yaws)), key=lambda i: min(abs(yaw - self.yaws[i]), 360 - abs(yaw - self.yaws[i])))
-        head = self.images[index]
-        x = round(u * image.width) - self.anchor[0]
-        y = round((1 - v) * image.height) - self.anchor[1]
+        dead = self.out is not None and len(mark) > 5 and mark[5]
+        row = self.out if dead else frame % self.variants
+        head, (ax, ay) = self.images[row][index], self.anchor
+        # inclinada demais (deitado na derrota): gira a cabeça em passos de 90°, que em pixel art não deformam
+        turns = round(mark[4] / 90) if len(mark) > 4 and abs(mark[4]) >= 45 else 0
+        for _ in range(turns % 4):  # 90° no sentido anti-horário, levando junto a âncora
+            ax, ay = ay, head.width - 1 - ax
+            head = head.transpose(Image.Transpose.ROTATE_90)
+        x = round(u * image.width) - ax
+        y = round((1 - v) * image.height) - ay
         out = image.copy()
         out.alpha_composite(head, (x, y))
         return out
@@ -155,13 +168,73 @@ class Heads:
 
 
 def head_mark(png: Path, args) -> list | None:
-    """A marca da cabeça do quadro `png` (meta.json do render), só na camada base."""
-    if args.eyes_layer not in png.relative_to(args.frames).parts:
+    """A marca da cabeça do quadro `png` (meta.json do render), só na camada base (ou em todo quadro, se o ator não
+    tem camadas)."""
+    layered = (args.frames / args.eyes_layer).is_dir()
+    if layered and args.eyes_layer not in png.relative_to(args.frames).parts:
         return None
     meta = png.parent / "meta.json"
     heads = json.loads(meta.read_text(encoding="utf-8")).get("head") if meta.is_file() else None
     index = int(png.stem.split("_")[-1]) - 1
     return heads[index] if heads and index < len(heads) else None
+
+
+def rgb_of(hex_color: str) -> tuple:
+    return tuple(bytes.fromhex(hex_color))
+
+
+def material_colors(small: Image.Image, ramps: list) -> np.ndarray:
+    """Cor chapada por material: cada pixel reduzido cai no primeiro material cuja saturação ele tem (`maxSaturation`)
+    e, dentro dele, no degrau do seu brilho (`steps`: [brilho mínimo, cor], do mais claro ao mais escuro). Assim o
+    linho fica branco e a pele fica pele, em vez de a paleta juntar os dois no mesmo pêssego."""
+    rgb = np.asarray(small.convert("RGB"), dtype=np.float32) / 255
+    value = rgb.max(axis=2)
+    saturation = np.where(value > 0, (value - rgb.min(axis=2)) / np.maximum(value, 1e-6), 0)
+    out = np.zeros(rgb.shape, dtype=np.float32)
+    free = np.ones(value.shape, dtype=bool)
+    for ramp in ramps:
+        inside = free & (saturation <= ramp.get("maxSaturation", 1.0)) & (value >= ramp.get("minValue", 0.0))
+        left = inside.copy()
+        for minimum, color in ramp["steps"]:
+            step = left & (value >= minimum)
+            out[step] = rgb_of(color)
+            left &= ~step
+        free &= ~inside
+    return out
+
+
+def inner_lines(source: Image.Image, side: int, threshold: float) -> np.ndarray:
+    """Onde o render tem traço escuro (entre braço e túnica, cinto, cano da bota), o pixel reduzido vira linha; sem
+    isso a média apaga as divisões."""
+    pixels = np.asarray(source.convert("RGBA"), dtype=np.float32) / 255
+    ink = (pixels[:, :, 3] > 0.5) & (pixels[:, :, :3].max(axis=2) < 0.3)
+    mask = Image.fromarray((ink * 255).astype(np.uint8)).resize((side, side), Image.Resampling.BOX)
+    return np.asarray(mask, dtype=np.float32) / 255 >= threshold
+
+
+def despeckle(color: np.ndarray, solid: np.ndarray) -> np.ndarray:
+    """Tira os pixels soltos: quem tem menos de 2 vizinhos da mesma cor vira a cor mais comum em volta."""
+    out = color.copy()
+    height, width = solid.shape
+    for y, x in zip(*np.nonzero(solid)):
+        around = [
+            tuple(color[j, i])
+            for j in range(max(0, y - 1), min(height, y + 2))
+            for i in range(max(0, x - 1), min(width, x + 2))
+            if (j, i) != (y, x) and solid[j, i]
+        ]
+        if around and around.count(tuple(color[y, x])) < 2:
+            out[y, x] = max(set(around), key=around.count)
+    return out
+
+
+def by_material(image: Image.Image, source: Image.Image, config: dict, selout: bool, rim: float) -> Image.Image:
+    solid = np.asarray(image.getchannel("A")) > 0
+    flat = despeckle(material_colors(image, config["ramps"]), solid)
+    lines = inner_lines(source, image.width, config.get("lines", 0.3)) & solid
+    # a linha usa o tom escuro do próprio material (a cor do pixel escurecida e levada à paleta depois)
+    flat[lines] = flat[lines] * 0.55
+    return stylize(flat, solid, selout, rim)
 
 
 def build_palette(images: list[Image.Image], colors: int) -> Image.Image:
@@ -260,7 +333,7 @@ def main() -> int:
     parser.add_argument("frames", type=Path)
     parser.add_argument("out", type=Path)
     parser.add_argument("--body", type=int, default=64, help="altura do corpo de pé, em px")
-    parser.add_argument("--colors", type=int, default=28, help="cores da paleta do ator (sem o contorno)")
+    parser.add_argument("--colors", type=int, default=28, help="cores da paleta do ator, sem o contorno (0: direto na fixa)")
     parser.add_argument("--palette", type=Path, help="paleta fixa (palette.json); sem ela, uma paleta por ator")
     parser.add_argument("--keep", default="", help="cores exatas que não entram no agrupamento, separadas por vírgula")
     parser.add_argument("--exclude", default="", help="cores da paleta que este ator não usa, separadas por vírgula")
@@ -269,6 +342,7 @@ def main() -> int:
     parser.add_argument("--eyes", type=float, help="desenha os olhos (meta.json do render) quando o olho está esta "
                         "distância à frente do meio da cabeça, em metros")
     parser.add_argument("--eyes-layer", default="base", help="camada onde os olhos (ou a cabeça) são desenhados")
+    parser.add_argument("--materials", type=Path, help="cores chapadas por material (JSON), na camada base")
     parser.add_argument("--head", type=Path, help="cabeça desenhada à mão (PNG de head_pixel.py), colada no pescoço")
     args = parser.parse_args()
 
@@ -279,16 +353,24 @@ def main() -> int:
     # +2 px: o contorno não pode encostar na borda do quadro
     side = round(source * args.body / standing_height(args.frames)) + 2
     shrunk = {png: shrink(Image.open(png), side) for folder in folders for png in sorted(folder.glob("*.png"))}
-    fixed = load_palette(args.palette, [c for c in args.exclude.split(",") if c]) if args.palette else None
+    materials = json.loads(args.materials.read_text(encoding="utf-8")) if args.materials else None
+    own = [color for ramp in materials["ramps"] for _, color in ramp["steps"]] if materials else []
+    fixed = load_palette(args.palette, [c for c in args.exclude.split(",") if c], own) if args.palette else None
     # sempre agrupa as cores do ator primeiro; com a paleta fixa, cada grupo vira depois uma cor dela (sem manchas)
-    palette = build_palette(list(shrunk.values()), args.colors)
+    # `--colors 0`: sem agrupar, direto na paleta fixa (os materiais já saem do render nas cores dela, e o
+    # agrupamento engoliria as peças pequenas, como o ferro do goblin no meio da pele)
+    palette = build_palette(list(shrunk.values()), args.colors) if args.colors or not fixed else fixed
 
     heads = Heads(args.head) if args.head else None
+    layered = (args.frames / args.eyes_layer).is_dir()
     shutil.rmtree(args.out, ignore_errors=True)
     for png, image in shrunk.items():
         target = args.out / png.relative_to(args.frames)
         target.parent.mkdir(parents=True, exist_ok=True)
-        done = finish(image, palette, args.selout, args.rim)
+        if materials and (not layered or args.eyes_layer in png.relative_to(args.frames).parts):
+            done = by_material(image, Image.open(png), materials, args.selout, args.rim)
+        else:
+            done = finish(image, palette, args.selout, args.rim)
         # com a paleta fixa, o contorno e a luz de borda também caem nas cores dela
         done = to_palette(done, fixed) if fixed else done
         done = keep_colors(image, done, [c for c in args.keep.split(",") if c])
@@ -300,7 +382,7 @@ def main() -> int:
             extra = heads.anchor[1] + 2
             mark = [mark[0] * (done.width - extra) / done.width + (extra // 2) / done.width,
                     mark[1] * (done.height - extra) / done.height, *mark[2:]] if mark else None
-        (heads.paste(done, mark) if mark else done).save(target)
+        (heads.paste(done, mark, int(png.stem.split("_")[-1]) - 1) if mark else done).save(target)
     for meta in args.frames.rglob("meta.json"):
         target = args.out / meta.relative_to(args.frames)
         target.parent.mkdir(parents=True, exist_ok=True)

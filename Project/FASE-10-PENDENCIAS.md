@@ -48,6 +48,8 @@ Player e palco:
 - [ ] **Queda do goblin afunda no chão.** O último quadro de `defeat` fica abaixo da linha dos pés (o corpo desce no
       render). Ver junto com a revisão da arte dos monstros.
 - [ ] **Asas do chefe cortadas no topo do quadro.** Renderizar o chefe com mais margem.
+- [ ] **Dragão fica para uma fase futura** (13/12/2026). Na Fase 10 o chefe em pixel art será um inimigo épico,
+      mas menor que um dragão: o Cavaleiro Vazio, já na arena do `/hero-lab`.
 
 Ligação com o combate (item 50):
 
@@ -248,7 +250,6 @@ Cada um com `idle`, `attack`, `hit`, `flee` e uma ação nova de derrota, em `Fr
 - [ ] Habilidades desbloqueadas sem destaque no combate e no plano do dia.
 - [ ] Saguão sem aviso de crônica nova (item 29).
 - [ ] "Decomposição tática" virou só mais dano crítico.
-- [ ] Tarefas criadas antes da Fase 10 não têm inimigo (decisão B3).
 
 ### 2.3 Documentos e configuração
 

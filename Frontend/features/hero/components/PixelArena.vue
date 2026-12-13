@@ -46,6 +46,7 @@
         class="pixel-fighter"
         :class="[
           `is-${side}`,
+          side === 'enemy' ? `is-${enemy.type}` : null,
           {
             'is-struck': side === 'enemy' && fx.monsterStruck.value,
             'is-hurt': side === 'hero' && fx.heroHurt.value,
@@ -55,13 +56,13 @@
       >
         <span class="pixel-shadow" />
         <ActionSpritePlayer
-          :manifest-url="side === 'hero' ? HERO_URL : enemyUrl"
+          :manifest-url="side === 'hero' ? HERO_URL : enemy.url"
           :action="side === 'hero' ? heroAction : monsterAction"
           :zoom="zoom"
           :flip="side === 'enemy'"
           :size="48"
           fallback-mode="emoji"
-          :fallback-emoji="side === 'hero' ? '🧙' : '👺'"
+          :fallback-emoji="side === 'hero' ? '🧙' : enemy.emoji"
           force-motion
         />
       </div>
@@ -70,16 +71,20 @@
       <template v-for="pop in fx.damagePops.value" :key="pop.id">
         <span
           class="pixel-fx is-slash"
-          :style="{ ...at(scene.stands.enemy, -14, -34), '--frames': 6, '--size': 48 }"
+          :style="{ ...at(scene.stands.enemy, -14, -enemy.chest - 4), '--frames': 6, '--size': 48 }"
         />
         <span
           class="pixel-fx is-spark"
-          :style="{ ...at(scene.stands.enemy, 5, -30 + (pop.id % 3) * 5), '--frames': 5, '--size': 24 }"
+          :style="{
+            ...at(scene.stands.enemy, 5, -enemy.chest + (pop.id % 3) * 5),
+            '--frames': 5,
+            '--size': 24,
+          }"
         />
         <span
           class="pixel-number"
           :class="{ 'is-crit': pop.crit }"
-          :style="at(scene.stands.enemy, pop.drift / 3, -92)"
+          :style="at(scene.stands.enemy, pop.drift / 3, -enemy.head)"
         >
           <span
             v-for="(ch, i) in glyphs(pop.crit ? pop.text.replace(/\D/g, '') : pop.text)"
@@ -146,12 +151,23 @@ const motes = computed(() => {
 });
 let resize: ResizeObserver | null = null;
 
-// por enquanto só o goblin tem a versão em pixel art
-const enemyUrl = '/sprites/monsters/goblin-px/manifest.json';
+// monstros que já têm a versão em pixel art; os outros aparecem como goblin. `chest`: altura onde o golpe acerta;
+// `head`: altura do número de dano (px de arte acima dos pés)
+const ENEMIES = {
+  goblin: { url: '/sprites/monsters/goblin-px/manifest.json', emoji: '👺', chest: 36, head: 100 },
+  golem: { url: '/sprites/monsters/golem-px/manifest.json', emoji: '🪨', chest: 52, head: 122 },
+  slime: { url: '/sprites/monsters/slime-px/manifest.json', emoji: '🟢', chest: 20, head: 56 },
+  boss: { url: '/sprites/monsters/knight-px/manifest.json', emoji: '🛡️', chest: 76, head: 150 },
+} as const;
+const enemy = computed(() => {
+  const wanted = combat.entity?.monsterType;
+  const type = (wanted && wanted in ENEMIES ? wanted : 'goblin') as keyof typeof ENEMIES;
+  return { type, ...ENEMIES[type] };
+});
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const heroAction = computed(() => (defeated.value ? 'victory' : actorForCombat(combat.state).action));
 const monsterAction = computed(() =>
-  defeated.value ? 'defeat' : monsterActionForCombat('goblin', combat.state),
+  defeated.value ? 'defeat' : monsterActionForCombat(enemy.value.type, combat.state),
 );
 
 /** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */
@@ -237,6 +253,18 @@ onBeforeUnmount(() => resize?.disconnect());
 }
 .pixel-fighter.is-enemy {
   z-index: 1;
+}
+.pixel-fighter.is-boss .pixel-shadow,
+.pixel-fighter.is-golem .pixel-shadow {
+  width: calc(var(--z) * 46);
+  height: calc(var(--z) * 11);
+  bottom: calc(var(--z) * -4);
+}
+
+.pixel-fighter.is-slime .pixel-shadow {
+  width: calc(52px * var(--z));
+  height: calc(9px * var(--z));
+  bottom: calc(-3px * var(--z));
 }
 .pixel-shadow {
   position: absolute;

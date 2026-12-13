@@ -169,6 +169,22 @@ antigo (só com a paleta e o contorno novos); a paleta ENDESGA 32 não declara l
   - a cabeça não inclina (pitch e roll), só muda de direção;
   - a espada passa por cima da cabeça.
 
+### Quarta rodada (13/12/2026, corpos, monstros e chefe)
+
+- **Corpo do herói:** cores chapadas por material ([materials-aprendiz.json](../scripts/action-sprites/materials-aprendiz.json)):
+  linho, pele e couro em degraus, com linhas internas. Os quatro tons do linho ficam **fora** da ENDESGA 32 e valem só
+  para o herói.
+- **Goblin:** corpo novo, baixo e largo, com correia, ombreira e clava (46 px mais a cabeça desenhada em
+  [head_goblin.py](../scripts/action-sprites/head_goblin.py)).
+- **Golem:** corpo de pedregulhos soltos com núcleo aceso e cabeça desenhada
+  ([head_golem.py](../scripts/action-sprites/head_golem.py)).
+- **Slime:** desenhado direto em pixel art ([slime_pixel.py](../scripts/action-sprites/slime_pixel.py)), com expressões,
+  um relógio de bolso engolido e cinco ações.
+- **Chefe: o Cavaleiro Vazio.** Armadura sem ninguém dentro, correntes com cadeado no peito e espadão. O elmo
+  ([head_knight.py](../scripts/action-sprites/head_knight.py)) tem chama que tremula. Na derrota (`collapse` no ator) as
+  peças se soltam, o espadão finca no chão e a chama apaga. O dragão fica para uma fase futura.
+- **Ainda falta:** as correntes do chefe não abrem quando os pré-requisitos são cumpridos; a sala é a mesma para todos.
+
 ### Depois da prova
 
 | Etapa    | O que é                                                                                                                                               |

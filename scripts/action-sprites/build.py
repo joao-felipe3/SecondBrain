@@ -81,6 +81,7 @@ def main() -> int:
                 *(["--keep", ",".join(pixel["keep"])] if pixel.get("keep") else []),
                 *(["--eyes", str(pixel["eyes"])] if "eyes" in pixel else []),
                 *(["--head", str(REPO / pixel["head"])] if pixel.get("head") else []),
+                *(["--materials", str(REPO / pixel["materials"])] if pixel.get("materials") else []),
             ],
             capture_output=True, text=True, encoding="utf-8",
         )  # fmt: skip

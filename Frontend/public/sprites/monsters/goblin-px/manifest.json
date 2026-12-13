@@ -1,12 +1,12 @@
 {
   "version": 1,
   "actorId": "monsters-goblin-px",
-  "frameSize": 102,
+  "frameSize": 144,
   "layers": ["base"],
   "actions": {
     "idle": {
       "sheet": "/sprites/monsters/goblin-px/idle.webp",
-      "frames": 20,
+      "frames": 62,
       "fps": 8,
       "loop": true
     },
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 28,
-    "y": 63,
-    "width": 35,
-    "height": 54
+    "x": 50,
+    "y": 117,
+    "width": 50,
+    "height": 62
   }
 }

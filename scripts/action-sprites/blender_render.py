@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import random
 import sys
 from pathlib import Path
 
@@ -94,7 +95,11 @@ def pose_at(armature, frame: float, home: Vector, in_place: bool, topple: float 
         spin = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(turn), 4, "Z") @ Matrix.Translation(-pivot)
         armature.matrix_world = spin @ armature.matrix_world
     if topple > 0:
-        pivot = armature.location.copy()
+        # tomba pelos pés, no chão: a animação de reação anda para trás, e girar pela origem do boneco fazia o
+        # corpo subir e afundar no meio da queda
+        bpy.context.view_layer.update()
+        feet = [armature.matrix_world @ bone(armature, f"{side}Foot").head for side in ("Left", "Right")]
+        pivot = Vector(((feet[0].x + feet[1].x) / 2, (feet[0].y + feet[1].y) / 2, home.z))
         ease = topple * topple * (3 - 2 * topple)
         fall = Matrix.Translation(pivot) @ Matrix.Rotation(-math.radians(90) * ease, 4, "X") @ Matrix.Translation(-pivot)
         armature.matrix_world = fall @ armature.matrix_world
@@ -390,7 +395,7 @@ def stylize_face(armature, body_name: str, face: dict) -> None:
             obj["layer"] = "base"
 
 
-def head_marks(armature, center_offset: float) -> callable:
+def head_marks(armature, center_offset: float, rest_world=None) -> callable:
     """Para a cabeça desenhada à mão: onde fica o meio da cabeça na câmera (u, v) e para onde ela olha, em graus
     (`yaw` 0 = de frente para a câmera, 90 = virada para a direita da tela; `pitch` positivo = olhando para cima;
     `roll` = inclinação para o lado). `center_offset`: do pescoço ao meio da cabeça, em metros, na pose de descanso."""
@@ -398,7 +403,9 @@ def head_marks(armature, center_offset: float) -> callable:
 
     head = bone(armature, "Head")
     # eixos do mundo na pose de descanso, levados para o espaço do osso (o FBX do Mixamo vem girado)
-    rest = (armature.matrix_world.to_3x3() @ head.bone.matrix_local.to_3x3()).normalized().inverted()
+    # `rest_world`: a orientação do boneco antes de qualquer pose (girar e tombar entram na medida, não na referência)
+    base = rest_world if rest_world is not None else armature.matrix_world.to_3x3()
+    rest = (base @ head.bone.matrix_local.to_3x3()).normalized().inverted()
     forward_local = rest @ Vector((0, -1, 0))  # o personagem foi feito olhando para -Y
     up_local = rest @ Vector((0, 0, 1))
 
@@ -418,6 +425,85 @@ def head_marks(armature, center_offset: float) -> callable:
         return [round(u, 4), round(v, 4), round(yaw, 1), round(pitch, 1), round(roll, 1)]
 
     return mark
+
+
+def collapse_progress(spec: dict, frames: list, index: int) -> float:
+    """Quanto do desmonte já aconteceu (0 a 1) no quadro `index` de uma ação com `collapse` (onde ele começa)."""
+    start = spec.get("collapse")
+    if start is None:
+        return 0.0
+    return max(0.0, (index / max(1, len(frames) - 1) - start) / (1 - start))
+
+
+def collapse(pieces: list, progress: float) -> None:
+    """Armadura vazia sem a alma: cada peça se solta, cai girando e fica no monte, cada uma no seu tempo."""
+    bpy.context.view_layer.update()
+    middle = sum((o.matrix_world.translation for o in pieces), Vector()) / len(pieces)
+    top = max(o.matrix_world.translation.z for o in pieces)
+    targets = plant_sword(pieces, progress)
+    for index, piece in enumerate(pieces):
+        if "sword" in piece:
+            continue
+        rng = random.Random(1000 + index)
+        world = piece.matrix_world.copy()
+        location, rotation, scale = world.decompose()
+        # as de baixo cedem primeiro: as de cima caem sobre elas
+        delay = 0.3 * min(1.0, max(0.0, location.z / top)) + rng.uniform(0.0, 0.08)
+        u = min(1.0, max(0.0, (progress - delay) / (0.95 - delay)))
+        if u <= 0:
+            continue
+        spread = Vector((location.x - middle.x, location.y - middle.y, 0))
+        end = Vector((location.x, location.y, 0)) + spread * 0.45 + Vector((rng.uniform(-0.2, 0.2), rng.uniform(-0.25, 0.15), 0))
+        axis = Vector((rng.uniform(-1, 1), rng.uniform(-1, 1), rng.uniform(-0.4, 0.4))).normalized()
+        turned = Matrix.Rotation(rng.uniform(1.0, 2.2), 3, axis).to_quaternion() @ rotation
+        size = [piece.dimensions[i] for i in range(3)]
+        thin = size.index(min(size))
+        if size[thin] < 0.45 * max(size):  # espada, capa, placas: deitam, com o lado fino para cima
+            normal = rotation @ Vector([1.0 if i == thin else 0.0 for i in range(3)])
+            turned = normal.rotation_difference(UP if normal.z >= 0 else -UP) @ rotation
+        rot = rotation.slerp(turned, u)
+        flat = Matrix.LocRotScale(Vector(), rot, scale)
+        lowest = min((flat @ v.co).z for v in piece.data.vertices)
+        rest_z = -lowest + rng.uniform(0.0, 0.14 if size[thin] >= 0.45 * max(size) else 0.03)  # umas por cima das outras
+        where = location.lerp(end, u)
+        where.z = location.z + (rest_z - location.z) * u * u  # cai acelerando
+        targets.append((piece, Matrix.LocRotScale(where, rot, scale)))
+    for piece, matrix in targets:
+        piece.matrix_world = matrix
+    bpy.context.view_layer.update()
+
+
+def plant_sword(pieces: list, progress: float) -> list:
+    """O espadão não se despedaça: vira de ponta para baixo e finca no chão, na frente do monte."""
+    sword = [o for o in pieces if "sword" in o]
+    if not sword:
+        return []
+    tip = next(o for o in sword if "sword_tip" in o)
+    grip = sword[0].matrix_world.translation.copy()
+    along = tip.matrix_world.translation - grip
+    u = min(1.0, max(0.0, (progress - 0.1) / 0.6))
+    down = Vector((0.1, 0.05, -1.0)).normalized()
+    turn = Matrix.Identity(3).to_quaternion().slerp(along.normalized().rotation_difference(down), u)
+    end = Vector((0.35, -0.55, along.length * 0.96))  # a ponta fica enterrada
+    where = grip.lerp(end, u * u)
+    move = Matrix.Translation(where) @ turn.to_matrix().to_4x4() @ Matrix.Translation(-grip)
+    return [(o, move @ o.matrix_world) for o in sword]
+
+
+def dropped_head(mark: list, progress: float, config: dict) -> list:
+    """A cabeça desenhada também cai: desce do pescoço até o chão, fica de pé na frente do monte e a
+    chama apaga."""
+    from bpy_extras.object_utils import world_to_camera_view  # type: ignore
+
+    scene, camera = bpy.context.scene, bpy.context.scene.camera
+    u = min(1.0, max(0.0, (progress - 0.3) / 0.6))
+    ground = config["headSprite"].get("ground", [0.0, -0.55, 0.18])
+    gu, gv, _ = world_to_camera_view(scene, camera, Vector(ground))
+    fall = u * u
+    return [
+        round(mark[0] + (gu - mark[0]) * u, 4), round(mark[1] + (gv - mark[1]) * fall, 4),
+        mark[2], mark[3], 0 if u > 0 else mark[4], 1 if u > 0.5 else 0,
+    ]
 
 
 def lowest_point(armature) -> float:
@@ -593,6 +679,8 @@ def main() -> None:
     home = armature.location.copy() if armature else Vector()
     if armature:
         armature["base_rot"] = list(armature.rotation_euler)
+        bpy.context.view_layer.update()
+        rest_world = armature.matrix_world.to_3x3().copy()
         armature.animation_data_clear()
     sword, sword_points = add_placeholder_sword(armature) if config.get("placeholderSword") else (None, [])
     if armature and config.get("face"):
@@ -613,8 +701,17 @@ def main() -> None:
         )
         plan.append((name, spec, action, frames))
 
+    # peças rígidas presas aos ossos: as que a derrota pode desmontar (`collapse`)
+    pieces = [
+        o for o in bpy.data.objects
+        if o.type == "MESH" and o.parent is not None and o.parent == armature and o.parent_type == "BONE"
+    ]
+    rest_basis = {o.name: o.matrix_basis.copy() for o in pieces}
+
     def place(spec, action, frames, index):
         """Põe o personagem no quadro `index` da ação (animação importada, derrota ou gota)."""
+        for piece in pieces:
+            piece.matrix_basis = rest_basis[piece.name]
         if spec.get("blob"):
             blob_pose(blob, spec["blob"], index / len(frames))
             return
@@ -622,6 +719,9 @@ def main() -> None:
         start = spec.get("topple")
         fall = 0.0 if start is None else max(0.0, (progress - start) / (1 - start))
         pose_at(armature, frames[index], home, spec.get("inPlace", False), fall, spec.get("turn", 0.0))
+        falling = collapse_progress(spec, frames, index)
+        if falling > 0:
+            collapse(pieces, falling)
 
     if rules:
         # pernas mais curtas: o corpo desce o mesmo tanto, para os pés não flutuarem (medido no primeiro gesto)
@@ -653,11 +753,15 @@ def main() -> None:
                 points.append(armature.matrix_world @ b.tail)
             if sword:
                 points.extend(sword.matrix_world @ p for p in sword_points)
+            if config.get("framePieces"):  # o enquadramento conta as peças (um espadão passa longe dos ossos)
+                points.extend(p.matrix_world @ Vector(corner) for p in pieces for corner in p.bound_box)
     add_camera(config.get("yaw", 40), config.get("elevation", 0), points, config.get("margin", 0.1))
 
     if config.get("outfit"):
         recolor_outfit(bpy.data.materials[config["outfit"].get("material", "desenho")], config["outfit"])
-    mark_head = head_marks(armature, config["headSprite"].get("center", 0.12)) if armature and config.get("headSprite") else None
+    mark_head = (
+        head_marks(armature, config["headSprite"].get("center", 0.12), rest_world) if armature and config.get("headSprite") else None
+    )
     mark_eyes = (
         eye_marks(armature, config.get("bodyObject", "aprendiz"), config["eyes"]) if armature and config.get("eyes") else None
     )
@@ -679,7 +783,8 @@ def main() -> None:
             if mark_eyes:
                 eyes.append(mark_eyes())
             if mark_head:
-                heads.append(mark_head())
+                falling = collapse_progress(spec, frames, index)
+                heads.append(dropped_head(mark_head(), falling, config) if falling > 0 else mark_head())
             for layer in layers:
                 if layer:
                     show_layer(layer, config.get("bodyObject", "aprendiz"))

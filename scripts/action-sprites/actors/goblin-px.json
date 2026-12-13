@@ -1,14 +1,17 @@
 {
   "actor": "monsters/goblin-px",
   "source": "assets-raw/mixamo",
-  "characterBlend": "assets-raw/models/goblin.blend",
+  "characterBlend": "assets-raw/models/goblin-px.blend",
   "size": 256,
   "yaw": 40,
   "loops": ["hit"],
   "actions": {
     "idle": {
-      "file": "Crouching Idle.fbx",
+      "file": "Warrior Idle.fbx",
       "fps": 8,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -72,
       "mirror": true
     },
     "attack": {
@@ -31,10 +34,19 @@
   },
   "elevation": 30,
   "pixel": {
-    "body": 52,
+    "body": 46,
     "selout": true,
-    "rim": 0.3,
+    "rim": 0,
     "palette": "palette.json",
-    "colors": 12
+    "colors": 0,
+    "head": "assets-raw/heads/goblin.png"
+  },
+  "headSprite": {
+    "center": 0
+  },
+  "boneScale": {
+    "UpLeg": 0.8,
+    "Leg": 0.8,
+    "Arm": 1.05
   }
 }

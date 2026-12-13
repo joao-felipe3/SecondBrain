@@ -28,12 +28,13 @@
   "pixel": {
     "body": 62,
     "selout": true,
-    "rim": 0.3,
+    "rim": 0,
     "palette": "palette.json",
     "colors": 26,
-    "exclude": ["8b9bb4", "5a6988", "3a4466"],
+    "exclude": ["3a4466"],
     "keep": ["ff00ff:c0cbdc"],
-    "head": "assets-raw/heads/aprendiz.png"
+    "head": "assets-raw/heads/aprendiz.png",
+    "materials": "scripts/action-sprites/materials-aprendiz.json"
   },
   "boneScale": {
     "Head": 0.05,
