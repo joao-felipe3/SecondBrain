@@ -150,6 +150,25 @@ Ficou de fora ou fraco: a espada de treino no idle novo fica apontada para a câ
 antigo (só com a paleta e o contorno novos); a paleta ENDESGA 32 não declara licença na página (anotado em
 `LICENSES.md`). A sala do Blender (`scene_dungeon.py`, `scene_pixel.py`) ficou como registro.
 
+### Terceira rodada (13/12/2026, rosto e escala)
+
+- **Cena em 480×270.** A sala de peças de 16 px é montada em 240×135 e ampliada 2×. A arena usa zoom inteiro de largura/480.
+- **Goblin com 52 px de corpo**, contra 40 antes.
+- **Cabeça do herói desenhada à mão** ([head_pixel.py](../scripts/action-sprites/head_pixel.py)):
+  - o corpo continua vindo do render 3D, com a cabeça 3D encolhida a quase nada;
+  - em cada quadro, o render grava onde fica o pescoço e para onde a cabeça aponta;
+  - a redução cola sobre o pescoço uma das 8 direções desenhadas em pixel art.
+    O rosto reduzido do 3D não passava de manchas. Desenhado, cada pixel fica no lugar.
+- **Rosto do herói, a partir da foto do dono:**
+  - cabelo em american fade, com volume curto em cima e laterais raspadas em degradê;
+  - só bigode e cavanhaque;
+  - óculos de aro fino escuro, de 6×5 px;
+  - rosto oval de frente e mais retangular de perfil.
+- **Proporção:** 62 px de corpo, do pescoço aos pés, mais cerca de 26 px de cabeça.
+- **Ainda falta:**
+  - a cabeça não inclina (pitch e roll), só muda de direção;
+  - a espada passa por cima da cabeça.
+
 ### Depois da prova
 
 | Etapa    | O que é                                                                                                                                               |
@@ -165,7 +184,7 @@ antigo (só com a paleta e o contorno novos); a paleta ENDESGA 32 não declara l
 | #   | Pergunta                                                                                                      | Sugestão                                                                  |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | D1  | Qual caminho?                                                                                                 | C (misto).                                                                |
-| D2  | Altura do herói na tela, em pixels de arte: 48 ou 64?                                                         | Na prova: 52 px de corpo, chibi (cabeça 1,9×).                            |
+| D2  | Altura do herói na tela, em pixels de arte: 48 ou 64?                                                         | Na prova: 62 px de corpo e cabeça desenhada de ~26 px (chibi).            |
 | D3  | Câmera: de lado (como hoje) ou de cima em três quartos (como a referência)?                                   | De cima, uns 30°.                                                         |
 | D4  | Pode comprar pacotes de cenário e efeitos? Até quanto?                                                        | Por ora, gratuitos (CC0): 0x72 na sala da prova.                          |
 | D5  | Onde o combate aparece? Hoje é uma faixa de 420 px dentro do Pomodoro. A referência é uma cena inteira.       | Manter a faixa no Pomodoro e ter uma vista maior ao abrir o combate.      |

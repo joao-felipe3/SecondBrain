@@ -70,16 +70,16 @@
       <template v-for="pop in fx.damagePops.value" :key="pop.id">
         <span
           class="pixel-fx is-slash"
-          :style="{ ...at(scene.stands.enemy, -10, -26), '--frames': 6, '--size': 48 }"
+          :style="{ ...at(scene.stands.enemy, -14, -34), '--frames': 6, '--size': 48 }"
         />
         <span
           class="pixel-fx is-spark"
-          :style="{ ...at(scene.stands.enemy, 4, -22 + (pop.id % 3) * 4), '--frames': 5, '--size': 24 }"
+          :style="{ ...at(scene.stands.enemy, 5, -30 + (pop.id % 3) * 5), '--frames': 5, '--size': 24 }"
         />
         <span
           class="pixel-number"
           :class="{ 'is-crit': pop.crit }"
-          :style="at(scene.stands.enemy, pop.drift / 3, -72)"
+          :style="at(scene.stands.enemy, pop.drift / 3, -92)"
         >
           <span
             v-for="(ch, i) in glyphs(pop.crit ? pop.text.replace(/\D/g, '') : pop.text)"

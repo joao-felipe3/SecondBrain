@@ -77,7 +77,10 @@ def main() -> int:
                 "--body", str(pixel.get("body", 64)), "--colors", str(pixel.get("colors", 28)),
                 *(["--selout"] if pixel.get("selout") else []), "--rim", str(pixel.get("rim", 0)),
                 *(["--palette", str(HERE / pixel["palette"])] if pixel.get("palette") else []),
+                *(["--exclude", ",".join(pixel["exclude"])] if pixel.get("exclude") else []),
+                *(["--keep", ",".join(pixel["keep"])] if pixel.get("keep") else []),
                 *(["--eyes", str(pixel["eyes"])] if "eyes" in pixel else []),
+                *(["--head", str(REPO / pixel["head"])] if pixel.get("head") else []),
             ],
             capture_output=True, text=True, encoding="utf-8",
         )  # fmt: skip

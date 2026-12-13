@@ -235,6 +235,41 @@ def recolor_outfit(material, outfit: dict) -> None:
     links.new(blend(cloth, image.outputs["Color"], garment), mix.inputs[6])
 
 
+def flatten_skin(material, flat: dict) -> None:
+    """Na faixa da folha entre `from` e `to` (linhas, em px; o pescoço), a pele do desenho vira a mesma cor lisa do
+    rosto (`skin`), para não haver emenda de tom entre a cabeça e o corpo. Só onde a cor é de pele (saturada)."""
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    image = next(n for n in nodes if n.type == "TEX_IMAGE")
+    mix = next(n for n in nodes if n.type == "MIX")
+    hsv = nodes.new("ShaderNodeSeparateColor")
+    hsv.mode = "HSV"
+    links.new(image.outputs["Color"], hsv.inputs["Color"])
+    coords = nodes.new("ShaderNodeTexCoord")
+    split = nodes.new("ShaderNodeSeparateXYZ")
+    links.new(coords.outputs["UV"], split.inputs["Vector"])
+
+    def math(op, a, b):
+        node = nodes.new("ShaderNodeMath")
+        node.operation = op
+        for socket, value in ((node.inputs[0], a), (node.inputs[1], b)):
+            if isinstance(value, (int, float)):
+                socket.default_value = value
+            else:
+                links.new(value, socket)
+        return node.outputs[0]
+
+    height = flat.get("sheetHeight", 1696)
+    band = math("MULTIPLY", math("LESS_THAN", split.outputs["Y"], 1 - flat["from"] / height),
+                math("GREATER_THAN", split.outputs["Y"], 1 - flat["to"] / height))
+    mask = math("MULTIPLY", band, math("GREATER_THAN", hsv.outputs[1], flat.get("minSaturation", 0.5)))
+    blend = nodes.new("ShaderNodeMix")
+    blend.data_type = "RGBA"
+    links.new(mask, blend.inputs[0])
+    links.new(image.outputs["Color"], blend.inputs[6])
+    blend.inputs[7].default_value = (*srgb_to_linear(flat["skin"]), 1)
+    links.new(blend.outputs[2], mix.inputs[6])
+
+
 def eye_marks(armature, body_name: str, material_name: str) -> callable:
     """Onde ficam os olhos em cada quadro (u, v da câmera) e se estão virados para ela. Os olhos são o centro de cada
     lente dos óculos (`material_name`), lidos da malha já deformada pela pose, com a escala do chibi."""
@@ -268,13 +303,130 @@ def eye_marks(armature, body_name: str, material_name: str) -> callable:
     return mark
 
 
+def stylize_face(armature, body_name: str, face: dict) -> None:
+    """Rosto de jogo em pixel art: a textura do rosto (que reduzida vira três tons de pele e manchas) dá lugar à pele
+    lisa, e olhos grandes e aros grossos de óculos entram como peças presas ao osso da cabeça, para valer em qualquer
+    ângulo e animação. `face`: `skin` (hex), `eyes` (x, z dos olhos em metros, na pose de descanso), `eyeSize`,
+    `rim` (raio e espessura do aro) e `rimColor`."""
+    body = bpy.data.objects[body_name]
+    slots = {m.name: i for i, m in enumerate(body.data.materials) if m}
+    skin = bpy.data.materials.new("pele-lisa")
+    principled = next(n for n in skin.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    principled.inputs["Base Color"].default_value = (*srgb_to_linear(face["skin"]), 1)
+    toon_material(skin, face.get("skinShadow", 0.5))
+    body.data.materials[slots[face.get("material", "rosto")]] = skin
+    if face.get("neck"):
+        flatten_skin(bpy.data.materials[face["neck"].get("material", "desenho")], {"skin": face["skin"], **face["neck"]})
+
+    head = bone(armature, "Head")
+    bpy.context.view_layer.update()
+    inverse = body.matrix_world.inverted()
+
+    def surface(x: float, z: float) -> float:
+        """y da pele de frente em (x, z): um raio vindo da frente do rosto."""
+        origin = inverse @ Vector((x, -1.0, z))
+        hit, location, *_ = body.ray_cast(origin, (inverse.to_3x3() @ Vector((0, 1, 0))).normalized())
+        return (body.matrix_world @ location).y if hit else -0.1
+
+    def attach(obj, world: Matrix) -> None:
+        obj.parent = armature
+        obj.parent_type = "BONE"
+        obj.parent_bone = head.name
+        bpy.context.view_layer.update()
+        obj.matrix_world = world
+
+    dark = flat_material("olho", srgb_to_linear(face.get("eyeColor", "181425")))
+    shine = flat_material("brilho", (1, 1, 1))
+    rim_mat = flat_material("aro", srgb_to_linear(face.get("rimColor", "3e2731")))
+    ex, ez = face["eyes"]
+    sx, sz = face.get("eyeSize", [0.011, 0.016])
+    radius, thickness = face.get("rim", [0.03, 0.006])
+    for side in (-1, 1):
+        x = side * ex
+        y = surface(x, ez)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1)
+        eye = bpy.context.object
+        eye.name = f"olho{side}"
+        eye.data.materials.append(dark)
+        attach(eye, Matrix.Translation((x, y - 0.009, ez)) @ Matrix.Diagonal((sx, 0.003, sz, 1)))
+        if face.get("lens"):  # lente clara atrás da pupila: dá contraste com a pele e o aro escuros
+            bpy.ops.mesh.primitive_cylinder_add(vertices=20, radius=radius - thickness * 0.5, depth=0.002)
+            lens = bpy.context.object
+            lens.name = f"aro-lente{side}"
+            lens.data.materials.append(flat_material("lente", srgb_to_linear(face["lens"])))
+            attach(lens, Matrix.Translation((x, y - 0.005, ez)) @ Matrix.Rotation(math.radians(90), 4, "X"))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=4, radius=1)
+        dot = bpy.context.object
+        dot.name = f"brilho{side}"
+        dot.data.materials.append(shine)
+        attach(dot, Matrix.Translation((x + side * sx * 0.35, y - 0.012, ez + sz * 0.4)) @ Matrix.Diagonal((sx * 0.4, 0.003, sx * 0.4, 1)))
+        bpy.ops.mesh.primitive_torus_add(major_radius=radius, minor_radius=thickness, major_segments=24, minor_segments=6)
+        ring = bpy.context.object
+        ring.name = f"aro{side}"
+        ring.data.materials.append(rim_mat)
+        attach(ring, Matrix.Translation((x, y - 0.012, ez)) @ Matrix.Rotation(math.radians(90), 4, "X"))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=6, radius=thickness * 0.8, depth=2 * (ex - radius) + 0.01)
+    bridge = bpy.context.object
+    bridge.name = "ponte"
+    bridge.data.materials.append(rim_mat)
+    attach(bridge, Matrix.Translation((0, surface(0, ez) - 0.006, ez + 0.004)) @ Matrix.Rotation(math.radians(90), 4, "Y"))
+    # traços escuros (sobrancelha, bigode, cavanhaque): `features`, cada um com x, z do centro, meia-medida
+    # (largura, profundidade, altura), cor e giro em graus de frente; `mirror` repete do outro lado
+    for index, feature in enumerate(face.get("features", [])):
+        fx, fz = feature["at"]
+        hx, hy, hz = feature["size"]
+        material = flat_material(f"traco{index}", srgb_to_linear(feature.get("color", "3e2731")))
+        for side in ((-1, 1) if feature.get("mirror") else (1,)):
+            x = side * fx
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=16, ring_count=8, radius=1)
+            piece = bpy.context.object
+            piece.name = f"traco-{feature.get('name', index)}{side}"
+            piece.data.materials.append(material)
+            tilt = Matrix.Rotation(math.radians(feature.get("tilt", 0)) * side, 4, "Y")
+            attach(piece, Matrix.Translation((x, surface(x, fz) - feature.get("lift", 0.004), fz)) @ tilt
+                   @ Matrix.Diagonal((hx, hy, hz, 1)))
+    for obj in bpy.data.objects:  # as peças do rosto vão com o corpo (camada base)
+        if obj.parent_bone == head.name and obj.name.startswith(("olho", "brilho", "aro", "ponte", "traco")):
+            obj["layer"] = "base"
+
+
+def head_marks(armature, center_offset: float) -> callable:
+    """Para a cabeça desenhada à mão: onde fica o meio da cabeça na câmera (u, v) e para onde ela olha, em graus
+    (`yaw` 0 = de frente para a câmera, 90 = virada para a direita da tela; `pitch` positivo = olhando para cima;
+    `roll` = inclinação para o lado). `center_offset`: do pescoço ao meio da cabeça, em metros, na pose de descanso."""
+    from bpy_extras.object_utils import world_to_camera_view  # type: ignore
+
+    head = bone(armature, "Head")
+    # eixos do mundo na pose de descanso, levados para o espaço do osso (o FBX do Mixamo vem girado)
+    rest = (armature.matrix_world.to_3x3() @ head.bone.matrix_local.to_3x3()).normalized().inverted()
+    forward_local = rest @ Vector((0, -1, 0))  # o personagem foi feito olhando para -Y
+    up_local = rest @ Vector((0, 0, 1))
+
+    def mark() -> list:
+        bpy.context.view_layer.update()
+        scene, camera = bpy.context.scene, bpy.context.scene.camera
+        turn = (armature.matrix_world @ head.matrix).to_3x3().normalized()
+        to_camera = camera.matrix_world.to_3x3().inverted()
+        fwd = (to_camera @ (turn @ forward_local)).normalized()
+        up = (to_camera @ (turn @ up_local)).normalized()
+        neck = armature.matrix_world @ head.head
+        center = neck + (armature.matrix_world.to_3x3() @ (turn @ up_local)).normalized() * center_offset
+        u, v, _ = world_to_camera_view(scene, camera, center)
+        yaw = math.degrees(math.atan2(fwd.x, fwd.z))
+        pitch = math.degrees(math.asin(max(-1.0, min(1.0, fwd.y))))
+        roll = math.degrees(math.atan2(-up.x, up.y))
+        return [round(u, 4), round(v, 4), round(yaw, 1), round(pitch, 1), round(roll, 1)]
+
+    return mark
+
+
 def lowest_point(armature) -> float:
     bpy.context.view_layer.update()
     return min(min((armature.matrix_world @ b.head).z, (armature.matrix_world @ b.tail).z) for b in armature.pose.bones)
 
 
-def toon_material(material) -> None:
-    """Sombra em dois degraus, a partir da cor original."""
+def toon_material(material, shadow: float = 0.5) -> None:
+    """Sombra em dois degraus, a partir da cor original (`shadow`: quanto da cor fica no lado escuro)."""
     base = tuple(material.diffuse_color[:3])
     if material.use_nodes:
         shader = next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
@@ -291,7 +443,7 @@ def toon_material(material) -> None:
     diffuse.inputs["Color"].default_value = (1, 1, 1, 1)
     ramp.color_ramp.interpolation = "CONSTANT"
     steps = ramp.color_ramp.elements
-    steps[0].position, steps[0].color = 0.0, (*[c * 0.5 for c in base], 1)
+    steps[0].position, steps[0].color = 0.0, (*[c * shadow for c in base], 1)
     steps[1].position, steps[1].color = 0.45, (*base, 1)
     links.new(diffuse.outputs["BSDF"], to_rgb.inputs["Shader"])
     links.new(to_rgb.outputs["Color"], ramp.inputs["Fac"])
@@ -443,6 +595,8 @@ def main() -> None:
         armature["base_rot"] = list(armature.rotation_euler)
         armature.animation_data_clear()
     sword, sword_points = add_placeholder_sword(armature) if config.get("placeholderSword") else (None, [])
+    if armature and config.get("face"):
+        stylize_face(armature, config.get("bodyObject", "aprendiz"), config["face"])
     scales = dict(config.get("boneScale", {}))
     if config.get("headScale"):
         scales.setdefault("Head", config["headScale"])
@@ -503,6 +657,7 @@ def main() -> None:
 
     if config.get("outfit"):
         recolor_outfit(bpy.data.materials[config["outfit"].get("material", "desenho")], config["outfit"])
+    mark_head = head_marks(armature, config["headSprite"].get("center", 0.12)) if armature and config.get("headSprite") else None
     mark_eyes = (
         eye_marks(armature, config.get("bodyObject", "aprendiz"), config["eyes"]) if armature and config.get("eyes") else None
     )
@@ -518,11 +673,13 @@ def main() -> None:
             folders[layer].mkdir(parents=True, exist_ok=True)
             for old in folders[layer].glob("*.png"):
                 old.unlink()
-        eyes = []
+        eyes, heads = [], []
         for index in range(len(frames)):
             place(spec, action, frames, index)
             if mark_eyes:
                 eyes.append(mark_eyes())
+            if mark_head:
+                heads.append(mark_head())
             for layer in layers:
                 if layer:
                     show_layer(layer, config.get("bodyObject", "aprendiz"))
@@ -532,6 +689,8 @@ def main() -> None:
             meta = {"fps": spec.get("fps", 12), "mirror": spec.get("mirror", False)}
             if eyes:
                 meta["eyes"] = eyes  # por quadro: [u, v, quanto o olho está à frente do meio da cabeça]
+            if heads:
+                meta["head"] = heads  # por quadro: [u, v, yaw, pitch, roll] da cabeça desenhada
             (folder / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
         print(f"QUADROS {name}: {len(frames)}")
 

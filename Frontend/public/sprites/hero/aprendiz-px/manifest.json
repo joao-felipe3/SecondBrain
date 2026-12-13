@@ -1,7 +1,7 @@
 {
   "version": 1,
   "actorId": "hero-aprendiz-px",
-  "frameSize": 84,
+  "frameSize": 113,
   "layers": ["base", "arma-treino"],
   "actions": {
     "idle": {
@@ -28,9 +28,9 @@
     "arma-treino": "/sprites/hero/aprendiz-px/arma-treino/manifest.json"
   },
   "anchor": {
-    "x": 40,
-    "y": 75,
-    "width": 24,
-    "height": 55
+    "x": 54,
+    "y": 104,
+    "width": 39,
+    "height": 85
   }
 }

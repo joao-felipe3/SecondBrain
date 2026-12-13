@@ -31,7 +31,7 @@
   },
   "elevation": 30,
   "pixel": {
-    "body": 40,
+    "body": 52,
     "selout": true,
     "rim": 0.3,
     "palette": "palette.json",

@@ -27,10 +27,12 @@ from pixelate import load_palette, to_palette  # noqa: E402
 
 PACK = REPO / "assets-raw" / "packs" / "0x72-dungeon-v1.7" / "0x72_DungeonTilesetII_v1.7"
 OUT = REPO / "Frontend" / "public" / "sprites" / "scenes"
-WIDTH, HEIGHT, T = 360, 200, 16
-WALL_BOTTOM = 80  # onde a parede do fundo encontra o chão
-STANDS = {"hero": [112, 150], "enemy": [248, 142]}
-TORCHES = [[100, 46], [260, 46]]  # base da chama, em pixels da cena
+# a sala é montada em pixels do pacote (peças de 16) e depois ampliada SCALE vezes: a cena final tem 480×270 e os
+# atores, com mais pixels, cabem nela com a altura de duas peças (decisão de 12/12/2026: aumentar a cena)
+WIDTH, HEIGHT, T, SCALE = 240, 135, 16, 2
+WALL_BOTTOM = 64  # onde a parede do fundo encontra o chão
+STANDS = {"hero": [76, 104], "enemy": [164, 98]}  # em pixels do pacote; o json grava já ampliado
+TORCHES = [[64, 30], [176, 30]]  # base da chama
 
 rng = random.Random(72)
 KEEP_PACK_COLORS = "--endesga" not in sys.argv
@@ -84,7 +86,7 @@ def flame_frames() -> Image.Image:
 def compose(tiles: dict[str, Image.Image]) -> Image.Image:
     room = Image.new("RGBA", (WIDTH, HEIGHT), (24, 20, 37, 255))
     put = lambda name, x, y: room.alpha_composite(tiles[name], (x, y))  # noqa: E731
-    cols = range(-4, WIDTH, T)
+    cols = range(0, WIDTH, T)
 
     # chão: a laje lisa com algumas variações (rachadas, gastas) espalhadas
     for y in range(WALL_BOTTOM, HEIGHT, T):
@@ -103,23 +105,23 @@ def compose(tiles: dict[str, Image.Image]) -> Image.Image:
     put("doors_leaf_closed", door, WALL_BOTTOM - 32)
     put("doors_frame_left", door - 16, WALL_BOTTOM - 32)
     put("doors_frame_right", door + 32, WALL_BOTTOM - 32)
-    for x in (52, 292):
+    for x in (40, 184):
         put("column_wall", x, WALL_BOTTOM - 48)
-    for x in (140, 204):
-        put("wall_banner_red", x, 32)
+    for x in (72, 152):
+        put("wall_banner_red", x, 24)
 
     # tochas: o suporte fica na cena, a chama é animada por cima (chama.webp)
     for tx, ty in TORCHES:
         room.alpha_composite(torch_bracket(), (tx - 3, ty))
 
     # adereços: caixas no canto esquerdo, baú e caveiras à direita, colunas soltas na frente
-    for x, y in ((12, WALL_BOTTOM - 10), (26, WALL_BOTTOM - 4), (14, WALL_BOTTOM + 8)):
+    for x, y in ((4, WALL_BOTTOM - 10), (18, WALL_BOTTOM - 6), (6, WALL_BOTTOM + 6)):
         put("crate", x, y)
-    put("chest_full_open_anim_f0", 322, WALL_BOTTOM + 2)
-    put("skull", 300, WALL_BOTTOM + 14)
-    put("skull", 70, 170)
-    put("skull", 196, 182)
-    for x in (4, 340):
+    put("chest_full_open_anim_f0", 208, WALL_BOTTOM + 2)
+    put("skull", 196, WALL_BOTTOM + 14)
+    put("skull", 44, 112)
+    put("skull", 128, 120)
+    for x in (0, 224):
         put("column", x, HEIGHT - 44)
 
     return room
@@ -134,11 +136,11 @@ def light(room: Image.Image) -> Image.Image:
     warm = np.zeros((HEIGHT, WIDTH), dtype=np.float32)
     for tx, ty in TORCHES:
         d = np.hypot((xs - tx) / 1.0, (ys - ty) / 0.8)
-        level += 0.55 * np.clip(1 - d / 110, 0, 1) ** 1.6
-        warm += np.clip(1 - d / 70, 0, 1) ** 2
+        level += 0.55 * np.clip(1 - d / 75, 0, 1) ** 1.6
+        warm += np.clip(1 - d / 48, 0, 1) ** 2
     cx, cy = (STANDS["hero"][0] + STANDS["enemy"][0]) / 2, (STANDS["hero"][1] + STANDS["enemy"][1]) / 2
-    level += 0.35 * np.clip(1 - np.hypot((xs - cx) / 1.6, ys - cy) / 110, 0, 1)
-    level -= 0.25 * np.clip((ys - 172) / 28, 0, 1)  # a frente afunda no escuro
+    level += 0.35 * np.clip(1 - np.hypot((xs - cx) / 1.6, ys - cy) / 75, 0, 1)
+    level -= 0.25 * np.clip((ys - 115) / 20, 0, 1)  # a frente afunda no escuro
     level = np.round(np.clip(level, 0.45, 1.3) / 0.15) * 0.15  # faixas, como luz pintada à mão
     lit = rgb * level[..., None]
     lit += np.clip(warm, 0, 1)[..., None] * np.array([38, 14, -10], dtype=np.float32) * level[..., None]
@@ -150,20 +152,23 @@ def light(room: Image.Image) -> Image.Image:
 def main() -> int:
     if not PACK.is_dir():
         sys.exit(f"erro: pacote não encontrado em {PACK} (veja o topo deste arquivo)")
-    room = light(compose(load_tiles()))
+    big = lambda img: img.resize((img.width * SCALE, img.height * SCALE), Image.Resampling.NEAREST)  # noqa: E731
+    up = lambda point: [v * SCALE for v in point]  # noqa: E731
+    room = big(light(compose(load_tiles())))
     OUT.mkdir(parents=True, exist_ok=True)
     room.convert("RGB").save(OUT / "masmorra.webp", "WEBP", lossless=True, quality=100, method=6)
-    flame_frames().save(OUT / "chama.webp", "WEBP", lossless=True, quality=100, method=6)
+    big(flame_frames()).save(OUT / "chama.webp", "WEBP", lossless=True, quality=100, method=6)
+    stands = {name: up(point) for name, point in STANDS.items()}
     meta = {
         "sheet": "/sprites/scenes/masmorra.webp",
-        "width": WIDTH,
-        "height": HEIGHT,
-        "stands": STANDS,
-        "torches": TORCHES,
-        "flame": {"sheet": "/sprites/scenes/chama.webp", "frames": 3, "width": 8, "height": 12},
+        "width": room.width,
+        "height": room.height,
+        "stands": stands,
+        "torches": [up(t) for t in TORCHES],
+        "flame": {"sheet": "/sprites/scenes/chama.webp", "frames": 3, "width": 8 * SCALE, "height": 12 * SCALE},
     }
     (OUT / "masmorra.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
-    print(f"CENA {WIDTH}x{HEIGHT} com peças do 0x72, pés em {STANDS}")
+    print(f"CENA {room.width}x{room.height} com peças do 0x72 a {SCALE}x, pés em {stands}")
     return 0
 
 

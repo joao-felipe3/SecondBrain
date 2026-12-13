@@ -26,20 +26,24 @@
   },
   "layers": ["base", "arma-treino"],
   "pixel": {
-    "body": 52,
+    "body": 62,
     "selout": true,
     "rim": 0.3,
     "palette": "palette.json",
-    "colors": 20,
-    "eyes": 0.03
+    "colors": 26,
+    "exclude": ["8b9bb4", "5a6988", "3a4466"],
+    "keep": ["ff00ff:c0cbdc"],
+    "head": "assets-raw/heads/aprendiz.png"
   },
   "boneScale": {
-    "Head": 1.9,
+    "Head": 0.05,
     "Spine": 0.9,
     "UpLeg": 0.8,
     "Arm": 0.88,
     "Hand": 1.25,
     "Foot": 1.25
   },
-  "eyes": "armacao"
+  "headSprite": {
+    "center": 0
+  }
 }
