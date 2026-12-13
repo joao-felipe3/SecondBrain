@@ -64,6 +64,7 @@ const {
   acceptIntervention,
   snoozeIntervention,
   dismissIntervention,
+  openDrawer,
 } = useMonitoring();
 
 const pomodoro = usePomodoro();
@@ -101,13 +102,12 @@ async function onAccept() {
   confirmSwitch.value = false;
   await acceptIntervention(current.value._id);
   if (actionType === 'gentle-nudge') return;
+  if (actionType === 'quick-checkin') {
+    openDrawer('ema');
+    return;
+  }
   if (typeof navigateTo === 'function') {
-    const target =
-      actionType === 'quick-checkin'
-        ? '/monitoring'
-        : taskId
-          ? `/day?task=${encodeURIComponent(taskId)}`
-          : '/day';
+    const target = taskId ? `/day?task=${encodeURIComponent(taskId)}` : '/day';
     try {
       await navigateTo(target);
     } catch {

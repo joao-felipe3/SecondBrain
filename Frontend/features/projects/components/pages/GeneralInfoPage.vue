@@ -372,7 +372,9 @@ async function load() {
     useApi(`${base}/pace`).get(),
     useApi(`${base}/risks/board`).get(),
     useApi(`${base}/rtm-matrix`).get(),
-    useApi(`/chronicles/${encodeURIComponent(getUserId())}?limit=50`)
+    useApi(
+      `/chronicles/${encodeURIComponent(getUserId())}?kind=epilogue&projectId=${encodeURIComponent(id)}&limit=5`,
+    )
       .get()
       .catch(() => null),
   ]);

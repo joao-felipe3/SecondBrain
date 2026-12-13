@@ -254,7 +254,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
@@ -299,7 +299,8 @@ import { currentCharacter } from '~/composables/useCharacter';
 
 const monitoring = useMonitoring();
 const unlockedSkillsCount = computed(
-  () => ((currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? []).length,
+  () =>
+    ((currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? []).length,
 );
 
 // ---- duas visões do dia: "agora" (uma coisa só, o padrão) e o dia inteiro; fica lembrada a última usada ----
@@ -337,6 +338,7 @@ function startClock() {
   }, 30_000);
 }
 
+const route = useRoute();
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
@@ -537,6 +539,17 @@ const dueAnchor = computed(
 );
 
 const goBack = () => void router.push('/');
+
+watch(
+  () => route?.query?.task,
+  (q) => {
+    const taskId = typeof q === 'string' ? q.trim() : '';
+    if (!taskId) return;
+    selected.value = taskId;
+    say(`Missão "${nameOfTask(taskId)}" selecionada para retomar.`);
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   uiGuild.setActiveRoom('day');

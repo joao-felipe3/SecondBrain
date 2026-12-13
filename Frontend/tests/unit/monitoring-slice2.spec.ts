@@ -83,23 +83,19 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     expect(wrapper.text()).toContain('Confiança: 84%');
     expect(wrapper.text()).toContain('Vídeo no YouTube fora da tarefa ativa.');
 
-    const productiveBtn = wrapper
-      .findAll('.vigil-fix-btn')
-      .find((b) => b.text().trim() === 'Produtivo');
+    const productiveBtn = wrapper.findAll('.vigil-fix-btn').find((b) => b.text().trim() === 'Produtivo');
     expect(productiveBtn).toBeDefined();
 
     await productiveBtn!.trigger('click');
     await flushPromises();
 
-    expect(apiMocks.patch).toHaveBeenCalledWith(
-      '/monitoring/default-user/signals/sig-1/feedback',
-      {
-        classification: 'productive',
-        createRule: true,
-        rulePattern: 'youtube.com',
-        matchType: 'domain',
-      },
-    );
+    expect(apiMocks.patch).toHaveBeenCalledWith('/monitoring/default-user/signals/sig-1/feedback', {
+      classification: 'productive',
+      createRule: true,
+      allowAi: false,
+      rulePattern: 'youtube.com',
+      matchType: 'domain',
+    });
 
     expect(monitoring.signals.value[0]?.classification).toBe('productive');
     expect(monitoring.signals.value[0]?.classificationSource).toBe('user-corrected');

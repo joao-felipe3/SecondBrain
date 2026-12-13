@@ -1,7 +1,11 @@
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { resetMonitoringState, useMonitoring } from '../../composables/useMonitoring';
+import {
+  refreshMonitoringIfLoaded,
+  resetMonitoringState,
+  useMonitoring,
+} from '../../composables/useMonitoring';
 import { usePomodoro } from '../../composables/usePomodoro';
 import { resetSettingsState, useSettings } from '../../composables/useSettings';
 import GentleInterventionCard from '../../features/monitoring/components/GentleInterventionCard.vue';
@@ -169,5 +173,48 @@ describe('Monitoring Fatia 3 Frontend (GentleInterventionCard, IfThenRulesTab, S
     await flushPromises();
     expect(pomodoro.state.value.taskId).toBe('task-hard');
     expect(pomodoro.state.value.plannedSeconds).toBe(300);
+  });
+
+  it('abre a gaveta de EMA em quick-checkin e recarrega intervenções no live update', async () => {
+    const settings = useSettings();
+    settings.settings.value = {
+      ...settings.settings.value,
+      monitoringEnabled: true,
+      monitoringPaused: false,
+    };
+    const monitoring = useMonitoring();
+    monitoring.interventions.value = [
+      {
+        _id: 'int-ema',
+        triggerType: 'low-checkin',
+        actionType: 'quick-checkin',
+        title: 'Check-in rápido',
+        message: 'Como está agora?',
+        suggestedTaskId: null,
+        suggestedTaskName: null,
+        sprintMinutes: 5,
+        status: 'pending',
+        activeCombatWarning: false,
+        occurredAt: '2026-12-12T15:00:00.000Z',
+      },
+    ];
+    apiMocks.get.mockResolvedValue([...monitoring.interventions.value]);
+    apiMocks.post.mockResolvedValue({ status: 'accepted' });
+
+    const wrapper = mount(GentleInterventionCard);
+    await flushPromises();
+
+    await wrapper.find('.gentle-btn.is-primary').trigger('click');
+    await flushPromises();
+
+    expect(monitoring.drawerOpen.value).toBe(true);
+    expect(monitoring.drawerTab.value).toBe('ema');
+
+    apiMocks.get.mockReset();
+    apiMocks.get.mockResolvedValue([]);
+    await monitoring.loadSignals();
+    refreshMonitoringIfLoaded();
+    await flushPromises();
+    expect(apiMocks.get).toHaveBeenCalledWith('/monitoring/default-user/interventions');
   });
 });

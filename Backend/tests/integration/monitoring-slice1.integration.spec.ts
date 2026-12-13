@@ -179,5 +179,27 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
       .send({ source: 'manual', text: 'assistindo video no youtube' })
       .expect(201);
     expect(videoRes.body.signal.classification).toBe('distracted');
+
+    const noExtPath = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({
+        source: 'manual',
+        text: 'Abrindo C:\\Users\\GILSON\\Meus Documentos\\Cliente Secreto',
+      })
+      .expect(201);
+    expect(noExtPath.body.signal.sanitizedText).toBe('Abrindo [path]');
+
+    const yearsRes = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'Revisando testes de projetos 2024-2025' })
+      .expect(201);
+    expect(yearsRes.body.signal.sanitizedText).toContain('2024-2025');
+    expect(yearsRes.body.signal.classification).toBe('productive');
+
+    const gamesRes = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({ source: 'manual', text: 'vendo jogos online' })
+      .expect(201);
+    expect(gamesRes.body.signal.classification).toBe('distracted');
   });
 });

@@ -204,7 +204,7 @@ export class InterventionEngineService {
       const [hStr, mStr] = hhmm.split(':');
       const targetMinutes = Number(hStr) * 60 + Number(mStr);
       const diff = currentMinutes - targetMinutes;
-      if (diff < 0 || diff >= 60) continue;
+      if (diff < 0) continue;
 
       if (rule.lastTriggeredAt) {
         const lastDate = new Date(rule.lastTriggeredAt);

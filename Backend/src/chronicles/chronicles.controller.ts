@@ -8,8 +8,13 @@ export class ChroniclesController {
   constructor(private readonly chronicles: ChroniclesService) {}
 
   @Get(':userId')
-  list(@Param('userId') userId: string, @Query('limit') limit?: string) {
-    return this.chronicles.listEntries(userId, limit ? Number(limit) : 30);
+  list(
+    @Param('userId') userId: string,
+    @Query('limit') limit?: string,
+    @Query('kind') kind?: string,
+    @Query('projectId') projectId?: string,
+  ) {
+    return this.chronicles.listEntries(userId, limit ? Number(limit) : 30, { kind, projectId });
   }
 
   @Post(':userId/bard/generate')

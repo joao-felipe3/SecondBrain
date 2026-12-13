@@ -120,7 +120,7 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
       return '[path]';
     },
   );
-  text = text.replace(/[A-Za-z]:\\[^\s"'<>|]+/g, () => {
+  text = text.replace(/[A-Za-z]:\\[^\r\n"'<>|*?;]+/g, () => {
     redactions.add('path');
     return '[path]';
   });
@@ -131,17 +131,20 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
       return `${lead}[path]`;
     },
   );
-  text = text.replace(/(^|\s)\/(?:Users|home|var|etc|tmp|mnt|opt)\/[^\s"'<>|]+/g, (_m, lead: string) => {
-    redactions.add('path');
-    return `${lead}[path]`;
-  });
+  text = text.replace(
+    /(^|\s)\/(?:Users|home|var|etc|tmp|mnt|opt)\/[^\r\n"'<>|*?;]+/g,
+    (_m, lead: string) => {
+      redactions.add('path');
+      return `${lead}[path]`;
+    },
+  );
 
   text = text.replace(/\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, () => {
     redactions.add('number');
     return '[num]';
   });
   text = text.replace(
-    /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,3}\)[\s.-]?|\b\d{2,3}[\s.-])\d{4,5}[\s.-]\d{4}\b|\b\d{4,5}-\d{4}\b/g,
+    /(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{2,3}\)[\s.-]?|\b\d{2,3}[\s.-])\d{4,5}[\s.-]\d{4}\b|\b(?!(?:19|20)\d{2}-(?:19|20)\d{2}\b)\d{4,5}-\d{4}\b/g,
     () => {
       redactions.add('number');
       return '[num]';
@@ -213,9 +216,14 @@ function escapeRegExp(value: string): string {
 }
 
 function containsKeyword(lowerText: string, keyword: string): boolean {
-  const escaped = escapeRegExp(keyword.trim().toLowerCase());
+  const clean = keyword.trim().toLowerCase();
+  const escaped = escapeRegExp(clean);
   if (!escaped) return false;
-  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escaped}(?:$|[^\\p{L}\\p{N}_])`, 'iu').test(lowerText);
+  const allowPlural = clean.length >= 4 && !/[\s.-]/.test(clean) && !clean.endsWith('s');
+  const suffix = allowPlural ? 's?' : '';
+  return new RegExp(`(?:^|[^\\p{L}\\p{N}_])${escaped}${suffix}(?:$|[^\\p{L}\\p{N}_])`, 'iu').test(
+    lowerText,
+  );
 }
 
 /** Classificação heurística determinística local (fallback sem custo de IA). */

@@ -102,8 +102,11 @@ const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
+export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'ema';
+
 const busy = ref(false);
 const drawerOpen = ref(false);
+const drawerTab = ref<MonitoringDrawerTab>('signals');
 
 export function resetMonitoringState() {
   signals.value = [];
@@ -117,6 +120,7 @@ export function resetMonitoringState() {
   lastPromptAt.value = 0;
   busy.value = false;
   drawerOpen.value = false;
+  drawerTab.value = 'signals';
 }
 
 export interface RoutineSleepBlock {
@@ -165,7 +169,9 @@ export function isClientInQuietHours(
 
 export function refreshMonitoringIfLoaded() {
   if (!loaded.value) return;
-  void useMonitoring().loadSignals();
+  const m = useMonitoring();
+  void m.loadSignals();
+  void m.loadInterventions();
 }
 
 export function useMonitoring() {
@@ -300,7 +306,8 @@ export function useMonitoring() {
     rules.value = rules.value.filter((r) => r._id !== ruleId);
   }
 
-  function openDrawer() {
+  function openDrawer(tab: MonitoringDrawerTab = 'signals') {
+    drawerTab.value = tab;
     drawerOpen.value = true;
     void loadSignals();
   }
@@ -456,6 +463,7 @@ export function useMonitoring() {
     lastPromptAt,
     busy,
     drawerOpen,
+    drawerTab,
     isEnabled,
     isPaused,
     checkPromptDue,

@@ -42,14 +42,16 @@ export class ChroniclesService {
     @Optional() private readonly gemini?: GeminiExecutorService,
   ) {}
 
-  async listEntries(userId: string = DEFAULT_USER_ID, limit = 30) {
+  async listEntries(
+    userId: string = DEFAULT_USER_ID,
+    limit = 30,
+    filter?: { kind?: string; projectId?: string },
+  ) {
     const safe = Math.min(100, Math.max(1, Number(limit) || 30));
-    const entries = await this.entryModel
-      .find({ userId })
-      .sort({ createdAt: -1 })
-      .limit(safe)
-      .lean()
-      .exec();
+    const query: Record<string, unknown> = { userId };
+    if (filter?.kind?.trim()) query.kind = filter.kind.trim();
+    if (filter?.projectId?.trim()) query.projectId = filter.projectId.trim();
+    const entries = await this.entryModel.find(query).sort({ createdAt: -1 }).limit(safe).lean().exec();
     const latestBard = entries.find((e) => e.kind === 'bard-weekly') ?? null;
     return {
       entries,

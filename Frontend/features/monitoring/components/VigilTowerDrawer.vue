@@ -1,12 +1,7 @@
 <template>
   <Teleport to="body">
     <Transition name="vigil-slide">
-      <div
-        v-if="drawerOpen"
-        class="vigil-backdrop"
-        role="presentation"
-        @click.self="closeDrawer"
-      >
+      <div v-if="drawerOpen" class="vigil-backdrop" role="presentation" @click.self="closeDrawer">
         <aside
           class="vigil-drawer"
           role="dialog"
@@ -60,68 +55,64 @@
             <IfThenRulesTab v-if="activeTab === 'ifthen'" />
             <EmaSummaryTab v-else-if="activeTab === 'ema'" />
             <template v-else>
-            <div class="vigil-toolbar">
-              <label class="vigil-rule-toggle">
-                <input v-model="createLocalRule" type="checkbox" />
-                <span>Criar regra local ao corrigir (não gastar IA)</span>
-              </label>
-              <button type="button" class="vigil-refresh-btn" @click="loadSignals()">
-                Atualizar
-              </button>
-            </div>
+              <div class="vigil-toolbar">
+                <label class="vigil-rule-toggle">
+                  <input v-model="createLocalRule" type="checkbox" />
+                  <span>Criar regra local ao corrigir (não gastar IA)</span>
+                </label>
+                <button type="button" class="vigil-refresh-btn" @click="loadSignals()">Atualizar</button>
+              </div>
 
-            <p v-if="!signals.length" class="vigil-empty">
-              Nenhum pergaminho registrado ainda hoje. Use a sentinela para anotar seu contexto.
-            </p>
+              <p v-if="!signals.length" class="vigil-empty">
+                Nenhum pergaminho registrado ainda hoje. Use a sentinela para anotar seu contexto.
+              </p>
 
-            <ul v-else class="vigil-signal-list">
-              <li v-for="sig in signals" :key="sig._id" class="vigil-signal-card">
-                <div class="vigil-signal-top">
-                  <span class="vigil-badge" :class="`is-${sig.classification}`">
-                    {{ labelOf(sig.classification) }}
-                  </span>
-                  <span class="vigil-source">{{ sourceLabel(sig.classificationSource) }}</span>
-                  <span class="vigil-time">{{ formatTime(sig.occurredAt) }}</span>
-                </div>
-
-                <p class="vigil-signal-text">{{ sig.sanitizedText }}</p>
-
-                <p v-if="sig.appOrSite || sig.extractedHost" class="vigil-signal-meta">
-                  Contexto: <strong>{{ sig.appOrSite || sig.extractedHost }}</strong>
-                </p>
-
-                <div class="vigil-confidence-row">
-                  <span class="vigil-confidence-label">
-                    Confiança: {{ Math.round((sig.confidence ?? 0) * 100) }}%
-                  </span>
-                  <div class="vigil-confidence-track" aria-hidden="true">
-                    <div
-                      class="vigil-confidence-fill"
-                      :class="`is-${sig.classification}`"
-                      :style="{ width: `${Math.round((sig.confidence ?? 0) * 100)}%` }"
-                    />
+              <ul v-else class="vigil-signal-list">
+                <li v-for="sig in signals" :key="sig._id" class="vigil-signal-card">
+                  <div class="vigil-signal-top">
+                    <span class="vigil-badge" :class="`is-${sig.classification}`">
+                      {{ labelOf(sig.classification) }}
+                    </span>
+                    <span class="vigil-source">{{ sourceLabel(sig.classificationSource) }}</span>
+                    <span class="vigil-time">{{ formatTime(sig.occurredAt) }}</span>
                   </div>
-                </div>
 
-                <p v-if="sig.rationale" class="vigil-rationale">
-                  “{{ sig.rationale }}”
-                </p>
+                  <p class="vigil-signal-text">{{ sig.sanitizedText }}</p>
 
-                <div class="vigil-actions" role="group" aria-label="Corrigir classificação">
-                  <button
-                    v-for="cat in categories"
-                    :key="cat.value"
-                    type="button"
-                    class="vigil-fix-btn"
-                    :class="{ 'is-current': sig.classification === cat.value }"
-                    :disabled="savingId === sig._id"
-                    @click="correctSignal(sig, cat.value)"
-                  >
-                    {{ cat.label }}
-                  </button>
-                </div>
-              </li>
-            </ul>
+                  <p v-if="sig.appOrSite || sig.extractedHost" class="vigil-signal-meta">
+                    Contexto: <strong>{{ sig.appOrSite || sig.extractedHost }}</strong>
+                  </p>
+
+                  <div class="vigil-confidence-row">
+                    <span class="vigil-confidence-label">
+                      Confiança: {{ Math.round((sig.confidence ?? 0) * 100) }}%
+                    </span>
+                    <div class="vigil-confidence-track" aria-hidden="true">
+                      <div
+                        class="vigil-confidence-fill"
+                        :class="`is-${sig.classification}`"
+                        :style="{ width: `${Math.round((sig.confidence ?? 0) * 100)}%` }"
+                      />
+                    </div>
+                  </div>
+
+                  <p v-if="sig.rationale" class="vigil-rationale">“{{ sig.rationale }}”</p>
+
+                  <div class="vigil-actions" role="group" aria-label="Corrigir classificação">
+                    <button
+                      v-for="cat in categories"
+                      :key="cat.value"
+                      type="button"
+                      class="vigil-fix-btn"
+                      :class="{ 'is-current': sig.classification === cat.value }"
+                      :disabled="savingId === sig._id"
+                      @click="correctSignal(sig, cat.value)"
+                    >
+                      {{ cat.label }}
+                    </button>
+                  </div>
+                </li>
+              </ul>
             </template>
           </div>
         </aside>
@@ -140,9 +131,14 @@ import {
   type SignalClassification,
 } from '~/composables/useMonitoring';
 
-const { signals, drawerOpen, closeDrawer, loadSignals, submitFeedback } = useMonitoring();
-
-const activeTab = ref<'signals' | 'ifthen' | 'ema'>('signals');
+const {
+  signals,
+  drawerOpen,
+  drawerTab: activeTab,
+  closeDrawer,
+  loadSignals,
+  submitFeedback,
+} = useMonitoring();
 
 const createLocalRule = ref(true);
 const savingId = ref<string | null>(null);
@@ -178,6 +174,7 @@ async function correctSignal(sig: ContextSignalView, target: SignalClassificatio
     await submitFeedback(sig._id, {
       classification: target,
       createRule: createLocalRule.value,
+      allowAi: createLocalRule.value ? false : undefined,
       rulePattern: sig.extractedHost || sig.appOrSite || undefined,
       matchType: sig.extractedHost ? 'domain' : sig.appOrSite ? 'app' : 'keyword',
     });
