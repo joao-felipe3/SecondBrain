@@ -21,8 +21,8 @@ from PIL import Image
 
 REPO = Path(__file__).resolve().parents[2]
 OUT = REPO / "assets-raw" / "heads"
-W, H = 24, 28
-CX, CY = 12, 16  # meio do crânio: é a âncora que o render grava (meio da cabeça)
+W, H = 26, 30
+CX, CY = 13, 17  # meio do crânio: é a âncora que o render grava (meio da cabeça)
 YAWS = [0, 45, 90, 135, 180, 225, 270, 315]
 
 C = {
@@ -36,19 +36,19 @@ C = {
     "W": (255, 255, 255),  # brilho da lente
 }
 
-# o desenho: medidas em pixels (meio termo equilibrado: ~4,2 cabeças no corpo de 66 px)
-SKULL = (7.0, 8.2)  # meio-eixos do crânio (~14x16 px)
+# o desenho: medidas em pixels (proporção equilibrada ~4,1 cabeças no corpo de 68 px, com respiro nos óculos)
+SKULL = (7.6, 8.8)  # meio-eixos do crânio (~15x17 px)
 JAW = 0.32  # queixo mais fino para acompanhar o retrato
 PROFILE_DEPTH = 0.08  # de lado, quanto a cabeça fica mais comprida
 PROFILE_SQUARE = 1.0  # contorno menos quadrado nas laterais e no topo
-TOP_HEIGHT = 3.2  # volume de cima intermediário e arredondado (cabelo cacheado curto)
+TOP_HEIGHT = 3.4  # volume de cima intermediário e arredondado (cabelo cacheado curto)
 TOP_LINE = CY - 5  # até onde o volume de cima desce
 FADE_END = CY - 1  # onde o degradê das laterais vira pele
-FACE = (5.2, 7.2)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
-BROW_Y, EYE_Y, LENS_R = CY - 3, CY, 1.6
-EYE_GAP = 3.2  # do meio do rosto ao meio de cada lente, de frente
-FACE_SHIFT = 4.2  # quanto os traços andam para o lado quando a cabeça vira 90°
-MUSTACHE_Y, GOATEE_Y = CY + 3, CY + 5
+FACE = (5.8, 7.8)  # meio-eixos da janela do rosto (onde o cabelo não cobre), de frente
+BROW_Y, EYE_Y, LENS_R = CY - 3, CY, 1.7
+EYE_GAP = 3.7  # do meio do rosto ao meio de cada lente, mantendo a ponte visível
+FACE_SHIFT = 4.6  # quanto os traços andam para o lado quando a cabeça vira 90°
+MUSTACHE_Y, GOATEE_Y = CY + 4, CY + 6
 NECK_Y = CY + 7  # a linha da cabeça que vai sobre o pescoço do corpo (a base do crânio no render)
 
 
@@ -126,17 +126,21 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
         fx = CX + side * FACE_SHIFT
         is_profile = abs(side) > 0.75
         for lens_side in (-1, 1):
-            lx = fx + lens_side * EYE_GAP * max(front, 0.0) + lens_side * 0.3 * (1 - abs(front))
+            spread = max(front, 0.0) ** 0.75 if front > 0 else 0.0
+            lx = fx + lens_side * EYE_GAP * spread + lens_side * 0.3 * (1 - abs(front))
             far = lens_side * side < 0  # a lente do lado de lá some quando a cabeça vira
             if far and is_profile:
                 continue
             if is_profile:
                 lx += side * 1.1
-            squeeze = 1.0 if not far else max(0.5, front)
-            # óculos redondos: 4×4 com cantos cortados de frente, 3×4 compacto de perfil
-            wide = squeeze > 0.7 and not is_profile
-            left = int(round(lx)) - (2 if wide else 1)
-            right = int(round(lx)) + 1
+            squeeze = 1.0 if not far else max(0.55, front)
+            # óculos redondos: 5×4 de frente, 4×4 no 3/4, 3×4 no perfil
+            wide = squeeze > 0.75 and not is_profile
+            left = int(round(lx)) - 2
+            right = int(round(lx)) + (2 if wide else 1)
+            if is_profile:
+                left = int(round(lx)) - 1
+                right = int(round(lx)) + 1
             top, bottom = EYE_Y - 2, EYE_Y + 1
             for y in range(top, bottom + 1):
                 for x in range(left, right + 1):
@@ -144,23 +148,36 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     corner = x in (left, right) and y in (top, bottom)
                     if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
                         g[y][x] = "K"
-            # haste do óculos ligando o aro à orelha na visão de perfil / 3/4 forte
-            if abs(side) > 0.65 and not far:
-                ear_x = int(round(CX - side * 4.5))
+            # haste do óculos ligando o aro à orelha apenas na visão de perfil
+            if abs(side) > 0.85 and not far:
+                ear_x = int(round(CX - side * 5.0))
                 arm_start = left if side > 0 else right
                 step = -1 if ear_x < arm_start else 1
                 for ax in range(arm_start, ear_x + step, step):
                     if 0 <= ax < W and g[EYE_Y - 1][ax] in "Ssx":
                         g[EYE_Y - 1][ax] = "K"
-            # olho dentro da lente: branco (W/L) + pupila (K)
-            if right - left >= 3:
+            # olho dentro da lente transparente: reflexo L/W + pupila K (1×1 ou 1×2 sem fechar a lente)
+            if right - left >= 4:
+                px = min(right - 1, max(left + 1, int(round(lx + side * 0.6))))
+                white = px - 1 if side >= 0 else px + 1
+                for y in (EYE_Y - 1, EYE_Y):
+                    if left < white < right and g[y][white] != ".":
+                        g[y][white] = "W" if y == EYE_Y - 1 else "L"
+                if g[EYE_Y][px] != ".":
+                    g[EYE_Y][px] = "K"
+                if g[EYE_Y - 1][px] != ".":
+                    g[EYE_Y - 1][px] = "K"
+            elif right - left >= 3:
                 px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
                 white = left + 1 if px == right - 1 else right - 1
-                for y in (EYE_Y - 1, EYE_Y):
-                    if g[y][white] != ".":
-                        g[y][white] = "W" if y == EYE_Y - 1 else "L"
-                    if g[y][px] != ".":
-                        g[y][px] = "K"
+                if g[EYE_Y - 1][white] != ".":
+                    g[EYE_Y - 1][white] = "W"
+                if g[EYE_Y][white] != ".":
+                    g[EYE_Y][white] = "L"
+                if g[EYE_Y][px] != ".":
+                    g[EYE_Y][px] = "K"
+                if g[EYE_Y - 1][px] != ".":
+                    g[EYE_Y - 1][px] = "L"
             else:
                 cx_eye = left + 1
                 if left < cx_eye < right:
