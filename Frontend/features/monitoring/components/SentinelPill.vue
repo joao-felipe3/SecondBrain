@@ -54,12 +54,14 @@
           {{ busy ? 'Salvando…' : 'Registrar' }}
         </button>
       </div>
+      <EmaQuickPrompt />
     </form>
   </aside>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import EmaQuickPrompt from '~/features/monitoring/components/EmaQuickPrompt.vue';
 import { useMonitoring } from '~/composables/useMonitoring';
 
 const {

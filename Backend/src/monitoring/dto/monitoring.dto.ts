@@ -217,3 +217,31 @@ export class SnoozeInterventionDto {
   @Max(240)
   minutes?: number;
 }
+
+export class RecordEmaDto {
+  @IsObject()
+  answers!: Record<string, number>;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-720)
+  @Max(840)
+  tzOffsetMinutes?: number;
+}
+
+export class EmaSummaryQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(90)
+  days?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-720)
+  @Max(840)
+  tzOffsetMinutes?: number;
+}

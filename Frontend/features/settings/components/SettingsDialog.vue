@@ -446,6 +446,8 @@
               v-model:monitoring-paused="localSettings.monitoringPaused"
               v-model:monitoring-interval-minutes="localSettings.monitoringIntervalMinutes"
               v-model:monitoring-ai-max-per-day="localSettings.monitoringAiMaxPerDay"
+              v-model:ema-enabled="localSettings.emaEnabled"
+              v-model:ema-questions="localSettings.emaQuestions"
               :active="section === 'vigilia'"
               :accent="ACCENT"
             />

@@ -46,10 +46,19 @@
             >
               Regras Se-Então
             </button>
+            <button
+              type="button"
+              class="vigil-tab"
+              :class="{ 'is-active': activeTab === 'ema' }"
+              @click="activeTab = 'ema'"
+            >
+              EMA &amp; Correlações
+            </button>
           </nav>
 
           <div class="vigil-body">
             <IfThenRulesTab v-if="activeTab === 'ifthen'" />
+            <EmaSummaryTab v-else-if="activeTab === 'ema'" />
             <template v-else>
             <div class="vigil-toolbar">
               <label class="vigil-rule-toggle">
@@ -123,6 +132,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import EmaSummaryTab from '~/features/monitoring/components/EmaSummaryTab.vue';
 import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 import {
   useMonitoring,
@@ -132,7 +142,7 @@ import {
 
 const { signals, drawerOpen, closeDrawer, loadSignals, submitFeedback } = useMonitoring();
 
-const activeTab = ref<'signals' | 'ifthen'>('signals');
+const activeTab = ref<'signals' | 'ifthen' | 'ema'>('signals');
 
 const createLocalRule = ref(true);
 const savingId = ref<string | null>(null);

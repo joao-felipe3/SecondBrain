@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
   CreateIfThenRuleDto,
+  EmaSummaryQueryDto,
+  RecordEmaDto,
   RecordSignalDto,
   SignalFeedbackDto,
   SignalsQueryDto,
@@ -10,6 +12,7 @@ import {
   UpdateIfThenRuleDto,
   UpsertPrivacyRuleDto,
 } from './dto/monitoring.dto';
+import { EmaService } from './services/ema.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
 import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
@@ -26,6 +29,7 @@ export class MonitoringController {
     private readonly signals: MonitoringSignalsService,
     private readonly ifThen: IfThenRulesService,
     private readonly interventions: InterventionEngineService,
+    private readonly ema: EmaService,
   ) {}
 
   @Get(':userId/status')
@@ -169,5 +173,23 @@ export class MonitoringController {
       interventionId,
       'accepted',
     ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/ema')
+  @ApiOperation({ summary: 'Registrar check-in ultrarrápido EMA (5–10s)' })
+  recordEma(
+    @Param('userId') userId: string,
+    @Body() body: RecordEmaDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ema.recordCheckin(userId, body) as unknown as Promise<Record<string, unknown>>;
+  }
+
+  @Get(':userId/ema/summary')
+  @ApiOperation({ summary: 'Resumo e correlações EMA × Produtividade' })
+  getEmaSummary(
+    @Param('userId') userId: string,
+    @Query() query: EmaSummaryQueryDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ema.getSummary(userId, query.days, query.tzOffsetMinutes);
   }
 }

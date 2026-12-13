@@ -1,7 +1,10 @@
+import { getActivePinia } from 'pinia';
 import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
-import { useSettings, type Settings } from '~/composables/useSettings';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { useSettings, type EmaQuestionKey, type Settings } from '~/composables/useSettings';
 import { getUserId } from '~/composables/utils/userId';
+import { useWellbeingStore } from '~/stores/wellbeing';
 
 export type PrivacyMatchType = 'domain' | 'app' | 'keyword';
 export type SignalClassification = 'productive' | 'neutral' | 'distracted';
@@ -76,10 +79,32 @@ export interface InterventionLogView {
   occurredAt: string;
 }
 
+export interface EmaDayPartView {
+  dayPart: 'morning' | 'afternoon' | 'evening' | 'night';
+  checkinsCount: number;
+  avgEnergy: number | null;
+  avgMood: number | null;
+  avgAnxiety: number | null;
+  avgClarity: number | null;
+  focusCompletionRate: number | null;
+  deepMinutes: number;
+  distractionRate: number | null;
+}
+
+export interface EmaSummaryView {
+  sampleCount: number;
+  minSamplesRequired: number;
+  sufficientSample: boolean;
+  averagesByDimension: Record<EmaQuestionKey, number | null>;
+  byDayPart: EmaDayPartView[];
+  insights: string[];
+}
+
 const signals = ref<ContextSignalView[]>([]);
 const rules = ref<MonitoringPrivacyRuleView[]>([]);
 const ifThenRules = ref<IfThenRuleView[]>([]);
 const interventions = ref<InterventionLogView[]>([]);
+const emaSummary = ref<EmaSummaryView | null>(null);
 const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
@@ -92,6 +117,7 @@ export function resetMonitoringState() {
   rules.value = [];
   ifThenRules.value = [];
   interventions.value = [];
+  emaSummary.value = null;
   loaded.value = false;
   rulesLoaded.value = false;
   promptDue.value = false;
@@ -351,11 +377,47 @@ export function useMonitoring() {
     interventions.value = interventions.value.filter((i) => i._id !== interventionId);
   }
 
+  async function submitEma(answers: Partial<Record<EmaQuestionKey, number>>) {
+    const userId = encodeURIComponent(getUserId());
+    const saved = await post(`/monitoring/${userId}/ema`, {
+      answers,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
+    });
+    if (typeof answers.energy === 'number') {
+      if (getActivePinia()) {
+        useWellbeingStore().log({
+          energy: Math.max(0, Math.min(100, Math.round((answers.energy - 1) * 25))),
+          energySource: 'manual',
+        });
+      }
+      scheduleCharacterRefresh(0);
+    }
+    void loadEmaSummary();
+    void loadInterventions();
+    return saved;
+  }
+
+  async function loadEmaSummary(days = 30) {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const tz = new Date().getTimezoneOffset();
+      const res = await get<EmaSummaryView>(
+        `/monitoring/${userId}/ema/summary?days=${days}&tzOffsetMinutes=${tz}`,
+      );
+      if (res && typeof res.sampleCount === 'number') {
+        emaSummary.value = res;
+      }
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
   return {
     signals,
     rules,
     ifThenRules,
     interventions,
+    emaSummary,
     loaded,
     rulesLoaded,
     promptDue,
@@ -383,5 +445,7 @@ export function useMonitoring() {
     snoozeIntervention,
     dismissIntervention,
     acceptIntervention,
+    submitEma,
+    loadEmaSummary,
   };
 }

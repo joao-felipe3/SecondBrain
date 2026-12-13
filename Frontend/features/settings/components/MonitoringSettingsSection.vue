@@ -45,6 +45,33 @@
       />
     </div>
 
+    <div class="ema-settings-box mt-4">
+      <v-checkbox
+        v-model="emaEnabled"
+        label="Ativar check-in ultrarrápido EMA (5–10s)"
+        hint="Permite registrar 2 dimensões subjetivas em 2 cliques e cruzar com seu foco."
+        persistent-hint
+        :disabled="!monitoringEnabled"
+        :color="accent"
+      />
+      <div class="ema-dim-row">
+        <span class="cfg-label">2 dimensões do check-in:</span>
+        <div class="ema-dim-chips">
+          <button
+            v-for="dim in EMA_OPTIONS"
+            :key="dim.key"
+            type="button"
+            class="ema-dim-chip"
+            :class="{ 'is-selected': emaQuestions.includes(dim.key) }"
+            :disabled="!monitoringEnabled || !emaEnabled"
+            @click="toggleEmaDimension(dim.key)"
+          >
+            {{ dim.label }}
+          </button>
+        </div>
+      </div>
+    </div>
+
     <div class="privacy-rules-box mt-4">
       <h4 class="cfg-subheading">Allowlist / Denylist por padrão</h4>
       <p class="cfg-note">
@@ -121,6 +148,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import type { EmaQuestionKey } from '~/composables/useSettings';
 import {
   useMonitoring,
   type PrivacyMatchType,
@@ -131,6 +159,28 @@ const monitoringEnabled = defineModel<boolean>('monitoringEnabled', { default: f
 const monitoringPaused = defineModel<boolean>('monitoringPaused', { default: false });
 const monitoringIntervalMinutes = defineModel<number>('monitoringIntervalMinutes', { default: 30 });
 const monitoringAiMaxPerDay = defineModel<number>('monitoringAiMaxPerDay', { default: 20 });
+const emaEnabled = defineModel<boolean>('emaEnabled', { default: false });
+const emaQuestions = defineModel<EmaQuestionKey[]>('emaQuestions', {
+  default: () => ['energy', 'anxiety'],
+});
+
+const EMA_OPTIONS: Array<{ key: EmaQuestionKey; label: string }> = [
+  { key: 'energy', label: 'Energia' },
+  { key: 'anxiety', label: 'Ansiedade' },
+  { key: 'mood', label: 'Humor' },
+  { key: 'clarity', label: 'Clareza' },
+];
+
+function toggleEmaDimension(key: EmaQuestionKey) {
+  const cur = [...emaQuestions.value];
+  if (cur.includes(key)) {
+    if (cur.length <= 1) return;
+    emaQuestions.value = cur.filter((k) => k !== key);
+    return;
+  }
+  const next = cur.length >= 2 ? [cur[1]!, key] : [...cur, key];
+  emaQuestions.value = next;
+}
 
 const props = defineProps<{
   active: boolean;
@@ -239,5 +289,25 @@ async function addRule() {
 .rule-add-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
+}
+.ema-dim-row {
+  margin-top: 8px;
+}
+.ema-dim-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.ema-dim-chip {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  font-size: 0.78rem;
+}
+.ema-dim-chip.is-selected {
+  border-color: #d4a537;
+  background: rgba(212, 165, 55, 0.22);
+  font-weight: 700;
 }
 </style>

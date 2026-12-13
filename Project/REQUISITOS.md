@@ -20,7 +20,7 @@
 | Fase 8 - Criação de Projetos com Agente             | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%   |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%   |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 54/54       | 54/54      | 54/54      | 54/54      | ✅ 100%   |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%   |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
 | Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
 | Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44       | 0/44       | 0/44       | ⬜ 0%     |
@@ -923,36 +923,36 @@
 
 | #   | Requisito                                                                                  | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Configurar intervalo de captura e permitir pausar/retomar monitoramento a qualquer momento | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Allowlist/Denylist de apps/sites para (não) monitorar e/ou (não) enviar para IA            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Configurar intervalo de captura e permitir pausar/retomar monitoramento a qualquer momento | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | Allowlist/Denylist de apps/sites para (não) monitorar e/ou (não) enviar para IA            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Coleta de Sinais (Baixo Risco) e Integrações Opcionais
 
 | #   | Requisito                                                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 3   | Registrar “sinais de contexto” como texto **sanitizado** (ex.: rótulo/descrição curta), coletados via check-in manual e/ou por integração opcional com o Guardião do OS (Fase 13) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Registrar “sinais de contexto” como texto **sanitizado** (ex.: rótulo/descrição curta), coletados via check-in manual e/ou por integração opcional com o Guardião do OS (Fase 13) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Interpretação por IA (Classificação) + Feedback
 
 | #   | Requisito                                                                                  | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 4   | Consultar IA para determinar se o contexto atual é produtivo ou não (com texto sanitizado) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Exibir classificação com confiança e justificativa curta (“por que foi distração?”)        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Permitir o usuário corrigir a classificação (feedback) para melhorar regras/modelo         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Consultar IA para determinar se o contexto atual é produtivo ou não (com texto sanitizado) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 5   | Exibir classificação com confiança e justificativa curta (“por que foi distração?”)        | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Permitir o usuário corrigir a classificação (feedback) para melhorar regras/modelo         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Intervenções Leves (Sem Capataz)
 
 | #   | Requisito                                                                                                      | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 7   | Mostrar feedback leve (ex.: dica de retomada) ao detectar distração por um período contínuo                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Sugerir execução de tarefas difíceis por 5 min para superar bloqueios (gatilho: baixa produtividade/distração) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | Mostrar feedback leve (ex.: dica de retomada) ao detectar distração por um período contínuo                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | Sugerir execução de tarefas difíceis por 5 min para superar bloqueios (gatilho: baixa produtividade/distração) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (regras “Se-Então” e EMA)
 
 | #   | Requisito                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 9   | Permitir criar regras “Se-Então” baseadas em eventos do app (ex.: “se eu adiar 2x, então sugerir decompor”; “se for 21h, sugerir Upkeep”) sem depender do Guardião do OS | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Check-in ultrarrápido (EMA, 5–10s) com 2 perguntas configuráveis (ex.: energia 0–100, humor, ansiedade) para correlacionar com produtividade (opt-in)                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | Permitir criar regras “Se-Então” baseadas em eventos do app (ex.: “se eu adiar 2x, então sugerir decompor”; “se for 21h, sugerir Upkeep”) sem depender do Guardião do OS | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 10  | Check-in ultrarrápido (EMA, 5–10s) com 2 perguntas configuráveis (ex.: energia 0–100, humor, ansiedade) para correlacionar com produtividade (opt-in)                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ---
 

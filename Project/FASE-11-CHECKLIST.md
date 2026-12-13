@@ -115,13 +115,13 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 - [x] Jest: incremento real de `postponeCount` ao adiar tarefa, disparo e cooldown das regras Se-Então, seleção de tarefa difícil para 5 min, garantia de nunca disparar `combo-breaker` automático em combate ativo, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
 - [x] Vitest: `GentleInterventionCard.vue`, sprint de 5 min convivendo com sprint de 2 min em `use-pomodoro.spec.ts`, construtor de regras Se-Então, suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
-- [ ] Verificação manual da Fatia 3 entregue e aprovada pelo usuário.
+- [x] Verificação manual da Fatia 3 entregue e aprovada pelo usuário.
 
 ## Fatia 4: Check-in Ultrarrápido EMA (5–10s), Correlação com Produtividade e Fechamento (item 10)
 
 ### Backend
 
-- [ ] **Schema, Correlação e Serviço EMA**:
+- [x] **Schema, Correlação e Serviço EMA**:
   - `ema-checkin.schema.ts` (`ema_checkins`): `userId`, `answers` (`Record<'energy' | 'mood' | 'anxiety' | 'clarity', number>`), `dayKey`, `dayPart` (`morning | afternoon | evening | night`), `occurredAt`.
   - `Backend/src/monitoring/rules/ema-correlation.util.ts` (puro): calcula correlação determinística `EMA × Produtividade` (taxa de conclusão de foco, minutos profundos e taxa de distração por faixa e turno), exigindo amostra mínima `>= 5` registros antes de emitir conclusões.
   - `EmaService`: grava check-in, sincroniza `energy` com `EnergyReaderService.recordManual`, dispara gatilho `low-checkin` nas regras Se-Então e entrega resumo + correlações.
@@ -129,12 +129,12 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 ### Frontend
 
-- [ ] `features/monitoring/components/EmaQuickPrompt.vue`: check-in de 2 cliques (5–10s) com as 2 perguntas configuradas (padrão `energy` + `anxiety`), integrado à `SentinelPill.vue` e sincronizado com `useWellbeingStore` + `scheduleCharacterRefresh()`.
-- [ ] Seletor das 2 dimensões EMA em `MonitoringSettingsSection.vue` e Aba 3 **EMA & Correlações** na `VigilTowerDrawer.vue` (exibindo aviso de amostra mínima quando `< 5` registros).
+- [x] `features/monitoring/components/EmaQuickPrompt.vue`: check-in de 2 cliques (5–10s) com as 2 perguntas configuradas (padrão `energy` + `anxiety`), integrado à `SentinelPill.vue` e sincronizado com `useWellbeingStore` + `scheduleCharacterRefresh()`.
+- [x] Seletor das 2 dimensões EMA em `MonitoringSettingsSection.vue` e Aba 3 **EMA & Correlações** na `VigilTowerDrawer.vue` (exibindo aviso de amostra mínima quando `< 5` registros).
 
 ### Testes & Fechamento
 
-- [ ] Jest: sincronia `EMA -> EnergyReaderService`, gatilho `low-checkin`, cálculo determinístico de correlação abaixo e acima de 5 amostras, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
-- [ ] Vitest: `EmaQuickPrompt.vue` (2 cliques), sincronia com `wellbeing`, Aba 3 de correlações; suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
-- [ ] Fechamento: marcar as 10 linhas individuais + linha de resumo da Fase 11 em `Project/REQUISITOS.md`; criar `Project/adr/018-phase-11-assisted-monitoring-and-ema.md` e registrar em `Project/adr/README.md`.
+- [x] Jest: sincronia `EMA -> EnergyReaderService`, gatilho `low-checkin`, cálculo determinístico de correlação abaixo e acima de 5 amostras, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
+- [x] Vitest: `EmaQuickPrompt.vue` (2 cliques), sincronia com `wellbeing`, Aba 3 de correlações; suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
+- [x] Fechamento: marcar as 10 linhas individuais + linha de resumo da Fase 11 em `Project/REQUISITOS.md`; criar `Project/adr/018-phase-11-assisted-monitoring-and-ema.md` e registrar em `Project/adr/README.md`.
 - [ ] Verificação manual da Fatia 4 e fechamento final aprovados pelo usuário.
