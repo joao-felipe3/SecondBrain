@@ -18,16 +18,6 @@
 
       <button
         type="button"
-        class="sentinel-tower-btn"
-        title="Abrir Torre de Vigília"
-        aria-label="Abrir Torre de Vigília"
-        @click="openDrawer"
-      >
-        📜
-      </button>
-
-      <button
-        type="button"
         class="sentinel-pause-btn"
         :class="{ 'is-resume': isPaused }"
         :aria-label="isPaused ? 'Retomar monitoramento' : 'Pausar monitoramento'"
@@ -81,7 +71,6 @@ const {
   dismissPrompt,
   submitSignal,
   togglePause,
-  openDrawer,
 } = useMonitoring();
 
 const expanded = ref(false);
@@ -167,14 +156,8 @@ onBeforeUnmount(() => {
   gap: 6px;
   font-weight: 600;
 }
-.sentinel-tower-btn {
-  margin-left: auto;
-  padding: 2px 6px;
-  border-radius: 6px;
-  border: 1px solid rgba(212, 165, 55, 0.3);
-  font-size: 0.72rem;
-}
 .sentinel-pause-btn {
+  margin-left: auto;
   padding: 2px 8px;
   border-radius: 6px;
   border: 1px solid rgba(212, 165, 55, 0.35);

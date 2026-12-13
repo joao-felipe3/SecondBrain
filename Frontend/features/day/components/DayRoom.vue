@@ -15,6 +15,7 @@
       <DayLights />
       <DayFlames />
       <DayGears @open="routine.show()" />
+      <DayDrawer v-if="monitoring.isEnabled.value" @open="monitoring.openDrawer()" />
 
       <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
       <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
@@ -273,6 +274,7 @@ import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayGears from '~/features/day/components/DayGears.vue';
+import DayDrawer from '~/features/day/components/DayDrawer.vue';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';

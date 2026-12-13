@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resetMonitoringState, useMonitoring } from '../../composables/useMonitoring';
 import { resetSettingsState } from '../../composables/useSettings';
+import DayDrawer from '../../features/day/components/DayDrawer.vue';
 import VigilTowerDrawer from '../../features/monitoring/components/VigilTowerDrawer.vue';
 
 const apiMocks = vi.hoisted(() => ({
@@ -104,5 +105,21 @@ describe('Monitoring Fatia 2 Frontend (VigilTowerDrawer & feedback)', () => {
     expect(monitoring.signals.value[0]?.classificationSource).toBe('user-corrected');
     expect(monitoring.rules.value).toHaveLength(1);
     expect(monitoring.rules.value[0]?.pattern).toBe('youtube.com');
+  });
+
+  it('anima a gaveta da mesinha no hover e emite open ao clicar', async () => {
+    const wrapper = mount(DayDrawer);
+    const img = wrapper.find('.drawer-open-img');
+    const hit = wrapper.find('.drawer-hit');
+
+    expect(img.classes()).not.toContain('is-open');
+    await hit.trigger('pointerenter');
+    expect(img.classes()).toContain('is-open');
+
+    await hit.trigger('click');
+    expect(wrapper.emitted('open')).toHaveLength(1);
+
+    await hit.trigger('pointerleave');
+    expect(img.classes()).not.toContain('is-open');
   });
 });
