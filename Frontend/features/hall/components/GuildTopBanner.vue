@@ -12,10 +12,12 @@
           ><span class="subtitle-full">Recepção de Aventureiros & Mural de Missões</span
           ><span class="subtitle-short">Recepção & Mural de Missões</span></span
         >
-        <div v-if="streakDays > 0 || furiousCount > 0" class="hall-live-pills">
+        <div v-if="streakDays > 0 || furiousCount > 0 || hasNewChronicle" class="hall-live-pills">
           <span v-if="streakDays > 0" class="hall-pill is-streak">🔥 {{ streakDays }}d de chama</span>
           <span v-if="furiousCount > 0" class="hall-pill is-threat">⚠️ {{ furiousCount }} em fúria</span>
-          <NuxtLink to="/chronicles" class="hall-pill is-chronicles">📖 Crônicas</NuxtLink>
+          <NuxtLink to="/chronicles" class="hall-pill is-chronicles">
+            {{ hasNewChronicle ? '📖 Nova crônica!' : '📖 Crônicas' }}
+          </NuxtLink>
         </div>
       </div>
 
@@ -33,13 +35,28 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
+import { useApiFetch } from '~/composables/useApiFetch';
 import { currentCharacter } from '~/composables/useCharacter';
+import { getUserId } from '~/composables/utils/userId';
 import { useTaskStore } from '~/stores/task';
 
 const character = currentCharacter;
 const taskStore = useTaskStore();
+const { get } = useApiFetch();
+const hasNewChronicle = ref(false);
+
+onMounted(async () => {
+  try {
+    const res = await get<{ hasRecentBardChronicle?: boolean; entries?: unknown[] }>(
+      `/chronicles/${encodeURIComponent(getUserId())}?limit=5`,
+    );
+    hasNewChronicle.value = Boolean(res?.hasRecentBardChronicle || (res?.entries?.length ?? 0) > 0);
+  } catch {
+    // offline em testes unitários
+  }
+});
 
 const streakDays = computed(() => Number(character.value?.streak?.current ?? 0));
 const furiousCount = computed(() => {

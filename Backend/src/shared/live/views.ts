@@ -11,7 +11,8 @@ export type LiveView =
   | 'character'
   | 'pomodoro'
   | 'rpg'
-  | 'combat';
+  | 'combat'
+  | 'monitoring';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
 export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
@@ -23,6 +24,7 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   pomodoro: ['pomodoro'],
   rpg: ['rpg'],
   combat: ['combat', 'rpg'],
+  monitoring: ['monitoring'],
 };
 
 /** Etiqueta de cache de uma visão. */

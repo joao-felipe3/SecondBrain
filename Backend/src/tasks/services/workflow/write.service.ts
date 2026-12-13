@@ -9,6 +9,7 @@ import {
   DomainEvents,
   TaskCreatedEvent,
   TaskDeletedEvent,
+  TaskPostponedEvent,
   TaskUpdatedEvent,
   BulkTasksCreatedEvent,
 } from '../../../shared/events';
@@ -101,7 +102,26 @@ export class TasksWriteService {
     this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
     const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto);
-    const updatedTask = await this.tasks.update(String(id), sanitizedPayload as TaskPatch);
+    let updatedTask = await this.tasks.update(String(id), sanitizedPayload as TaskPatch);
+
+    if (updatedTask && oldTask && !oldTask.isConcluded && updateTaskDto.deadline) {
+      const oldDay = new Date(oldTask.deadline).toISOString().slice(0, 10);
+      const nextDate = new Date(updateTaskDto.deadline);
+      const nextDay = Number.isNaN(nextDate.getTime()) ? '' : nextDate.toISOString().slice(0, 10);
+      if (nextDay && oldDay && nextDay > oldDay) {
+        const incremented = await this.tasks.incrementPostponeCount(String(id));
+        if (incremented) updatedTask = incremented;
+        this.events.publish(
+          DomainEvents.TaskPostponed,
+          new TaskPostponedEvent(
+            updatedTask,
+            updatedTask.postponeCount ?? 1,
+            oldTask.deadline,
+            nextDate,
+          ),
+        );
+      }
+    }
 
     if (updatedTask) {
       const newProjectId = updatedTask.project;

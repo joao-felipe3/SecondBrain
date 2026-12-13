@@ -53,6 +53,28 @@ export class RpgQueueService implements OnApplicationBootstrap {
     if (res.modifiedCount > 0) {
       this.logger.warn(`${res.modifiedCount} job(s) RPG retomado(s) após reinício.`);
     }
+    if (process.env.NODE_ENV !== 'test') {
+      void this.processDueJobs().catch((err) =>
+        this.logger.warn(`Falha ao processar fila RPG na subida: ${String(err)}`),
+      );
+    }
+  }
+
+  /** Executa jobs pendentes cujo `nextRunAt` já venceu. */
+  async processDueJobs(limit = 10, now: Date = new Date()): Promise<number> {
+    const due = await this.jobs
+      .find({ status: 'queued', nextRunAt: { $lte: now } })
+      .sort({ nextRunAt: 1 })
+      .limit(limit)
+      .select({ _id: 1 })
+      .lean()
+      .exec();
+    let processed = 0;
+    for (const j of due) {
+      await this.processJob(String(j._id), now);
+      processed += 1;
+    }
+    return processed;
   }
 
   /**
@@ -176,7 +198,7 @@ export class RpgQueueService implements OnApplicationBootstrap {
         const out = await generateValidated(capturingGenerator, 'rpg.generate-entity', prompt, {
           responseMimeType: 'application/json',
           temperature: 0.4,
-          maxOutputTokens: 300,
+          maxOutputTokens: 1024,
         });
 
         generationSource = 'ai';
@@ -265,17 +287,53 @@ export class RpgQueueService implements OnApplicationBootstrap {
             },
           },
         );
+        if (process.env.NODE_ENV !== 'test') {
+          const timer = setTimeout(() => {
+            void this.processJob(String(claimed._id)).catch(() => undefined);
+          }, backoffMs);
+          timer.unref?.();
+        }
       } else {
+        // Após 3 falhas, gera entidade procedural local para a tarefa não ficar sem inimigo.
+        const proc = generateProceduralEntity(task, claimed.generationVersion);
+        const saved = await this.entities.findOneAndUpdate(
+          { userId: claimed.userId, taskId: claimed.taskId },
+          {
+            $set: {
+              projectId: task.projectId ?? null,
+              waveId: task.waveId ?? null,
+              kind: entityKind,
+              narrativeTitle: proc.narrativeTitle,
+              monsterName: proc.monsterName,
+              monsterType: proc.monsterType,
+              flavorText: proc.flavorText,
+              maxHp,
+              gates,
+              generationVersion: claimed.generationVersion,
+              generationSource: 'procedural',
+              rawResponse: null,
+              validatedEntity: proc as unknown as Record<string, unknown>,
+            },
+            $setOnInsert: {
+              userId: claimed.userId,
+              taskId: claimed.taskId,
+              currentHp: maxHp,
+              status: 'active',
+            },
+          },
+          { upsert: true, new: true },
+        );
         await this.jobs.updateOne(
           { _id: claimed._id },
           {
             $set: {
-              status: 'failed',
+              status: 'succeeded',
               attempts: nextAttempts,
-              lastError: msg,
+              lastError: `fallback-procedural: ${msg}`,
             },
           },
         );
+        return saved;
       }
       return null;
     }

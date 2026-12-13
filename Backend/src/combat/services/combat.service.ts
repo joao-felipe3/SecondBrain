@@ -260,6 +260,15 @@ export class CombatService {
         ? await this.bossGate.evaluate(userId, entity.taskId, entity.gates, now)
         : null;
 
+    if (
+      session.interruptedAt &&
+      session.taskId === input.taskId &&
+      entity &&
+      entity.status === 'active'
+    ) {
+      await this.regen(session, entity, ctx.characterClass, now);
+    }
+
     session.taskId = input.taskId;
     session.projectId = input.projectId ?? entity?.projectId ?? null;
     session.entityId = entity ? String(entity._id) : null;
@@ -378,10 +387,19 @@ export class CombatService {
     session.lastDps = 0;
     session.startedAt = null;
     session.lastTickAt = null;
-    session.interruptedAt = null;
+    session.interruptedAt = !opts?.completed && entity && entity.status === 'active' ? now : null;
     await session.save();
     await this.characterService.setCombatActive(userId, false);
 
     return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
+  }
+
+  /** Derrota a entidade RPG de uma tarefa concluída mesmo fora do combate/foco ativo. */
+  async defeatEntityForTask(userId: string = DEFAULT_USER_ID, taskId: string): Promise<boolean> {
+    if (!taskId) return false;
+    const res = await this.entityModel
+      .updateOne({ userId, taskId, status: 'active' }, { $set: { currentHp: 0, status: 'defeated' } })
+      .exec();
+    return res.modifiedCount > 0;
   }
 }

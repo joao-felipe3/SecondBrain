@@ -6,10 +6,17 @@
       <span v-if="combat.lastCriticalStrike" class="crit-pill">
         ⚡ CRÍTICO −{{ combat.lastCriticalStrike.damage }} HP
       </span>
+      <span v-if="unlockedSkills.length" class="skill-pill" :title="unlockedSkills.join(', ')">
+        ✨ {{ unlockedSkills.length }} {{ unlockedSkills.length === 1 ? 'habilidade' : 'habilidades' }}
+      </span>
       <button type="button" class="minimal-toggle" @click="minimal = !minimal">
         {{ minimal ? 'Mostrar arena' : 'Modo minimalista' }}
       </button>
     </div>
+
+    <p v-if="lowEnergyAlert" class="energy-recovery-hint" role="status">
+      ⚡ Energia baixa ({{ combat.energyLevel }}%): considere uma pausa curta ou um Upkeep de recuperação.
+    </p>
 
     <div v-if="!minimal" class="stage-arena" :class="{ 'is-shaking': arenaShake }">
       <CombatSceneBackdrop />
@@ -92,6 +99,7 @@ import {
   type MonsterType,
 } from '~/features/hero/composables/monsterActors';
 import { useCombatSocket } from '~/composables/useCombatSocket';
+import { currentCharacter } from '~/composables/useCharacter';
 import { useCombatStore } from '~/stores/combat';
 import { usePlayerStore } from '~/stores/player';
 
@@ -112,6 +120,12 @@ onMounted(() => {
 });
 
 const fsmState = computed<CombatState>(() => combat.state);
+const unlockedSkills = computed<string[]>(
+  () => (currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? [],
+);
+const lowEnergyAlert = computed(
+  () => combat.energyRisk === 'high' || (combat.energyLevel > 0 && combat.energyLevel < 35),
+);
 const heroPose = computed(() => actorForCombat(fsmState.value));
 const monsterType = computed<MonsterType>(() => {
   const t = combat.entity?.monsterType;
@@ -162,6 +176,23 @@ const { damagePops, monsterStruck, heroHurt, arenaShake } = useCombatHitFx(comba
 .crit-pill {
   color: #fde047;
   font-weight: 700;
+}
+.skill-pill {
+  font-size: 0.7rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.2);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #bae6fd;
+}
+.energy-recovery-hint {
+  margin: 6px 0 0;
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+  font-size: 0.72rem;
 }
 .minimal-toggle {
   margin-left: auto;

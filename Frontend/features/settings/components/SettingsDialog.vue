@@ -421,6 +421,8 @@
               v-model:roguelite-enabled="localSettings.rogueliteEnabled"
               v-model:push-notifications-enabled="localSettings.pushNotificationsEnabled"
               v-model:quiet-hours-use-routine-sleep="localSettings.quietHoursUseRoutineSleep"
+              v-model:quiet-hours-start="localSettings.quietHoursStart"
+              v-model:quiet-hours-end="localSettings.quietHoursEnd"
               :gamification-enabled="localSettings.gamificationEnabled"
               :gentle-mode="localSettings.gentleMode"
               :accent="ACCENT"
@@ -432,6 +434,25 @@
             <button type="button" class="cfg-link" @click="guideOpen = true">
               Como o jogo funciona
             </button>
+          </section>
+
+          <section
+            v-show="section === 'vigilia'"
+            id="cfg-panel-vigilia"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-vigilia"
+          >
+            <MonitoringSettingsSection
+              v-model:monitoring-enabled="localSettings.monitoringEnabled"
+              v-model:monitoring-paused="localSettings.monitoringPaused"
+              v-model:monitoring-interval-minutes="localSettings.monitoringIntervalMinutes"
+              v-model:monitoring-ai-max-per-day="localSettings.monitoringAiMaxPerDay"
+              v-model:ema-enabled="localSettings.emaEnabled"
+              v-model:ema-questions="localSettings.emaQuestions"
+              :active="section === 'vigilia'"
+              :accent="ACCENT"
+            />
           </section>
         </div>
       </div>
@@ -455,6 +476,7 @@ import { ref, reactive, computed, watch, onMounted } from 'vue';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
+import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
@@ -501,6 +523,7 @@ const SECTIONS = [
   { id: 'prazos', label: 'Prazos e foco', icon: '⏱️' },
   { id: 'planejamento', label: 'Planejamento', icon: '🗓️' },
   { id: 'jogo', label: 'Jogo', icon: '🎮' },
+  { id: 'vigilia', label: 'Vigília e privacidade', icon: '👁️' },
 ];
 const section = ref('avisos');
 
@@ -544,6 +567,13 @@ const localSettings = reactive({
   quietHoursStart: 1320,
   quietHoursEnd: 420,
   rogueliteEnabled: false,
+  monitoringEnabled: false,
+  monitoringPaused: false,
+  monitoringIntervalMinutes: 30,
+  monitoringAiMaxPerDay: 20,
+  distractionStreakThreshold: 2,
+  emaEnabled: false,
+  emaQuestions: ['energy', 'anxiety'],
 });
 
 /** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */

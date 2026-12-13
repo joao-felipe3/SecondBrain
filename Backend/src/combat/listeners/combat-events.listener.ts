@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import {
   DomainEvents,
   OnDomainEvent,
+  idText,
   type GameRewardGrantedEvent,
   type PomodoroSessionLoggedEvent,
   type TaskCompletedEvent,
@@ -45,8 +46,11 @@ export class CombatEventsListener {
   @OnDomainEvent(DomainEvents.TaskCompleted)
   async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
     const state = await this.combat.getState(event.userId);
-    if (state.taskId && state.taskId === event.task._id) {
+    const taskId = idText(event.task._id);
+    if (state.taskId && state.taskId === taskId) {
       await this.combat.finishCombat(event.userId, { completed: true });
+    } else if (taskId) {
+      await this.combat.defeatEntityForTask(event.userId, taskId);
     }
   }
 }

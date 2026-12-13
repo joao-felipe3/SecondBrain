@@ -68,7 +68,12 @@ export class CriticalStrikeService {
       return { applied: false, reason: 'duplicate' };
     }
 
-    const cutoff = new Date(now.getTime() - CRITICAL_STRIKE_COOLDOWN_MS);
+    const skills = (await this.character?.modifierState(userId, now))?.unlockedSkillIds ?? [];
+    const hasTacticalBreak = skills.includes('exec_tactical_break');
+    const cooldownMs = hasTacticalBreak
+      ? Math.round(CRITICAL_STRIKE_COOLDOWN_MS * 0.5)
+      : CRITICAL_STRIKE_COOLDOWN_MS;
+    const cutoff = new Date(now.getTime() - cooldownMs);
     const recent = await this.strikeLogModel
       .findOne({
         userId,
@@ -91,8 +96,7 @@ export class CriticalStrikeService {
       if (!gate.unlocked) return { applied: false, reason: 'gate-locked' };
     }
 
-    const skills = (await this.character?.modifierState(userId, now))?.unlockedSkillIds ?? [];
-    const bonus = skills.includes('exec_tactical_break') ? TACTICAL_BREAK_BONUS : 0;
+    const bonus = hasTacticalBreak ? TACTICAL_BREAK_BONUS : 0;
     const damage = Math.max(1, Math.round(entity.maxHp * (CRITICAL_STRIKE_HP_FRACTION + bonus)));
     entity.currentHp = Math.max(0, entity.currentHp - damage);
     if (entity.currentHp === 0) {

@@ -181,6 +181,35 @@ export class UpdateSettingsDto {
   @IsBoolean()
   rogueliteEnabled?: boolean;
 
+  @IsOptional()
+  @IsBoolean()
+  monitoringEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  monitoringPaused?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  monitoringIntervalMinutes?: number;
+
+  @IsOptional()
+  @IsInt()
+  monitoringAiMaxPerDay?: number;
+
+  @IsOptional()
+  @IsInt()
+  distractionStreakThreshold?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  emaEnabled?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(2)
+  emaQuestions?: string[];
+
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()
   @IsDateString()

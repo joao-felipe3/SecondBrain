@@ -58,6 +58,7 @@ const writeJson = (key: string, value: unknown) => {
 const state = ref<PomodoroState>(initialState());
 const queue = ref<Array<{ userId: string; record: SessionRecord }>>([]);
 const pendingMakerRecord = ref<SessionRecord | null>(null);
+let makerResumeAtMs = 0;
 const makerMeta = ref<{
   intention: string | null;
   firstTouch: string | null;
@@ -250,6 +251,16 @@ export function usePomodoro() {
     // por tempo decorrido, não pelo segundo do relógio: com a aba escondida o navegador pula segundos
     if (
       combat &&
+      makerResumeAtMs > 0 &&
+      state.value.status === 'running' &&
+      state.value.kind === 'maker' &&
+      nowMs.value >= makerResumeAtMs
+    ) {
+      makerResumeAtMs = 0;
+      void combat.syncFocusEvent('combat:resume');
+    }
+    if (
+      combat &&
       state.value.status === 'running' &&
       isFocusKind(state.value.kind) &&
       nowMs.value - lastCombatTickMs >= COMBAT_TICK_MS
@@ -276,6 +287,7 @@ export function usePomodoro() {
   function begin(kind: PomodoroKind, taskId: string | null, customPlannedSeconds?: number) {
     const now = Date.now();
     nowMs.value = now;
+    makerResumeAtMs = 0;
     setState(start(state.value, now, kind, taskId, config.value, customPlannedSeconds));
     if (combat && taskId && (kind === 'focus' || kind === 'maker' || kind === 'sprint')) {
       lastCombatTickMs = now;
@@ -320,7 +332,10 @@ export function usePomodoro() {
       ...(note?.trim() ? { note: note.trim().slice(0, 140) } : {}),
       source,
     });
-    if (combat) void combat.syncFocusEvent('combat:interrupt', { reason });
+    if (combat) {
+      makerResumeAtMs = Date.now() + 5000;
+      void combat.syncFocusEvent('combat:interrupt', { reason });
+    }
   }
 
   /** Finaliza o Bloco Maker após o esfriamento, anexando o debrief e enviando pela fila. */
@@ -331,10 +346,10 @@ export function usePomodoro() {
     await logSession({ ...pending, ...(debrief ? { debrief } : {}) });
   }
 
-  /** "Começar em 2 minutos": um sprint curto na tarefa (não conta como pomodoro). */
-  function startSprint(taskId: string): boolean {
+  /** "Começar em 2 ou 5 minutos": um sprint curto na tarefa (não conta como pomodoro). */
+  function startSprint(taskId: string, durationSeconds = 120): boolean {
     if (!isIdle.value || !taskId) return false;
-    begin('sprint', taskId);
+    begin('sprint', taskId, durationSeconds !== 120 ? durationSeconds : undefined);
     return true;
   }
 

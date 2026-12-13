@@ -25,11 +25,17 @@ export class NarrativeProgressService {
       this.tasks.find({ projectId }),
     ]);
 
+    const bossTask = tasks.find((t) => Boolean(t.milestoneId) && t.status !== 'done');
     return computeNarrativeLandmarks({
       projectId,
       narrativeMode: project.narrativeMode ?? 'journey',
       waves: waves.map((w) => ({ status: w.status })),
-      tasks: tasks.map((t) => ({ status: t.status })),
+      tasks: tasks.map((t) => ({
+        status: t.status,
+        milestoneId: t.milestoneId ?? null,
+        difficult: t.difficult,
+      })),
+      bossGateUnlocked: !bossTask,
     });
   }
 }

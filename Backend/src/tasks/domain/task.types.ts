@@ -44,6 +44,7 @@ export interface TaskCoreContext {
   kanbanOrder: number;
   isConcluded: boolean;
   late: boolean;
+  postponeCount?: number;
   project?: string;
   parentTaskId?: string;
   recurrency: string;

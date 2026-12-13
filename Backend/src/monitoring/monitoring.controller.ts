@@ -1,0 +1,195 @@
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  CreateIfThenRuleDto,
+  EmaSummaryQueryDto,
+  RecordEmaDto,
+  RecordSignalDto,
+  SignalFeedbackDto,
+  SignalsQueryDto,
+  SnoozeInterventionDto,
+  TogglePauseDto,
+  UpdateIfThenRuleDto,
+  UpsertPrivacyRuleDto,
+} from './dto/monitoring.dto';
+import { EmaService } from './services/ema.service';
+import { IfThenRulesService } from './services/if-then-rules.service';
+import { InterventionEngineService } from './services/intervention-engine.service';
+import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
+import {
+  MonitoringSignalsService,
+  type RecordSignalOutcome,
+} from './services/monitoring-signals.service';
+
+@ApiTags('monitoring')
+@Controller('monitoring')
+export class MonitoringController {
+  constructor(
+    private readonly privacy: MonitoringPrivacyService,
+    private readonly signals: MonitoringSignalsService,
+    private readonly ifThen: IfThenRulesService,
+    private readonly interventions: InterventionEngineService,
+    private readonly ema: EmaService,
+  ) {}
+
+  @Get(':userId/status')
+  @ApiOperation({ summary: 'Estado atual do monitoramento e intervalo configurado' })
+  getStatus(@Param('userId') userId: string) {
+    return this.signals.getStatus(userId);
+  }
+
+  @Post(':userId/toggle-pause')
+  @ApiOperation({ summary: 'Pausar ou retomar o monitoramento em 1 clique' })
+  togglePause(@Param('userId') userId: string, @Body() body: TogglePauseDto) {
+    return this.signals.togglePause(userId, body?.paused);
+  }
+
+  @Get(':userId/privacy-rules')
+  @ApiOperation({ summary: 'Listar regras de Allowlist/Denylist de monitoramento' })
+  listPrivacyRules(@Param('userId') userId: string): Promise<Array<Record<string, unknown>>> {
+    return this.privacy.listRules(userId) as unknown as Promise<Array<Record<string, unknown>>>;
+  }
+
+  @Post(':userId/privacy-rules')
+  @ApiOperation({ summary: 'Criar ou atualizar regra de privacidade (Gravar? / Enviar à IA?)' })
+  upsertPrivacyRule(
+    @Param('userId') userId: string,
+    @Body() body: UpsertPrivacyRuleDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.privacy.upsertRule(userId, body) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Delete(':userId/privacy-rules/:ruleId')
+  @ApiOperation({ summary: 'Remover regra de privacidade' })
+  removePrivacyRule(@Param('userId') userId: string, @Param('ruleId') ruleId: string) {
+    return this.privacy.removeRule(userId, ruleId);
+  }
+
+  @Get(':userId/signals')
+  @ApiOperation({ summary: 'Listar sinais de contexto sanitizados recentes' })
+  listSignals(
+    @Param('userId') userId: string,
+    @Query() query: SignalsQueryDto,
+  ): Promise<Array<Record<string, unknown>>> {
+    return this.signals.listSignals(userId, query.limit) as unknown as Promise<
+      Array<Record<string, unknown>>
+    >;
+  }
+
+  @Post(':userId/signals')
+  @ApiOperation({ summary: 'Registrar sinal de contexto sanitizado (manual, app ou os-guardian)' })
+  recordSignal(
+    @Param('userId') userId: string,
+    @Body() body: RecordSignalDto,
+  ): Promise<RecordSignalOutcome> {
+    return this.signals.recordSignal(userId, body);
+  }
+
+  @Patch(':userId/signals/:signalId/feedback')
+  @ApiOperation({ summary: 'Corrigir classificação de um sinal e opcionalmente criar regra local' })
+  feedbackSignal(
+    @Param('userId') userId: string,
+    @Param('signalId') signalId: string,
+    @Body() body: SignalFeedbackDto,
+  ): Promise<Record<string, unknown>> {
+    return this.signals.feedbackSignal(userId, signalId, body);
+  }
+
+  @Get(':userId/if-then-rules')
+  @ApiOperation({ summary: 'Listar regras Se-Então de monitoramento' })
+  listIfThenRules(@Param('userId') userId: string): Promise<Array<Record<string, unknown>>> {
+    return this.ifThen.list(userId) as unknown as Promise<Array<Record<string, unknown>>>;
+  }
+
+  @Post(':userId/if-then-rules')
+  @ApiOperation({ summary: 'Criar regra Se-Então estruturada' })
+  createIfThenRule(
+    @Param('userId') userId: string,
+    @Body() body: CreateIfThenRuleDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ifThen.create(userId, body) as unknown as Promise<Record<string, unknown>>;
+  }
+
+  @Patch(':userId/if-then-rules/:ruleId')
+  @ApiOperation({ summary: 'Atualizar regra Se-Então' })
+  updateIfThenRule(
+    @Param('userId') userId: string,
+    @Param('ruleId') ruleId: string,
+    @Body() body: UpdateIfThenRuleDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.ifThen.update(userId, ruleId, body) as unknown as Promise<Record<
+      string,
+      unknown
+    > | null>;
+  }
+
+  @Delete(':userId/if-then-rules/:ruleId')
+  @ApiOperation({ summary: 'Remover regra Se-Então' })
+  removeIfThenRule(@Param('userId') userId: string, @Param('ruleId') ruleId: string) {
+    return this.ifThen.remove(userId, ruleId);
+  }
+
+  @Get(':userId/interventions')
+  @ApiOperation({ summary: 'Listar intervenções leves pendentes' })
+  listInterventions(@Param('userId') userId: string): Promise<Array<Record<string, unknown>>> {
+    return this.interventions.listPending(userId) as unknown as Promise<Array<Record<string, unknown>>>;
+  }
+
+  @Post(':userId/interventions/:interventionId/snooze')
+  @ApiOperation({ summary: 'Adiar intervenção leve (padrão 60 min)' })
+  snoozeIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+    @Body() body: SnoozeInterventionDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.snooze(
+      userId,
+      interventionId,
+      body?.minutes ?? 60,
+    ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/interventions/:interventionId/dismiss')
+  @ApiOperation({ summary: 'Dispensar intervenção leve' })
+  dismissIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.updateStatus(
+      userId,
+      interventionId,
+      'dismissed',
+    ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/interventions/:interventionId/accept')
+  @ApiOperation({ summary: 'Aceitar intervenção leve (retomar missão / sprint de 5 min)' })
+  acceptIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.updateStatus(
+      userId,
+      interventionId,
+      'accepted',
+    ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/ema')
+  @ApiOperation({ summary: 'Registrar check-in ultrarrápido EMA (5–10s)' })
+  recordEma(
+    @Param('userId') userId: string,
+    @Body() body: RecordEmaDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ema.recordCheckin(userId, body) as unknown as Promise<Record<string, unknown>>;
+  }
+
+  @Get(':userId/ema/summary')
+  @ApiOperation({ summary: 'Resumo e correlações EMA × Produtividade' })
+  getEmaSummary(
+    @Param('userId') userId: string,
+    @Query() query: EmaSummaryQueryDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ema.getSummary(userId, query.days, query.tzOffsetMinutes);
+  }
+}

@@ -3,6 +3,7 @@
 import { onLiveView } from './useLiveUpdates';
 import { scheduleCharacterRefresh } from '../useCharacter';
 import { useRpgEntities } from '../useRpgEntities';
+import { refreshMonitoringIfLoaded } from '../useMonitoring';
 import { useTaskStore } from '../../stores/task';
 import { useProjectStore } from '../../stores/project';
 
@@ -14,6 +15,7 @@ export function registerLiveStores(): () => void {
     // a ficha só recarrega se já foi aberta (scheduleCharacterRefresh não faz nada antes)
     onLiveView('character', () => scheduleCharacterRefresh(0)),
     onLiveView('rpg', () => void useRpgEntities().refresh()),
+    onLiveView('monitoring', () => refreshMonitoringIfLoaded()),
   ];
   return () => offs.forEach((off) => off());
 }

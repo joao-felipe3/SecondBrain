@@ -48,7 +48,8 @@
           v-model="weightPreset"
           label="Foco do Plano do Dia"
           :items="[
-            { title: 'Equilibrado', value: 'balanced' },
+            { title: 'Manter pesos atuais', value: 'keep' },
+            { title: 'Equilibrado (100/100/100)', value: 'balanced' },
             { title: 'Priorizar Prazos', value: 'deadline' },
             { title: 'Priorizar Deep Work / Ondas', value: 'deep-work' },
           ]"
@@ -83,7 +84,7 @@ const generatingBard = ref(false);
 const savingMentor = ref(false);
 const learned = ref('');
 const adjustment = ref('');
-const weightPreset = ref<'balanced' | 'deadline' | 'deep-work'>('balanced');
+const weightPreset = ref<'keep' | 'balanced' | 'deadline' | 'deep-work'>('keep');
 const mentorFeedback = ref('');
 
 async function loadEntries() {

@@ -11,6 +11,7 @@ import {
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
 import { DURABILITY_TUNING } from '../rules/durability-rules.util';
+import { SANITY_TUNING } from '../rules/sanity-rules.util';
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
@@ -173,6 +174,12 @@ export class GameEventsListener {
         minutes: Math.round(session.actualSeconds / 60),
       },
     });
+    if (
+      session.completed &&
+      (session.kind === 'focus' || session.kind === 'maker' || session.kind === 'sprint')
+    ) {
+      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnFocus).catch(() => undefined);
+    }
   }
 
   /** Lança o ganho de uma tarefa concluída (usado pelo evento e pela migração retroativa). */
@@ -246,6 +253,7 @@ export class GameEventsListener {
     });
     if (result !== null && !options.backfill) {
       await this.grantLoot(userId, task, taskId, completedAt, dayKey);
+      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnQuest).catch(() => undefined);
     }
     return result !== null;
   }
