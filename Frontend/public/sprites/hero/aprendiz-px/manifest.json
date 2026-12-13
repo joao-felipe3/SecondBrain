@@ -18,7 +18,7 @@
     },
     "attack": {
       "sheet": "/sprites/hero/aprendiz-px/attack.webp",
-      "frames": 41,
+      "frames": 25,
       "fps": 20,
       "loop": true
     },
@@ -67,6 +67,6 @@
     "x": 75,
     "y": 132,
     "width": 42,
-    "height": 86
+    "height": 87
   }
 }

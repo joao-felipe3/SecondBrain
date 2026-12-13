@@ -21,7 +21,8 @@
     },
     "attack": {
       "file": "Stable Sword Outward Slash.fbx",
-      "fps": 20
+      "fps": 20,
+      "span": [6, 30]
     },
     "defend": {
       "file": "Sword And Shield Block.fbx",
