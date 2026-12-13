@@ -188,6 +188,19 @@ export class MongooseTaskRepository extends TaskRepository {
     return doc ? toTaskRecord(doc) : null;
   }
 
+  override async incrementPostponeCount(id: string): Promise<TaskRecord | null> {
+    if (!id || !isId(String(id))) return null;
+    const doc = await this.model
+      .findByIdAndUpdate(
+        String(id),
+        { $inc: { postponeCount: 1 }, $set: { statusUpdatedAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+    return doc ? toTaskRecord(doc) : null;
+  }
+
   async updateEach(changes: Array<{ id: string; patch: TaskPatch }>): Promise<number> {
     const ops = changes
       .filter((change) => isId(String(change.id)))

@@ -15,6 +15,7 @@ import {
 import { ContextSignal } from '../schemas/context-signal.schema';
 import { MonitoringPrivacyService } from './monitoring-privacy.service';
 import { SignalClassifierService } from './signal-classifier.service';
+import { InterventionEngineService } from './intervention-engine.service';
 
 export type RecordSignalOutcome =
   | {
@@ -36,6 +37,7 @@ export class MonitoringSignalsService {
     private readonly settingsService: SettingsService,
     private readonly ledger: GameLedgerService,
     @Optional() private readonly classifier?: SignalClassifierService,
+    @Optional() private readonly interventions?: InterventionEngineService,
   ) {}
 
   async getStatus(userId: string = DEFAULT_USER_ID) {
@@ -169,6 +171,10 @@ export class MonitoringSignalsService {
       dayKey,
       occurredAt: now,
     });
+
+    if (classification === 'distracted') {
+      await this.interventions?.detectDistractionStreak(userId).catch(() => undefined);
+    }
 
     return {
       recorded: true,

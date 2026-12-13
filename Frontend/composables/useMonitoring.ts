@@ -30,8 +30,56 @@ export interface ContextSignalView {
   occurredAt: string;
 }
 
+export type IfThenTriggerType =
+  | 'task-postponed'
+  | 'time-of-day'
+  | 'distraction-streak'
+  | 'low-checkin'
+  | 'focus-interrupted';
+
+export type IfThenActionType =
+  | 'suggest-5min-sprint'
+  | 'gentle-nudge'
+  | 'quick-checkin'
+  | 'resume-mission';
+
+export interface IfThenRuleView {
+  _id: string;
+  name: string;
+  trigger: {
+    type: IfThenTriggerType;
+    minPostpones?: number;
+    hhmm?: string;
+    minStreak?: number;
+    maxRating?: number;
+  };
+  action: {
+    type: IfThenActionType;
+    message: string;
+    sprintMinutes?: number;
+  };
+  cooldownMinutes: number;
+  enabled: boolean;
+}
+
+export interface InterventionLogView {
+  _id: string;
+  triggerType: IfThenTriggerType;
+  actionType: IfThenActionType;
+  title: string;
+  message: string;
+  suggestedTaskId: string | null;
+  suggestedTaskName: string | null;
+  sprintMinutes: number;
+  status: 'pending' | 'snoozed' | 'dismissed' | 'accepted';
+  activeCombatWarning: boolean;
+  occurredAt: string;
+}
+
 const signals = ref<ContextSignalView[]>([]);
 const rules = ref<MonitoringPrivacyRuleView[]>([]);
+const ifThenRules = ref<IfThenRuleView[]>([]);
+const interventions = ref<InterventionLogView[]>([]);
 const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
@@ -42,6 +90,8 @@ const drawerOpen = ref(false);
 export function resetMonitoringState() {
   signals.value = [];
   rules.value = [];
+  ifThenRules.value = [];
+  interventions.value = [];
   loaded.value = false;
   rulesLoaded.value = false;
   promptDue.value = false;
@@ -146,6 +196,9 @@ export function useMonitoring() {
       dismissPrompt();
       if (res?.recorded && res.signal) {
         signals.value = [res.signal, ...signals.value].slice(0, 50);
+        if (res.signal.classification === 'distracted') {
+          void loadInterventions();
+        }
       }
       return res;
     } finally {
@@ -227,9 +280,82 @@ export function useMonitoring() {
     return res;
   }
 
+  async function loadIfThenRules() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<IfThenRuleView[]>(`/monitoring/${userId}/if-then-rules`);
+      ifThenRules.value = Array.isArray(res) ? res : [];
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function createIfThenRule(payload: {
+    name: string;
+    trigger: IfThenRuleView['trigger'];
+    action: IfThenRuleView['action'];
+    cooldownMinutes?: number;
+  }) {
+    const userId = encodeURIComponent(getUserId());
+    const created = await post<IfThenRuleView>(`/monitoring/${userId}/if-then-rules`, payload);
+    if (created?._id) ifThenRules.value = [created, ...ifThenRules.value];
+    return created;
+  }
+
+  async function toggleIfThenRule(ruleId: string, enabled: boolean) {
+    const userId = encodeURIComponent(getUserId());
+    const updated = await patch<IfThenRuleView>(
+      `/monitoring/${userId}/if-then-rules/${encodeURIComponent(ruleId)}`,
+      { enabled },
+    );
+    if (updated?._id) {
+      const idx = ifThenRules.value.findIndex((r) => r._id === updated._id);
+      if (idx >= 0) ifThenRules.value.splice(idx, 1, updated);
+    }
+    return updated;
+  }
+
+  async function removeIfThenRule(ruleId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await remove(`/monitoring/${userId}/if-then-rules/${encodeURIComponent(ruleId)}`);
+    ifThenRules.value = ifThenRules.value.filter((r) => r._id !== ruleId);
+  }
+
+  async function loadInterventions() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<InterventionLogView[]>(`/monitoring/${userId}/interventions`);
+      interventions.value = Array.isArray(res) ? res : [];
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function snoozeIntervention(interventionId: string, minutes = 60) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/snooze`, {
+      minutes,
+    });
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
+  async function dismissIntervention(interventionId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/dismiss`, {});
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
+  async function acceptIntervention(interventionId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/accept`, {});
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
   return {
     signals,
     rules,
+    ifThenRules,
+    interventions,
     loaded,
     rulesLoaded,
     promptDue,
@@ -249,5 +375,13 @@ export function useMonitoring() {
     openDrawer,
     closeDrawer,
     submitFeedback,
+    loadIfThenRules,
+    createIfThenRule,
+    toggleIfThenRule,
+    removeIfThenRule,
+    loadInterventions,
+    snoozeIntervention,
+    dismissIntervention,
+    acceptIntervention,
   };
 }

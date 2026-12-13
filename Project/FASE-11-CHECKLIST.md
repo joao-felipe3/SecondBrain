@@ -91,15 +91,15 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 - [x] Jest: `prompt-registry.spec.ts`, respeito a `monitoringAiMaxPerDay` e `allowAi: false`, rejeição de saída inválida no Zod com fallback local, aprendizado *few-shot* + criação de regra local no feedback, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
 - [x] Vitest: `VigilTowerDrawer.vue` (exibição de confiança, justificativa e fluxo de correção), suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
-- [ ] Verificação manual da Fatia 2 entregue e aprovada pelo usuário.
+- [x] Verificação manual da Fatia 2 entregue e aprovada pelo usuário.
 
 ## Fatia 3: Intervenções Leves ("Sem Capataz"), Sprint de 5 min e Regras "Se-Então" (itens 7, 8 e 9)
 
 ### Backend
 
-- [ ] **Contador real de adiamentos (`postponeCount`) em `Task`**:
+- [x] **Contador real de adiamentos (`postponeCount`) em `Task`**:
   - Adicionar `postponeCount` em `task.schema.ts`, `task.types.ts` e `task-record.mapper.ts`; incrementar atomicamente e emitir evento de domínio quando `deadline` de tarefa aberta avançar de dia.
-- [ ] **Schemas e Serviços de Intervenção e Regras "Se-Então"**:
+- [x] **Schemas e Serviços de Intervenção e Regras "Se-Então"**:
   - `if-then-rule.schema.ts` (`if_then_rules`, compatível com Fase 13: `trigger`, `action`, `cooldownMinutes`, `enabled`, `lastTriggeredAt`) e `intervention-log.schema.ts` (`intervention_logs`, com status `pending | snoozed | dismissed | accepted` e snooze atômico).
   - `IfThenRulesService`: CRUD + avaliação de `task-postponed`, `time-of-day`, `distraction-streak`, `low-checkin` e `focus-interrupted`, respeitando cooldown anti-spam.
   - `InterventionEngineService`: detecta sequência/período contínuo de distração, seleciona tarefa difícil aberta prioritária para sugerir desbloqueio em 5 min e **nunca** dispara `combo-breaker` automático no motor de combate.
@@ -107,14 +107,14 @@ Ao término de **cada** fatia, todos os 6 critérios abaixo são bloqueantes ant
 
 ### Frontend
 
-- [ ] `composables/usePomodoro.ts`: adicionar parâmetro opcional `durationSeconds = 120` em `startSprint(taskId, durationSeconds)` mantendo 100% de compatibilidade com os testes do sprint de 2 min e habilitando `300s` (5 min).
-- [ ] `features/monitoring/components/GentleInterventionCard.vue`: card flutuante não bloqueante com *"Retomar missão"*, *"Destravar em 5 min"*, *"Adiar 1h"* e *"Dispensar"*; se houver foco/combate ativo, pergunta gentilmente antes de registrar interrupção.
-- [ ] Aba 2 **Regras Se-Então** na `VigilTowerDrawer.vue`: construtor visual estruturado + templates prontos em 1 clique.
+- [x] `composables/usePomodoro.ts`: adicionar parâmetro opcional `durationSeconds = 120` em `startSprint(taskId, durationSeconds)` mantendo 100% de compatibilidade com os testes do sprint de 2 min e habilitando `300s` (5 min).
+- [x] `features/monitoring/components/GentleInterventionCard.vue`: card flutuante não bloqueante com *"Retomar missão"*, *"Destravar em 5 min"*, *"Adiar 1h"* e *"Dispensar"*; se houver foco/combate ativo, pergunta gentilmente antes de registrar interrupção.
+- [x] Aba 2 **Regras Se-Então** na `VigilTowerDrawer.vue`: construtor visual estruturado + templates prontos em 1 clique.
 
 ### Testes & Verificação da Fatia 3
 
-- [ ] Jest: incremento real de `postponeCount` ao adiar tarefa, disparo e cooldown das regras Se-Então, seleção de tarefa difícil para 5 min, garantia de nunca disparar `combo-breaker` automático em combate ativo, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
-- [ ] Vitest: `GentleInterventionCard.vue`, sprint de 5 min convivendo com sprint de 2 min em `use-pomodoro.spec.ts`, construtor de regras Se-Então, suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
+- [x] Jest: incremento real de `postponeCount` ao adiar tarefa, disparo e cooldown das regras Se-Então, seleção de tarefa difícil para 5 min, garantia de nunca disparar `combo-breaker` automático em combate ativo, integração completa com `MongoMemoryServer` e boot do `AppModule`; suíte completa `npm.cmd test`, `tsc`, `lint`, `lint:deps` e `build`.
+- [x] Vitest: `GentleInterventionCard.vue`, sprint de 5 min convivendo com sprint de 2 min em `use-pomodoro.spec.ts`, construtor de regras Se-Então, suíte completa `npx.cmd vitest run`, `vue-tsc`, `lint` e `lint:size`.
 - [ ] Verificação manual da Fatia 3 entregue e aprovada pelo usuário.
 
 ## Fatia 4: Check-in Ultrarrápido EMA (5–10s), Correlação com Produtividade e Fechamento (item 10)

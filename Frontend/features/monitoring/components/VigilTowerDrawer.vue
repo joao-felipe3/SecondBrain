@@ -30,12 +30,27 @@
           </header>
 
           <nav class="vigil-tabs" aria-label="Abas da Torre de Vigília">
-            <button type="button" class="vigil-tab is-active">
+            <button
+              type="button"
+              class="vigil-tab"
+              :class="{ 'is-active': activeTab === 'signals' }"
+              @click="activeTab = 'signals'"
+            >
               Sinais &amp; IA
+            </button>
+            <button
+              type="button"
+              class="vigil-tab"
+              :class="{ 'is-active': activeTab === 'ifthen' }"
+              @click="activeTab = 'ifthen'"
+            >
+              Regras Se-Então
             </button>
           </nav>
 
           <div class="vigil-body">
+            <IfThenRulesTab v-if="activeTab === 'ifthen'" />
+            <template v-else>
             <div class="vigil-toolbar">
               <label class="vigil-rule-toggle">
                 <input v-model="createLocalRule" type="checkbox" />
@@ -98,6 +113,7 @@
                 </div>
               </li>
             </ul>
+            </template>
           </div>
         </aside>
       </div>
@@ -107,6 +123,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 import {
   useMonitoring,
   type ContextSignalView,
@@ -114,6 +131,8 @@ import {
 } from '~/composables/useMonitoring';
 
 const { signals, drawerOpen, closeDrawer, loadSignals, submitFeedback } = useMonitoring();
+
+const activeTab = ref<'signals' | 'ifthen'>('signals');
 
 const createLocalRule = ref(true);
 const savingId = ref<string | null>(null);

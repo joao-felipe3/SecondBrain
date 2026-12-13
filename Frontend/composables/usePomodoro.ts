@@ -331,10 +331,10 @@ export function usePomodoro() {
     await logSession({ ...pending, ...(debrief ? { debrief } : {}) });
   }
 
-  /** "Começar em 2 minutos": um sprint curto na tarefa (não conta como pomodoro). */
-  function startSprint(taskId: string): boolean {
+  /** "Começar em 2 ou 5 minutos": um sprint curto na tarefa (não conta como pomodoro). */
+  function startSprint(taskId: string, durationSeconds = 120): boolean {
     if (!isIdle.value || !taskId) return false;
-    begin('sprint', taskId);
+    begin('sprint', taskId, durationSeconds !== 120 ? durationSeconds : undefined);
     return true;
   }
 

@@ -1,5 +1,18 @@
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+  ValidateIf,
+  ValidateNested,
+} from 'class-validator';
+import type { IfThenActionType, IfThenTriggerType } from '../schemas/if-then-rule.schema';
 import type {
   PrivacyMatchType,
   SignalClassification,
@@ -97,4 +110,110 @@ export class SignalFeedbackDto {
   @IsOptional()
   @IsBoolean()
   allowAi?: boolean;
+}
+
+export class IfThenTriggerDto {
+  @IsIn(['task-postponed', 'time-of-day', 'distraction-streak', 'low-checkin', 'focus-interrupted'])
+  type!: IfThenTriggerType;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(20)
+  minPostpones?: number;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(5)
+  hhmm?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(10)
+  minStreak?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(5)
+  maxRating?: number;
+}
+
+export class IfThenActionDto {
+  @IsIn(['suggest-5min-sprint', 'gentle-nudge', 'quick-checkin', 'resume-mission'])
+  type!: IfThenActionType;
+
+  @IsString()
+  @MaxLength(220)
+  message!: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(30)
+  sprintMinutes?: number;
+}
+
+export class CreateIfThenRuleDto {
+  @IsString()
+  @MaxLength(100)
+  name!: string;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IfThenTriggerDto)
+  trigger!: IfThenTriggerDto;
+
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IfThenActionDto)
+  action!: IfThenActionDto;
+
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(1440)
+  cooldownMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+}
+
+export class UpdateIfThenRuleDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  name?: string;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IfThenTriggerDto)
+  trigger?: IfThenTriggerDto;
+
+  @IsOptional()
+  @IsObject()
+  @ValidateNested()
+  @Type(() => IfThenActionDto)
+  action?: IfThenActionDto;
+
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(1440)
+  cooldownMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  enabled?: boolean;
+}
+
+export class SnoozeInterventionDto {
+  @IsOptional()
+  @IsInt()
+  @Min(5)
+  @Max(240)
+  minutes?: number;
 }

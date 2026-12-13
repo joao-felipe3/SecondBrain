@@ -8,6 +8,7 @@ import {
   DomainEventBus,
   DomainEvents,
   TaskCompletedEvent,
+  TaskPostponedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
   TaskStatusMovedEvent,
@@ -140,15 +141,32 @@ export class TasksCompletionService {
     }
 
     // Check if task exists first
-    await this.getTaskOrThrow(taskId);
+    const existing = await this.getTaskOrThrow(taskId);
+    const oldDay = new Date(existing.deadline).toISOString().slice(0, 10);
+    const nextDay = parsedDeadline.toISOString().slice(0, 10);
+    const movedForward = !existing.isConcluded && nextDay > oldDay;
 
-    const updatedTask = await this.tasks.update(taskId, {
+    let updatedTask = await this.tasks.update(taskId, {
       deadline: parsedDeadline,
       statusUpdatedAt: new Date(),
     });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
+    }
+
+    if (movedForward) {
+      const incremented = await this.tasks.incrementPostponeCount(taskId);
+      if (incremented) updatedTask = incremented;
+      this.events.publish(
+        DomainEvents.TaskPostponed,
+        new TaskPostponedEvent(
+          updatedTask,
+          updatedTask.postponeCount ?? 1,
+          existing.deadline,
+          parsedDeadline,
+        ),
+      );
     }
 
     return updatedTask;

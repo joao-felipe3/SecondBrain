@@ -1,12 +1,17 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import {
+  CreateIfThenRuleDto,
   RecordSignalDto,
   SignalFeedbackDto,
   SignalsQueryDto,
+  SnoozeInterventionDto,
   TogglePauseDto,
+  UpdateIfThenRuleDto,
   UpsertPrivacyRuleDto,
 } from './dto/monitoring.dto';
+import { IfThenRulesService } from './services/if-then-rules.service';
+import { InterventionEngineService } from './services/intervention-engine.service';
 import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
 import {
   MonitoringSignalsService,
@@ -19,6 +24,8 @@ export class MonitoringController {
   constructor(
     private readonly privacy: MonitoringPrivacyService,
     private readonly signals: MonitoringSignalsService,
+    private readonly ifThen: IfThenRulesService,
+    private readonly interventions: InterventionEngineService,
   ) {}
 
   @Get(':userId/status')
@@ -82,5 +89,85 @@ export class MonitoringController {
     @Body() body: SignalFeedbackDto,
   ): Promise<Record<string, unknown>> {
     return this.signals.feedbackSignal(userId, signalId, body);
+  }
+
+  @Get(':userId/if-then-rules')
+  @ApiOperation({ summary: 'Listar regras Se-Então de monitoramento' })
+  listIfThenRules(@Param('userId') userId: string): Promise<Array<Record<string, unknown>>> {
+    return this.ifThen.list(userId) as unknown as Promise<Array<Record<string, unknown>>>;
+  }
+
+  @Post(':userId/if-then-rules')
+  @ApiOperation({ summary: 'Criar regra Se-Então estruturada' })
+  createIfThenRule(
+    @Param('userId') userId: string,
+    @Body() body: CreateIfThenRuleDto,
+  ): Promise<Record<string, unknown>> {
+    return this.ifThen.create(userId, body) as unknown as Promise<Record<string, unknown>>;
+  }
+
+  @Patch(':userId/if-then-rules/:ruleId')
+  @ApiOperation({ summary: 'Atualizar regra Se-Então' })
+  updateIfThenRule(
+    @Param('userId') userId: string,
+    @Param('ruleId') ruleId: string,
+    @Body() body: UpdateIfThenRuleDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.ifThen.update(userId, ruleId, body) as unknown as Promise<Record<
+      string,
+      unknown
+    > | null>;
+  }
+
+  @Delete(':userId/if-then-rules/:ruleId')
+  @ApiOperation({ summary: 'Remover regra Se-Então' })
+  removeIfThenRule(@Param('userId') userId: string, @Param('ruleId') ruleId: string) {
+    return this.ifThen.remove(userId, ruleId);
+  }
+
+  @Get(':userId/interventions')
+  @ApiOperation({ summary: 'Listar intervenções leves pendentes' })
+  listInterventions(@Param('userId') userId: string): Promise<Array<Record<string, unknown>>> {
+    return this.interventions.listPending(userId) as unknown as Promise<Array<Record<string, unknown>>>;
+  }
+
+  @Post(':userId/interventions/:interventionId/snooze')
+  @ApiOperation({ summary: 'Adiar intervenção leve (padrão 60 min)' })
+  snoozeIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+    @Body() body: SnoozeInterventionDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.snooze(
+      userId,
+      interventionId,
+      body?.minutes ?? 60,
+    ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/interventions/:interventionId/dismiss')
+  @ApiOperation({ summary: 'Dispensar intervenção leve' })
+  dismissIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.updateStatus(
+      userId,
+      interventionId,
+      'dismissed',
+    ) as unknown as Promise<Record<string, unknown> | null>;
+  }
+
+  @Post(':userId/interventions/:interventionId/accept')
+  @ApiOperation({ summary: 'Aceitar intervenção leve (retomar missão / sprint de 5 min)' })
+  acceptIntervention(
+    @Param('userId') userId: string,
+    @Param('interventionId') interventionId: string,
+  ): Promise<Record<string, unknown> | null> {
+    return this.interventions.updateStatus(
+      userId,
+      interventionId,
+      'accepted',
+    ) as unknown as Promise<Record<string, unknown> | null>;
   }
 }
