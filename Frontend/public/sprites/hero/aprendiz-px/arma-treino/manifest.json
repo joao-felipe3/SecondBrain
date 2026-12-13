@@ -19,7 +19,7 @@
     "attack": {
       "sheet": "/sprites/hero/aprendiz-px/arma-treino/attack.webp",
       "frames": 24,
-      "fps": 12,
+      "fps": 20,
       "loop": true
     },
     "defend": {
