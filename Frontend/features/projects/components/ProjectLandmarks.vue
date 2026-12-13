@@ -13,6 +13,10 @@
         <div class="landmark-copy">
           <span class="landmark-title">{{ act.title }}</span>
           <small v-if="act.subtitle" class="landmark-sub">{{ act.subtitle }}</small>
+          <small v-if="act.drillTarget" class="landmark-goals">
+            {{ act.drillTarget.focusSessions }} focos · {{ act.drillTarget.drills }} drills
+            <template v-if="act.drillTarget.skillCheck"> · {{ act.drillTarget.skillCheck }}</template>
+          </small>
         </div>
       </li>
     </ol>
@@ -31,6 +35,11 @@ export interface LandmarkAct {
   title: string;
   subtitle?: string;
   status: 'completed' | 'current' | 'upcoming';
+  drillTarget?: {
+    focusSessions: number;
+    drills: number;
+    skillCheck?: string;
+  };
 }
 
 const props = defineProps<{
@@ -127,5 +136,21 @@ onMounted(async () => {
   font-size: 0.68rem;
   border: 1px solid currentColor;
   flex-shrink: 0;
+}
+.landmark-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.landmark-sub,
+.landmark-goals {
+  font-size: 0.68rem;
+  opacity: 0.8;
+  font-weight: 400;
+}
+.landmarks-gate {
+  margin: 6px 0 0;
+  font-size: 0.72rem;
+  color: #fbbf24;
 }
 </style>

@@ -426,18 +426,58 @@ export class CombatService {
 
     const existing = Array.isArray(task.checklist) ? task.checklist : [];
     if (existing.length > 0) {
+      const normalized = existing.map((entry, idx) =>
+        typeof entry === 'string'
+          ? { id: `chk-${idx}`, item: entry, completed: false, order: idx }
+          : { ...entry, order: entry.order ?? idx },
+      );
+      const pending = normalized.filter((e) => !e.completed);
+      if (pending.length > 0 && !pending[0].item.startsWith('[Tático]')) {
+        const micro = {
+          id: `tactical-${Date.now()}`,
+          item: `[Tático] Destravar 5 min em: ${pending[0].item}`,
+          completed: false,
+          order: 0,
+        };
+        const nextList = [micro, ...normalized].map((e, i) => ({ ...e, order: i }));
+        await this.tasks.update(targetTaskId, { checklist: nextList });
+        return {
+          applied: true,
+          taskId: targetTaskId,
+          steps: nextList
+            .filter((e) => !e.completed)
+            .slice(0, 4)
+            .map((e) => e.item),
+        };
+      }
       return {
         applied: true,
         taskId: targetTaskId,
-        steps: existing.map((entry) => (typeof entry === 'string' ? entry : entry.item)),
+        steps: (pending.length ? pending : normalized).slice(0, 4).map((e) => e.item),
       };
     }
 
-    const steps = [
-      `Definir o menor passo de 5 min para "${task.name}"`,
-      'Executar o primeiro bloco focado sem alternar contexto',
-      'Revisar entrega parcial e registrar próximo marco',
-    ];
+    const descParts = String(task.description ?? '')
+      .split(/[\n;]+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 6)
+      .slice(0, 2);
+    const planned = Number(task.pomodorosPlanned ?? 0);
+    const blockHint = planned > 1 ? '1 bloco de 25 min' : '1 sprint de 5 min';
+    const steps =
+      descParts.length >= 2
+        ? [
+            `Preparar ${blockHint} para: ${descParts[0]}`,
+            `Avançar na etapa: ${descParts[1]}`,
+            `Validar entrega de "${task.name}"`,
+          ]
+        : [
+            `Abrir "${task.name}" e fazer ${blockHint} na parte mais clara`,
+            descParts[0]
+              ? `Executar ponto-chave: ${descParts[0]}`
+              : `Concluir o núcleo principal de "${task.name}"`,
+            `Revisar critérios e fechar "${task.name}"`,
+          ];
     await this.tasks.update(targetTaskId, {
       checklist: steps.map((item, idx) => ({
         id: `tactical-${Date.now()}-${idx}`,

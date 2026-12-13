@@ -184,5 +184,12 @@ describe('Regressão Fase 10 - Correções Parte 2.1', () => {
     const locked = await combat.tacticalBreak(USER, 'task-retry-1');
     expect(locked.applied).toBe(false);
     expect(locked.reason).toBe('skill-locked');
+
+    const httpRes = await request(app.getHttpServer())
+      .post(`/combat/tactical-break/${USER}`)
+      .send({ taskId: 'task-retry-1' })
+      .expect(201);
+    expect(httpRes.body.applied).toBe(false);
+    expect(httpRes.body.reason).toBe('skill-locked');
   });
 });

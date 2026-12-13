@@ -26,6 +26,7 @@
     <p v-if="tacticalSteps.length" class="energy-recovery-hint" role="status">
       ⚔️ Decomposição Tática: {{ tacticalSteps.join(' → ') }}
     </p>
+    <p v-else-if="tacticalError" class="energy-recovery-hint" role="alert">⚠️ {{ tacticalError }}</p>
 
     <p v-if="lowEnergyAlert" class="energy-recovery-hint" role="status">
       ⚡ Energia baixa ({{ combat.energyLevel }}%): considere uma pausa curta ou um Upkeep de
@@ -129,6 +130,7 @@ const player = usePlayerStore();
 const minimal = ref(false);
 const breakingTask = ref(false);
 const tacticalSteps = ref<string[]>([]);
+const tacticalError = ref('');
 const { post } = useApiFetch();
 
 // ouve o servidor (dano, crítico, interrupção) e recupera o combate em andamento depois de recarregar a página
@@ -165,12 +167,22 @@ async function runTacticalBreak() {
   const taskId = combat.entity?.taskId;
   if (!taskId || breakingTask.value) return;
   breakingTask.value = true;
+  tacticalError.value = '';
   try {
-    const res = await post<{ applied?: boolean; steps?: string[] }>(
-      `/combat/${encodeURIComponent(getUserId())}/tactical-break`,
+    const res = await post<{ applied?: boolean; reason?: string; steps?: string[] }>(
+      `/combat/tactical-break/${encodeURIComponent(getUserId())}`,
       { taskId },
     );
-    if (res?.applied && Array.isArray(res.steps)) tacticalSteps.value = res.steps;
+    if (res?.applied && Array.isArray(res.steps)) {
+      tacticalSteps.value = res.steps;
+    } else {
+      tacticalError.value =
+        res?.reason === 'skill-locked'
+          ? 'Desbloqueie Decomposição Tática na árvore de habilidades.'
+          : 'Não foi possível decompor esta missão agora.';
+    }
+  } catch {
+    tacticalError.value = 'Falha ao decompor missão no servidor.';
   } finally {
     breakingTask.value = false;
   }

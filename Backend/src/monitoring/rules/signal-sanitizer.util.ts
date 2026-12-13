@@ -114,13 +114,13 @@ export function sanitizeContextSignal(raw: unknown): SanitizedSignalResult {
   });
 
   text = text.replace(
-    /[A-Za-z]:\\(?:[^\r\n/:*?"<>|]+\\)*[^\r\n/:*?"<>|]*\.[A-Za-z0-9]{1,8}(?=$|\s|[,;.)"'])/g,
+    /[A-Za-z]:[\\/](?:[^\r\n:*?"<>|]+[\\/])*[^\r\n:*?"<>|]*\.[A-Za-z0-9]{1,8}(?=$|\s|[,;.)"'])/g,
     () => {
       redactions.add('path');
       return '[path]';
     },
   );
-  text = text.replace(/[A-Za-z]:\\[^\r\n"'<>|*?;]+/g, () => {
+  text = text.replace(/[A-Za-z]:[\\/][^\r\n"'<>|*?;]+/g, () => {
     redactions.add('path');
     return '[path]';
   });

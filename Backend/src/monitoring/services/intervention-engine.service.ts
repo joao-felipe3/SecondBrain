@@ -1,6 +1,7 @@
-import { Injectable, Optional } from '@nestjs/common';
+import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { envString } from '../../config/env';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { SettingsService } from '../../settings/settings.service';
@@ -28,7 +29,9 @@ export interface CreateInterventionInput {
 }
 
 @Injectable()
-export class InterventionEngineService {
+export class InterventionEngineService implements OnModuleInit, OnModuleDestroy {
+  private timeRuleTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     @InjectModel(InterventionLog.name)
     private readonly logModel: Model<InterventionLog>,
@@ -40,6 +43,30 @@ export class InterventionEngineService {
     @Optional() private readonly settingsService?: SettingsService,
     @Optional() private readonly ledger?: GameLedgerService,
   ) {}
+
+  onModuleInit(): void {
+    if (envString('NODE_ENV') === 'test') return;
+    this.timeRuleTimer = setInterval(() => {
+      void this.evaluateAllTimeOfDayRules().catch(() => undefined);
+    }, 60_000);
+    this.timeRuleTimer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timeRuleTimer) clearInterval(this.timeRuleTimer);
+    this.timeRuleTimer = null;
+  }
+
+  async evaluateAllTimeOfDayRules(now = new Date()): Promise<void> {
+    const userIds = await this.ruleModel
+      .distinct('userId', { enabled: true, 'trigger.type': 'time-of-day' })
+      .exec();
+    for (const userId of userIds) {
+      if (typeof userId === 'string' && userId) {
+        await this.evaluateTimeOfDay(userId, now).catch(() => undefined);
+      }
+    }
+  }
 
   /** Seleciona tarefa difícil aberta prioritária para sugerir desbloqueio em 5 min. */
   async pickHardOpenTask(userId: string): Promise<TaskRecord | null> {

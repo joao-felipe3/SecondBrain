@@ -76,6 +76,17 @@ describe('Regressão Fase 10 Parte 2.2 Frontend', () => {
     const combat = useCombatStore();
     combat.energyLevel = 20;
     combat.energyRisk = 'high';
+    combat.entity = {
+      id: 'ent-1',
+      taskId: 'task-boss-1',
+      kind: 'boss',
+      monsterType: 'boss',
+      narrativeTitle: 'Dragão do Prazo',
+      maxHp: 100,
+      currentHp: 100,
+      status: 'active',
+    };
+    apiMocks.post.mockResolvedValue({ applied: true, steps: ['Passo 1', 'Passo 2'] });
 
     const wrapper = mount(CombatStage, {
       global: {
@@ -88,6 +99,16 @@ describe('Regressão Fase 10 Parte 2.2 Frontend', () => {
     });
     expect(wrapper.text()).toContain('2 habilidades');
     expect(wrapper.text()).toContain('Energia baixa (20%)');
+
+    const tacticalBtn = wrapper.find('.tactical-btn');
+    expect(tacticalBtn.exists()).toBe(true);
+    await tacticalBtn.trigger('click');
+    await flushPromises();
+
+    expect(apiMocks.post).toHaveBeenCalledWith('/combat/tactical-break/default-user', {
+      taskId: 'task-boss-1',
+    });
+    expect(wrapper.text()).toContain('Passo 1 → Passo 2');
   });
 
   it('exibe aviso de nova crônica no Saguão (GuildTopBanner)', async () => {

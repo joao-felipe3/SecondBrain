@@ -189,6 +189,15 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
       .expect(201);
     expect(noExtPath.body.signal.sanitizedText).toBe('Abrindo [path]');
 
+    const forwardSlashPath = await http
+      .post(`/monitoring/${USER}/signals`)
+      .send({
+        source: 'manual',
+        text: 'Abrindo C:/Users/GILSON/Meus Documentos/segredo.txt',
+      })
+      .expect(201);
+    expect(forwardSlashPath.body.signal.sanitizedText).toBe('Abrindo [path]');
+
     const yearsRes = await http
       .post(`/monitoring/${USER}/signals`)
       .send({ source: 'manual', text: 'Revisando testes de projetos 2024-2025' })

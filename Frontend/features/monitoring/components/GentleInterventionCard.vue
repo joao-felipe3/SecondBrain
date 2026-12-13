@@ -57,8 +57,10 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useApiFetch } from '~/composables/useApiFetch';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { getUserId } from '~/composables/utils/userId';
 
 const {
   isEnabled,
@@ -72,6 +74,7 @@ const {
 } = useMonitoring();
 
 const pomodoro = usePomodoro();
+const { post } = useApiFetch();
 const confirmSwitch = ref(false);
 
 const current = computed(() => interventions.value[0] ?? null);
@@ -117,8 +120,17 @@ async function onAccept() {
     openDrawer('ema');
     return;
   }
+  if (actionType === 'suggest-decompose' && taskId) {
+    try {
+      await post(`/combat/tactical-break/${encodeURIComponent(getUserId())}`, { taskId });
+    } catch {
+      // se habilidade não estiver desbloqueada ou offline, segue para a missão no /day
+    }
+  }
   if (typeof navigateTo === 'function') {
-    const target = taskId ? `/day?task=${encodeURIComponent(taskId)}` : '/day';
+    const target = taskId
+      ? `/day?task=${encodeURIComponent(taskId)}${actionType === 'suggest-decompose' ? '&decompose=1' : ''}`
+      : '/day';
     try {
       await navigateTo(target);
     } catch {
