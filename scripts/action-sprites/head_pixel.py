@@ -91,11 +91,11 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
         for x in range(W):
             if in_skull(x, y, rx, ry, side):
                 g[y][x] = "S"
-    # queixo e nariz de perfil: o rosto ganha volume para o lado em que olha
+    # queixo e nariz de perfil: o rosto ganha volume suave para o lado em que olha
     if abs(side) > 0.3 and front > -0.3:
-        tip = CX + side * (rx * (1 + PROFILE_DEPTH * abs(side)) + 0.4)
-        g[EYE_Y + 3][int(round(tip))] = "S"
-        g[EYE_Y + 2][int(round(tip - side * 0.6))] = "S"
+        tip = CX + side * (rx * (1 + PROFILE_DEPTH * abs(side)) + 0.2)
+        g[EYE_Y + 1][int(round(tip))] = "S"
+        g[EYE_Y + 2][int(round(tip))] = "S"
 
     # orelhas: de frente nas duas laterais; virando, a de trás some e a da frente vai para o meio
     for ear_side in (-1, 1):
@@ -124,14 +124,17 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
     # traços do rosto (só com o rosto virado para a câmera)
     if front > -0.15:
         fx = CX + side * FACE_SHIFT
+        is_profile = abs(side) > 0.75
         for lens_side in (-1, 1):
             lx = fx + lens_side * EYE_GAP * max(front, 0.0) + lens_side * 0.3 * (1 - abs(front))
             far = lens_side * side < 0  # a lente do lado de lá some quando a cabeça vira
-            if far and abs(side) > 0.75:
+            if far and is_profile:
                 continue
+            if is_profile:
+                lx += side * 1.1
             squeeze = 1.0 if not far else max(0.5, front)
-            # óculos redondos 4×4 com os 4 cantos cortados: aro nítido e olho expressivo por dentro
-            wide = squeeze > 0.7
+            # óculos redondos: 4×4 com cantos cortados de frente, 3×4 compacto de perfil
+            wide = squeeze > 0.7 and not is_profile
             left = int(round(lx)) - (2 if wide else 1)
             right = int(round(lx)) + 1
             top, bottom = EYE_Y - 2, EYE_Y + 1
@@ -141,6 +144,14 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     corner = x in (left, right) and y in (top, bottom)
                     if edge and not corner and 0 <= x < W and 0 <= y < H and g[y][x] != ".":
                         g[y][x] = "K"
+            # haste do óculos ligando o aro à orelha na visão de perfil / 3/4 forte
+            if abs(side) > 0.65 and not far:
+                ear_x = int(round(CX - side * 4.5))
+                arm_start = left if side > 0 else right
+                step = -1 if ear_x < arm_start else 1
+                for ax in range(arm_start, ear_x + step, step):
+                    if 0 <= ax < W and g[EYE_Y - 1][ax] in "Ssx":
+                        g[EYE_Y - 1][ax] = "K"
             # olho dentro da lente: branco (W/L) + pupila (K)
             if right - left >= 3:
                 px = min(right - 1, max(left + 1, int(round(lx + side * 0.5))))
@@ -174,13 +185,15 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                 g[EYE_Y + 1][nx] = "s"
             if g[EYE_Y + 2][nx] in "Ssx":
                 g[EYE_Y + 2][nx] = "x"
-        # bigode em arco, sorriso branco centralizado e cavanhaque
-        for dx in range(-2, 3):
+        # bigode em arco, sorriso branco centralizado e cavanhaque (no perfil, só na frente do rosto)
+        m_range = range(0, 3) if (is_profile and side > 0) else range(-2, 1) if (is_profile and side < 0) else range(-2, 3)
+        for dx in m_range:
             x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
             by = MUSTACHE_Y + (1 if abs(dx) == 2 and front > 0.85 else 0)
             if 0 <= x < W and 0 <= by < H and g[by][x] != ".":
                 g[by][x] = "D"
-        for dx in (-1, 0, 1):
+        g_range = range(0, 2) if (is_profile and side > 0) else range(-1, 1) if (is_profile and side < 0) else range(-1, 2)
+        for dx in g_range:
             x = int(round(fx + side * 0.9 + dx * max(0.55, front)))
             if 0 <= x < W and 0 <= GOATEE_Y < H and g[GOATEE_Y][x] != ".":
                 g[GOATEE_Y][x] = "D"
