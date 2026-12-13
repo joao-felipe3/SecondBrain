@@ -35,8 +35,12 @@
         <select v-model="actionType" class="ifthen-select" aria-label="Ação Então">
           <option value="suggest-5min-sprint">Então sugerir sprint de 5 min</option>
           <option value="resume-mission">Então convidar a retomar missão</option>
-          <option value="gentle-nudge">Então lembrete gentil</option>
+          <option value="suggest-decompose">Então sugerir decompor missão</option>
+          <option value="suggest-upkeep">Então sugerir upkeep leve</option>
+          <option value="suggest-small-wins">Então sugerir pequenas vitórias</option>
           <option value="quick-checkin">Então check-in rápido</option>
+          <option value="gentle-nudge">Então lembrete gentil</option>
+          <option value="custom-message">Então mensagem própria</option>
         </select>
       </div>
 
@@ -129,6 +133,13 @@ const templates: Array<{
     triggerType: 'low-checkin',
     actionType: 'gentle-nudge',
     message: 'Energia baixa hoje: reduza o escopo ou faça um sprint leve de 5 minutos.',
+  },
+  {
+    short: 'Foco interrompido → Vitória rápida',
+    name: 'Retomada com pequena vitória',
+    triggerType: 'focus-interrupted',
+    actionType: 'suggest-small-wins',
+    message: 'Foco interrompido: feche uma tarefa curta para recuperar o embalo.',
   },
 ];
 

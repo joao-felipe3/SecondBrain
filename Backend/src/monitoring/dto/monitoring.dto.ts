@@ -141,7 +141,16 @@ export class IfThenTriggerDto {
 }
 
 export class IfThenActionDto {
-  @IsIn(['suggest-5min-sprint', 'gentle-nudge', 'quick-checkin', 'resume-mission'])
+  @IsIn([
+    'suggest-5min-sprint',
+    'gentle-nudge',
+    'quick-checkin',
+    'resume-mission',
+    'suggest-decompose',
+    'suggest-upkeep',
+    'suggest-small-wins',
+    'custom-message',
+  ])
   type!: IfThenActionType;
 
   @IsString()

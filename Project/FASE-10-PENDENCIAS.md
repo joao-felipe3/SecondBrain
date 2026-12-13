@@ -240,8 +240,8 @@ Cada um com `idle`, `attack`, `hit`, `flee` e uma ação nova de derrota, em `Fr
 - [x] Bardo sem limite semanal (cada clique chama o Gemini) e com vitórias de qualquer época (item 33).
 - [x] Cena com o Mestre: a opção padrão "Equilibrado" sobrescreve pesos do plano do dia ajustados à mão (item 37).
 - [x] Escolha Narrativa repetível, gerando relíquias duplicadas, e sem abrir sozinha na conclusão (item 32).
-- [ ] Arco de Treino muda só os nomes dos atos (item 35).
-- [ ] Atos contam só tarefas concluídas, sem ondas, marcos ou Boss Gate (item 27).
+- [x] Arco de Treino muda só os nomes dos atos (item 35).
+- [x] Atos contam só tarefas concluídas, sem ondas, marcos ou Boss Gate (item 27).
 - [x] Energia baixa não sugere pausa nem recuperação (item 19).
 - [x] Webhook do GitHub sem limite de requisições (item 12).
 - [x] Regeneração do chefe se perde ao clicar em "Parar" (item 13).
@@ -249,7 +249,7 @@ Cada um com `idle`, `attack`, `hit`, `flee` e uma ação nova de derrota, em `Fr
 - [x] Horário de silêncio manual sem campo nas configurações (item 17).
 - [x] Habilidades desbloqueadas sem destaque no combate e no plano do dia.
 - [x] Saguão sem aviso de crônica nova (item 29).
-- [ ] "Decomposição tática" virou só mais dano crítico.
+- [x] "Decomposição tática" virou só mais dano crítico.
 
 ### 2.3 Documentos e configuração
 

@@ -72,4 +72,9 @@ export class CombatController {
   retreatRoguelite(@Param('userId') userId: string): Promise<RogueliteRetreatResult> {
     return this.roguelite.evaluateAndRetreat(userId);
   }
+
+  @Post('tactical-break/:userId')
+  tacticalBreak(@Param('userId') userId: string, @Body() body: { taskId?: string } = {}) {
+    return this.combat.tacticalBreak(userId, body?.taskId);
+  }
 }

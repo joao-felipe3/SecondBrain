@@ -25,7 +25,16 @@ export class InterventionLog {
 
   @Prop({
     type: String,
-    enum: ['suggest-5min-sprint', 'gentle-nudge', 'quick-checkin', 'resume-mission'],
+    enum: [
+      'suggest-5min-sprint',
+      'gentle-nudge',
+      'quick-checkin',
+      'resume-mission',
+      'suggest-decompose',
+      'suggest-upkeep',
+      'suggest-small-wins',
+      'custom-message',
+    ],
     required: true,
   })
   actionType!: IfThenActionType;

@@ -9,10 +9,23 @@
       <span v-if="unlockedSkills.length" class="skill-pill" :title="unlockedSkillTitles.join(', ')">
         ✨ {{ unlockedSkills.length }} {{ unlockedSkills.length === 1 ? 'habilidade' : 'habilidades' }}
       </span>
+      <button
+        v-if="canTacticalBreak"
+        type="button"
+        class="minimal-toggle tactical-btn"
+        :disabled="breakingTask"
+        @click="runTacticalBreak"
+      >
+        ⚔️ {{ breakingTask ? 'Decompondo…' : 'Decompor missão' }}
+      </button>
       <button type="button" class="minimal-toggle" @click="minimal = !minimal">
         {{ minimal ? 'Mostrar arena' : 'Modo minimalista' }}
       </button>
     </div>
+
+    <p v-if="tacticalSteps.length" class="energy-recovery-hint" role="status">
+      ⚔️ Decomposição Tática: {{ tacticalSteps.join(' → ') }}
+    </p>
 
     <p v-if="lowEnergyAlert" class="energy-recovery-hint" role="status">
       ⚡ Energia baixa ({{ combat.energyLevel }}%): considere uma pausa curta ou um Upkeep de
@@ -99,8 +112,10 @@ import {
   monsterActionForCombat,
   type MonsterType,
 } from '~/features/hero/composables/monsterActors';
+import { useApiFetch } from '~/composables/useApiFetch';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import { currentCharacter } from '~/composables/useCharacter';
+import { getUserId } from '~/composables/utils/userId';
 import { useCombatStore } from '~/stores/combat';
 import { usePlayerStore } from '~/stores/player';
 
@@ -112,6 +127,9 @@ const HERO_STAGE_HEIGHT = 124;
 const combat = useCombatStore();
 const player = usePlayerStore();
 const minimal = ref(false);
+const breakingTask = ref(false);
+const tacticalSteps = ref<string[]>([]);
+const { post } = useApiFetch();
 
 // ouve o servidor (dano, crítico, interrupção) e recupera o combate em andamento depois de recarregar a página
 onMounted(() => {
@@ -139,6 +157,24 @@ const unlockedSkills = computed<string[]>(
 const unlockedSkillTitles = computed<string[]>(() =>
   unlockedSkills.value.map((id) => SKILL_LABELS[id] ?? id),
 );
+const canTacticalBreak = computed(
+  () => unlockedSkills.value.includes('exec_tactical_break') && Boolean(combat.entity?.taskId),
+);
+
+async function runTacticalBreak() {
+  const taskId = combat.entity?.taskId;
+  if (!taskId || breakingTask.value) return;
+  breakingTask.value = true;
+  try {
+    const res = await post<{ applied?: boolean; steps?: string[] }>(
+      `/combat/${encodeURIComponent(getUserId())}/tactical-break`,
+      { taskId },
+    );
+    if (res?.applied && Array.isArray(res.steps)) tacticalSteps.value = res.steps;
+  } finally {
+    breakingTask.value = false;
+  }
+}
 const lowEnergyAlert = computed(
   () => combat.energyRisk === 'high' || (combat.energyLevel > 0 && combat.energyLevel < 35),
 );

@@ -34,7 +34,11 @@
         {{ primaryLabel }}
       </button>
       <button
-        v-if="current.suggestedTaskId && current.actionType !== 'gentle-nudge'"
+        v-if="
+          current.suggestedTaskId &&
+          current.actionType !== 'gentle-nudge' &&
+          current.actionType !== 'custom-message'
+        "
         type="button"
         class="gentle-btn is-sprint"
         @click="onStart5Min"
@@ -74,9 +78,16 @@ const current = computed(() => interventions.value[0] ?? null);
 const primaryLabel = computed(() => {
   switch (current.value?.actionType) {
     case 'gentle-nudge':
+    case 'custom-message':
       return 'Entendido';
     case 'quick-checkin':
       return 'Fazer check-in';
+    case 'suggest-decompose':
+      return 'Decompor missão';
+    case 'suggest-upkeep':
+      return 'Fazer upkeep leve';
+    case 'suggest-small-wins':
+      return 'Pegar vitória rápida';
     default:
       return 'Retomar missão';
   }
@@ -101,7 +112,7 @@ async function onAccept() {
   const taskId = current.value.suggestedTaskId;
   confirmSwitch.value = false;
   await acceptIntervention(current.value._id);
-  if (actionType === 'gentle-nudge') return;
+  if (actionType === 'gentle-nudge' || actionType === 'custom-message') return;
   if (actionType === 'quick-checkin') {
     openDrawer('ema');
     return;

@@ -203,5 +203,23 @@ describe('Monitoramento Fatia 3 ponta a ponta (Fase 11)', () => {
     expect(withTimeRule.body.some((i: { triggerType: string }) => i.triggerType === 'time-of-day')).toBe(
       true,
     );
+
+    for (const actionType of [
+      'suggest-decompose',
+      'suggest-upkeep',
+      'suggest-small-wins',
+      'custom-message',
+    ]) {
+      const createdRule = await http
+        .post(`/monitoring/${USER}/if-then-rules`)
+        .send({
+          name: `Regra ${actionType}`,
+          trigger: { type: 'focus-interrupted' },
+          action: { type: actionType, message: `Mensagem ${actionType}` },
+          cooldownMinutes: 60,
+        })
+        .expect(201);
+      expect(createdRule.body.action.type).toBe(actionType);
+    }
   });
 });

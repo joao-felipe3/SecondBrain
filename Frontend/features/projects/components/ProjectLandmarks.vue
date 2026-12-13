@@ -10,9 +10,15 @@
         <span class="landmark-dot" aria-hidden="true">{{
           act.status === 'completed' ? '✓' : act.index + 1
         }}</span>
-        <span class="landmark-title">{{ act.title }}</span>
+        <div class="landmark-copy">
+          <span class="landmark-title">{{ act.title }}</span>
+          <small v-if="act.subtitle" class="landmark-sub">{{ act.subtitle }}</small>
+        </div>
       </li>
     </ol>
+    <p v-if="bossGateReasons.length" class="landmarks-gate" role="status">
+      🔒 Boss Gate: {{ bossGateReasons.join(' · ') }}
+    </p>
   </div>
 </template>
 
@@ -23,6 +29,7 @@ import { useApiFetch } from '~/composables/useApiFetch';
 export interface LandmarkAct {
   index: number;
   title: string;
+  subtitle?: string;
   status: 'completed' | 'current' | 'upcoming';
 }
 
@@ -35,6 +42,7 @@ const props = defineProps<{
 
 const { get } = useApiFetch();
 const fetchedActs = ref<LandmarkAct[] | null>(null);
+const bossGateReasons = ref<string[]>([]);
 const mode = computed(() => props.narrativeMode ?? 'journey');
 
 const acts = computed<LandmarkAct[]>(() => {
@@ -63,10 +71,11 @@ const acts = computed<LandmarkAct[]>(() => {
 onMounted(async () => {
   if (!props.projectId || props.initialActs?.length) return;
   try {
-    const res = await get<{ acts: LandmarkAct[] }>(
+    const res = await get<{ acts: LandmarkAct[]; bossGateReasons?: string[] }>(
       `/projects/${encodeURIComponent(props.projectId)}/landmarks`,
     );
     if (res?.acts?.length) fetchedActs.value = res.acts;
+    if (Array.isArray(res?.bossGateReasons)) bossGateReasons.value = res.bossGateReasons;
   } catch {
     // fallback local via donePct já ativo
   }

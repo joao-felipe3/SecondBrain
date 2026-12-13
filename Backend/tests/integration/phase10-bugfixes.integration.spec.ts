@@ -12,8 +12,10 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { Connection, Model } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
+import { CombatService } from '@src/combat/services/combat.service';
 import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
 import { CharacterService } from '@src/gamification/services/character.service';
+import { computeNarrativeLandmarks } from '@src/projects/services/planning/narrative-progress.util';
 import { RpgEntity } from '@src/rpg/schemas/rpg-entity.schema';
 import { RpgQueueService } from '@src/rpg/services/rpg-queue.service';
 
@@ -158,5 +160,29 @@ describe('Regressão Fase 10 - Correções Parte 2.1', () => {
     expect(entity).toBeDefined();
     expect(entity?.generationSource).toBe('procedural');
     expect(entity?.status).toBe('active');
+  });
+
+  it('avalia Arco de Treino com protocolos por ato, Boss Gate multicritério e Decomposição Tática', async () => {
+    const view = computeNarrativeLandmarks({
+      projectId: 'proj-arc-1',
+      narrativeMode: 'training-arc',
+      tasks: [{ status: 'done', milestoneId: 'm1' }],
+      gateEvidence: {
+        openMilestoneTasks: 0,
+        focusSessionsDone: 1,
+        drillsDone: 0,
+        durabilityEnabled: true,
+        durabilityValue: 80,
+      },
+    });
+    expect(view.bossGateUnlocked).toBe(false);
+    expect(view.bossGateReasons.length).toBeGreaterThanOrEqual(2);
+    expect(view.acts[0]?.drillTarget?.drills).toBe(2);
+    expect(view.acts[1]?.subtitle).toContain('skill checks');
+
+    const combat = app.get(CombatService);
+    const locked = await combat.tacticalBreak(USER, 'task-retry-1');
+    expect(locked.applied).toBe(false);
+    expect(locked.reason).toBe('skill-locked');
   });
 });

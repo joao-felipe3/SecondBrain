@@ -64,6 +64,30 @@ export class InterventionEngineService {
     return scored[0] ?? null;
   }
 
+  private async pickSuggestedTaskForAction(
+    userId: string,
+    actionType: IfThenActionType,
+  ): Promise<TaskRecord | null> {
+    if (actionType === 'suggest-5min-sprint' || actionType === 'suggest-decompose') {
+      return this.pickHardOpenTask(userId);
+    }
+    const open = (await this.tasks.find({ concluded: false, shelved: false }, { limit: 50 })).filter(
+      (t) => (t.userId ?? DEFAULT_USER_ID) === userId,
+    );
+    if (!open.length) return null;
+
+    if (actionType === 'suggest-upkeep') {
+      return open.find((t) => t.kind === 'upkeep') ?? open[0] ?? null;
+    }
+
+    if (actionType === 'suggest-small-wins') {
+      const quick = [...open].sort((a, b) => (a.difficult ?? 1) - (b.difficult ?? 1));
+      return quick[0] ?? null;
+    }
+
+    return null;
+  }
+
   /** Verifica se há combate/foco ativo para perguntar gentilmente antes de interromper. */
   async hasActiveFocus(userId: string): Promise<boolean> {
     const doing = await this.tasks.find({ status: 'doing', concluded: false }, { limit: 10 });
@@ -86,8 +110,14 @@ export class InterventionEngineService {
 
     let taskId = input.suggestedTaskId ?? null;
     let taskName = input.suggestedTaskName ?? null;
-    if (!taskId && input.actionType === 'suggest-5min-sprint') {
-      const picked = await this.pickHardOpenTask(input.userId);
+    if (
+      !taskId &&
+      (input.actionType === 'suggest-5min-sprint' ||
+        input.actionType === 'suggest-decompose' ||
+        input.actionType === 'suggest-upkeep' ||
+        input.actionType === 'suggest-small-wins')
+    ) {
+      const picked = await this.pickSuggestedTaskForAction(input.userId, input.actionType);
       taskId = picked?._id ?? null;
       taskName = picked?.name ?? null;
     }

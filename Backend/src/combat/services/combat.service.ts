@@ -1,6 +1,7 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
 import {
   isCharacterClassId,
   resolveCharacterClass,
@@ -84,6 +85,7 @@ export class CombatService {
     private readonly realtime: CombatRealtimeBus,
     private readonly bossGate: BossGateService,
     private readonly roguelite: RogueliteService,
+    @Optional() private readonly tasks?: TaskRepository,
   ) {}
 
   private async resolveContext(userId: string): Promise<HeroContext> {
@@ -401,5 +403,49 @@ export class CombatService {
       .updateOne({ userId, taskId, status: 'active' }, { $set: { currentHp: 0, status: 'defeated' } })
       .exec();
     return res.modifiedCount > 0;
+  }
+
+  /** Utilitário da habilidade `exec_tactical_break`: decompõe missão em 3 micro-passos táticos. */
+  async tacticalBreak(
+    userId: string = DEFAULT_USER_ID,
+    taskId?: string,
+  ): Promise<{ applied: boolean; reason?: string; taskId?: string; steps?: string[] }> {
+    const modState = await this.characterService.modifierState(userId).catch(() => null);
+    if (!modState?.unlockedSkillIds?.includes('exec_tactical_break')) {
+      return { applied: false, reason: 'skill-locked' };
+    }
+    const session = await this.sessionModel.findOne({ userId }).lean().exec();
+    const targetTaskId = taskId?.trim() || session?.taskId || '';
+    if (!targetTaskId || !this.tasks) {
+      return { applied: false, reason: 'task-not-found' };
+    }
+    const task = await this.tasks.findById(targetTaskId);
+    if (!task) {
+      return { applied: false, reason: 'task-not-found' };
+    }
+
+    const existing = Array.isArray(task.checklist) ? task.checklist : [];
+    if (existing.length > 0) {
+      return {
+        applied: true,
+        taskId: targetTaskId,
+        steps: existing.map((entry) => (typeof entry === 'string' ? entry : entry.item)),
+      };
+    }
+
+    const steps = [
+      `Definir o menor passo de 5 min para "${task.name}"`,
+      'Executar o primeiro bloco focado sem alternar contexto',
+      'Revisar entrega parcial e registrar próximo marco',
+    ];
+    await this.tasks.update(targetTaskId, {
+      checklist: steps.map((item, idx) => ({
+        id: `tactical-${Date.now()}-${idx}`,
+        item,
+        completed: false,
+        order: idx,
+      })),
+    });
+    return { applied: true, taskId: targetTaskId, steps };
   }
 }

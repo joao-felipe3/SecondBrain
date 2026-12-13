@@ -37,7 +37,14 @@ export type IfThenTriggerType =
   'task-postponed' | 'time-of-day' | 'distraction-streak' | 'low-checkin' | 'focus-interrupted';
 
 export type IfThenActionType =
-  'suggest-5min-sprint' | 'gentle-nudge' | 'quick-checkin' | 'resume-mission';
+  | 'suggest-5min-sprint'
+  | 'gentle-nudge'
+  | 'quick-checkin'
+  | 'resume-mission'
+  | 'suggest-decompose'
+  | 'suggest-upkeep'
+  | 'suggest-small-wins'
+  | 'custom-message';
 
 export interface IfThenRuleView {
   _id: string;

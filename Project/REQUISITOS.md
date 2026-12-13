@@ -19,7 +19,7 @@
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
 | Fase 8 - Criação de Projetos com Agente             | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%   |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%   |
-| Fase 10 - Narrativa e Motor RPG                     | 54    | 50/54       | 50/54      | 50/54      | 50/54      | 🟡 93%    |
+| Fase 10 - Narrativa e Motor RPG                     | 54    | 52/54       | 52/54      | 52/54      | 52/54      | 🟡 96%    |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%   |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
 | Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
@@ -880,8 +880,8 @@
 
 | #   | Requisito                                                                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 35  | **Training Arcs (3 atos)**: Ato 1 base (rotina + drills fáceis), Ato 2 intensificação (sprints/boss gates/skill checks), Ato 3 prova (desafio final real) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 36  | **Boss com pré-requisitos (gates)**: chefe só é enfrentável se cumprir 2–3 critérios (ex.: X sessões, Y drills, durabilidade mínima)                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 35  | **Training Arcs (3 atos)**: Ato 1 base (rotina + drills fáceis), Ato 2 intensificação (sprints/boss gates/skill checks), Ato 3 prova (desafio final real) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 36  | **Boss com pré-requisitos (gates)**: chefe só é enfrentável se cumprir 2–3 critérios (ex.: X sessões, Y drills, durabilidade mínima)                      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 37  | **Cenas com o Mestre (eventos semanais)**: 1×/semana, conversa curta guiada (“o que aprendeu?”, “o que ajustar?”) que atualiza o PTI                      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (Relatório analítico: skill trees utilitárias e meta-progressão)
