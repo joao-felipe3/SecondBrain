@@ -7,6 +7,7 @@ import {
   useAdventure,
   type AdventureView,
 } from '~/features/adventure/composables/useAdventure';
+import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -65,6 +66,7 @@ const button = (wrapper: Awaited<ReturnType<typeof open>>, text: string) =>
 
 beforeEach(() => {
   resetAdventureState();
+  resetCharacterState();
   http.get.mockReset();
   http.post.mockReset();
 });
@@ -164,6 +166,7 @@ describe('Acampamento da aventura', () => {
 
   it('a escolha da quest só limpa o servidor quando havia uma', async () => {
     const { setQuest } = useAdventure();
+    http.get.mockResolvedValue(camp({ quest: null }));
     await setQuest('', 't1');
     expect(http.post).not.toHaveBeenCalled();
 
@@ -174,6 +177,16 @@ describe('Acampamento da aventura', () => {
       '/adventure/quest/default-user',
       '/adventure/quest/default-user/clear',
     ]);
+  });
+
+  it('com o jogo desligado não há acampamento, e o foco seguinte limpa a quest', async () => {
+    useCharacter().snapshot.value = { status: 'disabled' } as any;
+    const wrapper = await open(camp());
+    expect(wrapper.find('.camp').exists()).toBe(false);
+
+    http.post.mockResolvedValue(camp({ quest: null }));
+    await useAdventure().setQuest('hunt', 't1');
+    expect(http.post.mock.calls.map(([path]) => path)).toEqual(['/adventure/quest/default-user/clear']);
   });
 
   it('o seletor troca entre nenhuma, colher e caçar', async () => {
