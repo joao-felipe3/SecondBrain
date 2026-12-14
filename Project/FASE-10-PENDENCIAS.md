@@ -28,8 +28,8 @@ abaixo.
 
 ### Conferir com você
 
-- [ ] Ver a luta num **foco de verdade** (até agora, só no `/hero-lab`).
-- [ ] Aprovar o visual dos quatro monstros e o movimento da luta.
+Em 14/12 os monstros foram aprovados e a luta foi vista num foco de verdade.
+
 - [ ] Medir a fluidez no notebook (Intel HD 520). As folhas são grandes (até 16 mil px de largura).
 
 ### Configuração
@@ -50,11 +50,11 @@ abaixo.
 
 ## 3. Decisões
 
-| #   | Pergunta                                     | Situação                                                                                       |
-| --- | -------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| A1  | Animar com os efeitos do Windows desligados? | **Decidido em 13/12:** sim. O "Modo minimalista" desliga.                                      |
-| A2  | Quando cada ação aparece?                    | Substituída pela luta encenada.                                                                |
-| B1  | Como a Sanidade se recupera?                 | Resolvida no código.                                                                           |
-| B2  | O Modo Gentil deve calar o alerta de prazo?  | **Aberta.** Hoje cala. Recomendação: avisar sem tirar Sanidade.                                |
-| B3  | Criar inimigos para as tarefas antigas?      | **Aberta.** Hoje só tarefa nova ganha inimigo. Recomendação: sim, com o gerador local, sem IA. |
-| C1  | O dragão volta?                              | **Decidido em 13/12:** fica para fase futura; o chefe da Fase 10 é o Cavaleiro Vazio.          |
+| #   | Pergunta                                     | Situação                                                                              |
+| --- | -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| A1  | Animar com os efeitos do Windows desligados? | **Decidido em 13/12:** sim. O "Modo minimalista" desliga.                             |
+| A2  | Quando cada ação aparece?                    | Substituída pela luta encenada.                                                       |
+| B1  | Como a Sanidade se recupera?                 | Resolvida no código.                                                                  |
+| B2  | O Modo Gentil deve calar o alerta de prazo?  | **Decidido em 14/12:** continua calando, como hoje.                                   |
+| B3  | Criar inimigos para as tarefas antigas?      | **Decidido em 14/12:** não; o app ainda não tem usuários.                             |
+| C1  | O dragão volta?                              | **Decidido em 13/12:** fica para fase futura; o chefe da Fase 10 é o Cavaleiro Vazio. |
