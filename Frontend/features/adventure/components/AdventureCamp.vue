@@ -89,12 +89,12 @@ const POTION_COST = 3;
 // Nara é só uma voz na névoa neste foco: o retrato aparece em silhueta
 const NARA_HEARD_FOCUS = 6;
 
-// quem não tem arte fala sem retrato
+// só o narrador fala sem retrato
 const SPEAKERS: Record<Speaker, { name: string; portrait: boolean }> = {
   narrador: { name: '', portrait: false },
   agda: { name: 'Mestra Agda', portrait: true },
   brasa: { name: 'Brasa', portrait: true },
-  rapaz: { name: 'Rapaz da vila', portrait: false },
+  rapaz: { name: 'Rapaz da vila', portrait: true },
   goblin: { name: 'Goblin magro', portrait: true },
   bram: { name: 'Bram', portrait: true },
   nara: { name: 'Nara', portrait: true },

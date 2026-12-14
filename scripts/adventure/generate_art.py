@@ -1,0 +1,142 @@
+"""Arte do acampamento da Aventura gerada com o Gemini (gasta crédito pago: rode só o que precisar).
+
+Uso (na raiz do repositório):
+  python scripts/adventure/generate_art.py camp            # gera o cenário (1 chamada)
+  python scripts/adventure/generate_art.py rapaz           # gera o retrato do rapaz (1 chamada)
+  python scripts/adventure/generate_art.py export camp rapaz   # converte os originais, sem chamada
+
+Os originais ficam em assets-raw/adventure/ (fora do git). O estilo vem das artes do Saguão.
+"""
+import io
+import sys
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / 'Frontend' / 'scripts' / 'hall-life'))
+import common as C  # noqa: E402  (cliente do Gemini do pipeline do Saguão)
+
+RAW = ROOT / 'assets-raw' / 'adventure'
+PUBLIC = ROOT / 'Frontend' / 'public' / 'sprites' / 'adventure'
+MODEL = 'gemini-3-pro-image'
+PORTRAIT_SIZE = 192
+# retoques locais sobre os originais aprovados (refaça se gerar de novo)
+RAPAZ_BUST = (147, 40, 800, 693)  # busto do original 1024x1024; deixa de fora uma chama no canto
+LANTERN = (408, 732, 452, 800)  # vidro da lanterna no cenário 1920x1080, que veio aceso
+
+STYLE = (
+    'Match EXACTLY the illustration style of the reference image(s): hand-drawn 2D medieval fantasy game art, '
+    'dark brown outlines, cel shading with a few flat tones per material, warm firelight against cool shadows. '
+    'No text, letters, watermarks, frames or borders. '
+)
+
+CAMP = (
+    STYLE
+    + 'The reference is a guild hall interior: use it ONLY for the drawing style, not for its content. '
+    'Paint a NEW wide landscape background: an adventurers camp at night in a clearing of an old pine forest, '
+    'with thin mist between the trunks and a crescent moon. On the RIGHT side of the frame, a small crackling '
+    'campfire ringed with stones, with a cooking pot, at about two thirds of the height. On the LEFT side, a '
+    'patched canvas tent with a bedroll, a backpack and a lantern that is not lit. The CENTER and the lower '
+    'centre of the picture stay calm and uncluttered (dark ground and grass), because a dialogue box goes there. '
+    'A narrow trail leads into the misty forest in the middle distance. Absolutely no people, animals or '
+    'creatures anywhere.'
+)
+
+RAPAZ = (
+    STYLE
+    + 'The references are portraits of other characters: copy their rendering, proportions and level of detail, '
+    'not their faces or clothes. Paint ONE new character: a village boy of about fourteen, messy brown hair, '
+    'freckles, a smudge of mud on the cheek, a simple patched linen tunic with a rope belt and a short worn '
+    'brown shoulder cape. He looks tired and in pain but hopeful, facing slightly to the right. Head and '
+    'shoulders bust, centred, filling most of the square, warm light from the lower right. The background is '
+    'one perfectly flat, uniform pure magenta (#FF00FF) with no shading, shadow or gradient, and there is no '
+    'magenta or purple anywhere on the character.'
+)
+
+
+def reference(path: Path, width: int) -> Image.Image:
+    image = Image.open(path).convert('RGBA')
+    height = round(image.height * width / image.width)
+    flat = Image.new('RGBA', (width, height), (40, 30, 30, 255))
+    flat.alpha_composite(image.resize((width, height), Image.LANCZOS))
+    return flat.convert('RGB')
+
+
+JOBS = {
+    'camp': {
+        'prompt': CAMP,
+        'refs': [(ROOT / 'Frontend/art-source/scenes/Entrada-expandida.png', 1600)],
+        'aspect': '16:9',
+        'size': '2K',
+    },
+    'rapaz': {
+        'prompt': RAPAZ,
+        'refs': [(PUBLIC / 'portraits' / 'agda.webp', 768), (PUBLIC / 'portraits' / 'nara.webp', 768)],
+        'aspect': '1:1',
+        'size': '1K',
+    },
+}
+
+
+def generate(name: str) -> None:
+    job = JOBS[name]
+    refs = [reference(path, width) for path, width in job['refs']]
+    data = C.call_gemini_edit(C.load_env_key(), MODEL, job['prompt'], refs, job['aspect'], job['size'])
+    RAW.mkdir(parents=True, exist_ok=True)
+    out = RAW / f'{name}.png'
+    image = Image.open(io.BytesIO(data))
+    image.save(out)
+    print(out, image.size)
+
+
+def key_magenta(image: Image.Image) -> Image.Image:
+    """Troca o fundo magenta por transparência e tira o rosado da borda."""
+    image = image.convert('RGBA')
+    pixels = []
+    for r, g, b, _ in image.get_flattened_data():
+        spill = min(r, b) - g  # quanto o pixel puxa para o magenta
+        alpha = 255 if spill <= 40 else 0 if spill >= 140 else round(255 * (140 - spill) / 100)
+        if spill > 20:
+            cut = spill - 20
+            r, b = r - cut, b - cut
+        pixels.append((r, g, b, alpha))
+    image.putdata(pixels)
+    return image
+
+
+def unlit(scene: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
+    """Apaga a lanterna: acender a lamparina é uma escolha do jogo."""
+    dark = ImageEnhance.Brightness(ImageEnhance.Color(scene).enhance(0.25)).enhance(0.42)
+    mask = Image.new('L', scene.size, 0)
+    ImageDraw.Draw(mask).ellipse(box, fill=255)
+    return Image.composite(dark, scene, mask.filter(ImageFilter.GaussianBlur(5)))
+
+
+def export(name: str) -> None:
+    source = Image.open(RAW / f'{name}.png')
+    if name == 'camp':
+        source = source.convert('RGB')
+        ratio = 16 / 9
+        width = min(source.width, round(source.height * ratio))
+        height = round(width / ratio)
+        left, top = (source.width - width) // 2, (source.height - height) // 2
+        out = PUBLIC / 'acampamento-floresta.webp'
+        scene = source.crop((left, top, left + width, top + height)).resize((1920, 1080), Image.LANCZOS)
+        unlit(scene, LANTERN).save(out, quality=82, method=6)
+    else:
+        out = PUBLIC / 'portraits' / f'{name}.webp'
+        key_magenta(source.crop(RAPAZ_BUST)).resize((PORTRAIT_SIZE, PORTRAIT_SIZE), Image.LANCZOS).save(out, quality=88, method=6)
+    print(out, out.stat().st_size)
+
+
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if args and args[0] == 'export':
+        for item in args[1:]:
+            export(item)
+    elif len(args) == 1 and args[0] in JOBS:
+        generate(args[0])
+        export(args[0])
+    else:
+        sys.exit(__doc__)

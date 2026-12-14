@@ -106,7 +106,7 @@ Quando: qualquer outro caminho.
 A cena é contada como conversa, uma fala por vez, com o retrato de quem fala. O texto de cada fala está em
 `Backend/src/adventure/content/forest.content.ts`. Sobre o roteiro acima, entraram falas curtas para os personagens:
 Brasa mia nos focos 1 e 3, o goblin grita no foco 3 (com `pressa`), Grolm fala no foco 7 e Bram responde nos dois
-finais. O rapaz da vila não tem arte e fala sem retrato; no foco 6 Nara é só voz, em silhueta.
+finais. No foco 6 Nara é só voz, em silhueta.
 
 ## Regras do roteiro
 

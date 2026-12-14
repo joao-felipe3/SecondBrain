@@ -36,16 +36,16 @@ Os passos 1 e 9 não dependem de código. O 9 pode começar assim que o roteiro 
 
 ## Arte que falta
 
-| Item                   | Proposta                                                      |
-| ---------------------- | ------------------------------------------------------------- |
-| Cenário da floresta    | Gerado por você com o `image_gen`, na moldura da tela do foco |
-| Cenário do acampamento | Idem; hoje é provisório (`scripts/adventure/camp_scene.py`)   |
-| Ervas de mana e poção  | Desenhadas por script, como os efeitos                        |
-| Monstros               | Slime e goblin que já existem                                 |
-| Chefe da floresta      | Um líder goblin, variação do goblin atual                     |
-| Mesa do mapa sem Nara  | Variante da vinheta `planners-table` para o Final B           |
+| Item                  | Proposta                                                      |
+| --------------------- | ------------------------------------------------------------- |
+| Cenário da floresta   | Gerado por você com o `image_gen`, na moldura da tela do foco |
+| Ervas de mana e poção | Desenhadas por script, como os efeitos                        |
+| Monstros              | Slime e goblin que já existem                                 |
+| Chefe da floresta     | Um líder goblin, variação do goblin atual                     |
+| Mesa do mapa sem Nara | Variante da vinheta `planners-table` para o Final B           |
 
-Os retratos do acampamento são recortes das vinhetas do Saguão e dos goblins (`scripts/adventure/portraits.py`).
+O cenário do acampamento e o retrato do rapaz foram gerados com o Gemini (`scripts/adventure/generate_art.py`). Os
+demais retratos são recortes das vinhetas do Saguão e dos goblins (`scripts/adventure/portraits.py`).
 
 Cada imagem nova entra em [LICENSES.md](../scripts/action-sprites/LICENSES.md).
 
