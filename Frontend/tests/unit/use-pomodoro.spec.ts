@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import {
   POMODORO_QUEUE_KEY,
+  POMODORO_REJECTED_KEY,
   POMODORO_STATE_KEY,
   formatClock,
   resetPomodoroState,
@@ -15,6 +16,7 @@ import {
 } from '~/composables/utils/pomodoroMachine';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
+import { ApiError } from '~/composables/api/http';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -289,6 +291,52 @@ describe('usePomodoro: sessões que não chegam ao servidor', () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(http.post).toHaveBeenCalledWith('/pomodoro/sessions/ana', { kind: 'focus', taskId: 'old' });
     expect(p.queue.value).toEqual([]);
+  });
+
+  it('sessão recusada pelo servidor sai da fila, fica guardada e não segura as seguintes', async () => {
+    const p = usePomodoro();
+    const refused = new ApiError('x', 400, null, false, 'Uma sessão de foco precisa de uma tarefa.');
+    http.post.mockRejectedValueOnce(refused).mockResolvedValue({});
+    p.queue.value = [
+      { userId: 'u', record: { taskId: null } as any },
+      { userId: 'u', record: { taskId: 'b' } as any },
+    ];
+    await p.flushQueue();
+    expect(sessions().map((s) => s.taskId)).toEqual([null, 'b']);
+    expect(p.queue.value).toEqual([]);
+    expect(JSON.parse(window.localStorage.getItem(POMODORO_REJECTED_KEY)!)).toHaveLength(1);
+    expect(notices()).toEqual([
+      'Uma sessão não foi registrada: Uma sessão de foco precisa de uma tarefa.',
+    ]);
+  });
+
+  it('erro passageiro do servidor mantém a sessão na fila', async () => {
+    const p = usePomodoro();
+    for (const status of [0, 401, 404, 429, 503]) {
+      http.post.mockReset().mockRejectedValue(new ApiError('x', status));
+      p.queue.value = [{ userId: 'u', record: { taskId: 'a' } as any }];
+      await p.flushQueue();
+      expect(p.queue.value).toHaveLength(1);
+    }
+    expect(window.localStorage.getItem(POMODORO_REJECTED_KEY)).toBeNull();
+    expect(notices()).toEqual([]);
+  });
+
+  it('dois envios ao mesmo tempo não descartam a sessão seguinte', async () => {
+    const p = usePomodoro();
+    const refused = new ApiError('x', 400);
+    http.post.mockImplementation(async (_path: string, record: { taskId: string }) => {
+      if (record.taskId === 'ruim') throw refused;
+      return {};
+    });
+    p.queue.value = [
+      { userId: 'u', record: { taskId: 'ruim' } as any },
+      { userId: 'u', record: { taskId: 'boa' } as any },
+    ];
+    await Promise.all([p.flushQueue(), p.flushQueue()]);
+    expect(sessions().map((s) => s.taskId)).toContain('boa');
+    expect(p.queue.value).toEqual([]);
+    expect(JSON.parse(window.localStorage.getItem(POMODORO_REJECTED_KEY)!)).toHaveLength(1);
   });
 
   it('se a fila trava no meio, o que não foi enviado continua nela', async () => {
