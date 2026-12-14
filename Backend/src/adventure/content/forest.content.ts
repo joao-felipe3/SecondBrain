@@ -1,4 +1,12 @@
-import type { Decision, DecisionId, Ending, EndingId, FocusScene } from '../adventure.types';
+import type {
+  Decision,
+  DecisionId,
+  DialogueLine,
+  Ending,
+  EndingId,
+  FocusScene,
+  Speaker,
+} from '../adventure.types';
 
 // Região 1, a Floresta do Sino Calado. O roteiro aprovado está em Project/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md.
 
@@ -81,6 +89,8 @@ export const FOREST_DECISIONS: Record<DecisionId, Decision> = {
   },
 };
 
+const say = (who: Speaker, text: string): DialogueLine => ({ who, text });
+
 export const FOREST_SCENES: FocusScene[] = [
   {
     focus: 1,
@@ -88,7 +98,13 @@ export const FOREST_SCENES: FocusScene[] = [
     title: 'A porta do Saguão',
     variants: [
       {
-        text: 'Agda empurra a carta pelo balcão. "Três anos guardada. Traga-os de volta, ou traga notícia."',
+        lines: [
+          say('narrador', 'Agda empurra uma carta pelo balcão.'),
+          say('agda', 'Três anos guardada. Nara e Bram foram para a floresta e não voltaram.'),
+          say('agda', 'Traga os dois de volta, ou traga notícia.'),
+          say('brasa', 'Mrrau.'),
+          say('narrador', 'O gato se espreguiça e sai na sua frente.'),
+        ],
       },
     ],
   },
@@ -99,7 +115,10 @@ export const FOREST_SCENES: FocusScene[] = [
     decision: 'scout',
     variants: [
       {
-        text: 'Um rapaz da vila está caído junto à trilha, a perna presa sob um galho. "Duas ervas e eu ando."',
+        lines: [
+          say('narrador', 'Um rapaz da vila está caído junto à trilha, a perna presa sob um galho.'),
+          say('rapaz', 'Duas ervas e eu ando. Sem elas, só amanhã.'),
+        ],
       },
     ],
   },
@@ -108,13 +127,29 @@ export const FOREST_SCENES: FocusScene[] = [
     act: 'crisis',
     title: 'A trilha',
     variants: [
-      { when: 'atalho', text: 'O rapaz manca ao seu lado e aponta uma vala seca. Ninguém vigia.' },
+      {
+        when: 'atalho',
+        lines: [
+          say('narrador', 'O rapaz manca ao seu lado e aponta uma vala seca.'),
+          say('rapaz', 'Por ali ninguém vigia.'),
+        ],
+      },
       {
         when: 'pressa',
-        text: 'Os goblins conhecem a trilha melhor que você. A primeira flecha passa rente.',
+        lines: [
+          say('narrador', 'Os goblins conhecem a trilha melhor que você.'),
+          say('goblin', 'Ali! Ali!'),
+          say('narrador', 'A primeira flecha passa rente.'),
+        ],
         herbs: -1,
       },
-      { text: 'A trilha segue quieta. Quieta demais.' },
+      {
+        lines: [
+          say('narrador', 'A trilha segue quieta.'),
+          say('brasa', 'Fsss...'),
+          say('narrador', 'Quieta demais.'),
+        ],
+      },
     ],
   },
   {
@@ -124,7 +159,11 @@ export const FOREST_SCENES: FocusScene[] = [
     decision: 'trap',
     variants: [
       {
-        text: 'Um goblin magro está pendurado pelo pé numa armadilha da própria tribo. Ele não pede nada. Só olha.',
+        lines: [
+          say('narrador', 'Um goblin magro está pendurado pelo pé numa armadilha da própria tribo.'),
+          say('goblin', '...'),
+          say('narrador', 'Ele não pede nada. Só olha.'),
+        ],
       },
     ],
   },
@@ -134,7 +173,14 @@ export const FOREST_SCENES: FocusScene[] = [
     title: 'Bram',
     variants: [
       {
-        text: 'Um homem enorme segura meia ponte nos ombros. "Nara foi na frente. Disse que voltava."',
+        lines: [
+          say(
+            'narrador',
+            'Um homem enorme segura meia ponte nos ombros, para a névoa não levar o resto.',
+          ),
+          say('bram', 'Nara foi na frente. Disse que voltava.'),
+          say('narrador', 'Ele não pergunta há quanto tempo. Você também não conta.'),
+        ],
       },
     ],
   },
@@ -145,7 +191,11 @@ export const FOREST_SCENES: FocusScene[] = [
     decision: 'voice',
     variants: [
       {
-        text: 'Bram ouve a voz de Nara para o lado errado. O acampamento goblin, e o sino, ficam para o outro.',
+        lines: [
+          say('nara', 'Bram...? Por aqui...'),
+          say('bram', 'É ela. Para aquele lado.'),
+          say('narrador', 'O acampamento goblin, e o sino, ficam para o outro.'),
+        ],
       },
     ],
   },
@@ -157,18 +207,39 @@ export const FOREST_SCENES: FocusScene[] = [
     variants: [
       {
         when: 'clemencia',
-        text: 'O goblin que você soltou abre o portão. "Ele não dorme há dias. Desde que o homem de armadura veio."',
+        lines: [
+          say('narrador', 'O goblin que você soltou abre o portão.'),
+          say('goblin', 'Ele não dorme há dias. Desde que o homem de armadura veio.'),
+          say('grolm', 'Quem abriu meu portão?'),
+        ],
       },
-      { when: 'atalho', text: 'Você chega pela vala, e Grolm está de costas.' },
-      { when: 'sino', text: 'O acampamento ainda está desarmado, e o saque de Grolm, à vista.' },
-      { text: 'Os tambores já estão tocando quando você aparece.' },
+      {
+        when: 'atalho',
+        lines: [
+          say('narrador', 'Você chega pela vala, e Grolm está de costas.'),
+          say('grolm', 'Toquem o tambor! Toquem!'),
+        ],
+      },
+      {
+        when: 'sino',
+        lines: [
+          say('narrador', 'O acampamento ainda está desarmado, e o saque de Grolm, à vista.'),
+          say('grolm', 'Quem deixou essa gente entrar?'),
+        ],
+      },
+      {
+        lines: [
+          say('narrador', 'Os tambores já estão tocando quando você aparece.'),
+          say('grolm', 'O sino é meu. Venha buscar.'),
+        ],
+      },
     ],
   },
   {
     focus: 8,
     act: 'results',
     title: 'O sino',
-    variants: [{ text: 'O sino toca, e a névoa recua até os pinheiros.' }],
+    variants: [{ lines: [say('narrador', 'O sino toca, e a névoa recua até os pinheiros.')] }],
   },
 ];
 
@@ -177,12 +248,20 @@ export const FOREST_ENDINGS: Record<EndingId, Ending> = {
     id: 'two-chairs',
     companions: ['nara', 'bram'],
     relic: 'O Mapa Inteiro',
-    text: 'Nara junta as duas metades do mapa sobre um toco. "Ele esteve aqui. Perguntou se alguém ainda procurava por nós."',
+    lines: [
+      say('narrador', 'Nara junta as duas metades do mapa sobre um toco.'),
+      say('nara', 'Ele esteve aqui. Perguntou se alguém ainda procurava por nós.'),
+      say('bram', 'Alguém procurava.'),
+    ],
   },
   'empty-chair': {
     id: 'empty-chair',
     companions: ['bram'],
     relic: 'A Meia Carta',
-    text: 'Bram olha a névoa que sobrou até escurecer. Depois dobra a metade do mapa e a guarda no seu bolso, não no dele.',
+    lines: [
+      say('narrador', 'Bram olha a névoa que sobrou entre as árvores até escurecer.'),
+      say('narrador', 'Depois dobra a metade do mapa e a guarda no seu bolso, não no dele.'),
+      say('bram', 'Vamos para casa.'),
+    ],
   },
 };

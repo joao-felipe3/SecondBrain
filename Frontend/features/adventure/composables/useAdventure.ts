@@ -6,6 +6,13 @@ import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
 
+export type Speaker = 'narrador' | 'agda' | 'brasa' | 'rapaz' | 'goblin' | 'bram' | 'nara' | 'grolm';
+
+export interface DialogueLine {
+  who: Speaker;
+  text: string;
+}
+
 export interface CampOption {
   id: string;
   label: string;
@@ -26,20 +33,23 @@ export interface AdventureView {
   camp: {
     focus: number;
     herbsGained: number;
-    scene: { title: string; text: string; boss: boolean } | null;
+    scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
     outcome: { text: string; roll: number | null; success: boolean } | null;
   } | null;
   decision: { id: string; options: CampOption[] } | null;
-  ending: { id: string; relic: string; text: string } | null;
+  ending: { id: string; relic: string; lines: DialogueLine[] } | null;
 }
 
 const view = ref<AdventureView | null>(null);
 const busy = ref(false);
+/** até que fala o jogador já ouviu, por acampamento */
+const heard = ref({ focus: 0, line: 0 });
 
 /** só para testes */
 export function resetAdventureState() {
   view.value = null;
   busy.value = false;
+  heard.value = { focus: 0, line: 0 };
 }
 
 export function useAdventure() {
@@ -77,6 +87,7 @@ export function useAdventure() {
   return {
     view,
     busy,
+    heard,
     load,
     setQuest,
     decide: (optionId: string | null) => send(`decision/${getUserId()}`, { optionId }),

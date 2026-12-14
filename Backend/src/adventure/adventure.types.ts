@@ -43,10 +43,18 @@ export interface Decision {
   skip: { text: string; check?: Check; mark?: Mark };
 }
 
+/** quem fala no acampamento; a tela escolhe o retrato */
+export type Speaker = 'narrador' | 'agda' | 'brasa' | 'rapaz' | 'goblin' | 'bram' | 'nara' | 'grolm';
+
+export interface DialogueLine {
+  who: Speaker;
+  text: string;
+}
+
 export interface SceneVariant {
   /** primeira variante cuja marca o jogador tem; sem marca, é o padrão */
   when?: Mark;
-  text: string;
+  lines: DialogueLine[];
   herbs?: number;
 }
 
@@ -63,5 +71,5 @@ export interface Ending {
   id: EndingId;
   companions: Companion[];
   relic: string;
-  text: string;
+  lines: DialogueLine[];
 }

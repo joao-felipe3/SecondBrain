@@ -34,6 +34,9 @@ function play(choose: (decision: string) => string | null, random: Random) {
   return { state, ending };
 }
 
+const said = (step: ReturnType<typeof completeFocus>) =>
+  step.camp.scene?.lines.map((line) => line.text).join(' ');
+
 describe('Aventura: regras da floresta', () => {
   it('o dado vai de 1 a 20', () => {
     expect(rollD20(low)).toBe(1);
@@ -73,8 +76,8 @@ describe('Aventura: regras da floresta', () => {
     const helped = resolveDecision(atFocus2.state, 'help', low).state;
     const kept = resolveDecision(atFocus2.state, 'keep', low).state;
 
-    expect(completeFocus(helped, 'gather', low).camp.scene?.text).toContain('vala seca');
-    expect(completeFocus(kept, 'gather', low).camp.scene?.text).toContain('flecha');
+    expect(said(completeFocus(helped, 'gather', low))).toContain('vala seca');
+    expect(said(completeFocus(kept, 'gather', low))).toContain('flecha');
     expect(completeFocus(kept, 'gather', low).camp.herbsGained).toBe(1);
   });
 

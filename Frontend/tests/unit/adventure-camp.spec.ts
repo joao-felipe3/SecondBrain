@@ -31,7 +31,14 @@ const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
   camp: {
     focus: 2,
     herbsGained: 2,
-    scene: { title: 'O batedor ferido', text: 'Um rapaz está caído.', boss: false },
+    scene: {
+      title: 'O batedor ferido',
+      lines: [
+        { who: 'narrador', text: 'Um rapaz está caído.' },
+        { who: 'agda', text: 'Cuide dele.' },
+      ],
+      boss: false,
+    },
     outcome: null,
   },
   decision: {
@@ -63,9 +70,23 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.find('.camp').exists()).toBe(false);
   });
 
+  it('conta a cena uma fala por vez, com o retrato de quem fala, antes das escolhas', async () => {
+    const wrapper = await open(camp());
+    expect(wrapper.text()).toContain('Um rapaz está caído.');
+    expect(wrapper.find('img').exists()).toBe(false);
+    expect(button(wrapper, 'Ajudar')).toBeUndefined();
+
+    await button(wrapper, 'Continuar').trigger('click');
+
+    expect(wrapper.text()).toContain('Mestra Agda');
+    expect(wrapper.find('img').attributes('src')).toContain('portraits/agda.webp');
+    expect(button(wrapper, 'Ajudar')).toBeDefined();
+  });
+
   it('mostra a cena, o saque e as escolhas, e manda a resposta', async () => {
     const wrapper = await open(camp());
     expect(wrapper.text()).toContain('O batedor ferido');
+    await button(wrapper, 'Pular conversa').trigger('click');
     expect(wrapper.text()).toContain('+2 ervas de mana');
     expect(wrapper.text()).toContain('Floresta 2/8');
 
@@ -82,9 +103,10 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.text()).toContain('Ele anda.');
   });
 
-  it('pular manda a decisão vazia', async () => {
+  it('deixar passar manda a decisão vazia', async () => {
     const wrapper = await open(camp());
-    await button(wrapper, 'Pular').trigger('click');
+    await button(wrapper, 'Pular conversa').trigger('click');
+    await button(wrapper, 'Deixar passar').trigger('click');
     expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
   });
 
@@ -101,6 +123,7 @@ describe('Acampamento da aventura', () => {
         },
       }),
     );
+    await button(wrapper, 'Pular conversa').trigger('click');
     expect(button(wrapper, 'Procurar com luz').attributes('disabled')).toBeDefined();
     expect(button(wrapper, 'Acender a lamparina').attributes('disabled')).toBeDefined();
     expect(button(wrapper, 'Soltar').text()).toContain('dado 8+');

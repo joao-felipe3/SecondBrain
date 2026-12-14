@@ -2,6 +2,7 @@ import type {
   CampaignState,
   Decision,
   DecisionId,
+  DialogueLine,
   Ending,
   FocusScene,
   Mark,
@@ -29,7 +30,7 @@ export interface DecisionResult {
 export interface Camp {
   focus: number;
   herbsGained: number;
-  scene: { title: string; text: string; boss: boolean } | null;
+  scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
   decision: DecisionId | null;
   ending: Ending | null;
 }
@@ -124,7 +125,7 @@ export function completeFocus(
     camp: {
       focus,
       herbsGained: loot,
-      scene: scene ? { title: scene.title, text: variant!.text, boss: !!scene.boss } : null,
+      scene: scene ? { title: scene.title, lines: variant!.lines, boss: !!scene.boss } : null,
       decision,
       ending: focus === FOREST_TUNING.length ? endingFor(base.marks) : null,
     },

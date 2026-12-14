@@ -3,14 +3,14 @@
   <div
     v-if="isFocusMode"
     class="focus-screen"
-    :class="{ 'is-break': isBreak }"
+    :class="{ 'is-break': isBreak, 'has-camp': isBreak && hasCamp }"
     role="dialog"
     aria-label="Modo foco"
   >
     <CombatStage v-if="!isBreak" focus-presentation />
 
     <header class="focus-quest focus-plaque">
-      <span class="focus-quest-label">{{ isBreak ? 'Refúgio da dungeon' : 'Missão atual' }}</span>
+      <span class="focus-quest-label">{{ isBreak ? refugeLabel : 'Missão atual' }}</span>
       <p class="focus-task">
         {{ activeTask?.name ?? (isBreak ? 'Recupere suas energias' : 'Sua jornada continua') }}
       </p>
@@ -294,6 +294,8 @@ const { isFocusMode, enter, exit } = useFocusMode();
 const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
 const adventure = useAdventure();
+const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
+const refugeLabel = computed(() => (hasCamp.value ? 'Acampamento na floresta' : 'Refúgio da dungeon'));
 const questKind = ref<QuestKind | ''>('');
 
 /** já marcou o check-in nesta pausa (some até o próximo foco) */
@@ -752,6 +754,14 @@ onBeforeUnmount(() => {
     #120d0a;
 }
 
+/* com aventura, a pausa acontece no acampamento (cenário provisório: scripts/adventure/camp_scene.py) */
+.focus-screen.is-break.has-camp {
+  background:
+    linear-gradient(180deg, rgba(8, 8, 16, 0.25), transparent 45%, rgba(10, 6, 4, 0.55)),
+    url('/sprites/adventure/acampamento-floresta.webp') center / cover no-repeat,
+    #0c0e1a;
+}
+
 .focus-check-in {
   width: min(420px, 90vw);
   padding: 0.7rem 0.9rem 0.8rem;
@@ -770,7 +780,8 @@ onBeforeUnmount(() => {
   z-index: 7;
   bottom: clamp(96px, 14vh, 150px);
   left: 50%;
-  max-height: 42vh;
+  width: min(720px, 92vw);
+  max-height: 46vh;
   transform: translateX(-50%);
 }
 
@@ -780,6 +791,15 @@ onBeforeUnmount(() => {
   top: 26vh;
   left: 50%;
   transform: translateX(-50%);
+}
+
+/* no acampamento o meio da tela é da cena: o check-in vai para o canto */
+.focus-screen.has-camp > .focus-check-in {
+  top: clamp(24px, 4vh, 48px);
+  right: clamp(24px, 3vw, 48px);
+  left: auto;
+  width: min(300px, 26vw);
+  transform: none;
 }
 
 .focus-kind {
