@@ -205,7 +205,7 @@ export class ChroniclesService {
     input: ProjectEndingInput,
   ): Promise<{ epilogue: ChronicleEntry; relic: ChronicleEntry }> {
     const existingEpilogue = await this.entryModel
-      .findOne({ userId, kind: 'epilogue', projectId: input.projectId })
+      .findOne({ userId: String(userId), kind: 'epilogue', projectId: String(input.projectId) })
       .lean()
       .exec();
     if (existingEpilogue && (existingEpilogue as { kind?: string }).kind === 'epilogue') {

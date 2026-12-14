@@ -70,13 +70,17 @@ export class IfThenRulesService {
     }>,
   ) {
     return this.ruleModel
-      .findOneAndUpdate({ _id: ruleId, userId }, { $set: patch }, { returnDocument: 'after' })
+      .findOneAndUpdate(
+        { _id: String(ruleId), userId: String(userId) },
+        { $set: patch },
+        { returnDocument: 'after' },
+      )
       .lean()
       .exec();
   }
 
   async remove(userId: string, ruleId: string) {
-    await this.ruleModel.deleteOne({ _id: ruleId, userId }).exec();
+    await this.ruleModel.deleteOne({ _id: String(ruleId), userId: String(userId) }).exec();
     return { deleted: true };
   }
 
