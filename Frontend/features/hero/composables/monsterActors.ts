@@ -1,6 +1,6 @@
 import type { CombatState } from './heroActor';
 
-export type MonsterType = 'goblin' | 'slime' | 'golem' | 'boss';
+export type MonsterType = 'goblin' | 'slime' | 'golem' | 'boss' | 'chief';
 export type MonsterAction = 'idle' | 'attack' | 'hit' | 'flee' | 'defeat';
 
 export interface MonsterActorProfile {
@@ -62,6 +62,21 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'idle',
+      FLOW_STATE: 'hit',
+      INTERRUPTED: 'attack',
+    },
+  },
+  chief: {
+    type: 'chief',
+    label: 'Grolm, o chefe goblin',
+    emoji: '👑',
+    manifestUrl: '/sprites/monsters/chief-px/manifest.json',
+    chest: 44,
+    head: 124,
+    reach: 52,
+    stateActions: {
+      IDLE: 'idle',
+      CHARGING: 'hit',
       FLOW_STATE: 'hit',
       INTERRUPTED: 'attack',
     },

@@ -73,8 +73,14 @@
     </template>
 
     <footer class="camp-bag">
-      <span>Ervas: {{ view.herbs }}</span>
-      <span>Poções: {{ view.potions }}</span>
+      <span class="camp-item">
+        <img :src="HERB_ICON" alt="" width="24" height="19" />
+        Ervas: {{ view.herbs }}
+      </span>
+      <span class="camp-item">
+        <img :src="POTION_ICON" alt="" width="18" height="23" />
+        Poções: {{ view.potions }}
+      </span>
       <button type="button" class="camp-btn" :disabled="busy || view.herbs < POTION_COST" @click="brew">
         Preparar poção ({{ POTION_COST }})
       </button>
@@ -90,6 +96,8 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
 import { useAdventure, type Speaker } from '~/features/adventure/composables/useAdventure';
 
+const HERB_ICON = '/sprites/adventure/erva-mana.png';
+const POTION_ICON = '/sprites/adventure/pocao.png';
 // os mesmos custos das regras do servidor, que são quem decide
 const LAMP_COST = 3;
 const POTION_COST = 3;
@@ -177,6 +185,14 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 .camp-head span,
 .camp-bag {
   font-size: 0.82rem;
+}
+.camp-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.camp-item img {
+  image-rendering: pixelated;
 }
 .camp-bag {
   justify-content: flex-start;

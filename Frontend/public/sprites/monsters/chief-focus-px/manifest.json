@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "actorId": "monsters-chief-focus-px",
+  "frameSize": 256,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/chief-focus-px/idle.webp",
+      "frames": 62,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/chief-focus-px/attack.webp",
+      "frames": 26,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/chief-focus-px/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/chief-focus-px/defeat.webp",
+      "frames": 16,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 79,
+    "y": 207,
+    "width": 65,
+    "height": 111
+  }
+}

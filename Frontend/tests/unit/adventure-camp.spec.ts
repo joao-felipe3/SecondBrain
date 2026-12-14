@@ -78,13 +78,13 @@ describe('Acampamento da aventura', () => {
   it('conta a cena uma fala por vez, com o retrato de quem fala, antes das escolhas', async () => {
     const wrapper = await open(camp());
     expect(wrapper.text()).toContain('Um rapaz está caído.');
-    expect(wrapper.find('img').exists()).toBe(false);
+    expect(wrapper.find('.camp-talk img').exists()).toBe(false);
     expect(button(wrapper, 'Ajudar')).toBeUndefined();
 
     await button(wrapper, 'Continuar').trigger('click');
 
     expect(wrapper.text()).toContain('Mestra Agda');
-    expect(wrapper.find('img').attributes('src')).toContain('portraits/agda.webp');
+    expect(wrapper.find('.camp-talk img').attributes('src')).toContain('portraits/agda.webp');
     expect(button(wrapper, 'Ajudar')).toBeDefined();
   });
 

@@ -311,5 +311,25 @@
     },
     "tooltip": null,
     "sequence": "gestures"
+  },
+  "planners-table-bram": {
+    "order": 30,
+    "rect": [2317, 1925, 289, 242],
+    "frames": [
+      {
+        "name": "a",
+        "src": "/vfx/hall-life/planners-table-bram/a.webp",
+        "hold": [1500, 2400]
+      }
+    ],
+    "light": {
+      "source": "torch",
+      "gain": 0.06
+    },
+    "tooltip": "🗺️ Bram olhando a metade do mapa",
+    "sequence": "conversation",
+    "puppet": {
+      "src": "/vfx/hall-life/planners-table-bram/puppet/puppet.json"
+    }
   }
 }

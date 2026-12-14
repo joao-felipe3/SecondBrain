@@ -35,7 +35,7 @@ Os passos 1 e 9 não dependem de código. O 9 pode começar assim que o roteiro 
 5. Pular a pausa descarta a decisão e mantém o saque.
 
 No passo 7, quem aparece no Saguão é decidido em `Frontend/features/hall/composables/useHallRoster.ts`. No Final B a mesa do
-mapa continua vazia até o passo 9 trazer a variante sem a Nara. No Modo minimalista o Saguão fica cheio. O recorte do
+mapa é a variante só com o Bram. No Modo minimalista o Saguão fica cheio. O recorte do
 gato perdeu uma beirada da mesa da lareira: se ele for gerado de novo, conferir a borda esquerda.
 
 ## Arte que falta
@@ -52,6 +52,10 @@ demais retratos são recortes das vinhetas do Saguão (`scripts/adventure/portra
 
 O fundo do foco na floresta (`floresta-foco.webp`) também veio do Gemini. A erva de mana foi desenhada por script
 (`scripts/adventure/herb.py`).
+
+No passo 9 nada passou pelo Gemini: o chefe é o goblin recolorido com coroa (`scripts/adventure/chief.py`), a mesa sem a
+Nara é um recorte da vinheta (`scripts/adventure/table_bram.py`, a rodar de novo se o `hall-life` for reexportado) e a poção
+é pixel art (`scripts/adventure/herb.py`).
 
 Cada imagem nova entra em [LICENSES.md](../scripts/action-sprites/LICENSES.md).
 

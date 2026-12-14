@@ -10,7 +10,9 @@ describe('quem está no Saguão', () => {
     expect(presentVignettes(['nara', 'bram'])).toContain('planners-table');
   });
 
-  it('não desenha a Nara quando só o Bram voltou', () => {
+  it('só com o Bram, a mesa é a variante sem a Nara', () => {
+    expect(presentVignettes(['bram'])).toContain('planners-table-bram');
     expect(presentVignettes(['bram'])).not.toContain('planners-table');
+    expect(presentVignettes(['nara', 'bram'])).not.toContain('planners-table-bram');
   });
 });

@@ -80,6 +80,13 @@ describe('Floresta no palco do foco', () => {
     later.unmount();
   });
 
+  it('o sétimo foco é a luta contra o chefe', async () => {
+    http.get.mockResolvedValue(campaign('hunt', 6));
+    const stage = await open('t1');
+    expect(sheets(stage)[1]).toContain('monsters/chief-focus-px');
+    stage.unmount();
+  });
+
   it('outra tarefa: o combate segue na masmorra, como antes', async () => {
     http.get.mockResolvedValue(campaign('gather'));
     const stage = await open('t2');

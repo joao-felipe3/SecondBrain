@@ -1,4 +1,4 @@
-"""Erva de mana em pixel art, desenhada aqui (sem IA), para a coleta durante o foco.
+"""Erva de mana e poção em pixel art, desenhadas aqui (sem IA): a coleta no foco e a bolsa do acampamento.
 
 Uso (na raiz do repositório): python scripts/adventure/herb.py
 """
@@ -41,8 +41,33 @@ ART = [
     '.........oooooo.........',
 ]
 
-image = Image.new('RGBA', (len(ART[0]), len(ART)))
-image.putdata([COLORS[pixel] for row in ART for pixel in row])
-OUT.parent.mkdir(parents=True, exist_ok=True)
-image.save(OUT)
-print(OUT, image.size)
+POTION = [
+    '....oooo....',
+    '....okko....',
+    '....okko....',
+    '...oooooo...',
+    '....owco....',
+    '....occo....',
+    '...occcco...',
+    '..occcccco..',
+    '.obwcccccbo.',
+    '.obwbbbbbbo.',
+    'obbwbbbbbbbo',
+    'obbbbbbbbbbo',
+    'obbbbbbbbbbo',
+    '.obbbbbbbbo.',
+    '..oooooooo..',
+]
+COLORS['k'] = (184, 111, 80, 255)  # rolha
+
+
+def draw(art: list[str], out: Path) -> None:
+    image = Image.new('RGBA', (len(art[0]), len(art)))
+    image.putdata([COLORS[pixel] for row in art for pixel in row])
+    out.parent.mkdir(parents=True, exist_ok=True)
+    image.save(out)
+    print(out, image.size)
+
+
+draw(ART, OUT)
+draw(POTION, OUT.with_name('pocao.png'))

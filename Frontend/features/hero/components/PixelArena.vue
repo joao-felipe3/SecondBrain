@@ -180,6 +180,7 @@ const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   slime: '/sprites/monsters/slime-focus-px/manifest.json',
   golem: '/sprites/monsters/golem-focus-px/manifest.json',
   boss: '/sprites/monsters/knight-focus-px/manifest.json',
+  chief: '/sprites/monsters/chief-focus-px/manifest.json',
 };
 const SCENE_URL = '/sprites/scenes/masmorra.json';
 /** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
