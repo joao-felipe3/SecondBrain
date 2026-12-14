@@ -7,7 +7,7 @@
     role="dialog"
     aria-label="Modo foco"
   >
-    <CombatStage v-if="!isBreak" focus-presentation />
+    <CombatStage v-if="!isBreak" focus-presentation :quest-task-id="state.taskId" />
 
     <header class="focus-quest focus-plaque">
       <span class="focus-quest-label">{{ isBreak ? refugeLabel : 'Missão atual' }}</span>
@@ -100,11 +100,7 @@
     </div>
 
     <p class="focus-scene-caption" aria-hidden="true">
-      {{
-        isBreak
-          ? 'Um momento de descanso entre batalhas'
-          : 'A batalha avança enquanto você mantém o foco'
-      }}
+      {{ sceneCaption }}
     </p>
   </div>
 
@@ -297,6 +293,13 @@ const adventure = useAdventure();
 const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
 const refugeLabel = computed(() => (hasCamp.value ? 'Acampamento na floresta' : 'Refúgio da dungeon'));
 const questKind = ref<QuestKind | ''>('');
+const sceneCaption = computed(() => {
+  if (isBreak.value) return 'Um momento de descanso entre batalhas';
+  const quest = adventure.view.value?.quest;
+  return quest?.kind === 'gather' && quest.taskId === state.value.taskId
+    ? 'A coleta segue enquanto você mantém o foco'
+    : 'A batalha avança enquanto você mantém o foco';
+});
 
 /** já marcou o check-in nesta pausa (some até o próximo foco) */
 const breakCheckedIn = ref(false);

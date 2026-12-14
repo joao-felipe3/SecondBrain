@@ -47,6 +47,9 @@ Os passos 1 e 9 não dependem de código. O 9 pode começar assim que o roteiro 
 O cenário do acampamento e os retratos do rapaz e dos goblins foram gerados com o Gemini (`scripts/adventure/generate_art.py`). Os
 demais retratos são recortes das vinhetas do Saguão (`scripts/adventure/portraits.py`).
 
+Enquanto o cenário da floresta não existe, o foco com quest usa a pintura do acampamento. A erva de mana já está
+desenhada (`scripts/adventure/herb.py`).
+
 Cada imagem nova entra em [LICENSES.md](../scripts/action-sprites/LICENSES.md).
 
 ## Cuidados

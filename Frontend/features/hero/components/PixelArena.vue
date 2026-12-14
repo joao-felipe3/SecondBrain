@@ -33,8 +33,12 @@
             animationDelay: `${mote.delay}s`,
           }"
         />
+        <!-- na coleta, a erva de mana junto ao herói -->
+        <span v-if="quest === 'gather'" class="pixel-herb" :style="herbStyle">
+          <i v-for="i in 3" :key="i" :style="{ animationDelay: `${-i * 0.8}s` }" />
+        </span>
         <div
-          v-for="side in SIDES"
+          v-for="side in sides"
           :key="side"
           class="pixel-fighter"
           :class="[
@@ -87,7 +91,7 @@
           :style="{ ...near('hero', 0, -34), '--frames': 6, '--size': 36 }"
         />
         <span
-          v-if="enemy.type === 'boss' && combat.gateReasons.length > 0"
+          v-if="!gathering && enemy.type === 'boss' && combat.gateReasons.length > 0"
           class="pixel-gate-lock"
           :style="near('enemy', 0, -enemy.head - 8)"
         >
@@ -96,7 +100,7 @@
 
         <!-- os golpes encenados: faísca em quem leva, escudo em quem apara -->
         <span
-          v-if="beat.impact"
+          v-if="beat.impact && !gathering"
           :key="`golpe-${blows}`"
           class="pixel-fx"
           :class="
@@ -114,7 +118,7 @@
         />
 
         <!-- cada golpe: arco e faísca sobre o inimigo, e o número subindo -->
-        <template v-for="pop in fx.damagePops.value" :key="pop.id">
+        <template v-for="pop in pops" :key="pop.id">
           <span
             class="pixel-fx is-slash"
             :style="{ ...near('enemy', -14, -enemy.chest - 4), '--frames': 6, '--size': 48 }"
@@ -168,6 +172,7 @@ interface PixelScene {
 }
 
 const SIDES = ['hero', 'enemy'] as const;
+const HERB_URL = '/sprites/adventure/erva-mana.png';
 const HERO_URL = '/sprites/hero/aprendiz-px/manifest.json';
 const FOCUS_HERO_URL = '/sprites/hero/aprendiz-focus-px/manifest.json';
 const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
@@ -205,6 +210,10 @@ const props = defineProps<{
   cover?: boolean;
   background?: string;
   focusSprites?: boolean;
+  /** quest da Aventura na tarefa em foco: na coleta não há monstro, a não ser que o foco seja interrompido */
+  quest?: 'gather' | 'hunt';
+  /** monstro da região, no lugar do da tarefa */
+  monster?: MonsterType;
 }>();
 
 const combat = useCombatStore();
@@ -255,7 +264,11 @@ const arenaStyle = computed(() => ({
 const spriteZoom = computed(() => (props.focusSprites ? zoom.value / FOCUS_DENSITY : zoom.value));
 /** px de tela por px de arte das medidas dos atores (sombra, alturas), que valem para as folhas normais */
 const fighterUnit = computed(() => (props.focusSprites ? spriteZoom.value * FOCUS_DETAIL : zoom.value));
-const torches = computed(() => (props.focusSprites ? FOCUS_TORCHES : (scene.value.torches ?? [])));
+// na floresta não há tochas
+const torches = computed(() => {
+  if (props.quest) return [];
+  return props.focusSprites ? FOCUS_TORCHES : (scene.value.torches ?? []);
+});
 const flames = computed(() => (props.focusSprites || !scene.value.flame ? [] : torches.value));
 // brasas saindo das tochas e poeira no ar da área da luta
 const motes = computed(() => {
@@ -281,7 +294,7 @@ const motes = computed(() => {
 let resize: ResizeObserver | null = null;
 
 const enemy = computed(() => {
-  const wanted = combat.entity?.monsterType;
+  const wanted = props.monster ?? combat.entity?.monsterType;
   const type = (wanted && wanted in MONSTER_ACTORS ? wanted : 'goblin') as MonsterType;
   return MONSTER_ACTORS[type];
 });
@@ -294,7 +307,20 @@ const { current: beat, blows } = useCombatChoreography(
   computed(() => combat.state),
   defeated,
 );
-const heroAction = computed(() => beat.value.hero);
+const gathering = computed(() => props.quest === 'gather' && combat.state !== 'INTERRUPTED');
+const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
+const pops = computed(() => (gathering.value ? [] : fx.damagePops.value));
+const heroAction = computed(() => {
+  if (!gathering.value) return beat.value.hero;
+  return defeated.value ? 'victory' : 'gather';
+});
+const herbStyle = computed(() => ({
+  ...at(scene.value.stands.hero, (20 * fighterUnit.value) / zoom.value),
+  width: `${24 * fighterUnit.value}px`,
+  height: `${19 * fighterUnit.value}px`,
+  backgroundImage: `url(${HERB_URL})`,
+  '--z': `${fighterUnit.value}px`,
+}));
 const monsterAction = computed(() => beat.value.enemy);
 // o monstro não tem ciclo de caminhada: avança e recua aos pulinhos
 const marching = ref(false);
@@ -317,7 +343,8 @@ function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<stri
   const { hero, enemy: foe } = scene.value.stands;
   // até onde se avança: a distância entre os dois, menos o alcance do golpe
   const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
-  const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
+  const heroAt = gathering.value ? 0 : beat.value.heroAt;
+  const moved = side === 'hero' ? heroAt * run : -beat.value.enemyAt * run;
   return at(scene.value.stands[side], moved + dx * scale, dy * scale);
 }
 
