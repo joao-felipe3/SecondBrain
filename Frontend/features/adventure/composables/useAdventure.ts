@@ -1,0 +1,87 @@
+// Aventura (Fase 10): a campanha vem pronta do servidor (`/adventure`); aqui só se lê e se manda a escolha.
+import { ref } from 'vue';
+import { notify } from '~/composables/ui/useNotice';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { getUserId } from '~/composables/utils/userId';
+
+export type QuestKind = 'gather' | 'hunt';
+
+export interface CampOption {
+  id: string;
+  label: string;
+  herbs: number;
+  /** só vem preenchido com a lamparina acesa */
+  risky: boolean | null;
+  target: number | null;
+  available: boolean;
+}
+
+export interface AdventureView {
+  focusDone: number;
+  length: number;
+  herbs: number;
+  potions: number;
+  lampLit: boolean;
+  quest: { kind: QuestKind; taskId: string } | null;
+  camp: {
+    focus: number;
+    herbsGained: number;
+    scene: { title: string; text: string; boss: boolean } | null;
+    outcome: { text: string; roll: number | null; success: boolean } | null;
+  } | null;
+  decision: { id: string; options: CampOption[] } | null;
+  ending: { id: string; relic: string; text: string } | null;
+}
+
+const view = ref<AdventureView | null>(null);
+const busy = ref(false);
+
+/** só para testes */
+export function resetAdventureState() {
+  view.value = null;
+  busy.value = false;
+}
+
+export function useAdventure() {
+  const { get, post } = useApiFetch();
+
+  /** A aventura é um extra: se o servidor não responder, o foco segue sem ela. */
+  async function load() {
+    try {
+      const data = await get<AdventureView>(`/adventure/state/${getUserId()}`);
+      if (data) view.value = data;
+    } catch {
+      // sem acampamento desta vez
+    }
+  }
+
+  async function send(path: string, body?: unknown) {
+    busy.value = true;
+    try {
+      const data = await post<AdventureView>(`/adventure/${path}`, body);
+      if (data) view.value = data;
+    } catch (error) {
+      notify((error as Error)?.message || 'A aventura não respondeu. Tente de novo.');
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  /** Chamado ao iniciar o foco: sem escolha, a tarefa deixa de ter quest e o foco roda como antes. */
+  async function setQuest(kind: QuestKind | '', taskId: string) {
+    const user = getUserId();
+    if (kind) await send(`quest/${user}`, { kind, taskId });
+    else if (view.value?.quest) await send(`quest/${user}/clear`);
+  }
+
+  return {
+    view,
+    busy,
+    load,
+    setQuest,
+    decide: (optionId: string | null) => send(`decision/${getUserId()}`, { optionId }),
+    lightLamp: () => send(`lamp/${getUserId()}`),
+    brew: () => send(`potion/${getUserId()}/brew`),
+    drink: () => send(`potion/${getUserId()}/drink`),
+  };
+}

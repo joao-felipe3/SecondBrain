@@ -47,6 +47,8 @@
       @checked="breakCheckedIn = true"
     />
 
+    <AdventureCamp v-if="isBreak" class="focus-camp" />
+
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
     </div>
@@ -138,6 +140,7 @@
             @keydown.enter.prevent="onStartSprint"
           />
         </label>
+        <QuestPicker v-if="selectedTaskId" v-model="questKind" />
         <div class="pw-actions">
           <button
             type="button"
@@ -179,6 +182,8 @@
             Modo foco
           </button>
         </div>
+
+        <AdventureCamp v-if="isBreak" />
 
         <!-- trocar a tarefa no meio do foco: pede a razão -->
         <div v-if="canSwitch" class="pw-switch">
@@ -242,6 +247,9 @@ import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useCombatSocket } from '~/composables/useCombatSocket';
+import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
+import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
+import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
@@ -285,6 +293,8 @@ const {
 const { isFocusMode, enter, exit } = useFocusMode();
 const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
+const adventure = useAdventure();
+const questKind = ref<QuestKind | ''>('');
 
 /** já marcou o check-in nesta pausa (some até o próximo foco) */
 const breakCheckedIn = ref(false);
@@ -401,7 +411,9 @@ function warnIfNotDoing(id: string) {
 function onStartFocus() {
   warnIfNotDoing(selectedTaskId.value);
   // começar o foco abre a tela de foco, como o play do cartão
-  if (startFocus(selectedTaskId.value)) {
+  const taskId = selectedTaskId.value;
+  if (startFocus(taskId)) {
+    void adventure.setQuest(questKind.value, taskId);
     selectedTaskId.value = '';
     open.value = false;
     enter();
@@ -417,7 +429,9 @@ function onOpenMaker() {
 
 function onLaunchMaker() {
   warnIfNotDoing(maker.taskId.value);
+  const taskId = maker.taskId.value;
   if (maker.launchMaker()) {
+    void adventure.setQuest(questKind.value, taskId);
     selectedTaskId.value = '';
     open.value = false;
     enter();
@@ -749,6 +763,15 @@ onBeforeUnmount(() => {
     0 0 0 3px rgba(10, 6, 4, 0.6),
     0 0 24px rgba(230, 170, 60, 0.25);
   text-align: center;
+}
+
+.focus-screen > .focus-camp {
+  position: fixed;
+  z-index: 7;
+  bottom: clamp(96px, 14vh, 150px);
+  left: 50%;
+  max-height: 42vh;
+  transform: translateX(-50%);
 }
 
 .focus-screen > .focus-check-in {

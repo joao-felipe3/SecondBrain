@@ -1,0 +1,128 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
+import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
+import {
+  resetAdventureState,
+  useAdventure,
+  type AdventureView,
+} from '~/features/adventure/composables/useAdventure';
+
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+
+const option = (id: string, label: string, extra = {}) => ({
+  id,
+  label,
+  herbs: 0,
+  risky: null,
+  target: null,
+  available: true,
+  ...extra,
+});
+
+const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
+  focusDone: 2,
+  length: 8,
+  herbs: 4,
+  potions: 0,
+  lampLit: false,
+  quest: { kind: 'gather', taskId: 't1' },
+  camp: {
+    focus: 2,
+    herbsGained: 2,
+    scene: { title: 'O batedor ferido', text: 'Um rapaz está caído.', boss: false },
+    outcome: null,
+  },
+  decision: {
+    id: 'scout',
+    options: [option('help', 'Ajudar', { herbs: -2 }), option('keep', 'Guardar')],
+  },
+  ending: null,
+  ...extra,
+});
+
+async function open(view: AdventureView) {
+  http.get.mockResolvedValue(view);
+  const wrapper = mount(AdventureCamp);
+  await flushPromises();
+  return wrapper;
+}
+const button = (wrapper: Awaited<ReturnType<typeof open>>, text: string) =>
+  wrapper.findAll('button').find((b) => b.text().startsWith(text))!;
+
+beforeEach(() => {
+  resetAdventureState();
+  http.get.mockReset();
+  http.post.mockReset();
+});
+
+describe('Acampamento da aventura', () => {
+  it('sem quest na tarefa, não mostra nada', async () => {
+    const wrapper = await open(camp({ quest: null }));
+    expect(wrapper.find('.camp').exists()).toBe(false);
+  });
+
+  it('mostra a cena, o saque e as escolhas, e manda a resposta', async () => {
+    const wrapper = await open(camp());
+    expect(wrapper.text()).toContain('O batedor ferido');
+    expect(wrapper.text()).toContain('+2 ervas de mana');
+    expect(wrapper.text()).toContain('Floresta 2/8');
+
+    http.post.mockResolvedValue(
+      camp({
+        decision: null,
+        camp: { ...camp().camp!, outcome: { text: 'Ele anda.', roll: null, success: true } },
+      }),
+    );
+    await button(wrapper, 'Ajudar').trigger('click');
+    await flushPromises();
+
+    expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: 'help' });
+    expect(wrapper.text()).toContain('Ele anda.');
+  });
+
+  it('pular manda a decisão vazia', async () => {
+    const wrapper = await open(camp());
+    await button(wrapper, 'Pular').trigger('click');
+    expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
+  });
+
+  it('a opção que as ervas não pagam fica desligada, e o dado só aparece com a lamparina', async () => {
+    const wrapper = await open(
+      camp({
+        herbs: 0,
+        decision: {
+          id: 'trap',
+          options: [
+            option('light', 'Procurar com luz', { herbs: -3, available: false }),
+            option('free', 'Soltar', { risky: true, target: 8 }),
+          ],
+        },
+      }),
+    );
+    expect(button(wrapper, 'Procurar com luz').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Acender a lamparina').attributes('disabled')).toBeDefined();
+    expect(button(wrapper, 'Soltar').text()).toContain('dado 8+');
+  });
+
+  it('a escolha da quest só limpa o servidor quando havia uma', async () => {
+    const { setQuest } = useAdventure();
+    await setQuest('', 't1');
+    expect(http.post).not.toHaveBeenCalled();
+
+    http.post.mockResolvedValue(camp());
+    await setQuest('gather', 't1');
+    await setQuest('', 't1');
+    expect(http.post.mock.calls.map(([path]) => path)).toEqual([
+      '/adventure/quest/default-user',
+      '/adventure/quest/default-user/clear',
+    ]);
+  });
+
+  it('o seletor troca entre nenhuma, colher e caçar', async () => {
+    const wrapper = mount(QuestPicker, { props: { modelValue: '' } });
+    await wrapper.findAll('input')[1]!.setValue(true);
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['gather']);
+  });
+});
