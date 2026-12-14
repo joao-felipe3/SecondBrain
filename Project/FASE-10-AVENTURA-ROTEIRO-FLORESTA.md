@@ -14,7 +14,7 @@ mapa. Mestra Agda guardou a carta por três anos, sem ter quem mandar. Agora tem
 | Coleta         | 2 ou 3        |
 | Caça           | 0 ou 1        |
 
-Poção custa 3 ervas e recupera Sanidade. Carregar a lamparina custa 3 ervas.
+Agda entrega 2 ervas junto com a carta, para a primeira escolha ser sempre possível. Poção custa 3 ervas e recupera Sanidade. Carregar a lamparina custa 3 ervas.
 
 ## Ato 1: Chamado
 
@@ -75,6 +75,7 @@ O chefe é o mesmo para todos; a cena depende do que você fez.
 
 - Com `clemencia`: o goblin que você soltou abre o portão. _"Ele não dorme há dias. Desde que o homem de armadura veio."_
 - Com `atalho`: você chega pela vala, e Grolm está de costas.
+- Com `sino`: o acampamento ainda está desarmado, e o saque de Grolm, à vista.
 - Com `frieza` ou sem nada: os tambores já estão tocando quando você aparece.
 
 ## Ato 4: Resultados
