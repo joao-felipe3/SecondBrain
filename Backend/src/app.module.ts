@@ -16,6 +16,7 @@ import { RpgModule } from './rpg/rpg.module';
 import { CombatModule } from './combat/combat.module';
 import { NotificationsPushModule } from './notifications-push/notifications-push.module';
 import { ChroniclesModule } from './chronicles/chronicles.module';
+import { AdventureModule } from './adventure/adventure.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
@@ -79,6 +80,7 @@ import { LiveUpdatesModule } from './shared/live/live-updates.module';
     NotificationsPushModule,
     ChroniclesModule,
     MonitoringModule,
+    AdventureModule,
   ],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
   providers: [

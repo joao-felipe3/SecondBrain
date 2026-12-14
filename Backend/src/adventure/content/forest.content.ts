@@ -9,6 +9,7 @@ export const FOREST_TUNING = {
   startingHerbs: 2,
   potionCost: 3,
   lampCost: 3,
+  potionSanity: 20,
 } as const;
 
 export const FOREST_DECISIONS: Record<DecisionId, Decision> = {

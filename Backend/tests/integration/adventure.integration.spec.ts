@@ -1,0 +1,134 @@
+/**
+ * Aventura (Fase 10, fatia 1). Sobe o `AppModule` inteiro contra um MongoDB em memória e percorre o ciclo pela API:
+ * escolher a quest, terminar um foco, abrir o acampamento, decidir.
+ */
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import { getConnectionToken } from '@nestjs/mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import type { Connection } from 'mongoose';
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+import request = require('supertest');
+
+jest.setTimeout(120_000);
+
+const USER = 'default-user';
+const TASK = '6b1f66eefb42439544e06d51';
+const settle = () => new Promise((r) => setTimeout(r, 400));
+
+describe('Aventura ligada de ponta a ponta', () => {
+  let mongo: MongoMemoryServer;
+  let app: INestApplication;
+  let conn: Connection;
+  let http: ReturnType<typeof request>;
+
+  beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    process.env.MONGODB_URI = mongo.getUri('adventure');
+    process.env.GEMINI_API_KEY = process.env.GEMINI_API_KEY || 'test-key-not-used';
+    delete process.env.REDIS_URL;
+
+    const { AppModule } = await import('@src/app.module');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ transform: true, whitelist: true }));
+    await app.init();
+
+    conn = app.get<Connection>(getConnectionToken());
+    expect(['127.0.0.1', 'localhost']).toContain(conn.host);
+    http = request(app.getHttpServer());
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await mongo?.stop();
+  });
+
+  beforeEach(async () => {
+    await settle();
+    await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
+  });
+
+  const view = async () => (await http.get(`/adventure/state/${USER}`).expect(200)).body;
+
+  async function focus(taskId = TASK, completed = true) {
+    const endedAt = new Date();
+    await http
+      .post(`/pomodoro/sessions/${USER}`)
+      .send({
+        kind: 'focus',
+        taskId,
+        plannedSeconds: 1500,
+        actualSeconds: completed ? 1500 : 300,
+        completed,
+        startedAt: new Date(endedAt.getTime() - 1_500_000).toISOString(),
+        endedAt: endedAt.toISOString(),
+      })
+      .expect(201);
+    await settle();
+  }
+
+  const chooseQuest = () =>
+    http.post(`/adventure/quest/${USER}`).send({ kind: 'gather', taskId: TASK }).expect(201);
+
+  it('sem quest, ou em outra tarefa, o foco não anda a história', async () => {
+    await focus();
+    await chooseQuest();
+    await focus('6b1f66eefb42439544e06d99');
+    await focus(TASK, false);
+
+    expect(await view()).toMatchObject({ focusDone: 0, herbs: 2, camp: null });
+  });
+
+  it('o foco abre o acampamento, a decisão muda as ervas e não se repete', async () => {
+    await chooseQuest();
+    await focus();
+    await focus();
+
+    const camp = await view();
+    expect(camp).toMatchObject({ focusDone: 2, revealed: 0.25 });
+    expect(camp.camp.scene.title).toBe('O batedor ferido');
+    expect(camp.decision.options.map((o: { id: string }) => o.id)).toEqual(['help', 'keep']);
+
+    const res = await http.post(`/adventure/decision/${USER}`).send({ optionId: 'help' }).expect(201);
+    expect(res.body.herbs).toBe(camp.herbs - 2);
+    expect(res.body.decision).toBeNull();
+    expect(res.body.camp.outcome.text).toContain('rapaz');
+
+    await http.post(`/adventure/decision/${USER}`).send({ optionId: 'help' }).expect(400);
+  });
+
+  it('a mesma sessão não conta duas vezes', async () => {
+    const { AdventureService } = await import('@src/adventure/services/adventure.service');
+    const service = app.get(AdventureService);
+    await chooseQuest();
+
+    await expect(service.onFocusFinished(USER, { sessionId: 's1', taskId: TASK })).resolves.toBe(true);
+    await expect(service.onFocusFinished(USER, { sessionId: 's1', taskId: TASK })).resolves.toBe(false);
+    expect((await view()).focusDone).toBe(1);
+  });
+
+  it('a poção recupera Sanidade e só é gasta se servir', async () => {
+    await view();
+    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { herbs: 6 } });
+    await http.post(`/adventure/potion/${USER}/brew`).expect(201);
+    await http.post(`/adventure/potion/${USER}/brew`).expect(201);
+    await http.post(`/adventure/potion/${USER}/brew`).expect(400);
+
+    await conn
+      .collection('character_state')
+      .updateOne({ userId: USER }, { $set: { 'extra.sanity': 50 } }, { upsert: true });
+    const res = await http.post(`/adventure/potion/${USER}/drink`).expect(201);
+    expect(res.body).toMatchObject({ restored: 20, potions: 1 });
+
+    await conn
+      .collection('character_state')
+      .updateOne({ userId: USER }, { $set: { 'extra.sanity': 100 } });
+    await http.post(`/adventure/potion/${USER}/drink`).expect(400);
+    expect((await view()).potions).toBe(1);
+  });
+
+  it('recusa quest com tipo inválido', async () => {
+    await http.post(`/adventure/quest/${USER}`).send({ kind: 'sleep', taskId: TASK }).expect(400);
+  });
+});

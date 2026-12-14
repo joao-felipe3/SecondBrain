@@ -1,0 +1,17 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { GamificationModule } from '../gamification/gamification.module';
+import { AdventureController } from './adventure.controller';
+import { AdventureEventsListener } from './listeners/adventure-events.listener';
+import { AdventureState, AdventureStateSchema } from './schemas/adventure-state.schema';
+import { AdventureService } from './services/adventure.service';
+
+@Module({
+  imports: [
+    GamificationModule,
+    MongooseModule.forFeature([{ name: AdventureState.name, schema: AdventureStateSchema }]),
+  ],
+  controllers: [AdventureController],
+  providers: [AdventureService, AdventureEventsListener],
+})
+export class AdventureModule {}
