@@ -1,0 +1,48 @@
+import { Body, Controller, Get, Param, Post } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ChooseQuestDto, DecideDto } from './dto/adventure.dto';
+import { AdventureService, type AdventureView } from './services/adventure.service';
+
+@ApiTags('adventure')
+@Controller('adventure')
+export class AdventureController {
+  constructor(private readonly adventure: AdventureService) {}
+
+  @Get('state/:userId')
+  @ApiOperation({ summary: 'Campanha, acampamento aberto e decisão pendente' })
+  getState(@Param('userId') userId: string): Promise<AdventureView> {
+    return this.adventure.getView(userId);
+  }
+
+  @Post('quest/:userId')
+  @ApiOperation({ summary: 'Escolher a quest do próximo foco' })
+  chooseQuest(@Param('userId') userId: string, @Body() body: ChooseQuestDto) {
+    return this.adventure.chooseQuest(userId, body.kind, body.taskId);
+  }
+
+  @Post('quest/:userId/clear')
+  clearQuest(@Param('userId') userId: string) {
+    return this.adventure.clearQuest(userId);
+  }
+
+  @Post('decision/:userId')
+  @ApiOperation({ summary: 'Responder a decisão do acampamento, ou pular' })
+  decide(@Param('userId') userId: string, @Body() body: DecideDto) {
+    return this.adventure.decide(userId, body.optionId ?? null);
+  }
+
+  @Post('lamp/:userId')
+  lightLamp(@Param('userId') userId: string) {
+    return this.adventure.lightLamp(userId);
+  }
+
+  @Post('potion/:userId/brew')
+  brew(@Param('userId') userId: string) {
+    return this.adventure.brew(userId);
+  }
+
+  @Post('potion/:userId/drink')
+  drink(@Param('userId') userId: string) {
+    return this.adventure.drink(userId);
+  }
+}

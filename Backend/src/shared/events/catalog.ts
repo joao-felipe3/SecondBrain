@@ -17,6 +17,7 @@ import type {
   GameRewardGrantedEvent,
 } from './game.events';
 import type { PomodoroSessionLoggedEvent } from './pomodoro.events';
+import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
 import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 
@@ -43,6 +44,7 @@ export const DomainEvents = {
   CycleReopened: 'cycle.reopened',
   AnchorCompleted: 'anchor.completed',
   DayClosed: 'day.closed',
+  AdventureRegionFinished: 'adventure.region_finished',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -67,6 +69,7 @@ export interface DomainEventMap {
   'cycle.reopened': CycleReopenedEvent;
   'anchor.completed': AnchorCompletedEvent;
   'day.closed': DayClosedEvent;
+  'adventure.region_finished': AdventureRegionFinishedEvent;
 }
 
 /**

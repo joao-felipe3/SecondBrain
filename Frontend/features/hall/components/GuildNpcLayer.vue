@@ -2,7 +2,7 @@
   <!-- VIDA NA CENA: vinhetas pintadas na própria ilustração; deve ficar dentro do GuildSceneSpace -->
   <div class="hall-life-layer" :class="`is-${layer}`">
     <div
-      v-for="v in views"
+      v-for="v in shown"
       :key="v.id"
       :ref="(el) => setVignetteRef(v.id, el)"
       class="hall-vignette"
@@ -60,7 +60,7 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import {
   useHallLife,
@@ -70,6 +70,7 @@ import {
   type HallLifeLayer,
 } from '~/features/hall/composables/useHallLife';
 import { useHallMusic } from '~/features/hall/composables/useHallMusic';
+import { useHallRoster } from '~/features/hall/composables/useHallRoster';
 
 const props = withDefaults(defineProps<{ layer?: HallLifeLayer }>(), { layer: 'base' });
 
@@ -79,6 +80,9 @@ const emit = defineEmits<{
 }>();
 
 const { views, active, previous, fade } = useHallLife({ layer: props.layer });
+// quem ainda não voltou para a guilda não é desenhado (nem tem som)
+const { isPresent } = useHallRoster();
+const shown = computed(() => views.value.filter((v) => isPresent(v.id)));
 const activePuppets = ref(new Set<string>());
 const vignetteElements = new Map<string, Element>();
 let proximityObserver: IntersectionObserver | null = null;
@@ -120,7 +124,7 @@ onMounted(() => {
     );
     for (const el of vignetteElements.values()) proximityObserver.observe(el);
   } else {
-    for (const view of views.value) {
+    for (const view of shown.value) {
       if (view.puppet) setPuppetActive(view.id, true);
     }
   }

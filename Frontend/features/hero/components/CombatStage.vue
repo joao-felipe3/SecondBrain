@@ -2,6 +2,9 @@
   <div class="combat-stage" :class="{ 'is-focus-presentation': focusPresentation }">
     <div class="stage-bar">
       <span class="fsm-badge" :class="`is-${combat.state.toLowerCase()}`">{{ combat.state }}</span>
+      <span v-if="forest" class="quest-pill">
+        {{ forest.quest === 'gather' ? '🌿 Colhendo na floresta' : '🏹 Caçando na floresta' }}
+      </span>
       <span v-if="combat.dps > 0" class="dps-pill">{{ combat.dps }} DPS</span>
       <span v-if="combat.lastCriticalStrike" class="crit-pill">
         ⚡ CRÍTICO −{{ combat.lastCriticalStrike.damage }} HP
@@ -38,7 +41,9 @@
         :compact="!focusPresentation"
         :cover="focusPresentation"
         :focus-sprites="focusPresentation"
-        :background="focusPresentation ? '/sprites/scenes/masmorra-focus.webp' : undefined"
+        :background="background"
+        :quest="forest?.quest"
+        :monster="forest?.monster"
       />
     </div>
 
@@ -60,6 +65,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useForestStage } from '~/features/adventure/composables/useForestStage';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useCombatSocket } from '~/composables/useCombatSocket';
@@ -67,8 +73,19 @@ import { currentCharacter } from '~/composables/useCharacter';
 import { getUserId } from '~/composables/utils/userId';
 import { useCombatStore } from '~/stores/combat';
 
-withDefaults(defineProps<{ focusPresentation?: boolean }>(), {
-  focusPresentation: false,
+const props = withDefaults(
+  defineProps<{
+    focusPresentation?: boolean;
+    /** a tarefa em foco; com quest nela, o palco é a floresta da Aventura */
+    questTaskId?: string | null;
+  }>(),
+  { focusPresentation: false, questTaskId: null },
+);
+
+const forest = useForestStage(() => props.questTaskId);
+const background = computed(() => {
+  if (forest.value) return '/sprites/adventure/floresta-foco.webp';
+  return props.focusPresentation ? '/sprites/scenes/masmorra-focus.webp' : undefined;
 });
 
 const combat = useCombatStore();
@@ -165,6 +182,10 @@ const lowEnergyAlert = computed(
 .fsm-badge.is-interrupted {
   background: rgba(239, 68, 68, 0.25);
   color: #fca5a5;
+}
+.quest-pill {
+  color: #a7f3d0;
+  font-weight: 700;
 }
 .crit-pill {
   color: #fde047;

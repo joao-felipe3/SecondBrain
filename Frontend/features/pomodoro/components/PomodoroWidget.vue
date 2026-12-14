@@ -3,14 +3,14 @@
   <div
     v-if="isFocusMode"
     class="focus-screen"
-    :class="{ 'is-break': isBreak }"
+    :class="{ 'is-break': isBreak, 'has-camp': isBreak && hasCamp }"
     role="dialog"
     aria-label="Modo foco"
   >
-    <CombatStage v-if="!isBreak" focus-presentation />
+    <CombatStage v-if="!isBreak" focus-presentation :quest-task-id="state.taskId" />
 
     <header class="focus-quest focus-plaque">
-      <span class="focus-quest-label">{{ isBreak ? 'Refúgio da dungeon' : 'Missão atual' }}</span>
+      <span class="focus-quest-label">{{ isBreak ? refugeLabel : 'Missão atual' }}</span>
       <p class="focus-task">
         {{ activeTask?.name ?? (isBreak ? 'Recupere suas energias' : 'Sua jornada continua') }}
       </p>
@@ -46,6 +46,8 @@
       title="Foco completo. Como está o seu dia?"
       @checked="breakCheckedIn = true"
     />
+
+    <AdventureCamp v-if="isBreak" class="focus-camp" />
 
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
@@ -98,11 +100,7 @@
     </div>
 
     <p class="focus-scene-caption" aria-hidden="true">
-      {{
-        isBreak
-          ? 'Um momento de descanso entre batalhas'
-          : 'A batalha avança enquanto você mantém o foco'
-      }}
+      {{ sceneCaption }}
     </p>
   </div>
 
@@ -138,6 +136,7 @@
             @keydown.enter.prevent="onStartSprint"
           />
         </label>
+        <QuestPicker v-if="selectedTaskId" v-model="questKind" />
         <div class="pw-actions">
           <button
             type="button"
@@ -179,6 +178,8 @@
             Modo foco
           </button>
         </div>
+
+        <AdventureCamp v-if="isBreak" />
 
         <!-- trocar a tarefa no meio do foco: pede a razão -->
         <div v-if="canSwitch" class="pw-switch">
@@ -242,6 +243,9 @@ import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useCombatSocket } from '~/composables/useCombatSocket';
+import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
+import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
+import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
@@ -285,6 +289,17 @@ const {
 const { isFocusMode, enter, exit } = useFocusMode();
 const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
+const adventure = useAdventure();
+const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
+const refugeLabel = computed(() => (hasCamp.value ? 'Acampamento na floresta' : 'Refúgio da dungeon'));
+const questKind = ref<QuestKind | ''>('');
+const sceneCaption = computed(() => {
+  if (isBreak.value) return 'Um momento de descanso entre batalhas';
+  const quest = adventure.view.value?.quest;
+  return quest?.kind === 'gather' && quest.taskId === state.value.taskId
+    ? 'A coleta segue enquanto você mantém o foco'
+    : 'A batalha avança enquanto você mantém o foco';
+});
 
 /** já marcou o check-in nesta pausa (some até o próximo foco) */
 const breakCheckedIn = ref(false);
@@ -401,7 +416,9 @@ function warnIfNotDoing(id: string) {
 function onStartFocus() {
   warnIfNotDoing(selectedTaskId.value);
   // começar o foco abre a tela de foco, como o play do cartão
-  if (startFocus(selectedTaskId.value)) {
+  const taskId = selectedTaskId.value;
+  if (startFocus(taskId)) {
+    void adventure.setQuest(questKind.value, taskId);
     selectedTaskId.value = '';
     open.value = false;
     enter();
@@ -417,7 +434,9 @@ function onOpenMaker() {
 
 function onLaunchMaker() {
   warnIfNotDoing(maker.taskId.value);
+  const taskId = maker.taskId.value;
   if (maker.launchMaker()) {
+    void adventure.setQuest(questKind.value, taskId);
     selectedTaskId.value = '';
     open.value = false;
     enter();
@@ -548,6 +567,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+  /* com o acampamento aberto o painel passa da tela do celular: rola por dentro */
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
   padding: 1.1rem 1.3rem 1.2rem;
   border: 2px solid rgba(36, 16, 2, 0.5);
   border-radius: 7px 11px 8px 10px;
@@ -555,6 +577,10 @@ onBeforeUnmount(() => {
   color: var(--ink);
   font-family: 'IM Fell English', Georgia, serif;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.pw-panel > * {
+  flex-shrink: 0;
 }
 
 .pw-kind {
@@ -738,6 +764,14 @@ onBeforeUnmount(() => {
     #120d0a;
 }
 
+/* com aventura, a pausa acontece no acampamento (cenário provisório: scripts/adventure/camp_scene.py) */
+.focus-screen.is-break.has-camp {
+  background:
+    linear-gradient(180deg, rgba(8, 8, 16, 0.25), transparent 45%, rgba(10, 6, 4, 0.55)),
+    url('/sprites/adventure/acampamento-floresta.webp') center / cover no-repeat,
+    #0c0e1a;
+}
+
 .focus-check-in {
   width: min(420px, 90vw);
   padding: 0.7rem 0.9rem 0.8rem;
@@ -751,12 +785,31 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.focus-screen > .focus-camp {
+  position: fixed;
+  z-index: 7;
+  bottom: clamp(96px, 14vh, 150px);
+  left: 50%;
+  width: min(720px, 92vw);
+  max-height: 46vh;
+  transform: translateX(-50%);
+}
+
 .focus-screen > .focus-check-in {
   position: fixed;
   z-index: 6;
   top: 26vh;
   left: 50%;
   transform: translateX(-50%);
+}
+
+/* no acampamento o meio da tela é da cena: o check-in vai para o canto */
+.focus-screen.has-camp > .focus-check-in {
+  top: clamp(24px, 4vh, 48px);
+  right: clamp(24px, 3vw, 48px);
+  left: auto;
+  width: min(300px, 26vw);
+  transform: none;
 }
 
 .focus-kind {
