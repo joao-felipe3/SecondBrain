@@ -12,6 +12,13 @@
           ><span class="subtitle-full">Recepção de Aventureiros & Mural de Missões</span
           ><span class="subtitle-short">Recepção & Mural de Missões</span></span
         >
+        <div v-if="streakDays > 0 || furiousCount > 0 || hasNewChronicle" class="hall-live-pills">
+          <span v-if="streakDays > 0" class="hall-pill is-streak">🔥 {{ streakDays }}d de chama</span>
+          <span v-if="furiousCount > 0" class="hall-pill is-threat">⚠️ {{ furiousCount }} em fúria</span>
+          <NuxtLink to="/chronicles" class="hall-pill is-chronicles">
+            {{ hasNewChronicle ? '📖 Nova crônica!' : '📖 Crônicas' }}
+          </NuxtLink>
+        </div>
       </div>
 
       <!-- Botão Mute / Unmute Diegético -->
@@ -28,7 +35,49 @@
 </template>
 
 <script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
 import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { currentCharacter } from '~/composables/useCharacter';
+import { getUserId } from '~/composables/utils/userId';
+import { useTaskStore } from '~/stores/task';
+
+const character = currentCharacter;
+const taskStore = useTaskStore();
+const { get } = useApiFetch();
+const hasNewChronicle = ref(false);
+
+onMounted(async () => {
+  try {
+    const res = await get<{
+      hasRecentBardChronicle?: boolean;
+      entries?: Array<{ _id?: string; createdAt?: string; periodEnd?: string }>;
+    }>(`/chronicles/${encodeURIComponent(getUserId())}?limit=5`);
+    const latest = res?.entries?.[0];
+    const latestKey = latest?._id || latest?.createdAt || latest?.periodEnd || '';
+    const seenKey =
+      typeof localStorage !== 'undefined' ? localStorage.getItem('chronicles-last-seen') || '' : '';
+    hasNewChronicle.value = Boolean(
+      latestKey &&
+      latestKey !== seenKey &&
+      (res?.hasRecentBardChronicle || (res?.entries?.length ?? 0) > 0),
+    );
+  } catch {
+    // offline em testes unitários
+  }
+});
+
+const streakDays = computed(() => Number(character.value?.streak?.current ?? 0));
+const furiousCount = computed(() => {
+  const now = Date.now();
+  return (taskStore.tasks as Array<{ deadline?: string; status?: string; kind?: string }>).filter(
+    (t) => {
+      if (!t.deadline || t.status === 'done' || t.kind === 'upkeep') return false;
+      const hours = (new Date(t.deadline).getTime() - now) / 3_600_000;
+      return hours < 24;
+    },
+  ).length;
+});
 
 defineProps<{
   isMuted: boolean;

@@ -73,6 +73,12 @@ export abstract class TaskRepository {
 
   /** Aplica a mudança e devolve a tarefa como ficou, ou `null` se não existe. */
   abstract update(id: string, patch: TaskPatch): Promise<TaskRecord | null>;
+  /** Incrementa `postponeCount` atomicamente quando o prazo de tarefa aberta avança de dia. */
+  async incrementPostponeCount(id: string): Promise<TaskRecord | null> {
+    const current = await this.findById(id);
+    if (!current) return null;
+    return this.update(id, { postponeCount: (current.postponeCount ?? 0) + 1 });
+  }
   /** Uma mudança por tarefa, num lote só. Devolve quantas mudaram. */
   abstract updateEach(changes: Array<{ id: string; patch: TaskPatch }>): Promise<number>;
   /** A mesma mudança em todas as tarefas do filtro. Devolve quantas mudaram. */

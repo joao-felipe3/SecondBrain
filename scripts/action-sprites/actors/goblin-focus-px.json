@@ -1,0 +1,55 @@
+{
+  "actor": "monsters/goblin-focus-px",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/goblin-px.blend",
+  "size": 256,
+  "yaw": 40,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "file": "Warrior Idle.fbx",
+      "fps": 8,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -28,
+      "mirror": true
+    },
+    "attack": {
+      "file": "Stable Sword Inward Slash.fbx",
+      "fps": 12,
+      "mirror": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 12,
+      "mirror": true
+    },
+    "defeat": {
+      "file": "Standing React Large From Front.fbx",
+      "fps": 12,
+      "loop": false,
+      "topple": 0.35,
+      "mirror": true
+    }
+  },
+  "elevation": 30,
+  "pixel": {
+    "body": 74,
+    "selout": false,
+    "rim": 0,
+    "palette": "palette.json",
+    "colors": 0,
+    "head": "assets-raw/heads/goblin.png",
+    "headScale": 1.6,
+    "depth": true
+  },
+  "headSprite": {
+    "center": 0
+  },
+  "boneScale": {
+    "UpLeg": 0.8,
+    "Leg": 0.8,
+    "Arm": 1.05
+  },
+  "maxKb": 700
+}

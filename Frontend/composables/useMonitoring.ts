@@ -1,0 +1,498 @@
+import { getActivePinia } from 'pinia';
+import { computed, ref } from 'vue';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { useSettings, type EmaQuestionKey, type Settings } from '~/composables/useSettings';
+import { getUserId } from '~/composables/utils/userId';
+import { useWellbeingStore } from '~/stores/wellbeing';
+
+export type PrivacyMatchType = 'domain' | 'app' | 'keyword';
+export type SignalClassification = 'productive' | 'neutral' | 'distracted';
+
+export interface MonitoringPrivacyRuleView {
+  _id: string;
+  pattern: string;
+  matchType: PrivacyMatchType;
+  recordSignal: boolean;
+  allowAi: boolean;
+  forcedLabel: SignalClassification | null;
+}
+
+export interface ContextSignalView {
+  _id: string;
+  source: 'manual' | 'app' | 'os-guardian';
+  sanitizedText: string;
+  extractedHost: string | null;
+  appOrSite: string | null;
+  classification: SignalClassification;
+  confidence: number;
+  rationale: string;
+  classificationSource: 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected';
+  allowAiSnapshot: boolean;
+  dayKey: string;
+  occurredAt: string;
+}
+
+export type IfThenTriggerType =
+  'task-postponed' | 'time-of-day' | 'distraction-streak' | 'low-checkin' | 'focus-interrupted';
+
+export type IfThenActionType =
+  | 'suggest-5min-sprint'
+  | 'gentle-nudge'
+  | 'quick-checkin'
+  | 'resume-mission'
+  | 'suggest-decompose'
+  | 'suggest-upkeep'
+  | 'suggest-small-wins'
+  | 'custom-message';
+
+export interface IfThenRuleView {
+  _id: string;
+  name: string;
+  trigger: {
+    type: IfThenTriggerType;
+    minPostpones?: number;
+    hhmm?: string;
+    minStreak?: number;
+    maxRating?: number;
+  };
+  action: {
+    type: IfThenActionType;
+    message: string;
+    sprintMinutes?: number;
+  };
+  cooldownMinutes: number;
+  enabled: boolean;
+}
+
+export interface InterventionLogView {
+  _id: string;
+  triggerType: IfThenTriggerType;
+  actionType: IfThenActionType;
+  title: string;
+  message: string;
+  suggestedTaskId: string | null;
+  suggestedTaskName: string | null;
+  sprintMinutes: number;
+  status: 'pending' | 'snoozed' | 'dismissed' | 'accepted';
+  activeCombatWarning: boolean;
+  occurredAt: string;
+}
+
+export interface EmaDayPartView {
+  dayPart: 'morning' | 'afternoon' | 'evening' | 'night';
+  checkinsCount: number;
+  avgEnergy: number | null;
+  avgMood: number | null;
+  avgAnxiety: number | null;
+  avgClarity: number | null;
+  focusCompletionRate: number | null;
+  deepMinutes: number;
+  distractionRate: number | null;
+}
+
+export interface EmaSummaryView {
+  sampleCount: number;
+  minSamplesRequired: number;
+  sufficientSample: boolean;
+  averagesByDimension: Record<EmaQuestionKey, number | null>;
+  byDayPart: EmaDayPartView[];
+  insights: string[];
+}
+
+const signals = ref<ContextSignalView[]>([]);
+const rules = ref<MonitoringPrivacyRuleView[]>([]);
+const ifThenRules = ref<IfThenRuleView[]>([]);
+const interventions = ref<InterventionLogView[]>([]);
+const emaSummary = ref<EmaSummaryView | null>(null);
+const loaded = ref(false);
+const rulesLoaded = ref(false);
+const promptDue = ref(false);
+const lastPromptAt = ref(0);
+export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'ema';
+
+const busy = ref(false);
+const drawerOpen = ref(false);
+const drawerTab = ref<MonitoringDrawerTab>('signals');
+
+export function resetMonitoringState() {
+  signals.value = [];
+  rules.value = [];
+  ifThenRules.value = [];
+  interventions.value = [];
+  emaSummary.value = null;
+  loaded.value = false;
+  rulesLoaded.value = false;
+  promptDue.value = false;
+  lastPromptAt.value = 0;
+  busy.value = false;
+  drawerOpen.value = false;
+  drawerTab.value = 'signals';
+}
+
+export interface RoutineSleepBlock {
+  kind?: string;
+  daysOfWeek: number[];
+  startMinute: number;
+  durationMinutes: number;
+}
+
+const routineSleepBlocks = ref<RoutineSleepBlock[]>([]);
+let routineSleepLoaded = false;
+
+export function isClientInQuietHours(
+  now: Date,
+  s: Pick<Settings, 'quietHoursStart' | 'quietHoursEnd'> & {
+    quietHoursUseRoutineSleep?: boolean;
+  },
+  sleepBlocks: RoutineSleepBlock[] = routineSleepBlocks.value,
+): boolean {
+  if (s.quietHoursUseRoutineSleep !== false && sleepBlocks.length > 0) {
+    const minuteOfDay = now.getHours() * 60 + now.getMinutes();
+    const dayOfWeek = now.getDay();
+    const prevDayOfWeek = (dayOfWeek + 6) % 7;
+    for (const block of sleepBlocks) {
+      const start = Number(block.startMinute) || 0;
+      const dur = Math.max(0, Number(block.durationMinutes) || 0);
+      const end = start + dur;
+      if (block.daysOfWeek?.includes(dayOfWeek)) {
+        if (end <= 1440 && minuteOfDay >= start && minuteOfDay < end) return true;
+        if (end > 1440 && minuteOfDay >= start) return true;
+      }
+      if (end > 1440 && block.daysOfWeek?.includes(prevDayOfWeek)) {
+        if (minuteOfDay < end - 1440) return true;
+      }
+    }
+    return false;
+  }
+
+  const start = ((Number(s.quietHoursStart) % 1440) + 1440) % 1440;
+  const end = ((Number(s.quietHoursEnd) % 1440) + 1440) % 1440;
+  if (start === end) return false;
+  const minuteOfDay = now.getHours() * 60 + now.getMinutes();
+  if (start < end) return minuteOfDay >= start && minuteOfDay < end;
+  return minuteOfDay >= start || minuteOfDay < end;
+}
+
+export function refreshMonitoringIfLoaded() {
+  if (!loaded.value) return;
+  const m = useMonitoring();
+  void m.loadSignals();
+  void m.loadInterventions();
+}
+
+export function useMonitoring() {
+  const { get, post, patch, remove } = useApiFetch();
+  const { effective, fetchSettings } = useSettings();
+
+  const isEnabled = computed(() => effective.value.monitoringEnabled === true);
+  const isPaused = computed(() => effective.value.monitoringPaused === true);
+
+  function checkPromptDue(nowMs = Date.now()): boolean {
+    const s = effective.value;
+    if (!s.monitoringEnabled || s.monitoringPaused || s.silenceNotifications) {
+      promptDue.value = false;
+      return false;
+    }
+    if (s.quietHoursUseRoutineSleep !== false && !routineSleepLoaded) {
+      routineSleepLoaded = true;
+      void get<RoutineSleepBlock[]>(`/routine/${encodeURIComponent(getUserId())}`)
+        .then((blocks) => {
+          if (Array.isArray(blocks)) {
+            routineSleepBlocks.value = blocks.filter((b) => b.kind === 'sleep');
+          }
+        })
+        .catch(() => undefined);
+    }
+    if (isClientInQuietHours(new Date(nowMs), s)) {
+      promptDue.value = false;
+      return false;
+    }
+    const intervalMs = Math.max(5, Number(s.monitoringIntervalMinutes || 30)) * 60_000;
+    if (lastPromptAt.value === 0) {
+      lastPromptAt.value = nowMs;
+      return false;
+    }
+    if (nowMs - lastPromptAt.value >= intervalMs) {
+      promptDue.value = true;
+      return true;
+    }
+    return promptDue.value;
+  }
+
+  function dismissPrompt(nowMs = Date.now()) {
+    promptDue.value = false;
+    lastPromptAt.value = nowMs;
+  }
+
+  async function loadSignals(limit = 30) {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<ContextSignalView[]>(`/monitoring/${userId}/signals?limit=${limit}`);
+      signals.value = Array.isArray(res) ? res : [];
+      loaded.value = true;
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function loadRules() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<MonitoringPrivacyRuleView[]>(`/monitoring/${userId}/privacy-rules`);
+      rules.value = Array.isArray(res) ? res : [];
+      rulesLoaded.value = true;
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function submitSignal(input: {
+    text: string;
+    appOrSite?: string;
+    activeTaskId?: string | null;
+  }) {
+    const cleanText = input.text.trim();
+    if (!cleanText) return null;
+    busy.value = true;
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await post<{ recorded: boolean; reason?: string; signal?: ContextSignalView }>(
+        `/monitoring/${userId}/signals`,
+        {
+          text: cleanText,
+          source: 'manual',
+          ...(input.appOrSite?.trim() ? { appOrSite: input.appOrSite.trim() } : {}),
+          ...(input.activeTaskId ? { activeTaskId: input.activeTaskId } : {}),
+          tzOffsetMinutes: new Date().getTimezoneOffset(),
+        },
+      );
+      dismissPrompt();
+      if (res?.recorded && res.signal) {
+        signals.value = [res.signal, ...signals.value].slice(0, 50);
+        if (res.signal.classification === 'distracted') {
+          void loadInterventions();
+        }
+      }
+      return res;
+    } finally {
+      busy.value = false;
+    }
+  }
+
+  async function togglePause(paused?: boolean) {
+    const userId = encodeURIComponent(getUserId());
+    const res = await post<{ monitoringPaused: boolean }>(`/monitoring/${userId}/toggle-pause`, {
+      ...(typeof paused === 'boolean' ? { paused } : {}),
+    });
+    if (res?.monitoringPaused) promptDue.value = false;
+    await fetchSettings(getUserId()).catch(() => undefined);
+    return res;
+  }
+
+  async function savePrivacyRule(payload: {
+    pattern: string;
+    matchType: PrivacyMatchType;
+    recordSignal: boolean;
+    allowAi: boolean;
+    forcedLabel?: SignalClassification | null;
+  }) {
+    const userId = encodeURIComponent(getUserId());
+    const saved = await post<MonitoringPrivacyRuleView>(`/monitoring/${userId}/privacy-rules`, payload);
+    if (saved?._id) {
+      const idx = rules.value.findIndex((r) => r.pattern === saved.pattern);
+      if (idx >= 0) rules.value.splice(idx, 1, saved);
+      else rules.value = [saved, ...rules.value];
+    }
+    return saved;
+  }
+
+  async function removePrivacyRule(ruleId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await remove(`/monitoring/${userId}/privacy-rules/${encodeURIComponent(ruleId)}`);
+    rules.value = rules.value.filter((r) => r._id !== ruleId);
+  }
+
+  function openDrawer(tab: MonitoringDrawerTab = 'signals') {
+    drawerTab.value = tab;
+    drawerOpen.value = true;
+    void loadSignals();
+  }
+
+  function closeDrawer() {
+    drawerOpen.value = false;
+  }
+
+  async function submitFeedback(
+    signalId: string,
+    payload: {
+      classification: SignalClassification;
+      note?: string;
+      createRule?: boolean;
+      rulePattern?: string;
+      matchType?: PrivacyMatchType;
+      allowAi?: boolean;
+    },
+  ) {
+    const userId = encodeURIComponent(getUserId());
+    const res = await patch<{
+      signal: ContextSignalView;
+      createdRule?: MonitoringPrivacyRuleView | null;
+    }>(`/monitoring/${userId}/signals/${encodeURIComponent(signalId)}/feedback`, payload);
+    if (res?.signal?._id) {
+      const idx = signals.value.findIndex((s) => s._id === res.signal._id);
+      if (idx >= 0) signals.value.splice(idx, 1, res.signal);
+      else signals.value = [res.signal, ...signals.value];
+    }
+    if (res?.createdRule?._id) {
+      const idx = rules.value.findIndex((r) => r.pattern === res.createdRule!.pattern);
+      if (idx >= 0) rules.value.splice(idx, 1, res.createdRule);
+      else rules.value = [res.createdRule, ...rules.value];
+    }
+    return res;
+  }
+
+  async function loadIfThenRules() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<IfThenRuleView[]>(`/monitoring/${userId}/if-then-rules`);
+      ifThenRules.value = Array.isArray(res) ? res : [];
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function createIfThenRule(payload: {
+    name: string;
+    trigger: IfThenRuleView['trigger'];
+    action: IfThenRuleView['action'];
+    cooldownMinutes?: number;
+  }) {
+    const userId = encodeURIComponent(getUserId());
+    const created = await post<IfThenRuleView>(`/monitoring/${userId}/if-then-rules`, payload);
+    if (created?._id) ifThenRules.value = [created, ...ifThenRules.value];
+    return created;
+  }
+
+  async function toggleIfThenRule(ruleId: string, enabled: boolean) {
+    const userId = encodeURIComponent(getUserId());
+    const updated = await patch<IfThenRuleView>(
+      `/monitoring/${userId}/if-then-rules/${encodeURIComponent(ruleId)}`,
+      { enabled },
+    );
+    if (updated?._id) {
+      const idx = ifThenRules.value.findIndex((r) => r._id === updated._id);
+      if (idx >= 0) ifThenRules.value.splice(idx, 1, updated);
+    }
+    return updated;
+  }
+
+  async function removeIfThenRule(ruleId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await remove(`/monitoring/${userId}/if-then-rules/${encodeURIComponent(ruleId)}`);
+    ifThenRules.value = ifThenRules.value.filter((r) => r._id !== ruleId);
+  }
+
+  async function loadInterventions() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<InterventionLogView[]>(`/monitoring/${userId}/interventions`);
+      interventions.value = Array.isArray(res) ? res : [];
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function snoozeIntervention(interventionId: string, minutes = 60) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/snooze`, {
+      minutes,
+    });
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
+  async function dismissIntervention(interventionId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/dismiss`, {});
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
+  async function acceptIntervention(interventionId: string) {
+    const userId = encodeURIComponent(getUserId());
+    await post(`/monitoring/${userId}/interventions/${encodeURIComponent(interventionId)}/accept`, {});
+    interventions.value = interventions.value.filter((i) => i._id !== interventionId);
+  }
+
+  async function submitEma(answers: Partial<Record<EmaQuestionKey, number>>) {
+    const userId = encodeURIComponent(getUserId());
+    const saved = await post(`/monitoring/${userId}/ema`, {
+      answers,
+      tzOffsetMinutes: new Date().getTimezoneOffset(),
+    });
+    if (typeof answers.energy === 'number') {
+      if (getActivePinia()) {
+        useWellbeingStore().log({
+          energy: Math.max(0, Math.min(100, Math.round((answers.energy - 1) * 25))),
+          energySource: 'manual',
+        });
+      }
+      scheduleCharacterRefresh(0);
+    }
+    void loadEmaSummary();
+    void loadInterventions();
+    return saved;
+  }
+
+  async function loadEmaSummary(days = 30) {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const tz = new Date().getTimezoneOffset();
+      const res = await get<EmaSummaryView>(
+        `/monitoring/${userId}/ema/summary?days=${days}&tzOffsetMinutes=${tz}`,
+      );
+      if (res && typeof res.sampleCount === 'number') {
+        emaSummary.value = res;
+      }
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  return {
+    signals,
+    rules,
+    ifThenRules,
+    interventions,
+    emaSummary,
+    loaded,
+    rulesLoaded,
+    promptDue,
+    lastPromptAt,
+    busy,
+    drawerOpen,
+    drawerTab,
+    isEnabled,
+    isPaused,
+    checkPromptDue,
+    dismissPrompt,
+    loadSignals,
+    loadRules,
+    submitSignal,
+    togglePause,
+    savePrivacyRule,
+    removePrivacyRule,
+    openDrawer,
+    closeDrawer,
+    submitFeedback,
+    loadIfThenRules,
+    createIfThenRule,
+    toggleIfThenRule,
+    removeIfThenRule,
+    loadInterventions,
+    snoozeIntervention,
+    dismissIntervention,
+    acceptIntervention,
+    submitEma,
+    loadEmaSummary,
+  };
+}

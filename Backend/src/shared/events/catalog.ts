@@ -3,6 +3,7 @@ import type {
   TaskCompletedEvent,
   TaskCreatedEvent,
   TaskDeletedEvent,
+  TaskPostponedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
   TaskStatusMovedEvent,
@@ -29,6 +30,7 @@ export const DomainEvents = {
   TaskStatusMoved: 'task.status_moved',
   TaskUpdated: 'task.updated',
   TaskDeleted: 'task.deleted',
+  TaskPostponed: 'task.postponed',
   TaskProgressUpdated: 'task.progress_updated',
   TaskRecurringSkipped: 'task.recurring_skipped',
   TasksBulkCreated: 'task.bulk_created',
@@ -52,6 +54,7 @@ export interface DomainEventMap {
   'task.status_moved': TaskStatusMovedEvent;
   'task.updated': TaskUpdatedEvent;
   'task.deleted': TaskDeletedEvent;
+  'task.postponed': TaskPostponedEvent;
   'task.progress_updated': TaskProgressUpdatedEvent;
   'task.recurring_skipped': TaskRecurringSkippedEvent;
   'task.bulk_created': BulkTasksCreatedEvent;
@@ -71,7 +74,6 @@ export interface DomainEventMap {
  * precisa de ao menos um ouvinte (há teste para isso).
  */
 export const AUDIT_ONLY_EVENTS: ReadonlySet<DomainEventName> = new Set<DomainEventName>([
-  DomainEvents.GameRewardGranted,
   DomainEvents.GameLevelUp,
   DomainEvents.CharacterCheckedIn,
   DomainEvents.DayClosed,

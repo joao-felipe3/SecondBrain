@@ -1,6 +1,6 @@
 // Salas da guilda e a navegação entre elas: a barra global (GuildRoomNav) e os atalhos de teclado usam esta lista.
 export interface GuildRoomLink {
-  id: 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day';
+  id: 'hall' | 'tasks' | 'projects' | 'calendar' | 'shop' | 'day' | 'chronicles';
   path: string;
   label: string;
   icon: string;
@@ -13,6 +13,7 @@ export const GUILD_ROOMS: readonly GuildRoomLink[] = [
   { id: 'calendar', path: '/calendar', label: 'Sala de Campanhas', icon: '🗺️' },
   { id: 'shop', path: '/shop', label: 'Taverna', icon: '🍺' },
   { id: 'day', path: '/day', label: 'Gabinete do Dia', icon: '⏳' },
+  { id: 'chronicles', path: '/chronicles', label: 'Salão de Crônicas', icon: '📖' },
 ];
 
 /** Sala de um endereço (aceita o apelido antigo `/task`, maiúsculas e barra no fim); nulo para telas fora das salas. */

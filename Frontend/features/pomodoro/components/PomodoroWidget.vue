@@ -1,27 +1,42 @@
 <template>
   <!-- Modo foco: tela só com o relógio e a missão, num salão à luz de vela -->
-  <div v-if="isFocusMode" class="focus-screen" role="dialog" aria-label="Modo foco">
-    <p class="focus-kind">{{ kindLabel }}</p>
+  <div
+    v-if="isFocusMode"
+    class="focus-screen"
+    :class="{ 'is-break': isBreak }"
+    role="dialog"
+    aria-label="Modo foco"
+  >
+    <CombatStage v-if="!isBreak" focus-presentation />
 
-    <div class="focus-ring">
-      <svg viewBox="0 0 200 200" aria-hidden="true">
-        <circle class="ring-track" cx="100" cy="100" r="92" />
-        <circle
-          class="ring-progress"
-          cx="100"
-          cy="100"
-          r="92"
-          :stroke-dasharray="RING_LENGTH"
-          :stroke-dashoffset="RING_LENGTH * (1 - progress)"
-        />
-      </svg>
-      <p class="focus-clock" aria-live="off">{{ display }}</p>
-    </div>
+    <header class="focus-quest focus-plaque">
+      <span class="focus-quest-label">{{ isBreak ? 'Refúgio da dungeon' : 'Missão atual' }}</span>
+      <p class="focus-task">
+        {{ activeTask?.name ?? (isBreak ? 'Recupere suas energias' : 'Sua jornada continua') }}
+      </p>
+      <p v-if="activeTask?.description" class="focus-desc">{{ activeTask.description }}</p>
+    </header>
 
-    <div v-if="activeTask" class="focus-quest">
-      <p class="focus-task">{{ activeTask.name }}</p>
-      <p v-if="activeTask.description" class="focus-desc">{{ activeTask.description }}</p>
-    </div>
+    <section class="focus-clock-panel" :aria-label="`${kindLabel}: ${display}`">
+      <p class="focus-kind">{{ kindLabel }}</p>
+      <div class="focus-ring">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="92" />
+          <circle
+            class="ring-progress"
+            cx="100"
+            cy="100"
+            r="92"
+            :stroke-dasharray="RING_LENGTH"
+            :stroke-dashoffset="RING_LENGTH * (1 - progress)"
+          />
+        </svg>
+        <div class="focus-clock-wrap">
+          <span class="focus-clock-caption">{{ isBreak ? 'PAUSA' : 'TEMPO RESTANTE' }}</span>
+          <p class="focus-clock" aria-live="off">{{ display }}</p>
+        </div>
+      </div>
+    </section>
 
     <!-- fim de um foco completo (item 2, P-02): a pausa começa e é a hora natural de marcar como está o dia -->
     <CheckInPicker
@@ -37,7 +52,7 @@
     </div>
 
     <!-- checklist na lateral: dá para marcar os passos sem sair do foco -->
-    <aside v-if="steps.length" class="focus-checklist" aria-label="Checklist">
+    <aside v-if="steps.length" class="focus-checklist" aria-label="Checklist da missão">
       <h3>
         Passos
         <span class="focus-checklist-count">{{ doneSteps }}/{{ steps.length }}</span>
@@ -81,6 +96,14 @@
       </button>
       <button type="button" class="pw-btn pw-btn--main" @click="exit">Sair do foco (Esc)</button>
     </div>
+
+    <p class="focus-scene-caption" aria-hidden="true">
+      {{
+        isBreak
+          ? 'Um momento de descanso entre batalhas'
+          : 'A batalha avança enquanto você mantém o foco'
+      }}
+    </p>
   </div>
 
   <div v-else class="pw-root">
@@ -218,6 +241,8 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
 import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { useCombatSocket } from '~/composables/useCombatSocket';
+import CombatStage from '~/features/hero/components/CombatStage.vue';
 import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
@@ -334,9 +359,18 @@ async function toggleStep(step: { index: number; completed: boolean }) {
       return index === step.index ? { ...asObject, completed: true } : asObject;
     });
     await taskStore.updateMicroTaskChecklistFull(id, full);
+    void useCombatSocket()
+      .triggerChecklistCriticalStrike(id, String(step.index))
+      .catch(() => undefined);
     return;
   }
-  await taskStore.updateMicroTaskChecklistItem(id, step.index, !step.completed);
+  const nextDone = !step.completed;
+  await taskStore.updateMicroTaskChecklistItem(id, step.index, nextDone);
+  if (nextDone) {
+    void useCombatSocket()
+      .triggerChecklistCriticalStrike(id, String(step.index))
+      .catch(() => undefined);
+  }
 }
 
 const activeTaskName = computed(
@@ -673,18 +707,35 @@ onBeforeUnmount(() => {
   position: fixed;
   inset: 0;
   z-index: 9000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1.2rem;
-  padding: 2rem;
+  display: block;
+  padding: 0;
   overflow-y: auto;
   background:
-    radial-gradient(ellipse at 50% 42%, rgba(120, 62, 18, 0.35) 0%, rgba(10, 6, 4, 0) 62%),
-    rgba(10, 6, 4, 0.97);
+    linear-gradient(180deg, rgba(12, 8, 6, 0.52), transparent 43%, rgba(10, 6, 4, 0.78)),
+    url('/sprites/scenes/masmorra-focus.webp') center / cover no-repeat,
+    #120d0a;
   color: hsl(38, 65%, 86%);
   font-family: 'IM Fell English', Georgia, serif;
+}
+
+.focus-screen::before {
+  position: fixed;
+  inset: 14px;
+  z-index: 8;
+  border: 1px solid rgba(220, 166, 83, 0.38);
+  border-radius: 16px;
+  box-shadow:
+    inset 0 0 110px rgba(8, 4, 2, 0.5),
+    0 0 0 1px rgba(15, 8, 5, 0.7);
+  content: '';
+  pointer-events: none;
+}
+
+.focus-screen.is-break {
+  background:
+    linear-gradient(180deg, rgba(69, 44, 24, 0.36), rgba(18, 12, 8, 0.54)),
+    url('/sprites/scenes/masmorra-focus.webp') center / cover no-repeat,
+    #120d0a;
 }
 
 .focus-check-in {
@@ -700,13 +751,47 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
+.focus-screen > .focus-check-in {
+  position: fixed;
+  z-index: 6;
+  top: 26vh;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
 .focus-kind {
   margin: 0;
   font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
   letter-spacing: 0.25em;
   text-transform: uppercase;
-  font-size: 1.2rem;
-  color: hsl(42, 70%, 66%);
+  font-size: 0.9rem;
+  color: hsl(42, 70%, 72%);
+  text-shadow: 0 2px 12px #000;
+}
+
+.focus-plaque {
+  position: fixed;
+  z-index: 5;
+  top: clamp(28px, 5vh, 64px);
+  left: clamp(30px, 5vw, 82px);
+  align-items: flex-start;
+  width: min(440px, 32vw);
+  padding: 1rem 1.35rem 1.1rem;
+  border: 1px solid rgba(215, 173, 105, 0.58);
+  border-left: 4px solid #a6532a;
+  background: linear-gradient(110deg, rgba(22, 14, 10, 0.92), rgba(34, 22, 14, 0.74));
+  box-shadow:
+    0 12px 32px rgba(0, 0, 0, 0.44),
+    inset 0 1px rgba(255, 224, 164, 0.12);
+  text-align: left;
+}
+
+.focus-plaque .focus-task {
+  font-size: clamp(1.25rem, 2vw, 1.9rem);
+}
+.focus-plaque .focus-desc {
+  margin-top: 0.35rem;
+  font-size: 1rem;
 }
 
 /* o relógio dentro de um anel que se enche com o tempo */
@@ -714,7 +799,7 @@ onBeforeUnmount(() => {
   position: relative;
   display: grid;
   place-items: center;
-  width: min(440px, 78vw, 52vh);
+  width: clamp(190px, 20vw, 290px);
   aspect-ratio: 1;
 }
 
@@ -745,9 +830,35 @@ onBeforeUnmount(() => {
 
 .focus-clock {
   margin: 0;
-  font-size: clamp(3.2rem, 11vw, 6.4rem);
+  font-size: clamp(3rem, 8vw, 5.2rem);
   font-family: var(--font-guild-title, serif);
   font-variant-numeric: tabular-nums;
+}
+
+.focus-clock-wrap {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  padding: 1.2rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(42, 21, 11, 0.78),
+    rgba(23, 12, 8, 0.28) 70%,
+    transparent 72%
+  );
+  text-shadow: 0 3px 16px #130904;
+}
+
+.focus-clock-caption {
+  color: rgba(241, 202, 133, 0.75);
+  font:
+    700 0.62rem/1.2 'IM Fell English SC',
+    Georgia,
+    serif;
+  letter-spacing: 0.22em;
 }
 
 .focus-quest {
@@ -761,14 +872,39 @@ onBeforeUnmount(() => {
 
 .focus-task {
   margin: 0;
-  font-size: clamp(1.6rem, 3.6vw, 2.4rem);
+  font-size: clamp(1.3rem, 2.6vw, 2rem);
   line-height: 1.15;
   color: hsl(40, 75%, 90%);
 }
 
+.focus-quest-label {
+  color: #d5a65e;
+  font:
+    700 0.65rem/1.2 'IM Fell English SC',
+    Georgia,
+    serif;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+}
+
+.focus-clock-panel {
+  position: fixed;
+  z-index: 5;
+  top: clamp(18px, 3vh, 42px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+}
+
+.focus-clock-panel .focus-kind {
+  margin: 0 0 -0.45rem;
+}
+
 .focus-desc {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.1rem;
   font-weight: 700;
   font-style: italic;
   line-height: 1.4;
@@ -791,18 +927,22 @@ onBeforeUnmount(() => {
 
 .focus-checklist {
   position: fixed;
-  right: clamp(16px, 3vw, 48px);
+  z-index: 5;
+  right: clamp(30px, 4vw, 68px);
   top: 50%;
   transform: translateY(-50%);
-  width: min(380px, 28vw);
-  max-height: 70vh;
+  width: min(350px, 27vw);
+  max-height: 66vh;
   overflow-y: auto;
   padding: 1rem 1.1rem 1.1rem;
-  border: 2px solid rgba(36, 16, 2, 0.5);
-  border-radius: 7px 11px 8px 10px;
-  background: linear-gradient(180deg, #f6e8c3, #e6cf9a);
+  border: 1px solid #c69b5c;
+  border-radius: 4px;
+  background: linear-gradient(145deg, #f3e2b9, #dfc58f);
   color: #241002;
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+  box-shadow:
+    0 0 0 5px rgba(35, 20, 11, 0.86),
+    0 0 0 6px rgba(191, 139, 68, 0.45),
+    0 16px 42px rgba(0, 0, 0, 0.7);
 }
 
 .focus-checklist h3 {
@@ -836,10 +976,9 @@ onBeforeUnmount(() => {
   align-items: flex-start;
   gap: 0.75rem;
   /* a IM Fell só tem o peso normal: o negrito vem do navegador, e o traço extra engrossa as letras finas */
-  font-size: 1.5rem;
+  font-size: 1.12rem;
   font-weight: 700;
-  line-height: 1.4;
-  -webkit-text-stroke: 0.4px currentColor;
+  line-height: 1.35;
   cursor: pointer;
 }
 
@@ -859,22 +998,176 @@ onBeforeUnmount(() => {
 
 @media (max-width: 1100px) {
   .focus-checklist {
-    position: static;
-    transform: none;
-    width: min(480px, 90vw);
-    max-height: none;
+    right: 24px;
+    width: min(360px, 35vw);
+    max-height: 56vh;
+  }
+
+  .focus-plaque {
+    left: 24px;
+    width: min(320px, 34vw);
+  }
+  .focus-ring {
+    width: clamp(170px, 22vw, 230px);
   }
 }
 
 .focus-bar {
-  width: min(480px, 80vw);
+  position: fixed;
+  z-index: 6;
+  bottom: 100px;
+  left: 50%;
+  width: min(520px, 42vw);
+  transform: translateX(-50%);
+  height: 5px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: rgba(232, 193, 127, 0.17);
+  box-shadow: 0 0 0 1px rgba(193, 142, 78, 0.2);
+}
+
+.focus-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #9d4a1f, #e8b74f);
+  box-shadow: 0 0 12px rgba(232, 183, 79, 0.55);
+  transition: width 0.8s linear;
+}
+
+.focus-screen :deep(.combat-stage) {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation::before) {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('/sprites/scenes/masmorra-focus.webp') center / cover no-repeat;
+  content: '';
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {
+  position: absolute;
+  z-index: 3;
+  top: 20px;
+  right: 24px;
+  width: auto;
+  max-width: min(460px, 40vw);
+  padding: 0.55rem 0.8rem;
+  border: 1px solid rgba(215, 173, 105, 0.42);
+  border-radius: 999px;
+  background: rgba(18, 12, 9, 0.77);
+  box-shadow: 0 5px 20px rgba(0, 0, 0, 0.38);
+  color: #f3dfbb;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .stage-arena) {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .pixel-arena-frame) {
+  width: min(100vw, 177.78vh);
+  aspect-ratio: 16 / 9;
+  filter: drop-shadow(0 18px 60px rgba(0, 0, 0, 0.42));
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .pixel-viewport) {
+  margin: 0 auto;
+  outline: 1px solid rgba(237, 176, 84, 0.15);
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .minimal-toggle) {
+  color: #f0d5a5;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .boss-hp-wrap),
+.focus-screen :deep(.combat-stage.is-focus-presentation .gate-note) {
+  position: absolute;
+  z-index: 3;
+  right: clamp(30px, 4vw, 68px);
+  bottom: 30px;
+  width: min(350px, 27vw);
+  padding: 0.75rem 1rem;
+  border: 1px solid rgba(215, 173, 105, 0.42);
+  background: rgba(18, 12, 9, 0.82);
+  color: #f3dfbb;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .gate-note) {
+  bottom: 100px;
+}
+
+.focus-screen :deep(.combat-stage.is-focus-presentation .energy-recovery-hint) {
+  position: absolute;
+  z-index: 4;
+  bottom: 118px;
+  left: clamp(30px, 4vw, 68px);
+  width: min(360px, 28vw);
+  padding: 0.7rem 0.9rem;
+  background: rgba(34, 22, 12, 0.9);
+  font-size: 0.85rem;
+}
+
+.focus-finish {
+  position: fixed;
+  z-index: 7;
+  bottom: 148px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.65rem 1rem;
+  border: 1px solid rgba(215, 173, 105, 0.54);
+  background: rgba(18, 12, 9, 0.9);
 }
 
 .focus-actions {
+  position: fixed;
+  z-index: 7;
+  bottom: 28px;
+  left: 50%;
+  width: min(94vw, 980px);
+  padding: 0.65rem;
+  border: 1px solid rgba(215, 173, 105, 0.48);
+  border-radius: 12px;
+  background: linear-gradient(180deg, rgba(46, 29, 18, 0.94), rgba(20, 12, 9, 0.96));
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.58),
+    inset 0 1px rgba(255, 224, 164, 0.1);
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 0.6rem;
+  transform: translateX(-50%);
+}
+
+.focus-scene-caption {
+  position: fixed;
+  z-index: 4;
+  bottom: 108px;
+  left: 50%;
+  margin: 0;
+  color: rgba(255, 225, 177, 0.76);
+  font-size: 0.82rem;
+  font-style: italic;
+  text-shadow: 0 2px 8px #000;
+  transform: translateX(-50%);
 }
 
 /* na tela escura os botões do painel (creme, texto herdado) ficavam sem leitura: aqui são de madeira escura */
@@ -921,20 +1214,105 @@ onBeforeUnmount(() => {
   }
 
   .focus-screen {
-    gap: 0.9rem;
-    padding: 1rem;
+    overflow-y: auto;
   }
 
-  .focus-desc {
-    font-size: 1.25rem;
+  .focus-screen::before {
+    inset: 6px;
+    border-radius: 12px;
+  }
+
+  .focus-plaque {
+    top: 18px;
+    left: 18px;
+    width: calc(100vw - 36px);
+    padding: 0.55rem 0.8rem;
+  }
+  .focus-plaque .focus-task {
+    font-size: 1.1rem;
+  }
+  .focus-plaque .focus-desc {
+    display: none;
+  }
+  .focus-clock-panel {
+    top: 112px;
+  }
+  .focus-clock-panel .focus-kind {
+    font-size: 0.72rem;
+  }
+  .focus-ring {
+    width: 174px;
+  }
+  .focus-clock {
+    font-size: 3rem;
+  }
+
+  .focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {
+    top: auto;
+    bottom: 94px;
+    left: 50%;
+    width: calc(100vw - 32px);
+    max-width: none;
+    justify-content: center;
+    border-radius: 10px;
+    transform: translateX(-50%);
+  }
+  .focus-screen :deep(.combat-stage.is-focus-presentation .pixel-arena-frame) {
+    width: min(100vw, 177.78vh);
+  }
+  .focus-screen :deep(.combat-stage.is-focus-presentation .boss-hp-wrap),
+  .focus-screen :deep(.combat-stage.is-focus-presentation .gate-note),
+  .focus-screen :deep(.combat-stage.is-focus-presentation .energy-recovery-hint) {
+    display: none;
+  }
+  .focus-screen > .focus-check-in {
+    top: 300px;
+    width: calc(100vw - 40px);
+  }
+  .focus-checklist {
+    top: auto;
+    right: 16px;
+    bottom: 158px;
+    left: 16px;
+    width: auto;
+    max-height: 25vh;
+    padding: 0.6rem 0.8rem;
+    transform: none;
+  }
+  .focus-checklist h3 {
+    margin-bottom: 0.3rem;
+    font-size: 1.15rem;
+  }
+  .focus-checklist ul {
+    gap: 0.35rem;
+  }
+  .focus-bar {
+    bottom: 137px;
+    width: calc(100vw - 52px);
+  }
+  .focus-finish {
+    bottom: 204px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+  }
+  .focus-actions {
+    bottom: 12px;
+    width: calc(100vw - 24px);
+    padding: 0.45rem;
+    gap: 0.4rem;
+  }
+  .focus-scene-caption {
+    display: none;
   }
 
   .focus-checklist label {
-    font-size: 1.3rem;
+    font-size: 0.95rem;
   }
 
   .focus-actions .pw-btn {
     height: 48px;
+    padding: 0 0.75rem;
+    font-size: 1rem;
   }
 }
 </style>

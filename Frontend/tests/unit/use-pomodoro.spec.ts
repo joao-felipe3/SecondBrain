@@ -18,6 +18,14 @@ import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+// o combate é testado em combat-socket.spec; aqui só importa o que o Pomodoro manda para ele
+const combat = vi.hoisted(() => ({
+  connect: vi.fn(),
+  refreshState: vi.fn(async () => null),
+  syncFocusEvent: vi.fn(async () => undefined),
+  triggerChecklistCriticalStrike: vi.fn(async () => undefined),
+}));
+vi.mock('~/composables/useCombatSocket', () => ({ useCombatSocket: () => combat }));
 
 const sounds = vi.hoisted(() => ({
   focus: vi.fn(),
@@ -50,6 +58,7 @@ beforeEach(() => {
   resetSettingsState();
   window.localStorage.clear();
   http.post.mockReset().mockResolvedValue({});
+  combat.syncFocusEvent.mockClear();
   clearNotices();
   Object.values(sounds).forEach((fn) => fn.mockReset());
 });
@@ -100,6 +109,26 @@ describe('usePomodoro: foco', () => {
     await advance(10 * 60 * 1000);
     await vi.advanceTimersByTimeAsync(1000);
     expect(p.display.value).toBe('14:54');
+  });
+
+  it('leva o foco ao combate: começa, bate a cada 15 s, pausa, retoma e encerra', async () => {
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(31_000);
+    p.pause();
+    p.resume();
+    await vi.advanceTimersByTimeAsync(25 * 60 * 1000);
+
+    const events = combat.syncFocusEvent.mock.calls.map((call: unknown[]) => call[0]);
+    expect(events.slice(0, 5)).toEqual([
+      'combat:start',
+      'combat:tick',
+      'combat:tick',
+      'combat:interrupt',
+      'combat:resume',
+    ]);
+    expect(events.at(-1)).toBe('combat:finish');
+    expect(combat.syncFocusEvent).toHaveBeenCalledWith('combat:interrupt', { reason: 'pause' });
   });
 
   it('ao chegar a zero, completa: registra a sessão, soma um pomodoro, avisa e já começa a pausa', async () => {
@@ -243,6 +272,7 @@ describe('usePomodoro: sessões que não chegam ao servidor', () => {
     expect(p.queue.value).toHaveLength(2);
 
     http.post.mockReset().mockResolvedValue({});
+    combat.syncFocusEvent.mockClear();
     await p.flushQueue();
     expect(sessions().map((s) => s.taskId)).toEqual(['t1', 't2']);
     expect(p.queue.value).toEqual([]);

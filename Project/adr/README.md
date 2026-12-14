@@ -20,6 +20,8 @@
 | **ADR-014** | Registro de prompts, guardrails da saída da IA e janela de contexto (Fase 7, Onda D)    | Backend               | ✅ Aceito | [014-prompt-registry-and-ai-guardrails.md](014-prompt-registry-and-ai-guardrails.md)           |
 | **ADR-015** | Ator do herói (estados e reações) e palco para a Fase 10                                | Frontend              | ✅ Aceito | [015-hero-actor-and-stage.md](015-hero-actor-and-stage.md)                                     |
 | **ADR-016** | Rotina Invisível, âncoras, Durabilidade e ritual de encerramento (Fase 9)               | Backend e Frontend    | ✅ Aceito | [016-invisible-routine-anchors-and-shutdown.md](016-invisible-routine-anchors-and-shutdown.md) |
+| **ADR-017** | Narrativa, motor RPG, combate em tempo real e Crônicas (Fase 10)                        | Backend e Frontend    | ✅ Aceito | [017-phase-10-rpg-combat-and-chronicles.md](017-phase-10-rpg-combat-and-chronicles.md)         |
+| **ADR-018** | Monitoramento assistido, privacidade, regras Se-Então e EMA (Fase 11)                   | Backend e Frontend    | ✅ Aceito | [018-phase-11-assisted-monitoring-and-ema.md](018-phase-11-assisted-monitoring-and-ema.md)     |
 
 ---
 

@@ -1,0 +1,275 @@
+.pixel-arena-frame {
+  width: 100%;
+}
+.pixel-viewport {
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+  border-radius: 4px;
+  background: #181425;
+}
+.pixel-portrait {
+  width: calc(var(--z) * 48);
+}
+.pixel-arena {
+  position: relative;
+  overflow: hidden;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+.pixel-flame {
+  position: absolute;
+  z-index: 2;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: px-flame 0.45s steps(3) infinite;
+}
+@keyframes px-flame {
+  to {
+    background-position-x: var(--strip);
+  }
+}
+.pixel-mote {
+  position: absolute;
+  z-index: 3;
+  width: var(--z);
+  height: var(--z);
+  pointer-events: none;
+  animation-iteration-count: infinite;
+  animation-timing-function: steps(12);
+}
+.pixel-mote.is-ember {
+  background: #ffc56b;
+  animation-name: px-ember;
+}
+.pixel-mote.is-dust {
+  background: #dfe8ff;
+  animation-name: px-dust;
+}
+.pixel-fighter {
+  position: absolute;
+  display: flex;
+  line-height: 0; /* sem a folga da linha de texto: a base da caixa é a linha dos pés */
+  transform: translate(-50%, -100%);
+}
+/* avançar e recuar */
+.pixel-fighter {
+  transition: left 0.7s linear;
+}
+.pixel-fighter.is-hero {
+  z-index: 2;
+}
+.pixel-fighter.is-enemy {
+  z-index: 1;
+}
+.pixel-fighter.is-boss .pixel-shadow,
+.pixel-fighter.is-golem .pixel-shadow {
+  width: calc(var(--z) * 46);
+  height: calc(var(--z) * 11);
+  bottom: calc(var(--z) * -4);
+}
+
+.pixel-fighter.is-slime .pixel-shadow {
+  width: calc(52px * var(--z));
+  height: calc(9px * var(--z));
+  bottom: calc(-3px * var(--z));
+}
+/* quem está atacando passa por cima */
+.pixel-fighter.is-acting {
+  z-index: 3;
+}
+.pixel-fighter.is-advancing :deep(.sprite-stack) {
+  animation: px-hop 0.35s steps(4) 2;
+}
+@keyframes px-hop {
+  50% {
+    translate: 0 calc(-4 * var(--z));
+  }
+}
+.pixel-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--z) * -2);
+  width: calc(var(--z) * 22);
+  height: calc(var(--z) * 6);
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: rgba(8, 6, 10, 0.5);
+}
+.pixel-fighter.is-struck :deep(.sprite-stack) {
+  animation: px-struck 0.24s steps(2) both;
+}
+.pixel-fighter.is-hurt :deep(.sprite-stack) {
+  animation: px-hurt 0.3s steps(3) both;
+}
+.pixel-arena.is-shaking {
+  animation: px-shake 0.3s steps(4) both;
+}
+
+.pixel-fx {
+  position: absolute;
+  z-index: 3;
+  width: calc(var(--size) * var(--z));
+  height: calc(var(--size) * var(--z));
+  transform: translate(-50%, -50%);
+  background-repeat: no-repeat;
+  background-size: calc(var(--frames) * var(--size) * var(--z)) calc(var(--size) * var(--z));
+  image-rendering: pixelated;
+  pointer-events: none;
+  animation: px-play 0.3s steps(var(--frames)) forwards;
+}
+.pixel-fx.is-slash {
+  background-image: url('/sprites/vfx/slash.webp');
+  transform: translate(-50%, -50%) scaleX(-1); /* o arco abre para o lado do herói */
+}
+.pixel-fx.is-spark {
+  background-image: url('/sprites/vfx/spark.webp');
+  animation-delay: 0.08s;
+  opacity: 0;
+  animation-name: px-play-delayed;
+}
+.pixel-fx.is-slash.is-on-hero {
+  transform: translate(-50%, -50%); /* o golpe do monstro abre para o outro lado */
+}
+.pixel-fx.is-loop {
+  animation-iteration-count: infinite;
+  transition: left 0.7s linear; /* a poeira e o escudo acompanham quem anda */
+  animation-duration: 0.5s;
+}
+.pixel-fx.is-shield {
+  background-image: url('/sprites/vfx/shield.webp');
+}
+.pixel-fx.is-dust {
+  background-image: url('/sprites/vfx/dust.webp');
+}
+.pixel-fx.is-aura {
+  background-image: url('/sprites/vfx/aura.webp');
+  animation-duration: 0.65s;
+}
+.pixel-gate-lock {
+  position: absolute;
+  z-index: 4;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(20, 12, 16, 0.85);
+  border: 1px solid rgba(245, 158, 11, 0.65);
+  color: #fde68a;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pixel-number {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  transform: translateX(-50%);
+  animation: px-rise 0.9s steps(9) forwards;
+}
+.pixel-number.is-crit {
+  animation-duration: 1.2s;
+}
+/* o algarismo é desenhado com pixels de 2×: número grande e legível, como nos jogos do gênero */
+.pixel-number {
+  --g: calc(var(--z) * 2);
+}
+.pixel-glyph {
+  width: calc(7 * var(--g));
+  height: calc(9 * var(--g));
+  margin-right: calc(-1 * var(--g));
+  background-image: url('/sprites/vfx/digits.webp');
+  background-size: calc(77 * var(--g)) calc(18 * var(--g));
+  image-rendering: pixelated;
+}
+
+@keyframes px-ember {
+  0% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: calc(3 * var(--z)) calc(-24 * var(--z));
+  }
+}
+@keyframes px-dust {
+  0%,
+  100% {
+    opacity: 0;
+    translate: 0 0;
+  }
+  50% {
+    opacity: 0.8;
+    translate: calc(4 * var(--z)) calc(-6 * var(--z));
+  }
+}
+@keyframes px-play {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: calc(-1 * var(--frames) * var(--size) * var(--z)) 0;
+  }
+}
+@keyframes px-play-delayed {
+  0% {
+    opacity: 1;
+    background-position: 0 0;
+  }
+  99% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: calc(-1 * var(--frames) * var(--size) * var(--z)) 0;
+  }
+}
+@keyframes px-rise {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    translate: 0 calc(-12 * var(--z));
+  }
+}
+@keyframes px-struck {
+  0% {
+    filter: brightness(3) saturate(0);
+  }
+  100% {
+    filter: none;
+  }
+}
+@keyframes px-hurt {
+  0% {
+    filter: sepia(1) saturate(4) hue-rotate(-30deg);
+    translate: calc(-2 * var(--z)) 0;
+  }
+  100% {
+    filter: none;
+    translate: 0 0;
+  }
+}
+@keyframes px-shake {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  33% {
+    translate: calc(-2 * var(--z)) var(--z);
+  }
+  66% {
+    translate: calc(2 * var(--z)) calc(-1 * var(--z));
+  }
+}

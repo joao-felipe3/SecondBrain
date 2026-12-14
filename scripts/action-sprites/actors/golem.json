@@ -1,0 +1,37 @@
+{
+  "actor": "monsters/golem",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/golem.blend",
+  "size": 256,
+  "yaw": 40,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "file": "2hand Idle.fbx",
+      "fps": 6,
+      "mirror": true
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 9,
+      "mirror": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 9,
+      "mirror": true
+    },
+    "flee": {
+      "file": "Run With Sword.fbx",
+      "fps": 10,
+      "inPlace": true
+    },
+    "defeat": {
+      "file": "Standing React Large From Front.fbx",
+      "fps": 9,
+      "loop": false,
+      "topple": 0.35,
+      "mirror": true
+    }
+  }
+}

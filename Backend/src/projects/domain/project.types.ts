@@ -51,6 +51,8 @@ export interface ProjectCoreContext {
   tasks: string[];
   backlogIdeas: BacklogIdea[];
   archivedByCycle?: CycleArchiveMark;
+  githubRepo?: string;
+  narrativeMode?: 'journey' | 'training-arc';
 }
 
 /** O que o usuário planejou: objetivo SMART, metas de prazo curto, médio e longo, e metas por ano. */

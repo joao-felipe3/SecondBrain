@@ -2,6 +2,12 @@
   <div key="pergaminhos-content" class="layout-container">
     <!-- Alertas ao lado direito -->
     <div class="alerts-container">
+      <TaskRpgBadge :task-id="props.task?._id" :kind="props.task?.kind" />
+      <TaskThreatBadge
+        :due-date="props.task?.deadline || props.task?.dueDate"
+        :status="props.task?.status"
+        :kind="props.task?.kind"
+      />
       <DeviationWarningAlert :task-id="props.task?._id" />
       <ValidationErrorBanner :task-id="props.task?._id" />
     </div>
@@ -58,6 +64,8 @@ import { onBeforeUnmount, onMounted, computed, watch, ref } from 'vue';
 import { useTabNavigation } from '~/features/tasks/composables/useTabNavigation';
 import type { TabConfig } from '~/features/tasks/composables/useTabNavigation';
 import SvgCloseButton from '~/components/ui/svg/CloseButton.vue';
+import TaskRpgBadge from '~/features/rpg/components/TaskRpgBadge.vue';
+import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import EditarTab from '~/features/tasks/components/tabs/EditarTab.vue';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import PertTab from '~/features/tasks/components/tabs/PertTab.vue';

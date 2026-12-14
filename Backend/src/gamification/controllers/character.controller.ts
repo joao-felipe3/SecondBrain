@@ -3,9 +3,18 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CharacterService } from '../services/character.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { GameBackfillService } from '../services/backfill.service';
-import { CharacterQueryDto, CheckInDto, LedgerQueryDto, SmallWinsDto } from '../dto/character.dto';
+import {
+  CharacterQueryDto,
+  CheckInDto,
+  LedgerQueryDto,
+  ManualEnergyDto,
+  SmallWinsDto,
+  SwitchClassDto,
+} from '../dto/character.dto';
+import { listCharacterClasses } from '../rules/character-classes';
 import { ConsistencyService } from '../services/consistency.service';
 import { PlayerXpImportService } from '../services/player-xp-import.service';
+import { SkillTreeService } from '../services/skill-tree.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -16,6 +25,7 @@ export class CharacterController {
     private readonly backfill: GameBackfillService,
     private readonly consistency: ConsistencyService,
     private readonly playerXpImport: PlayerXpImportService,
+    private readonly skillTree: SkillTreeService,
   ) {}
 
   @Post(':userId/import-player-xp')
@@ -37,6 +47,38 @@ export class CharacterController {
   @ApiOperation({ summary: 'Check-in manual: produtivo, neutro ou distração (no máximo um por hora)' })
   checkIn(@Param('userId') userId: string, @Body() body: CheckInDto) {
     return this.character.checkIn(userId, body.mood);
+  }
+
+  @Get(':userId/classes')
+  @ApiOperation({ summary: 'Catálogo das classes metodológicas disponíveis (Strategy Pattern)' })
+  classes() {
+    return listCharacterClasses();
+  }
+
+  @Get(':userId/skills')
+  @ApiOperation({ summary: 'Árvore de habilidades utilitárias e evidências reais do livro-razão' })
+  skills(@Param('userId') userId: string) {
+    return this.skillTree.getSkillTree(userId);
+  }
+
+  @Post(':userId/skills/unlock')
+  @ApiOperation({
+    summary: 'Desbloquear habilidade utilitária validando pré-requisitos, evidência e pontos',
+  })
+  unlockSkill(@Param('userId') userId: string, @Body() body: { skillId: string }) {
+    return this.skillTree.unlockSkill(userId, body.skillId);
+  }
+
+  @Post(':userId/class')
+  @ApiOperation({ summary: 'Trocar classe metodológica do personagem (1× por dia, fora de combate)' })
+  switchClass(@Param('userId') userId: string, @Body() body: SwitchClassDto) {
+    return this.character.switchClass(userId, body.classId);
+  }
+
+  @Post(':userId/energy')
+  @ApiOperation({ summary: 'Informar nível discreto manual de energia (0–100, sem biometria bruta)' })
+  setManualEnergy(@Param('userId') userId: string, @Body() body: ManualEnergyDto) {
+    return this.character.setManualEnergy(userId, body.level);
   }
 
   @Post(':userId/small-wins')

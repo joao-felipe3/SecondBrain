@@ -44,6 +44,10 @@ export interface ProjectDocument extends Document {
   yearlyGoals?: Array<{ year: number; goal: string }>;
   /** Arquivado ao encerrar um ciclo do jogo (P-05): qual ciclo e a situação de antes, para reabrir devolver. */
   archivedByCycle?: { cycleId: string; previousStatus: string } | null;
+  /** Repositório GitHub opcional (`owner/repo`) para conector de webhook push (Fase 10, Fatia 3). */
+  githubRepo?: string;
+  /** Modo narrativo do projeto: Jornada em 4 Atos ou Arco de Treino em 3 Atos (Fase 10, Fatia 6). */
+  narrativeMode?: 'journey' | 'training-arc';
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -116,6 +120,8 @@ export const ProjectSchema = new Schema<ProjectDocument>({
     required: false,
     default: undefined,
   },
+  githubRepo: { type: String, required: false, default: undefined },
+  narrativeMode: { type: String, enum: ['journey', 'training-arc'], default: 'journey' },
 });
 
 // avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)

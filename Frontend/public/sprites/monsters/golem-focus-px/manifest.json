@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "actorId": "monsters-golem-focus-px",
+  "frameSize": 396,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/golem-focus-px/idle.webp",
+      "frames": 38,
+      "fps": 5,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/golem-focus-px/attack.webp",
+      "frames": 18,
+      "fps": 9,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/golem-focus-px/hit.webp",
+      "frames": 9,
+      "fps": 9,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/golem-focus-px/defeat.webp",
+      "frames": 12,
+      "fps": 9,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 126,
+    "y": 303,
+    "width": 119,
+    "height": 152
+  }
+}

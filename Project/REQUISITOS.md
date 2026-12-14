@@ -19,8 +19,8 @@
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)        | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%   |
 | Fase 8 - Criação de Projetos com Agente             | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%   |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%   |
-| Fase 10 - Narrativa e Motor RPG                     | 54    | 0/54        | 0/54       | 0/54       | 0/54       | ⬜ 0%     |
-| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
+| Fase 10 - Narrativa e Motor RPG                     | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%   |
+| Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%   |
 | Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
 | Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
 | Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44       | 0/44       | 0/44       | ⬜ 0%     |
@@ -816,102 +816,102 @@
 
 | #   | Requisito                                                                                                                                        | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Ao receber `POST /tasks`, salvar a tarefa base e enfileirar um Job de "Geração de Entidade" (Dungeon/Boss) sem bloquear a resposta               | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | A geração deve rodar em _Asynchronous Worker Queue_ (fila + worker) com retries, backoff e idempotência por `taskId`                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | O LLM deve retornar JSON estrito conforme schema validado (Zod/TypeScript); respostas inválidas devem ser rejeitadas e reprocessadas             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Persistir `generationVersion` (schema/prompt) + `rawResponse` (para auditoria) + `validatedEntity` (para gameplay)                               | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Determinismo operacional: para o mesmo input (taskId + payload + versão), a geração deve ser reexecutável (replay) sem divergência não explicada | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Enquanto o Job roda, o frontend deve mostrar um loading state "Mago conjurando o portal" e atualizar quando o Job concluir                       | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Ao receber `POST /tasks`, salvar a tarefa base e enfileirar um Job de "Geração de Entidade" (Dungeon/Boss) sem bloquear a resposta               | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | A geração deve rodar em _Asynchronous Worker Queue_ (fila + worker) com retries, backoff e idempotência por `taskId`                             | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 3   | O LLM deve retornar JSON estrito conforme schema validado (Zod/TypeScript); respostas inválidas devem ser rejeitadas e reprocessadas             | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 4   | Persistir `generationVersion` (schema/prompt) + `rawResponse` (para auditoria) + `validatedEntity` (para gameplay)                               | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 5   | Determinismo operacional: para o mesmo input (taskId + payload + versão), a geração deve ser reexecutável (replay) sem divergência não explicada | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Enquanto o Job roda, o frontend deve mostrar um loading state "Mago conjurando o portal" e atualizar quando o Job concluir                       | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 2) Sistema de Batalha (FSM + WebSockets)
 
 | #   | Requisito                                                                                                                                   | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 7   | Implementar um canal WebSocket (ex.: Socket.io no NestJS) para sincronizar estado de combate em tempo real (boss HP, avatar state, eventos) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Motor de combate deve ser uma _Finite State Machine (FSM)_ com estados mínimos: `IDLE`, `CHARGING`, `FLOW_STATE`, `INTERRUPTED`             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Regras-base: `IDLE` DPS=0; `CHARGING` (0–15 min) DPS=1; `FLOW_STATE` (16+ min) DPS=5x; `INTERRUPTED` interrompe DPS e habilita penalidades  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Mudança para `INTERRUPTED` deve ser acionável por eventos de "combo breaker" (ex.: janela do OS em blacklist) e propagada via WebSocket     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Criar Webhook Listener para `push` do GitHub; ao receber evento válido, emitir `CRITICAL_STRIKE` via WebSocket e subtrair 20% do HP do boss | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Segurança do webhook: validar assinatura (ex.: secret) e rate limit para evitar abuso                                                       | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | Implementar um canal WebSocket (ex.: Socket.io no NestJS) para sincronizar estado de combate em tempo real (boss HP, avatar state, eventos) | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | Motor de combate deve ser uma _Finite State Machine (FSM)_ com estados mínimos: `IDLE`, `CHARGING`, `FLOW_STATE`, `INTERRUPTED`             | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 9   | Regras-base: `IDLE` DPS=0; `CHARGING` (0–15 min) DPS=1; `FLOW_STATE` (16+ min) DPS=5x; `INTERRUPTED` interrompe DPS e habilita penalidades  | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 10  | Mudança para `INTERRUPTED` deve ser acionável por eventos de "combo breaker" (ex.: janela do OS em blacklist) e propagada via WebSocket     | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 11  | Criar Webhook Listener para `push` do GitHub; ao receber evento válido, emitir `CRITICAL_STRIKE` via WebSocket e subtrair 20% do HP do boss | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 12  | Segurança do webhook: validar assinatura (ex.: secret) e rate limit para evitar abuso                                                       | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 3) Mecânica de Procrastinação (Workers, Cron e Decaimento)
 
 | #   | Requisito                                                                                                                                    | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 13  | Se a FSM permanecer em `INTERRUPTED` por mais de 10 minutos, aplicar buff de `REGEN` ao boss (regeneração)                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | Regra de HP Regen: `Current_HP = min(Max_HP, Current_HP + (Max_HP * 0.05 * Horas_Inativas))`                                                 | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 15  | Rodar Cron Job a cada hora cheia para varrer tarefas "Em Aberto" e calcular `Threat_Level = 1 / Dias_Para_Deadline`                          | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Se faltar menos de 24h, usar `Threat_Level` para drenar "Sanidade" e disparar notificação push severa ("O Golem está em fúria! Defenda-se!") | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Notificações push devem ser configuráveis (opt-in) e respeitar privacidade/quiet hours                                                       | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Se a FSM permanecer em `INTERRUPTED` por mais de 10 minutos, aplicar buff de `REGEN` ao boss (regeneração)                                   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 14  | Regra de HP Regen: `Current_HP = min(Max_HP, Current_HP + (Max_HP * 0.05 * Horas_Inativas))`                                                 | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 15  | Rodar Cron Job a cada hora cheia para varrer tarefas "Em Aberto" e calcular `Threat_Level = 1 / Dias_Para_Deadline`                          | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 16  | Se faltar menos de 24h, usar `Threat_Level` para drenar "Sanidade" e disparar notificação push severa ("O Golem está em fúria! Defenda-se!") | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 17  | Notificações push devem ser configuráveis (opt-in) e respeitar privacidade/quiet hours                                                       | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 4) Integração com Energia do Personagem (dependência da Fase 14)
 
 | #   | Requisito                                                                                                                                                           | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 18  | O motor RPG deve **consumir** (read-only) o estado de Energia/Mana/Sanidade calculado na Fase 14, sem reimplementar ingestão biométrica nesta fase                  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | A Energia/Stamina deve influenciar o combate: stamina baixa reduz janela de `FLOW_STATE`, aumenta chance de `INTERRUPTED` e sugere pausa/recuperação                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Fallback sem biometria: quando o usuário definir energia manualmente (Fase 14), o combate deve continuar funcional sem degradar para "travado"                      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | Expor snapshot versionado do status do personagem (Energia/Mana/Sanidade/buffs) para o frontend e para eventos via WebSocket, evitando expor dados brutos sensíveis | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | O motor RPG deve **consumir** (read-only) o estado de Energia/Mana/Sanidade calculado na Fase 14, sem reimplementar ingestão biométrica nesta fase                  | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 19  | A Energia/Stamina deve influenciar o combate: stamina baixa reduz janela de `FLOW_STATE`, aumenta chance de `INTERRUPTED` e sugere pausa/recuperação                | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Fallback sem biometria: quando o usuário definir energia manualmente (Fase 14), o combate deve continuar funcional sem degradar para "travado"                      | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 21  | Expor snapshot versionado do status do personagem (Energia/Mana/Sanidade/buffs) para o frontend e para eventos via WebSocket, evitando expor dados brutos sensíveis | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 5) Classes de Personagem (Design Patterns no Backend)
 
 | #   | Requisito                                                                                                             | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 22  | Modelar "classe do personagem" por usuário e permitir troca (ex.: Mago, Ladino) de forma configurável                 | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Implementar Strategy Pattern (ou Decorator) com interface `CharacterClass` para calcular DPS e drenagem de Sanidade   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | O motor de combate deve depender apenas da interface (injeção da estratégia), evitando regras espalhadas em `if/else` | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Ao trocar classe, o sistema deve aplicar novos modificadores sem reescrever o motor (apenas trocar a estratégia)      | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 22  | Modelar "classe do personagem" por usuário e permitir troca (ex.: Mago, Ladino) de forma configurável                 | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 23  | Implementar Strategy Pattern (ou Decorator) com interface `CharacterClass` para calcular DPS e drenagem de Sanidade   | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 24  | O motor de combate deve depender apenas da interface (injeção da estratégia), evitando regras espalhadas em `if/else` | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 25  | Ao trocar classe, o sistema deve aplicar novos modificadores sem reescrever o motor (apenas trocar a estratégia)      | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Narrativa Medieval (Agentes Narrativos)
 
 | #   | Requisito                                                                                                                   | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 26  | Reescrever título da tarefa para contexto medieval via IA                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | Barra de progresso em 4 atos: Chamado, Provações, Transformação, Resultado                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 28  | Tarefas críticas como "Chefes de Fase" que bloqueiam progresso                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 29  | Tela da guilda com elementos visuais dinâmicos                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 30  | "Diário de aventuras" visual das missões completadas                                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 31  | Integrar streaks e recompensas de consistência já definidas na Fase 6 ao contexto narrativo (sem duplicar lógica de streak) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 32  | Escolha narrativa ao concluir projeto grande                                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 33  | NPC "Bardo" que escreve crônica semanal baseada nas tarefas                                                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 34  | Progresso visual (Landmark) ao invés de barra de porcentagem                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | Reescrever título da tarefa para contexto medieval via IA                                                                   | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 27  | Barra de progresso em 4 atos: Chamado, Provações, Transformação, Resultado                                                  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 28  | Tarefas críticas como "Chefes de Fase" que bloqueiam progresso                                                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 29  | Tela da guilda com elementos visuais dinâmicos                                                                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 30  | "Diário de aventuras" visual das missões completadas                                                                        | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 31  | Integrar streaks e recompensas de consistência já definidas na Fase 6 ao contexto narrativo (sem duplicar lógica de streak) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 32  | Escolha narrativa ao concluir projeto grande                                                                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 33  | NPC "Bardo" que escreve crônica semanal baseada nas tarefas                                                                 | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 34  | Progresso visual (Landmark) ao invés de barra de porcentagem                                                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (arcos, gates e cenas)
 
 | #   | Requisito                                                                                                                                                 | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 35  | **Training Arcs (3 atos)**: Ato 1 base (rotina + drills fáceis), Ato 2 intensificação (sprints/boss gates/skill checks), Ato 3 prova (desafio final real) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 36  | **Boss com pré-requisitos (gates)**: chefe só é enfrentável se cumprir 2–3 critérios (ex.: X sessões, Y drills, durabilidade mínima)                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 37  | **Cenas com o Mestre (eventos semanais)**: 1×/semana, conversa curta guiada (“o que aprendeu?”, “o que ajustar?”) que atualiza o PTI                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 35  | **Training Arcs (3 atos)**: Ato 1 base (rotina + drills fáceis), Ato 2 intensificação (sprints/boss gates/skill checks), Ato 3 prova (desafio final real) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 36  | **Boss com pré-requisitos (gates)**: chefe só é enfrentável se cumprir 2–3 critérios (ex.: X sessões, Y drills, durabilidade mínima)                      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 37  | **Cenas com o Mestre (eventos semanais)**: 1×/semana, conversa curta guiada (“o que aprendeu?”, “o que ajustar?”) que atualiza o PTI                      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (Relatório analítico: skill trees utilitárias e meta-progressão)
 
 | #   | Requisito                                                                                                                                                                                                      | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 38  | Implementar Árvores de Habilidades (Skill Trees) em que os nós desbloqueiam **utilidades reais do app** (features/algoritmos/buffs) e não apenas cosméticos (ex.: ordenação, breakdown, congelar streak)       | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 39  | Definir classes metodológicas em que cada classe altera o comportamento do motor (regras, bônus e ferramentas), mantendo o motor desacoplado (Strategy/Decorator)                                              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 40  | Meta-progressão “Roguelite”: em “Game Over” diário/por projeto, preservar skills/itens essenciais e perder apenas bônus de curto prazo (ex.: combos), com configuração e explicação clara                      | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 41  | Desbloqueios por evidência: skills relevantes devem exigir dados reais (ex.: X sessões, consistência, conclusão de Quests profundas) para evitar grind artificial por micro-tarefas                            | Gamificação   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 42  | A geração narrativa deve consumir **contexto estruturado** (entidades e vínculos entre projetos/tarefas) em vez de depender de histórico longo, preservando consistência de “reinos/facções” e evitando deriva | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 38  | Implementar Árvores de Habilidades (Skill Trees) em que os nós desbloqueiam **utilidades reais do app** (features/algoritmos/buffs) e não apenas cosméticos (ex.: ordenação, breakdown, congelar streak)       | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 39  | Definir classes metodológicas em que cada classe altera o comportamento do motor (regras, bônus e ferramentas), mantendo o motor desacoplado (Strategy/Decorator)                                              | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 40  | Meta-progressão “Roguelite”: em “Game Over” diário/por projeto, preservar skills/itens essenciais e perder apenas bônus de curto prazo (ex.: combos), com configuração e explicação clara                      | Gamificação   |    ✅     |    ✅    |   ✅    | ✅  |
+| 41  | Desbloqueios por evidência: skills relevantes devem exigir dados reais (ex.: X sessões, consistência, conclusão de Quests profundas) para evitar grind artificial por micro-tarefas                            | Gamificação   |    ✅     |    ✅    |   ✅    | ✅  |
+| 42  | A geração narrativa deve consumir **contexto estruturado** (entidades e vínculos entre projetos/tarefas) em vez de depender de histórico longo, preservando consistência de “reinos/facções” e evitando deriva | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### 6) Herói em ação: arte e animação
 
 > Pipeline, programas e decisões em [`FASE-10-PIPELINE-ARTE.md`](FASE-10-PIPELINE-ARTE.md).
 
-| #   | Requisito                                                                                                                                                                               | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 43  | Produzir o herói de ação com Mixamo (esqueleto e animações), Blender (modelo e render por script) e Photoshop (texturas), sem créditos de IA e sem ferramentas de licença não comercial | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 44  | Provar o pipeline com um boneco de teste e quatro ações (parado, correr, golpe, agachar) no `/hero-lab` antes de modelar o herói                                                        | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 45  | Modelo estilizado do herói (começando pelo Aprendiz), reconhecível em relação ao retrato, com aprovação do usuário                                                                      | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
-| 46  | Render em lote reproduzível, em um comando: câmera fixa de lado em três quartos e PNG com fundo transparente                                                                            | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 47  | Empacotar os quadros em folhas WebP com manifesto JSON (quadros, fps, repetição), dentro de um orçamento de tamanho definido na prova do item 44                                        | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 48  | Player 2D fluido no notebook de referência, que pausa fora da tela e respeita a redução de movimento                                                                                    | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 49  | Ações do herói: parado, correr, atacar, defender, levar dano, vitória, coletar ervas, fugir e esconder-se                                                                               | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
-| 50  | Ligar os estados do `heroActor` e da `COMBAT_STATE_MAP` às ações, sem pendências de arte (`pendingArt`)                                                                                 | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
-| 51  | Equipamentos como camadas renderizadas pela mesma câmera e tiers como nova roupa no mesmo esqueleto, sem renderizar cada combinação                                                     | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
-| 52  | Monstros (começando por goblin e slime), cada um com a própria tabela de estados e ações                                                                                                | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
-| 53  | Registrar origem e licença dos assets e manter fora do git os arquivos crus do Mixamo e as referências pessoais                                                                         | Não Funcional |    ⬜     |    ⬜    |    —    | ⬜  |
-| 54  | Manter o retrato atual na ficha e como alternativa quando uma ação não estiver disponível                                                                                               | Funcional     |    ⬜     |    ⬜    |    —    | ⬜  |
+| #   | Requisito                                                                                                                                                                                                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 43  | Produzir o herói e os monstros com esqueleto e animações do Mixamo e Blender (modelo e render por script), em pixel art (corpo reduzido dos renders; cabeças, efeitos e detalhes desenhados por script), sem ferramentas de licença não comercial; IA só em arte de apoio (conceito do herói e cenário do foco), com a origem registrada | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 44  | Provar o pipeline com um boneco de teste e quatro ações (parado, correr, golpe, agachar) no `/hero-lab` antes de modelar o herói                                                                                                                                                                                                         | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 45  | Modelo estilizado do herói (começando pelo Aprendiz), reconhecível em relação ao retrato, com aprovação do usuário                                                                                                                                                                                                                       | Funcional     |    ✅     |    ✅    |    —    | ✅  |
+| 46  | Render em lote reproduzível, em um comando: câmera fixa de lado em três quartos e PNG com fundo transparente                                                                                                                                                                                                                             | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 47  | Empacotar os quadros em folhas WebP com manifesto JSON (quadros, fps, repetição), dentro de um orçamento de tamanho definido na prova do item 44                                                                                                                                                                                         | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 48  | Player 2D fluido no notebook de referência, que pausa fora da tela. A luta do foco anima mesmo com a redução de movimento do sistema (decisão de 13/12/2026, como no Saguão); o "Modo minimalista" esconde a arena                                                                                                                       | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 49  | Ações do herói: parado, correr, atacar, defender, levar dano, vitória, coletar ervas, fugir e esconder-se                                                                                                                                                                                                                                | Funcional     |    ✅     |    ✅    |    —    | ✅  |
+| 50  | Ligar os estados do `heroActor` e da `COMBAT_STATE_MAP` às ações, sem pendências de arte (`pendingArt`)                                                                                                                                                                                                                                  | Funcional     |    ✅     |    ✅    |    —    | ✅  |
+| 51  | Equipamentos como camadas renderizadas pela mesma câmera e tiers como nova roupa no mesmo esqueleto, sem renderizar cada combinação                                                                                                                                                                                                      | Funcional     |    ✅     |    ✅    |    —    | ✅  |
+| 52  | Monstros (começando por goblin e slime), cada um com a própria tabela de estados e ações                                                                                                                                                                                                                                                 | Funcional     |    ✅     |    ✅    |    —    | ✅  |
+| 53  | Registrar em `scripts/action-sprites/LICENSES.md` a origem e a licença de cada asset (dizendo quando a fonte não declara licença) e manter fora do git os arquivos crus do Mixamo e as referências pessoais                                                                                                                              | Não Funcional |    ✅     |    ✅    |    —    | ✅  |
+| 54  | Manter o retrato atual na ficha e como alternativa quando uma ação não estiver disponível                                                                                                                                                                                                                                                | Funcional     |    ✅     |    ✅    |    —    | ✅  |
 
 ---
 
@@ -923,36 +923,36 @@
 
 | #   | Requisito                                                                                  | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 1   | Configurar intervalo de captura e permitir pausar/retomar monitoramento a qualquer momento | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Allowlist/Denylist de apps/sites para (não) monitorar e/ou (não) enviar para IA            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Configurar intervalo de captura e permitir pausar/retomar monitoramento a qualquer momento | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | Allowlist/Denylist de apps/sites para (não) monitorar e/ou (não) enviar para IA            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Coleta de Sinais (Baixo Risco) e Integrações Opcionais
 
 | #   | Requisito                                                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 3   | Registrar “sinais de contexto” como texto **sanitizado** (ex.: rótulo/descrição curta), coletados via check-in manual e/ou por integração opcional com o Guardião do OS (Fase 13) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Registrar “sinais de contexto” como texto **sanitizado** (ex.: rótulo/descrição curta), coletados via check-in manual e/ou por integração opcional com o Guardião do OS (Fase 13) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Interpretação por IA (Classificação) + Feedback
 
 | #   | Requisito                                                                                  | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 4   | Consultar IA para determinar se o contexto atual é produtivo ou não (com texto sanitizado) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Exibir classificação com confiança e justificativa curta (“por que foi distração?”)        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Permitir o usuário corrigir a classificação (feedback) para melhorar regras/modelo         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Consultar IA para determinar se o contexto atual é produtivo ou não (com texto sanitizado) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 5   | Exibir classificação com confiança e justificativa curta (“por que foi distração?”)        | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 6   | Permitir o usuário corrigir a classificação (feedback) para melhorar regras/modelo         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Intervenções Leves (Sem Capataz)
 
 | #   | Requisito                                                                                                      | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 7   | Mostrar feedback leve (ex.: dica de retomada) ao detectar distração por um período contínuo                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Sugerir execução de tarefas difíceis por 5 min para superar bloqueios (gatilho: baixa produtividade/distração) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | Mostrar feedback leve (ex.: dica de retomada) ao detectar distração por um período contínuo                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | Sugerir execução de tarefas difíceis por 5 min para superar bloqueios (gatilho: baixa produtividade/distração) | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (regras “Se-Então” e EMA)
 
 | #   | Requisito                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 9   | Permitir criar regras “Se-Então” baseadas em eventos do app (ex.: “se eu adiar 2x, então sugerir decompor”; “se for 21h, sugerir Upkeep”) sem depender do Guardião do OS | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Check-in ultrarrápido (EMA, 5–10s) com 2 perguntas configuráveis (ex.: energia 0–100, humor, ansiedade) para correlacionar com produtividade (opt-in)                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | Permitir criar regras “Se-Então” baseadas em eventos do app (ex.: “se eu adiar 2x, então sugerir decompor”; “se for 21h, sugerir Upkeep”) sem depender do Guardião do OS | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 10  | Check-in ultrarrápido (EMA, 5–10s) com 2 perguntas configuráveis (ex.: energia 0–100, humor, ansiedade) para correlacionar com produtividade (opt-in)                    | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ---
 

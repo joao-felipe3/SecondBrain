@@ -1,0 +1,350 @@
+<template>
+  <!-- O combate em pixel art (Project/FASE-10-ARTE-DIRECAO.md): a sala, os atores e os efeitos na mesma grade,
+       ampliados por um inteiro para os pixels não borrarem. Com `compact`, mostra só o meio da sala, onde se luta.
+       Anima mesmo com a redução de movimento do sistema, como o Saguão (decisão A1); para calar, há o modo
+       minimalista do palco. -->
+  <div ref="frameEl" class="pixel-arena-frame">
+    <div class="pixel-viewport" :style="viewportStyle">
+      <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
+        <!-- chama das tochas (o suporte já está na cena) -->
+        <span
+          v-for="(torch, i) in flames"
+          :key="`chama-${i}`"
+          class="pixel-flame"
+          :style="{
+            ...at(torch, -scene.flame!.width / 2, -scene.flame!.height + 1),
+            width: `${scene.flame!.width * zoom}px`,
+            height: `${scene.flame!.height * zoom}px`,
+            backgroundImage: `url(${scene.flame!.sheet})`,
+            backgroundSize: `${scene.flame!.width * scene.flame!.frames * zoom}px 100%`,
+            '--strip': `${-scene.flame!.width * scene.flame!.frames * zoom}px`,
+            animationDelay: `${-i * 0.17}s`,
+          }"
+        />
+        <!-- brasas das tochas e poeira no ar: pixels soltos, na mesma grade da cena -->
+        <span
+          v-for="mote in motes"
+          :key="mote.id"
+          class="pixel-mote"
+          :class="`is-${mote.kind}`"
+          :style="{
+            ...at([mote.x, mote.y]),
+            animationDuration: `${mote.duration}s`,
+            animationDelay: `${mote.delay}s`,
+          }"
+        />
+        <div
+          v-for="side in SIDES"
+          :key="side"
+          class="pixel-fighter"
+          :class="[
+            `is-${side}`,
+            `${side}-side`,
+            side === 'enemy' ? `is-${enemy.type}` : null,
+            {
+              'is-acting': beat[`${side}At`] === 1,
+              'is-advancing': side === 'enemy' && marching,
+              'is-struck': side === 'enemy' && fx.monsterStruck.value,
+              'is-hurt': side === 'hero' && fx.heroHurt.value,
+            },
+          ]"
+          :style="{ ...near(side, 0, 0), '--z': `${fighterUnit}px` }"
+        >
+          <span class="pixel-shadow" />
+          <ActionSpritePlayer
+            :manifest-url="side === 'hero' ? heroManifestUrl : enemyManifestUrl"
+            :action="side === 'hero' ? heroAction : monsterAction"
+            :zoom="spriteZoom"
+            :flip="side === 'enemy' && enemy.flip"
+            :size="48"
+            :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
+            :fallback-emoji="enemy.emoji"
+            force-motion
+          >
+            <!-- sem a folha do herói, entra o retrato dele (item 54) -->
+            <template v-if="side === 'hero'" #fallback>
+              <div class="pixel-portrait">
+                <HeroAvatar crop="portrait" :level="player.level" :equipped="player.equipped" />
+              </div>
+            </template>
+          </ActionSpritePlayer>
+        </div>
+
+        <!-- efeitos por ação do herói (defesa, corrida/fuga, vitória) -->
+        <span
+          v-if="heroAction === 'defend'"
+          class="pixel-fx is-shield is-loop"
+          :style="{ ...near('hero', 14, -32), '--frames': 6, '--size': 36 }"
+        />
+        <span
+          v-if="heroAction === 'flee' || heroAction === 'run'"
+          class="pixel-fx is-dust is-loop"
+          :style="{ ...near('hero', -8, -8), '--frames': 5, '--size': 24 }"
+        />
+        <span
+          v-if="heroAction === 'victory'"
+          class="pixel-fx is-aura is-loop"
+          :style="{ ...near('hero', 0, -34), '--frames': 6, '--size': 36 }"
+        />
+        <span
+          v-if="enemy.type === 'boss' && combat.gateReasons.length > 0"
+          class="pixel-gate-lock"
+          :style="near('enemy', 0, -enemy.head - 8)"
+        >
+          🔒 Portão selado
+        </span>
+
+        <!-- os golpes encenados: faísca em quem leva, escudo em quem apara -->
+        <span
+          v-if="beat.impact"
+          :key="`golpe-${blows}`"
+          class="pixel-fx"
+          :class="
+            beat.impact === 'guard'
+              ? 'is-shield'
+              : beat.impact === 'hero'
+                ? 'is-slash is-on-hero'
+                : 'is-slash'
+          "
+          :style="{
+            ...(beat.impact === 'enemy' ? near('enemy', -12, -enemy.chest) : near('hero', 12, -34)),
+            '--frames': 6,
+            '--size': beat.impact === 'guard' ? 36 : 48,
+          }"
+        />
+
+        <!-- cada golpe: arco e faísca sobre o inimigo, e o número subindo -->
+        <template v-for="pop in fx.damagePops.value" :key="pop.id">
+          <span
+            class="pixel-fx is-slash"
+            :style="{ ...near('enemy', -14, -enemy.chest - 4), '--frames': 6, '--size': 48 }"
+          />
+          <span
+            class="pixel-fx is-spark"
+            :style="{
+              ...near('enemy', 5, -enemy.chest + (pop.id % 3) * 5),
+              '--frames': 5,
+              '--size': 24,
+            }"
+          />
+          <span
+            class="pixel-number"
+            :class="{ 'is-crit': pop.crit }"
+            :data-text="pop.text"
+            :style="near('enemy', pop.drift / 3, -enemy.head)"
+          >
+            <span
+              v-for="(ch, i) in glyphs(pop.crit ? pop.text.replace(/\D/g, '') : pop.text)"
+              :key="i"
+              class="pixel-glyph"
+              :style="{
+                backgroundPosition: `calc(${ch} * -7 * var(--g)) calc(${pop.crit ? 1 : 0} * -9 * var(--g))`,
+              }"
+            />
+          </span>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import { useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
+import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
+import { useCombatStore } from '~/stores/combat';
+import { usePlayerStore } from '~/stores/player';
+
+interface PixelScene {
+  sheet: string;
+  width: number;
+  height: number;
+  stands: { hero: [number, number]; enemy: [number, number] };
+  torches?: [number, number][];
+  flame?: { sheet: string; frames: number; width: number; height: number };
+}
+
+const SIDES = ['hero', 'enemy'] as const;
+const HERO_URL = '/sprites/hero/aprendiz-px/manifest.json';
+const FOCUS_HERO_URL = '/sprites/hero/aprendiz-focus-px/manifest.json';
+const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
+  goblin: '/sprites/monsters/goblin-focus-px/manifest.json',
+  slime: '/sprites/monsters/slime-focus-px/manifest.json',
+  golem: '/sprites/monsters/golem-focus-px/manifest.json',
+  boss: '/sprites/monsters/knight-focus-px/manifest.json',
+};
+const SCENE_URL = '/sprites/scenes/masmorra.json';
+/** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
+const FOCUS_DETAIL = 1.6;
+const FOCUS_DENSITY = 2;
+/** as quatro tochas pintadas em `masmorra-focus.webp`, nos pontos da sala; a chama já vem no desenho */
+const FOCUS_TORCHES: [number, number][] = [
+  [28, 74],
+  [141, 72],
+  [339, 72],
+  [452, 74],
+];
+const DIGITS = '0123456789-';
+/** quanto dura o avanço ou o recuo (o mesmo tempo está no CSS) */
+const STEP_MS = 700;
+/** as medidas de `masmorra.json`, para os lutadores aparecerem mesmo se a sala não carregar */
+const BARE_SCENE: PixelScene = {
+  sheet: '',
+  width: 480,
+  height: 270,
+  stands: { hero: [152, 208], enemy: [328, 196] },
+};
+/** o recorte do `compact`, em px de arte: do herói ao chefe, do número de dano aos pés */
+const FOCUS = { centerX: 254, top: 24, width: 288, height: 208 };
+
+const props = defineProps<{
+  compact?: boolean;
+  cover?: boolean;
+  background?: string;
+  focusSprites?: boolean;
+}>();
+
+const combat = useCombatStore();
+const player = usePlayerStore();
+const fx = useCombatHitFx(combat);
+const frameEl = ref<HTMLElement | null>(null);
+const scene = ref<PixelScene>(BARE_SCENE);
+const frameWidth = ref(0);
+const frameHeight = ref(0);
+const zoom = computed(() => {
+  if (props.cover && frameWidth.value && frameHeight.value) {
+    const widthScale = frameWidth.value / scene.value.width;
+    const heightScale = frameHeight.value / scene.value.height;
+    // paisagem cobre o quadro; retrato contém a sala para manter herói e inimigo visíveis
+    return frameWidth.value >= frameHeight.value
+      ? Math.max(widthScale, heightScale)
+      : Math.min(widthScale, heightScale);
+  }
+  const base = props.compact ? FOCUS.width : scene.value.width;
+  return Math.max(1, Math.floor(frameWidth.value / base));
+});
+/** a janela mostrada, em px de arte: a sala inteira, ou o meio dela na largura que couber */
+const view = computed(() => {
+  const { width, height } = scene.value;
+  if (!props.compact) return { x: 0, y: 0, width, height };
+  const fits = frameWidth.value ? Math.floor(frameWidth.value / zoom.value) : FOCUS.width;
+  const shown = Math.min(width, fits);
+  const x = Math.max(0, Math.min(width - shown, FOCUS.centerX - Math.floor(shown / 2)));
+  return { x, y: FOCUS.top, width: shown, height: FOCUS.height };
+});
+const viewportStyle = computed(() => ({
+  width: `${props.cover ? frameWidth.value : view.value.width * zoom.value}px`,
+  height: `${props.cover ? frameHeight.value : view.value.height * zoom.value}px`,
+}));
+const arenaStyle = computed(() => ({
+  width: `${scene.value.width * zoom.value}px`,
+  height: `${scene.value.height * zoom.value}px`,
+  left: `${props.cover ? (frameWidth.value - scene.value.width * zoom.value) / 2 : -view.value.x * zoom.value}px`,
+  top: `${props.cover ? (frameHeight.value - scene.value.height * zoom.value) / 2 : -view.value.y * zoom.value}px`,
+  '--z': `${zoom.value}px`,
+  backgroundImage: props.background
+    ? `url(${props.background})`
+    : scene.value.sheet
+      ? `url(${scene.value.sheet})`
+      : 'none',
+}));
+/** px de tela por px de sprite dos lutadores */
+const spriteZoom = computed(() => (props.focusSprites ? zoom.value / FOCUS_DENSITY : zoom.value));
+/** px de tela por px de arte das medidas dos atores (sombra, alturas), que valem para as folhas normais */
+const fighterUnit = computed(() => (props.focusSprites ? spriteZoom.value * FOCUS_DETAIL : zoom.value));
+const torches = computed(() => (props.focusSprites ? FOCUS_TORCHES : (scene.value.torches ?? [])));
+const flames = computed(() => (props.focusSprites || !scene.value.flame ? [] : torches.value));
+// brasas saindo das tochas e poeira no ar da área da luta
+const motes = computed(() => {
+  return [
+    ...(torches.value.length ? Array.from({ length: 8 }, (_, i) => i) : []).map((i) => ({
+      id: `brasa-${i}`,
+      kind: 'ember',
+      x: torches.value[i % torches.value.length]![0] + ((i * 3) % 5) - 2,
+      y: torches.value[i % torches.value.length]![1] - 10,
+      duration: 1.6 + (i % 3) * 0.5,
+      delay: -i * 0.45,
+    })),
+    ...Array.from({ length: 14 }, (_, i) => ({
+      id: `poeira-${i}`,
+      kind: 'dust',
+      x: 40 + ((i * 97) % 280),
+      y: 60 + ((i * 53) % 110),
+      duration: 4 + (i % 4),
+      delay: -i * 0.7,
+    })),
+  ];
+});
+let resize: ResizeObserver | null = null;
+
+const enemy = computed(() => {
+  const wanted = combat.entity?.monsterType;
+  const type = (wanted && wanted in MONSTER_ACTORS ? wanted : 'goblin') as MonsterType;
+  return MONSTER_ACTORS[type];
+});
+const heroManifestUrl = computed(() => (props.focusSprites ? FOCUS_HERO_URL : HERO_URL));
+const enemyManifestUrl = computed(() =>
+  props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl,
+);
+const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
+const { current: beat, blows } = useCombatChoreography(
+  computed(() => combat.state),
+  defeated,
+);
+const heroAction = computed(() => beat.value.hero);
+const monsterAction = computed(() => beat.value.enemy);
+// o monstro não tem ciclo de caminhada: avança e recua aos pulinhos
+const marching = ref(false);
+watch(
+  () => beat.value.enemyAt,
+  () => {
+    marching.value = true;
+    setTimeout(() => (marching.value = false), STEP_MS);
+  },
+);
+
+/** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */
+function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
+  return { left: `${(point[0] + dx) * zoom.value}px`, top: `${(point[1] + dy) * zoom.value}px` };
+}
+
+/** um ponto junto de um lutador, onde ele estiver agora, com o deslocamento na escala do sprite dele */
+function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<string, string> {
+  const scale = fighterUnit.value / zoom.value;
+  const { hero, enemy: foe } = scene.value.stands;
+  // até onde se avança: a distância entre os dois, menos o alcance do golpe
+  const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
+  const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
+  return at(scene.value.stands[side], moved + dx * scale, dy * scale);
+}
+
+function glyphs(text: string): number[] {
+  return [...text].map((ch) => DIGITS.indexOf(ch === '−' ? '-' : ch)).filter((i) => i >= 0);
+}
+
+function fit() {
+  frameWidth.value = frameEl.value?.clientWidth ?? 0;
+  frameHeight.value = frameEl.value?.clientHeight ?? 0;
+}
+
+onMounted(async () => {
+  try {
+    const res = await fetch(SCENE_URL);
+    if (res.ok) scene.value = (await res.json()) as PixelScene;
+  } catch {
+    scene.value = BARE_SCENE;
+  }
+  fit();
+  if (typeof ResizeObserver !== 'undefined' && frameEl.value) {
+    resize = new ResizeObserver(fit);
+    resize.observe(frameEl.value);
+  }
+});
+
+onBeforeUnmount(() => resize?.disconnect());
+</script>
+
+<style scoped src="./pixelArena.css"></style>

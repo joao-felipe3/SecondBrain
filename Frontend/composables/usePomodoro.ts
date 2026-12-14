@@ -2,6 +2,7 @@
 // sobreviver a recarregar a página. O tempo vem do relógio (`pomodoroMachine`), então a aba em segundo plano não
 // desvia a conta. Cada sessão encerrada é registrada no servidor; se o servidor falhar, fica numa fila e é reenviada.
 import { computed, ref } from 'vue';
+import { getActivePinia } from 'pinia';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
@@ -13,6 +14,7 @@ import {
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
 import { getUserId } from '~/composables/utils/userId';
+import { useCombatSocket } from '~/composables/useCombatSocket';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
   DEFAULT_POMODORO_CONFIG,
@@ -56,6 +58,7 @@ const writeJson = (key: string, value: unknown) => {
 const state = ref<PomodoroState>(initialState());
 const queue = ref<Array<{ userId: string; record: SessionRecord }>>([]);
 const pendingMakerRecord = ref<SessionRecord | null>(null);
+let makerResumeAtMs = 0;
 const makerMeta = ref<{
   intention: string | null;
   firstTouch: string | null;
@@ -85,9 +88,16 @@ export const formatClock = (totalSeconds: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
+const COMBAT_TICK_MS = 15_000;
+let lastCombatTickMs = 0;
+
+const isFocusKind = (kind: PomodoroKind | null | undefined) =>
+  kind === 'focus' || kind === 'maker' || kind === 'sprint';
+
 export function usePomodoro() {
   const { post } = useApiFetch();
   const { effective } = useSettings();
+  const combat = getActivePinia() ? useCombatSocket() : null;
   const taskStore = useTaskStore();
 
   const config = computed<PomodoroConfig>(() => ({
@@ -159,9 +169,12 @@ export function usePomodoro() {
   /** Encerra a sessão atual, grava o registro e (foco completo) soma um pomodoro à tarefa. */
   async function end(completed: boolean, switchReason: SwitchReason | null = null, early = false) {
     const now = Date.now();
+    const endingFocus = isFocusKind(state.value.kind) && state.value.status !== 'idle';
     const { record, next } = finish(state.value, now, completed, config.value, switchReason, early);
     nowMs.value = now;
     setState(next);
+    // o fim do relógio só encerra o combate; quem derrota o inimigo é a tarefa concluída (no servidor)
+    if (combat && endingFocus) void combat.syncFocusEvent('combat:finish');
     if (!record) return;
 
     if (completed && record.kind === 'focus' && record.taskId) {
@@ -235,6 +248,26 @@ export function usePomodoro() {
   /** Atualiza o relógio; se o tempo acabou, encerra como completa. */
   function tick() {
     nowMs.value = Date.now();
+    // por tempo decorrido, não pelo segundo do relógio: com a aba escondida o navegador pula segundos
+    if (
+      combat &&
+      makerResumeAtMs > 0 &&
+      state.value.status === 'running' &&
+      state.value.kind === 'maker' &&
+      nowMs.value >= makerResumeAtMs
+    ) {
+      makerResumeAtMs = 0;
+      void combat.syncFocusEvent('combat:resume');
+    }
+    if (
+      combat &&
+      state.value.status === 'running' &&
+      isFocusKind(state.value.kind) &&
+      nowMs.value - lastCombatTickMs >= COMBAT_TICK_MS
+    ) {
+      lastCombatTickMs = nowMs.value;
+      void combat.syncFocusEvent('combat:tick');
+    }
     if (isFinished(state.value, nowMs.value)) void end(true);
   }
 
@@ -254,7 +287,12 @@ export function usePomodoro() {
   function begin(kind: PomodoroKind, taskId: string | null, customPlannedSeconds?: number) {
     const now = Date.now();
     nowMs.value = now;
+    makerResumeAtMs = 0;
     setState(start(state.value, now, kind, taskId, config.value, customPlannedSeconds));
+    if (combat && taskId && (kind === 'focus' || kind === 'maker' || kind === 'sprint')) {
+      lastCombatTickMs = now;
+      void combat.syncFocusEvent('combat:start', { taskId, focusKind: kind });
+    }
   }
 
   /** Começa um foco de pomodoro inteiro. Se já há uma sessão, não faz nada (use `switchTask`). */
@@ -294,6 +332,10 @@ export function usePomodoro() {
       ...(note?.trim() ? { note: note.trim().slice(0, 140) } : {}),
       source,
     });
+    if (combat) {
+      makerResumeAtMs = Date.now() + 5000;
+      void combat.syncFocusEvent('combat:interrupt', { reason });
+    }
   }
 
   /** Finaliza o Bloco Maker após o esfriamento, anexando o debrief e enviando pela fila. */
@@ -304,10 +346,10 @@ export function usePomodoro() {
     await logSession({ ...pending, ...(debrief ? { debrief } : {}) });
   }
 
-  /** "Começar em 2 minutos": um sprint curto na tarefa (não conta como pomodoro). */
-  function startSprint(taskId: string): boolean {
+  /** "Começar em 2 ou 5 minutos": um sprint curto na tarefa (não conta como pomodoro). */
+  function startSprint(taskId: string, durationSeconds = 120): boolean {
     if (!isIdle.value || !taskId) return false;
-    begin('sprint', taskId);
+    begin('sprint', taskId, durationSeconds !== 120 ? durationSeconds : undefined);
     return true;
   }
 
@@ -318,12 +360,18 @@ export function usePomodoro() {
 
   function pause() {
     setState(pauseState(state.value, Date.now()));
+    if (combat && isFocusKind(state.value.kind)) {
+      void combat.syncFocusEvent('combat:interrupt', { reason: 'pause' });
+    }
   }
 
   function resume() {
     const now = Date.now();
     nowMs.value = now;
     setState(resumeState(state.value, now));
+    if (combat && isFocusKind(state.value.kind)) {
+      void combat.syncFocusEvent('combat:resume');
+    }
   }
 
   /** Pula a pausa ou abandona o foco/sprint: registra o que passou como não completo. */

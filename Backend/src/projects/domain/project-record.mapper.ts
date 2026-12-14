@@ -34,6 +34,8 @@ export const PROJECT_FIELDS: readonly string[] = [
   'tasks',
   'backlogIdeas',
   'archivedByCycle',
+  'githubRepo',
+  'narrativeMode',
   'smartObjective',
   'shortTermGoal',
   'midTermGoal',
@@ -105,6 +107,8 @@ export function toProjectCore(raw: Raw): ProjectCoreContext {
       mark && mark.cycleId
         ? { cycleId: idOf(mark.cycleId) as string, previousStatus: textOf(mark.previousStatus) ?? '' }
         : undefined,
+    githubRepo: textOf(raw.githubRepo),
+    narrativeMode: raw.narrativeMode === 'training-arc' ? 'training-arc' : 'journey',
   });
 }
 

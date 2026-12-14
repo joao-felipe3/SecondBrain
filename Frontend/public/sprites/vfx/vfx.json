@@ -1,0 +1,39 @@
+{
+  "slash": {
+    "sheet": "/sprites/vfx/slash.webp",
+    "frames": 6,
+    "size": 48,
+    "fps": 20
+  },
+  "spark": {
+    "sheet": "/sprites/vfx/spark.webp",
+    "frames": 5,
+    "size": 24,
+    "fps": 18
+  },
+  "digits": {
+    "sheet": "/sprites/vfx/digits.webp",
+    "order": "0123456789-",
+    "cellW": 7,
+    "cellH": 9,
+    "advance": 6
+  },
+  "shield": {
+    "sheet": "/sprites/vfx/shield.webp",
+    "frames": 6,
+    "size": 36,
+    "fps": 14
+  },
+  "dust": {
+    "sheet": "/sprites/vfx/dust.webp",
+    "frames": 5,
+    "size": 24,
+    "fps": 14
+  },
+  "aura": {
+    "sheet": "/sprites/vfx/aura.webp",
+    "frames": 6,
+    "size": 36,
+    "fps": 12
+  }
+}

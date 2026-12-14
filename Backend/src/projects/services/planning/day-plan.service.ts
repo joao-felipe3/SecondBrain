@@ -10,6 +10,7 @@ import {
   DayPlanExplainAiService,
   type ExplainResult,
 } from '../../../ai/services/tasks/day-plan-explain-ai.service';
+import { GameLedgerService } from '../../../gamification/services/game-ledger.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { RoutineService } from '../../../routine/routine.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
@@ -75,6 +76,7 @@ export class DayPlanService {
     private readonly explainAi: DayPlanExplainAiService,
     private readonly settings: SettingsService,
     private readonly routine: RoutineService,
+    private readonly ledger?: GameLedgerService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -181,11 +183,19 @@ export class DayPlanService {
         dependencies: query.weightDependencies,
       },
       todayMax: query.todayMax,
+      threatRadar: await this.hasThreatRadar(userIdOr(query.userId)),
       ...(await this.loadDependencies(tasks)),
       waveRole: await this.loadWaveRoles(tasks),
       projectDeadlineDays: await this.loadProjectDeadlines(tasks, query.date, tzOffsetMinutes),
     };
     return { tasks, context, capacitySource: capacity.source };
+  }
+
+  /** A habilidade "Radar de Ameaça" está desbloqueada? */
+  private async hasThreatRadar(userId: string): Promise<boolean> {
+    const state = await this.ledger?.getState(userId);
+    const skills = state?.extra?.unlockedSkillIds;
+    return Array.isArray(skills) && skills.includes('cons_threat_radar');
   }
 
   /** Quem bloqueia quem: só conta predecessora que ainda está aberta. */

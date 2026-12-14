@@ -8,6 +8,7 @@ import {
   DomainEventBus,
   DomainEvents,
   TaskCompletedEvent,
+  TaskPostponedEvent,
   TaskProgressUpdatedEvent,
   TaskRecurringSkippedEvent,
   TaskStatusMovedEvent,
@@ -17,6 +18,16 @@ import { DeviationDetectionService, AlertsService } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
 import { TasksWriteService } from './write.service';
 import { resolveTargetOrder } from './utils/kanban.utils';
+
+function localCalendarDay(date: Date): string {
+  if (date.getUTCHours() === 0 && date.getUTCMinutes() === 0 && date.getUTCSeconds() === 0) {
+    return date.toISOString().slice(0, 10);
+  }
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
 
 @Injectable()
 export class TasksCompletionService {
@@ -140,15 +151,33 @@ export class TasksCompletionService {
     }
 
     // Check if task exists first
-    await this.getTaskOrThrow(taskId);
+    const existing = await this.getTaskOrThrow(taskId);
+    const oldDate = new Date(existing.deadline);
+    const oldDay = Number.isNaN(oldDate.getTime()) ? '' : localCalendarDay(oldDate);
+    const nextDay = localCalendarDay(parsedDeadline);
+    const movedForward = !existing.isConcluded && Boolean(oldDay) && nextDay > oldDay;
 
-    const updatedTask = await this.tasks.update(taskId, {
+    let updatedTask = await this.tasks.update(taskId, {
       deadline: parsedDeadline,
       statusUpdatedAt: new Date(),
     });
 
     if (!updatedTask) {
       throw new NotFoundException(`Task with id ${taskId} not found`);
+    }
+
+    if (movedForward) {
+      const incremented = await this.tasks.incrementPostponeCount(taskId);
+      if (incremented) updatedTask = incremented;
+      this.events.publish(
+        DomainEvents.TaskPostponed,
+        new TaskPostponedEvent(
+          updatedTask,
+          updatedTask.postponeCount ?? 1,
+          existing.deadline,
+          parsedDeadline,
+        ),
+      );
     }
 
     return updatedTask;

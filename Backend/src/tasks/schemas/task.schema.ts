@@ -28,6 +28,7 @@ export type TaskContexts = TaskOperationalInfo &
 export interface TaskDocument extends Document, TaskContexts {
   /** Dono da tarefa (P-03 da Fase 7). Opcional: tarefa antiga sem o campo é do usuário padrão. */
   userId?: string;
+  postponeCount?: number;
 }
 
 export const TaskSchema = new Schema<TaskDocument>({
@@ -61,6 +62,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   experience: { type: Number, default: 0 }, // Calculado automaticamente
   isConcluded: { type: Boolean, required: true, default: false },
   late: { type: Boolean, required: true, default: false },
+  postponeCount: { type: Number, default: 0 },
   prize: { type: Number, default: 0 }, // Calculado automaticamente
   recurrency: { type: String, required: true, default: 'no-recurrence' },
   // Fase 9: Quest (progresso) ou Upkeep (manutenção); tarefa antiga, sem o campo, vale Quest

@@ -15,6 +15,10 @@
       <WeeklyReviewDialog />
       <ReminderHost />
       <LootOfferDialog />
+      <RogueliteRetreatNotice />
+      <SentinelPill v-if="!isFocusMode" />
+      <GentleInterventionCard v-if="!isFocusMode" />
+      <VigilTowerDrawer v-if="!isFocusMode" />
       <!-- a ficha do herói e o inventário abrem de qualquer sala (botão na barra, tecla C, medalhão do saguão) -->
       <HeroCharacterSheet />
       <!-- as configurações (avisos, foco, planejamento, jogo) também são globais: abrem pela ficha -->
@@ -38,6 +42,10 @@ import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import { getUserId } from '~/composables/utils/userId';
 import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
 import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
+import RogueliteRetreatNotice from '~/features/rpg/components/RogueliteRetreatNotice.vue';
+import SentinelPill from '~/features/monitoring/components/SentinelPill.vue';
+import GentleInterventionCard from '~/features/monitoring/components/GentleInterventionCard.vue';
+import VigilTowerDrawer from '~/features/monitoring/components/VigilTowerDrawer.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';

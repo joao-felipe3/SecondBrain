@@ -56,6 +56,27 @@
             />
           </label>
         </div>
+        <label class="field">
+          <span>Repositório GitHub (opcional — projetos técnicos)</span>
+          <input
+            type="text"
+            class="field-input edit-github-repo"
+            :value="local.githubRepo || ''"
+            placeholder="owner/repo"
+            @input="emitField('githubRepo', inputValue($event))"
+          />
+        </label>
+        <label class="field">
+          <span>Modo narrativo dos Marcos</span>
+          <select
+            class="field-input edit-narrative-mode"
+            :value="local.narrativeMode || 'journey'"
+            @change="emitField('narrativeMode', inputValue($event))"
+          >
+            <option value="journey">Jornada (4 Atos)</option>
+            <option value="training-arc">Arco de Treino (3 Atos)</option>
+          </select>
+        </label>
       </template>
 
       <template v-else-if="project">
@@ -90,16 +111,27 @@
                 }}%)</strong
               >
             </div>
-            <div
-              class="work-bar"
-              role="progressbar"
-              :aria-valuenow="donePct"
-              aria-valuemin="0"
-              aria-valuemax="100"
-            >
-              <div class="work-fill" :style="{ width: `${donePct}%` }" />
-            </div>
+            <ProjectLandmarks
+              :project-id="project._id"
+              :narrative-mode="project.narrativeMode"
+              :done-pct="donePct"
+            />
             <p v-if="waveText" class="cover-note">{{ waveText }}</p>
+            <button
+              v-if="project.status === 'completed' || donePct >= 100"
+              type="button"
+              class="cover-ending-btn"
+              :disabled="endingSealed"
+              @click="endingDialogOpen = true"
+            >
+              {{ endingSealed ? '🏆 Desfecho Selado no Salão' : '🏆 Escolha Narrativa do Desfecho' }}
+            </button>
+            <ProjectEndingDialog
+              v-model="endingDialogOpen"
+              :project-id="project._id"
+              :project-name="project.name"
+              @saved="endingSealed = true"
+            />
           </section>
 
           <section v-if="steps.length" class="cover-card">
@@ -192,7 +224,13 @@
 <script setup lang="ts">
 import type { PropType } from 'vue';
 import { computed, reactive, ref, watch } from 'vue';
+import ProjectLandmarks from '~/features/projects/components/ProjectLandmarks.vue';
+import ProjectEndingDialog from '~/features/projects/components/ProjectEndingDialog.vue';
+const endingDialogOpen = ref(false);
+const endingSealed = ref(false);
+const autoEndingPrompted = ref(false);
 import { useApi } from '~/composables/api';
+import { getUserId } from '~/composables/utils/userId';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
 import StudySessionDialog from '~/features/projects/components/dialogs/StudySessionDialog.vue';
@@ -287,6 +325,18 @@ const donePct = computed(() => {
   const f = forecast.value;
   return f && f.totalHours > 0 ? Math.min(100, Math.round((f.doneHours / f.totalHours) * 100)) : 0;
 });
+
+watch(
+  () => [props.project?.status, donePct.value] as const,
+  ([status, pct], prev) => {
+    const isNowDone = status === 'completed' || pct >= 100;
+    const wasDone = prev ? prev[0] === 'completed' || prev[1] >= 100 : false;
+    if (isNowDone && !wasDone && !endingSealed.value && !autoEndingPrompted.value) {
+      autoEndingPrompted.value = true;
+      endingDialogOpen.value = true;
+    }
+  },
+);
 const steps = computed(() => nextSteps.value?.ready.slice(0, NEXT_STEPS_SHOWN) ?? []);
 const attention = computed(() => {
   if (loading.value) return [];
@@ -307,6 +357,8 @@ function clear() {
   nextSteps.value = null;
   board.value = null;
   balance.value = null;
+  endingSealed.value = false;
+  autoEndingPrompted.value = false;
 }
 
 async function load() {
@@ -316,10 +368,15 @@ async function load() {
   // numa recarga, os números antigos ficam na tela até chegarem os novos
   loading.value = !forecast.value;
   const base = `/projects/${id}`;
-  const [pace, risks, matrix] = await Promise.all([
+  const [pace, risks, matrix, chronicles] = await Promise.all([
     useApi(`${base}/pace`).get(),
     useApi(`${base}/risks/board`).get(),
     useApi(`${base}/rtm-matrix`).get(),
+    useApi(
+      `/chronicles/${encodeURIComponent(getUserId())}?kind=epilogue&projectId=${encodeURIComponent(id)}&limit=5`,
+    )
+      .get()
+      .catch(() => null),
   ]);
   if (sequence !== loadSequence) return;
   const overview = pace.data as { forecast?: PaceForecast; nextSteps?: NextSteps } | null;
@@ -329,6 +386,12 @@ async function load() {
   board.value = Array.isArray(riskData?.items) ? riskData : null;
   const journey = (matrix.data as { balance?: JourneyBalance } | null)?.balance;
   balance.value = journey ?? null;
+  const chronicleEntries =
+    (chronicles?.data as { entries?: Array<{ kind?: string; projectId?: string }> } | null)?.entries ??
+    [];
+  endingSealed.value = chronicleEntries.some(
+    (entry) => entry.kind === 'epilogue' && String(entry.projectId ?? '') === id,
+  );
   loading.value = false;
 
   // projetos antigos guardam um progresso medido só pelas tarefas existentes: corrige ao abrir

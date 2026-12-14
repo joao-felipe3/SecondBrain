@@ -7,6 +7,14 @@ import { INTERRUPTION_COOLDOWN_MIN, sessionMode, windowMode } from '~/features/p
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
+// o combate é testado em combat-socket.spec; aqui só importa o que o Pomodoro manda para ele
+const combat = vi.hoisted(() => ({
+  connect: vi.fn(),
+  refreshState: vi.fn(async () => null),
+  syncFocusEvent: vi.fn(async () => undefined),
+  triggerChecklistCriticalStrike: vi.fn(async () => undefined),
+}));
+vi.mock('~/composables/useCombatSocket', () => ({ useCombatSocket: () => combat }));
 
 beforeEach(() => {
   vi.useFakeTimers();

@@ -184,6 +184,14 @@ export class GameLedgerService {
     return this.ledger.find({ userId }).sort({ createdAt: -1, _id: -1 }).limit(safe).lean();
   }
 
+  /** Lançamentos usados na verificação de evidência real da Skill Tree. */
+  evidenceEntries(userId: string) {
+    return this.ledger
+      .find({ userId, kind: { $in: ['task-completed', 'focus-session'] } })
+      .select({ kind: 1, dayKey: 1, meta: 1 })
+      .lean();
+  }
+
   /**
    * Grava um lançamento e atualiza a projeção. Devolve `null` quando a chave já existia (evento repetido): nada muda.
    */

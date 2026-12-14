@@ -1,0 +1,59 @@
+{
+  "actor": "monsters/knight-focus-px",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/knight-px.blend",
+  "size": 512,
+  "yaw": 40,
+  "elevation": 30,
+  "margin": 0.1,
+  "framePieces": true,
+  "maxKb": 700,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "file": "Warrior Idle.fbx",
+      "fps": 4,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -28,
+      "mirror": true
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 10,
+      "mirror": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 10,
+      "mirror": true
+    },
+    "defeat": {
+      "file": "Standing React Large From Front.fbx",
+      "fps": 10,
+      "loop": false,
+      "collapse": 0.2,
+      "inPlace": true,
+      "mirror": true
+    }
+  },
+  "headSprite": {
+    "center": 0,
+    "ground": [-0.35, -0.35, 0.3]
+  },
+  "boneScale": {
+    "UpLeg": 0.86,
+    "Leg": 0.9,
+    "Arm": 1.1
+  },
+  "pixel": {
+    "body": 192,
+    "selout": false,
+    "rim": 0,
+    "palette": "palette.json",
+    "colors": 0,
+    "head": "assets-raw/heads/knight.png",
+    "headScale": 1.6,
+    "depth": true
+  }
+}

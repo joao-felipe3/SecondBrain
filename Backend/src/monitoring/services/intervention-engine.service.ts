@@ -1,0 +1,326 @@
+import { Injectable, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model } from 'mongoose';
+import { envString } from '../../config/env';
+import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
+import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { SettingsService } from '../../settings/settings.service';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
+import type { TaskRecord } from '../../tasks/domain/task.types';
+import { ContextSignal } from '../schemas/context-signal.schema';
+import {
+  IfThenRule,
+  type IfThenActionType,
+  type IfThenTriggerType,
+} from '../schemas/if-then-rule.schema';
+import { InterventionLog, type InterventionStatus } from '../schemas/intervention-log.schema';
+
+export interface CreateInterventionInput {
+  userId: string;
+  ruleId?: string | null;
+  triggerType: IfThenTriggerType;
+  actionType: IfThenActionType;
+  title: string;
+  message: string;
+  suggestedTaskId?: string | null;
+  suggestedTaskName?: string | null;
+  sprintMinutes?: number;
+}
+
+@Injectable()
+export class InterventionEngineService implements OnModuleInit, OnModuleDestroy {
+  private timeRuleTimer: ReturnType<typeof setInterval> | null = null;
+
+  constructor(
+    @InjectModel(InterventionLog.name)
+    private readonly logModel: Model<InterventionLog>,
+    @InjectModel(ContextSignal.name)
+    private readonly signalModel: Model<ContextSignal>,
+    @InjectModel(IfThenRule.name)
+    private readonly ruleModel: Model<IfThenRule>,
+    private readonly tasks: TaskRepository,
+    @Optional() private readonly settingsService?: SettingsService,
+    @Optional() private readonly ledger?: GameLedgerService,
+  ) {}
+
+  onModuleInit(): void {
+    if (envString('NODE_ENV') === 'test') return;
+    this.timeRuleTimer = setInterval(() => {
+      void this.evaluateAllTimeOfDayRules().catch(() => undefined);
+    }, 60_000);
+    this.timeRuleTimer.unref?.();
+  }
+
+  onModuleDestroy(): void {
+    if (this.timeRuleTimer) clearInterval(this.timeRuleTimer);
+    this.timeRuleTimer = null;
+  }
+
+  async evaluateAllTimeOfDayRules(now = new Date()): Promise<void> {
+    const userIds = await this.ruleModel
+      .distinct('userId', { enabled: true, 'trigger.type': 'time-of-day' })
+      .exec();
+    for (const userId of userIds) {
+      if (typeof userId === 'string' && userId) {
+        await this.evaluateTimeOfDay(userId, now).catch(() => undefined);
+      }
+    }
+  }
+
+  /** Seleciona tarefa difícil aberta prioritária para sugerir desbloqueio em 5 min. */
+  async pickHardOpenTask(userId: string): Promise<TaskRecord | null> {
+    const open = (
+      await this.tasks.find(
+        { concluded: false, shelved: false },
+        {
+          sort: [
+            ['priority', -1],
+            ['deadline', 1],
+          ],
+          limit: 50,
+        },
+      )
+    ).filter((t) => (t.userId ?? DEFAULT_USER_ID) === userId);
+    if (!open.length) return null;
+    const scored = [...open].sort((a, b) => {
+      const scoreA = (a.postponeCount ?? 0) * 3 + (a.difficult ?? 1) * 2 + (a.priority ?? 1);
+      const scoreB = (b.postponeCount ?? 0) * 3 + (b.difficult ?? 1) * 2 + (b.priority ?? 1);
+      return scoreB - scoreA;
+    });
+    return scored[0] ?? null;
+  }
+
+  private async pickSuggestedTaskForAction(
+    userId: string,
+    actionType: IfThenActionType,
+  ): Promise<TaskRecord | null> {
+    if (actionType === 'suggest-5min-sprint' || actionType === 'suggest-decompose') {
+      return this.pickHardOpenTask(userId);
+    }
+    const open = (await this.tasks.find({ concluded: false, shelved: false }, { limit: 50 })).filter(
+      (t) => (t.userId ?? DEFAULT_USER_ID) === userId,
+    );
+    if (!open.length) return null;
+
+    if (actionType === 'suggest-upkeep') {
+      return open.find((t) => t.kind === 'upkeep') ?? open[0] ?? null;
+    }
+
+    if (actionType === 'suggest-small-wins') {
+      const quick = [...open].sort((a, b) => (a.difficult ?? 1) - (b.difficult ?? 1));
+      return quick[0] ?? null;
+    }
+
+    return null;
+  }
+
+  /** Verifica se há combate/foco ativo para perguntar gentilmente antes de interromper. */
+  async hasActiveFocus(userId: string): Promise<boolean> {
+    const doing = await this.tasks.find({ status: 'doing', concluded: false }, { limit: 10 });
+    return doing.some((t) => (t.userId ?? DEFAULT_USER_ID) === userId);
+  }
+
+  /**
+   * Cria intervenção leve e não punitiva. Nunca aplica dano nem dispara combo-breaker.
+   */
+  async createIntervention(input: CreateInterventionInput) {
+    const recentSame = await this.logModel
+      .findOne({
+        userId: input.userId,
+        triggerType: input.triggerType,
+        status: { $in: ['pending', 'snoozed'] },
+      })
+      .lean()
+      .exec();
+    if (recentSame) return recentSame;
+
+    let taskId = input.suggestedTaskId ?? null;
+    let taskName = input.suggestedTaskName ?? null;
+    if (
+      !taskId &&
+      (input.actionType === 'suggest-5min-sprint' ||
+        input.actionType === 'suggest-decompose' ||
+        input.actionType === 'suggest-upkeep' ||
+        input.actionType === 'suggest-small-wins')
+    ) {
+      const picked = await this.pickSuggestedTaskForAction(input.userId, input.actionType);
+      taskId = picked?._id ?? null;
+      taskName = picked?.name ?? null;
+    }
+
+    const activeCombatWarning = await this.hasActiveFocus(input.userId);
+    const created = await this.logModel.create({
+      userId: input.userId,
+      ruleId: input.ruleId ?? null,
+      triggerType: input.triggerType,
+      actionType: input.actionType,
+      title: input.title.slice(0, 100),
+      message: input.message.slice(0, 240),
+      suggestedTaskId: taskId,
+      suggestedTaskName: taskName,
+      sprintMinutes: Math.max(1, Math.min(30, Number(input.sprintMinutes ?? 5))),
+      status: 'pending',
+      snoozedUntil: null,
+      activeCombatWarning,
+      occurredAt: new Date(),
+    });
+    return created.toObject();
+  }
+
+  /** Detecta sequência contínua de distrações (>= limiar configurado) e sugere retomada gentil. */
+  async detectDistractionStreak(userId: string) {
+    const settings = this.settingsService
+      ? await this.settingsService.getSettings(userId).catch(() => null)
+      : null;
+    const configuredThreshold = Math.max(1, Number(settings?.distractionStreakThreshold ?? 2) || 2);
+
+    // Verifica se há regra Se-Então customizada para distraction-streak
+    const customRule = await this.ruleModel
+      .findOne({ userId, enabled: true, 'trigger.type': 'distraction-streak' })
+      .lean()
+      .exec();
+
+    const requiredStreak = customRule
+      ? Math.max(1, Number(customRule.trigger.minStreak ?? configuredThreshold) || 2)
+      : configuredThreshold;
+
+    const recent = await this.signalModel
+      .find({ userId })
+      .sort({ occurredAt: -1 })
+      .limit(Math.max(5, requiredStreak + 2))
+      .select({ classification: 1, occurredAt: 1 })
+      .lean()
+      .exec();
+
+    if (recent.length < requiredStreak) return null;
+    let streak = 0;
+    for (const s of recent) {
+      if (s.classification === 'distracted') streak += 1;
+      else break;
+    }
+    if (streak < requiredStreak) return null;
+
+    // Respeita cooldown de 45 min entre intervenções automáticas de distração
+    const cooldownSince = new Date(Date.now() - 45 * 60_000);
+    const recentAuto = await this.logModel
+      .findOne({
+        userId,
+        triggerType: 'distraction-streak',
+        occurredAt: { $gte: cooldownSince },
+      })
+      .lean()
+      .exec();
+    if (recentAuto) return null;
+
+    if (customRule) {
+      if (
+        customRule.lastTriggeredAt &&
+        Date.now() - new Date(customRule.lastTriggeredAt).getTime() < customRule.cooldownMinutes * 60_000
+      ) {
+        return null;
+      }
+      await this.ruleModel.updateOne({ _id: customRule._id }, { $set: { lastTriggeredAt: new Date() } });
+      return this.createIntervention({
+        userId,
+        ruleId: String(customRule._id),
+        triggerType: 'distraction-streak',
+        actionType: customRule.action.type,
+        title: customRule.name,
+        message: customRule.action.message,
+        sprintMinutes: customRule.action.sprintMinutes ?? 5,
+      });
+    }
+
+    return this.createIntervention({
+      userId,
+      triggerType: 'distraction-streak',
+      actionType: 'suggest-5min-sprint',
+      title: 'Pausa para respirar e retomar?',
+      message: `Notamos ${streak} momentos seguidos fora de foco. Que tal destravar 5 minutos sem pressão?`,
+      sprintMinutes: 5,
+    });
+  }
+
+  /** Avalia regras Se-Então do tipo horário do dia dentro da janela de 60 minutos do horário configurado. */
+  async evaluateTimeOfDay(userId: string, now = new Date()): Promise<void> {
+    const rules = await this.ruleModel
+      .find({ userId, enabled: true, 'trigger.type': 'time-of-day' })
+      .exec();
+    if (!rules.length) return;
+
+    const ledgerState = this.ledger ? await this.ledger.getState(userId).catch(() => null) : null;
+    const tz = normalizeTzOffset(ledgerState?.tzOffsetMinutes ?? now.getTimezoneOffset());
+    const shifted = new Date(now.getTime() - tz * 60_000);
+    const currentMinutes = shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+    const todayKey = localDayKey(now, tz);
+
+    for (const rule of rules) {
+      const hhmm = rule.trigger?.hhmm?.trim();
+      if (!hhmm || !/^\d{2}:\d{2}$/.test(hhmm)) continue;
+      const [hStr, mStr] = hhmm.split(':');
+      const targetMinutes = Number(hStr) * 60 + Number(mStr);
+      const diff = currentMinutes - targetMinutes;
+      if (diff < 0) continue;
+
+      if (rule.lastTriggeredAt) {
+        const lastDate = new Date(rule.lastTriggeredAt);
+        if (localDayKey(lastDate, tz) === todayKey) continue;
+        if (now.getTime() - lastDate.getTime() < rule.cooldownMinutes * 60_000) continue;
+      }
+
+      rule.lastTriggeredAt = now;
+      await rule.save();
+      await this.createIntervention({
+        userId,
+        ruleId: String(rule._id),
+        triggerType: 'time-of-day',
+        actionType: rule.action.type,
+        title: rule.name,
+        message: rule.action.message,
+        sprintMinutes: rule.action.sprintMinutes ?? 5,
+      });
+    }
+  }
+
+  async listPending(userId: string) {
+    await this.evaluateTimeOfDay(userId).catch(() => undefined);
+    const now = new Date();
+    return this.logModel
+      .find({
+        userId,
+        $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $lte: now } }],
+      })
+      .sort({ occurredAt: -1 })
+      .limit(10)
+      .lean()
+      .exec();
+  }
+
+  async snooze(userId: string, interventionId: string, minutes = 60) {
+    const snoozedUntil = new Date(Date.now() + Math.max(5, minutes) * 60_000);
+    return this.logModel
+      .findOneAndUpdate(
+        { _id: interventionId, userId },
+        { $set: { status: 'snoozed', snoozedUntil } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+
+  async updateStatus(
+    userId: string,
+    interventionId: string,
+    status: Extract<InterventionStatus, 'dismissed' | 'accepted'>,
+  ) {
+    return this.logModel
+      .findOneAndUpdate(
+        { _id: interventionId, userId },
+        { $set: { status, snoozedUntil: null } },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+  }
+}

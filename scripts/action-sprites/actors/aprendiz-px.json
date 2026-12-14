@@ -1,0 +1,83 @@
+{
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/aprendiz-gear.blend",
+  "size": 256,
+  "yaw": 40,
+  "margin": 0.26,
+  "actor": "hero/aprendiz-px",
+  "elevation": 30,
+  "actions": {
+    "idle": {
+      "file": "Warrior Idle.fbx",
+      "fps": 8,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -72
+    },
+    "run": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 20,
+      "span": [7.5, 45]
+    },
+    "defend": {
+      "file": "Sword And Shield Block.fbx",
+      "fps": 12,
+      "pingpong": true,
+      "inPlace": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "file": "Victory.fbx",
+      "fps": 8,
+      "loop": false
+    },
+    "gather": {
+      "file": "Standing To Crouched.fbx",
+      "fps": 12,
+      "pingpong": true
+    },
+    "flee": {
+      "file": "Run With Sword.fbx",
+      "fps": 15,
+      "inPlace": true,
+      "mirror": true
+    },
+    "hide": {
+      "file": "Crouching Idle.fbx",
+      "fps": 8
+    }
+  },
+  "layers": ["base", "arma-treino"],
+  "pixel": {
+    "body": 68,
+    "selout": true,
+    "rim": 0,
+    "palette": "palette.json",
+    "colors": 26,
+    "exclude": ["3a4466"],
+    "keep": ["ff00ff:c0cbdc"],
+    "head": "assets-raw/heads/aprendiz.png",
+    "materials": "scripts/action-sprites/materials-aprendiz.json"
+  },
+  "boneScale": {
+    "Head": 0.05,
+    "Spine": 0.9,
+    "UpLeg": 0.8,
+    "Arm": 0.88,
+    "Hand": 1.25,
+    "Foot": 1.25
+  },
+  "headSprite": {
+    "center": 0,
+    "occluder": [0.063, 0.075, 0.065]
+  }
+}

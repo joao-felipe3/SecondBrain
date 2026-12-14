@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "actorId": "monsters-goblin-px",
+  "frameSize": 135,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/goblin-px/idle.webp",
+      "frames": 62,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/goblin-px/attack.webp",
+      "frames": 26,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/goblin-px/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/goblin-px/defeat.webp",
+      "frames": 16,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 42,
+    "y": 110,
+    "width": 35,
+    "height": 59
+  }
+}

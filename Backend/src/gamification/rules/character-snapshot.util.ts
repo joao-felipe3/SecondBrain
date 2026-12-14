@@ -33,6 +33,11 @@ export interface SnapshotExtras {
   streak?: unknown;
   achievements?: unknown[];
   modifiers?: string[];
+  energy?: number | null;
+  mana?: number | null;
+  sanity?: number | null;
+  retreatAt?: string | null;
+  buffs?: string[];
   [key: string]: unknown;
 }
 
@@ -53,9 +58,12 @@ export interface CharacterSnapshot {
   streak: unknown;
   achievements: unknown[];
   modifiers: string[];
-  energy: null;
-  mana: null;
-  sanity: null;
+  energy: number | null;
+  mana: number | null;
+  sanity: number | null;
+  /** Último Recuo ao Acampamento (Roguelite), para a tela avisar uma vez. */
+  retreatAt: string | null;
+  buffs: string[];
   updatedAt: string | null;
   [key: string]: unknown;
 }
@@ -68,7 +76,18 @@ export function buildSnapshot(
 ): CharacterSnapshot {
   const xp = Math.max(0, Number(state?.xp) || 0);
   const maxHp = Number(state?.maxHp) || 100;
-  const { mood = null, streak = null, achievements = [], modifiers = [], ...rest } = extras;
+  const {
+    mood = null,
+    streak = null,
+    achievements = [],
+    modifiers = [],
+    energy = null,
+    mana = null,
+    sanity = null,
+    retreatAt = null,
+    buffs = [],
+    ...rest
+  } = extras;
   return {
     ...rest,
     schemaVersion: SNAPSHOT_SCHEMA_VERSION,
@@ -84,9 +103,11 @@ export function buildSnapshot(
     streak,
     achievements,
     modifiers,
-    energy: null,
-    mana: null,
-    sanity: null,
+    energy,
+    mana,
+    sanity,
+    retreatAt,
+    buffs,
     updatedAt: state?.updatedAt ? new Date(state.updatedAt).toISOString() : null,
   };
 }

@@ -133,3 +133,21 @@ export class BulkTasksCreatedEvent extends TaskEvent {
     this.taskIds = (tasks ?? []).map((task) => idText((task as { _id?: unknown })?._id)).filter(Boolean);
   }
 }
+
+/** `task.postponed`: prazo de tarefa aberta avançou de dia (`postponeCount` incrementado). Fase 11, Fatia 3. */
+export class TaskPostponedEvent extends TaskEvent {
+  readonly task: TaskSnapshot;
+  readonly projectId?: string;
+
+  constructor(
+    task: unknown,
+    readonly postponeCount: number,
+    readonly previousDeadline?: Date,
+    readonly newDeadline?: Date,
+  ) {
+    const snapshot = taskSnapshotOf(task);
+    super(snapshot);
+    this.task = snapshot;
+    this.projectId = projectOf(snapshot);
+  }
+}

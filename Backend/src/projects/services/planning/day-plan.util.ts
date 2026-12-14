@@ -75,6 +75,8 @@ export interface PlanContext {
   weightPercent?: Partial<Record<'deadline' | 'priority' | 'wave' | 'dependencies', number>>;
   /** Tamanho da lista "Hoje" (o resto vai para "mais N"). */
   todayMax?: number;
+  /** Skill "Radar de Ameaça" (Fase 10, Fatia 5): destaca tarefas com Threat_Level alto (<= 1 dia). */
+  threatRadar?: boolean;
 }
 
 /** Multiplicador (0 a 2) de um grupo de pesos; sem configuração vale 1. */
@@ -195,6 +197,10 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
     } else if (days <= 7) {
       add(W.dueIn7Days, kDeadline);
       reasons.push(`Vence em ${days} dias`);
+    }
+    if (ctx.threatRadar && days <= 1) {
+      add(25, kDeadline);
+      reasons.push('Radar de Ameaça (Skill)');
     }
   }
 

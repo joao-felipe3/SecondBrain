@@ -1,0 +1,39 @@
+{
+  "actor": "monsters/slime",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/slime.blend",
+  "size": 256,
+  "yaw": 40,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "blob": "idle",
+      "frames": 12,
+      "fps": 8,
+      "mirror": true
+    },
+    "attack": {
+      "blob": "attack",
+      "frames": 14,
+      "fps": 12,
+      "mirror": true
+    },
+    "hit": {
+      "blob": "hit",
+      "frames": 10,
+      "fps": 12,
+      "mirror": true
+    },
+    "flee": {
+      "blob": "flee",
+      "frames": 12,
+      "fps": 12
+    },
+    "defeat": {
+      "blob": "defeat",
+      "frames": 12,
+      "fps": 12,
+      "mirror": true
+    }
+  }
+}

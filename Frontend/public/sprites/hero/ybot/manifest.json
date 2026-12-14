@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "actorId": "hero-ybot",
+  "frameSize": 256,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/ybot/idle.webp",
+      "frames": 38,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/hero/ybot/run.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/ybot/attack.webp",
+      "frames": 24,
+      "fps": 12,
+      "loop": true
+    },
+    "defend": {
+      "sheet": "/sprites/hero/ybot/defend.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/ybot/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/hero/ybot/victory.webp",
+      "frames": 36,
+      "fps": 8,
+      "loop": false
+    },
+    "gather": {
+      "sheet": "/sprites/hero/ybot/gather.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/hero/ybot/flee.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "hide": {
+      "sheet": "/sprites/hero/ybot/hide.webp",
+      "frames": 20,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "anchor": {
+    "x": 114,
+    "y": 229,
+    "width": 85,
+    "height": 167
+  }
+}

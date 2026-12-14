@@ -1,0 +1,180 @@
+<template>
+  <!-- Bancada do palco do combate (só no /hero-lab): um combate de mentira para julgar escala, cenário e golpes -->
+  <section class="stage-lab" aria-label="Palco do combate">
+    <h2>Palco do combate</h2>
+    <div class="lab-buttons" aria-label="Estilo do palco">
+      <button type="button" :class="{ on: view === 'room' }" @click="view = 'room'">Sala inteira</button>
+      <button type="button" :class="{ on: view === 'panel' }" @click="view = 'panel'">
+        Como no foco
+      </button>
+      <button type="button" :class="{ on: view === 'screen' }" @click="view = 'screen'">
+        Tela do foco
+      </button>
+    </div>
+    <div class="lab-buttons">
+      <button
+        v-for="type in MONSTER_TYPES"
+        :key="type"
+        type="button"
+        :class="{ on: monster === type }"
+        @click="pick(type)"
+      >
+        {{ MONSTER_ACTORS[type].label }}
+      </button>
+    </div>
+    <div class="lab-buttons">
+      <button
+        v-for="s in STATES"
+        :key="s"
+        type="button"
+        :class="{ on: state === s }"
+        @click="setState(s)"
+      >
+        {{ s }}
+      </button>
+    </div>
+    <div class="lab-buttons">
+      <button type="button" @click="hit(false)">Golpe</button>
+      <button type="button" @click="hit(true)">Crítico</button>
+      <button type="button" @click="interrupt">Interrupção</button>
+      <button type="button" @click="defeat">Derrota</button>
+      <button type="button" @click="pick(monster)">Reiniciar</button>
+    </div>
+    <div v-if="view === 'room'" class="stage-frame is-wide">
+      <PixelArena />
+    </div>
+    <div v-else-if="view === 'screen'" class="stage-frame is-screen">
+      <PixelArena cover focus-sprites background="/sprites/scenes/masmorra-focus.webp" />
+    </div>
+    <div v-else class="stage-frame">
+      <CombatStage />
+    </div>
+  </section>
+</template>
+
+<script setup lang="ts">
+import { onMounted, ref } from 'vue';
+import CombatStage from '~/features/hero/components/CombatStage.vue';
+import PixelArena from '~/features/hero/components/PixelArena.vue';
+import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
+import { useCombatStore, type CombatFsmState } from '~/stores/combat';
+
+const MONSTER_TYPES = Object.keys(MONSTER_ACTORS) as MonsterType[];
+const STATES: CombatFsmState[] = ['IDLE', 'CHARGING', 'FLOW_STATE', 'INTERRUPTED'];
+const MAX_HP = 200;
+
+const combat = useCombatStore();
+const monster = ref<MonsterType>('goblin');
+const state = ref<CombatFsmState>('CHARGING');
+const hp = ref(MAX_HP);
+const view = ref<'room' | 'panel' | 'screen'>('room');
+
+function apply() {
+  combat.applySnapshot({
+    userId: 'lab',
+    taskId: 'lab-task',
+    projectId: null,
+    entityId: `lab-${monster.value}`,
+    state: state.value,
+    dps: 4,
+    flowThresholdMinutes: 16,
+    energyLevel: 60,
+    energyRisk: 'normal',
+    focusedSeconds: 0,
+    damageDealt: MAX_HP - hp.value,
+    interruptionCount: 0,
+    focusKind: 'focus',
+    startedAt: null,
+    interruptedAt: null,
+    entity: {
+      id: `lab-${monster.value}`,
+      taskId: 'lab-task',
+      narrativeTitle: MONSTER_ACTORS[monster.value].label,
+      kind: monster.value === 'boss' ? 'boss' : 'minion',
+      monsterType: monster.value,
+      maxHp: MAX_HP,
+      currentHp: hp.value,
+      status: hp.value === 0 ? 'defeated' : 'active',
+    },
+  });
+}
+
+function pick(type: MonsterType) {
+  monster.value = type;
+  hp.value = MAX_HP;
+  apply();
+}
+
+function setState(s: CombatFsmState) {
+  state.value = s;
+  apply();
+}
+
+function hit(crit: boolean) {
+  const damage = crit ? 30 : 4 + Math.round(Math.random() * 6);
+  hp.value = Math.max(0, hp.value - damage);
+  if (crit) {
+    combat.applyCriticalStrike({
+      userId: 'lab',
+      entityId: `lab-${monster.value}`,
+      taskId: 'lab-task',
+      source: 'checklist-step',
+      damage,
+      currentHp: hp.value,
+      maxHp: MAX_HP,
+      defeated: hp.value === 0,
+    });
+  } else {
+    combat.applyDamage({ damage, dps: 4, state: state.value, currentHp: hp.value, maxHp: MAX_HP });
+  }
+}
+
+function interrupt() {
+  state.value = 'INTERRUPTED';
+  combat.applyInterrupted({
+    userId: 'lab',
+    taskId: 'lab-task',
+    entityId: `lab-${monster.value}`,
+    reason: 'lab',
+    interruptionCount: 1,
+    at: new Date().toISOString(),
+  });
+}
+
+function defeat() {
+  hp.value = 0;
+  apply();
+}
+
+// o palco pede o estado ao servidor ao montar; o combate de mentira entra depois, por cima
+onMounted(() => setTimeout(apply, 600));
+</script>
+
+<style scoped>
+.stage-lab {
+  margin: 16px 0;
+}
+.stage-frame {
+  max-width: 420px;
+}
+.stage-frame.is-wide {
+  max-width: 1080px;
+}
+.stage-frame.is-screen :deep(.pixel-arena-frame) {
+  height: 100%;
+}
+.stage-frame.is-screen {
+  max-width: none;
+  aspect-ratio: 16 / 9;
+}
+.lab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.lab-buttons button.on {
+  font-weight: 700;
+  text-decoration: underline;
+}
+</style>

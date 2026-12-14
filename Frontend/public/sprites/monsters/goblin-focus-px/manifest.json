@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "actorId": "monsters-goblin-focus-px",
+  "frameSize": 214,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/goblin-focus-px/idle.webp",
+      "frames": 62,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/goblin-focus-px/attack.webp",
+      "frames": 26,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/goblin-focus-px/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/goblin-focus-px/defeat.webp",
+      "frames": 16,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 66,
+    "y": 173,
+    "width": 54,
+    "height": 93
+  }
+}

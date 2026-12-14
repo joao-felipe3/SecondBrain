@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { resolveCharacterClass } from '../rules/character-classes';
 import {
   DomainEvents,
   OnDomainEvent,
@@ -10,6 +11,7 @@ import {
   type TaskRecurringSkippedEvent,
 } from '../../shared/events';
 import { DURABILITY_TUNING } from '../rules/durability-rules.util';
+import { SANITY_TUNING } from '../rules/sanity-rules.util';
 import { AnchorService } from '../../routine/anchor.service';
 import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
@@ -172,6 +174,12 @@ export class GameEventsListener {
         minutes: Math.round(session.actualSeconds / 60),
       },
     });
+    if (
+      session.completed &&
+      (session.kind === 'focus' || session.kind === 'maker' || session.kind === 'sprint')
+    ) {
+      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnFocus).catch(() => undefined);
+    }
   }
 
   /** Lança o ganho de uma tarefa concluída (usado pelo evento e pela migração retroativa). */
@@ -202,15 +210,28 @@ export class GameEventsListener {
             'meta.trivial': true,
           })
         : 0;
-    const anchorCombo = await this.anchorComboOf(userId, task, completedAt);
+    const modState = await this.character.modifierState(userId, completedAt);
+    const comboWindow = resolveCharacterClass(modState.characterClass).anchorComboWindowMinutes;
+    const anchorCombo = await this.anchorComboOf(userId, task, completedAt, comboWindow);
     const reward = rewardForTask(
       { ...facts, trivialsEarlierToday },
       CharacterService.weightsOf(settings),
     );
     const { reward: final, applied } = applyModifiers(
       reward,
-      { source: 'task-completed', dayKey, seed: key, facts: { ...facts, trivial, anchorCombo } },
-      activeModifiers(settings, await this.character.modifierState(userId, completedAt)),
+      {
+        source: 'task-completed',
+        dayKey,
+        seed: key,
+        facts: {
+          ...facts,
+          trivial,
+          anchorCombo,
+          prevention: task.prevention === true,
+          durability: modState.durability ?? null,
+        },
+      },
+      activeModifiers(settings, modState),
     );
     const result = await this.ledger.record({
       userId,
@@ -232,20 +253,26 @@ export class GameEventsListener {
     });
     if (result !== null && !options.backfill) {
       await this.grantLoot(userId, task, taskId, completedAt, dayKey);
+      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnQuest).catch(() => undefined);
     }
     return result !== null;
   }
 
-  /** A tarefa está presa a uma âncora que foi tocada até 30 min antes da conclusão? (Combo X2) */
+  /** A tarefa está presa a uma âncora tocada dentro da janela da classe antes da conclusão? (Combo X2) */
   private async anchorComboOf(
     userId: string,
     task: Record<string, unknown>,
     completedAt: Date,
+    windowMinutes: number,
   ): Promise<boolean> {
     const blockId = typeof task.anchorBlockId === 'string' ? task.anchorBlockId : '';
     const day = typeof task.anchorDay === 'string' ? task.anchorDay : '';
     if (!blockId || !day) return false;
-    return comboActive(await this.anchors.completionAt(userId, blockId, day), completedAt);
+    return comboActive(
+      await this.anchors.completionAt(userId, blockId, day),
+      completedAt,
+      windowMinutes,
+    );
   }
 
   /**

@@ -34,3 +34,35 @@ export interface PromptInferenceTask {
   microTaskType?: string;
   description?: string;
 }
+
+/** Entrada do Gerador de Masmorras (Fase 10, Fatia 2): sem importar o domínio. */
+export interface RpgEntityPromptInput {
+  taskName: string;
+  description?: string;
+  difficulty: number;
+  pomodorosPlanned: number;
+  isBoss: boolean;
+  realmName?: string;
+  realmFaction?: string;
+  realmTone?: string;
+}
+
+/** Entrada da Crônica Semanal do Bardo (Fase 10, Fatia 6). */
+export interface BardWeeklyPromptInput {
+  realmSummaries: string[];
+  victories: string[];
+  currentStreakDays: number;
+  bestStreakDays: number;
+}
+
+/** Entrada da Classificação de Sinal de Contexto (Fase 11, Fatia 2). */
+export interface MonitoringClassifyPromptInput {
+  sanitizedText: string;
+  appOrSite?: string | null;
+  activeTaskName?: string | null;
+  activeProjectName?: string | null;
+  recentCorrections?: Array<{
+    text: string;
+    classification: 'productive' | 'neutral' | 'distracted';
+  }>;
+}

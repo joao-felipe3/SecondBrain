@@ -1,4 +1,10 @@
-import { BadRequestException, HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+} from '@nestjs/common';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { VARIABLE_REWARD_TIERS_TUNING, isActiveTier, noiseStatus } from '../rules/bonus-rules.util';
 import { SettingsService } from '../../settings/settings.service';
@@ -6,6 +12,14 @@ import { GameLedgerService } from './game-ledger.service';
 import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
 import { DurabilityService } from './durability.service';
+import { EnergyReaderService } from './energy-reader.service';
+import {
+  DEFAULT_CHARACTER_CLASS,
+  isCharacterClassId,
+  resolveCharacterClass,
+  type CharacterClassId,
+} from '../rules/character-classes';
+import { applySanityDelta, clampSanity } from '../rules/sanity-rules.util';
 import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
   MOOD_LABELS,
@@ -49,17 +63,21 @@ export class CharacterService {
     private readonly tasks: TaskRepository,
     private readonly consistency: ConsistencyService,
     private readonly durability: DurabilityService,
+    private readonly energy: EnergyReaderService,
   ) {}
 
-  /** Estado que liga modificadores com janela (vitórias pequenas e Durabilidade). */
+  /** Estado que liga modificadores com janela (vitórias pequenas, Durabilidade e Classe). */
   async modifierState(userId: string, now: Date = new Date()): Promise<ModifierState> {
     const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
-    const smallWins = state.extra?.smallWins as { until?: string } | undefined;
-    if (settings.durabilityEnabled !== true) {
-      return { smallWinsUntil: smallWins?.until ?? null, now };
-    }
+    const extra = state.extra ?? {};
+    const smallWins = extra.smallWins as { until?: string } | undefined;
+    const characterClass = isCharacterClassId(extra.classId) ? extra.classId : DEFAULT_CHARACTER_CLASS;
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
+    const skills = CharacterService.skillStateOf(extra);
+    if (settings.durabilityEnabled !== true) {
+      return { smallWinsUntil: smallWins?.until ?? null, now, today, characterClass, ...skills };
+    }
     const durState = await this.durability.state(userId, settings, now);
     return {
       smallWinsUntil: smallWins?.until ?? null,
@@ -67,7 +85,51 @@ export class CharacterService {
       durability: durState.value,
       durabilityBypassDay: durState.bypassToday ? today : null,
       today,
+      characterClass,
+      ...skills,
     };
+  }
+
+  /** Habilidades desbloqueadas e streak atual: o que os nós da Skill Tree precisam para valer. */
+  private static skillStateOf(extra: Record<string, unknown>) {
+    const streak = extra.streak as { current?: number } | undefined;
+    return {
+      unlockedSkillIds: Array.isArray(extra.unlockedSkillIds)
+        ? (extra.unlockedSkillIds as string[])
+        : [],
+      currentStreakDays: Number(streak?.current ?? 0),
+    };
+  }
+
+  /** Marca se há um combate em andamento (trava a troca de classe). */
+  async setCombatActive(userId: string, active: boolean): Promise<void> {
+    await this.ledger.setExtra(userId, { combatActive: active });
+  }
+
+  /** Perda de Sanidade (respeita Modo Gentil e penalidades). Devolve quanto saiu de fato. */
+  async drainSanity(userId: string, amount: number): Promise<number> {
+    const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
+    if (gameStatus(settings) !== 'active') return 0;
+    const current = clampSanity(state.extra?.sanity);
+    const next = applySanityDelta(current, -Math.abs(amount), {
+      penaltiesEnabled: settings.penaltiesEnabled,
+      gentleMode: settings.gentleMode,
+    });
+    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
+    return current - next;
+  }
+
+  /** Recuperação de Sanidade após sessões de foco e missões concluídas. */
+  async restoreSanity(userId: string, amount: number): Promise<number> {
+    const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
+    if (gameStatus(settings) !== 'active') return 0;
+    const current = clampSanity(state.extra?.sanity);
+    const next = applySanityDelta(current, Math.abs(amount), {
+      penaltiesEnabled: settings.penaltiesEnabled,
+      gentleMode: settings.gentleMode,
+    });
+    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
+    return next - current;
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -176,23 +238,48 @@ export class CharacterService {
       );
       noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
     }
-    const [lootItems, lootDrops, durability] = await Promise.all([
+    const [lootItems, lootDrops, durability, energyReading] = await Promise.all([
       this.ledger.lootItemIds(userId),
       this.ledger.lootDrops(userId),
       this.durability.state(userId, settings, now),
+      this.energy.read(userId),
     ]);
     const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
+    const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
+      ? extra.classId
+      : DEFAULT_CHARACTER_CLASS;
+    const cls = resolveCharacterClass(characterClassId);
+    const sanity = clampSanity(extra.sanity);
+    const mana = Math.round((energyReading.level + sanity) / 2);
+    const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;
+    const activeIds = activeModifiers(settings, {
+      smallWinsUntil,
+      now,
+      durability: durability.value,
+      durabilityBypassDay: durability.bypassToday ? today : null,
+      today,
+      characterClass: characterClassId,
+      ...CharacterService.skillStateOf(extra),
+    }).map((m) => m.id);
 
     return buildSnapshot(userId, state, settings, {
       mood: moodView(extra.mood as Partial<StoredMood> | undefined, now, tz),
       // o mesmo que `modifierState`, sem ler o estado de novo
-      modifiers: activeModifiers(settings, {
-        smallWinsUntil,
-        now,
-        durability: durability.value,
-        durabilityBypassDay: durability.bypassToday ? today : null,
-        today,
-      }).map((m) => m.id),
+      modifiers: activeIds,
+      buffs: activeIds,
+      energy: energyReading.level,
+      mana,
+      sanity,
+      retreatAt: typeof extra.lastRetreatAt === 'string' ? extra.lastRetreatAt : null,
+      class: {
+        id: cls.id,
+        name: cls.name,
+        title: cls.title,
+        description: cls.description,
+        canSwitchToday,
+        energyFallback: energyReading.fallback,
+        energySource: energyReading.source,
+      },
       streak,
       missions,
       achievements,
@@ -252,6 +339,48 @@ export class CharacterService {
     });
     await this.ledger.setExtra(userId, { mood: { value: mood, at } });
     this.events.publish(DomainEvents.CharacterCheckedIn, new CharacterCheckedInEvent(userId, mood, now));
+    return this.snapshot(userId, {}, now);
+  }
+
+  /** Troca a classe metodológica (até 1× por dia local e fora de combate ativo). */
+  async switchClass(
+    userId: string,
+    classId: unknown,
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
+    if (!isCharacterClassId(classId)) {
+      throw new BadRequestException('Classe inválida.');
+    }
+    const state = await this.ledger.getState(userId);
+    const extra = state.extra ?? {};
+    if (extra.combatActive === true) {
+      throw new ConflictException('Não é possível trocar de classe durante um combate ativo.');
+    }
+    const currentId: CharacterClassId = isCharacterClassId(extra.classId)
+      ? extra.classId
+      : DEFAULT_CHARACTER_CLASS;
+    if (currentId === classId) return this.snapshot(userId, {}, now);
+
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
+    if (extra.classChangedDay === today) {
+      throw new BadRequestException('Você já trocou de classe hoje. Tente novamente amanhã.');
+    }
+    await this.ledger.setExtra(userId, { classId, classChangedDay: today });
+    return this.snapshot(userId, {}, now);
+  }
+
+  /** Registra nível discreto manual de energia (0–100) pela porta `EnergyReader`. */
+  async setManualEnergy(
+    userId: string,
+    level: unknown,
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
+    const n = Number(level);
+    if (!Number.isFinite(n) || n < 0 || n > 100) {
+      throw new BadRequestException('Energia deve estar entre 0 e 100.');
+    }
+    await this.energy.recordManual(userId, n, now);
     return this.snapshot(userId, {}, now);
   }
 }

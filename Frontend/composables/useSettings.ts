@@ -64,8 +64,21 @@ export interface Settings {
   durabilityEnabled: boolean;
   deepMissionMinDifficulty: number;
   deepMissionMinPomodoros: number;
+  pushNotificationsEnabled: boolean;
+  quietHoursUseRoutineSleep: boolean;
+  quietHoursStart: number;
+  quietHoursEnd: number;
+  rogueliteEnabled: boolean;
+  monitoringEnabled: boolean;
+  monitoringPaused: boolean;
+  monitoringIntervalMinutes: number;
+  monitoringAiMaxPerDay: number;
+  distractionStreakThreshold: number;
+  emaEnabled: boolean;
+  emaQuestions: EmaQuestionKey[];
 }
 
+export type EmaQuestionKey = 'energy' | 'mood' | 'anxiety' | 'clarity';
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -107,6 +120,18 @@ export const DEFAULT_SETTINGS: Settings = {
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  pushNotificationsEnabled: false,
+  quietHoursUseRoutineSleep: true,
+  quietHoursStart: 1320,
+  quietHoursEnd: 420,
+  rogueliteEnabled: false,
+  monitoringEnabled: false,
+  monitoringPaused: false,
+  monitoringIntervalMinutes: 30,
+  monitoringAiMaxPerDay: 20,
+  distractionStreakThreshold: 2,
+  emaEnabled: false,
+  emaQuestions: ['energy', 'anxiety'],
 };
 
 const settings = ref<Partial<Settings> | null>(null);

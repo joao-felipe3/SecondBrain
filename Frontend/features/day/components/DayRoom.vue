@@ -15,6 +15,7 @@
       <DayLights />
       <DayFlames />
       <DayGears @open="routine.show()" />
+      <DayDrawer v-if="monitoring.isEnabled.value" @open="monitoring.openDrawer()" />
 
       <!-- placa pendurada: a data, com as setas para o dia anterior e o seguinte -->
       <header class="sign" :style="rectStyle(DAY_RECTS.sign)">
@@ -170,6 +171,21 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
+        <button
+          v-if="monitoring.isEnabled.value"
+          type="button"
+          class="plaque"
+          @click="monitoring.openDrawer()"
+        >
+          <span class="plaque-text">Torre de Vigília</span>
+        </button>
+        <span
+          v-if="unlockedSkillsCount > 0"
+          class="plaque"
+          :title="`${unlockedSkillsCount} habilidade(s) desbloqueada(s) ativa(s) no plano do dia`"
+        >
+          <span class="plaque-text">✨ {{ unlockedSkillsCount }} hab.</span>
+        </span>
       </nav>
     </div>
 
@@ -238,7 +254,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
@@ -265,6 +281,7 @@ import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayGears from '~/features/day/components/DayGears.vue';
+import DayDrawer from '~/features/day/components/DayDrawer.vue';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
@@ -277,6 +294,14 @@ import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vu
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { useMonitoring } from '~/composables/useMonitoring';
+import { currentCharacter } from '~/composables/useCharacter';
+
+const monitoring = useMonitoring();
+const unlockedSkillsCount = computed(
+  () =>
+    ((currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? []).length,
+);
 
 // ---- duas visões do dia: "agora" (uma coisa só, o padrão) e o dia inteiro; fica lembrada a última usada ----
 const VIEW_KEY = 'day-view';
@@ -313,6 +338,7 @@ function startClock() {
   }, 30_000);
 }
 
+const route = useRoute();
 const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
@@ -513,6 +539,22 @@ const dueAnchor = computed(
 );
 
 const goBack = () => void router.push('/');
+
+watch(
+  () => [route?.query?.task, route?.query?.decompose] as const,
+  ([q, decompose]) => {
+    const taskId = typeof q === 'string' ? q.trim() : '';
+    if (!taskId) return;
+    selected.value = taskId;
+    const isDecompose = decompose === '1';
+    say(
+      isDecompose
+        ? `Missão "${nameOfTask(taskId)}" selecionada — divida em passos menores antes de iniciar.`
+        : `Missão "${nameOfTask(taskId)}" selecionada para retomar.`,
+    );
+  },
+  { immediate: true },
+);
 
 onMounted(() => {
   uiGuild.setActiveRoom('day');

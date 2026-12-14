@@ -2,6 +2,7 @@ import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import {
   SETTINGS_DEFAULTS,
   VARIABLE_REWARD_TIERS,
+  type EmaQuestionKey,
   type SavedView,
   type VariableRewardTier,
 } from './settings.defaults';
@@ -44,6 +45,9 @@ export class Settings extends Document {
 
   @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
   quickAddAiMaxPerDay: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.rpgAiMaxPerDay })
+  rpgAiMaxPerDay: number;
 
   @Prop({ default: SETTINGS_DEFAULTS.deadlineReminderHour })
   deadlineReminderHour: number;
@@ -132,6 +136,42 @@ export class Settings extends Document {
 
   @Prop({ default: SETTINGS_DEFAULTS.deepMissionMinPomodoros })
   deepMissionMinPomodoros: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.pushNotificationsEnabled })
+  pushNotificationsEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.quietHoursUseRoutineSleep })
+  quietHoursUseRoutineSleep: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.quietHoursStart })
+  quietHoursStart: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.quietHoursEnd })
+  quietHoursEnd: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.rogueliteEnabled })
+  rogueliteEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.monitoringEnabled })
+  monitoringEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.monitoringPaused })
+  monitoringPaused: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.monitoringIntervalMinutes })
+  monitoringIntervalMinutes: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.monitoringAiMaxPerDay })
+  monitoringAiMaxPerDay: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.distractionStreakThreshold })
+  distractionStreakThreshold: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.emaEnabled })
+  emaEnabled: boolean;
+
+  @Prop({ type: [String], default: () => [...SETTINGS_DEFAULTS.emaQuestions] })
+  emaQuestions: EmaQuestionKey[];
 
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })
