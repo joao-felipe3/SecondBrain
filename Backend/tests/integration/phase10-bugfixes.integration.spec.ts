@@ -177,7 +177,8 @@ describe('Regressão Fase 10 - Correções Parte 2.1', () => {
     });
     expect(view.bossGateUnlocked).toBe(false);
     expect(view.bossGateReasons.length).toBeGreaterThanOrEqual(2);
-    expect(view.acts[0]?.drillTarget?.drills).toBe(2);
+    expect(view.acts[0]?.drillTarget?.drills).toBe(1);
+    expect(view.acts[2]?.drillTarget?.focusSessions).toBe(2);
     expect(view.acts[1]?.subtitle).toContain('skill checks');
 
     const combat = app.get(CombatService);

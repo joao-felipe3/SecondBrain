@@ -432,7 +432,8 @@ export class CombatService {
           : { ...entry, order: entry.order ?? idx },
       );
       const pending = normalized.filter((e) => !e.completed);
-      if (pending.length > 0 && !pending[0].item.startsWith('[Tático]')) {
+      const alreadyHasTactical = normalized.some((e) => e.item.startsWith('[Tático]'));
+      if (pending.length > 0 && !alreadyHasTactical) {
         const micro = {
           id: `tactical-${Date.now()}`,
           item: `[Tático] Destravar 5 min em: ${pending[0].item}`,

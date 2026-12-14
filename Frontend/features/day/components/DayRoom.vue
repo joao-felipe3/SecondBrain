@@ -541,12 +541,17 @@ const dueAnchor = computed(
 const goBack = () => void router.push('/');
 
 watch(
-  () => route?.query?.task,
-  (q) => {
+  () => [route?.query?.task, route?.query?.decompose] as const,
+  ([q, decompose]) => {
     const taskId = typeof q === 'string' ? q.trim() : '';
     if (!taskId) return;
     selected.value = taskId;
-    say(`Missão "${nameOfTask(taskId)}" selecionada para retomar.`);
+    const isDecompose = decompose === '1';
+    say(
+      isDecompose
+        ? `Missão "${nameOfTask(taskId)}" selecionada — divida em passos menores antes de iniciar.`
+        : `Missão "${nameOfTask(taskId)}" selecionada para retomar.`,
+    );
   },
   { immediate: true },
 );

@@ -44,15 +44,15 @@ const TRAINING_ARC_PROTOCOLS: ReadonlyArray<{
 }> = [
   {
     subtitle: 'Rotina + drills leves',
-    drillTarget: { focusSessions: 1, drills: 2, skillCheck: 'Consistência inicial' },
+    drillTarget: { focusSessions: 1, drills: 1, skillCheck: 'Consistência inicial' },
   },
   {
     subtitle: 'Sprints curtos + skill checks',
-    drillTarget: { focusSessions: 3, drills: 3, skillCheck: 'Bloco focado sem pausa' },
+    drillTarget: { focusSessions: 2, drills: 2, skillCheck: 'Bloco focado sem pausa' },
   },
   {
     subtitle: 'Desafio final + Boss Gate',
-    drillTarget: { focusSessions: 4, drills: 2, skillCheck: 'Prova real concluída' },
+    drillTarget: { focusSessions: 2, drills: 2, skillCheck: 'Prova real (meta do Boss Gate)' },
   },
 ];
 
