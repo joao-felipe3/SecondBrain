@@ -91,7 +91,6 @@ describe('Regressão Fase 10 Parte 2.2 Frontend', () => {
     const wrapper = mount(CombatStage, {
       global: {
         stubs: {
-          CombatSceneBackdrop: true,
           ActionSpritePlayer: true,
           HeroAvatar: true,
         },

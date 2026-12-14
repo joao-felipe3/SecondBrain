@@ -3,8 +3,8 @@
   <section class="stage-lab" aria-label="Palco do combate">
     <h2>Palco do combate</h2>
     <div class="lab-buttons" aria-label="Estilo do palco">
-      <button type="button" :class="{ on: pixel }" @click="pixel = true">Pixel art (prova)</button>
-      <button type="button" :class="{ on: !pixel }" @click="pixel = false">Atual</button>
+      <button type="button" :class="{ on: pixel }" @click="pixel = true">Sala inteira</button>
+      <button type="button" :class="{ on: !pixel }" @click="pixel = false">Como no foco</button>
     </div>
     <div class="lab-buttons">
       <button

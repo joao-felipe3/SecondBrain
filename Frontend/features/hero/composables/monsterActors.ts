@@ -8,8 +8,10 @@ export interface MonsterActorProfile {
   label: string;
   emoji: string;
   manifestUrl: string;
-  /** altura do corpo parado no palco, em px; o herói tem 124 */
-  stageHeight: number;
+  /** altura onde o golpe acerta, em px de arte acima dos pés */
+  chest: number;
+  /** altura do número de dano, em px de arte acima dos pés */
+  head: number;
   stateActions: Record<CombatState, MonsterAction>;
 }
 
@@ -18,8 +20,9 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     type: 'goblin',
     label: 'Goblin da Distração',
     emoji: '👺',
-    manifestUrl: '/sprites/monsters/goblin/manifest.json',
-    stageHeight: 84,
+    manifestUrl: '/sprites/monsters/goblin-px/manifest.json',
+    chest: 36,
+    head: 100,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'hit',
@@ -31,8 +34,9 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     type: 'slime',
     label: 'Slime da Procrastinação',
     emoji: '🟢',
-    manifestUrl: '/sprites/monsters/slime/manifest.json',
-    stageHeight: 50,
+    manifestUrl: '/sprites/monsters/slime-px/manifest.json',
+    chest: 20,
+    head: 56,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'hit',
@@ -44,8 +48,9 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     type: 'golem',
     label: 'Golem de Prazo',
     emoji: '🪨',
-    manifestUrl: '/sprites/monsters/golem/manifest.json',
-    stageHeight: 140,
+    manifestUrl: '/sprites/monsters/golem-px/manifest.json',
+    chest: 52,
+    head: 122,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'idle',
@@ -56,9 +61,10 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
   boss: {
     type: 'boss',
     label: 'Chefe da Onda',
-    emoji: '🐉',
-    manifestUrl: '/sprites/monsters/boss/manifest.json',
-    stageHeight: 164,
+    emoji: '🛡️',
+    manifestUrl: '/sprites/monsters/knight-px/manifest.json',
+    chest: 76,
+    head: 150,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'attack',

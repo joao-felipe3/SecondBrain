@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "actorId": "hero-aprendiz-focus-px",
+  "frameSize": 243,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/idle.webp",
+      "frames": 62,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/run.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/attack.webp",
+      "frames": 25,
+      "fps": 20,
+      "loop": true
+    },
+    "defend": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/defend.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/hit.webp",
+      "frames": 12,
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/victory.webp",
+      "frames": 36,
+      "fps": 8,
+      "loop": false
+    },
+    "gather": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/gather.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/flee.webp",
+      "frames": 12,
+      "fps": 15,
+      "loop": true
+    },
+    "hide": {
+      "sheet": "/sprites/hero/aprendiz-focus-px/hide.webp",
+      "frames": 20,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 122,
+    "y": 211,
+    "width": 71,
+    "height": 138
+  }
+}

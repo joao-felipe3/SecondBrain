@@ -6,7 +6,7 @@ pescoço em cada quadro, pelo ângulo que o render grava.
     python scripts/action-sprites/head_pixel.py            # grava as cabeças e uma folha de conferência
 
 As formas são inteiras (sem suavização): crânio, cabelo cacheado, orelhas, óculos redondos com lente clara e pupila,
-sobrancelhas, nariz, bigode e cavanhaque. Os traços do rosto deslizam com o ângulo (de frente → de perfil) e somem de
+sobrancelhas, nariz, bigode e cavanhaque (sem boca: um pixel claro ali virava dente). Os traços do rosto deslizam com o ângulo (de frente → de perfil) e somem de
 costas. Cores da paleta do jogo (ENDESGA 32). Saída: `assets-raw/heads/aprendiz.png` (tira de 8 direções, de 0° a
 315°, 0° = de frente para a câmera, 90° = virado para a direita da tela) e `aprendiz.json` (tamanho e âncora).
 """
@@ -38,9 +38,10 @@ C = {
 
 # o desenho: medidas em pixels (proporção equilibrada ~4,1 cabeças no corpo de 68 px, com respiro nos óculos)
 SKULL = (7.6, 8.8)  # meio-eixos do crânio (~15x17 px)
-JAW = 0.32  # queixo mais fino para acompanhar o retrato
+JAW = 0.16  # queixo largo: o rosto é retangular, afina pouco embaixo
 PROFILE_DEPTH = 0.08  # de lado, quanto a cabeça fica mais comprida
-PROFILE_SQUARE = 1.0  # contorno menos quadrado nas laterais e no topo
+FRONT_SQUARE = 1.2  # quanto a cabeça foge do oval já de frente (0 = elipse)
+PROFILE_SQUARE = 1.0  # e quanto ainda fica mais quadrada de lado
 TOP_HEIGHT = 3.4  # volume de cima intermediário e arredondado (cabelo cacheado curto)
 TOP_LINE = CY - 5  # até onde o volume de cima desce
 FADE_END = CY - 2  # onde o degradê das laterais vira pele (deixa têmpora e haste limpas)
@@ -66,12 +67,12 @@ def inside_box(x: float, y: float, cx: float, cy: float, rx: float, ry: float, p
 
 
 def in_skull(x: float, y: float, rx: float, ry: float, side: float = 0.0) -> bool:
-    """O formato da cabeça: oval de frente afinando para o queixo; de lado, mais comprida e mais quadrada (a cabeça
+    """O formato da cabeça: retângulo de cantos arredondados, afinando pouco para o queixo; de lado, mais comprida e mais quadrada (a cabeça
     é mais funda do que larga)."""
     t = max(0.0, (y + 0.5 - CY) / ry)
     turn = abs(side)
     width = rx * (1 + PROFILE_DEPTH * turn) * (1 - JAW * (1 - 0.5 * turn) * t ** 1.6)
-    return inside_box(x, y, CX, CY, width, ry, 2 + PROFILE_SQUARE * turn)
+    return inside_box(x, y, CX, CY, width, ry, 2 + FRONT_SQUARE + PROFILE_SQUARE * turn)
 
 
 def draw_head(yaw_deg: float) -> list[list[str]]:
@@ -99,7 +100,7 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
 
     # orelhas: de frente nas duas laterais; virando, a de trás some e a da frente vai para o meio
     for ear_side in (-1, 1):
-        ex = CX + rx * math.sin(a + ear_side * math.pi / 2) * 1.0
+        ex = CX + rx * math.sin(a + ear_side * math.pi / 2) * 1.1  # orelhudo: a orelha passa do contorno
         depth = math.cos(a + ear_side * math.pi / 2)  # > 0 → do lado da câmera
         if depth < -0.35:
             continue
@@ -230,8 +231,6 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
         gx = int(round(fx + side * 0.9))
         if 0 <= gx < W and g[GOATEE_Y + 1][gx] != ".":
             g[GOATEE_Y + 1][gx] = "D"
-        if 0 <= gx < W and g[MUSTACHE_Y + 1][gx] in "Ssx":
-            g[MUSTACHE_Y + 1][gx] = "W" if front > 0.65 else "x"
 
     # cabelo em american fade: volume texturizado só em cima; nas laterais e na nuca o cabelo é raspado em degradê
     # (escuro em cima, pontilhado no meio, pele embaixo). O volume vai um pouco para trás quando a cabeça vira.
@@ -250,7 +249,7 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     CY - 6.6,
                     rx - 1.0 + abs(side) * 0.5,
                     TOP_HEIGHT,
-                    2.3 + PROFILE_SQUARE * abs(side),
+                    2 + FRONT_SQUARE + PROFILE_SQUARE * abs(side),
                 )
                 and y <= TOP_LINE + (0 if window else 1)
             )
@@ -271,12 +270,6 @@ def draw_head(yaw_deg: float) -> list[list[str]]:
                     g[y][x] = "H"
                 elif (x * 5 + y * 3) % 11 == 0 and x > top_x - 2:
                     g[y][x] = "K"
-    if front > -0.2:
-        # sorriso branco sob o bigode, alinhado ao centro do bigode
-        mx = int(round(fx + side * 0.9))
-        if 0 <= mx < W and g[MUSTACHE_Y + 1][mx] != ".":
-            g[MUSTACHE_Y + 1][mx] = "W" if front > 0.65 else "x"
-
     # contorno de 1 px por fora de tudo
     solid = [[c != "." for c in row] for row in g]
     for y in range(H):

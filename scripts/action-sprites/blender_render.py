@@ -145,12 +145,43 @@ def blob_pose(root, kind: str, t: float) -> None:
 
 
 def show_layer(layer: str, body_name: str) -> None:
-    """Liga só os objetos de uma camada (os do equipamento levam a propriedade `layer`); o corpo é a camada `base`."""
+    """Liga só os objetos de uma camada (os do equipamento levam a propriedade `layer`); o corpo é a camada `base`.
+    Na camada de uma arma, o corpo e o volume da cabeça ficam como recorte: tapam o que passa por trás deles, senão a
+    lâmina aparece por cima do rosto ao ser empilhada no app."""
+    weapon = layer.startswith("arma-")
     for obj in bpy.data.objects:
-        if "layer" in obj:
-            obj.hide_render = obj["layer"] != layer
+        if "occluder" in obj:
+            obj.hide_render = not weapon
+        elif "layer" in obj:
+            body_part = obj["layer"] == "base"
+            obj.is_holdout = weapon and body_part
+            obj.hide_render = obj["layer"] != layer and not (weapon and body_part)
         elif obj.name == body_name:
-            obj.hide_render = layer != "base"
+            obj.is_holdout = weapon
+            obj.hide_render = layer != "base" and not weapon
+
+
+def add_head_occluder():
+    """A cabeça desenhada entra depois do render; este elipsoide guarda o lugar dela na camada da arma."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1)
+    proxy = bpy.context.object
+    proxy.name = "recorte-cabeca"
+    proxy["occluder"] = True
+    proxy.is_holdout = True
+    proxy.hide_render = True
+    return proxy
+
+
+def place_head_occluder(proxy, armature, size: list) -> None:
+    """`size`: [meia largura, meia altura, do pescoço ao meio], em frações do lado do quadro (assim valem para
+    qualquer enquadramento); fica de frente para a câmera, como o desenho."""
+    camera = bpy.context.scene.camera
+    half_width, half_height, up = (value * camera.data.ortho_scale for value in size)
+    turn = camera.matrix_world.to_3x3()
+    neck = armature.matrix_world @ bone(armature, "Head").head
+    center = neck + turn @ Vector((0, up, 0))
+    proxy.matrix_world = Matrix.LocRotScale(center, turn.to_quaternion(), Vector((half_width, half_height, half_width)))
+    bpy.context.view_layer.update()
 
 
 def blob_points(root) -> list:
@@ -766,6 +797,8 @@ def main() -> None:
         eye_marks(armature, config.get("bodyObject", "aprendiz"), config["eyes"]) if armature and config.get("eyes") else None
     )
 
+    occluder_size = config.get("headSprite", {}).get("occluder")
+    occluder = add_head_occluder() if armature and occluder_size else None
     # com `layers`, cada camada vai para a sua pasta e todas usam a mesma pose e a mesma câmera
     layers = [name for name in args.only.split(",") if name] or config.get("layers") or [None]
     for name, spec, action, frames in plan:
@@ -785,6 +818,8 @@ def main() -> None:
             if mark_head:
                 falling = collapse_progress(spec, frames, index)
                 heads.append(dropped_head(mark_head(), falling, config) if falling > 0 else mark_head())
+            if occluder:
+                place_head_occluder(occluder, armature, occluder_size)
             for layer in layers:
                 if layer:
                     show_layer(layer, config.get("bodyObject", "aprendiz"))

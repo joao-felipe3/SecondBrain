@@ -22,7 +22,7 @@
     "attack": {
       "file": "Stable Sword Outward Slash.fbx",
       "fps": 20,
-      "span": [6, 30]
+      "span": [7.5, 45]
     },
     "defend": {
       "file": "Sword And Shield Block.fbx",
@@ -77,6 +77,7 @@
     "Foot": 1.25
   },
   "headSprite": {
-    "center": 0
+    "center": 0,
+    "occluder": [0.063, 0.075, 0.065]
   }
 }

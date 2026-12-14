@@ -125,7 +125,7 @@ describe('palco do combate: escala, direção e golpes', () => {
 
     combat.applyDamage({ damage: 7, dps: 5, state: 'FLOW_STATE', currentHp: 93, maxHp: 100 });
     await vi.advanceTimersByTimeAsync(20);
-    expect(stage.find('.damage-pop').text()).toBe('−7');
+    expect(stage.find('.pixel-number').attributes('data-text')).toBe('−7');
     expect(stage.find('.enemy-side').classes()).toContain('is-struck');
 
     combat.applyCriticalStrike({
@@ -139,12 +139,12 @@ describe('palco do combate: escala, direção e golpes', () => {
       defeated: false,
     });
     await vi.advanceTimersByTimeAsync(20);
-    const pops = stage.findAll('.damage-pop').map((p) => p.text());
+    const pops = stage.findAll('.pixel-number').map((p) => p.attributes('data-text'));
     expect(pops).toEqual(['−7', 'CRÍTICO −25']);
-    expect(stage.find('.stage-arena').classes()).toContain('is-shaking');
+    expect(stage.find('.pixel-arena').classes()).toContain('is-shaking');
 
     await vi.advanceTimersByTimeAsync(1500);
-    expect(stage.findAll('.damage-pop')).toHaveLength(0);
+    expect(stage.findAll('.pixel-number')).toHaveLength(0);
     expect(stage.find('.enemy-side').classes()).not.toContain('is-struck');
     stage.unmount();
   });

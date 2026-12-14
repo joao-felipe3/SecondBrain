@@ -39,6 +39,9 @@ Player e palco:
 - [ ] **Nada se mexe no seu Windows.** Com os efeitos de animação desligados, o player fica no primeiro quadro (ver
       decisão A1). Só o `/hero-lab` já toca mesmo assim.
 - [x] **Arte pequena sairia serrilhada.** Sem `pixelated`.
+- [x] **Pixel art no combate do foco** (13/12/2026). O palco usa a `PixelArena` recortada no meio da sala. O herói em
+      pixel art só tem a roupa de aprendiz e a espada de treino: roupas por tier, capa e espada curta não aparecem.
+      A arena anima mesmo com os efeitos do Windows desligados (decisão A1, tomada em 13/12/2026).
 - [ ] **Equipamento não aparece** (item 51). As camadas são elementos vazios, sem imagem.
 - [x] **Palco feio e minúsculo** (12/12/2026). Lutadores eram quadros de 84 px com o corpo ocupando metade, o monstro
       de costas para o herói, sem cenário. Agora: cada ator escalado pela altura do corpo (`anchor` no manifesto, gravado
