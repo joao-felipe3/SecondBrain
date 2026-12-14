@@ -29,6 +29,8 @@ export interface AdventureView {
   herbs: number;
   potions: number;
   lampLit: boolean;
+  /** um por foco; sem nome enquanto a névoa cobre */
+  stops: { focus: number; title: string | null }[];
   quest: { kind: QuestKind; taskId: string } | null;
   camp: {
     focus: number;

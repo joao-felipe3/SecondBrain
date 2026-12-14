@@ -4,9 +4,14 @@
     <header class="camp-head">
       <h3>{{ view.camp.scene?.title ?? 'Acampamento' }}</h3>
       <span>Floresta {{ Math.min(view.focusDone, view.length) }}/{{ view.length }}</span>
+      <button type="button" class="camp-btn camp-btn--quiet" @click="showMap = !showMap">
+        {{ showMap ? 'Fechar mapa' : 'Mapa' }}
+      </button>
     </header>
 
-    <div v-if="line" class="camp-talk" :class="`is-${line.who}`">
+    <AdventureMap v-if="showMap" :view="view" />
+
+    <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
       <img
         v-if="SPEAKERS[line.who].portrait"
         :key="line.who"
@@ -43,6 +48,7 @@
           {{ option.label }}
           <small v-if="option.herbs">{{ option.herbs > 0 ? '+' : '' }}{{ option.herbs }} ervas</small>
           <small v-if="option.risky">dado {{ option.target }}+</small>
+          <small v-else-if="option.risky === false">sem risco</small>
         </button>
         <button type="button" class="camp-btn camp-btn--quiet" :disabled="busy" @click="decide(null)">
           Deixar passar
@@ -80,7 +86,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
 import { useAdventure, type Speaker } from '~/features/adventure/composables/useAdventure';
 
 // os mesmos custos das regras do servidor, que são quem decide
@@ -102,6 +109,7 @@ const SPEAKERS: Record<Speaker, { name: string; portrait: boolean }> = {
 };
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink } = useAdventure();
+const showMap = ref(false);
 
 /** o final só entra na conversa do acampamento que fechou a região */
 const ending = computed(() => {

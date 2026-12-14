@@ -11,6 +11,7 @@ import {
   lightLamp,
   newCampaign,
   resolveDecision,
+  mapStops,
   revealedShare,
   viewDecision,
 } from '../../../src/adventure/rules/campaign.util';
@@ -137,6 +138,17 @@ describe('Aventura: regras da floresta', () => {
     expect(revealedShare(newCampaign())).toBe(0);
     expect(revealedShare({ ...newCampaign(), focusDone: 4 })).toBe(0.5);
     expect(revealedShare({ ...newCampaign(), focusDone: 30 })).toBe(1);
+  });
+
+  it('o mapa só dá nome aos lugares que o foco já revelou', () => {
+    const stops = mapStops({ ...newCampaign(), focusDone: 2 });
+
+    expect(stops).toHaveLength(8);
+    expect(stops.map((s) => s.title).slice(0, 3)).toEqual([
+      'A porta do Saguão',
+      'O batedor ferido',
+      null,
+    ]);
   });
 
   it('o segundo final vale para qualquer outro caminho', () => {

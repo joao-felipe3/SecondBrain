@@ -161,6 +161,14 @@ export function viewDecision(state: CampaignState) {
   };
 }
 
+/** Os lugares do mapa, um por foco: o nome só aparece onde a névoa já se dissipou. */
+export function mapStops(state: CampaignState) {
+  return FOREST_SCENES.map((scene) => ({
+    focus: scene.focus,
+    title: scene.focus <= state.focusDone ? scene.title : null,
+  }));
+}
+
 /** Parte do mapa sem névoa, de 0 a 1; o que foi revelado não volta a se cobrir. */
 export function revealedShare(state: CampaignState): number {
   return Math.min(1, state.focusDone / FOREST_TUNING.length);

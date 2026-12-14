@@ -8,6 +8,7 @@ import {
   brewPotion,
   completeFocus,
   lightLamp,
+  mapStops,
   newCampaign,
   resolveDecision,
   revealedShare,
@@ -20,6 +21,7 @@ export interface AdventureView {
   focusDone: number;
   length: number;
   revealed: number;
+  stops: ReturnType<typeof mapStops>;
   herbs: number;
   potions: number;
   lampLit: boolean;
@@ -148,6 +150,7 @@ export class AdventureService {
       focusDone: state.focusDone,
       length: FOREST_TUNING.length,
       revealed: revealedShare(state),
+      stops: mapStops(state),
       herbs: state.herbs,
       potions: state.potions,
       lampLit: state.lampLit,

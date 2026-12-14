@@ -567,6 +567,9 @@ onBeforeUnmount(() => {
   display: flex;
   flex-direction: column;
   gap: 0.8rem;
+  /* com o acampamento aberto o painel passa da tela do celular: rola por dentro */
+  max-height: calc(100dvh - 130px);
+  overflow-y: auto;
   padding: 1.1rem 1.3rem 1.2rem;
   border: 2px solid rgba(36, 16, 2, 0.5);
   border-radius: 7px 11px 8px 10px;
@@ -574,6 +577,10 @@ onBeforeUnmount(() => {
   color: var(--ink);
   font-family: 'IM Fell English', Georgia, serif;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.pw-panel > * {
+  flex-shrink: 0;
 }
 
 .pw-kind {

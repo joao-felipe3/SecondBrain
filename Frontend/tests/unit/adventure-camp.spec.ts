@@ -27,6 +27,11 @@ const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
   herbs: 4,
   potions: 0,
   lampLit: false,
+  stops: [
+    { focus: 1, title: 'A porta do Saguão' },
+    { focus: 2, title: 'O batedor ferido' },
+    { focus: 3, title: null },
+  ],
   quest: { kind: 'gather', taskId: 't1' },
   camp: {
     focus: 2,
@@ -101,6 +106,34 @@ describe('Acampamento da aventura', () => {
 
     expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: 'help' });
     expect(wrapper.text()).toContain('Ele anda.');
+  });
+
+  it('o mapa mostra onde você está, e só a lamparina revela o risco dos caminhos', async () => {
+    const wrapper = await open(camp());
+    await button(wrapper, 'Mapa').trigger('click');
+
+    expect(wrapper.text()).toContain('Você está em: O batedor ferido. 2 de 8 trechos revelados.');
+    expect(wrapper.text()).toContain('Ajudar: no escuro');
+    expect(wrapper.findAll('.map-stop.is-known')).toHaveLength(2);
+
+    await button(wrapper, 'Pular conversa').trigger('click');
+    http.post.mockResolvedValue(
+      camp({
+        lampLit: true,
+        decision: {
+          id: 'scout',
+          options: [
+            option('help', 'Ajudar', { risky: false }),
+            option('keep', 'Guardar', { risky: true, target: 8 }),
+          ],
+        },
+      }),
+    );
+    await button(wrapper, 'Acender a lamparina').trigger('click');
+    await flushPromises();
+
+    expect(wrapper.text()).toContain('Ajudar: sem risco');
+    expect(wrapper.text()).toContain('Guardar: dado 8+');
   });
 
   it('deixar passar manda a decisão vazia', async () => {
