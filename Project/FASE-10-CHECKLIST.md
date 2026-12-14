@@ -407,6 +407,19 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
       fallback para retrato), `heroActor` (9 ações + `COMBAT_STATE_MAP`), `monsterActors` (`goblin`/`slime`) e aba do
       `/hero-lab`
 
+## Fatia 8: pixel art e combate encenado (decidida depois do plano)
+
+Direção de arte de 12 e 13/12/2026 ([FASE-10-ARTE-DIRECAO.md](FASE-10-ARTE-DIRECAO.md)): o app mostra pixel art, não os
+renders pintados. O que ainda falta fora desta lista está em [FASE-10-PENDENCIAS.md](FASE-10-PENDENCIAS.md).
+
+- [x] Paleta única, sala com tochas, efeitos e números de dano em pixel art
+- [x] Herói Aprendiz, goblin, golem, slime e Cavaleiro Vazio (chefe) em pixel art, com cabeças desenhadas
+- [x] Palco do foco em tela cheia, com o cenário ampliado
+- [x] Corpo dos personagens com linhas e volume (passe de profundidade no render)
+- [x] Luta encenada: avançar, golpear, defender, apanhar e recuar conforme o estado do foco
+- [ ] Roupas por tier, capa e espada curta em pixel art (item 51)
+- [ ] Cenas de pausa e de foco pausado (`gather` e `hide`)
+
 ## Fechamento
 
 - [x] Atualizar `REQUISITOS.md` (marcar os itens, 54/54)
