@@ -22,9 +22,9 @@ export class RpgQueryService {
     userId: string,
     query: { projectId?: string; taskId?: string },
   ): Promise<Array<Record<string, unknown>>> {
-    const filter: Record<string, unknown> = { userId };
-    if (query.projectId) filter.projectId = query.projectId;
-    if (query.taskId) filter.taskId = query.taskId;
+    const filter: Record<string, unknown> = { userId: String(userId) };
+    if (query.projectId) filter.projectId = String(query.projectId);
+    if (query.taskId) filter.taskId = String(query.taskId);
     const rows = await this.entities.find(filter).sort({ createdAt: -1 }).limit(300).lean();
 
     return Promise.all(
@@ -39,8 +39,8 @@ export class RpgQueryService {
   }
 
   listJobs(userId: string, taskId?: string) {
-    const filter: Record<string, unknown> = { userId };
-    if (taskId) filter.taskId = taskId;
+    const filter: Record<string, unknown> = { userId: String(userId) };
+    if (taskId) filter.taskId = String(taskId);
     return this.jobs.find(filter).sort({ createdAt: -1 }).limit(100).lean();
   }
 

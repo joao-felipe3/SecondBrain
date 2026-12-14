@@ -228,7 +228,7 @@ export class CriticalStrikeService {
 
   private async resolveActiveEntity(userId: string, taskId?: string): Promise<RpgEntity | null> {
     if (taskId) {
-      const direct = await this.entityModel.findOne({ taskId, status: 'active' }).exec();
+      const direct = await this.entityModel.findOne({ taskId: String(taskId), status: 'active' }).exec();
       if (direct) return direct;
     }
     const session = await this.sessionModel.findOne({ userId }).lean().exec();

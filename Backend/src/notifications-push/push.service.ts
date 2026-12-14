@@ -70,10 +70,14 @@ export class PushService {
     userId: string = DEFAULT_USER_ID,
     subscription: { endpoint: string; keys: { p256dh: string; auth: string } },
   ): Promise<{ ok: true }> {
+    // o corpo do pedido pode trazer um objeto com operadores do Mongo: só texto entra na consulta
+    const owner = String(userId);
+    const endpoint = String(subscription.endpoint);
+    const keys = { p256dh: String(subscription.keys.p256dh), auth: String(subscription.keys.auth) };
     await this.subModel
       .updateOne(
-        { userId, endpoint: subscription.endpoint },
-        { $set: { userId, endpoint: subscription.endpoint, keys: subscription.keys } },
+        { userId: owner, endpoint },
+        { $set: { userId: owner, endpoint, keys } },
         { upsert: true },
       )
       .exec();
@@ -81,7 +85,7 @@ export class PushService {
   }
 
   async unsubscribe(userId: string = DEFAULT_USER_ID, endpoint: string): Promise<{ ok: true }> {
-    await this.subModel.deleteOne({ userId, endpoint }).exec();
+    await this.subModel.deleteOne({ userId: String(userId), endpoint: String(endpoint) }).exec();
     return { ok: true };
   }
 

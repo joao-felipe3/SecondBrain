@@ -252,7 +252,7 @@ export class CombatService {
     const now = input.now ?? new Date();
     const [session, entity, ctx] = await Promise.all([
       this.ensureSession(userId),
-      this.entityModel.findOne({ taskId: input.taskId }).exec(),
+      this.entityModel.findOne({ taskId: String(input.taskId) }).exec(),
       this.resolveContext(userId),
     ]);
 
