@@ -4,6 +4,8 @@
 import { computed, ref } from 'vue';
 import { getActivePinia } from 'pinia';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { apiErrorMessage, toApiError } from '~/composables/api/http';
+import { notify } from '~/composables/ui/useNotice';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
 import { usePlayerStore } from '~/stores/player';
@@ -36,6 +38,8 @@ import {
 
 export const POMODORO_STATE_KEY = 'secondbrain:pomodoro:state';
 export const POMODORO_QUEUE_KEY = 'secondbrain:pomodoro:queue';
+/** Sessões que o servidor recusou: saem da fila, mas ficam guardadas aqui (as 20 últimas). */
+export const POMODORO_REJECTED_KEY = 'secondbrain:pomodoro:rejected';
 
 const readJson = <T>(key: string, fallback: T): T => {
   if (typeof window === 'undefined') return fallback;
@@ -128,12 +132,22 @@ export function usePomodoro() {
         const item = queue.value[0]!;
         try {
           await post(`/pomodoro/sessions/${item.userId}`, item.record);
-          queue.value = queue.value.slice(1);
-          saveQueue();
           sent += 1;
-        } catch {
-          return; // servidor fora do ar: tenta de novo na próxima vez
+        } catch (error) {
+          // 400 e 422: o servidor nunca vai aceitar este registro. O resto (rede, 5xx...) fica para a próxima vez
+          const { status } = toApiError(error);
+          if (status !== 400 && status !== 422) return;
+          // outro envio ao mesmo tempo pode já ter tirado o item
+          if (!queue.value.includes(item)) continue;
+          writeJson(
+            POMODORO_REJECTED_KEY,
+            [...readJson<unknown[]>(POMODORO_REJECTED_KEY, []), item].slice(-20),
+          );
+          notify(`Uma sessão não foi registrada: ${apiErrorMessage(error)}`, 'error');
         }
+        // por identidade: dois envios ao mesmo tempo não podem tirar o item seguinte
+        queue.value = queue.value.filter((other) => other !== item);
+        saveQueue();
       }
     } finally {
       // foco e sprint concluídos rendem XP no servidor: o herói e a ficha (HP, missões) se atualizam

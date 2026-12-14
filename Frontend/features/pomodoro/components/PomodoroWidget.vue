@@ -136,7 +136,7 @@
             @keydown.enter.prevent="onStartSprint"
           />
         </label>
-        <QuestPicker v-if="selectedTaskId" v-model="questKind" />
+        <QuestPicker v-if="selectedTaskId && !adventure.off.value" v-model="questKind" />
         <div class="pw-actions">
           <button
             type="button"

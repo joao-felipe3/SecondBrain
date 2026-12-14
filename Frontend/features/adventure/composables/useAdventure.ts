@@ -1,7 +1,8 @@
 // Aventura (Fase 10): a campanha vem pronta do servidor (`/adventure`); aqui só se lê e se manda a escolha.
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { notify } from '~/composables/ui/useNotice';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { currentCharacter } from '~/composables/useCharacter';
 import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
@@ -56,6 +57,9 @@ export function resetAdventureState() {
 
 export function useAdventure() {
   const { get, post } = useApiFetch();
+  /** Modo minimalista (jogo desligado): a aventura some das telas e o próximo foco sai sem quest. */
+  const off = computed(() => currentCharacter.value?.status === 'disabled');
+  const shown = computed(() => (off.value ? null : view.value));
 
   /** A aventura é um extra: se o servidor não responder, o foco segue sem ela. */
   async function load() {
@@ -82,12 +86,15 @@ export function useAdventure() {
   /** Chamado ao iniciar o foco: sem escolha, a tarefa deixa de ter quest e o foco roda como antes. */
   async function setQuest(kind: QuestKind | '', taskId: string) {
     const user = getUserId();
-    if (kind) await send(`quest/${user}`, { kind, taskId });
-    else if (view.value?.quest) await send(`quest/${user}/clear`);
+    if (kind && !off.value) return send(`quest/${user}`, { kind, taskId });
+    // a quest escolhida antes pode não ter sido lida ainda
+    if (!view.value) await load();
+    if (view.value?.quest) await send(`quest/${user}/clear`);
   }
 
   return {
-    view,
+    view: shown,
+    off,
     busy,
     heard,
     load,
