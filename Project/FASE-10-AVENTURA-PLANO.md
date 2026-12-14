@@ -34,6 +34,10 @@ Os passos 1 e 9 não dependem de código. O 9 pode começar assim que o roteiro 
 4. A resposta grava as marcas; a Sanidade muda pelo mesmo registro que o resto do app usa.
 5. Pular a pausa descarta a decisão e mantém o saque.
 
+No passo 7, quem aparece no Saguão é decidido em `Frontend/features/hall/composables/useHallRoster.ts`. No Final B a mesa do
+mapa continua vazia até o passo 9 trazer a variante sem a Nara. No Modo minimalista o Saguão fica cheio. O recorte do
+gato perdeu uma beirada da mesa da lareira: se ele for gerado de novo, conferir a borda esquerda.
+
 ## Arte que falta
 
 | Item                  | Proposta                                            |

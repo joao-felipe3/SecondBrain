@@ -39,7 +39,7 @@ export interface AdventureView {
     outcome: { text: string; roll: number | null; success: boolean } | null;
   } | null;
   decision: { id: string; options: CampOption[] } | null;
-  ending: { id: string; relic: string; lines: DialogueLine[] } | null;
+  ending: { id: string; relic: string; companions: string[]; lines: DialogueLine[] } | null;
 }
 
 const view = ref<AdventureView | null>(null);

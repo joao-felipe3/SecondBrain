@@ -67,7 +67,7 @@
         </GuildSceneSpace>
 
         <!-- NPCS VIVOS & BALÕES DE FALA -->
-        <GuildNpcSpeechBubble :is-mobile="isMobile" />
+        <GuildNpcSpeechBubble v-if="isPresent('dwarf-crate')" :is-mobile="isMobile" />
 
         <!-- ARCO DA ESQUERDA (MURAL DE MISSÕES) -->
         <GuildArchPortal
@@ -163,6 +163,7 @@ import GuildParticlesCanvas from '~/features/hall/components/GuildParticlesCanva
 import GuildVfxLayer from '~/features/hall/components/GuildVfxLayer.vue';
 import GuildSceneSpace from '~/features/hall/components/GuildSceneSpace.vue';
 import GuildNpcLayer from '~/features/hall/components/GuildNpcLayer.vue';
+import { useHallRoster } from '~/features/hall/composables/useHallRoster';
 import GuildCounterLedger from '~/features/hall/components/GuildCounterLedger.vue';
 import GuildNpcSpeechBubble from '~/features/hall/components/GuildNpcSpeechBubble.vue';
 import GuildArchPortal from '~/features/hall/components/GuildArchPortal.vue';
@@ -179,6 +180,7 @@ definePageMeta({
 
 const router = useRouter();
 const { isMobile, windowWidth, windowHeight } = useResponsive();
+const { isPresent } = useHallRoster();
 const uiGuildStore = useUiGuildStore();
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
