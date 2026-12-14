@@ -69,14 +69,13 @@ export class IfThenRulesService {
       enabled: boolean;
     }>,
   ) {
-    return this.ruleModel
-      .findOneAndUpdate(
-        { _id: String(ruleId), userId: String(userId) },
-        { $set: patch },
-        { returnDocument: 'after' },
-      )
-      .lean()
-      .exec();
+    const rule = await this.ruleModel.findOne({ _id: String(ruleId), userId: String(userId) }).exec();
+    if (!rule) return null;
+    // o pedido não entra na consulta: só os campos enviados são aplicados ao documento
+    const changes = Object.entries(patch).filter(([, value]) => value !== undefined);
+    rule.set(Object.fromEntries(changes));
+    await rule.save();
+    return rule.toObject();
   }
 
   async remove(userId: string, ruleId: string) {
