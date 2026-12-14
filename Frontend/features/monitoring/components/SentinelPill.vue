@@ -126,15 +126,20 @@ onBeforeUnmount(() => {
 <style scoped>
 .sentinel-pill {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  /* ao lado do botão do foco (canto inferior esquerdo), não por cima dele */
+  left: 126px;
+  bottom: 14px;
+  min-height: 42px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
   z-index: 950;
   background: rgba(24, 17, 14, 0.94);
   color: #f5ebd6;
   border: 1px solid rgba(212, 165, 55, 0.35);
   border-radius: 12px;
   padding: 6px 10px;
-  max-width: 310px;
+  max-width: min(310px, calc(100vw - 150px));
   font-size: 0.78rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
 }
@@ -212,5 +217,14 @@ onBeforeUnmount(() => {
   border: 1px solid rgba(212, 165, 55, 0.6);
   font-weight: 600;
   font-size: 0.72rem;
+}
+
+/* celular: sobe junto com o botão do foco, acima da barra de salas */
+@media (max-width: 768px) {
+  .sentinel-pill {
+    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
+    /* sem encostar no botão das salas, à direita */
+    max-width: calc(100vw - 192px);
+  }
 }
 </style>
