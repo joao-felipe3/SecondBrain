@@ -1,7 +1,7 @@
 {
   "version": 1,
   "actorId": "hero-aprendiz-focus-px-arma-treino",
-  "frameSize": 243,
+  "frameSize": 237,
   "layers": ["base"],
   "actions": {
     "idle": {

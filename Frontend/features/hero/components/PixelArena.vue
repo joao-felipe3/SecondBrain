@@ -8,7 +8,7 @@
       <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
         <!-- chama das tochas (o suporte já está na cena) -->
         <span
-          v-for="(torch, i) in scene.flame ? (scene.torches ?? []) : []"
+          v-for="(torch, i) in flames"
           :key="`chama-${i}`"
           class="pixel-flame"
           :style="{
@@ -42,18 +42,20 @@
             `${side}-side`,
             side === 'enemy' ? `is-${enemy.type}` : null,
             {
+              'is-acting': beat[`${side}At`] === 1,
+              'is-advancing': side === 'enemy' && marching,
               'is-struck': side === 'enemy' && fx.monsterStruck.value,
               'is-hurt': side === 'hero' && fx.heroHurt.value,
             },
           ]"
-          :style="at(scene.stands[side])"
+          :style="{ ...near(side, 0, 0), '--z': `${fighterUnit}px` }"
         >
           <span class="pixel-shadow" />
           <ActionSpritePlayer
             :manifest-url="side === 'hero' ? heroManifestUrl : enemyManifestUrl"
             :action="side === 'hero' ? heroAction : monsterAction"
-            :zoom="zoom"
-            :flip="side === 'enemy'"
+            :zoom="spriteZoom"
+            :flip="side === 'enemy' && enemy.flip"
             :size="48"
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
             :fallback-emoji="enemy.emoji"
@@ -72,36 +74,55 @@
         <span
           v-if="heroAction === 'defend'"
           class="pixel-fx is-shield is-loop"
-          :style="{ ...at(scene.stands.hero, 14, -32), '--frames': 6, '--size': 36 }"
+          :style="{ ...near('hero', 14, -32), '--frames': 6, '--size': 36 }"
         />
         <span
           v-if="heroAction === 'flee' || heroAction === 'run'"
           class="pixel-fx is-dust is-loop"
-          :style="{ ...at(scene.stands.hero, -8, -8), '--frames': 5, '--size': 24 }"
+          :style="{ ...near('hero', -8, -8), '--frames': 5, '--size': 24 }"
         />
         <span
           v-if="heroAction === 'victory'"
           class="pixel-fx is-aura is-loop"
-          :style="{ ...at(scene.stands.hero, 0, -34), '--frames': 6, '--size': 36 }"
+          :style="{ ...near('hero', 0, -34), '--frames': 6, '--size': 36 }"
         />
         <span
           v-if="enemy.type === 'boss' && combat.gateReasons.length > 0"
           class="pixel-gate-lock"
-          :style="at(scene.stands.enemy, 0, -enemy.head - 8)"
+          :style="near('enemy', 0, -enemy.head - 8)"
         >
           🔒 Portão selado
         </span>
+
+        <!-- os golpes encenados: faísca em quem leva, escudo em quem apara -->
+        <span
+          v-if="beat.impact"
+          :key="`golpe-${blows}`"
+          class="pixel-fx"
+          :class="
+            beat.impact === 'guard'
+              ? 'is-shield'
+              : beat.impact === 'hero'
+                ? 'is-slash is-on-hero'
+                : 'is-slash'
+          "
+          :style="{
+            ...(beat.impact === 'enemy' ? near('enemy', -12, -enemy.chest) : near('hero', 12, -34)),
+            '--frames': 6,
+            '--size': beat.impact === 'guard' ? 36 : 48,
+          }"
+        />
 
         <!-- cada golpe: arco e faísca sobre o inimigo, e o número subindo -->
         <template v-for="pop in fx.damagePops.value" :key="pop.id">
           <span
             class="pixel-fx is-slash"
-            :style="{ ...at(scene.stands.enemy, -14, -enemy.chest - 4), '--frames': 6, '--size': 48 }"
+            :style="{ ...near('enemy', -14, -enemy.chest - 4), '--frames': 6, '--size': 48 }"
           />
           <span
             class="pixel-fx is-spark"
             :style="{
-              ...at(scene.stands.enemy, 5, -enemy.chest + (pop.id % 3) * 5),
+              ...near('enemy', 5, -enemy.chest + (pop.id % 3) * 5),
               '--frames': 5,
               '--size': 24,
             }"
@@ -110,7 +131,7 @@
             class="pixel-number"
             :class="{ 'is-crit': pop.crit }"
             :data-text="pop.text"
-            :style="at(scene.stands.enemy, pop.drift / 3, -enemy.head)"
+            :style="near('enemy', pop.drift / 3, -enemy.head)"
           >
             <span
               v-for="(ch, i) in glyphs(pop.crit ? pop.text.replace(/\D/g, '') : pop.text)"
@@ -128,15 +149,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
-import { actorForCombat } from '~/features/hero/composables/heroActor';
-import {
-  MONSTER_ACTORS,
-  monsterActionForCombat,
-  type MonsterType,
-} from '~/features/hero/composables/monsterActors';
+import { useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
 import { useCombatStore } from '~/stores/combat';
 import { usePlayerStore } from '~/stores/player';
@@ -155,12 +172,24 @@ const HERO_URL = '/sprites/hero/aprendiz-px/manifest.json';
 const FOCUS_HERO_URL = '/sprites/hero/aprendiz-focus-px/manifest.json';
 const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   goblin: '/sprites/monsters/goblin-focus-px/manifest.json',
-  slime: '/sprites/monsters/slime-px/manifest.json',
+  slime: '/sprites/monsters/slime-focus-px/manifest.json',
   golem: '/sprites/monsters/golem-focus-px/manifest.json',
   boss: '/sprites/monsters/knight-focus-px/manifest.json',
 };
 const SCENE_URL = '/sprites/scenes/masmorra.json';
+/** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
+const FOCUS_DETAIL = 1.6;
+const FOCUS_DENSITY = 2;
+/** as quatro tochas pintadas em `masmorra-focus.webp`, nos pontos da sala; a chama já vem no desenho */
+const FOCUS_TORCHES: [number, number][] = [
+  [28, 74],
+  [141, 72],
+  [339, 72],
+  [452, 74],
+];
 const DIGITS = '0123456789-';
+/** quanto dura o avanço ou o recuo (o mesmo tempo está no CSS) */
+const STEP_MS = 700;
 /** as medidas de `masmorra.json`, para os lutadores aparecerem mesmo se a sala não carregar */
 const BARE_SCENE: PixelScene = {
   sheet: '',
@@ -222,15 +251,20 @@ const arenaStyle = computed(() => ({
       ? `url(${scene.value.sheet})`
       : 'none',
 }));
-// brasas saindo das tochas da cena (masmorra.json) e poeira no ar da área da luta
+/** px de tela por px de sprite dos lutadores */
+const spriteZoom = computed(() => (props.focusSprites ? zoom.value / FOCUS_DENSITY : zoom.value));
+/** px de tela por px de arte das medidas dos atores (sombra, alturas), que valem para as folhas normais */
+const fighterUnit = computed(() => (props.focusSprites ? spriteZoom.value * FOCUS_DETAIL : zoom.value));
+const torches = computed(() => (props.focusSprites ? FOCUS_TORCHES : (scene.value.torches ?? [])));
+const flames = computed(() => (props.focusSprites || !scene.value.flame ? [] : torches.value));
+// brasas saindo das tochas e poeira no ar da área da luta
 const motes = computed(() => {
-  const torches = scene.value.torches ?? [];
   return [
-    ...(torches.length ? Array.from({ length: 8 }, (_, i) => i) : []).map((i) => ({
+    ...(torches.value.length ? Array.from({ length: 8 }, (_, i) => i) : []).map((i) => ({
       id: `brasa-${i}`,
       kind: 'ember',
-      x: torches[i % torches.length]![0] + ((i * 3) % 5) - 2,
-      y: torches[i % torches.length]![1] - 10,
+      x: torches.value[i % torches.value.length]![0] + ((i * 3) % 5) - 2,
+      y: torches.value[i % torches.value.length]![1] - 10,
       duration: 1.6 + (i % 3) * 0.5,
       delay: -i * 0.45,
     })),
@@ -256,14 +290,35 @@ const enemyManifestUrl = computed(() =>
   props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl,
 );
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
-const heroAction = computed(() => (defeated.value ? 'victory' : actorForCombat(combat.state).action));
-const monsterAction = computed(() =>
-  defeated.value ? 'defeat' : monsterActionForCombat(enemy.value.type, combat.state),
+const { current: beat, blows } = useCombatChoreography(
+  computed(() => combat.state),
+  defeated,
+);
+const heroAction = computed(() => beat.value.hero);
+const monsterAction = computed(() => beat.value.enemy);
+// o monstro não tem ciclo de caminhada: avança e recua aos pulinhos
+const marching = ref(false);
+watch(
+  () => beat.value.enemyAt,
+  () => {
+    marching.value = true;
+    setTimeout(() => (marching.value = false), STEP_MS);
+  },
 );
 
 /** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */
 function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
   return { left: `${(point[0] + dx) * zoom.value}px`, top: `${(point[1] + dy) * zoom.value}px` };
+}
+
+/** um ponto junto de um lutador, onde ele estiver agora, com o deslocamento na escala do sprite dele */
+function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<string, string> {
+  const scale = fighterUnit.value / zoom.value;
+  const { hero, enemy: foe } = scene.value.stands;
+  // até onde se avança: a distância entre os dois, menos o alcance do golpe
+  const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
+  const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
+  return at(scene.value.stands[side], moved + dx * scale, dy * scale);
 }
 
 function glyphs(text: string): number[] {

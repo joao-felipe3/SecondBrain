@@ -1,7 +1,7 @@
 {
   "version": 1,
   "actorId": "monsters-knight-px",
-  "frameSize": 338,
+  "frameSize": 316,
   "layers": ["base"],
   "actions": {
     "idle": {
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 188,
-    "y": 263,
-    "width": 142,
+    "x": 152,
+    "y": 261,
+    "width": 87,
     "height": 143
   }
 }

@@ -21,6 +21,8 @@ from mathutils import Matrix, Vector  # type: ignore
 REPO = Path(__file__).resolve().parents[2]
 SOURCE_FPS = 30
 UP = Vector((0, 0, 1))
+# o intervalo de profundidade gravado (a câmera fica a 10 m do personagem)
+DEPTH_NEAR, DEPTH_SPAN = 8.0, 4.0
 
 
 def import_fbx(path: Path) -> list:
@@ -621,6 +623,47 @@ def add_placeholder_sword(armature):
     return sword, [Vector((0, -length, 0))]
 
 
+def depth_material():
+    """A distância até a câmera em cinza (perto = escuro), para `pixelate.py` achar o que passa na frente do quê."""
+    material = bpy.data.materials.new("profundidade")
+    material.use_nodes = True
+    nodes, links = material.node_tree.nodes, material.node_tree.links
+    nodes.clear()
+    data = nodes.new("ShaderNodeCameraData")
+    remap = nodes.new("ShaderNodeMapRange")
+    emission = nodes.new("ShaderNodeEmission")
+    output = nodes.new("ShaderNodeOutputMaterial")
+    remap.inputs["From Min"].default_value = DEPTH_NEAR
+    remap.inputs["From Max"].default_value = DEPTH_NEAR + DEPTH_SPAN
+    links.new(data.outputs["View Z Depth"], remap.inputs["Value"])
+    links.new(remap.outputs["Result"], emission.inputs["Color"])
+    links.new(emission.outputs["Emission"], output.inputs["Surface"])
+    return material
+
+
+def render_depth(path: Path, material) -> None:
+    """Renderiza o quadro atual só com a profundidade (sem o contorno de casca, que fecharia o modelo)."""
+    scene, layer = bpy.context.scene, bpy.context.view_layer
+    shells = [m for o in scene.objects for m in o.modifiers if m.name == "contorno" and m.show_render]
+    for shell in shells:
+        shell.show_render = False
+    layer.material_override = material
+    scene.view_settings.view_transform = "Raw"
+    scene.render.filepath = str(path)
+    image = scene.render.image_settings
+    image.color_mode, image.color_depth = "BW", "16"  # 8 bits dariam degraus de 1,6 cm: a sombra sairia granulada
+    # uma amostra só, sem suavização: na beirada, a média com o fundo inventaria uma distância que não existe
+    smooth = scene.render.filter_size, scene.eevee.taa_render_samples
+    scene.render.filter_size, scene.eevee.taa_render_samples = 0.01, 1
+    bpy.ops.render.render(write_still=True)
+    scene.render.filter_size, scene.eevee.taa_render_samples = smooth
+    image.color_mode, image.color_depth = "RGBA", "8"
+    scene.view_settings.view_transform = "Standard"
+    layer.material_override = None
+    for shell in shells:
+        shell.show_render = True
+
+
 def setup_scene(size: int) -> None:
     scene = bpy.context.scene
     scene.render.engine = "BLENDER_EEVEE"
@@ -801,6 +844,7 @@ def main() -> None:
     occluder = add_head_occluder() if armature and occluder_size else None
     # com `layers`, cada camada vai para a sua pasta e todas usam a mesma pose e a mesma câmera
     layers = [name for name in args.only.split(",") if name] or config.get("layers") or [None]
+    depth = depth_material() if config.get("pixel", {}).get("depth") else None
     for name, spec, action, frames in plan:
         if action:
             apply_action(armature, action)
@@ -825,6 +869,8 @@ def main() -> None:
                     show_layer(layer, config.get("bodyObject", "aprendiz"))
                 bpy.context.scene.render.filepath = str(folders[layer] / f"frame_{index + 1:04d}.png")
                 bpy.ops.render.render(write_still=True)
+                if depth and layer in (None, "base"):
+                    render_depth(out.with_name(out.name + "-depth") / name / f"frame_{index + 1:04d}.png", depth)
         for folder in folders.values():
             meta = {"fps": spec.get("fps", 12), "mirror": spec.get("mirror", False)}
             if eyes:

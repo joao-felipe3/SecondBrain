@@ -3,8 +3,13 @@
   <section class="stage-lab" aria-label="Palco do combate">
     <h2>Palco do combate</h2>
     <div class="lab-buttons" aria-label="Estilo do palco">
-      <button type="button" :class="{ on: pixel }" @click="pixel = true">Sala inteira</button>
-      <button type="button" :class="{ on: !pixel }" @click="pixel = false">Como no foco</button>
+      <button type="button" :class="{ on: view === 'room' }" @click="view = 'room'">Sala inteira</button>
+      <button type="button" :class="{ on: view === 'panel' }" @click="view = 'panel'">
+        Como no foco
+      </button>
+      <button type="button" :class="{ on: view === 'screen' }" @click="view = 'screen'">
+        Tela do foco
+      </button>
     </div>
     <div class="lab-buttons">
       <button
@@ -35,8 +40,11 @@
       <button type="button" @click="defeat">Derrota</button>
       <button type="button" @click="pick(monster)">Reiniciar</button>
     </div>
-    <div v-if="pixel" class="stage-frame is-wide">
+    <div v-if="view === 'room'" class="stage-frame is-wide">
       <PixelArena />
+    </div>
+    <div v-else-if="view === 'screen'" class="stage-frame is-screen">
+      <PixelArena cover focus-sprites background="/sprites/scenes/masmorra-focus.webp" />
     </div>
     <div v-else class="stage-frame">
       <CombatStage />
@@ -59,7 +67,7 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const pixel = ref(true);
+const view = ref<'room' | 'panel' | 'screen'>('room');
 
 function apply() {
   combat.applySnapshot({
@@ -151,6 +159,13 @@ onMounted(() => setTimeout(apply, 600));
 }
 .stage-frame.is-wide {
   max-width: 1080px;
+}
+.stage-frame.is-screen :deep(.pixel-arena-frame) {
+  height: 100%;
+}
+.stage-frame.is-screen {
+  max-width: none;
+  aspect-ratio: 16 / 9;
 }
 .lab-buttons {
   display: flex;

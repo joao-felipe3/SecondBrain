@@ -1,0 +1,57 @@
+{
+  "actor": "monsters/golem-focus-px",
+  "source": "assets-raw/mixamo",
+  "characterBlend": "assets-raw/models/golem-px.blend",
+  "size": 384,
+  "yaw": 40,
+  "elevation": 30,
+  "margin": 0.14,
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "file": "Warrior Idle.fbx",
+      "fps": 5,
+      "span": [0, 120],
+      "pingpong": true,
+      "turn": -28,
+      "mirror": true
+    },
+    "attack": {
+      "file": "Stable Sword Outward Slash.fbx",
+      "fps": 9,
+      "mirror": true
+    },
+    "hit": {
+      "file": "Standing React Small From Headshot.fbx",
+      "fps": 9,
+      "mirror": true
+    },
+    "defeat": {
+      "file": "Standing React Large From Front.fbx",
+      "fps": 9,
+      "loop": false,
+      "topple": 0.35,
+      "mirror": true
+    }
+  },
+  "headSprite": {
+    "center": 0
+  },
+  "boneScale": {
+    "UpLeg": 0.78,
+    "Leg": 0.85,
+    "Arm": 1.14
+  },
+  "pixel": {
+    "body": 150,
+    "selout": false,
+    "rim": 0,
+    "palette": "palette.json",
+    "colors": 14,
+    "head": "assets-raw/heads/golem.png",
+    "keep": ["f77622"],
+    "headScale": 1.6,
+    "depth": true
+  },
+  "maxKb": 700
+}

@@ -124,10 +124,40 @@ def eye_marks(png: Path, args) -> list | None:
     return eyes[index] if eyes and index < len(eyes) else None
 
 
+def epx(v: np.ndarray) -> np.ndarray:
+    """Dobra uma grade de cores sem criar cor nova, suavizando as diagonais (EPX/Scale2x)."""
+    pad = np.pad(v, 1, mode="edge")
+    up, down, left, right = pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]
+    out = np.repeat(np.repeat(v, 2, 0), 2, 1)
+    corners = (
+        (0, 0, left, (left == up) & (left != down) & (up != right)),
+        (0, 1, right, (up == right) & (up != left) & (right != down)),
+        (1, 0, left, (down == left) & (down != right) & (left != up)),
+        (1, 1, down, (right == down) & (right != up) & (down != left)),
+    )
+    for dy, dx, source, where in corners:
+        out[dy::2, dx::2] = np.where(where, source, v)
+    return out
+
+
+def upscale(image: Image.Image, factor: float) -> Image.Image:
+    """Amplia pixel art por um fator qualquer: 8× com `epx` e depois uma amostra por pixel final, sem borrar."""
+    rgba = np.asarray(image.convert("RGBA")).copy()
+    rgba[rgba[:, :, 3] == 0] = 0
+    grid = rgba.view(np.uint32)[:, :, 0]
+    for _ in range(3):
+        grid = epx(grid)
+    height, width = round(image.height * factor), round(image.width * factor)
+    ys = ((np.arange(height) + 0.5) * grid.shape[0] / height).astype(int)
+    xs = ((np.arange(width) + 0.5) * grid.shape[1] / width).astype(int)
+    out = np.ascontiguousarray(grid[np.ix_(ys, xs)])
+    return Image.fromarray(out.view(np.uint8).reshape(height, width, 4), "RGBA")
+
+
 class Heads:
     """A cabeça desenhada à mão (`head_pixel.py`): uma tira de direções e a âncora (o ponto que vai no pescoço)."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, scale: float = 1.0):
         meta = json.loads(path.with_suffix(".json").read_text(encoding="utf-8"))
         strip = Image.open(path).convert("RGBA")
         self.yaws = meta["yaws"]
@@ -139,6 +169,9 @@ class Heads:
             for row in range(strip.height // height)
         ]
         self.anchor = meta.get("neck", meta["anchor"])
+        if scale != 1.0:  # o corpo maior (foco) leva a cabeça junto, para a proporção continuar a mesma
+            self.images = [[upscale(head, scale) for head in row] for row in self.images]
+            self.anchor = [round(value * scale) for value in self.anchor]
 
     def paste(self, image: Image.Image, mark: list, frame: int = 0) -> Image.Image:
         """Cola sobre o quadro a direção mais próxima do ângulo que o render gravou, com a âncora no pescoço."""
@@ -263,6 +296,95 @@ def finish(image: Image.Image, palette: Image.Image, selout: bool = False, rim: 
     return stylize(np.asarray(flat, dtype=np.float32), np.asarray(alpha) > 0, selout, rim)
 
 
+# cada linha é um degradê da paleta, do claro ao escuro: sombrear é andar nela, sem criar cor nova
+SHADE_RAMPS = (
+    ("f0e9dc", "d5cabd", "aa9e9b", "7f717d", "3e2731"),
+    ("e8b796", "c28569", "b86f50", "733e39", "3e2731", "181425"),
+    ("ead4aa", "e4a672", "b86f50"),
+    ("63c74d", "3e8948", "265c42", "193c3e", "181425"),
+    ("ffffff", "c0cbdc", "8b9bb4", "5a6988", "3a4466", "262b44", "181425"),
+    ("fee761", "feae34", "f77622", "be4a2f", "733e39"),
+    ("d77643", "be4a2f", "733e39"),
+    ("e43b44", "a22633", "3e2731"),
+    ("2ce8f5", "0099db", "124e89", "262b44"),
+)
+DEPTH_SPAN = 4.0  # metros que o render grava em 16 bits (`blender_render.py`)
+
+
+def shaded(pixels: np.ndarray, levels: np.ndarray) -> np.ndarray:
+    """Anda `levels` degraus no degradê de cada cor (positivo escurece); cor fora dos degradês fica como está."""
+    out = pixels.copy()
+    done = np.zeros(levels.shape, dtype=bool)
+    for ramp in SHADE_RAMPS:
+        colors = np.array([rgb_of(c) for c in ramp], dtype=np.uint8)
+        for index, color in enumerate(colors):
+            where = ~done & (pixels[:, :, :3] == color).all(axis=2)
+            if where.any():
+                step = np.clip(index + levels[where], 0, len(colors) - 1)
+                out[where, :3] = colors[step]
+                done |= where
+    return out
+
+
+def ramp_of(pixels: np.ndarray) -> np.ndarray:
+    """A que degradê cada pixel pertence (-1: a nenhum): é o que diz se vizinhos são do mesmo material."""
+    found = np.full(pixels.shape[:2], -1, dtype=np.int16)
+    for number, ramp in enumerate(SHADE_RAMPS):
+        for color in ramp:
+            found[(found < 0) & (pixels[:, :, :3] == rgb_of(color)).all(axis=2)] = number
+    return found
+
+
+def majority(levels: np.ndarray, solid: np.ndarray) -> np.ndarray:
+    """A sombra vira manchas inteiras, sem pixels soltos: cada pixel fica com o valor do meio da sua vizinhança."""
+    around = np.stack([shift(levels, dy, dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1)])
+    return np.where(solid, np.median(around, axis=0).astype(np.int16), 0)
+
+
+def relief(image: Image.Image, solid: np.ndarray, depth: Image.Image) -> Image.Image:
+    """Desenha o que a redução apaga, como se faz à mão: linha onde uma parte passa na frente de outra (braço sobre o
+    tronco, perna sobre perna, queixo sobre o peito) e entre materiais (gola, punho, cinto, cano da bota), a sombra
+    projetada e o volume, com a luz no alto à esquerda."""
+    pixels = np.asarray(image.convert("RGBA")).copy()
+    z = np.asarray(depth.resize(image.size, Image.Resampling.NEAREST), dtype=np.float32) * DEPTH_SPAN / 65535
+    # na beirada da silhueta a amostra cai no vazio (zero, que seria "muito perto"): vale a do vizinho mais fundo
+    for _ in range(3):
+        deepest = np.max([shift(z, dy, dx) for dy, dx in ((-1, 0), (1, 0), (0, -1), (0, 1))], axis=0)
+        z = np.where(solid & (z == 0), deepest, z)
+    # volume: a inclinação da superfície, medida só entre pixels da mesma parte
+    slope = np.zeros(z.shape, dtype=np.float32)
+    for dy, dx in ((0, 3), (3, 0)):
+        for y, x in ((dy, dx), (-dy, -dx)):
+            near = shift(z, y, x)
+            same = solid & shift(solid, y, x) & (np.abs(near - z) < 0.09)
+            slope += np.where(same, near - z, 0) * (1 if y + x > 0 else -1)
+    levels = np.zeros(z.shape, dtype=np.int16)
+    levels[solid & (slope < -0.045)] = 1  # virado para baixo ou para a direita: sombra
+    levels[solid & (slope > 0.07)] = -1  # virado para a luz
+    levels = majority(majority(levels, solid), solid)
+
+    line = np.zeros_like(solid)
+    cast = np.zeros_like(solid)
+    for dy, dx in ((-1, 0), (0, -1), (1, 0), (0, 1)):
+        behind = solid & shift(solid, dy, dx) & (z - shift(z, dy, dx) > 0.045)
+        line |= behind
+        if dy < 0 or dx < 0:
+            cast |= shift(behind, dy, dx) & solid
+    levels[cast] = 1
+    # entre materiais: a linha fica do lado mais claro (o tecido), para não engrossar
+    material = ramp_of(pixels)
+    light = pixels[:, :, :3].astype(np.float32).mean(axis=2)
+    for dy, dx in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        other = shift(material, dy, dx)
+        edge = solid & shift(solid, dy, dx) & (material >= 0) & (other >= 0) & (material != other)
+        levels[edge & (light > shift(light, dy, dx) + 25)] = 2
+    levels[line] = 2
+    levels[(levels < 0) & (material == 1)] = 0  # pele e couro não ganham brilho: viraria mancha no cano da bota
+    done = shaded(pixels, np.where(solid, levels, 0))
+    done[:, :, :3][solid] = despeckle(done[:, :, :3], solid)[solid]
+    return Image.fromarray(done, "RGBA")
+
+
 def shift(array: np.ndarray, dy: int, dx: int) -> np.ndarray:
     """`array` deslocado para que o pixel (y, x) traga o valor de (y + dy, x + dx)."""
     out = np.zeros_like(array)
@@ -344,6 +466,8 @@ def main() -> int:
     parser.add_argument("--eyes-layer", default="base", help="camada onde os olhos (ou a cabeça) são desenhados")
     parser.add_argument("--materials", type=Path, help="cores chapadas por material (JSON), na camada base")
     parser.add_argument("--head", type=Path, help="cabeça desenhada à mão (PNG de head_pixel.py), colada no pescoço")
+    parser.add_argument("--head-scale", type=float, default=1.0, help="amplia a cabeça desenhada")
+    parser.add_argument("--depth", type=Path, help="quadros de profundidade do render: linhas e volume no corpo")
     args = parser.parse_args()
 
     folders = action_dirs(args.frames)
@@ -361,7 +485,7 @@ def main() -> int:
     # agrupamento engoliria as peças pequenas, como o ferro do goblin no meio da pele)
     palette = build_palette(list(shrunk.values()), args.colors) if args.colors or not fixed else fixed
 
-    heads = Heads(args.head) if args.head else None
+    heads = Heads(args.head, args.head_scale) if args.head else None
     layered = (args.frames / args.eyes_layer).is_dir()
     shutil.rmtree(args.out, ignore_errors=True)
     for png, image in shrunk.items():
@@ -374,6 +498,10 @@ def main() -> int:
         # com a paleta fixa, o contorno e a luz de borda também caem nas cores dela
         done = to_palette(done, fixed) if fixed else done
         done = keep_colors(image, done, [c for c in args.keep.split(",") if c])
+        if args.depth:
+            deep = args.depth / png.parent.name / png.name
+            if deep.is_file() and (not layered or args.eyes_layer in png.relative_to(args.frames).parts):
+                done = relief(done, np.asarray(image.getchannel("A")) > 0, Image.open(deep))
         marks = eye_marks(png, args) if args.eyes is not None else None
         done = draw_eyes(done, marks, args.eyes) if marks else done
         mark = head_mark(png, args) if heads else None

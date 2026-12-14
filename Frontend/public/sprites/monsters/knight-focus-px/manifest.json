@@ -1,13 +1,13 @@
 {
   "version": 1,
   "actorId": "monsters-knight-focus-px",
-  "frameSize": 350,
+  "frameSize": 510,
   "layers": ["base"],
   "actions": {
     "idle": {
       "sheet": "/sprites/monsters/knight-focus-px/idle.webp",
-      "frames": 46,
-      "fps": 6,
+      "frames": 30,
+      "fps": 4,
       "loop": true
     },
     "attack": {
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 194,
-    "y": 270,
-    "width": 151,
-    "height": 145
+    "x": 245,
+    "y": 420,
+    "width": 142,
+    "height": 227
   }
 }

@@ -268,6 +268,16 @@ watch(
   () => void fetchManifest(),
 );
 
+// as folhas são grandes: trazidas de antemão, a primeira troca de ação não deixa o lutador invisível por um instante
+watch(
+  resolvedManifest,
+  (manifest) => {
+    if (typeof Image === 'undefined') return;
+    for (const spec of Object.values(manifest?.actions ?? {})) new Image().src = spec.sheet;
+  },
+  { immediate: true },
+);
+
 watch([() => props.action, activeSpec, isVisible, reducedMotion, useFallback], () => {
   frameIndex.value = 0;
   startLoop();

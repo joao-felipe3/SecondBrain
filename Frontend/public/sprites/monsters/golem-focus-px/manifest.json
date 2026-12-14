@@ -1,13 +1,13 @@
 {
   "version": 1,
   "actorId": "monsters-golem-focus-px",
-  "frameSize": 352,
+  "frameSize": 396,
   "layers": ["base"],
   "actions": {
     "idle": {
       "sheet": "/sprites/monsters/golem-focus-px/idle.webp",
-      "frames": 46,
-      "fps": 6,
+      "frames": 38,
+      "fps": 5,
       "loop": true
     },
     "attack": {
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 114,
-    "y": 266,
-    "width": 110,
-    "height": 136
+    "x": 126,
+    "y": 303,
+    "width": 119,
+    "height": 152
   }
 }

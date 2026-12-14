@@ -1,7 +1,7 @@
 {
   "version": 1,
   "actorId": "monsters-goblin-px",
-  "frameSize": 144,
+  "frameSize": 135,
   "layers": ["base"],
   "actions": {
     "idle": {
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 50,
-    "y": 117,
-    "width": 50,
-    "height": 62
+    "x": 42,
+    "y": 110,
+    "width": 35,
+    "height": 59
   }
 }

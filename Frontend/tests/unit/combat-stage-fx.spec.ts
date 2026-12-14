@@ -157,6 +157,7 @@ describe('palco do combate: escala, direção e golpes', () => {
     const players = stage.findAllComponents(ActionSpritePlayer);
     expect(players[0]!.props('action')).toBe('victory');
     expect(players[1]!.props('action')).toBe('defeat');
-    expect(players[1]!.props('flip')).toBe(true);
+    // a folha do goblin já sai virada para o herói: espelhar de novo faria o ataque ir para trás
+    expect(players[1]!.props('flip')).toBeFalsy();
   });
 });

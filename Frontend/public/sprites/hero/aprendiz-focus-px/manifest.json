@@ -1,8 +1,8 @@
 {
   "version": 1,
   "actorId": "hero-aprendiz-focus-px",
-  "frameSize": 243,
-  "layers": ["base"],
+  "frameSize": 237,
+  "layers": ["base", "arma-treino"],
   "actions": {
     "idle": {
       "sheet": "/sprites/hero/aprendiz-focus-px/idle.webp",
@@ -60,10 +60,13 @@
     }
   },
   "pixel": true,
+  "gear": {
+    "arma-treino": "/sprites/hero/aprendiz-focus-px/arma-treino/manifest.json"
+  },
   "anchor": {
-    "x": 122,
-    "y": 211,
-    "width": 71,
-    "height": 138
+    "x": 119,
+    "y": 208,
+    "width": 65,
+    "height": 137
   }
 }

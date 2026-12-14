@@ -1,7 +1,7 @@
 {
   "version": 1,
   "actorId": "monsters-goblin-focus-px",
-  "frameSize": 256,
+  "frameSize": 214,
   "layers": ["base"],
   "actions": {
     "idle": {
@@ -31,9 +31,9 @@
   },
   "pixel": true,
   "anchor": {
-    "x": 87,
-    "y": 202,
-    "width": 94,
-    "height": 104
+    "x": 66,
+    "y": 173,
+    "width": 54,
+    "height": 93
   }
 }

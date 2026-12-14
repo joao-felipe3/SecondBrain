@@ -53,6 +53,10 @@
   line-height: 0; /* sem a folga da linha de texto: a base da caixa é a linha dos pés */
   transform: translate(-50%, -100%);
 }
+/* avançar e recuar */
+.pixel-fighter {
+  transition: left 0.7s linear;
+}
 .pixel-fighter.is-hero {
   z-index: 2;
 }
@@ -70,6 +74,18 @@
   width: calc(52px * var(--z));
   height: calc(9px * var(--z));
   bottom: calc(-3px * var(--z));
+}
+/* quem está atacando passa por cima */
+.pixel-fighter.is-acting {
+  z-index: 3;
+}
+.pixel-fighter.is-advancing :deep(.sprite-stack) {
+  animation: px-hop 0.35s steps(4) 2;
+}
+@keyframes px-hop {
+  50% {
+    translate: 0 calc(-4 * var(--z));
+  }
 }
 .pixel-shadow {
   position: absolute;
@@ -113,8 +129,12 @@
   opacity: 0;
   animation-name: px-play-delayed;
 }
+.pixel-fx.is-slash.is-on-hero {
+  transform: translate(-50%, -50%); /* o golpe do monstro abre para o outro lado */
+}
 .pixel-fx.is-loop {
   animation-iteration-count: infinite;
+  transition: left 0.7s linear; /* a poeira e o escudo acompanham quem anda */
   animation-duration: 0.5s;
 }
 .pixel-fx.is-shield {

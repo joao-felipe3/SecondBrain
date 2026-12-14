@@ -12,6 +12,10 @@ export interface MonsterActorProfile {
   chest: number;
   /** altura do número de dano, em px de arte acima dos pés */
   head: number;
+  /** distância a que os dois ficam na hora do golpe, em px de arte */
+  reach: number;
+  /** a folha olha para a direita e precisa ser espelhada para encarar o herói (as do 3D já saem viradas) */
+  flip?: boolean;
   stateActions: Record<CombatState, MonsterAction>;
 }
 
@@ -23,6 +27,7 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     manifestUrl: '/sprites/monsters/goblin-px/manifest.json',
     chest: 36,
     head: 100,
+    reach: 44,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'hit',
@@ -37,6 +42,8 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     manifestUrl: '/sprites/monsters/slime-px/manifest.json',
     chest: 20,
     head: 56,
+    reach: 40,
+    flip: true,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'hit',
@@ -51,6 +58,7 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     manifestUrl: '/sprites/monsters/golem-px/manifest.json',
     chest: 52,
     head: 122,
+    reach: 62,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'idle',
@@ -65,6 +73,7 @@ export const MONSTER_ACTORS: Record<MonsterType, MonsterActorProfile> = {
     manifestUrl: '/sprites/monsters/knight-px/manifest.json',
     chest: 76,
     head: 150,
+    reach: 74,
     stateActions: {
       IDLE: 'idle',
       CHARGING: 'attack',

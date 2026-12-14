@@ -13,7 +13,7 @@
       "fps": 6,
       "span": [0, 120],
       "pingpong": true,
-      "turn": -72,
+      "turn": -28,
       "mirror": true
     },
     "attack": {
