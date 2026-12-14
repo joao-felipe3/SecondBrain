@@ -1,6 +1,6 @@
 """Retratos do acampamento da Aventura, recortados das artes que o app já tem.
 
-NPCs: vinhetas do Saguão (public/vfx/hall-life). Goblins: primeiro quadro do `idle` do combate.
+NPCs: vinhetas do Saguão (public/vfx/hall-life). O rapaz e os goblins são gerados em `generate_art.py`.
 Uso (na raiz do repositório): python scripts/adventure/portraits.py
 """
 from pathlib import Path
@@ -17,8 +17,6 @@ CROPS = {
     'brasa': ('vfx/hall-life/hearth-cat/a.webp', (16, 18, 98, 100)),
     'nara': ('vfx/hall-life/planners-table/a.webp', (46, 6, 146, 106)),
     'bram': ('vfx/hall-life/planners-table/a.webp', (158, 16, 258, 116)),
-    'goblin': ('sprites/monsters/goblin/attack.webp', (35, 6, 139, 110)),
-    'grolm': ('sprites/monsters/goblin/attack.webp', (4096 + 20, 8, 4096 + 150, 138)),
 }
 
 OUT.mkdir(parents=True, exist_ok=True)

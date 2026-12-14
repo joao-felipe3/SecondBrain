@@ -2,7 +2,7 @@
 
 Uso (na raiz do repositório):
   python scripts/adventure/generate_art.py camp            # gera o cenário (1 chamada)
-  python scripts/adventure/generate_art.py rapaz           # gera o retrato do rapaz (1 chamada)
+  python scripts/adventure/generate_art.py rapaz           # gera um retrato: rapaz, goblin ou grolm (1 chamada)
   python scripts/adventure/generate_art.py export camp rapaz   # converte os originais, sem chamada
 
 Os originais ficam em assets-raw/adventure/ (fora do git). O estilo vem das artes do Saguão.
@@ -22,7 +22,10 @@ PUBLIC = ROOT / 'Frontend' / 'public' / 'sprites' / 'adventure'
 MODEL = 'gemini-3-pro-image'
 PORTRAIT_SIZE = 192
 # retoques locais sobre os originais aprovados (refaça se gerar de novo)
-RAPAZ_BUST = (147, 40, 800, 693)  # busto do original 1024x1024; deixa de fora uma chama no canto
+BUSTS = {  # recorte quadrado do original 1024x1024
+    'rapaz': (147, 40, 800, 693),  # deixa de fora uma chama no canto
+    'goblin': (168, 120, 888, 840),
+}
 LANTERN = (408, 732, 452, 800)  # vidro da lanterna no cenário 1920x1080, que veio aceso
 
 STYLE = (
@@ -55,8 +58,35 @@ RAPAZ = (
 )
 
 
-def reference(path: Path, width: int) -> Image.Image:
+BUST_OF = (
+    'The FIRST reference is a crude flat mock-up of a goblin: take ONLY the species from it (green skin, long '
+    'pointed ears, yellow eyes), and draw it as a real illustrated character, not as a mannequin of balls and '
+    'sticks. The OTHER references give the drawing style, proportions and level of detail: copy those. Head and '
+    'shoulders bust, centred, filling most of the square, facing slightly to the left, warm light from the lower '
+    'left. The background is one perfectly flat, uniform pure magenta (#FF00FF) with no shading, shadow, fire or '
+    'gradient, and there is no magenta or purple anywhere on the character. '
+)
+
+GOBLIN = (
+    STYLE
+    + BUST_OF
+    + 'Paint a THIN young goblin: skinny neck, sunken cheeks, big wary eyes, a torn ragged vest and a cord '
+    'necklace with a small bone. He is hungry and suspicious, not evil.'
+)
+
+GROLM = (
+    STYLE
+    + BUST_OF
+    + 'Paint Grolm, the goblin LEADER: older, heavy and broad-shouldered, a scar across one eye, a notched ear '
+    'with iron rings, a fur collar over a dented iron pauldron. Dark shadows under his eyes: he has not slept '
+    'for days. Menacing but exhausted.'
+)
+
+
+def reference(path: Path, width: int, box: tuple[int, int, int, int] | None = None) -> Image.Image:
     image = Image.open(path).convert('RGBA')
+    if box:
+        image = image.crop(box)
     height = round(image.height * width / image.width)
     flat = Image.new('RGBA', (width, height), (40, 30, 30, 255))
     flat.alpha_composite(image.resize((width, height), Image.LANCZOS))
@@ -78,10 +108,19 @@ JOBS = {
     },
 }
 
+# o primeiro é o goblin do combate (a espécie); os outros, o estilo
+GOBLIN_REFS = [
+    (ROOT / 'Frontend/public/sprites/monsters/goblin/attack.webp', 768, (35, 6, 139, 110)),
+    (PUBLIC / 'portraits' / 'rapaz.webp', 768),
+    (PUBLIC / 'portraits' / 'bram.webp', 768),
+]
+for job_name, job_prompt in (('goblin', GOBLIN), ('grolm', GROLM)):
+    JOBS[job_name] = {'prompt': job_prompt, 'refs': GOBLIN_REFS, 'aspect': '1:1', 'size': '1K'}
+
 
 def generate(name: str) -> None:
     job = JOBS[name]
-    refs = [reference(path, width) for path, width in job['refs']]
+    refs = [reference(*ref) for ref in job['refs']]
     data = C.call_gemini_edit(C.load_env_key(), MODEL, job['prompt'], refs, job['aspect'], job['size'])
     RAW.mkdir(parents=True, exist_ok=True)
     out = RAW / f'{name}.png'
@@ -126,7 +165,7 @@ def export(name: str) -> None:
         unlit(scene, LANTERN).save(out, quality=82, method=6)
     else:
         out = PUBLIC / 'portraits' / f'{name}.webp'
-        key_magenta(source.crop(RAPAZ_BUST)).resize((PORTRAIT_SIZE, PORTRAIT_SIZE), Image.LANCZOS).save(out, quality=88, method=6)
+        key_magenta(source.crop(BUSTS.get(name, (0, 0, *source.size)))).resize((PORTRAIT_SIZE, PORTRAIT_SIZE), Image.LANCZOS).save(out, quality=88, method=6)
     print(out, out.stat().st_size)
 
 
