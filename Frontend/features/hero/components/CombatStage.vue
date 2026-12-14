@@ -83,9 +83,8 @@ const props = withDefaults(
 );
 
 const forest = useForestStage(() => props.questTaskId);
-// a floresta ainda usa a pintura do acampamento (a cena própria é o passo 9 do plano)
 const background = computed(() => {
-  if (forest.value) return '/sprites/adventure/acampamento-floresta.webp';
+  if (forest.value) return '/sprites/adventure/floresta-foco.webp';
   return props.focusPresentation ? '/sprites/scenes/masmorra-focus.webp' : undefined;
 });
 

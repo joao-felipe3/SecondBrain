@@ -36,19 +36,18 @@ Os passos 1 e 9 não dependem de código. O 9 pode começar assim que o roteiro 
 
 ## Arte que falta
 
-| Item                  | Proposta                                                      |
-| --------------------- | ------------------------------------------------------------- |
-| Cenário da floresta   | Gerado por você com o `image_gen`, na moldura da tela do foco |
-| Ervas de mana e poção | Desenhadas por script, como os efeitos                        |
-| Monstros              | Slime e goblin que já existem                                 |
-| Chefe da floresta     | Um líder goblin, variação do goblin atual                     |
-| Mesa do mapa sem Nara | Variante da vinheta `planners-table` para o Final B           |
+| Item                  | Proposta                                            |
+| --------------------- | --------------------------------------------------- |
+| Ervas de mana e poção | Desenhadas por script, como os efeitos              |
+| Monstros              | Slime e goblin que já existem                       |
+| Chefe da floresta     | Um líder goblin, variação do goblin atual           |
+| Mesa do mapa sem Nara | Variante da vinheta `planners-table` para o Final B |
 
 O cenário do acampamento e os retratos do rapaz e dos goblins foram gerados com o Gemini (`scripts/adventure/generate_art.py`). Os
 demais retratos são recortes das vinhetas do Saguão (`scripts/adventure/portraits.py`).
 
-Enquanto o cenário da floresta não existe, o foco com quest usa a pintura do acampamento. A erva de mana já está
-desenhada (`scripts/adventure/herb.py`).
+O fundo do foco na floresta (`floresta-foco.webp`) também veio do Gemini. A erva de mana foi desenhada por script
+(`scripts/adventure/herb.py`).
 
 Cada imagem nova entra em [LICENSES.md](../scripts/action-sprites/LICENSES.md).
 

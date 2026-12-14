@@ -1,7 +1,8 @@
 """Arte do acampamento da Aventura gerada com o Gemini (gasta crédito pago: rode só o que precisar).
 
 Uso (na raiz do repositório):
-  python scripts/adventure/generate_art.py camp            # gera o cenário (1 chamada)
+  python scripts/adventure/generate_art.py camp            # gera o acampamento (1 chamada)
+  python scripts/adventure/generate_art.py floresta        # gera o fundo do foco na floresta (1 chamada)
   python scripts/adventure/generate_art.py rapaz           # gera um retrato: rapaz, goblin ou grolm (1 chamada)
   python scripts/adventure/generate_art.py export camp rapaz   # converte os originais, sem chamada
 
@@ -26,6 +27,7 @@ BUSTS = {  # recorte quadrado do original 1024x1024
     'rapaz': (147, 40, 800, 693),  # deixa de fora uma chama no canto
     'goblin': (168, 120, 888, 840),
 }
+SCENES = {'camp': 'acampamento-floresta.webp', 'floresta': 'floresta-foco.webp'}
 LANTERN = (408, 732, 452, 800)  # vidro da lanterna no cenário 1920x1080, que veio aceso
 
 STYLE = (
@@ -44,6 +46,19 @@ CAMP = (
     'centre of the picture stay calm and uncluttered (dark ground and grass), because a dialogue box goes there. '
     'A narrow trail leads into the misty forest in the middle distance. Absolutely no people, animals or '
     'creatures anywhere.'
+)
+
+FOREST = (
+    STYLE
+    + 'The reference is a camp at night in a pine forest, already in the right style: keep the same forest, night, '
+    'moon, mist and drawing style, but paint a DIFFERENT place with NO tent, NO campfire, NO lantern, NO backpack '
+    'and no camp objects at all. It is a side-view game battle background: a wide flat strip of bare trodden earth '
+    'runs across the lower third of the frame, where two small characters will stand, one at about one third of '
+    'the width and one at about two thirds, both at about three quarters of the height, so that whole area stays '
+    'clear, plain and readable. Around it, ferns, roots, mushrooms and a fallen log at the far edges; thick old '
+    'pines framing the left and right sides; a misty forest trail receding in the middle. The top centre stays '
+    'calm and dark, because a clock goes there. Moonlight from above, a little cooler and clearer than the '
+    'reference. Absolutely no people, animals or creatures anywhere.'
 )
 
 RAPAZ = (
@@ -97,6 +112,12 @@ JOBS = {
     'camp': {
         'prompt': CAMP,
         'refs': [(ROOT / 'Frontend/art-source/scenes/Entrada-expandida.png', 1600)],
+        'aspect': '16:9',
+        'size': '2K',
+    },
+    'floresta': {
+        'prompt': FOREST,
+        'refs': [(PUBLIC / 'acampamento-floresta.webp', 1600)],
         'aspect': '16:9',
         'size': '2K',
     },
@@ -154,15 +175,15 @@ def unlit(scene: Image.Image, box: tuple[int, int, int, int]) -> Image.Image:
 
 def export(name: str) -> None:
     source = Image.open(RAW / f'{name}.png')
-    if name == 'camp':
+    if name in SCENES:
         source = source.convert('RGB')
         ratio = 16 / 9
         width = min(source.width, round(source.height * ratio))
         height = round(width / ratio)
         left, top = (source.width - width) // 2, (source.height - height) // 2
-        out = PUBLIC / 'acampamento-floresta.webp'
+        out = PUBLIC / SCENES[name]
         scene = source.crop((left, top, left + width, top + height)).resize((1920, 1080), Image.LANCZOS)
-        unlit(scene, LANTERN).save(out, quality=82, method=6)
+        (unlit(scene, LANTERN) if name == 'camp' else scene).save(out, quality=82, method=6)
     else:
         out = PUBLIC / 'portraits' / f'{name}.webp'
         key_magenta(source.crop(BUSTS.get(name, (0, 0, *source.size)))).resize((PORTRAIT_SIZE, PORTRAIT_SIZE), Image.LANCZOS).save(out, quality=88, method=6)

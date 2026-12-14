@@ -50,7 +50,7 @@ describe('Floresta no palco do foco', () => {
     const stage = await open('t1');
     expect(actions(stage)).toEqual(['gather']);
     expect(stage.find('.pixel-herb').exists()).toBe(true);
-    expect(scenery(stage)).toContain('acampamento-floresta.webp');
+    expect(scenery(stage)).toContain('floresta-foco.webp');
     expect(stage.text()).toContain('Colhendo na floresta');
     stage.unmount();
   });
