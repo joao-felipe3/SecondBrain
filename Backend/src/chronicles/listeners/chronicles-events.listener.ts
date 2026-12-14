@@ -1,10 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import { DomainEvents, OnDomainEvent, idText, type TaskCompletedEvent } from '../../shared/events';
+import {
+  DomainEvents,
+  OnDomainEvent,
+  idText,
+  type AdventureRegionFinishedEvent,
+  type TaskCompletedEvent,
+} from '../../shared/events';
 import { ChroniclesService } from '../chronicles.service';
 
 @Injectable()
 export class ChroniclesEventsListener {
   constructor(private readonly chronicles: ChroniclesService) {}
+
+  @OnDomainEvent(DomainEvents.AdventureRegionFinished)
+  async onAdventureRegionFinished(event: AdventureRegionFinishedEvent): Promise<void> {
+    await this.chronicles.recordRegionEnding(event.userId, event.ending);
+  }
 
   @OnDomainEvent(DomainEvents.TaskCompleted)
   async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {

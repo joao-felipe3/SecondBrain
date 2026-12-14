@@ -7,6 +7,7 @@ export * from './game.events';
 export * from './pomodoro.events';
 export * from './settings.events';
 export * from './routine.events';
+export * from './adventure.events';
 export * from './domain-event-bus';
 export * from './on-domain-event.decorator';
 export * from './event-failures.service';

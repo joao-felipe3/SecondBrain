@@ -2,11 +2,13 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CharacterService } from '../../gamification/services/character.service';
+import { AdventureRegionFinishedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import type { CampaignState, Ending, QuestKind, Random } from '../adventure.types';
 import { FOREST_ENDINGS, FOREST_TUNING } from '../content/forest.content';
 import {
   brewPotion,
   completeFocus,
+  endingStory,
   lightLamp,
   mapStops,
   newCampaign,
@@ -46,6 +48,7 @@ export class AdventureService {
   constructor(
     @InjectModel(AdventureState.name) private readonly states: Model<AdventureState>,
     private readonly character: CharacterService,
+    private readonly events: DomainEventBus,
   ) {}
 
   async getView(userId: string): Promise<AdventureView> {
@@ -81,7 +84,9 @@ export class AdventureService {
         $push: { processedSessions: { $each: [String(focus.sessionId)], $slice: -100 } },
       },
     );
-    return result.modifiedCount > 0;
+    if (result.modifiedCount === 0) return false;
+    if (camp.ending) this.announceEnding(userId, camp.ending);
+    return true;
   }
 
   async decide(userId: string, optionId: string | null): Promise<AdventureView> {
@@ -114,6 +119,20 @@ export class AdventureService {
     const restored = await this.character.restoreSanity(userId, FOREST_TUNING.potionSanity);
     if (restored <= 0) throw new BadRequestException('A sua Sanidade não precisa de poção agora.');
     return { ...(await this.save(userId, { potions: doc.potions - 1 })), restored };
+  }
+
+  private announceEnding(userId: string, ending: Ending): void {
+    const { id: endingId, title, relic } = ending;
+    this.events.publish(
+      DomainEvents.AdventureRegionFinished,
+      new AdventureRegionFinishedEvent(String(userId), {
+        region: 'forest',
+        endingId,
+        title,
+        relic,
+        story: endingStory(ending),
+      }),
+    );
   }
 
   private async load(userId: string): Promise<AdventureState> {

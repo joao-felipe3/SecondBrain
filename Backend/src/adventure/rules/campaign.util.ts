@@ -161,6 +161,17 @@ export function viewDecision(state: CampaignState) {
   };
 }
 
+const SPEAKER_NAMES: Partial<Record<DialogueLine['who'], string>> = { nara: 'Nara', bram: 'Bram' };
+
+/** O epílogo em texto corrido, para a crônica: a narração como está e as falas com o nome de quem falou. */
+export function endingStory(ending: Ending): string {
+  const told = ending.lines.map((l) => {
+    const name = SPEAKER_NAMES[l.who];
+    return name ? `${name}: "${l.text}"` : l.text;
+  });
+  return [...told, ...(ending.hook ? [ending.hook] : [])].join(' ');
+}
+
 /** Os lugares do mapa, um por foco: o nome só aparece onde a névoa já se dissipou. */
 export function mapStops(state: CampaignState) {
   return FOREST_SCENES.map((scene) => ({

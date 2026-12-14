@@ -70,6 +70,9 @@ export interface FocusScene {
 export interface Ending {
   id: EndingId;
   companions: Companion[];
+  title: string;
   relic: string;
+  /** o que a crônica conta a mais, como o gancho da próxima região */
+  hook?: string;
   lines: DialogueLine[];
 }

@@ -247,6 +247,7 @@ export const FOREST_ENDINGS: Record<EndingId, Ending> = {
   'two-chairs': {
     id: 'two-chairs',
     companions: ['nara', 'bram'],
+    title: 'Duas cadeiras',
     relic: 'O Mapa Inteiro',
     lines: [
       say('narrador', 'Nara junta as duas metades do mapa sobre um toco.'),
@@ -257,6 +258,8 @@ export const FOREST_ENDINGS: Record<EndingId, Ending> = {
   'empty-chair': {
     id: 'empty-chair',
     companions: ['bram'],
+    title: 'Uma cadeira vazia',
+    hook: 'No Pântano, alguém viu uma batedora andando ao lado de um cavaleiro.',
     relic: 'A Meia Carta',
     lines: [
       say('narrador', 'Bram olha a névoa que sobrou entre as árvores até escurecer.'),

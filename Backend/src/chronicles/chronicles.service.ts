@@ -8,6 +8,7 @@ import { ConsistencyService } from '../gamification/services/consistency.service
 import { RealmLore } from '../rpg/schemas/realm-lore.schema';
 import { RpgEntity } from '../rpg/schemas/rpg-entity.schema';
 import { SettingsService } from '../settings/settings.service';
+import type { RegionEnding } from '../shared/events';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { ChronicleEntry } from './schemas/chronicle-entry.schema';
 
@@ -241,6 +242,33 @@ export class ChroniclesService {
     });
 
     return { epilogue, relic };
+  }
+
+  /** O final de uma região da aventura vira um epílogo e uma relíquia, uma vez só por região. */
+  async recordRegionEnding(userId: string, ending: RegionEnding): Promise<void> {
+    const told = await this.entryModel
+      .findOne({ userId: String(userId), 'metadata.region': ending.region })
+      .lean()
+      .exec();
+    if (told) return;
+
+    const metadata = { region: ending.region, endingId: ending.endingId, relicName: ending.relic };
+    await this.entryModel.create({
+      userId,
+      kind: 'epilogue',
+      title: `Floresta do Sino Calado: ${ending.title}`,
+      body: ending.story,
+      generationSource: 'local',
+      metadata,
+    });
+    await this.entryModel.create({
+      userId,
+      kind: 'relic',
+      title: `Relíquia: ${ending.relic}`,
+      body: 'Trazida da Floresta do Sino Calado.',
+      generationSource: 'local',
+      metadata,
+    });
   }
 
   /** Registra vitória no Diário quando uma missão é concluída (Fase 10, item 30). */

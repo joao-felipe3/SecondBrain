@@ -128,6 +128,20 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect((await view()).potions).toBe(1);
   });
 
+  it('o último foco conta o final na crônica, com a relíquia, uma vez só', async () => {
+    await chooseQuest();
+    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { focusDone: 7 } });
+    await focus();
+    await focus();
+
+    const entries = await conn.collection('chronicle_entries').find({ userId: USER }).toArray();
+    const byKind = Object.fromEntries(entries.map((e) => [e.kind, e]));
+    expect(entries).toHaveLength(2);
+    expect(byKind.epilogue.title).toBe('Floresta do Sino Calado: Uma cadeira vazia');
+    expect(byKind.epilogue.body).toContain('Bram: "Vamos para casa."');
+    expect(byKind.relic.title).toBe('Relíquia: A Meia Carta');
+  });
+
   it('recusa quest com tipo inválido', async () => {
     await http.post(`/adventure/quest/${USER}`).send({ kind: 'sleep', taskId: TASK }).expect(400);
   });
