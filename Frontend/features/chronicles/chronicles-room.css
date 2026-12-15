@@ -1,0 +1,324 @@
+/* a sala pintada preenche a tela (scripts/chronicles_scene.py) */
+.chronicles-room {
+  position: relative;
+  /* contexto próprio: a pintura (z-index -1) fica acima do fundo do app */
+  isolation: isolate;
+  box-sizing: border-box;
+  min-height: 100dvh;
+  /* os painéis começam abaixo do estandarte da pintura */
+  padding: max(96px, 35vh) 24px 24px;
+  color: #241002;
+  font-family: 'IM Fell English', Georgia, serif;
+}
+.chronicles-room::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url('/imagens/Chronicles-expandido.webp') center top / cover no-repeat #120e0c;
+}
+/* a placa fica à direita: a barra de salas ocupa o canto esquerdo */
+.chronicles-header {
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  max-width: 300px;
+  padding: 8px 16px;
+  text-align: center;
+  color: #f6e7c4;
+  background: linear-gradient(180deg, #4a2f18, #2c1a0c);
+  border: 2px solid #8a6430;
+  border-radius: 8px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+.chronicles-header h1 {
+  margin: 0;
+  font-family: 'IM Fell English SC', Georgia, serif;
+  font-size: 1.35em;
+  font-weight: 400;
+}
+.chronicles-header p {
+  margin: 2px 0 0;
+  font-size: 0.78em;
+}
+.chronicles-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 22px;
+  max-width: 1040px;
+  margin: 0 auto;
+}
+
+/* as folhas são as da pintura da sala (scripts/chronicles_parchments.py): o miolo estica, as bordas não */
+.sheet {
+  --ink: #2e1503;
+  --seal: #8e1408;
+  font-size: 1rem;
+  min-height: 250px;
+  border-style: solid;
+  color: var(--ink);
+  filter: drop-shadow(0 12px 12px rgba(0, 0, 0, 0.55));
+  text-align: center;
+}
+.sheet--pinned {
+  border-width: 40px 28px 52px;
+  border-image: url('/imagens/chronicles/folha.webp') 68 42 78 42 fill stretch;
+}
+.sheet--scroll {
+  border-width: 30px 48px 38px;
+  border-image: url('/imagens/chronicles/rolo.webp') 50 68 62 68 fill stretch;
+}
+.sheet h2 {
+  margin: 0 0 6px;
+  font-family: 'IM Fell English SC', Georgia, serif;
+  font-size: 1.3em;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.sheet h2::after {
+  content: '❦';
+  display: block;
+  font-size: 0.9em;
+  color: var(--seal);
+}
+.sheet-note {
+  margin: 0 0 8px;
+  font-style: italic;
+  font-size: 0.9em;
+}
+
+.entries-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px 0 0;
+  max-height: 44vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(46, 21, 3, 0.45) transparent;
+  text-align: left;
+}
+.entry + .entry {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(46, 21, 3, 0.4);
+}
+.entry-meta {
+  font-family: 'IM Fell English SC', Georgia, serif;
+  font-size: 0.85em;
+  color: var(--seal);
+}
+.entry strong {
+  font-weight: 400;
+  font-size: 1.05em;
+}
+.entry p {
+  margin: 2px 0 0;
+  font-size: 0.95em;
+  line-height: 1.35;
+}
+
+.bard-verse {
+  margin: 6px 0 20px;
+  font-style: italic;
+  font-size: 1.1em;
+  line-height: 1.45;
+}
+
+/* escrever direto no papel: linha de tinta no lugar da caixa */
+.ink-field {
+  display: block;
+  margin-bottom: 8px;
+  text-align: left;
+}
+.ink-field span {
+  display: block;
+  font-size: 0.9em;
+}
+.ink-field textarea,
+.ink-field select {
+  appearance: auto;
+  display: block;
+  width: 100%;
+  border: 0;
+  background-color: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 1em;
+}
+.ink-field textarea {
+  resize: none;
+  line-height: 1.5em;
+  background-image: repeating-linear-gradient(
+    transparent 0 calc(1.5em - 1px),
+    rgba(46, 21, 3, 0.45) calc(1.5em - 1px) 1.5em
+  );
+  background-attachment: local;
+}
+.ink-field select {
+  appearance: auto;
+  padding: 2px 0;
+  border-bottom: 1px solid rgba(46, 21, 3, 0.45);
+  cursor: pointer;
+}
+.ink-field option {
+  background: #f0ddb0;
+}
+/* no campo, o foco é uma mancha de tinta leve, sem caixa em volta */
+.ink-field textarea:focus-visible,
+.ink-field select:focus-visible {
+  outline: none;
+  background-color: rgba(142, 20, 8, 0.09);
+}
+.seal-btn:focus-visible {
+  outline: 2px solid var(--seal);
+  outline-offset: 2px;
+}
+
+/* botão em fita vermelha, como o "Iniciar foco" do cronômetro */
+.seal-btn {
+  margin-top: 6px;
+  padding: 0.45em 1.6em;
+  font-family: 'IM Fell English SC', Georgia, serif;
+  font-size: 1.05em;
+  color: #f8e6bd;
+  background: linear-gradient(180deg, #a02a18, #6b1a10);
+  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  cursor: pointer;
+}
+.seal-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #b23622, #7d2014);
+}
+.seal-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* celular: a placa volta para o fluxo e sobra espaço para a barra de salas, embaixo */
+@media (max-width: 768px) {
+  .chronicles-room {
+    padding: 16px 12px 150px;
+  }
+  .chronicles-header {
+    position: static;
+    max-width: none;
+    margin-bottom: 16px;
+  }
+}
+@media (max-width: 900px) {
+  .chronicles-grid {
+    grid-template-columns: minmax(0, 460px);
+    justify-content: center;
+  }
+}
+
+/*
+ * Computador: a sala é um palco 16:9 que cobre a janela, e as folhas já estão pintadas nele
+ * (scripts/chronicles_parchments.py, mesmas frações de HUNG em 2560x1440). Aqui só entra a tinta.
+ */
+@media (min-width: 901px) and (min-aspect-ratio: 5/4) {
+  .chronicles-room {
+    height: 100dvh;
+    padding: 0;
+    overflow: hidden;
+  }
+  .chronicles-room::before {
+    display: none;
+  }
+  .chronicles-stage {
+    --w: max(100vw, 100dvh * 16 / 9);
+    position: fixed;
+    width: var(--w);
+    height: calc(var(--w) * 9 / 16);
+    left: calc((100vw - var(--w)) / 2);
+    top: calc((100dvh - var(--w) * 9 / 16) / 2);
+    container-type: inline-size;
+    background: url('/imagens/Chronicles-mural.webp') 0 0 / 100% 100% no-repeat;
+  }
+
+  /* o título vai nas duas talhas da viga, um de cada lado do estandarte */
+  .chronicles-header {
+    position: static;
+    max-width: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+  .chronicles-header p {
+    display: none;
+  }
+  .chronicles-header span {
+    position: absolute;
+    top: 15.8%;
+    width: 11.4%;
+    height: 4.5%;
+    display: grid;
+    place-items: center;
+    font-size: 1.75cqw;
+    color: #f3d993;
+    text-shadow: 0 2px 2px #1c0b02;
+    background: linear-gradient(180deg, #4a2410, #6a3718);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    border-radius: 3px;
+  }
+  .chronicles-header span:first-child {
+    left: 34.8%;
+  }
+  .chronicles-header span:last-child {
+    left: 53.8%;
+  }
+
+  .chronicles-grid {
+    display: contents;
+  }
+  .sheet {
+    position: absolute;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border: 0;
+    filter: none;
+    font-size: 1.05cqw;
+  }
+  .sheet--diary {
+    left: 22.46%;
+    top: 35.07%;
+    width: 18.75%;
+    height: 51.74%;
+    padding: 2.6cqw 1.5cqw 2.4cqw 1.8cqw;
+  }
+  .sheet--mentor {
+    left: 42.03%;
+    top: 35.07%;
+    width: 19.84%;
+    height: 51.74%;
+    padding: 2.2cqw 1.8cqw 1.8cqw;
+  }
+  .sheet--bard {
+    left: 62.58%;
+    top: 35.76%;
+    width: 17.81%;
+    height: 27.78%;
+    padding: 1.6cqw 2.4cqw;
+  }
+  .entries-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+  .bard-verse {
+    margin: 0 0 0.6em;
+    font-size: 1em;
+  }
+  .sheet .seal-btn {
+    align-self: center;
+  }
+  .sheet--mentor h2::after {
+    display: none;
+  }
+  .ink-field {
+    margin-bottom: 0.4em;
+  }
+}
