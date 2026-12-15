@@ -10,6 +10,9 @@
       <button type="button" :class="{ on: view === 'screen' }" @click="view = 'screen'">
         Tela do foco
       </button>
+      <button type="button" :class="{ on: view === 'herbs' }" @click="view = 'herbs'">
+        Colheita na floresta
+      </button>
     </div>
     <div class="lab-buttons">
       <button
@@ -46,6 +49,14 @@
     <div v-else-if="view === 'screen'" class="stage-frame is-screen">
       <PixelArena cover focus-sprites background="/sprites/scenes/masmorra-focus.webp" />
     </div>
+    <div v-else-if="view === 'herbs'" class="stage-frame is-screen">
+      <PixelArena
+        cover
+        focus-sprites
+        background="/sprites/adventure/floresta-foco.webp"
+        quest="gather"
+      />
+    </div>
     <div v-else class="stage-frame">
       <CombatStage />
     </div>
@@ -67,7 +78,7 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const view = ref<'room' | 'panel' | 'screen'>('room');
+const view = ref<'room' | 'panel' | 'screen' | 'herbs'>('room');
 
 function apply() {
   combat.applySnapshot({
