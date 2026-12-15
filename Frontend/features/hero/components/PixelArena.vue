@@ -33,10 +33,15 @@
             animationDelay: `${mote.delay}s`,
           }"
         />
-        <!-- na coleta, a erva de mana junto ao herói -->
-        <span v-if="quest === 'gather'" class="pixel-herb" :style="herbStyle">
-          <i v-for="i in 3" :key="i" :style="{ animationDelay: `${-i * 0.8}s` }" />
-        </span>
+        <!-- na coleta, as ervas de mana do chão: o herói anda até cada uma e colhe -->
+        <GatherHerbs
+          v-if="quest === 'gather'"
+          :spots="gather.spots.value"
+          :stand="scene.stands.hero"
+          :zoom="zoom"
+          :unit="fighterUnit"
+          :picked="gather.picked.value"
+        />
         <div
           v-for="side in sides"
           :key="side"
@@ -52,14 +57,18 @@
               'is-hurt': side === 'hero' && fx.heroHurt.value,
             },
           ]"
-          :style="{ ...near(side, 0, 0), '--z': `${fighterUnit}px` }"
+          :style="{
+            ...near(side, 0, 0),
+            '--z': `${fighterUnit}px`,
+            ...(side === 'hero' && gathering ? { transition: walking } : {}),
+          }"
         >
           <span class="pixel-shadow" />
           <ActionSpritePlayer
             :manifest-url="side === 'hero' ? heroManifestUrl : enemyManifestUrl"
             :action="side === 'hero' ? heroAction : monsterAction"
             :zoom="spriteZoom"
-            :flip="side === 'enemy' && enemy.flip"
+            :flip="side === 'enemy' ? enemy.flip : gathering && gather.flip.value"
             :size="48"
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
             :fallback-emoji="enemy.emoji"
@@ -154,6 +163,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import GatherHerbs from '~/features/adventure/components/GatherHerbs.vue';
+import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import { useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
@@ -172,7 +183,6 @@ interface PixelScene {
 }
 
 const SIDES = ['hero', 'enemy'] as const;
-const HERB_URL = '/sprites/adventure/erva-mana.png';
 const HERO_URL = '/sprites/hero/aprendiz-px/manifest.json';
 const FOCUS_HERO_URL = '/sprites/hero/aprendiz-focus-px/manifest.json';
 const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
@@ -311,17 +321,15 @@ const { current: beat, blows } = useCombatChoreography(
 const gathering = computed(() => props.quest === 'gather' && combat.state !== 'INTERRUPTED');
 const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
 const pops = computed(() => (gathering.value ? [] : fx.damagePops.value));
+// na coleta o herói anda de erva em erva (só encenação, ver useGatherDirector)
+const gather = useGatherDirector(gathering);
+const walking = computed(
+  () => `left ${gather.walkMs.value}ms linear, top ${gather.walkMs.value}ms linear`,
+);
 const heroAction = computed(() => {
   if (!gathering.value) return beat.value.hero;
-  return defeated.value ? 'victory' : 'gather';
+  return defeated.value ? 'victory' : gather.action.value;
 });
-const herbStyle = computed(() => ({
-  ...at(scene.value.stands.hero, (20 * fighterUnit.value) / zoom.value),
-  width: `${24 * fighterUnit.value}px`,
-  height: `${19 * fighterUnit.value}px`,
-  backgroundImage: `url(${HERB_URL})`,
-  '--z': `${fighterUnit.value}px`,
-}));
 const monsterAction = computed(() => beat.value.enemy);
 // o monstro não tem ciclo de caminhada: avança e recua aos pulinhos
 const marching = ref(false);
@@ -344,8 +352,10 @@ function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<stri
   const { hero, enemy: foe } = scene.value.stands;
   // até onde se avança: a distância entre os dois, menos o alcance do golpe
   const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
-  const heroAt = gathering.value ? 0 : beat.value.heroAt;
-  const moved = side === 'hero' ? heroAt * run : -beat.value.enemyAt * run;
+  if (gathering.value && side === 'hero') {
+    return at(hero, gather.hero.value.x + dx * scale, gather.hero.value.y + dy * scale);
+  }
+  const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
   return at(scene.value.stands[side], moved + dx * scale, dy * scale);
 }
 

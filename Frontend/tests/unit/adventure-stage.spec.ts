@@ -48,8 +48,9 @@ describe('Floresta no palco do foco', () => {
   it('coleta: o herói colhe a erva de mana, sem monstro na frente', async () => {
     http.get.mockResolvedValue(campaign('gather'));
     const stage = await open('t1');
-    expect(actions(stage)).toEqual(['gather']);
-    expect(stage.find('.pixel-herb').exists()).toBe(true);
+    // o herói sai andando até a primeira erva do chão
+    expect(actions(stage)).toEqual(['run']);
+    expect(stage.findAll('.gh-spot')).toHaveLength(4);
     expect(scenery(stage)).toContain('floresta-foco.webp');
     expect(stage.text()).toContain('Colhendo na floresta');
     stage.unmount();
@@ -70,7 +71,7 @@ describe('Floresta no palco do foco', () => {
     http.get.mockResolvedValue(campaign('hunt'));
     const early = await open('t1');
     expect(sheets(early)[1]).toContain('monsters/slime-focus-px');
-    expect(early.find('.pixel-herb').exists()).toBe(false);
+    expect(early.find('.gh-spot').exists()).toBe(false);
     early.unmount();
 
     resetAdventureState();
@@ -92,7 +93,7 @@ describe('Floresta no palco do foco', () => {
     const stage = await open('t2');
     expect(sheets(stage)).toHaveLength(2);
     expect(scenery(stage)).toContain('masmorra-focus.webp');
-    expect(stage.find('.pixel-herb').exists()).toBe(false);
+    expect(stage.find('.gh-spot').exists()).toBe(false);
     stage.unmount();
   });
 });
