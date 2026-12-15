@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 
 /**
  * A colheita que se vê durante o foco: o herói anda de erva em erva, agacha uma vez, colhe e segue; as colhidas brotam
@@ -14,6 +14,8 @@ export interface HerbSpot {
   /** 0 = só o tufo da colheita, 1 = broto, 2 = erva com os botões de mana abertos */
   stage: HerbStage;
 }
+/** quanto da caminhada do herói a câmera acompanha: o resto ele anda na tela, e o chão passa por trás */
+export const CAMERA_FOLLOW = 0.5;
 export type GatherAction = 'idle' | 'run' | 'gather';
 
 const SPOTS: ReadonlyArray<readonly [number, number]> = [
@@ -43,6 +45,8 @@ export function useGatherDirector(active: Ref<boolean>) {
   const walkMs = ref(0);
   /** a última colheita, para o brilho que sobe da erva (um número novo a cada uma) */
   const picked = ref<{ n: number; spot: number } | null>(null);
+  /** o quanto o chão andou para trás (px da cena): as ervas e o fundo andam juntos */
+  const cam = computed(() => hero.value.x * CAMERA_FOLLOW);
 
   let timers: ReturnType<typeof setTimeout>[] = [];
   let next = 0;
@@ -102,5 +106,5 @@ export function useGatherDirector(active: Ref<boolean>) {
   watch(active, (on) => (on ? start() : stop()), { immediate: true });
   onBeforeUnmount(stop);
 
-  return { spots, hero, flip, action, walkMs, picked };
+  return { spots, hero, cam, flip, action, walkMs, picked };
 }

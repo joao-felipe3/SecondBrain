@@ -41,6 +41,8 @@
           :zoom="zoom"
           :unit="fighterUnit"
           :picked="gather.picked.value"
+          :shift="gather.cam.value"
+          :shift-ms="gather.walkMs.value"
         />
         <div
           v-for="side in sides"
@@ -73,6 +75,7 @@
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
             :fallback-emoji="enemy.emoji"
             force-motion
+            :unarmed="side === 'hero' && gathering"
           >
             <!-- sem a folha do herói, entra o retrato dele (item 54) -->
             <template v-if="side === 'hero'" #fallback>
@@ -260,6 +263,7 @@ const viewportStyle = computed(() => ({
   height: `${props.cover ? frameHeight.value : view.value.height * zoom.value}px`,
 }));
 const arenaStyle = computed(() => ({
+  ...(gathering.value ? camera.value : {}),
   width: `${scene.value.width * zoom.value}px`,
   height: `${scene.value.height * zoom.value}px`,
   left: `${props.cover ? (frameWidth.value - scene.value.width * zoom.value) / 2 : -view.value.x * zoom.value}px`,
@@ -323,6 +327,18 @@ const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
 const pops = computed(() => (gathering.value ? [] : fx.damagePops.value));
 // na coleta o herói anda de erva em erva (só encenação, ver useGatherDirector)
 const gather = useGatherDirector(gathering);
+/** a câmera da colheita: o fundo é ampliado e desliza com o herói, para ele não parecer parado no mesmo lugar */
+const CAMERA_ZOOM = 1.3;
+const camera = computed(() => {
+  const { width, height, stands } = scene.value;
+  const margin = ((CAMERA_ZOOM - 1) / 2) * width;
+  const feet = (stands.hero[1] / height) * (CAMERA_ZOOM - 1) * height;
+  return {
+    backgroundSize: `${CAMERA_ZOOM * 100}% ${CAMERA_ZOOM * 100}%`,
+    backgroundPosition: `${-(margin + gather.cam.value) * zoom.value}px ${-feet * zoom.value}px`,
+    transition: `background-position ${gather.walkMs.value}ms linear`,
+  };
+});
 const walking = computed(
   () => `left ${gather.walkMs.value}ms linear, top ${gather.walkMs.value}ms linear`,
 );
@@ -353,7 +369,11 @@ function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<stri
   // até onde se avança: a distância entre os dois, menos o alcance do golpe
   const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
   if (gathering.value && side === 'hero') {
-    return at(hero, gather.hero.value.x + dx * scale, gather.hero.value.y + dy * scale);
+    return at(
+      hero,
+      gather.hero.value.x - gather.cam.value + dx * scale,
+      gather.hero.value.y + dy * scale,
+    );
   }
   const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
   return at(scene.value.stands[side], moved + dx * scale, dy * scale);
