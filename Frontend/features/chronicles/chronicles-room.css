@@ -213,7 +213,7 @@
 }
 
 /*
- * Computador: a sala é um palco 16:9 que cobre a janela, e as folhas já estão pintadas nele
+ * Computador: a sala é um palco 16:9 que cobre a janela, e as folhas já estão pregadas no quadro
  * (scripts/chronicles_parchments.py, mesmas frações de HUNG em 2560x1440). Aqui só entra a tinta.
  */
 @media (min-width: 901px) and (min-aspect-ratio: 5/4) {
@@ -236,9 +236,15 @@
     background: url('/imagens/Chronicles-mural.webp') 0 0 / 100% 100% no-repeat;
   }
 
-  /* o título vai nas duas talhas da viga, um de cada lado do estandarte */
+  /* o título fica na viga entalhada do alto do quadro */
   .chronicles-header {
-    position: static;
+    position: absolute;
+    left: 20.5%;
+    top: 3.4%;
+    width: 67%;
+    height: 6.6%;
+    display: grid;
+    place-items: center;
     max-width: none;
     padding: 0;
     background: none;
@@ -248,25 +254,15 @@
   .chronicles-header p {
     display: none;
   }
-  .chronicles-header span {
-    position: absolute;
-    top: 15.8%;
-    width: 11.4%;
-    height: 4.5%;
-    display: grid;
-    place-items: center;
-    font-size: 1.75cqw;
+  .chronicles-header h1 {
+    display: flex;
+    gap: 0.45em;
+    font-size: 2.3cqw;
     color: #f3d993;
-    text-shadow: 0 2px 2px #1c0b02;
-    background: linear-gradient(180deg, #4a2410, #6a3718);
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
-    border-radius: 3px;
-  }
-  .chronicles-header span:first-child {
-    left: 34.8%;
-  }
-  .chronicles-header span:last-child {
-    left: 53.8%;
+    text-shadow:
+      0 2px 2px #1c0b02,
+      0 0 10px rgba(28, 11, 2, 0.8);
+    letter-spacing: 0.04em;
   }
 
   .chronicles-grid {
@@ -280,28 +276,28 @@
     min-height: 0;
     border: 0;
     filter: none;
-    font-size: 1.05cqw;
+    font-size: max(0.95cqw, 12px);
   }
   .sheet--diary {
-    left: 22.46%;
-    top: 35.07%;
-    width: 18.75%;
-    height: 51.74%;
-    padding: 2.6cqw 1.5cqw 2.4cqw 1.8cqw;
+    left: 24.41%;
+    top: 14.24%;
+    width: 15.23%;
+    height: 48.26%;
+    padding: 3cqw 1.9cqw 3.3cqw 2.1cqw;
   }
   .sheet--mentor {
-    left: 42.03%;
-    top: 35.07%;
-    width: 19.84%;
-    height: 51.74%;
-    padding: 2.2cqw 1.8cqw 1.8cqw;
+    left: 41.6%;
+    top: 14.58%;
+    width: 15.23%;
+    height: 46.53%;
+    padding: 2.7cqw 2cqw 3cqw;
   }
   .sheet--bard {
-    left: 62.58%;
-    top: 35.76%;
-    width: 17.81%;
-    height: 27.78%;
-    padding: 1.6cqw 2.4cqw;
+    left: 58.79%;
+    top: 14.93%;
+    width: 16.41%;
+    height: 38.89%;
+    padding: 2.4cqw 3.3cqw 3cqw;
   }
   .entries-list {
     flex: 1;
