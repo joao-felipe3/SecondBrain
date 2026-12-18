@@ -690,7 +690,7 @@ def install(vid: str) -> None:
     old_riv.unlink(missing_ok=True)
     data = json.loads(C.DATA_OUT.read_text(encoding="utf-8"))
     data[vid].pop("rive", None)
-    data[vid]["puppet"] = {"src": f"/vfx/hall-life/{vid}/puppet/puppet.json"}
+    data[vid]["puppet"] = {"src": f"{C.PUBLIC_URL}/{vid}/puppet/puppet.json"}
     C.DATA_OUT.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     kb = sum(p.stat().st_size for p in dest.iterdir()) / 1024
     print(f"[{vid}] marionete no site: {dest} ({kb:.0f} KB)")

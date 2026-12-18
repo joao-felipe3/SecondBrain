@@ -376,3 +376,36 @@ disco, JSON de ~190 KB (45 KB comprimido). Os quadros intermediários de cabeça
 - A máscara da extração limita o alcance de um gesto: braço esticado longe do corpo some sem `free: true`.
 - Duas camadas com formas diferentes sobrepostas (crossfade parado) leem como um segundo membro translúcido: troque
   em movimento e de forma curta.
+
+## Outra sala: Salão de Crônicas (`HALL_LIFE_ROOM=chronicles`)
+
+O mesmo pipeline anima o Bardo e o Mestre do Salão de Crônicas. A variável de ambiente troca cena, manifesto e saídas
+(`common.py`): `work-chronicles/scene.png`, `vignettes-chronicles.json`, `public/vfx/chronicles-life/` e
+`features/chronicles/data/chronicles-life.json`. O site os desenha em `features/chronicles/components/ChroniclesLife.vue`
+com o mesmo `GuildPuppetCanvas`, no retângulo da arte (pintados no lugar: sem ajuste de posição ou escala).
+
+    export HALL_LIFE_ROOM=chronicles
+    python generate.py plate-and-a --only chronicles-bard --variants 2
+    python generate.py pick --only chronicles-bard --variant 1
+    # máscara na Adobe (abaixo), salva em work-chronicles/adobe/
+    python extract_cutout.py --only chronicles-bard     # no lugar de extract.py
+    python export.py --only chronicles-bard --force
+    python loop_rig.py --only chronicles-bard --site
+
+- **Cena**: `work-chronicles/scene.png` é o meio 16:9 de `public/imagens/Chronicles-mural.webp` (a sala com as folhas),
+  reduzido a 2560×1440. Se o recorte da sala mudar (`scripts/chronicles_scene.py`), refaça a cena e os personagens.
+- **`reference` na vinheta**: uma 2ª imagem com o mesmo personagem em outra cena; o `generate.py` pede para redesenhá-lo
+  (mesmo rosto e roupa) na pose, luz e escala da placa. Mantém o visual entre versões da sala.
+- **Recorte com máscara da Adobe** (`cutout.masks`): o Gemini retoca a parede inteira, então o `extract.py` por diferença
+  acha que tudo mudou. O quadro A bruto vai para a Adobe (Photoshop, "selecionar por descrição": `the bard with his lute
+and the wooden stool he sits on`); objetos que a seleção larga de fora (o cajado, o livro) vêm em seleções próprias e
+  entram na união. O `extract_cutout.py` reduz ao tamanho da placa e fecha só furos pequenos (`hole`).
+  O GrabCut antigo continua valendo quando a vinheta não tem `masks`.
+- **Sombra de contato**: a máscara não leva a sombra pintada pelo Gemini (e a diferença contra a placa não serve: o chão
+  todo escurece um pouco). A página desenha uma elipse suave sob os pés (`SHADOWS` em `ChroniclesLife.vue`).
+- **`loop_rig.color_fit: false`**: sem casar a cor com a placa (o recorte já tem as cores certas).
+- O `quality_gate` reprova esses recortes por construção (mede a placa inteira); use `export.py --force` depois de olhar.
+- Os ossos (`loop_rig.bones`) estão em px do quadro A bruto: ao trocar o quadro A, confira sobrepondo as regiões a ele.
+- A sala em si: `scripts/chronicles_scene.py export` recorta `art-source/scenes/chronicles-definitivo-expandido.jpg`
+  (palco 16:9 + laterais até 2,4:1), apaga as chamas pintadas das tochas, e `scripts/chronicles_parchments.py` prega as folhas.
+- Imagens extras (piscar, falar, virar página…): `CHRONICLES-PROMPTS.md`.

@@ -75,7 +75,7 @@ def foreground_layer(vid: str, rect: list[int], frames: dict[str, Image.Image], 
         fg = np.dstack([rgba[..., :3], (alpha * 255).round().astype(np.uint8)])
         path = out_dir / f"{name}.fg.webp"
         Image.fromarray(fg, "RGBA").save(path, "WEBP", **WEBP)
-        fg_frames.append({"name": name, "src": f"/vfx/hall-life/{vid}/{name}.fg.webp"})
+        fg_frames.append({"name": name, "src": f"{C.PUBLIC_URL}/{vid}/{name}.fg.webp"})
     return {"rect": [x + bx0, y + by0, bx1 - bx0, by1 - by0], "frames": fg_frames}
 
 
@@ -126,7 +126,7 @@ def main():
             frames[name].save(path, "WEBP", **WEBP)
             total += path.stat().st_size
             all_names.append(name)
-            return f"/vfx/hall-life/{vid}/{name}.webp"
+            return f"{C.PUBLIC_URL}/{vid}/{name}.webp"
 
         keep_puppet = (data.get(vid) or {}).get("puppet")  # instalado pelo rive_rig.py --site
         # NPC marionete: o site só usa o repouso (por baixo, até a marionete carregar); os gestos vêm

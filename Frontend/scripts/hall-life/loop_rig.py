@@ -10,7 +10,7 @@ Camadas no puppet.json (de trás para a frente):
   figura  o repouso nas regiões que se mexem, como malha; cada vértice puxado por até 2 ossos
 
 Config em vignettes.json, na vinheta, chave "loop_rig" (coordenadas no quadro A bruto):
-  bpm, idleMs, cell? (malha: lado da célula em px do artboard; padrão 6)
+  color_fit? (false: não casa a cor com a placa; recortes do extract_cutout.py), bpm, idleMs, cell? (malha: lado da célula em px do artboard; padrão 6)
   quality?, alpha_quality?, precision?, weight_precision?, thin?: tamanho do pacote (webp, casas decimais, chaves)
   bones:   {nome: {pivot, tip, parent?, region (polígono), blur, fill: plate|inpaint}} (filho: pivot = tip do pai)
            só os pixels do personagem (máscara da extração) se mexem; ao sair do lugar aparece a cena
@@ -481,6 +481,8 @@ def build(v: dict, st: dict) -> None:
     h, w = a.shape[:2]
     A, (AW, AH), _ = RR.raw_to_art(v, st, a)
     gains, offs = RR.color_fit(a, A, v)
+    if not v["loop_rig"].get("color_fit", True):  # recorte do extract_cutout.py: as cores do desenho já valem
+        gains, offs = np.ones(3), np.zeros(3)
     doc = RR.Doc()
     Q = int(cfg.get("quality", 92))  # webp: qualidade das cores e do alfa (menor = pacote menor)
     AQ = int(cfg.get("alpha_quality", 100))
