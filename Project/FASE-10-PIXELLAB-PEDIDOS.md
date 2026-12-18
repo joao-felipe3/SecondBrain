@@ -30,7 +30,8 @@ e cabelo liso; este é o texto da segunda. O cinza das laterais raspadas do cabe
 > stance
 
 As outras roupas saem da base aprovada, com `create_character_state`. Todas terminam com
-`keep the same face, glasses, hair, goatee and body`.
+`keep the same face, glasses, hair, goatee and body`. O Escudeiro saiu de primeira (`1fa03818-148e-45fd-9b45-0af937be4635`), com
+`same wooden sword in the same hand` acrescentado ao pedido.
 
 | Roupa       | Nível | Pedido                                                                                                                                                               |
 | ----------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -61,7 +62,8 @@ O que foi usado em cada ação do Aprendiz, todas com `skeleton-v3`. A direção
 | `hide`    |      10 | poses escritas: agachado, olhando de um lado para o outro                       |
 
 **A espada some** quando a mão que a segura fica livre no movimento pronto. Fixar `right_hand` em todos os quadros e dizer no
-texto onde a espada está resolve. Não citar plantas na colheita: o PixelLab desenha a planta junto.
+texto onde a espada está resolve. Na defesa, pedir `blade tilted forward away from the face` e levar a mão mais à frente: com a
+lâmina em pé, ela tapou o rosto do Escudeiro. Não citar plantas na colheita: o PixelLab desenha a planta junto.
 
 ## Monstros
 

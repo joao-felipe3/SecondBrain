@@ -116,7 +116,8 @@ Para o mês pago não correr enquanto se decide.
 ### Etapa 3. Herói completo
 
 - [x] Nove ações no Aprendiz (`hero/aprendiz-pl`): `idle`, `run`, `attack`, `defend`, `hit`, `victory`, `gather`, `flee`, `hide`.
-- [ ] Escudeiro, Aventureiro, Veterano e Lendário (item 51 e AV12).
+- [x] Escudeiro (`hero/escudeiro-pl`), com as nove ações.
+- [ ] Aventureiro, Veterano e Lendário (item 51 e AV12).
 - [ ] Capa e espada curta, primeiro em uma roupa só.
 
 ### Etapa 4. Monstros atuais
@@ -172,6 +173,8 @@ a 5 também, porque é texto.
 | 18/12/2026 | 4     | Arena do Grolm, 6 objetos      |        6 |     6 | 1             |
 | 18/12/2026 | 4     | Slime parado, teste            |        — |     1 | 0             |
 | 18/12/2026 | 3     | Nove ações do Aprendiz         |       27 |    42 | 1.958         |
+| 18/12/2026 | 3     | Escudeiro parado               |       15 |    15 | 1.943         |
+| 18/12/2026 | 3     | Nove ações do Escudeiro        |       27 |    30 | 1.913         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

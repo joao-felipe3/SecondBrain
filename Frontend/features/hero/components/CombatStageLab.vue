@@ -102,7 +102,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
 import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
@@ -121,7 +121,11 @@ const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab'>('room');
 const labZoom = ref(3);
 const LAB_SCENES = { 'floresta-px': 'Trilha', 'floresta-chefe-px': 'Acampamento goblin' };
 const labScene = ref<keyof typeof LAB_SCENES>('floresta-px');
-const LAB_HEROES = { 'aprendiz-pl': 'Herói novo', 'aprendiz-px': 'Herói atual' };
+const LAB_HEROES = {
+  'aprendiz-pl': 'Herói novo',
+  'escudeiro-pl': 'Escudeiro',
+  'aprendiz-px': 'Herói atual',
+};
 const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
 
 function apply() {
@@ -202,7 +206,10 @@ function defeat() {
 }
 
 // o palco pede o estado ao servidor ao montar; o combate de mentira entra depois, por cima
-onMounted(() => setTimeout(apply, 600));
+let firstApply: ReturnType<typeof setTimeout> | undefined;
+onMounted(() => (firstApply = setTimeout(apply, 600)));
+// sem isto, sair da tela antes levaria o combate de mentira para o resto do app
+onBeforeUnmount(() => clearTimeout(firstApply));
 </script>
 
 <style scoped>

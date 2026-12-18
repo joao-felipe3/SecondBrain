@@ -4,6 +4,8 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import CombatStageLab from '~/features/hero/components/CombatStageLab.vue';
 import aprendiz from '~/public/sprites/hero/aprendiz-px/manifest.json';
+import { useCombatStore } from '~/stores/combat';
+import escudeiro from '~/public/sprites/hero/escudeiro-pl/manifest.json';
 import heroi from '~/public/sprites/hero/aprendiz-pl/manifest.json';
 import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
 
@@ -34,6 +36,12 @@ describe('Prova do PixelLab no /hero-lab', () => {
       '/sprites/monsters/grolm-px/manifest.json',
     ]);
 
+    const squire = lab.findAll('button').find((b) => b.text() === 'Escudeiro');
+    await squire!.trigger('click');
+    expect(lab.findComponent(ActionSpritePlayer).props('manifestUrl')).toBe(
+      '/sprites/hero/escudeiro-pl/manifest.json',
+    );
+
     const before = lab.findAll('button').find((b) => b.text() === 'Herói atual');
     await before!.trigger('click');
     expect(lab.findComponent(ActionSpritePlayer).props('manifestUrl')).toBe(
@@ -46,8 +54,13 @@ describe('Prova do PixelLab no /hero-lab', () => {
     lab.unmount();
   });
 
-  it('o herói novo tem as mesmas ações do atual', () => {
-    expect(Object.keys(heroi.actions)).toEqual(Object.keys(aprendiz.actions));
+  it('o herói novo tem as mesmas ações do atual, em todas as roupas', () => {
+    for (const outfit of [heroi, escudeiro]) {
+      expect(Object.keys(outfit.actions)).toEqual(Object.keys(aprendiz.actions));
+      // trocar de roupa não pode mudar o tamanho nem o chão do herói
+      expect(Math.abs(outfit.anchor.height - heroi.anchor.height)).toBeLessThanOrEqual(2);
+      expect(outfit.anchor.y).toBe(heroi.anchor.y);
+    }
   });
 
   it('o Grolm vai andando até o herói, ataca e volta de costas', async () => {
@@ -84,5 +97,13 @@ describe('Prova do PixelLab no /hero-lab', () => {
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
     expect(grolm.actions.defeat).toMatchObject({ loop: false });
     lab.unmount();
+  });
+
+  it('sair da bancada antes da hora não deixa o combate de mentira no app', async () => {
+    vi.useFakeTimers();
+    const lab = mount(CombatStageLab);
+    lab.unmount();
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(useCombatStore().entity).toBeNull();
   });
 });
