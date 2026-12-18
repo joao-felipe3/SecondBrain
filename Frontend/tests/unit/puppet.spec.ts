@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
+  applyAmp,
   applyParamOpacity,
   applyParamPose,
   applyVars,
@@ -770,5 +771,43 @@ describe('marionete com parâmetros contínuos (avatar do jogador)', () => {
     close(heavy.uv!, [0, 0.2, 0.5, 0.4]);
     expect(src.uv).toEqual([0, 0, 1, 1]); // a origem não muda
     expect(p.draw.find((d) => d.id === 'sem_origem')!.mesh).toBeUndefined();
+  });
+});
+
+describe('intensidade do movimento (ampBy)', () => {
+  const bard = {
+    size: [10, 10],
+    fps: 60,
+    images: {},
+    bones: [
+      { id: 'mao', parent: null, x: 0, y: 0, rotation: 0.5, length: 1 },
+      { id: 'pe', parent: null, x: 0, y: 0, rotation: 0, length: 1 },
+    ],
+    draw: [],
+    anims: [],
+    idleMs: [0, 0],
+    weights: { idle: 0, gesture: 1 },
+    params: { intensidade: { default: 0 } },
+    ampBy: { param: 'intensidade', at0: 0.3, at1: 1.3, rest: { mao: 0.1 } },
+  } as unknown as Puppet;
+  const poseAt = (intensidade: number) => {
+    const pose = evalPose(bard, null, 0);
+    applyAmp(bard, pose, { intensidade });
+    return pose.bones;
+  };
+
+  it('afasta da pose neutra 0,3× parado e 1,3× cantando, sem mexer nos outros ossos', () => {
+    expect(poseAt(0).mao!.rotation).toBeCloseTo(0.1 + 0.4 * 0.3, 6);
+    expect(poseAt(1).mao!.rotation).toBeCloseTo(0.1 + 0.4 * 1.3, 6);
+    expect(poseAt(0.7).mao!.rotation).toBeCloseTo(0.1 + 0.4 * 1, 6); // 1×: como animado
+    expect(poseAt(5).mao!.rotation).toBeCloseTo(0.1 + 0.4 * 1.3, 6); // o parâmetro fica em 0..1
+    expect(poseAt(1).pe!.rotation).toBe(0);
+  });
+
+  it('sem ampBy, a pose fica como veio', () => {
+    const plain = { ...bard, ampBy: undefined } as Puppet;
+    const pose = evalPose(plain, null, 0);
+    applyAmp(plain, pose, { intensidade: 0 });
+    expect(pose.bones.mao!.rotation).toBe(0.5);
   });
 });

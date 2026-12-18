@@ -252,7 +252,34 @@
             "Am"
           ]
         },
-        "color_fit": false
+        "color_fit": false,
+        "mouths": {
+          "param": "boca",
+          "ease": 0.05,
+          "center": [913, 835],
+          "radii": [78, 50],
+          "feather": 9,
+          "shapes": [
+            {
+              "id": "boca_meio",
+              "src": "mouths/half-frame.png",
+              "from": 0.12,
+              "to": 0.4
+            },
+            {
+              "id": "boca_aberta",
+              "src": "mouths/open-frame.png",
+              "from": 0.5,
+              "to": 0.85
+            }
+          ]
+        },
+        "amp": {
+          "param": "intensidade",
+          "at0": 0.3,
+          "at1": 1.3,
+          "ease": 1.0
+        }
       },
       "reference": "work-chronicles/raw/chronicles-bard/a-1.png",
       "_cutout_grabcut_old_scene": {

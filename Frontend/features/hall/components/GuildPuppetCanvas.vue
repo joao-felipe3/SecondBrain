@@ -6,6 +6,7 @@
 <script setup lang="ts">
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import {
+  applyAmp,
   applyParamOpacity,
   applyParamPose,
   applyVars,
@@ -356,10 +357,11 @@ onMounted(async () => {
       const goal = target();
       const dt = paramsFrom < 0 ? 0 : Math.min(0.25, (now - paramsFrom) / 1000);
       paramsFrom = now;
-      const a = reducedMotion ? 1 : 1 - Math.exp((-3 * dt) / PARAM_EASE_S);
       let moving = false;
       const nextParams: PuppetParams = {};
       for (const [k, v] of Object.entries(goal)) {
+        const ease = puppet.params?.[k]?.ease ?? PARAM_EASE_S;
+        const a = reducedMotion ? 1 : 1 - Math.exp((-3 * dt) / ease);
         const cur = params[k] ?? v;
         const step = cur + (v - cur) * a;
         nextParams[k] = Math.abs(v - step) < 1e-3 ? v : step;
@@ -450,6 +452,7 @@ onMounted(async () => {
         for (const cue of cuesBetween(puppet.music, puppet.fps, lastF, f)) emit('cue', cue);
         lastF = f;
       }
+      applyAmp(puppet, pose, params);
       applyParamPose(puppet, pose, params);
       applyVars(puppet, varsAt(puppet, playing, f, state), pose.opacity);
       applyParamOpacity(puppet, params, pose.opacity);

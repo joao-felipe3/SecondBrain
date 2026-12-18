@@ -65,6 +65,8 @@ export interface PuppetDrawable {
 /** Parâmetro contínuo vindo de fora (ex.: registros do jogador), 0..1. */
 export interface PuppetParam {
   default: number;
+  /** segundos da transição até o valor novo (padrão do player, ~1,2 s); curto para a boca seguir o canto */
+  ease?: number;
 }
 
 /** Deslocamento de pose somado ao osso, escalado pelo valor do parâmetro (ex.: cansaço abaixa a cabeça). */
@@ -124,6 +126,18 @@ export interface PuppetCue {
   seconds: number;
 }
 
+/**
+ * Intensidade do movimento por um parâmetro: a rotação de cada osso animado se afasta da pose neutra (`rest`, em
+ * radianos, relativa ao pai) `at0` vezes com o parâmetro em 0 e `at1` vezes em 1. O ritmo não muda, só a amplitude
+ * (ex.: o Bardo dedilha de leve ao fundo e com vontade quando canta).
+ */
+export interface PuppetAmp {
+  param: string;
+  at0: number;
+  at1: number;
+  rest: Record<string, number>;
+}
+
 export interface Puppet {
   size: [number, number];
   fps: number;
@@ -143,6 +157,7 @@ export interface Puppet {
   paramPose?: Record<string, Record<string, PuppetPoseOffset>>;
   /** velocidade da animação: `at0` com o parâmetro em 0, `at1` em 1 (ex.: respira devagar cansado) */
   rateBy?: { param: string; at0: number; at1: number };
+  ampBy?: PuppetAmp;
 }
 
 export type PuppetParams = Record<string, number>;
@@ -372,6 +387,19 @@ export function applyParamPose(p: Puppet, pose: PuppetPose, params: PuppetParams
       if (off.length) b.length += t * off.length;
       if (off.scale) b.scale *= 1 + t * off.scale;
     }
+  }
+}
+
+/** Escala o quanto cada osso de `ampBy.rest` se afasta da pose neutra (ver `PuppetAmp`). */
+export function applyAmp(p: Puppet, pose: PuppetPose, params: PuppetParams): void {
+  const amp = p.ampBy;
+  if (!amp) return;
+  const t = clamp(params[amp.param] ?? 0, 0, 1);
+  const k = amp.at0 + (amp.at1 - amp.at0) * t;
+  if (k === 1) return;
+  for (const [id, rest] of Object.entries(amp.rest)) {
+    const b = pose.bones[id];
+    if (b) b.rotation = rest + (b.rotation - rest) * k;
   }
 }
 
