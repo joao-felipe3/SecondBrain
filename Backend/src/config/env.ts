@@ -98,6 +98,11 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   GEMINI_EMBEDDING_MODEL: { kind: 'string', description: 'Modelo de embeddings (off desliga)' },
   GEMINI_JSON_MODE: { kind: 'string', description: 'Força o modo JSON' },
   GEMINI_THINKING_LEVEL: { kind: 'string', description: 'Nível de raciocínio (low)' },
+  BARD_SONG_ENABLED: {
+    kind: 'flag',
+    description: 'Canto do Bardo no Lyria (ligado; pago, ~US$ 0,04 por semana)',
+  },
+  BARD_SONG_MODEL: { kind: 'string', description: 'Modelo do canto do Bardo (lyria-3-clip-preview)' },
 
   // Dependências e caminho crítico
   CPM_DEP_INFER_MODEL: { kind: 'string', description: 'Modelo da inferência de dependências' },

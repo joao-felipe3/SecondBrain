@@ -823,7 +823,7 @@ export const PROMPT_CATALOG = {
   // Crônica Semanal do Bardo (Fase 10, Fatia 6)
   'chronicles.bard-weekly': definePrompt({
     id: 'chronicles.bard-weekly',
-    version: 1,
+    version: 2,
     description: 'Gera a crônica semanal do Bardo com base em realm_lore, vitórias e streak',
     model: 'default',
     format: 'object',
@@ -832,6 +832,8 @@ export const PROMPT_CATALOG = {
       title: aiRequiredText(120),
       narrative: aiRequiredText(1500),
       highlight: aiRequiredText(240),
+      // a letra do canto (Lyria); torta ou ausente, o serviço monta uma local e a crônica não se perde
+      lyrics: z.array(z.string()).optional().catch(undefined),
     }),
     budget: { maxPromptTokens: 2000 },
   }),

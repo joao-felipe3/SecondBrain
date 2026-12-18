@@ -1,5 +1,16 @@
-import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  NotFoundException,
+  Param,
+  Post,
+  Query,
+  Res,
+  StreamableFile,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { ChroniclesService, type MentorSceneInput, type ProjectEndingInput } from './chronicles.service';
 
 @ApiTags('chronicles')
@@ -20,6 +31,19 @@ export class ChroniclesController {
   @Post(':userId/bard/generate')
   generateBard(@Param('userId') userId: string) {
     return this.chronicles.generateBardWeekly(userId);
+  }
+
+  /** o MP3 do canto (30 s); não muda depois de gravado, então o navegador guarda */
+  @Get(':userId/bard/:entryId/song')
+  async bardSong(
+    @Param('userId') userId: string,
+    @Param('entryId') entryId: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const song = await this.chronicles.getBardSong(userId, entryId);
+    if (!song) throw new NotFoundException('O Bardo ainda não cantou esta crônica.');
+    res.set('Cache-Control', 'private, max-age=31536000, immutable');
+    return new StreamableFile(song.audio, { type: song.mime, length: song.audio.length });
   }
 
   @Post(':userId/mentor-scene')
