@@ -273,38 +273,3 @@
     translate: calc(2 * var(--z)) calc(-1 * var(--z));
   }
 }
-/* a erva de mana da coleta: parada no chão, soltando faíscas de mana */
-.pixel-herb {
-  position: absolute;
-  z-index: 4;
-  background-repeat: no-repeat;
-  background-size: 100% 100%;
-  image-rendering: pixelated;
-  pointer-events: none;
-  transform: translate(-50%, -100%);
-}
-.pixel-herb i {
-  position: absolute;
-  top: 0;
-  left: 25%;
-  width: var(--z);
-  height: var(--z);
-  background: #2ce8f5;
-  animation: px-mana 2.4s steps(12) infinite;
-}
-.pixel-herb i:nth-child(2) {
-  left: 50%;
-}
-.pixel-herb i:nth-child(3) {
-  left: 75%;
-}
-@keyframes px-mana {
-  from {
-    transform: translateY(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateY(calc(var(--z) * -18));
-    opacity: 0;
-  }
-}

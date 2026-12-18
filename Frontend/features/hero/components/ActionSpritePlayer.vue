@@ -78,6 +78,8 @@ const props = withDefaults(
     fallbackEmoji?: string;
     /** toca mesmo com a redução de movimento do sistema (bancada de teste) */
     forceMotion?: boolean;
+    /** sem a arma na mão (na colheita o herói não segura a espada) */
+    unarmed?: boolean;
   }>(),
   {
     manifestUrl: '',
@@ -93,6 +95,7 @@ const props = withDefaults(
     fallbackMode: 'hero',
     fallbackEmoji: '⚔️',
     forceMotion: false,
+    unarmed: false,
   },
 );
 
@@ -127,7 +130,7 @@ const wantedGear = computed(() => {
     behind: known(capa ? `capa-${capa}` : null),
     front: [
       ...known(`tier-${tierForLevel(props.level).id}`),
-      ...known(arma ? `arma-${arma}` : 'arma-treino'),
+      ...(props.unarmed ? [] : known(arma ? `arma-${arma}` : 'arma-treino')),
     ],
   };
 });
