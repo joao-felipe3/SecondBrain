@@ -103,6 +103,11 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     description: 'Canto do Bardo no Lyria (ligado; pago, ~US$ 0,04 por semana)',
   },
   BARD_SONG_MODEL: { kind: 'string', description: 'Modelo do canto do Bardo (lyria-3-clip-preview)' },
+  MENTOR_AI_ENABLED: {
+    kind: 'flag',
+    description:
+      'Fala do Mestre escrita pela IA (ligado; 1 pedido de texto por semana; sem ela, frase local)',
+  },
 
   // Dependências e caminho crítico
   CPM_DEP_INFER_MODEL: { kind: 'string', description: 'Modelo da inferência de dependências' },

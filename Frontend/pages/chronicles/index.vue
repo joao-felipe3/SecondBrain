@@ -50,53 +50,14 @@
           />
         </section>
 
-        <section class="sheet sheet--pinned sheet--mentor" aria-label="Cena com o Mestre">
-          <h2>Cena com o Mestre</h2>
-          <p class="sheet-note" :class="{ 'is-warning': mentorNote?.warn }" role="status">
-            {{ mentorNote?.text ?? 'uma conversa por semana' }}
-          </p>
-          <label class="ink-field">
-            <span>O que aprendeu esta semana?</span>
-            <textarea
-              ref="learnedField"
-              v-model="learned"
-              rows="2"
-              :aria-invalid="missing.learned || undefined"
-            />
-          </label>
-          <label class="ink-field">
-            <span>O que ajustar?</span>
-            <textarea
-              ref="adjustmentField"
-              v-model="adjustment"
-              rows="2"
-              :aria-invalid="missing.adjustment || undefined"
-            />
-          </label>
-          <label class="ink-field">
-            <span>Foco do Plano do Dia</span>
-            <select v-model="weightPreset">
-              <option value="keep">Manter pesos atuais</option>
-              <option value="balanced">Equilibrado (100/100/100)</option>
-              <option value="deadline">Priorizar Prazos</option>
-              <option value="deep-work">Priorizar Deep Work / Ondas</option>
-            </select>
-          </label>
-          <WaxSealButton
-            emblem="quill"
-            label="Registrar conselho"
-            busy-label="Registrando…"
-            :busy="savingMentor"
-            @click="saveMentorScene"
-          />
-        </section>
+        <MentorSheet @recorded="loadEntries().catch(() => undefined)" />
       </div>
     </div>
   </main>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { apiUrl, toApiError } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import ChroniclesFlames from '~/features/chronicles/components/ChroniclesFlames.vue';
@@ -106,6 +67,7 @@ import {
   type BardSong,
   type BardSongLine,
 } from '~/features/chronicles/composables/useBardSong';
+import MentorSheet from '~/features/chronicles/components/MentorSheet.vue';
 import WaxSealButton from '~/features/chronicles/components/WaxSealButton.vue';
 import { getUserId } from '~/composables/utils/userId';
 
@@ -144,10 +106,6 @@ interface SheetNote {
 const { get, post } = useApiFetch();
 const entries = ref<ChronicleEntryItem[]>([]);
 const generatingBard = ref(false);
-const savingMentor = ref(false);
-const learned = ref('');
-const adjustment = ref('');
-const weightPreset = ref<'keep' | 'balanced' | 'deadline' | 'deep-work'>('keep');
 const bardNote = ref<SheetNote | null>(null);
 const { mouth, playing: singing, line: songLine, play: playSong, stop: stopSong } = useBardSong();
 /** `?bard_song=` (só em desenvolvimento): inspeção sem gastar um canto */
@@ -163,28 +121,12 @@ const weeklySong = computed<BardSong | null>(() => {
 });
 const song = computed(() => devSong.value ?? weeklySong.value);
 const tuning = ref(false);
-const mentorNote = ref<SheetNote | null>(null);
-const learnedField = ref<HTMLTextAreaElement | null>(null);
-const adjustmentField = ref<HTMLTextAreaElement | null>(null);
-/** só marca o campo vazio depois de uma tentativa de selar */
-const triedMentor = ref(false);
-const missing = computed(() => ({
-  learned: triedMentor.value && !learned.value.trim(),
-  adjustment: triedMentor.value && !adjustment.value.trim(),
-}));
 
 /** recusa do Backend (4xx) já vem em português; rede fora ou erro 5xx ficam com o texto da folha */
 function refusalOr(err: unknown, fallback: string): string {
   const e = toApiError(err);
   return e.status >= 400 && e.status < 500 && e.serverMessage ? e.serverMessage : fallback;
 }
-
-// o aviso vermelho some quando as duas respostas estão escritas
-watch([learned, adjustment], () => {
-  if (mentorNote.value?.warn && !missing.value.learned && !missing.value.adjustment) {
-    mentorNote.value = null;
-  }
-});
 
 async function loadEntries() {
   const userId = encodeURIComponent(getUserId());
@@ -240,46 +182,6 @@ async function generateBard() {
     };
   } finally {
     generatingBard.value = false;
-  }
-}
-
-async function saveMentorScene() {
-  triedMentor.value = true;
-  const { learned: noLearned, adjustment: noAdjustment } = missing.value;
-  if (noLearned || noAdjustment) {
-    mentorNote.value = {
-      text:
-        noLearned && noAdjustment
-          ? 'Escreva o que aprendeu e o que ajustar antes de selar.'
-          : noLearned
-            ? 'Falta escrever o que aprendeu.'
-            : 'Falta escrever o que ajustar.',
-      warn: true,
-    };
-    (noLearned ? learnedField : adjustmentField).value?.focus();
-    return;
-  }
-  savingMentor.value = true;
-  mentorNote.value = null;
-  try {
-    const userId = encodeURIComponent(getUserId());
-    await post(`/chronicles/${userId}/mentor-scene`, {
-      learned: learned.value,
-      adjustment: adjustment.value,
-      weightPreset: weightPreset.value,
-    });
-    learned.value = '';
-    adjustment.value = '';
-    triedMentor.value = false;
-    mentorNote.value = { text: 'Conselho registrado e pesos ajustados.' };
-    await loadEntries().catch(() => undefined);
-  } catch (err: unknown) {
-    mentorNote.value = {
-      text: refusalOr(err, 'O Mestre não pôde registrar agora. Tente de novo mais tarde.'),
-      warn: true,
-    };
-  } finally {
-    savingMentor.value = false;
   }
 }
 

@@ -15,14 +15,6 @@ import { BardSongService } from './bard-song.service';
 import { BardSong } from './schemas/bard-song.schema';
 import { ChronicleEntry } from './schemas/chronicle-entry.schema';
 
-export interface MentorSceneInput {
-  learned: string;
-  adjustment: string;
-  targetCapacityMinutes?: number;
-  weightPreset?: 'keep' | 'deadline' | 'balanced' | 'deep-work';
-  force?: boolean;
-}
-
 export interface ProjectEndingInput {
   projectId: string;
   projectName?: string;
@@ -30,7 +22,8 @@ export interface ProjectEndingInput {
   customNote?: string;
 }
 
-const MENTOR_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** o Bardo escreve uma crônica por semana */
+const BARD_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** pedidos pagos ao Lyria por crônica: um erro passageiro tem mais uma chance, e só */
 export const MAX_SONG_ATTEMPTS = 2;
 
@@ -72,7 +65,7 @@ export class ChroniclesService {
     userId: string = DEFAULT_USER_ID,
     now: Date = new Date(),
   ): Promise<ChronicleEntry> {
-    const cutoff = new Date(now.getTime() - MENTOR_WEEK_MS);
+    const cutoff = new Date(now.getTime() - BARD_WEEK_MS);
     const existingWeekly = await this.entryModel
       .findOne({ userId, kind: 'bard-weekly', createdAt: { $gte: cutoff } })
       .lean()
@@ -211,60 +204,6 @@ export class ChroniclesService {
     if (!this.songModel) return null;
     const song = await this.songModel.findOne({ userId, entryId }).select('audio mime').exec();
     return song ? { audio: song.audio, mime: song.mime } : null;
-  }
-
-  async recordMentorScene(
-    userId: string = DEFAULT_USER_ID,
-    input: MentorSceneInput,
-    now: Date = new Date(),
-  ): Promise<{ entry: ChronicleEntry; updatedSettings: Record<string, unknown> }> {
-    if (!input.force) {
-      const cutoff = new Date(now.getTime() - MENTOR_WEEK_MS);
-      const recent = await this.entryModel
-        .findOne({ userId, kind: 'mentor-note', createdAt: { $gte: cutoff } })
-        .lean()
-        .exec();
-      if (recent) {
-        throw new BadRequestException('A Cena com o Mestre já foi realizada nesta semana.');
-      }
-    }
-
-    const patch: Record<string, unknown> = {};
-    if (
-      typeof input.targetCapacityMinutes === 'number' &&
-      Number.isFinite(input.targetCapacityMinutes)
-    ) {
-      patch.dailyCapacityMinutes = Math.min(1440, Math.max(30, Math.round(input.targetCapacityMinutes)));
-    }
-    if (input.weightPreset === 'deadline') {
-      patch.planWeightDeadline = 140;
-      patch.planWeightPriority = 110;
-    } else if (input.weightPreset === 'deep-work') {
-      patch.planWeightDeadline = 90;
-      patch.planWeightWave = 140;
-    } else if (input.weightPreset === 'balanced') {
-      patch.planWeightDeadline = 100;
-      patch.planWeightPriority = 100;
-      patch.planWeightWave = 100;
-    }
-
-    if (Object.keys(patch).length > 0) {
-      await this.settingsService.updateSettings(userId, patch);
-    }
-
-    const entry = await this.entryModel.create({
-      userId,
-      kind: 'mentor-note',
-      title: 'Conselho do Mestre da Guilda',
-      body: `Aprendizado: ${input.learned.trim()}\nAjuste: ${input.adjustment.trim()}`,
-      generationSource: 'local',
-      metadata: {
-        weightPreset: input.weightPreset ?? null,
-        targetCapacityMinutes: patch.dailyCapacityMinutes ?? null,
-      },
-    });
-
-    return { entry, updatedSettings: patch };
   }
 
   async recordProjectEnding(

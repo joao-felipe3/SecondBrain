@@ -11,12 +11,16 @@ import {
 } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
-import { ChroniclesService, type MentorSceneInput, type ProjectEndingInput } from './chronicles.service';
+import { ChroniclesService, type ProjectEndingInput } from './chronicles.service';
+import { MentorService, type MentorSceneInput } from './mentor.service';
 
 @ApiTags('chronicles')
 @Controller('chronicles')
 export class ChroniclesController {
-  constructor(private readonly chronicles: ChroniclesService) {}
+  constructor(
+    private readonly chronicles: ChroniclesService,
+    private readonly mentor: MentorService,
+  ) {}
 
   @Get(':userId')
   list(
@@ -46,9 +50,21 @@ export class ChroniclesController {
     return new StreamableFile(song.audio, { type: song.mime, length: song.audio.length });
   }
 
+  /** a folha do Mestre: os números da semana, o ajuste anterior e a conversa desta semana */
+  @Get(':userId/mentor')
+  mentorWeek(@Param('userId') userId: string) {
+    return this.mentor.getWeek(userId);
+  }
+
   @Post(':userId/mentor-scene')
   mentorScene(@Param('userId') userId: string, @Body() body: MentorSceneInput) {
-    return this.chronicles.recordMentorScene(userId, body);
+    return this.mentor.recordScene(userId, body);
+  }
+
+  /** seguir o conselho: só aqui as Configurações mudam */
+  @Post(':userId/mentor-scene/:entryId/accept')
+  acceptCounsel(@Param('userId') userId: string, @Param('entryId') entryId: string) {
+    return this.mentor.acceptCounsel(userId, entryId);
   }
 
   @Post(':userId/project-ending')

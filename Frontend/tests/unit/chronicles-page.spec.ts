@@ -19,70 +19,18 @@ const bardEntry = (extra = {}) => ({
 
 const mountPage = async () => {
   const wrapper = mount(ChroniclesPage, {
-    global: { stubs: { ChroniclesFlames: true, ChroniclesLife: true } },
+    // a folha do Mestre tem os próprios testes (mentor-sheet.spec.ts)
+    global: { stubs: { ChroniclesFlames: true, ChroniclesLife: true, MentorSheet: true } },
   });
   await flushPromises();
   return wrapper;
 };
 const bardSeal = (w: Awaited<ReturnType<typeof mountPage>>) => w.findAll('.wax-seal')[0]!;
-const mentorSeal = (w: Awaited<ReturnType<typeof mountPage>>) => w.findAll('.wax-seal')[1]!;
 
-describe('Salão de Crônicas: recados nas folhas', () => {
+describe('Salão de Crônicas: recados do Bardo', () => {
   beforeEach(() => {
     http.get.mockReset().mockResolvedValue({ entries: [] });
     http.post.mockReset();
-  });
-
-  it('o Mestre não sela sem as duas respostas e diz o que falta', async () => {
-    const w = await mountPage();
-    await mentorSeal(w).trigger('click');
-    expect(http.post).not.toHaveBeenCalled();
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe(
-      'Escreva o que aprendeu e o que ajustar antes de selar.',
-    );
-    expect(w.findAll('textarea[aria-invalid]')).toHaveLength(2);
-
-    await w.findAll('textarea')[0]!.setValue('Dormir cedo');
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe(
-      'Escreva o que aprendeu e o que ajustar antes de selar.',
-    );
-    await mentorSeal(w).trigger('click');
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe('Falta escrever o que ajustar.');
-    expect(w.findAll('textarea[aria-invalid]')).toHaveLength(1);
-
-    await w.findAll('textarea')[1]!.setValue('Menos reuniões');
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe('uma conversa por semana');
-    expect(w.findAll('textarea[aria-invalid]')).toHaveLength(0);
-  });
-
-  it('a recusa do Backend aparece como ele escreveu; servidor fora vira o texto da folha', async () => {
-    const w = await mountPage();
-    await w.findAll('textarea')[0]!.setValue('a');
-    await w.findAll('textarea')[1]!.setValue('b');
-    http.post.mockRejectedValueOnce(
-      new ApiError(
-        'A Cena com o Mestre já foi realizada nesta semana.',
-        400,
-        null,
-        false,
-        'A Cena com o Mestre já foi realizada nesta semana.',
-      ),
-    );
-    await mentorSeal(w).trigger('click');
-    await flushPromises();
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe(
-      'A Cena com o Mestre já foi realizada nesta semana.',
-    );
-
-    http.post.mockRejectedValueOnce(
-      new ApiError('Internal server error', 500, null, false, 'Internal server error'),
-    );
-    await mentorSeal(w).trigger('click');
-    await flushPromises();
-    expect(w.find('.sheet--mentor .sheet-note').text()).toBe(
-      'O Mestre não pôde registrar agora. Tente de novo mais tarde.',
-    );
-    expect(w.find('.sheet--mentor .sheet-note').classes()).toContain('is-warning');
   });
 
   it('o Bardo avisa quando não consegue compor', async () => {
