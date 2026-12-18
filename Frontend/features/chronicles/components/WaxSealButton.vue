@@ -65,8 +65,9 @@ const EMBLEMS = {
   border: 0;
   background: none;
   color: var(--ink, #2e1503);
-  font-family: 'IM Fell English SC', Georgia, serif;
-  font-size: 1.05em;
+  font-family: 'Alegreya SC', Georgia, serif;
+  font-size: 0.95em;
+  font-weight: 500;
   cursor: pointer;
 }
 .wax-seal__wax {

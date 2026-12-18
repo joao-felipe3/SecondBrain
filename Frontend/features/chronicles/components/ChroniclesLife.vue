@@ -23,8 +23,11 @@
       />
       <GuildPuppetCanvas
         v-if="!failed[npc.id]"
+        :ref="(c) => (canvases[npc.id] = c as PuppetHandle | null)"
         :src="npc.puppet"
+        :params="npc.id === 'bard' ? { boca: mouth ?? 0, intensidade: singing ? 1 : 0 } : undefined"
         @ready="ready[npc.id] = true"
+        @cue="npc.id === 'bard' && music.play($event)"
         @failed="failed[npc.id] = true"
       />
     </div>
@@ -32,7 +35,8 @@
 </template>
 
 <script setup lang="ts">
-import { reactive } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, watch } from 'vue';
+import { useHallMusic } from '~/features/hall/composables/useHallMusic';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import life from '~/features/chronicles/data/chronicles-life.json';
 
@@ -44,6 +48,30 @@ interface LifeEntry {
   frames: { src: string }[];
   puppet?: { src: string };
 }
+
+const props = defineProps<{
+  /** abertura da boca do Bardo cantando, 0..1 (useBardSong) */
+  mouth?: number;
+  /** o Bardo está cantando: dedilha com vontade (parado, de leve: `intensidade` na marionete) */
+  singing?: boolean;
+}>();
+
+interface PuppetHandle {
+  play: (name: string) => void;
+}
+const canvases: Record<string, PuppetHandle | null> = {};
+// o alaúde do Bardo soa sempre ao fundo (as notas vêm da própria marionete, como no Saguão); quando ele canta,
+// o alaúde some devagar e volta no fim, para o canto não entrar do nada
+const music = useHallMusic();
+onMounted(() => music.arm({ ambient: false }));
+onBeforeUnmount(() => music.duck(false));
+watch(
+  () => props.singing,
+  (on) => {
+    music.duck(Boolean(on));
+    if (on) canvases.bard?.play('tocar');
+  },
+);
 
 const ready = reactive<Record<string, boolean>>({});
 const failed = reactive<Record<string, boolean>>({});
