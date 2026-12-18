@@ -170,30 +170,6 @@
   outline: none;
   background-color: rgba(142, 20, 8, 0.09);
 }
-.seal-btn:focus-visible {
-  outline: 2px solid var(--seal);
-  outline-offset: 2px;
-}
-
-/* botão em fita vermelha, como o "Iniciar foco" do cronômetro */
-.seal-btn {
-  margin-top: 6px;
-  padding: 0.45em 1.6em;
-  font-family: 'IM Fell English SC', Georgia, serif;
-  font-size: 1.05em;
-  color: #f8e6bd;
-  background: linear-gradient(180deg, #a02a18, #6b1a10);
-  clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
-  cursor: pointer;
-}
-.seal-btn:hover:not(:disabled) {
-  background: linear-gradient(180deg, #b23622, #7d2014);
-}
-.seal-btn:disabled {
-  opacity: 0.6;
-  cursor: default;
-}
-
 /* celular: a placa volta para o fluxo e sobra espaço para a barra de salas, embaixo */
 @media (max-width: 768px) {
   .chronicles-room {
@@ -222,27 +198,42 @@
     padding: 0;
     overflow: hidden;
   }
+  /* janela mais larga que 2,4:1 (rara): além da pintura larga, a mesma sala desfocada e escura */
   .chronicles-room::before {
-    display: none;
+    background-position: center;
+    filter: blur(18px) brightness(0.55);
+    transform: scale(1.08);
   }
   .chronicles-stage {
-    --w: max(100vw, 100dvh * 16 / 9);
+    /* a altura da pintura sempre cabe na janela (mais estreita que 16:9 só perde um pouco das laterais) */
+    --w: calc(100dvh * 16 / 9);
     position: fixed;
     width: var(--w);
     height: calc(var(--w) * 9 / 16);
     left: calc((100vw - var(--w)) / 2);
     top: calc((100dvh - var(--w) * 9 / 16) / 2);
     container-type: inline-size;
+    isolation: isolate;
+  }
+  /* a pintura vai além do palco: 17,5% de cada lado (2,4:1), e em janela larga as laterais são a própria sala */
+  .chronicles-stage::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -17.5%;
+    right: -17.5%;
+    z-index: -1;
     background: url('/imagens/Chronicles-mural.webp') 0 0 / 100% 100% no-repeat;
   }
 
-  /* o título fica na viga entalhada do alto do quadro */
+  /* o título fica na pedra acima do quadro: uma metade de cada lado do brasão */
   .chronicles-header {
     position: absolute;
-    left: 20.5%;
-    top: 3.4%;
-    width: 67%;
-    height: 6.6%;
+    left: 27.53%;
+    top: 13.5%;
+    width: 44.92%;
+    height: 5.61%;
     display: grid;
     place-items: center;
     max-width: none;
@@ -256,8 +247,8 @@
   }
   .chronicles-header h1 {
     display: flex;
-    gap: 0.45em;
-    font-size: 2.3cqw;
+    gap: 7.5cqw;
+    font-size: 2.24cqw;
     color: #f3d993;
     text-shadow:
       0 2px 2px #1c0b02,
@@ -276,28 +267,28 @@
     min-height: 0;
     border: 0;
     filter: none;
-    font-size: max(0.95cqw, 12px);
+    font-size: max(0.9cqw, 11px);
   }
   .sheet--diary {
-    left: 24.41%;
-    top: 14.24%;
-    width: 15.23%;
-    height: 48.26%;
-    padding: 3cqw 1.9cqw 3.3cqw 2.1cqw;
+    left: 28.7%;
+    top: 25.91%;
+    width: 13.6%;
+    height: 40.55%;
+    padding: 2.7cqw 1.68cqw 5.61cqw 1.91cqw;
   }
   .sheet--mentor {
-    left: 41.6%;
-    top: 14.58%;
-    width: 15.23%;
-    height: 46.53%;
-    padding: 2.7cqw 2cqw 3cqw;
+    left: 43.35%;
+    top: 26.53%;
+    width: 13.6%;
+    height: 39.3%;
+    padding: 2.58cqw 1.68cqw 4.04cqw;
   }
   .sheet--bard {
-    left: 58.79%;
-    top: 14.93%;
-    width: 16.41%;
-    height: 38.89%;
-    padding: 2.4cqw 3.3cqw 3cqw;
+    left: 58.01%;
+    top: 26.84%;
+    width: 13.6%;
+    height: 29.48%;
+    padding: 2.47cqw 2.81cqw 2.92cqw;
   }
   .entries-list {
     flex: 1;
@@ -305,10 +296,11 @@
     max-height: none;
   }
   .bard-verse {
-    margin: 0 0 0.6em;
+    margin: 0 0 0.3em;
     font-size: 1em;
+    line-height: 1.3;
   }
-  .sheet .seal-btn {
+  .sheet .wax-seal {
     align-self: center;
   }
   .sheet--mentor h2::after {

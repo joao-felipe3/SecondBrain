@@ -2,6 +2,8 @@
   <main class="chronicles-room">
     <!-- no computador o palco tem o tamanho da pintura: o texto fica preso às folhas pintadas nela -->
     <div class="chronicles-stage">
+      <ChroniclesFlames />
+      <ChroniclesLife />
       <header class="chronicles-header">
         <h1><span>Salão de</span> <span>Crônicas</span></h1>
         <p>Pergaminhos de vitórias, cantos do Bardo e conselhos do Mestre à luz de vela.</p>
@@ -28,9 +30,13 @@
           <p class="bard-verse">
             O Bardo canta a sua semana: os reinos, as batalhas vencidas e a chama que você manteve.
           </p>
-          <button type="button" class="seal-btn" :disabled="generatingBard" @click="generateBard">
-            {{ generatingBard ? 'Compondo…' : 'Compor crônica' }}
-          </button>
+          <WaxSealButton
+            emblem="note"
+            label="Compor crônica"
+            busy-label="Compondo…"
+            :busy="generatingBard"
+            @click="generateBard"
+          />
         </section>
 
         <section class="sheet sheet--pinned sheet--mentor" aria-label="Cena com o Mestre">
@@ -53,9 +59,13 @@
               <option value="deep-work">Priorizar Deep Work / Ondas</option>
             </select>
           </label>
-          <button type="button" class="seal-btn" :disabled="savingMentor" @click="saveMentorScene">
-            {{ savingMentor ? 'Registrando…' : 'Registrar conselho' }}
-          </button>
+          <WaxSealButton
+            emblem="quill"
+            label="Registrar conselho"
+            busy-label="Registrando…"
+            :busy="savingMentor"
+            @click="saveMentorScene"
+          />
           <p v-if="mentorFeedback" class="sheet-note" role="status">{{ mentorFeedback }}</p>
         </section>
       </div>
@@ -66,6 +76,9 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import ChroniclesFlames from '~/features/chronicles/components/ChroniclesFlames.vue';
+import ChroniclesLife from '~/features/chronicles/components/ChroniclesLife.vue';
+import WaxSealButton from '~/features/chronicles/components/WaxSealButton.vue';
 import { getUserId } from '~/composables/utils/userId';
 
 interface ChronicleEntryItem {
