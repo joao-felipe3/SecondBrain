@@ -10,6 +10,8 @@ import heroi from '~/public/sprites/hero/aprendiz-pl/manifest.json';
 import goblin from '~/public/sprites/monsters/goblin-pl/manifest.json';
 import golem from '~/public/sprites/monsters/golem-pl/manifest.json';
 import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
+import knight from '~/public/sprites/monsters/knight-pl/manifest.json';
+import slime from '~/public/sprites/monsters/slime-pl/manifest.json';
 
 beforeEach(() => {
   setActivePinia(createPinia());
@@ -72,7 +74,9 @@ describe('Prova do PixelLab no /hero-lab', () => {
   it.each([
     ['Grolm, o chefe goblin', 'grolm-px'],
     ['Goblin da Distração', 'goblin-pl'],
+    ['Slime da Procrastinação', 'slime-pl'],
     ['Golem de Prazo', 'golem-pl'],
+    ['Chefe da Onda', 'knight-pl'],
   ])('%s vai andando até o herói, ataca e volta de costas', async (name, sheet) => {
     vi.useFakeTimers();
     const lab = mount(CombatStageLab);
@@ -108,7 +112,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
       await flushPromises();
     }
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
-    for (const monster of [grolm, goblin, golem]) expect(monster.actions.defeat.loop).toBe(false);
+    for (const monster of [grolm, goblin, slime, golem, knight])
+      expect(monster.actions.defeat.loop).toBe(false);
     lab.unmount();
   });
 

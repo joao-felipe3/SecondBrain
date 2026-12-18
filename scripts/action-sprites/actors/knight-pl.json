@@ -1,0 +1,72 @@
+{
+  "actor": "monsters/knight-pl",
+  "source": "assets-raw/pixellab/cavaleiro/original/Idle/animations",
+  "direction": "south-west",
+  "palette": "palette.json",
+  "exclude": [
+    "8b9bb4",
+    "c0cbdc",
+    "ffffff",
+    "5a6988",
+    "3a4466",
+    "124e89",
+    "0099db",
+    "e8b796",
+    "c28569",
+    "b86f50",
+    "e4a672",
+    "f77622",
+    "feae34",
+    "d77643",
+    "be4a2f",
+    "ead4aa",
+    "fee761",
+    "68386c",
+    "b55088",
+    "f6757a",
+    "ff0044"
+  ],
+  "extra": [
+    "a9b4c4",
+    "7f8a9e",
+    "5c6679",
+    "434b5e",
+    "2f3546",
+    "1f2434",
+    "2b3a66",
+    "22294a",
+    "d0a24a",
+    "a67a32",
+    "75531f",
+    "4a3418",
+    "6b4630",
+    "2ce8f5"
+  ],
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "fps": 6,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    "run": {
+      "fps": 8,
+      "order": ["walk:0", "walk:1", "walk:2", "walk:3", "walk:4", "walk:5", "walk:6", "walk:7"]
+    },
+    "flee": {
+      "fps": 8,
+      "order": ["walk:7", "walk:6", "walk:5", "walk:4", "walk:3", "walk:2", "walk:1", "walk:0"]
+    },
+    "attack": {
+      "fps": 12,
+      "order": ["idle:0", 11, 1, 1, 2, 2, 3, 3, 4, 5, 7, 7, 8, 8, 8, 10, 10, 11, 11, "idle:0"]
+    },
+    "hit": {
+      "fps": 12,
+      "order": [0, 1, 1, 2, 2, 3, 4, 5, 6, 7]
+    },
+    "defeat": {
+      "fps": 8,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    }
+  }
+}

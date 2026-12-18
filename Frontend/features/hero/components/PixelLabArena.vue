@@ -118,8 +118,31 @@ const GOLEM: Foe = {
   reach: { hero: 78, enemy: 78 },
   walkMs: 2000,
 };
-/** quem ainda não tem desenho novo aparece como o Grolm */
-const FOES: Partial<Record<MonsterType, Foe>> = { goblin: GOBLIN, golem: GOLEM };
+const KNIGHT: Foe = {
+  manifestUrl: '/sprites/monsters/knight-pl/manifest.json',
+  emoji: '🗡️',
+  size: 'large',
+  chest: 46,
+  head: 132,
+  reach: { hero: 84, enemy: 86 },
+  walkMs: 2000,
+};
+const SLIME: Foe = {
+  manifestUrl: '/sprites/monsters/slime-pl/manifest.json',
+  emoji: '🟢',
+  size: 'small',
+  chest: 8,
+  head: 52,
+  reach: { hero: 58, enemy: 60 },
+  walkMs: 1600,
+};
+const FOES: Record<MonsterType, Foe> = {
+  goblin: GOBLIN,
+  slime: SLIME,
+  golem: GOLEM,
+  boss: KNIGHT,
+  chief: GROLM,
+};
 /** as medidas das cenas de `scene_forest.py`, iguais em todas */
 const SCENE: { width: number; height: number; stands: Record<Side, [number, number]> } = {
   width: 480,

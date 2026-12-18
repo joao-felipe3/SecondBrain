@@ -104,6 +104,26 @@ animar cada monstro.
 A versão 2 foi a escolhida. Animações: `breathe_heavy` (0,7), `walk` (1,1), `cast_down` (1,1), `hit` e `fall_forward`, todas de
 primeira.
 
+**Cavaleiro Vazio:** pedido com 128 px, não 144 (`2dc3209f-239e-4e3b-8b8a-7f25cff42292`), de primeira. A paleta
+dele tem aço e ouro gastos (tom 1). Animações: `breathe_heavy` (0,7), `walk` (1,0) e `hit` com `right_hand` presa, `chop` (1,1) e
+`slump_knees` com a mão da espada à frente, para ele cair apoiado nela. No `chop`, os quadros 0 e 9 vieram com a espada
+duplicada ou borrada e ficam fora da folha. Texto usado:
+
+> chibi fallen noble knight, big head and broad stocky body, ornate dark steel plate armour with worn gold trim, closed helmet
+> with a faint cold blue glow in the visor slit, torn dark blue cape with a faded golden lion, holding one large greatsword in
+> the right hand, blade pointing down at his side, left hand empty, standing ready
+
+**Slime:** não precisa virar personagem. `create_image_pixen` (80 px, 1 geração) desenha, e `animate_image` anima a imagem solta.
+Pedir o ataque só por texto fez nascer braços. O que funcionou: montar por script a pose achatada e a do bote, e pedir só o
+caminho entre elas (`last_frame_url`, 6 quadros, 1 geração por trecho). O texto fala da gelatina, nunca em atacar. Parado, andar e
+dano são o desenho parado deformado por script (`slime_poses.py`), sem gasto. A versão escolhida foi a 2
+(`f6a7eba3-6e5f-467b-9de5-054de0ccc24b`), feita com 63 px de altura e reduzida para 41, porque ficou grande demais ao lado do
+herói. Reduzir no fim ficou limpo. Texto usado:
+
+> slime monster seen in 3/4 view turned to the left, wide lazy blob of translucent moss green jelly melting into a flat puddle
+> base, drooping sleepy yellow eyes with heavy eyelids, brown autumn leaves and a small twig trapped inside the see-through
+> body, wet highlights, no arms, no legs, fantasy RPG enemy sprite
+
 **Testes com o saldo grátis (18/12/2026):** o goblin saiu de primeira (`84306eac-ea47-4d70-8bf1-5dbd6a135829`). O slime
 veio com perninhas, sem as folhas por dentro e com um risco laranja; refazer pedindo `smooth flat bottom, puddle base`.
 
