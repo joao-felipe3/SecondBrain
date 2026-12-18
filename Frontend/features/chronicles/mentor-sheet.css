@@ -1,0 +1,153 @@
+/* folha da Cena com o Mestre (MentorSheet.vue): relatório, respostas prontas e conselho */
+.mentor-ledger {
+  margin: 0 0 0.35em;
+  font-size: 0.92em;
+  text-align: left;
+}
+.mentor-ledger div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5em;
+  border-bottom: 1px dotted rgba(46, 21, 3, 0.35);
+  line-height: 1.3;
+}
+.mentor-ledger dd {
+  margin: 0;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.mentor-ledger .is-warning {
+  color: var(--seal);
+}
+.mentor-promise {
+  margin: 0 0 0.3em;
+  text-align: left;
+}
+.mentor-promise p {
+  margin: 0;
+  font-size: 0.9em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.mentor-promise q {
+  font-style: italic;
+}
+/* as três respostas numa linha só */
+.ink-choices {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.6em;
+  margin-top: 0.15em;
+  font-size: 0.9em;
+  white-space: nowrap;
+}
+.ink-choice {
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+}
+/* a escolha é um círculo de tinta em volta da palavra, não um botão de formulário */
+.ink-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.ink-choice span {
+  padding: 0 0.25em;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+.ink-choice input:checked + span {
+  border-color: var(--seal);
+  color: var(--seal);
+}
+.ink-choice input:focus-visible + span {
+  outline: 1px dotted currentColor;
+}
+.mentor-question {
+  margin-bottom: 0.35em;
+}
+.mentor-question__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5em;
+}
+.mentor-question__head span {
+  font-size: 0.86em;
+}
+.mentor-question__head .ink-link {
+  align-self: auto;
+}
+/* as respostas prontas: linhas escritas no papel; a escolhida ganha o traço vermelho na margem */
+.ink-options {
+  margin: 0.1em 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ink-option {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0 0 0 0.9em;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.86em;
+  line-height: 1.3;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  position: relative;
+}
+.ink-option::before {
+  content: '◦';
+  position: absolute;
+  left: 0.15em;
+}
+.ink-option:hover {
+  text-decoration: underline dotted;
+}
+.ink-option[aria-pressed='true'] {
+  color: var(--seal);
+  font-weight: 800;
+}
+.ink-option[aria-pressed='true']::before {
+  content: '✓';
+}
+.ink-option:focus-visible {
+  outline: 1px dotted currentColor;
+}
+.ink-link {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.82em;
+  font-style: italic;
+  cursor: pointer;
+  text-decoration: underline dotted;
+}
+.mentor-counsel {
+  margin: 0 0 0.4em;
+  font-style: italic;
+  line-height: 1.3;
+  text-align: left;
+}
+.mentor-suggestion {
+  margin: 0 0 0.2em;
+  font-size: 0.9em;
+  line-height: 1.25;
+  text-align: left;
+}
+.mentor-done {
+  margin: auto 0 0;
+  font-style: italic;
+  color: var(--seal);
+}

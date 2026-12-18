@@ -32,6 +32,10 @@ import {
 } from '../prompts/projects/research.prompts';
 import { buildAgentQuestionsPrompt } from '../prompts/projects/agent-questions.prompts';
 import { buildBardWeeklyPrompt } from '../prompts/chronicles/bard-weekly.prompts';
+import {
+  buildMentorCounselPrompt,
+  MENTOR_SUGGESTIONS,
+} from '../prompts/chronicles/mentor-counsel.prompts';
 import { buildMonitoringClassifyPrompt } from '../prompts/monitoring/classify-signal.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
@@ -823,7 +827,7 @@ export const PROMPT_CATALOG = {
   // Crônica Semanal do Bardo (Fase 10, Fatia 6)
   'chronicles.bard-weekly': definePrompt({
     id: 'chronicles.bard-weekly',
-    version: 1,
+    version: 2,
     description: 'Gera a crônica semanal do Bardo com base em realm_lore, vitórias e streak',
     model: 'default',
     format: 'object',
@@ -832,6 +836,26 @@ export const PROMPT_CATALOG = {
       title: aiRequiredText(120),
       narrative: aiRequiredText(1500),
       highlight: aiRequiredText(240),
+      // a letra do canto (Lyria); torta ou ausente, o serviço monta uma local e a crônica não se perde
+      lyrics: z.array(z.string()).optional().catch(undefined),
+    }),
+    budget: { maxPromptTokens: 2000 },
+  }),
+
+  'chronicles.mentor-counsel': definePrompt({
+    id: 'chronicles.mentor-counsel',
+    version: 1,
+    description:
+      'Conselho semanal do Mestre: fala curta a partir dos números da semana e do que a pessoa escreveu, ' +
+      'com uma sugestão da lista fechada',
+    model: 'default',
+    format: 'object',
+    build: buildMentorCounselPrompt,
+    output: aiLooseObject({
+      // a folha mostra até 260 letras; acima disso o serviço usa a fala local
+      counsel: aiRequiredText(260),
+      suggestion: aiEnum(MENTOR_SUGGESTIONS),
+      reason: aiRequiredText(200),
     }),
     budget: { maxPromptTokens: 2000 },
   }),

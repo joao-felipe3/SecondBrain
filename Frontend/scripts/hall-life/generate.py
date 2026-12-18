@@ -38,6 +38,13 @@ FRAME_A = (
     "image. Do not add any other new object, prop, lamp, lantern or light source besides what the character holds, and do not change the overall lighting or colors of the scene. Do not add text, letters, frames or borders."
 )
 
+# com `reference` no manifesto: a 2a imagem mostra o mesmo personagem em outra cena (redesenhar, nao colar)
+REFERENCE = (
+    " The character must be the SAME character shown in the second image: same face, hair, costume, colors and "
+    "props. Redraw him in this scene with this pose, size, perspective and lighting; do not paste or copy the second "
+    "image, and do not copy anything else from it."
+)
+
 FRAME_N = (
     STYLE
     + "Edit it. Change ONLY this: {change}. "
@@ -94,10 +101,14 @@ def cmd_plate_and_a(args, manifest, state):
         raw_dir = C.RAW / vid
         raw_dir.mkdir(parents=True, exist_ok=True)
         prompt = FRAME_A.format(who=v["who"], doing=v["doing"])
+        images = [plate]
+        if v.get("reference"):
+            images.append(Image.open(C.HERE / v["reference"]).convert("RGB"))
+            prompt += REFERENCE
         start = len(list(raw_dir.glob("a-*.png")))
         for i in range(start + 1, start + 1 + args.variants):
             print(f"[{vid}] frame A variacao {i} com {model} ({aspect}, placa {plate.size})...")
-            png = C.call_gemini_edit(key, model, prompt, [plate], aspect)
+            png = C.call_gemini_edit(key, model, prompt, images, aspect)
             img = Image.open(io.BytesIO(png)).convert("RGB")
             img.save(raw_dir / f"a-{i}.png")
             print(f"[{vid}]   -> {img.size}")

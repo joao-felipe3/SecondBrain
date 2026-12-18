@@ -17,10 +17,16 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]  # raiz do monorepo
 FRONTEND = ROOT / "Frontend"
 
-SCENE = FRONTEND / "art-source" / "scenes" / "Entrada-expandida.png"
-MANIFEST = HERE / "vignettes.json"
-
-WORK = HERE / "work"  # tudo aqui e regeneravel (ignorado no git)
+# HALL_LIFE_ROOM=chronicles aponta o mesmo pipeline para o Salao de Cronicas (cena, manifesto, saidas proprias)
+ROOM = os.environ.get("HALL_LIFE_ROOM", "")
+if ROOM == "chronicles":
+    SCENE = HERE / "work-chronicles" / "scene.png"
+    MANIFEST = HERE / "vignettes-chronicles.json"
+    WORK = HERE / "work-chronicles"
+else:
+    SCENE = FRONTEND / "art-source" / "scenes" / "Entrada-expandida.png"
+    MANIFEST = HERE / "vignettes.json"
+    WORK = HERE / "work"  # tudo aqui e regeneravel (ignorado no git)
 COMPOSITE = WORK / "composite.png"  # cena + frame A das vinhetas ja aprovadas
 STATE = WORK / "state.json"  # retangulos das placas, variacao escolhida etc.
 PLATES = WORK / "plates"
@@ -29,8 +35,14 @@ EXTRACT = WORK / "extract"
 PREVIEWS = WORK / "previews"
 PS_DIR = WORK / "photoshop"
 
-PUBLIC_OUT = FRONTEND / "public" / "vfx" / "hall-life"
-DATA_OUT = FRONTEND / "features" / "hall" / "data" / "hall-life.json"
+if ROOM == "chronicles":
+    PUBLIC_OUT = FRONTEND / "public" / "vfx" / "chronicles-life"
+    PUBLIC_URL = "/vfx/chronicles-life"
+    DATA_OUT = FRONTEND / "features" / "chronicles" / "data" / "chronicles-life.json"
+else:
+    PUBLIC_OUT = FRONTEND / "public" / "vfx" / "hall-life"
+    PUBLIC_URL = "/vfx/hall-life"
+    DATA_OUT = FRONTEND / "features" / "hall" / "data" / "hall-life.json"
 
 API = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={key}"
 

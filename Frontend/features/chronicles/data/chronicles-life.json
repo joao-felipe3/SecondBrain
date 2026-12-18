@@ -1,0 +1,42 @@
+{
+  "chronicles-bard": {
+    "order": "10",
+    "rect": [533, 620, 528, 776],
+    "frames": [
+      {
+        "name": "a",
+        "src": "/vfx/chronicles-life/chronicles-bard/a.webp",
+        "hold": [700, 1200]
+      }
+    ],
+    "light": {
+      "source": "torch",
+      "gain": 0.04
+    },
+    "tooltip": "🎵 O Bardo",
+    "sequence": "loop",
+    "puppet": {
+      "src": "/vfx/chronicles-life/chronicles-bard/puppet/puppet.json"
+    }
+  },
+  "chronicles-mentor": {
+    "order": "20",
+    "rect": [1723, 574, 383, 790],
+    "frames": [
+      {
+        "name": "a",
+        "src": "/vfx/chronicles-life/chronicles-mentor/a.webp",
+        "hold": [700, 1200]
+      }
+    ],
+    "light": {
+      "source": "torch",
+      "gain": 0.04
+    },
+    "tooltip": "📖 O Mestre",
+    "sequence": "loop",
+    "puppet": {
+      "src": "/vfx/chronicles-life/chronicles-mentor/puppet/puppet.json"
+    }
+  }
+}

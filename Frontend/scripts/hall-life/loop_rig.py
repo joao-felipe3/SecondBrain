@@ -10,7 +10,7 @@ Camadas no puppet.json (de trás para a frente):
   figura  o repouso nas regiões que se mexem, como malha; cada vértice puxado por até 2 ossos
 
 Config em vignettes.json, na vinheta, chave "loop_rig" (coordenadas no quadro A bruto):
-  bpm, idleMs, cell? (malha: lado da célula em px do artboard; padrão 6)
+  color_fit? (false: não casa a cor com a placa; recortes do extract_cutout.py), bpm, idleMs, cell? (malha: lado da célula em px do artboard; padrão 6)
   quality?, alpha_quality?, precision?, weight_precision?, thin?: tamanho do pacote (webp, casas decimais, chaves)
   bones:   {nome: {pivot, tip, parent?, region (polígono), blur, fill: plate|inpaint}} (filho: pivot = tip do pai)
            só os pixels do personagem (máscara da extração) se mexem; ao sair do lugar aparece a cena
@@ -25,6 +25,13 @@ Config em vignettes.json, na vinheta, chave "loop_rig" (coordenadas no quadro A 
   music:   {bar, melody: ["NOTA:tempos ..." por compasso], chords: [acorde por compasso]}
            -> puppet.json "music": eventos [tempo, nota, ganho, duração] (ver arrange)
   patches: {nome: {overlay, region [x0 y0 x1 y1], bone, feather?}}  rostos do Gemini (rig.py overlay)
+  amp:     {param, at0, at1, at0By?, ease? (s)}: amplitude dos movimentos pelo parâmetro (0: at0 vezes, 1: at1
+           vezes), em volta da pose neutra; o ritmo não muda (o Bardo dedilha de leve parado e com vontade
+           cantando). at0By {osso: at0} troca o at0 de alguns ossos (o pé dele fica parado: {"pe": 0})
+  mouths:  {param, ease? (s), center, radii, feather?, shapes: [{id, src, from, to}]}: bocas desenhadas (quadro A
+           inteiro com a boca editada, `src` relativo a work/) recortadas numa elipse e coladas na malha da
+           figura (acompanham a cabeça); cada uma aparece pela rampa `from`..`to` do parâmetro, que o site
+           liga ao som (canto do Bardo). `ease` curto: a boca acompanha as sílabas
            presos a um osso; aparecem por `blinks` (tempos das piscadas) e por `looks[].patch`
   page_flip: {spine, right, left (bordas de fora: [topo, base]), frames, curl, lift, occluders: [ossos]}
            página virando renderizada aqui; o trecho com `flip: {from, to}` (tempos) mostra os quadros
@@ -481,6 +488,8 @@ def build(v: dict, st: dict) -> None:
     h, w = a.shape[:2]
     A, (AW, AH), _ = RR.raw_to_art(v, st, a)
     gains, offs = RR.color_fit(a, A, v)
+    if not v["loop_rig"].get("color_fit", True):  # recorte do extract_cutout.py: as cores do desenho já valem
+        gains, offs = np.ones(3), np.zeros(3)
     doc = RR.Doc()
     Q = int(cfg.get("quality", 92))  # webp: qualidade das cores e do alfa (menor = pacote menor)
     AQ = int(cfg.get("alpha_quality", 100))
@@ -566,6 +575,25 @@ def build(v: dict, st: dict) -> None:
         rigid_w = [np.clip(cv2.GaussianBlur(poly_art(cfg["bones"][n]["region"], A, (AW, AH)), (0, 0), 6 * RR.K) * 2, 0, 1)
                    if n in pf_["occluders"] else np.zeros((AH, AW), np.float32) for n in names]
     fig_asset = doc.asset(out_dir, "figura", rest_art, fig_al, Q, AQ)
+
+    # bocas: a pintura da boca editada, só na elipse, desenhada com a malha da figura (meshFrom)
+    mouths, mcfg = [], cfg.get("mouths")
+    if mcfg:
+        ell = np.zeros((h, w), np.float32)
+        cv2.ellipse(ell, tuple(mcfg["center"]), tuple(mcfg["radii"]), 0, 0, 360, 1.0, -1)
+        ell = cv2.GaussianBlur(ell, (0, 0), mcfg.get("feather", 9))
+        for s in mcfg["shapes"]:
+            rgb, al = RR.to_art(RG.load_like(C.WORK / s["src"], a), ell, A, (AW, AH), gains, offs)
+            asset = doc.asset(out_dir, s["id"], rgb, al * person, Q, AQ)
+            # borda 100% transparente: a malha da figura passa do retângulo e a textura repete a borda
+            f, x, y, iw, ih = doc.images[asset[0]]
+            im = Image.open(out_dir / f)
+            pad = Image.new("RGBA", (iw + 4, ih + 4), (0, 0, 0, 0))
+            pad.paste(im, (2, 2))
+            pad.save(out_dir / f, "WEBP", quality=Q, alpha_quality=AQ, method=6)
+            doc.images[asset[0]] = [f, x - 2, y - 2, iw + 4, ih + 4]
+            mouths.append({"id": s["id"], "image": asset[0], "opacity": 1, "meshFrom": "figura",
+                           "opacityBy": {"param": mcfg["param"], "from": s["from"], "to": s["to"]}})
 
     # ossos: raiz parada + móveis (filho começa na ponta do pai)
     bones = [{"id": "fixo", "parent": None, "x": 0.0, "y": 0.0, "rotation": 0.0, "length": 1.0}]
@@ -1249,11 +1277,21 @@ def build(v: dict, st: dict) -> None:
             *[{k: d[k] for k in ("id", "image", "opacity", "mesh") if k in d} for d in pose_rest],
             *[{k: d[k] for k in ("id", "image", "opacity", "mesh") if k in d} for d in pose_hand],
             *[{k: d[k] for k in ("id", "image", "opacity", "mesh") if k in d} for d in pose_front],
+            *mouths,
         ],
         "anims": anims,
         "idleMs": cfg.get("idleMs", [300, 600]),
         "weights": {"idle": 0, "gesture": 1},
     }
+    if mcfg:  # o site manda a abertura da boca (0..1) por este parâmetro
+        puppet.setdefault("params", {})[mcfg["param"]] = {"default": 0, "ease": mcfg.get("ease", 0.05)}
+    if cfg.get("amp"):  # intensidade: a rotação animada se afasta da neutra (rest_rot) at0..at1 vezes
+        am = cfg["amp"]
+        puppet["ampBy"] = {"param": am["param"], "at0": am["at0"], "at1": am["at1"],
+                           "rest": {b: round(rest_rot[b], 5) for b in cfg["motions"] if b in rest_rot}}
+        if am.get("at0By"):  # ossos com outro at0 (ex.: o pé parado enquanto não canta)
+            puppet["ampBy"]["at0By"] = am["at0By"]
+        puppet.setdefault("params", {})[am["param"]] = {"default": 0, "ease": am.get("ease", 1.0)}
     if cfg.get("vars"):  # variáveis de estado (sem camadas): só pesam no sorteio dos trechos
         puppet["vars"] = {k: {"max": vv["max"], "layers": []} for k, vv in cfg["vars"].items()}
     if cfg.get("music"):  # o site toca as notas no tempo do gesto (GuildPuppetCanvas -> cue)
