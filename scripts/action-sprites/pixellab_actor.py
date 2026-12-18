@@ -85,6 +85,15 @@ def load_frame(config: dict, action: str, ref: int | str) -> Image.Image:
     return Image.open(path).convert("RGBA")
 
 
+def center(frame: Image.Image, side: int) -> Image.Image:
+    """O PixelLab aumenta o quadro das ações largas, sempre pelo centro: assim todas voltam a ter o mesmo tamanho."""
+    if frame.size == (side, side):
+        return frame
+    out = Image.new("RGBA", (side, side))
+    out.paste(frame, ((side - frame.width) // 2, (side - frame.height) // 2))
+    return out
+
+
 def main() -> int:
     config = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     if not (REPO / config["source"]).is_dir():
@@ -93,10 +102,13 @@ def main() -> int:
     frames = Path(tempfile.mkdtemp(prefix="pixellab-"))
     try:
         size = 0
+        side = max(
+            max(load_frame(config, action, ref).size) for action, spec in config["actions"].items() for ref in spec["order"]
+        )
         for action, spec in config["actions"].items():
             (frames / action).mkdir()
             for index, ref in enumerate(spec["order"]):
-                frame = load_frame(config, action, ref)
+                frame = center(load_frame(config, action, ref), side)
                 if config.get("fade"):
                     frame = tint_fade(frame, config["fade"])
                 image = restyle(frame, palette, config.get("greyEdge", 0))

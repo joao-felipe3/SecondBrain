@@ -1,5 +1,5 @@
 <template>
-  <!-- Prova do PixelLab (só no /hero-lab, Project/FASE-10-PROVA-PIXELLAB.md): o herói contra o Grolm na floresta.
+  <!-- Prova do PixelLab (só no /hero-lab, Project/FASE-10-PROVA-PIXELLAB.md): o herói contra os monstros novos na floresta.
        Usa a mesma coreografia, os mesmos efeitos e o mesmo estilo do PixelArena, que fica como está. -->
   <div ref="frameEl" class="pixel-arena-frame">
     <div class="pixel-viewport" :style="sizeStyle">
@@ -10,6 +10,7 @@
           class="pixel-fighter"
           :class="[
             `is-${side}`,
+            side === 'enemy' && `is-${foe.size}`,
             {
               'is-acting': beat[`${side}At`] === 1,
               'is-struck': side === 'enemy' && fx.monsterStruck.value,
@@ -20,12 +21,12 @@
         >
           <span class="pixel-shadow" />
           <ActionSpritePlayer
-            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : GROLM.manifestUrl"
-            :action="side === 'hero' ? beat.hero : grolmAction"
+            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : foe.manifestUrl"
+            :action="side === 'hero' ? beat.hero : foeAction"
             :zoom="zoom"
             :size="48"
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
-            fallback-emoji="👑"
+            :fallback-emoji="foe.emoji"
             force-motion
           />
         </div>
@@ -36,7 +37,7 @@
           class="pixel-fx"
           :class="IMPACT_CLASS[beat.impact]"
           :style="{
-            ...(beat.impact === 'enemy' ? near('enemy', -12, -GROLM.chest) : near('hero', 12, -34)),
+            ...(beat.impact === 'enemy' ? near('enemy', -12, -foe.chest) : near('hero', 12, -34)),
             '--frames': 6,
             '--size': beat.impact === 'guard' ? 36 : 48,
           }"
@@ -45,12 +46,12 @@
         <template v-for="pop in fx.damagePops.value" :key="pop.id">
           <span
             class="pixel-fx is-spark"
-            :style="{ ...near('enemy', 5, -GROLM.chest), '--frames': 5, '--size': 24 }"
+            :style="{ ...near('enemy', 5, -foe.chest), '--frames': 5, '--size': 24 }"
           />
           <span
             class="pixel-number"
             :class="{ 'is-crit': pop.crit }"
-            :style="near('enemy', pop.drift / 3, -GROLM.head)"
+            :style="near('enemy', pop.drift / 3, -foe.head)"
           >
             <span
               v-for="(digit, i) in digits(pop.text)"
@@ -71,6 +72,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import type { MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
 import { useCombatStore } from '~/stores/combat';
 
@@ -78,13 +80,46 @@ type Side = 'hero' | 'enemy';
 
 const SIDES: Side[] = ['hero', 'enemy'];
 /** medidas em px de arte, como em `monsterActors.ts` */
-const GROLM = {
+interface Foe {
+  manifestUrl: string;
+  emoji: string;
+  size: 'small' | 'large';
+  chest: number;
+  head: number;
+  /** a distância entre os dois quando um avança: a espada alcança de mais longe, sem pisar na arma do outro */
+  reach: Record<Side, number>;
+  /** a travessia, em ciclos inteiros da corrida, para os pés não deslizarem */
+  walkMs: number;
+}
+const GROLM: Foe = {
   manifestUrl: '/sprites/monsters/grolm-px/manifest.json',
+  emoji: '👑',
+  size: 'large',
   chest: 26,
   head: 94,
-  /** a distância entre os dois quando um avança: a espada alcança de mais longe, sem pisar na clava */
   reach: { hero: 74, enemy: 64 },
+  walkMs: 1500,
 };
+const GOBLIN: Foe = {
+  manifestUrl: '/sprites/monsters/goblin-pl/manifest.json',
+  emoji: '👺',
+  size: 'small',
+  chest: 15,
+  head: 70,
+  reach: { hero: 62, enemy: 58 },
+  walkMs: 1140,
+};
+const GOLEM: Foe = {
+  manifestUrl: '/sprites/monsters/golem-pl/manifest.json',
+  emoji: '🪨',
+  size: 'large',
+  chest: 40,
+  head: 106,
+  reach: { hero: 78, enemy: 78 },
+  walkMs: 2000,
+};
+/** quem ainda não tem desenho novo aparece como o Grolm */
+const FOES: Partial<Record<MonsterType, Foe>> = { goblin: GOBLIN, golem: GOLEM };
 /** as medidas das cenas de `scene_forest.py`, iguais em todas */
 const SCENE: { width: number; height: number; stands: Record<Side, [number, number]> } = {
   width: 480,
@@ -92,15 +127,14 @@ const SCENE: { width: number; height: number; stands: Record<Side, [number, numb
   stands: { hero: [152, 208], enemy: [328, 196] },
 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
-/** a travessia do Grolm (o mesmo tempo está no CSS): três ciclos da caminhada, para os pés não deslizarem */
-const WALK_MS = 1500;
-/** a luta de sempre, com mais tempo nos momentos em que ele avança ou recua */
-const GROLM_SCRIPTS = Object.fromEntries(
-  Object.entries(SCRIPTS).map(([state, beats]) => [
-    state,
-    beats.map((b, i) => (b.enemyAt === (beats[i - 1]?.enemyAt ?? 0) ? b : { ...b, ms: WALK_MS })),
-  ]),
-) as typeof SCRIPTS;
+/** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */
+const scriptsFor = (walkMs: number) =>
+  Object.fromEntries(
+    Object.entries(SCRIPTS).map(([state, beats]) => [
+      state,
+      beats.map((b, i) => (b.enemyAt === (beats[i - 1]?.enemyAt ?? 0) ? b : { ...b, ms: walkMs })),
+    ]),
+  ) as typeof SCRIPTS;
 
 /** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói */
 const props = withDefaults(defineProps<{ maxZoom?: number; scene?: string; hero?: string }>(), {
@@ -111,11 +145,12 @@ const props = withDefaults(defineProps<{ maxZoom?: number; scene?: string; hero?
 
 const combat = useCombatStore();
 const fx = useCombatHitFx(combat);
+const foe = computed(() => FOES[combat.entity?.monsterType as MonsterType] ?? GROLM);
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: beat, blows } = useCombatChoreography(
   computed(() => combat.state),
   defeated,
-  GROLM_SCRIPTS,
+  computed(() => scriptsFor(foe.value.walkMs)),
 );
 
 const frameEl = ref<HTMLElement | null>(null);
@@ -131,6 +166,7 @@ const sizeStyle = computed(() => ({
 const arenaStyle = computed(() => ({
   ...sizeStyle.value,
   '--z': `${zoom.value}px`,
+  '--walk': `${foe.value.walkMs}ms`,
   backgroundImage: `url(/sprites/scenes/${props.scene}.webp)`,
 }));
 
@@ -142,10 +178,10 @@ watch(
   () => {
     marching.value = true;
     clearTimeout(marchTimer);
-    marchTimer = setTimeout(() => (marching.value = false), WALK_MS);
+    marchTimer = setTimeout(() => (marching.value = false), foe.value.walkMs);
   },
 );
-const grolmAction = computed(() => {
+const foeAction = computed(() => {
   if (!marching.value || beat.value.enemy !== 'idle') return beat.value.enemy;
   return beat.value.enemyAt === 1 ? 'run' : 'flee';
 });
@@ -153,7 +189,7 @@ const grolmAction = computed(() => {
 /** um ponto junto de um lutador, onde ele estiver agora */
 function near(side: Side, dx: number, dy: number): Record<string, string> {
   const { hero, enemy } = SCENE.stands;
-  const run = enemy[0] - hero[0] - GROLM.reach[side];
+  const run = enemy[0] - hero[0] - foe.value.reach[side];
   const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
   const [x, y] = SCENE.stands[side];
   return { left: `${(x + moved + dx) * zoom.value}px`, top: `${(y + dy) * zoom.value}px` };
@@ -184,11 +220,15 @@ onBeforeUnmount(() => {
 <style scoped src="./pixelArena.css"></style>
 <style scoped>
 .pixel-fighter.is-enemy {
-  transition-duration: 1.5s;
+  transition-duration: var(--walk);
 }
-.is-enemy .pixel-shadow {
+.is-large .pixel-shadow {
   width: calc(var(--z) * 50);
   height: calc(var(--z) * 11);
   bottom: calc(var(--z) * -4);
+}
+.is-small .pixel-shadow {
+  width: calc(var(--z) * 30);
+  height: calc(var(--z) * 7);
 }
 </style>

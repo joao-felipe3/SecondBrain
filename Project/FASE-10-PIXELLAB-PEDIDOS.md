@@ -89,6 +89,21 @@ lâmina em pé, ela tapou o rosto do Escudeiro. Não citar plantas na colheita: 
 - O leão dourado da capa do Cavaleiro é o mesmo do Veterano e do Lendário: ele foi da sua guilda.
 - Os Ecos da Névoa não têm pedido. São os outros monstros recoloridos por script.
 
+**Animações do goblin:** `idle`, `run` (0,9), `stab` (1,2), `hit` (1,2) e `fall_back`, todas de primeira. A adaga está na mão
+**esquerda**: usar `side: left` no golpe e prender `left_hand` na corrida. Conferir a mão da arma na consulta grátis antes de
+animar cada monstro.
+
+**Golem:** o pedido da tabela veio como um homem de pedra musculoso (`a130ef0d-6e38-48d1-a699-661e7d012968`). A segunda versão
+(`32ac2426-d6dc-4034-941b-a1c341c4c90e`) acertou com este texto:
+
+> chibi rock monster, squat and very wide, a walking pile of rough irregular brown-grey boulders stacked together, not human,
+> no muscles, no neck, the head is just a small round rock sunk low between two giant shoulder boulders, no mouth, no nose,
+> only two small glowing orange eyes in a dark crack, glowing orange ore veins in the gaps between the rocks, very long arms
+> ending in huge round boulder fists touching the ground, very short stubby legs, patches of dark moss on the shoulders
+
+A versão 2 foi a escolhida. Animações: `breathe_heavy` (0,7), `walk` (1,1), `cast_down` (1,1), `hit` e `fall_forward`, todas de
+primeira.
+
 **Testes com o saldo grátis (18/12/2026):** o goblin saiu de primeira (`84306eac-ea47-4d70-8bf1-5dbd6a135829`). O slime
 veio com perninhas, sem as folhas por dentro e com um risco laranja; refazer pedindo `smooth flat bottom, puddle base`.
 

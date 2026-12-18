@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, unref, watch, type MaybeRef, type Ref } from 'vue';
 import type { CombatState, HeroAction } from './heroActor';
 import type { MonsterAction } from './monsterActors';
 
@@ -69,16 +69,17 @@ export const SCRIPTS: Record<CombatState, Beat[]> = {
 export function useCombatChoreography(
   state: Ref<CombatState>,
   defeated: Ref<boolean>,
-  scripts: Record<CombatState, Beat[]> = SCRIPTS,
+  scriptsSource: MaybeRef<Record<CombatState, Beat[]>> = SCRIPTS,
 ) {
   const step = ref(0);
   /** muda a cada golpe encenado, para o efeito recomeçar */
   const blows = ref(0);
   let timer: ReturnType<typeof setTimeout> | null = null;
+  const scriptFor = () => unref(scriptsSource)[state.value] ?? SCRIPTS.IDLE;
 
   const current = computed<Beat>(() => {
     if (defeated.value) return beat(0, 'victory', 'defeat');
-    const script = scripts[state.value] ?? scripts.IDLE;
+    const script = scriptFor();
     return script[step.value % script.length]!;
   });
 
@@ -91,7 +92,7 @@ export function useCombatChoreography(
     stop();
     if (defeated.value) return;
     timer = setTimeout(() => {
-      step.value = (step.value + 1) % (scripts[state.value] ?? scripts.IDLE).length;
+      step.value = (step.value + 1) % scriptFor().length;
       if (current.value.impact) blows.value += 1;
       schedule();
     }, current.value.ms);

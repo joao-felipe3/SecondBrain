@@ -122,7 +122,8 @@ Para o mês pago não correr enquanto se decide.
 
 ### Etapa 4. Monstros atuais
 
-- [ ] Goblin, slime, golem e Cavaleiro Vazio.
+- [x] Goblin (`monsters/goblin-pl`) e golem (`monsters/golem-pl`, versão 2), na prova do `/hero-lab`.
+- [ ] Slime e Cavaleiro Vazio.
 - [x] Arena do Grolm (`floresta-chefe-px`), com o saldo grátis.
 - [ ] Acampamento da pausa.
 
@@ -175,6 +176,9 @@ a 5 também, porque é texto.
 | 18/12/2026 | 3     | Nove ações do Aprendiz         |       27 |    42 | 1.958         |
 | 18/12/2026 | 3     | Escudeiro parado               |       15 |    15 | 1.943         |
 | 18/12/2026 | 3     | Nove ações do Escudeiro        |       27 |    30 | 1.913         |
+| 18/12/2026 | 4     | Cinco animações do goblin      |       15 |    15 | 1.898         |
+| 18/12/2026 | 4     | Golem parado, 2 versões        |        3 |     6 | 1.892         |
+| 18/12/2026 | 4     | Cinco animações do golem       |       15 |    15 | 1.877         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
