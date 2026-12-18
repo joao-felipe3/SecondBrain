@@ -1,0 +1,189 @@
+# Fase 10: plano de um mês de PixelLab
+
+Escrito em 18/12/2026, depois da [prova](FASE-10-PROVA-PIXELLAB.md). Cobre herói, monstros, cenários e o mapa da campanha.
+As regiões, os monstros e os cenários foram **aprovados em 18/12/2026**; nada disso está no código nem no roteiro ainda.
+
+## 1. Quantas gerações
+
+| Frente                   | O que entra                                                |  Gerações |
+| ------------------------ | ---------------------------------------------------------- | --------: |
+| Herói                    | Base (15), 4 roupas (60), 9 ações em 5 roupas (135)        |       210 |
+| Capa e espada curta      | 2 camadas nas 5 roupas                                     |       520 |
+| Monstros atuais          | Goblin, slime, golem, Cavaleiro Vazio e a derrota do Grolm |        82 |
+| Monstros novos           | 5 comuns e 3 chefes (seção 3)                              |       156 |
+| Cenários                 | 4 regiões, a arena do Grolm e o acampamento (seção 4)      |       116 |
+| Mapa da campanha         | Mapa pintado (25) e 10 marcos                              |        35 |
+| **Total**                |                                                            | **1.119** |
+| **Com 50% para refazer** |                                                            | **1.680** |
+
+- **Já feito com o saldo grátis:** herói parado, goblin parado, derrota e arena do Grolm. Se você aprovar, faltam cerca de
+  1.093 gerações, ou 1.640 com a folga.
+- **Plano:** Tier 1, US$ 12 por mês, 2.000 gerações e 8 pedidos ao mesmo tempo. Sobram cerca de 320. Valores informados
+  pela ajuda do PixelLab em 18/12/2026; conferir no site antes de pagar.
+- **Número mais incerto:** capa e espada. O PixelLab só dá o preço exato depois da assinatura, e esse orçamento é grátis.
+- **De onde vêm os preços:** personagem 2 a 4, animação por esqueleto 3, criatura que não anda em duas pernas cerca de 25
+  com as animações, objeto de cenário 1, tileset `pro` 15, imagem grande 25.
+- **A folga de 50%:** na prova, o Grolm saiu de primeira e a floresta gastou 10 gerações onde 6 bastariam.
+
+## 2. Regiões
+
+A ordem segue o roteiro: no Final B da floresta, Nara reaparece na região 3, o Pântano. O fio comum é que Aldren, o
+Cavaleiro Vazio, passou por cada lugar antes de você e ofereceu a cada chefe um jeito de não terminar o que começou.
+
+| #   | Região                  | Nível | Quem volta                       | O que ela representa        |
+| --- | ----------------------- | ----: | -------------------------------- | --------------------------- |
+| 1   | Floresta do Sino Calado |     1 | Nara e Bram                      | Começar                     |
+| 2   | Minas da Veia Partida   |     5 | Gloin                            | Perfeccionismo              |
+| 3   | Pântano das Promessas   |    10 | Korga e Pip (e Nara, no Final B) | Prometer mais do que cabe   |
+| 4   | Ruínas do Coro Mudo     |    20 | O arquivista e Ivo               | Esquecer o que já foi feito |
+| 5   | O Salão Vazio           |    35 | Aldren, se a história permitir   | O que ficou pela metade     |
+
+Os níveis são os das roupas do herói: cada roupa nova abre uma região.
+
+## 3. Monstros
+
+Cada um tem `idle`, caminhada, `attack`, `hit` e `defeat`. O recuo usa a caminhada ao contrário, sem gasto. A campanha só
+troca o monstro desenhado; HP e dano continuam vindo da tarefa.
+
+| Região   | Monstro                   | Papel | Como é                                                                   | Gerações |
+| -------- | ------------------------- | ----- | ------------------------------------------------------------------------ | -------: |
+| Floresta | Slime da Procrastinação   | Comum | O atual, redesenhado: gota verde com folhas e um galho presos dentro     |       25 |
+| Floresta | Goblin da Distração       | Comum | Magro, orelhas grandes, faca curta; da mesma tribo do Grolm              |       17 |
+| Floresta | Grolm                     | Chefe | Pronto, com a derrota                                                    |        3 |
+| Minas    | Golem de Prazo            | Comum | O atual, redesenhado: blocos de pedra com veios de minério aceso         |       18 |
+| Minas    | Kobold do Retoque         | Comum | Pequeno, capacete com vela, polindo a mesma pedra sem parar              |       17 |
+| Minas    | Dorn, o Capataz de Ferro  | Chefe | Anão enorme em armadura enferrujada, marreta; manda refazer tudo         |       18 |
+| Pântano  | Sapo Lanceiro             | Comum | Sapo gordo de pé, lança de junco, colar de bilhetes molhados             |       17 |
+| Pântano  | Fogo-fátuo                | Comum | Chama azul flutuante com rosto; chama para outro caminho                 |       25 |
+| Pântano  | Morga, a Bruxa do Lodo    | Chefe | Curvada, chapéu de raízes, cajado cheio de fitas, uma para cada promessa |       18 |
+| Ruínas   | Armadura Oca              | Comum | Armadura que anda sem ninguém dentro; antecipa o Cavaleiro Vazio         |       18 |
+| Ruínas   | Livro Faminto             | Comum | Livro com dentes que come as próprias páginas                            |       25 |
+| Ruínas   | O Escriba Sem Rosto       | Chefe | Túnica longa, capuz vazio, pena do tamanho de uma lança; apaga nomes     |       18 |
+| Final    | Ecos da Névoa             | Comum | Monstros já vencidos, recoloridos em cinza-azulado por script            |        0 |
+| Final    | Aldren, o Cavaleiro Vazio | Chefe | O atual, redesenhado: armadura nobre gasta, névoa saindo das frestas     |       19 |
+
+A maioria anda em duas pernas de propósito: esses aceitam animação por esqueleto, que na prova saiu de primeira. Só o
+slime, o fogo-fátuo e o livro são mais arriscados.
+
+## 4. Cenários
+
+Cada região nova usa um tileset e cerca de 10 objetos, e rende **duas cenas** de 480×270: a trilha e a arena do chefe. A luz
+e as sombras são feitas por script, como na floresta.
+
+| Região      | Trilha (coleta e caça)                                               | Arena do chefe                                                    | Gerações |
+| ----------- | -------------------------------------------------------------------- | ----------------------------------------------------------------- | -------: |
+| Floresta    | Pronta                                                               | Acampamento goblin: paliçada, tendas, tambores e o sino           |        6 |
+| Minas       | Túnel com trilhos, escoras, vagonete, cristais e cogumelos           | Forja parada: bigorna, correntes, fornalha apagada                |       25 |
+| Pântano     | Passarela de tábuas, água escura, juncos, árvores tortas e lanternas | Ilha da bruxa: caldeirão, cabana e fitas penduradas               |       25 |
+| Ruínas      | Pátio com colunas caídas, estátuas sem rosto e hera                  | Biblioteca aberta ao céu: estantes, órgão quebrado                |       25 |
+| Final       | Estrada de pedra na névoa, com estandartes rasgados da guilda        | Espelho do Saguão: mesmas mesas, lareira apagada, cadeiras vazias |       25 |
+| Acampamento | Fogueira, barraca, tronco e mochila, sobre o chão de cada região     | Não tem                                                           |       10 |
+
+- As ervas de mana continuam sendo o que se colhe em todas as regiões. O desenho atual serve.
+- O foco pausado (`hide`) usa a trilha da região, com o herói atrás da pedra ou do tronco. Não gasta.
+
+### Mapa da campanha
+
+Um pergaminho com as cinco regiões ligadas por uma trilha: floresta embaixo à esquerda, minas na montanha, pântano no
+centro, ruínas no alto e o Salão Vazio no fim, coberto de névoa. Cada região tem um marco fechado e um aberto. A névoa, a
+trilha percorrida e a posição do herói são código.
+
+## 5. Etapas
+
+Cada etapa termina com a sua aprovação no `/hero-lab`. Nada vai para o Pomodoro antes da etapa 7.
+
+### Etapa 1. Antes de assinar
+
+Para o mês pago não correr enquanto se decide.
+
+- [x] Commit da prova.
+- [ ] Medir a fluidez no notebook (Intel HD 520).
+- [x] Derrota do Grolm, com o saldo grátis (3 gerações, de primeira).
+- [x] Aprovar as listas das seções 2, 3 e 4.
+- [x] Escrever o pedido em inglês de cada peça: [FASE-10-PIXELLAB-PEDIDOS.md](FASE-10-PIXELLAB-PEDIDOS.md).
+
+### Etapa 2. Assinar e testar o herói (até 45 gerações)
+
+- [x] Assinar o Tier 1 e conferir o saldo: 2.000 gerações, renova em **18/01/2027**.
+- [ ] Orçamento da capa e da espada. A capa parada custa 7 gerações; o preço de vesti-la em cada animação só aparece
+      depois que ela existe. A espada precisa de uma versão sem roupa do herói.
+- [x] Herói só pelo texto, sem enviar o desenho: feito com o saldo grátis, na segunda tentativa.
+- [x] Aprovar o herói novo no `/hero-lab`: aprovado em 18/12/2026.
+- [x] Animar `idle` e `attack`: saíram de primeira.
+
+**Se não parecer você**, o herói continua no caminho 3D e o resto do plano segue.
+
+### Etapa 3. Herói completo
+
+- [x] Nove ações no Aprendiz (`hero/aprendiz-pl`): `idle`, `run`, `attack`, `defend`, `hit`, `victory`, `gather`, `flee`, `hide`.
+- [ ] Escudeiro, Aventureiro, Veterano e Lendário (item 51 e AV12).
+- [ ] Capa e espada curta, primeiro em uma roupa só.
+
+### Etapa 4. Monstros atuais
+
+- [ ] Goblin, slime, golem e Cavaleiro Vazio.
+- [x] Arena do Grolm (`floresta-chefe-px`), com o saldo grátis.
+- [ ] Acampamento da pausa.
+
+### Etapa 5. Regiões novas, uma por vez
+
+- [ ] Minas: cenas, kobold e Dorn.
+- [ ] Pântano: cenas, sapo, fogo-fátuo e Morga.
+- [ ] Ruínas: cenas, armadura, livro e Escriba.
+- [ ] Salão Vazio: cenas e Ecos da Névoa.
+
+### Etapa 6. Mapa da campanha
+
+- [ ] Arte do mapa e marcos.
+- [ ] Tela com névoa, trilha e regiões (AV11).
+- [ ] Regiões liberadas pelo nível, calculadas no Backend (AV10).
+
+### Etapa 7. Levar ao Pomodoro
+
+- [ ] Trocar as folhas no `PixelArena.vue` e na tela cheia do foco.
+- [ ] Suíte de testes inteira e nova medição no notebook.
+
+### Etapa 8. Fechar o mês
+
+- [ ] Baixar todos os originais para `assets-raw/pixellab/`. A ajuda do PixelLab não confirma o acesso depois do fim do plano.
+- [ ] Registrar tudo em [LICENSES.md](../scripts/action-sprites/LICENSES.md).
+- [ ] Cancelar antes da renovação.
+
+As etapas 1 a 5 e a arte da 6 precisam do PixelLab. O código da 6 e a etapa 7 podem passar do mês. A história das regiões 2
+a 5 também, porque é texto.
+
+## 6. Regras de gasto
+
+- Conferir o saldo antes de cada lote.
+- Aprovar a peça parada antes de animar.
+- Parar e avisar se uma frente passar de 1,5 vez o previsto.
+- Se faltar saldo, cortar nesta ordem: espada em camada, capa em camada, fogo-fátuo, livro.
+- Gerar um tamanho só e ampliar ×2, ×3 ou ×4, em vez de uma folha para o painel e outra para a tela cheia.
+- Aplicar a paleta por script, não no pedido. Assim, trocar de paleta depois não gasta gerações.
+
+## 7. Gasto real
+
+| Data       | Etapa | Peça                           | Previsto | Gasto | Saldo         |
+| ---------- | ----- | ------------------------------ | -------: | ----: | ------------- |
+| 18/12/2026 | Prova | Floresta, Grolm e caminhada    |        — |    24 | 16 (de teste) |
+| 18/12/2026 | 1     | Derrota do Grolm               |        3 |     3 | 13 (de teste) |
+| 18/12/2026 | 2     | Herói pelo texto, 2 tentativas |       15 |     4 | 9             |
+| 18/12/2026 | 4     | Goblin parado                  |        2 |     2 | 7             |
+| 18/12/2026 | 4     | Arena do Grolm, 6 objetos      |        6 |     6 | 1             |
+| 18/12/2026 | 4     | Slime parado, teste            |        — |     1 | 0             |
+| 18/12/2026 | 3     | Nove ações do Aprendiz         |       27 |    42 | 1.958         |
+
+O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
+A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
+
+## 8. Decisões suas
+
+| #   | Pergunta                         | Proposta                                                                                      |
+| --- | -------------------------------- | --------------------------------------------------------------------------------------------- |
+| P1  | As regiões, os nomes e os temas? | **Aprovado em 18/12:** os da seção 2                                                          |
+| P2  | Os monstros e chefes?            | **Aprovado em 18/12:** os da seção 3                                                          |
+| P3  | Uma região abre só pelo nível?   | Não: pelo nível **ou** ao terminar a anterior, para ninguém ficar parado esperando o nível 35 |
+| P4  | Aldren pode voltar ao Saguão?    | Sim, em um dos finais, conforme as marcas da campanha                                         |
+| P5  | A ENDESGA 32 continua?           | Sim, pedindo a licença ao autor antes de publicar o app                                       |
+
+A ferida e o dilema de cada companheiro continuam em aberto e entram no roteiro de cada região.

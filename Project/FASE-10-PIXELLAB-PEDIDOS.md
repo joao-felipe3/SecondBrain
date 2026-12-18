@@ -1,0 +1,117 @@
+# Fase 10: os pedidos para o PixelLab
+
+Escrito em 18/12/2026. São os textos da etapa 1 do [plano](FASE-10-PIXELLAB-PLANO.md), prontos para usar quando a
+assinatura começar. Ficam em inglês, como na prova.
+
+## Regras que valem para todos
+
+- **Personagem:** modo `v3`, `low top-down`, contorno preto (o script troca depois). Monstros em `south-west`; o herói em
+  `south-east`, porque ele olha para o inimigo.
+- **Animação:** `skeleton-v3`, uma direção só, de 8 a 12 quadros.
+- **Paleta:** fora do pedido. Quem aplica é o `pixellab_actor.py`.
+- **Ordem:** gerar parado, aprovar, animar `idle` e `attack`, aprovar, animar o resto.
+- **O que a prova ensinou:**
+  - dizer a proporção logo no começo do texto (`chibi, very big head`);
+  - dizer onde a arma fica e em qual mão;
+  - na floresta, pedir cores apagadas, porque o verde sai azulado;
+  - pedir a terra embaixo (`lower`) e o piso elevado em cima (`upper`).
+
+## Herói
+
+A base saiu só do texto, no modo `v3` com 88 px, sem enviar o desenho do herói ao PixelLab (personagem
+`53ee4f4c-87fc-43b8-9ce3-d7170502f113`). A primeira tentativa, com `brown skin, short curly black hair`, veio com pele clara
+e cabelo liso; este é o texto da segunda. O cinza das laterais raspadas do cabelo é corrigido por script (`fade`, em
+`actors/aprendiz-pl.json`).
+
+> Base: chibi fantasy adventurer, Black Brazilian young man, dark brown skin on face, arms and hands, very short tightly
+> coiled afro hair with faded sides, hair close to the head, round black glasses, thin moustache and small goatee, confident
+> friendly smile, slim build with longer legs, cream linen tunic with rolled sleeves, brown leather belt with a small pouch,
+> beige trousers, brown leather boots, holding a short wooden training sword in one hand, sword held forward and low, ready
+> stance
+
+As outras roupas saem da base aprovada, com `create_character_state`. Todas terminam com
+`keep the same face, glasses, hair, goatee and body`.
+
+| Roupa       | Nível | Pedido                                                                                                                                                               |
+| ----------- | ----: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Escudeiro   |     5 | wearing a quilted blue-grey gambeson with wooden toggles over the cream tunic, leather bracers, beige trousers, brown boots                                          |
+| Aventureiro |    10 | wearing a studded brown leather coat with a diagonal strap, one steel pauldron on his left shoulder, blue cloth sash at the waist, dark trousers, steel shin guards  |
+| Veterano    |    20 | wearing full polished steel plate armour with a few gold trims, blue tabard with a golden lion hanging from the belt, no helmet                                      |
+| Lendário    |    35 | wearing ornate steel plate armour covered in golden engravings, thin golden circlet on the forehead, blue tabard with a golden lion hanging from the belt, no helmet |
+
+| Camada       | Pedido                                                                            |
+| ------------ | --------------------------------------------------------------------------------- |
+| Manto        | long blue wool cloak with a lighter blue lining, fastened by a round bronze clasp |
+| Espada curta | short steel sword with a straight crossguard, brown leather grip and round pommel |
+
+A espada não pode ser pedida sozinha: o PixelLab só separa uma arma de um personagem já desenhado com ela na mão.
+
+O que foi usado em cada ação do Aprendiz, todas com `skeleton-v3`. A direção é `south-east`, menos a fuga, em `south-west`.
+
+| Ação      | Quadros | Movimento                                                                       |
+| --------- | ------: | ------------------------------------------------------------------------------- |
+| `idle`    |      12 | movimento pronto `idle`, energia 1,2                                            |
+| `run`     |       8 | `run`, com a mão da espada presa junto ao quadril em todos os quadros           |
+| `attack`  |      10 | `slash`, energia 1,2                                                            |
+| `defend`  |      10 | poses escritas: mão à frente do peito, `sword upright in front`                 |
+| `hit`     |       8 | `hit`, energia 1,1                                                              |
+| `victory` |      10 | poses escritas: braço erguido **para o lado**, para a cabeça não tapar a espada |
+| `gather`  |      10 | `pick_up` com a mão esquerda, espada baixa na direita                           |
+| `flee`    |       8 | `run`, energia 1,2, com a mesma mão presa e a cabeça virada 20°                 |
+| `hide`    |      10 | poses escritas: agachado, olhando de um lado para o outro                       |
+
+**A espada some** quando a mão que a segura fica livre no movimento pronto. Fixar `right_hand` em todos os quadros e dizer no
+texto onde a espada está resolve. Não citar plantas na colheita: o PixelLab desenha a planta junto.
+
+## Monstros
+
+`idle`, caminhada, `attack`, `hit` e `defeat`. A caminhada, a reação e a derrota repetem as do Grolm, que funcionaram.
+
+| Monstro         | Tamanho | Pedido                                                                                                                                                                                                                          | Ataque                                                    |
+| --------------- | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Goblin          |      64 | chibi goblin scout, very big head, skinny body, olive green skin, huge pointed ears, sly yellow eyes, ragged brown hood, small rusty dagger in one hand held low                                                                | quick lunge and stab                                      |
+| Slime           |      48 | round blob of translucent dark green slime, two sleepy eyes, dead leaves and a small twig trapped inside, wet highlights, no arms, no legs                                                                                      | squashes down, then springs forward                       |
+| Golem           |     104 | chibi stone golem, wide heavy body made of rough grey boulders, tiny head sunk between huge shoulders, glowing orange ore veins in the cracks, long arms with fists near the ground                                             | raises both fists and slams the ground                    |
+| Kobold          |      64 | chibi kobold miner, big reptile head with short horns, small hunched body, dull red scales, iron helmet with a lit candle on top, leather apron, holding a small pickaxe in one hand                                            | overhead pickaxe strike                                   |
+| Dorn            |     112 | chibi giant dwarf foreman, very wide body, long dark iron-grey braided beard, rusted heavy plate armour, stern glowing orange eyes, huge iron sledgehammer held in both hands                                                   | slow wind-up, crushing sledgehammer blow                  |
+| Sapo Lanceiro   |      72 | chibi fat toad warrior standing on two legs, wide mouth, murky green and ochre skin, necklace of wet paper notes, reed loincloth, long reed spear in one hand                                                                   | hops forward and thrusts the spear                        |
+| Fogo-fátuo      |      48 | floating ball of pale blue ghost fire, mischievous face, flame tongue on top, small trailing sparks, no arms, no legs                                                                                                           | swells up and bursts into a flare                         |
+| Morga           |     104 | chibi old swamp witch, hunched back, big nose, wide hat made of twisted roots and moss, tattered dark green and purple robe, gnarled staff covered with many coloured ribbons in one hand                                       | strikes the ground with the staff, casts forward          |
+| Armadura Oca    |      96 | chibi empty suit of knight armour walking by itself, no body inside, black void in the open visor, tarnished dark steel, torn grey cloth, longsword in one hand held low                                                        | stiff horizontal sword slash                              |
+| Livro Faminto   |      56 | large old leather-bound book standing upright, open like a mouth, torn pages as sharp teeth, ribbon bookmark as a tongue, two eyes on the cover, brass corners, no arms, no legs                                                | leaps and snaps shut                                      |
+| O Escriba       |     112 | chibi tall faceless scribe, long dark indigo robe with ink stains, deep hood with only darkness inside, scrolls hanging from the belt, holding a giant white quill as a spear                                                   | sweeps the giant quill in a wide arc                      |
+| Cavaleiro Vazio |     144 | chibi fallen noble knight, broad ornate dark steel plate armour with worn gold trim, closed helmet with a faint cold blue glow in the visor, torn dark blue cape with a faded golden lion, large greatsword resting on one side | raises the greatsword and brings it down in a heavy swing |
+
+- Os três sem braços nem pernas (slime, fogo-fátuo e livro) não aceitam o modo `v3` a partir de texto. Primeiro sai o
+  desenho parado; depois ele vira personagem pelo modo `pro` e anima por texto.
+- O leão dourado da capa do Cavaleiro é o mesmo do Veterano e do Lendário: ele foi da sua guilda.
+- Os Ecos da Névoa não têm pedido. São os outros monstros recoloridos por script.
+
+**Testes com o saldo grátis (18/12/2026):** o goblin saiu de primeira (`84306eac-ea47-4d70-8bf1-5dbd6a135829`). O slime
+veio com perninhas, sem as folhas por dentro e com um risco laranja; refazer pedindo `smooth flat bottom, puddle base`.
+
+## Cenários
+
+Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
+`dark, muted colours, crisp pixel art`.
+
+| Região      | Tileset (embaixo → em cima)                          | Objetos da trilha                                                                                                                                               | Objetos da arena                                                                                          |
+| ----------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Floresta    | pronto                                               | prontos                                                                                                                                                         | wooden palisade, hide tent, war drums, campfire, great bronze bell on a wooden frame, goblin totem        |
+| Minas       | packed grey-brown mine floor → rough dark rock ledge | wooden support beam, mine cart full of ore, broken rail track, blue crystals, glowing mushrooms, hanging lantern                                                | cold stone forge, big anvil, hanging iron chains, rack of unfinished weapons                              |
+| Pântano     | dark still swamp water → muddy moss bank             | crooked dead tree, reeds, plank walkway, lily pads, lantern on a pole                                                                                           | witch hut on stilts, bubbling cauldron, branch with hanging ribbons, pile of old letters, mossy stump     |
+| Ruínas      | cracked pale stone paving → overgrown grass and ivy  | broken marble column, faceless statue, ivy-covered arch, fallen stone blocks, stone bench                                                                       | tall ruined bookshelf, broken pipe organ, lectern with an open book, pile of torn books, candle stand     |
+| Final       | cold grey flagstones → pale grey mist-covered ground | torn blue banner with a faded lion, broken guild signpost, abandoned cart, leaning iron lamp post, snapped sword                                                | unlit stone fireplace, long empty wooden table, empty chairs, dusty reception counter, blank notice board |
+| Acampamento | o chão da região                                     | small campfire with embers, canvas tent, log seat, backpack with bedroll, cooking pot, hanging lantern, stacked firewood, herb bundle, folded map, wooden crate | não tem                                                                                                   |
+
+## Mapa da campanha
+
+`create_image_pro`, 480×270:
+
+> old parchment fantasy map seen from above, pixel art, dark pine forest in the lower left, rocky mountain with a mine
+> entrance on the left, murky swamp with crooked trees in the centre, ruined stone city on a hill in the upper right, lone
+> dark hall on a far cliff at the right edge, rivers and hills between them, muted ink and sepia colours, no text, no
+> letters, no path, no icons
+
+Os marcos são dez objetos de 32 px, um aberto e um fechado por região: `bronze bell`, `mine cart`, `lantern with ribbons`,
+`open book` e `lion banner`. O fechado é o mesmo objeto, de pedra e coberto de hera.

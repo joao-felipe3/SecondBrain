@@ -1,0 +1,194 @@
+<template>
+  <!-- Prova do PixelLab (só no /hero-lab, Project/FASE-10-PROVA-PIXELLAB.md): o herói contra o Grolm na floresta.
+       Usa a mesma coreografia, os mesmos efeitos e o mesmo estilo do PixelArena, que fica como está. -->
+  <div ref="frameEl" class="pixel-arena-frame">
+    <div class="pixel-viewport" :style="sizeStyle">
+      <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
+        <div
+          v-for="side in SIDES"
+          :key="side"
+          class="pixel-fighter"
+          :class="[
+            `is-${side}`,
+            {
+              'is-acting': beat[`${side}At`] === 1,
+              'is-struck': side === 'enemy' && fx.monsterStruck.value,
+              'is-hurt': side === 'hero' && fx.heroHurt.value,
+            },
+          ]"
+          :style="near(side, 0, 0)"
+        >
+          <span class="pixel-shadow" />
+          <ActionSpritePlayer
+            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : GROLM.manifestUrl"
+            :action="side === 'hero' ? beat.hero : grolmAction"
+            :zoom="zoom"
+            :size="48"
+            :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
+            fallback-emoji="👑"
+            force-motion
+          />
+        </div>
+
+        <span
+          v-if="beat.impact"
+          :key="`golpe-${blows}`"
+          class="pixel-fx"
+          :class="IMPACT_CLASS[beat.impact]"
+          :style="{
+            ...(beat.impact === 'enemy' ? near('enemy', -12, -GROLM.chest) : near('hero', 12, -34)),
+            '--frames': 6,
+            '--size': beat.impact === 'guard' ? 36 : 48,
+          }"
+        />
+
+        <template v-for="pop in fx.damagePops.value" :key="pop.id">
+          <span
+            class="pixel-fx is-spark"
+            :style="{ ...near('enemy', 5, -GROLM.chest), '--frames': 5, '--size': 24 }"
+          />
+          <span
+            class="pixel-number"
+            :class="{ 'is-crit': pop.crit }"
+            :style="near('enemy', pop.drift / 3, -GROLM.head)"
+          >
+            <span
+              v-for="(digit, i) in digits(pop.text)"
+              :key="i"
+              class="pixel-glyph"
+              :style="{
+                backgroundPosition: `calc(${digit} * -7 * var(--g)) calc(${pop.crit ? 1 : 0} * -9 * var(--g))`,
+              }"
+            />
+          </span>
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
+import { useCombatStore } from '~/stores/combat';
+
+type Side = 'hero' | 'enemy';
+
+const SIDES: Side[] = ['hero', 'enemy'];
+/** medidas em px de arte, como em `monsterActors.ts` */
+const GROLM = {
+  manifestUrl: '/sprites/monsters/grolm-px/manifest.json',
+  chest: 26,
+  head: 94,
+  /** a distância entre os dois quando um avança: a espada alcança de mais longe, sem pisar na clava */
+  reach: { hero: 74, enemy: 64 },
+};
+/** as medidas das cenas de `scene_forest.py`, iguais em todas */
+const SCENE: { width: number; height: number; stands: Record<Side, [number, number]> } = {
+  width: 480,
+  height: 270,
+  stands: { hero: [152, 208], enemy: [328, 196] },
+};
+const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
+/** a travessia do Grolm (o mesmo tempo está no CSS): três ciclos da caminhada, para os pés não deslizarem */
+const WALK_MS = 1500;
+/** a luta de sempre, com mais tempo nos momentos em que ele avança ou recua */
+const GROLM_SCRIPTS = Object.fromEntries(
+  Object.entries(SCRIPTS).map(([state, beats]) => [
+    state,
+    beats.map((b, i) => (b.enemyAt === (beats[i - 1]?.enemyAt ?? 0) ? b : { ...b, ms: WALK_MS })),
+  ]),
+) as typeof SCRIPTS;
+
+/** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói */
+const props = withDefaults(defineProps<{ maxZoom?: number; scene?: string; hero?: string }>(), {
+  maxZoom: 3,
+  scene: 'floresta-px',
+  hero: 'aprendiz-pl',
+});
+
+const combat = useCombatStore();
+const fx = useCombatHitFx(combat);
+const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
+const { current: beat, blows } = useCombatChoreography(
+  computed(() => combat.state),
+  defeated,
+  GROLM_SCRIPTS,
+);
+
+const frameEl = ref<HTMLElement | null>(null);
+const frameWidth = ref(0);
+// só ampliação inteira: com 1,5× os pixels saem de tamanhos diferentes
+const zoom = computed(() =>
+  Math.min(props.maxZoom, Math.max(1, Math.floor(frameWidth.value / SCENE.width))),
+);
+const sizeStyle = computed(() => ({
+  width: `${SCENE.width * zoom.value}px`,
+  height: `${SCENE.height * zoom.value}px`,
+}));
+const arenaStyle = computed(() => ({
+  ...sizeStyle.value,
+  '--z': `${zoom.value}px`,
+  backgroundImage: `url(/sprites/scenes/${props.scene}.webp)`,
+}));
+
+// avança andando e recua de costas, sem tirar os olhos do herói
+const marching = ref(false);
+let marchTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => beat.value.enemyAt,
+  () => {
+    marching.value = true;
+    clearTimeout(marchTimer);
+    marchTimer = setTimeout(() => (marching.value = false), WALK_MS);
+  },
+);
+const grolmAction = computed(() => {
+  if (!marching.value || beat.value.enemy !== 'idle') return beat.value.enemy;
+  return beat.value.enemyAt === 1 ? 'run' : 'flee';
+});
+
+/** um ponto junto de um lutador, onde ele estiver agora */
+function near(side: Side, dx: number, dy: number): Record<string, string> {
+  const { hero, enemy } = SCENE.stands;
+  const run = enemy[0] - hero[0] - GROLM.reach[side];
+  const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
+  const [x, y] = SCENE.stands[side];
+  return { left: `${(x + moved + dx) * zoom.value}px`, top: `${(y + dy) * zoom.value}px` };
+}
+
+/** os algarismos do dano na folha `digits.webp`; o sinal de menos é o 10 */
+function digits(text: string): number[] {
+  return [...text.replace(/[^\d−]/g, '')].map((ch) => (ch === '−' ? 10 : Number(ch)));
+}
+
+let resize: ResizeObserver | null = null;
+function fit() {
+  frameWidth.value = frameEl.value?.clientWidth ?? 0;
+}
+onMounted(() => {
+  fit();
+  if (typeof ResizeObserver !== 'undefined' && frameEl.value) {
+    resize = new ResizeObserver(fit);
+    resize.observe(frameEl.value);
+  }
+});
+onBeforeUnmount(() => {
+  resize?.disconnect();
+  clearTimeout(marchTimer);
+});
+</script>
+
+<style scoped src="./pixelArena.css"></style>
+<style scoped>
+.pixel-fighter.is-enemy {
+  transition-duration: 1.5s;
+}
+.is-enemy .pixel-shadow {
+  width: calc(var(--z) * 50);
+  height: calc(var(--z) * 11);
+  bottom: calc(var(--z) * -4);
+}
+</style>

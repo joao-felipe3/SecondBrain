@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "actorId": "monsters-grolm-px",
+  "frameSize": 136,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/grolm-px/idle.webp",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/monsters/grolm-px/run.webp",
+      "frames": 8,
+      "fps": 16,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/grolm-px/attack.webp",
+      "frames": 19,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/grolm-px/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/grolm-px/flee.webp",
+      "frames": 8,
+      "fps": 16,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/grolm-px/defeat.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 72,
+    "y": 111,
+    "width": 56,
+    "height": 82
+  }
+}

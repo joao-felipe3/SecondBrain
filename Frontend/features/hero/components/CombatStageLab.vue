@@ -13,6 +13,38 @@
       <button type="button" :class="{ on: view === 'herbs' }" @click="view = 'herbs'">
         Colheita na floresta
       </button>
+      <button type="button" :class="{ on: view === 'pixellab' }" @click="view = 'pixellab'">
+        PixelLab (prova)
+      </button>
+    </div>
+    <div v-if="view === 'pixellab'" class="lab-buttons" aria-label="Ampliação, cena e herói da prova">
+      <button
+        v-for="z in [2, 3]"
+        :key="z"
+        type="button"
+        :class="{ on: labZoom === z }"
+        @click="labZoom = z"
+      >
+        ×{{ z }}
+      </button>
+      <button
+        v-for="(label, id) in LAB_SCENES"
+        :key="id"
+        type="button"
+        :class="{ on: labScene === id }"
+        @click="labScene = id"
+      >
+        {{ label }}
+      </button>
+      <button
+        v-for="(label, id) in LAB_HEROES"
+        :key="id"
+        type="button"
+        :class="{ on: labHero === id }"
+        @click="labHero = id"
+      >
+        {{ label }}
+      </button>
     </div>
     <div class="lab-buttons">
       <button
@@ -57,6 +89,12 @@
         quest="gather"
       />
     </div>
+    <PixelLabArena
+      v-else-if="view === 'pixellab'"
+      :max-zoom="labZoom"
+      :scene="labScene"
+      :hero="labHero"
+    />
     <div v-else class="stage-frame">
       <CombatStage />
     </div>
@@ -67,6 +105,7 @@
 import { onMounted, ref } from 'vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
+import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatStore, type CombatFsmState } from '~/stores/combat';
 
@@ -78,7 +117,12 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const view = ref<'room' | 'panel' | 'screen' | 'herbs'>('room');
+const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab'>('room');
+const labZoom = ref(3);
+const LAB_SCENES = { 'floresta-px': 'Trilha', 'floresta-chefe-px': 'Acampamento goblin' };
+const labScene = ref<keyof typeof LAB_SCENES>('floresta-px');
+const LAB_HEROES = { 'aprendiz-pl': 'Herói novo', 'aprendiz-px': 'Herói atual' };
+const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
 
 function apply() {
   combat.applySnapshot({

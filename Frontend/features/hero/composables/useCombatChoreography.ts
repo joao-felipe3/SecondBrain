@@ -66,7 +66,11 @@ export const SCRIPTS: Record<CombatState, Beat[]> = {
   INTERRUPTED: [BREATH(600), ...enemyTurn(false), BREATH(900), ...enemyTurn(true)],
 };
 
-export function useCombatChoreography(state: Ref<CombatState>, defeated: Ref<boolean>) {
+export function useCombatChoreography(
+  state: Ref<CombatState>,
+  defeated: Ref<boolean>,
+  scripts: Record<CombatState, Beat[]> = SCRIPTS,
+) {
   const step = ref(0);
   /** muda a cada golpe encenado, para o efeito recomeçar */
   const blows = ref(0);
@@ -74,7 +78,7 @@ export function useCombatChoreography(state: Ref<CombatState>, defeated: Ref<boo
 
   const current = computed<Beat>(() => {
     if (defeated.value) return beat(0, 'victory', 'defeat');
-    const script = SCRIPTS[state.value] ?? SCRIPTS.IDLE;
+    const script = scripts[state.value] ?? scripts.IDLE;
     return script[step.value % script.length]!;
   });
 
@@ -87,7 +91,7 @@ export function useCombatChoreography(state: Ref<CombatState>, defeated: Ref<boo
     stop();
     if (defeated.value) return;
     timer = setTimeout(() => {
-      step.value = (step.value + 1) % (SCRIPTS[state.value] ?? SCRIPTS.IDLE).length;
+      step.value = (step.value + 1) % (scripts[state.value] ?? scripts.IDLE).length;
       if (current.value.impact) blows.value += 1;
       schedule();
     }, current.value.ms);

@@ -1,0 +1,88 @@
+import { createPinia, setActivePinia } from 'pinia';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
+import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import CombatStageLab from '~/features/hero/components/CombatStageLab.vue';
+import aprendiz from '~/public/sprites/hero/aprendiz-px/manifest.json';
+import heroi from '~/public/sprites/hero/aprendiz-pl/manifest.json';
+import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
+
+beforeEach(() => {
+  setActivePinia(createPinia());
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => ({ ok: false, json: async () => ({}) })),
+  );
+});
+
+afterEach(() => vi.useRealTimers());
+
+describe('Prova do PixelLab no /hero-lab', () => {
+  it('o botão troca a masmorra pela floresta, com o herói contra o Grolm', async () => {
+    const lab = mount(CombatStageLab);
+    await flushPromises();
+    expect(lab.html()).not.toContain('floresta-px.webp');
+
+    const button = lab.findAll('button').find((b) => b.text() === 'PixelLab (prova)');
+    await button!.trigger('click');
+    await flushPromises();
+
+    expect(lab.find('.pixel-arena').attributes('style')).toContain('floresta-px.webp');
+    const sheets = lab.findAllComponents(ActionSpritePlayer).map((p) => p.props('manifestUrl'));
+    expect(sheets).toEqual([
+      '/sprites/hero/aprendiz-pl/manifest.json',
+      '/sprites/monsters/grolm-px/manifest.json',
+    ]);
+
+    const before = lab.findAll('button').find((b) => b.text() === 'Herói atual');
+    await before!.trigger('click');
+    expect(lab.findComponent(ActionSpritePlayer).props('manifestUrl')).toBe(
+      '/sprites/hero/aprendiz-px/manifest.json',
+    );
+
+    const camp = lab.findAll('button').find((b) => b.text() === 'Acampamento goblin');
+    await camp!.trigger('click');
+    expect(lab.find('.pixel-arena').attributes('style')).toContain('floresta-chefe-px.webp');
+    lab.unmount();
+  });
+
+  it('o herói novo tem as mesmas ações do atual', () => {
+    expect(Object.keys(heroi.actions)).toEqual(Object.keys(aprendiz.actions));
+  });
+
+  it('o Grolm vai andando até o herói, ataca e volta de costas', async () => {
+    vi.useFakeTimers();
+    const lab = mount(CombatStageLab);
+    await vi.advanceTimersByTimeAsync(700);
+    const press = (name: string) =>
+      lab
+        .findAll('button')
+        .find((b) => b.text() === name)!
+        .trigger('click');
+    await press('PixelLab (prova)');
+    await press('INTERRUPTED');
+    const seen: string[] = [];
+    for (let ms = 0; ms < 6000; ms += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      const action = lab.findAllComponents(ActionSpritePlayer)[1]!.props('action');
+      if (seen.at(-1) !== action) seen.push(action);
+    }
+    expect(seen).toEqual(['idle', 'run', 'attack', 'flee', 'idle']);
+    lab.unmount();
+  });
+
+  it('derrotado, o Grolm cai e fica no chão', async () => {
+    const lab = mount(CombatStageLab);
+    await flushPromises();
+    for (const name of ['PixelLab (prova)', 'Derrota']) {
+      await lab
+        .findAll('button')
+        .find((b) => b.text() === name)!
+        .trigger('click');
+      await flushPromises();
+    }
+    expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
+    expect(grolm.actions.defeat).toMatchObject({ loop: false });
+    lab.unmount();
+  });
+});
