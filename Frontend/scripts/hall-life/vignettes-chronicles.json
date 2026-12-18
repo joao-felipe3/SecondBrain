@@ -278,6 +278,7 @@
           "param": "intensidade",
           "at0": 0.3,
           "at1": 1.3,
+          "at0By": { "pe": 0 },
           "ease": 1.0
         }
       },

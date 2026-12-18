@@ -67,7 +67,7 @@ const EMBLEMS = {
   color: var(--ink, #2e1503);
   font-family: 'Alegreya SC', Georgia, serif;
   font-size: 0.95em;
-  font-weight: 500;
+  font-weight: 700;
   cursor: pointer;
 }
 .wax-seal__wax {

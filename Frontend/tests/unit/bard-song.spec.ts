@@ -4,6 +4,8 @@ import {
   lineGate,
   mouthOpening,
   parseTimedLyrics,
+  scheduleFadeOut,
+  SONG_FADE_S,
 } from '~/features/chronicles/composables/useBardSong';
 
 const LYRIA = `[2.4:7.2] Na guilda acesa a chama não se apagou,
@@ -45,5 +47,18 @@ describe('canto do Bardo', () => {
     expect(mouthOpening(0.85, 1, 0.5)).toBeCloseTo(0.5, 5);
     expect(mouthOpening(1, 1, 0)).toBe(0); // fora dos versos
     expect(mouthOpening(0.5, 0, 1)).toBe(0); // silêncio desde o começo
+  });
+
+  it('termina sumindo nos últimos segundos, sem corte seco', () => {
+    const calls: string[] = [];
+    const gain = {
+      setValueAtTime: (v: number, t: number) => calls.push(`set ${v} @${t}`),
+      linearRampToValueAtTime: (v: number, t: number) => calls.push(`ramp ${v} @${t}`),
+    } as unknown as AudioParam;
+    scheduleFadeOut(gain, 10, 30);
+    expect(calls).toEqual([`set 1 @${10 + 30 - SONG_FADE_S}`, 'ramp 0 @40']);
+    calls.length = 0;
+    scheduleFadeOut(gain, 0, 4); // trecho curto: a rampa ocupa no máximo a metade
+    expect(calls).toEqual(['set 1 @2', 'ramp 0 @4']);
   });
 });

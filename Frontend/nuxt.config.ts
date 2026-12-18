@@ -81,9 +81,9 @@ export default defineNuxtConfig({
           href: 'https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap',
         },
         {
-          // letra de livro para ler no pergaminho (Salão de Crônicas): a IM Fell fica só nos títulos
+          // letra de livro para ler no pergaminho (Salão de Crônicas): a IM Fell fica só no título da pedra
           rel: 'stylesheet',
-          href: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Alegreya+SC:wght@500&display=swap',
+          href: 'https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,600;0,800;1,400;1,600&family=Alegreya+SC:wght@700;800&display=swap',
         },
       ],
     },

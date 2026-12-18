@@ -129,13 +129,15 @@ export interface PuppetCue {
 /**
  * Intensidade do movimento por um parâmetro: a rotação de cada osso animado se afasta da pose neutra (`rest`, em
  * radianos, relativa ao pai) `at0` vezes com o parâmetro em 0 e `at1` vezes em 1. O ritmo não muda, só a amplitude
- * (ex.: o Bardo dedilha de leve ao fundo e com vontade quando canta).
+ * (ex.: o Bardo dedilha de leve ao fundo e com vontade quando canta). `at0By` troca o `at0` de alguns ossos
+ * (ex.: o pé fica parado enquanto ele não canta).
  */
 export interface PuppetAmp {
   param: string;
   at0: number;
   at1: number;
   rest: Record<string, number>;
+  at0By?: Record<string, number>;
 }
 
 export interface Puppet {
@@ -395,11 +397,11 @@ export function applyAmp(p: Puppet, pose: PuppetPose, params: PuppetParams): voi
   const amp = p.ampBy;
   if (!amp) return;
   const t = clamp(params[amp.param] ?? 0, 0, 1);
-  const k = amp.at0 + (amp.at1 - amp.at0) * t;
-  if (k === 1) return;
   for (const [id, rest] of Object.entries(amp.rest)) {
     const b = pose.bones[id];
-    if (b) b.rotation = rest + (b.rotation - rest) * k;
+    const at0 = amp.at0By?.[id] ?? amp.at0;
+    const k = at0 + (amp.at1 - at0) * t;
+    if (b && k !== 1) b.rotation = rest + (b.rotation - rest) * k;
   }
 }
 

@@ -57,7 +57,8 @@
   --ink: #2e1503;
   --seal: #8e1408;
   font-size: 1rem;
-  font-weight: 500;
+  /* traço grosso: tinta pequena sobre papel pintado precisa de corpo para ler */
+  font-weight: 600;
   min-height: 250px;
   border-style: solid;
   color: var(--ink);
@@ -72,12 +73,15 @@
   border-width: 30px 48px 38px;
   border-image: url('/imagens/chronicles/rolo.webp') 50 68 62 68 fill stretch;
 }
+/* título de cada folha em letra de livro bem carregada: a IM Fell só tem um peso e sumia no papel */
 .sheet h2 {
   margin: 0 0 6px;
-  font-family: 'IM Fell English SC', Georgia, serif;
-  font-size: 1.22em;
-  font-weight: 400;
-  line-height: 1.2;
+  font-family: 'Alegreya SC', Georgia, serif;
+  font-size: 1.3em;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: #1e0b01;
 }
 .sheet h2::after {
   content: '❦';
@@ -114,10 +118,11 @@
 .entry-meta {
   font-family: 'Alegreya SC', Georgia, serif;
   font-size: 0.85em;
+  font-weight: 700;
   color: var(--seal);
 }
 .entry strong {
-  font-weight: 700;
+  font-weight: 800;
   font-size: 1.05em;
 }
 .entry p {
@@ -153,6 +158,7 @@
   color: var(--ink);
   font-family: inherit;
   font-size: 1em;
+  font-weight: inherit;
 }
 .ink-field textarea {
   /* a pauta acompanha o espaço entre as linhas */
@@ -277,22 +283,40 @@
     min-height: 0;
     border: 0;
     filter: none;
-    font-size: max(0.96cqw, 12px);
+    /* abaixo de 11 px a letra borra; janelas menores que ~1150x650 são raras no computador */
+    font-size: max(0.96cqw, 11px);
   }
   .sheet--diary {
     left: 28.7%;
     top: 25.91%;
     width: 13.6%;
     height: 40.55%;
-    /* o pé da lista para acima do chapéu do Bardo, que cobre o canto de baixo da folha */
-    padding: 2.7cqw 1.68cqw 7.2cqw 1.91cqw;
+    /* a lista desce até o enrolado do papel; o chapéu do Bardo fica num canto (ver --hat abaixo) */
+    padding: 2.25cqw 1.68cqw 2.4cqw 1.91cqw;
+    /* o canto de baixo que o chapéu e o rosto do Bardo cobrem, medido em 2560x1440 */
+    --hat-w: 3.4cqw;
+    --hat-h: 4.5cqw;
+  }
+  /* nas folhas pregadas o título vai numa linha só, sem o floreio: sobra lugar para a lista e os campos */
+  .sheet--pinned h2 {
+    margin-bottom: 0.3em;
+    font-size: 1.13em;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .sheet--pinned h2::after {
+    display: none;
   }
   .sheet--mentor {
     left: 43.35%;
     top: 26.53%;
     width: 13.6%;
     height: 39.3%;
-    padding: 2.58cqw 1.68cqw 4.04cqw;
+    padding: 2.15cqw 1.68cqw 3.7cqw;
+  }
+  /* os campos ficam no alto da folha e o lacre no pé, acima do enrolado */
+  .sheet--mentor .wax-seal {
+    margin-top: auto;
   }
   .sheet--bard {
     left: 58.01%;
@@ -305,8 +329,37 @@
     flex: 1;
     min-height: 0;
     max-height: none;
-    /* a última linha some aos poucos: mostra que a lista continua (rola) em vez de cortar a letra no meio */
-    mask-image: linear-gradient(#000 calc(100% - 1.8em), transparent);
+    /* a última linha some aos poucos: mostra que a lista continua (rola) sem barra de rolagem sobre o papel */
+    scrollbar-width: none;
+    mask-image: linear-gradient(#000 calc(100% - 1.3em), transparent);
+  }
+  .entries-list::-webkit-scrollbar {
+    display: none;
+  }
+  /* o texto contorna o chapéu: a forma só ocupa o pé da coluna, e o resto da linha segue até a direita */
+  .sheet--diary .entries-list::before {
+    content: '';
+    float: left;
+    width: var(--hat-w);
+    height: 100%;
+    shape-outside: polygon(
+      0 calc(100% - var(--hat-h)),
+      100% calc(100% - var(--hat-h)),
+      100% 100%,
+      0 100%
+    );
+  }
+  /* ao rolar até o fim, a última linha para acima do chapéu */
+  .sheet--diary .entries-list::after {
+    content: '';
+    display: block;
+    height: var(--hat-h);
+  }
+  .entry strong {
+    display: block;
+    margin: 0.05em 0 0.15em;
+    font-size: 1em;
+    line-height: 1.2;
   }
   .bard-verse {
     margin: 0 0 0.3em;
@@ -319,11 +372,8 @@
   .sheet .wax-seal {
     align-self: center;
   }
-  .sheet--mentor h2::after {
-    display: none;
-  }
   .ink-field {
-    margin-bottom: 0.25em;
+    margin-bottom: 0.45em;
   }
   .ink-field span {
     font-size: 0.86em;

@@ -804,6 +804,22 @@ describe('intensidade do movimento (ampBy)', () => {
     expect(poseAt(1).pe!.rotation).toBe(0);
   });
 
+  it('at0By troca o at0 de um osso: o pé fica neutro parado e mexe cantando', () => {
+    const foot = {
+      ...bard,
+      ampBy: { ...bard.ampBy!, rest: { mao: 0.1, pe: -0.2 }, at0By: { pe: 0 } },
+    } as Puppet;
+    const at = (intensidade: number) => {
+      const pose = evalPose(foot, null, 0);
+      applyAmp(foot, pose, { intensidade });
+      return pose.bones;
+    };
+    expect(at(0).pe!.rotation).toBeCloseTo(-0.2, 6);
+    expect(at(0).mao!.rotation).toBeCloseTo(0.1 + 0.4 * 0.3, 6);
+    expect(at(1).pe!.rotation).toBeCloseTo(-0.2 + 0.2 * 1.3, 6);
+    expect(at(0.5).pe!.rotation).toBeCloseTo(-0.2 + 0.2 * 0.65, 6);
+  });
+
   it('sem ampBy, a pose fica como veio', () => {
     const plain = { ...bard, ampBy: undefined } as Puppet;
     const pose = evalPose(plain, null, 0);

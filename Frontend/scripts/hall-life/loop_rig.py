@@ -25,8 +25,9 @@ Config em vignettes.json, na vinheta, chave "loop_rig" (coordenadas no quadro A 
   music:   {bar, melody: ["NOTA:tempos ..." por compasso], chords: [acorde por compasso]}
            -> puppet.json "music": eventos [tempo, nota, ganho, duração] (ver arrange)
   patches: {nome: {overlay, region [x0 y0 x1 y1], bone, feather?}}  rostos do Gemini (rig.py overlay)
-  amp:     {param, at0, at1, ease? (s)}: amplitude dos movimentos pelo parâmetro (0: at0 vezes, 1: at1 vezes),
-           em volta da pose neutra; o ritmo não muda (o Bardo dedilha de leve parado e com vontade cantando)
+  amp:     {param, at0, at1, at0By?, ease? (s)}: amplitude dos movimentos pelo parâmetro (0: at0 vezes, 1: at1
+           vezes), em volta da pose neutra; o ritmo não muda (o Bardo dedilha de leve parado e com vontade
+           cantando). at0By {osso: at0} troca o at0 de alguns ossos (o pé dele fica parado: {"pe": 0})
   mouths:  {param, ease? (s), center, radii, feather?, shapes: [{id, src, from, to}]}: bocas desenhadas (quadro A
            inteiro com a boca editada, `src` relativo a work/) recortadas numa elipse e coladas na malha da
            figura (acompanham a cabeça); cada uma aparece pela rampa `from`..`to` do parâmetro, que o site
@@ -1288,6 +1289,8 @@ def build(v: dict, st: dict) -> None:
         am = cfg["amp"]
         puppet["ampBy"] = {"param": am["param"], "at0": am["at0"], "at1": am["at1"],
                            "rest": {b: round(rest_rot[b], 5) for b in cfg["motions"] if b in rest_rot}}
+        if am.get("at0By"):  # ossos com outro at0 (ex.: o pé parado enquanto não canta)
+            puppet["ampBy"]["at0By"] = am["at0By"]
         puppet.setdefault("params", {})[am["param"]] = {"default": 0, "ease": am.get("ease", 1.0)}
     if cfg.get("vars"):  # variáveis de estado (sem camadas): só pesam no sorteio dos trechos
         puppet["vars"] = {k: {"max": vv["max"], "layers": []} for k, vv in cfg["vars"].items()}

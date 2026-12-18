@@ -24,6 +24,20 @@ export interface BardSong {
 export const SONG_VOLUME = 0.8;
 /** a boca abre e fecha em rampa nas pontas de cada verso (s) */
 const LINE_FADE_S = 0.12;
+/** o trecho do Lyria corta seco nos 30 s: o canto some nos últimos segundos (s) */
+export const SONG_FADE_S = 3.5;
+
+/** Agenda o fim suave: volume cheio até `duration - fade`, depois desce até zero no fim do trecho. */
+export function scheduleFadeOut(
+  gain: Pick<AudioParam, 'setValueAtTime' | 'linearRampToValueAtTime'>,
+  startedAt: number,
+  duration: number,
+  fade = SONG_FADE_S,
+): void {
+  const f = Math.min(fade, duration / 2);
+  gain.setValueAtTime(1, startedAt + duration - f);
+  gain.linearRampToValueAtTime(0, startedAt + duration);
+}
 
 /** Letra do Lyria: uma linha por verso, `[início:fim] texto` (segundos). Linhas sem tempo ficam de fora. */
 export function parseTimedLyrics(text: string): BardSongLine[] {
@@ -123,20 +137,24 @@ export function useBardSong() {
     out = ctx.createGain();
     out.gain.value = isMuted.value ? 0 : SONG_VOLUME;
     out.connect(ctx.destination);
-    source.connect(out);
-    // a análise vem antes do volume: mudo, a boca continua cantando
+    // o fim suave fica num ganho à parte: o mudo mexe em `out` sem desfazer a rampa
+    const fade = ctx.createGain();
+    source.connect(fade);
+    fade.connect(out);
+    // a análise vem antes do volume (mudo, a boca continua cantando) e depois do fim suave (a boca fecha junto)
     const voice = ctx.createBiquadFilter();
     voice.type = 'bandpass';
     voice.frequency.value = 1000;
     voice.Q.value = 0.6;
     analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
-    source.connect(voice);
+    fade.connect(voice);
     voice.connect(analyser);
     const samples = new Float32Array(analyser.fftSize);
     peak = 0;
     source.onended = () => stop();
     startedAt = ctx.currentTime;
+    scheduleFadeOut(fade.gain, startedAt, buffer.duration);
     source.start();
     playing.value = true;
 
