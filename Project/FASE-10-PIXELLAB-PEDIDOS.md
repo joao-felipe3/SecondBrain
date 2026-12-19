@@ -75,7 +75,7 @@ lâmina em pé, ela tapou o rosto do Escudeiro. Não citar plantas na colheita: 
 | Slime           |      48 | round blob of translucent dark green slime, two sleepy eyes, dead leaves and a small twig trapped inside, wet highlights, no arms, no legs                                                                                      | squashes down, then springs forward                       |
 | Golem           |     104 | chibi stone golem, wide heavy body made of rough grey boulders, tiny head sunk between huge shoulders, glowing orange ore veins in the cracks, long arms with fists near the ground                                             | raises both fists and slams the ground                    |
 | Kobold          |      64 | chibi kobold miner, big reptile head with short horns, small hunched body, dull red scales, iron helmet with a lit candle on top, leather apron, holding a small pickaxe in one hand                                            | overhead pickaxe strike                                   |
-| Dorn            |     112 | chibi giant dwarf foreman, very wide body, long dark iron-grey braided beard, rusted heavy plate armour, stern glowing orange eyes, huge iron sledgehammer held in both hands                                                   | slow wind-up, crushing sledgehammer blow                  |
+| Dorn            |      72 | chibi dwarf foreman, very short and very wide, long dark iron-grey braided beard, rusted heavy plate armour, stern glowing orange eyes, huge iron sledgehammer held in both hands                                               | slow wind-up, crushing sledgehammer blow                  |
 | Sapo Lanceiro   |      72 | chibi fat toad warrior standing on two legs, wide mouth, murky green and ochre skin, necklace of wet paper notes, reed loincloth, long reed spear in one hand                                                                   | hops forward and thrusts the spear                        |
 | Fogo-fátuo      |      48 | floating ball of pale blue ghost fire, mischievous face, flame tongue on top, small trailing sparks, no arms, no legs                                                                                                           | swells up and bursts into a flare                         |
 | Morga           |     104 | chibi old swamp witch, hunched back, big nose, wide hat made of twisted roots and moss, tattered dark green and purple robe, gnarled staff covered with many coloured ribbons in one hand                                       | strikes the ground with the staff, casts forward          |
@@ -128,6 +128,21 @@ herói. Reduzir no fim ficou limpo. Texto usado:
 veio com perninhas, sem as folhas por dentro e com um risco laranja; refazer pedindo `smooth flat bottom, puddle base`.
 
 ## Cenários
+
+**Novo caminho (18/12/2026):** pedir a cena inteira com `create_image_pixen`, 480×272, `high top-down`, `highly detailed`, por
+1 geração. Sai na mesma resolução dos personagens, com luz e composição prontas, e dispensa tileset e objetos. Dizer
+`large empty flat … filling the whole center and the whole foreground, nothing in the foreground, no fence` e
+`no characters`; pôr cada objeto `at the back`, `on the far left` ou `on the far right`. Pedir o trono `empty`: sem isso nasceu
+um goblin sentado nele. As três cenas escolhidas usam a semente 41. Para o lugar parecer grande, pôr a multidão longe:
+`far behind it, in the distance, a hillside covered with hundreds of tiny tents`, com `low top-down` e o chão em
+`the whole lower two thirds`; pedir muitas tendas sem dizer a distância cerca a luta e tapa os lutadores. A tabela abaixo é o caminho antigo e ainda serve de
+lista do que cada cena precisa ter.
+
+Personagens das Minas: kobold `bc639267-cd3e-4db4-a9fa-3e958b1b44fd` (68 px, picareta na mão direita), com os cinco
+movimentos; a queda de costas (`fall_back`) parava no ar por causa do rabo, e a usada é a `fall_forward`, até o quadro 7.
+Dorn foi recusado com 112 px (`f5cacff5-fa8b-4f44-96e5-e4227b30150f`), porque um anão gigante não faz sentido. Com 88 px
+(`e9507524-3036-4750-acef-e3976928226a`) ainda empatava com o herói. Com 72 px, a versão de marreta grande
+(`1f037578-6265-4e10-a58d-58359794eff5`) ficou de reserva, e a escolhida foi a da fornalha nas costas (`f3a9f7d2-0670-43bb-9a42-b8a85213b807`), animada de primeira.
 
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.

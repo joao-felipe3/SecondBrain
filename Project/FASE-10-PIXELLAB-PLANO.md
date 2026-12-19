@@ -52,7 +52,7 @@ troca o monstro desenhado; HP e dano continuam vindo da tarefa.
 | Floresta | Grolm                     | Chefe | Pronto, com a derrota                                                    |        3 |
 | Minas    | Golem de Prazo            | Comum | O atual, redesenhado: blocos de pedra com veios de minério aceso         |       18 |
 | Minas    | Kobold do Retoque         | Comum | Pequeno, capacete com vela, polindo a mesma pedra sem parar              |       17 |
-| Minas    | Dorn, o Capataz de Ferro  | Chefe | Anão enorme em armadura enferrujada, marreta; manda refazer tudo         |       18 |
+| Minas    | Dorn, o Capataz de Ferro  | Chefe | Anão baixo e largo, armadura enferrujada, marreta; manda refazer tudo    |       18 |
 | Pântano  | Sapo Lanceiro             | Comum | Sapo gordo de pé, lança de junco, colar de bilhetes molhados             |       17 |
 | Pântano  | Fogo-fátuo                | Comum | Chama azul flutuante com rosto; chama para outro caminho                 |       25 |
 | Pântano  | Morga, a Bruxa do Lodo    | Chefe | Curvada, chapéu de raízes, cajado cheio de fitas, uma para cada promessa |       18 |
@@ -130,7 +130,7 @@ Para o mês pago não correr enquanto se decide.
 
 ### Etapa 5. Regiões novas, uma por vez
 
-- [ ] Minas: cenas, kobold e Dorn.
+- [x] Minas: cenas, kobold e Dorn, na prova do `/hero-lab`.
 - [ ] Pântano: cenas, sapo, fogo-fátuo e Morga.
 - [ ] Ruínas: cenas, armadura, livro e Escriba.
 - [ ] Salão Vazio: cenas e Ecos da Névoa.
@@ -184,6 +184,12 @@ a 5 também, porque é texto.
 | 18/12/2026 | 4     | Cinco animações do Cavaleiro   |       15 |    15 | 1.859         |
 | 18/12/2026 | 4     | Slime, 3 versões e o ataque    |       10 |     7 | 1.852         |
 | 18/12/2026 | 4     | Bote e derrota do slime        |        5 |     4 | 1.848         |
+| 18/12/2026 | 5     | Kobold e Dorn parados          |        5 |     5 | 1.843         |
+| 18/12/2026 | 4 e 5 | Acampamento (3) e Minas (2)    |        5 |     5 | 1.838         |
+| 18/12/2026 | 4     | Acampamento maior, 3 versões   |        3 |     3 | 1.835         |
+| 18/12/2026 | 5     | Dorn baixo, 3 versões          |        3 |     6 | 1.829         |
+| 18/12/2026 | 5     | Cinco animações do kobold      |       15 |    18 | 1.811         |
+| 18/12/2026 | 5     | Cinco animações do Dorn        |       15 |    15 | 1.796         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

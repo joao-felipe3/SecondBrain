@@ -136,6 +136,26 @@ const SLIME: Foe = {
   reach: { hero: 58, enemy: 60 },
   walkMs: 1600,
 };
+const KOBOLD: Foe = {
+  manifestUrl: '/sprites/monsters/kobold-pl/manifest.json',
+  emoji: '⛏️',
+  size: 'small',
+  chest: 20,
+  head: 76,
+  reach: { hero: 62, enemy: 50 },
+  walkMs: 1140,
+};
+const DORN: Foe = {
+  manifestUrl: '/sprites/monsters/dorn-pl/manifest.json',
+  emoji: '🔨',
+  size: 'large',
+  chest: 24,
+  head: 80,
+  reach: { hero: 70, enemy: 62 },
+  walkMs: 2000,
+};
+/** os monstros das regiões novas, que o jogo ainda não conhece */
+const NEW_FOES: Record<string, Foe> = { kobold: KOBOLD, dorn: DORN };
 const FOES: Record<MonsterType, Foe> = {
   goblin: GOBLIN,
   slime: SLIME,
@@ -143,11 +163,13 @@ const FOES: Record<MonsterType, Foe> = {
   boss: KNIGHT,
   chief: GROLM,
 };
-/** as medidas das cenas de `scene_forest.py`, iguais em todas */
-const SCENE: { width: number; height: number; stands: Record<Side, [number, number]> } = {
-  width: 480,
-  height: 270,
-  stands: { hero: [152, 208], enemy: [328, 196] },
+/** as medidas das cenas de `scene_forest.py` e `scene_pixen.py`, iguais em todas */
+const SCENE = { width: 480, height: 270 };
+type Stands = Record<Side, [number, number]>;
+const STANDS: Stands = { hero: [152, 208], enemy: [328, 196] };
+/** no acampamento a vila ocupa o fundo, e o chão livre começa mais embaixo */
+const LOW_STANDS: Record<string, Stands> = {
+  'acampamento-px': { hero: [152, 236], enemy: [328, 226] },
 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
 /** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */
@@ -159,16 +181,25 @@ const scriptsFor = (walkMs: number) =>
     ]),
   ) as typeof SCRIPTS;
 
-/** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói */
-const props = withDefaults(defineProps<{ maxZoom?: number; scene?: string; hero?: string }>(), {
-  maxZoom: 3,
-  scene: 'floresta-px',
-  hero: 'aprendiz-pl',
-});
+/** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói;
+ *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate */
+const props = withDefaults(
+  defineProps<{ maxZoom?: number; scene?: string; hero?: string; newFoe?: string }>(),
+  {
+    maxZoom: 3,
+    scene: 'floresta-px',
+    hero: 'aprendiz-pl',
+    newFoe: '',
+  },
+);
 
 const combat = useCombatStore();
 const fx = useCombatHitFx(combat);
-const foe = computed(() => FOES[combat.entity?.monsterType as MonsterType] ?? GROLM);
+const foe = computed(
+  () => NEW_FOES[props.newFoe] ?? FOES[combat.entity?.monsterType as MonsterType] ?? GROLM,
+);
+
+const stands = computed(() => LOW_STANDS[props.scene] ?? STANDS);
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: beat, blows } = useCombatChoreography(
   computed(() => combat.state),
@@ -211,10 +242,10 @@ const foeAction = computed(() => {
 
 /** um ponto junto de um lutador, onde ele estiver agora */
 function near(side: Side, dx: number, dy: number): Record<string, string> {
-  const { hero, enemy } = SCENE.stands;
+  const { hero, enemy } = stands.value;
   const run = enemy[0] - hero[0] - foe.value.reach[side];
   const moved = side === 'hero' ? beat.value.heroAt * run : -beat.value.enemyAt * run;
-  const [x, y] = SCENE.stands[side];
+  const [x, y] = stands.value[side];
   return { left: `${(x + moved + dx) * zoom.value}px`, top: `${(y + dy) * zoom.value}px` };
 }
 

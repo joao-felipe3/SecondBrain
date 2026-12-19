@@ -51,10 +51,19 @@
         v-for="type in MONSTER_TYPES"
         :key="type"
         type="button"
-        :class="{ on: monster === type }"
+        :class="{ on: monster === type && !newFoe }"
         @click="pick(type)"
       >
         {{ MONSTER_ACTORS[type].label }}
+      </button>
+      <button
+        v-for="(label, id) in view === 'pixellab' ? LAB_FOES : {}"
+        :key="id"
+        type="button"
+        :class="{ on: newFoe === id }"
+        @click="pick('goblin', id)"
+      >
+        {{ label }}
       </button>
     </div>
     <div class="lab-buttons">
@@ -73,7 +82,7 @@
       <button type="button" @click="hit(true)">Crítico</button>
       <button type="button" @click="interrupt">Interrupção</button>
       <button type="button" @click="defeat">Derrota</button>
-      <button type="button" @click="pick(monster)">Reiniciar</button>
+      <button type="button" @click="pick(monster, newFoe)">Reiniciar</button>
     </div>
     <div v-if="view === 'room'" class="stage-frame is-wide">
       <PixelArena />
@@ -94,6 +103,7 @@
       :max-zoom="labZoom"
       :scene="labScene"
       :hero="labHero"
+      :new-foe="newFoe"
     />
     <div v-else class="stage-frame">
       <CombatStage />
@@ -118,8 +128,17 @@ const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
 const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab'>('room');
+// os monstros das Minas só existem na prova: por baixo, o combate de mentira é o do goblin
+const LAB_FOES = { kobold: 'Kobold do Retoque', dorn: 'Dorn, o Capataz de Ferro' };
+const newFoe = ref<keyof typeof LAB_FOES | ''>('');
 const labZoom = ref(3);
-const LAB_SCENES = { 'floresta-px': 'Trilha', 'floresta-chefe-px': 'Acampamento goblin' };
+const LAB_SCENES = {
+  'floresta-px': 'Trilha',
+  'acampamento-px': 'Acampamento goblin',
+  'floresta-chefe-px': 'Acampamento antigo',
+  'minas-px': 'Minas',
+  'forja-px': 'Forja do Dorn',
+};
 const labScene = ref<keyof typeof LAB_SCENES>('floresta-px');
 const LAB_HEROES = {
   'aprendiz-pl': 'Herói novo',
@@ -158,8 +177,9 @@ function apply() {
   });
 }
 
-function pick(type: MonsterType) {
+function pick(type: MonsterType, as: keyof typeof LAB_FOES | '' = '') {
   monster.value = type;
+  newFoe.value = as;
   hp.value = MAX_HP;
   apply();
 }

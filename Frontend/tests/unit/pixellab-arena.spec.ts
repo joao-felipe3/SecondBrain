@@ -10,6 +10,8 @@ import heroi from '~/public/sprites/hero/aprendiz-pl/manifest.json';
 import goblin from '~/public/sprites/monsters/goblin-pl/manifest.json';
 import golem from '~/public/sprites/monsters/golem-pl/manifest.json';
 import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
+import dorn from '~/public/sprites/monsters/dorn-pl/manifest.json';
+import kobold from '~/public/sprites/monsters/kobold-pl/manifest.json';
 import knight from '~/public/sprites/monsters/knight-pl/manifest.json';
 import slime from '~/public/sprites/monsters/slime-pl/manifest.json';
 
@@ -56,9 +58,15 @@ describe('Prova do PixelLab no /hero-lab', () => {
       '/sprites/hero/aprendiz-px/manifest.json',
     );
 
-    const camp = lab.findAll('button').find((b) => b.text() === 'Acampamento goblin');
-    await camp!.trigger('click');
-    expect(lab.find('.pixel-arena').attributes('style')).toContain('floresta-chefe-px.webp');
+    for (const [name, file] of [
+      ['Acampamento goblin', 'acampamento-px.webp'],
+      ['Minas', 'minas-px.webp'],
+      ['Forja do Dorn', 'forja-px.webp'],
+    ]) {
+      const scene = lab.findAll('button').find((b) => b.text() === name);
+      await scene!.trigger('click');
+      expect(lab.find('.pixel-arena').attributes('style')).toContain(file);
+    }
     lab.unmount();
   });
 
@@ -77,6 +85,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
     ['Slime da Procrastinação', 'slime-pl'],
     ['Golem de Prazo', 'golem-pl'],
     ['Chefe da Onda', 'knight-pl'],
+    ['Kobold do Retoque', 'kobold-pl'],
+    ['Dorn, o Capataz de Ferro', 'dorn-pl'],
   ])('%s vai andando até o herói, ataca e volta de costas', async (name, sheet) => {
     vi.useFakeTimers();
     const lab = mount(CombatStageLab);
@@ -112,7 +122,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
       await flushPromises();
     }
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
-    for (const monster of [grolm, goblin, slime, golem, knight])
+    for (const monster of [grolm, goblin, slime, golem, knight, kobold, dorn])
       expect(monster.actions.defeat.loop).toBe(false);
     lab.unmount();
   });

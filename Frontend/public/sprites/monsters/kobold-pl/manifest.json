@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "actorId": "monsters-kobold-pl",
+  "frameSize": 104,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/kobold-pl/idle.webp",
+      "frames": 12,
+      "fps": 8,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/monsters/kobold-pl/run.webp",
+      "frames": 8,
+      "fps": 14,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/kobold-pl/attack.webp",
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/kobold-pl/hit.webp",
+      "frames": 9,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/kobold-pl/flee.webp",
+      "frames": 8,
+      "fps": 14,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/kobold-pl/defeat.webp",
+      "frames": 7,
+      "fps": 10,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 52,
+    "y": 84,
+    "width": 61,
+    "height": 63
+  }
+}
