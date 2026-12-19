@@ -26,7 +26,10 @@ const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
   focusDone: 2,
   length: 8,
   herbs: 4,
+  herbCap: null,
   potions: 0,
+  marks: [],
+  bonds: { bram: 1, nara: 0 },
   lampLit: false,
   stops: [
     { focus: 1, title: 'A porta do Saguão' },
@@ -49,6 +52,7 @@ const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
   },
   decision: {
     id: 'scout',
+    omen: null,
     options: [option('help', 'Ajudar', { herbs: -2 }), option('keep', 'Guardar')],
   },
   ending: null,
@@ -57,7 +61,8 @@ const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
 
 async function open(view: AdventureView) {
   http.get.mockResolvedValue(view);
-  const wrapper = mount(AdventureCamp);
+  // o Mapa de Destinos vai para o `body`; no teste ele fica dentro do componente
+  const wrapper = mount(AdventureCamp, { global: { stubs: { teleport: true } } });
   await flushPromises();
   return wrapper;
 }
@@ -100,7 +105,16 @@ describe('Acampamento da aventura', () => {
     http.post.mockResolvedValue(
       camp({
         decision: null,
-        camp: { ...camp().camp!, outcome: { text: 'Ele anda.', roll: null, success: true } },
+        camp: {
+          ...camp().camp!,
+          outcome: {
+            text: 'Ele anda.',
+            roll: null,
+            success: true,
+            decider: null,
+            remembers: 'Tomé vai se lembrar disso.',
+          },
+        },
       }),
     );
     await button(wrapper, 'Ajudar').trigger('click');
@@ -108,6 +122,7 @@ describe('Acampamento da aventura', () => {
 
     expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: 'help' });
     expect(wrapper.text()).toContain('Ele anda.');
+    expect(wrapper.text()).toContain('Tomé vai se lembrar disso.');
   });
 
   it('o mapa mostra onde você está, e só a lamparina revela o risco dos caminhos', async () => {
@@ -124,6 +139,7 @@ describe('Acampamento da aventura', () => {
         lampLit: true,
         decision: {
           id: 'scout',
+          omen: null,
           options: [
             option('help', 'Ajudar', { risky: false }),
             option('keep', 'Guardar', { risky: true, target: 8 }),
@@ -197,6 +213,7 @@ describe('Acampamento da aventura', () => {
         herbs: 0,
         decision: {
           id: 'trap',
+          omen: null,
           options: [
             option('light', 'Procurar com luz', { herbs: -3, available: false }),
             option('free', 'Soltar', { risky: true, target: 8 }),
@@ -208,6 +225,94 @@ describe('Acampamento da aventura', () => {
     expect(button(wrapper, 'Procurar com luz').attributes('disabled')).toBeDefined();
     expect(button(wrapper, 'Acender a lamparina').attributes('disabled')).toBeDefined();
     expect(button(wrapper, 'Soltar').text()).toContain('dado 8+');
+  });
+
+  it('pausa pulada diz quem decidiu', async () => {
+    const wrapper = await open(
+      camp({
+        decision: null,
+        camp: {
+          ...camp().camp!,
+          outcome: {
+            text: 'Brasa segue em frente.',
+            roll: null,
+            success: true,
+            decider: 'brasa',
+            remembers: null,
+          },
+        },
+      }),
+    );
+    await button(wrapper, 'Pular conversa').trigger('click');
+    expect(wrapper.find('.camp-outcome').text()).toContain('Brasa decidiu.');
+    expect(wrapper.find('.camp-remembers').exists()).toBe(false);
+  });
+
+  it('o presságio vem antes das escolhas, e só é vislumbre com a lamparina', async () => {
+    const decision = { id: 'voice', omen: 'Brasa mia e não escolhe.', options: [] };
+    const dark = await open(camp({ decision }));
+    await button(dark, 'Pular conversa').trigger('click');
+    expect(dark.find('.camp-omen').text()).toBe('Brasa mia e não escolhe.');
+
+    resetAdventureState();
+    const lit = await open(camp({ decision, lampLit: true }));
+    await button(lit, 'Pular conversa').trigger('click');
+    expect(lit.find('.camp-omen').text()).toContain('Vislumbre:');
+  });
+
+  it('com a bolsa cheia, diz que nada coube em vez de "+0"', async () => {
+    const full = { ...camp().camp!, herbsGained: 0, bagFull: true };
+    // as ervas gastas depois do saque não mudam o que se disse dele
+    const wrapper = await open(camp({ herbs: 3, herbCap: 6, camp: full }));
+    await button(wrapper, 'Pular conversa').trigger('click');
+    expect(wrapper.text()).toContain('Bolsa cheia');
+    expect(wrapper.text()).not.toContain('+0 ervas');
+    expect(wrapper.text()).toContain('Ervas: 3/6');
+
+    resetAdventureState();
+    const unlucky = await open(camp({ herbCap: 6, camp: { ...camp().camp!, herbsGained: 0 } }));
+    await button(unlucky, 'Pular conversa').trigger('click');
+    expect(unlucky.text()).toContain('Nenhuma erva nova desta vez');
+  });
+
+  it('os laços aparecem pelo nome, e só de quem já foi encontrado', async () => {
+    const before = await open(camp({ length: 12, focusDone: 6 }));
+    expect(before.findAll('.camp-bond')).toHaveLength(0);
+
+    resetAdventureState();
+    const bonds = { bram: 3, nara: 1 };
+    const after = await open(camp({ length: 12, focusDone: 10, marks: ['nara'], bonds }));
+    expect(after.findAll('.camp-bond').map((b) => b.text())).toEqual(['Bram: Leal', 'Nara: Cauteloso']);
+  });
+
+  it('no fim da região o Mapa de Destinos abre, e o epílogo não se repete depois', async () => {
+    const ending = {
+      id: 'empty-chair',
+      relic: 'O badalo',
+      companions: ['bram'],
+      lines: [{ who: 'narrador' as const, text: 'O sino volta a tocar.' }],
+    };
+    const later = await open(
+      camp({
+        length: 12,
+        focusDone: 13,
+        marks: ['frieza', 'sino'],
+        ending,
+        decision: null,
+        camp: { ...camp().camp!, focus: 13, scene: null },
+      }),
+    );
+    expect(later.text()).not.toContain('O sino volta a tocar.');
+
+    await button(later, 'Mapa de Destinos').trigger('click');
+    expect(later.text()).toContain('Você deixou o goblin preso');
+    expect(later.text()).toContain('Laço com Bram');
+    expect(later.text()).not.toContain('Laço com Nara');
+  });
+
+  it('antes do fim não há Mapa de Destinos', async () => {
+    const wrapper = await open(camp({ length: 12 }));
+    expect(button(wrapper, 'Mapa de Destinos')).toBeUndefined();
   });
 
   it('a escolha da quest só limpa o servidor quando havia uma', async () => {

@@ -112,6 +112,9 @@ describe('Floresta, versão 2: ervas e lamparina', () => {
     const step = completeFocus({ ...newCampaign(), herbs: 5 }, 'gather', high);
     expect(step.state.herbs).toBe(6);
     expect(step.camp.herbsGained).toBe(1);
+    expect(step.camp.bagFull).toBe(true);
+    // com espaço para tudo, nada se diz sobre a bolsa
+    expect(completeFocus({ ...newCampaign(), herbs: 0 }, 'gather', high).camp.bagFull).toBe(false);
   });
 
   it('procurar com luz custa 5 ervas, ou 3 para quem guardou a luz', () => {

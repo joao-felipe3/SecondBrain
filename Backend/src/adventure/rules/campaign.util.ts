@@ -42,6 +42,8 @@ export interface Camp {
   focus: number;
   /** ervas que couberam na bolsa */
   herbsGained: number;
+  /** alguma erva ficou para trás por falta de espaço */
+  bagFull: boolean;
   scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
   decision: DecisionId | null;
   bossOutcome: BossOutcome | null;
@@ -217,10 +219,11 @@ export function completeFocus(
   const staged = scene ? stageScene(scene, base.marks) : null;
 
   const loot = Math.max(0, herbsForFocus(quest, random) + (staged?.herbs ?? 0));
+  const found = loot + (staged?.extraHerbs ?? 0);
   const state: CampaignState = {
     ...base,
     focusDone: focus,
-    herbs: addHerbs(base, loot + (staged?.extraHerbs ?? 0)),
+    herbs: addHerbs(base, found),
     marks: addMark(base.marks, staged?.boss?.mark),
     pendingDecision: staged?.decision ?? null,
   };
@@ -231,6 +234,7 @@ export function completeFocus(
     camp: {
       focus,
       herbsGained: state.herbs - base.herbs,
+      bagFull: state.herbs - base.herbs < found,
       scene: staged?.shown ?? null,
       decision: state.pendingDecision,
       bossOutcome: staged?.boss?.outcome ?? null,
