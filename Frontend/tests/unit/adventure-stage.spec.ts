@@ -42,9 +42,12 @@ beforeEach(() => {
     'fetch',
     vi.fn(async () => ({ ok: false, json: async () => ({}) })),
   );
+  localStorage.clear();
 });
 
-describe('Floresta no palco do foco', () => {
+describe('Floresta no palco do foco, na arte antiga', () => {
+  beforeEach(() => localStorage.setItem('secondbrain:stage:art', 'antiga'));
+
   it('coleta: o herói colhe a erva de mana, sem monstro na frente', async () => {
     http.get.mockResolvedValue(campaign('gather'));
     const stage = await open('t1');
@@ -94,6 +97,48 @@ describe('Floresta no palco do foco', () => {
     expect(sheets(stage)).toHaveLength(2);
     expect(scenery(stage)).toContain('masmorra-focus.webp');
     expect(stage.find('.gh-spot').exists()).toBe(false);
+    stage.unmount();
+  });
+});
+
+describe('Arte nova na tela de foco', () => {
+  it('é a que aparece: herói e monstro novos, na trilha, fora e dentro da floresta', async () => {
+    for (const task of ['t1', 't2']) {
+      resetAdventureState();
+      http.get.mockResolvedValue(campaign('hunt', 2));
+      const stage = await open(task);
+      expect(sheets(stage)[0]).toContain('hero/aprendiz-pl');
+      expect(sheets(stage)[1]).toContain('monsters/goblin-pl');
+      expect(scenery(stage)).toContain('trilha-px.webp');
+      stage.unmount();
+    }
+  });
+
+  it('o chefe é o Grolm, na arena dele', async () => {
+    http.get.mockResolvedValue(campaign('hunt', 6));
+    const stage = await open('t1');
+    expect(sheets(stage)[1]).toContain('monsters/grolm-px');
+    expect(scenery(stage)).toContain('floresta-chefe-px.webp');
+    stage.unmount();
+  });
+
+  it('a coleta continua sem monstro', async () => {
+    http.get.mockResolvedValue(campaign('gather'));
+    const stage = await open('t1');
+    expect(actions(stage)).toEqual(['run']);
+    expect(stage.findAll('.gh-spot')).toHaveLength(4);
+    stage.unmount();
+  });
+
+  it('o botão volta à arte antiga e a escolha fica guardada', async () => {
+    http.get.mockResolvedValue(campaign('gather'));
+    const stage = await open('t2');
+    const toggle = () => stage.findAll('button').find((b) => b.text().startsWith('Arte'))!;
+    await toggle().trigger('click');
+    await flushPromises();
+    expect(scenery(stage)).toContain('masmorra-focus.webp');
+    expect(toggle().text()).toBe('Arte nova');
+    expect(localStorage.getItem('secondbrain:stage:art')).toBe('antiga');
     stage.unmount();
   });
 });

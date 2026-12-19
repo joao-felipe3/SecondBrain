@@ -3,7 +3,11 @@
        Usa a mesma coreografia, os mesmos efeitos e o mesmo estilo do PixelArena, que fica como está. -->
   <div ref="frameEl" class="pixel-arena-frame">
     <div class="pixel-viewport" :style="sizeStyle">
-      <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
+      <div
+        class="pixel-arena is-new-art"
+        :class="{ 'is-shaking': fx.arenaShake.value }"
+        :style="arenaStyle"
+      >
         <div
           v-for="side in peaceful ? ['hero' as const] : SIDES"
           :key="side"
@@ -88,12 +92,9 @@ import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vu
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import StoryTalk from '~/features/hero/components/StoryTalk.vue';
 import StoryVisitor from '~/features/hero/components/StoryVisitor.vue';
-import {
-  SCRIPTS,
-  useCombatChoreography,
-  type Beat,
-} from '~/features/hero/composables/useCombatChoreography';
+import { useCombatChoreography, type Beat } from '~/features/hero/composables/useCombatChoreography';
 import type { MonsterType } from '~/features/hero/composables/monsterActors';
+import { FOES, scriptsFor, type Foe } from '~/features/hero/composables/pixellabFoes';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
 import {
   type FamiliarId,
@@ -105,63 +106,6 @@ import { useCombatStore } from '~/stores/combat';
 type Side = 'hero' | 'enemy';
 
 const SIDES: Side[] = ['hero', 'enemy'];
-/** medidas em px de arte, como em `monsterActors.ts` */
-interface Foe {
-  manifestUrl: string;
-  emoji: string;
-  size: 'small' | 'large';
-  chest: number;
-  head: number;
-  /** a distância entre os dois quando um avança: a espada alcança de mais longe, sem pisar na arma do outro */
-  reach: Record<Side, number>;
-  /** a travessia, em ciclos inteiros da corrida, para os pés não deslizarem */
-  walkMs: number;
-}
-const GROLM: Foe = {
-  manifestUrl: '/sprites/monsters/grolm-px/manifest.json',
-  emoji: '👑',
-  size: 'large',
-  chest: 26,
-  head: 94,
-  reach: { hero: 74, enemy: 64 },
-  walkMs: 1500,
-};
-const GOBLIN: Foe = {
-  manifestUrl: '/sprites/monsters/goblin-pl/manifest.json',
-  emoji: '👺',
-  size: 'small',
-  chest: 15,
-  head: 70,
-  reach: { hero: 62, enemy: 58 },
-  walkMs: 1140,
-};
-const GOLEM: Foe = {
-  manifestUrl: '/sprites/monsters/golem-pl/manifest.json',
-  emoji: '🪨',
-  size: 'large',
-  chest: 40,
-  head: 106,
-  reach: { hero: 78, enemy: 78 },
-  walkMs: 2000,
-};
-const KNIGHT: Foe = {
-  manifestUrl: '/sprites/monsters/knight-pl/manifest.json',
-  emoji: '🗡️',
-  size: 'large',
-  chest: 46,
-  head: 132,
-  reach: { hero: 84, enemy: 86 },
-  walkMs: 2000,
-};
-const SLIME: Foe = {
-  manifestUrl: '/sprites/monsters/slime-pl/manifest.json',
-  emoji: '🟢',
-  size: 'small',
-  chest: 8,
-  head: 52,
-  reach: { hero: 58, enemy: 60 },
-  walkMs: 1600,
-};
 const KOBOLD: Foe = {
   manifestUrl: '/sprites/monsters/kobold-pl/manifest.json',
   emoji: '⛏️',
@@ -245,13 +189,6 @@ const NEW_FOES: Record<string, Foe> = {
   livro: BOOK,
   escriba: SCRIBE,
 };
-const FOES: Record<MonsterType, Foe> = {
-  goblin: GOBLIN,
-  slime: SLIME,
-  golem: GOLEM,
-  boss: KNIGHT,
-  chief: GROLM,
-};
 /** as medidas das cenas de `scene_forest.py` e `scene_pixen.py`, iguais em todas */
 const SCENE = { width: 480, height: 270 };
 type Stands = Record<Side, [number, number]>;
@@ -273,14 +210,6 @@ const REST_FAMILIAR: [number, number] = [318, 158];
 const REST_VISITOR: [number, number] = [372, 200];
 const REST_BEAT: Beat = { ms: 0, hero: 'idle', enemy: 'idle', heroAt: 0, enemyAt: 0 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
-/** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */
-const scriptsFor = (walkMs: number) =>
-  Object.fromEntries(
-    Object.entries(SCRIPTS).map(([state, beats]) => [
-      state,
-      beats.map((b, i) => (b.enemyAt === (beats[i - 1]?.enemyAt ?? 0) ? b : { ...b, ms: walkMs })),
-    ]),
-  ) as typeof SCRIPTS;
 
 /** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói;
  *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate; `echo` troca o monstro pelo seu Eco da Névoa;
@@ -311,11 +240,11 @@ const props = withDefaults(
 const combat = useCombatStore();
 const fx = useCombatHitFx(combat);
 const foe = computed(
-  () => NEW_FOES[props.newFoe] ?? FOES[combat.entity?.monsterType as MonsterType] ?? GROLM,
+  () => NEW_FOES[props.newFoe] ?? FOES[combat.entity?.monsterType as MonsterType] ?? FOES.chief,
 );
 /** os ecos são feitos por `mist_echo.py`; o Cavaleiro não tem, porque é ele quem levanta a névoa */
 const foeManifest = computed(() =>
-  props.echo && foe.value !== KNIGHT
+  props.echo && foe.value !== FOES.boss
     ? foe.value.manifestUrl.replace(/-p[lx]\//, '-eco/')
     : foe.value.manifestUrl,
 );
@@ -411,17 +340,3 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped src="./pixelArena.css"></style>
-<style scoped>
-.pixel-fighter.is-enemy {
-  transition-duration: var(--walk);
-}
-.is-large .pixel-shadow {
-  width: calc(var(--z) * 50);
-  height: calc(var(--z) * 11);
-  bottom: calc(var(--z) * -4);
-}
-.is-small .pixel-shadow {
-  width: calc(var(--z) * 30);
-  height: calc(var(--z) * 7);
-}
-</style>

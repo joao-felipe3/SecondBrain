@@ -1106,8 +1106,9 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: url('/sprites/scenes/masmorra-focus.webp') center / cover no-repeat;
+  background: var(--stage-backdrop, url('/sprites/scenes/masmorra-focus.webp')) center / cover no-repeat;
   content: '';
+  image-rendering: pixelated;
 }
 
 .focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {

@@ -143,6 +143,9 @@ Para o mês pago não correr enquanto se decide.
 
 ### Etapa 7. Levar ao Pomodoro
 
+**19/12/2026, antecipada em parte a seu pedido, antes da medição no notebook:** a tela de foco usa o herói, os cinco
+monstros da Floresta e as cenas da trilha e do chefe. O botão "Arte antiga" do palco volta ao que era. Falta o resto.
+
 - [ ] Trocar as folhas no `PixelArena.vue` e na tela cheia do foco.
 - [ ] Suíte de testes inteira e nova medição no notebook.
 
