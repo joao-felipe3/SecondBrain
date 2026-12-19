@@ -81,3 +81,24 @@ export class ListSessionsQueryDto {
   @MaxLength(64)
   taskId?: string;
 }
+
+export class StartSessionDto {
+  @IsIn([...SESSION_KINDS])
+  kind!: (typeof SESSION_KINDS)[number];
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  taskId?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  successCriteria?: string;
+}
+
+export class DeepWorkTodayQueryDto {
+  @IsOptional()
+  @IsString()
+  tzOffsetMinutes?: string;
+}

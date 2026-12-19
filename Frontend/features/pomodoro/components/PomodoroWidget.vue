@@ -15,6 +15,22 @@
         {{ activeTask?.name ?? (isBreak ? 'Recupere suas energias' : 'Sua jornada continua') }}
       </p>
       <p v-if="activeTask?.description" class="focus-desc">{{ activeTask.description }}</p>
+      <p v-if="activeTask?.successCriteria" class="focus-desc">
+        Critério: {{ activeTask.successCriteria }}
+      </p>
+      <div v-if="!isBreak" class="focus-intrusion-bar">
+        <input
+          v-model="intrusionInput"
+          type="text"
+          maxlength="140"
+          placeholder="Pensamento intrusivo? Anote e volte ao foco..."
+          @keydown.enter.prevent="onCaptureIntrusion"
+        />
+        <button type="button" class="pw-btn" @click="onCaptureIntrusion">Capturar</button>
+        <span v-if="inSessionIntrusions.length" class="focus-intrusion-count">
+          {{ inSessionIntrusions.length }} capturada(s)
+        </span>
+      </div>
     </header>
 
     <section class="focus-clock-panel" :aria-label="`${kindLabel}: ${display}`">
@@ -48,6 +64,11 @@
     />
 
     <AdventureCamp v-if="isBreak" class="focus-camp" />
+    <PanoramicBreakCard
+      v-if="isBreak"
+      class="focus-panoramic"
+      :blocked-domains="appSettings.breakBlockedDomains ?? []"
+    />
 
     <div class="focus-bar" aria-hidden="true">
       <span :style="{ width: `${Math.round(progress * 100)}%` }"></span>
@@ -96,6 +117,14 @@
       <button v-if="!isIdle" type="button" class="pw-btn" @click="skip">
         {{ isBreak ? 'Pular pausa' : 'Parar' }}
       </button>
+      <button
+        v-if="!isBreak && state.kind !== 'maker' && (guidedSessionActive || inSessionIntrusions.length > 0)"
+        type="button"
+        class="pw-btn"
+        @click="openGuidedDebrief"
+      >
+        Encerrar com debrief
+      </button>
       <button type="button" class="pw-btn pw-btn--main" @click="exit">Sair do foco (Esc)</button>
     </div>
 
@@ -116,8 +145,37 @@
     </button>
 
     <div v-if="open" class="pw-panel" role="dialog" aria-label="Pomodoro">
-      <!-- sem sessão: escolher a tarefa e começar -->
+      <DeepWorkScoreBadge
+        :minutes-today="deepWorkToday.minutesToday"
+        :target-minutes="deepWorkToday.targetMinutes"
+        :reached-four-hours="deepWorkToday.reachedFourHours"
+        :enabled="appSettings.enabledModules.deepWorkScore"
+      />
+      <!-- sem sessão: abas curtas por modo (Foco | Sprint 2m) -->
       <template v-if="isIdle">
+        <div class="pw-mode-tabs" role="tablist" aria-label="Modo de sessão">
+          <button
+            type="button"
+            role="tab"
+            class="pw-mode-tab"
+            :class="{ 'is-active': panelMode === 'focus' }"
+            :aria-selected="panelMode === 'focus'"
+            @click="panelMode = 'focus'"
+          >
+            Foco
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="pw-mode-tab"
+            :class="{ 'is-active': panelMode === 'sprint' }"
+            :aria-selected="panelMode === 'sprint'"
+            @click="panelMode = 'sprint'"
+          >
+            Sprint 2m
+          </button>
+        </div>
+
         <label class="pw-field">
           <span>Tarefa</span>
           <select v-model="selectedTaskId" class="pw-input" aria-label="Tarefa">
@@ -125,36 +183,60 @@
             <option v-for="task in candidates" :key="task._id" :value="task._id">{{ task.name }}</option>
           </select>
         </label>
-        <label v-if="selectedTaskId" class="pw-field">
-          <span>Primeiro passo do sprint (2 min)</span>
-          <input
-            v-model="sprintStep"
-            class="pw-input"
-            type="text"
-            maxlength="80"
-            aria-label="Primeiro passo do sprint"
-            @keydown.enter.prevent="onStartSprint"
-          />
-        </label>
-        <QuestPicker v-if="selectedTaskId && !adventure.off.value" v-model="questKind" />
-        <div class="pw-actions">
-          <button
-            type="button"
-            class="pw-btn pw-btn--main"
-            :disabled="!selectedTaskId"
-            @click="onStartFocus"
-          >
-            Iniciar foco ({{ config.focusSeconds / 60 }} min)
-          </button>
-          <button type="button" class="pw-btn" :disabled="!selectedTaskId" @click="onStartSprint">
-            Começar em 2 minutos
-          </button>
-        </div>
-        <div class="pw-maker-row">
-          <button type="button" class="pw-btn" :disabled="!selectedTaskId" @click="onOpenMaker">
-            Bloco Maker (60–120 min)
-          </button>
-        </div>
+
+        <template v-if="panelMode === 'sprint'">
+          <label v-if="selectedTaskId" class="pw-field">
+            <span>Primeiro passo do sprint (2 min)</span>
+            <input
+              v-model="sprintStep"
+              class="pw-input"
+              type="text"
+              maxlength="80"
+              aria-label="Primeiro passo do sprint"
+              @keydown.enter.prevent="onStartSprint"
+            />
+          </label>
+          <div class="pw-actions">
+            <button
+              type="button"
+              class="pw-btn pw-btn--main"
+              :disabled="!selectedTaskId"
+              @click="onStartSprint"
+            >
+              Começar em 2 minutos
+            </button>
+          </div>
+        </template>
+
+        <template v-else>
+          <QuestPicker v-if="selectedTaskId && !adventure.off.value" v-model="questKind" />
+          <div class="pw-actions">
+            <button
+              type="button"
+              class="pw-btn pw-btn--main"
+              :disabled="!selectedTaskId"
+              @click="onStartFocus"
+            >
+              Iniciar foco ({{ config.focusSeconds / 60 }} min)
+            </button>
+          </div>
+          <div class="pw-maker-row">
+            <button type="button" class="pw-btn" :disabled="!selectedTaskId" @click="onOpenMaker">
+              Bloco Maker
+            </button>
+            <button
+              type="button"
+              class="pw-btn"
+              @click="
+                executionOverlayPhase = 'setup';
+                executionOverlayOpen = true;
+                open = false;
+              "
+            >
+              Execução Guiada
+            </button>
+          </div>
+        </template>
       </template>
 
       <!-- com sessão -->
@@ -235,6 +317,20 @@
     :remaining="maker.cooldownRemaining.value"
     @submit="maker.finishCooldown($event)"
   />
+  <ExecutionModeOverlay
+    :open="executionOverlayOpen"
+    :phase="executionOverlayPhase"
+    :tasks="openTasks"
+    :initial-task-id="selectedTaskId || null"
+    :focus-minutes="Math.max(1, Math.round(config.focusSeconds / 60))"
+    :deep-mission-min-difficulty="appSettings.deepMissionMinDifficulty"
+    :deep-mission-min-pomodoros="appSettings.deepMissionMinPomodoros"
+    :intrusions="inSessionIntrusions"
+    :validate-start="validateSessionStart"
+    @close="executionOverlayOpen = false"
+    @start="onExecutionStart"
+    @debrief="onExecutionDebrief"
+  />
 </template>
 
 <script setup lang="ts">
@@ -251,6 +347,10 @@ import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import MakerInterruptButton from '~/features/pomodoro/components/MakerInterruptButton.vue';
+import DeepWorkScoreBadge from '~/features/pomodoro/components/DeepWorkScoreBadge.vue';
+import PanoramicBreakCard from '~/features/pomodoro/components/PanoramicBreakCard.vue';
+import ExecutionModeOverlay from '~/features/pomodoro/components/ExecutionModeOverlay.vue';
+import { useSettings } from '~/composables/useSettings';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { sessionMode } from '~/features/pomodoro/makerMode';
 import { useCharacter } from '~/composables/useCharacter';
@@ -267,6 +367,7 @@ const SWITCH_REASON_OPTIONS: Array<{ value: SwitchReason; label: string }> = [
 ];
 
 const taskStore = useTaskStore();
+const { effective: appSettings } = useSettings();
 const {
   state,
   config,
@@ -276,17 +377,72 @@ const {
   isRunning,
   isPaused,
   isBreak,
+  inSessionIntrusions,
+  deepWorkToday,
   init,
   tick,
   startFocus,
+  startMaker,
   startSprint,
   pause,
   resume,
   skip,
   finishEarly,
   switchTask,
+  refreshDeepWorkToday,
+  validateSessionStart,
+  addSessionIntrusion,
+  clearSessionIntrusions,
 } = usePomodoro();
 const { isFocusMode, enter, exit } = useFocusMode();
+const executionOverlayOpen = ref(false);
+const executionOverlayPhase = ref<'setup' | 'debrief'>('setup');
+const guidedSessionActive = ref(false);
+const panelMode = ref<'focus' | 'sprint'>('focus');
+const intrusionInput = ref('');
+
+function onCaptureIntrusion() {
+  if (!intrusionInput.value.trim()) return;
+  addSessionIntrusion(intrusionInput.value);
+  intrusionInput.value = '';
+  notify('Pensamento capturado na Caixa de Descarga.');
+}
+
+function onExecutionStart(payload: {
+  taskId: string;
+  mode: 'focus' | 'maker';
+  intention: string;
+  successCriteria: string;
+}) {
+  if (payload.successCriteria) {
+    const task = (taskStore.tasks as any[]).find((t) => (t._id ?? t.id) === payload.taskId);
+    if (task) task.successCriteria = payload.successCriteria;
+  }
+  if (payload.mode === 'maker') {
+    startMaker(payload.taskId, 60, { intention: payload.intention || null });
+  } else {
+    startFocus(payload.taskId);
+  }
+  guidedSessionActive.value = true;
+  executionOverlayOpen.value = false;
+  open.value = false;
+  enter();
+}
+
+function openGuidedDebrief() {
+  executionOverlayPhase.value = 'debrief';
+  executionOverlayOpen.value = true;
+}
+
+async function onExecutionDebrief(payload: { progress: string; blocker: string }) {
+  guidedSessionActive.value = false;
+  if (payload.progress || payload.blocker || inSessionIntrusions.value.length) {
+    notify('Debrief registrado.');
+  }
+  clearSessionIntrusions();
+  await skip();
+  exit();
+}
 const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
 const adventure = useAdventure();
@@ -505,6 +661,7 @@ const onVisible = () => {
 
 onMounted(() => {
   init();
+  void refreshDeepWorkToday();
   window.addEventListener('keydown', handleFocusEscape);
   document.addEventListener('visibilitychange', onVisible);
 });
@@ -810,6 +967,76 @@ onBeforeUnmount(() => {
   left: auto;
   width: min(300px, 26vw);
   transform: none;
+}
+
+.pw-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border-radius: 8px;
+  background: rgba(139, 69, 19, 0.1);
+}
+.pw-mode-tab {
+  padding: 0.32rem 0.45rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5c3a1e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pw-mode-tab.is-active {
+  background: #6b2416;
+  color: #f8e3b4;
+}
+
+.focus-screen > .focus-panoramic {
+  position: fixed;
+  z-index: 6;
+  top: clamp(190px, 25vh, 250px);
+  left: clamp(30px, 5vw, 82px);
+  width: min(380px, 30vw);
+}
+
+.focus-screen > .focus-panoramic.has-overlay {
+  z-index: 3000;
+}
+
+.focus-intrusion-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin-top: 0.55rem;
+}
+
+.focus-intrusion-bar input {
+  flex: 1 1 160px;
+  min-width: 0;
+  padding: 0.3rem 0.55rem;
+  border: 1px solid rgba(215, 173, 105, 0.45);
+  border-radius: 6px;
+  background: rgba(12, 8, 5, 0.72);
+  color: #f4e4bc;
+  font-size: 0.82rem;
+}
+
+.focus-intrusion-bar .pw-btn {
+  padding: 0.28rem 0.6rem;
+  border: 1px solid rgba(215, 173, 105, 0.55);
+  border-radius: 6px;
+  background: rgba(139, 69, 19, 0.72);
+  color: #f4e4bc;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.focus-intrusion-count {
+  font-size: 0.75rem;
+  color: #d5a65e;
 }
 
 .focus-kind {
@@ -1321,6 +1548,34 @@ onBeforeUnmount(() => {
   .focus-screen > .focus-check-in {
     top: 300px;
     width: calc(100vw - 40px);
+  }
+  .pw-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.3rem;
+  padding: 0.2rem;
+  border-radius: 8px;
+  background: rgba(139, 69, 19, 0.1);
+}
+.pw-mode-tab {
+  padding: 0.32rem 0.45rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #5c3a1e;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pw-mode-tab.is-active {
+  background: #6b2416;
+  color: #f8e3b4;
+}
+
+.focus-screen > .focus-panoramic {
+    position: static;
+    width: calc(100vw - 32px);
+    margin: 0.5rem auto;
   }
   .focus-checklist {
     top: auto;

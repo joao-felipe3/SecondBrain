@@ -1,5 +1,18 @@
 <template>
   <div class="kanban-root" :class="[`layout-${layout}`, { locked: isLocked }]">
+    <CognitiveNextStepBar
+      v-show="!isLocked"
+      :scene-dock="layout === 'scene'"
+      :next-step="nextStep"
+      :zeigarnik-items="zeigarnikItems"
+      :project-chunks="projectChunks"
+      :active-chunk-key="activeChunkKey"
+      :dismissed="dismissedLocal.has('next-step-bar')"
+      @open-task="openCognitiveTask($event)"
+      @select-chunk="activeChunkKey = $event"
+      @dismiss="dismissSuggestion($event)"
+    />
+
     <!-- Mobile/compacto: diário com abas de madeira, uma coluna por vez -->
     <FieldJournalMobile
       v-if="layout === 'journal'"
@@ -98,6 +111,15 @@
             </div>
           </div>
 
+          <button
+            v-if="tasksByStatus[col.status].length > visibleTasksByStatus[col.status].length"
+            type="button"
+            class="kanban-show-more"
+            @click.stop="bumpVisible(col.status)"
+          >
+            Ver mais {{ tasksByStatus[col.status].length - visibleTasksByStatus[col.status].length }}
+          </button>
+
           <!-- Sentinel: when it becomes visible, we render more tasks for this column -->
           <div class="kanban-sentinel" :ref="(el) => setSentinelRef(col.status, el)" />
         </div>
@@ -160,6 +182,8 @@ import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import FieldJournalMobile from '~/features/tasks/components/kanban/FieldJournalMobile.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
+import CognitiveNextStepBar from '~/features/tasks/components/kanban/CognitiveNextStepBar.vue';
+import { useCognitiveSummary } from '~/features/tasks/composables/useCognitiveSummary';
 import { getProjectColors } from '~/composables/utils/useColor';
 import { useZoomState } from '~/features/tasks/composables/useZoomState';
 import { useZoomController } from '~/features/tasks/composables/useZoomController';
@@ -372,15 +396,43 @@ function showSnack(message: string) {
 
 // Filter tasks based on props filters (projeto, tipo, prioridade 1..4 -> baixa/média/alta)
 const { extraFilters, sort: extraSort } = useTaskFilterState();
-const filteredTasks = computed(() => {
-  const filtered = (props.tasks || []).filter((task: any) =>
-    matchesTaskFilters(task, {
-      projectFilter: props.projectFilter,
-      typeFilter: props.typeFilter,
-      priorityFilter: props.priorityFilter,
-      ...extraFilters.value,
-    }),
+const { effective: appSettings, ensureSettings } = useSettings();
+const wipLimit = computed(() => appSettings.value.wipLimit);
+const activeChunkKey = ref<string | null>(null);
+
+const { zeigarnikItems, nextStep, projectChunks, dismissedLocal, dismissSuggestion } =
+  useCognitiveSummary(
+    computed(() => props.tasks || []),
+    computed(() => props.projects || []),
+    computed(() => appSettings.value.chunkingThreshold ?? 7),
   );
+
+function openCognitiveTask(task: Task) {
+  zoomState.zoomedTask.value = task as any;
+  zoomState.zoomed.value = true;
+  zoomState.create.value = false;
+  zoomState.createRef.value = false;
+  emit('zoom-in');
+}
+
+const filteredTasks = computed(() => {
+  const filtered = (props.tasks || []).filter((task: any) => {
+    if (
+      !matchesTaskFilters(task, {
+        projectFilter: props.projectFilter,
+        typeFilter: props.typeFilter,
+        priorityFilter: props.priorityFilter,
+        ...extraFilters.value,
+      })
+    ) {
+      return false;
+    }
+    if (activeChunkKey.value) {
+      const key = String(task.waveId || task.parentWbsNodeId || 'sem-etapa');
+      return key === activeChunkKey.value;
+    }
+    return true;
+  });
   // Sem ordem escolhida, vale a ordem de antes; escolhida, vale em todas as colunas
   return extraSort.value.key ? sortTasks(filtered, extraSort.value) : filtered;
 });
@@ -404,16 +456,14 @@ const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
 });
 
 // Colunas: lote visível com rolagem infinita e tamanho das folhas pela largura de cada painel
-const { visibleTasksByStatus, setColumnBodyRef, setSentinelRef, columnBodyStyle } = useKanbanColumns({
-  tasksByStatus,
-  renderedColumns,
-  layoutMode: () => props.layout,
-  taskCount: () => props.tasks?.length,
-});
-
-// Limite de tarefas em andamento (configurações; 0 desliga)
-const { effective: appSettings, ensureSettings } = useSettings();
-const wipLimit = computed(() => appSettings.value.wipLimit);
+const { visibleTasksByStatus, setColumnBodyRef, setSentinelRef, columnBodyStyle, bumpVisible } =
+  useKanbanColumns({
+    tasksByStatus,
+    renderedColumns,
+    layoutMode: () => props.layout,
+    taskCount: () => props.tasks?.length,
+    initialLimit: () => appSettings.value.cognitiveVisibleLimit ?? 7,
+  });
 
 onMounted(() => {
   void ensureSettings();

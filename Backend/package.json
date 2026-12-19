@@ -126,6 +126,9 @@
       "ts"
     ],
     "rootDir": ".",
+    "setupFiles": [
+      "<rootDir>/tests/setup/jest-env.setup.ts"
+    ],
     "testRegex": "tests/.*\\.spec\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"

@@ -1,8 +1,14 @@
 import { Schema, Prop, SchemaFactory } from '@nestjs/mongoose';
 import {
+  DEFAULT_LEARNED_PREFERENCES,
   SETTINGS_DEFAULTS,
   VARIABLE_REWARD_TIERS,
+  DEFAULT_TASKS_VIEWS,
+  type DefaultTasksView,
+  type DismissedSuggestionEntry,
   type EmaQuestionKey,
+  type EnabledModulesMap,
+  type LearnedPreferences,
   type SavedView,
   type VariableRewardTier,
 } from './settings.defaults';
@@ -172,6 +178,34 @@ export class Settings extends Document {
 
   @Prop({ type: [String], default: () => [...SETTINGS_DEFAULTS.emaQuestions] })
   emaQuestions: EmaQuestionKey[];
+
+  /** Fase 12: Arquitetura Cognitiva e autonomia de fluxo. */
+  @Prop({ default: SETTINGS_DEFAULTS.cognitiveVisibleLimit })
+  cognitiveVisibleLimit: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.chunkingThreshold })
+  chunkingThreshold: number;
+
+  @Prop({ type: Object, default: () => ({ ...SETTINGS_DEFAULTS.enabledModules }) })
+  enabledModules: EnabledModulesMap;
+
+  @Prop({ type: String, enum: DEFAULT_TASKS_VIEWS, default: SETTINGS_DEFAULTS.defaultTasksView })
+  defaultTasksView: DefaultTasksView;
+
+  @Prop({ default: SETTINGS_DEFAULTS.microCelebrationEnabled })
+  microCelebrationEnabled: boolean;
+
+  @Prop({ type: [String], default: () => [...SETTINGS_DEFAULTS.breakBlockedDomains] })
+  breakBlockedDomains: string[];
+
+  @Prop({ type: [Object], default: [] })
+  dismissedSuggestions: DismissedSuggestionEntry[];
+
+  @Prop({
+    type: Object,
+    default: () => ({ ...DEFAULT_LEARNED_PREFERENCES, tagMultipliers: {} }),
+  })
+  learnedPreferences: LearnedPreferences;
 
   /** Visões salvas do mural (filtros e ordenação com nome). A lista inteira é trocada a cada gravação. */
   @Prop({ type: [Object], default: [] })

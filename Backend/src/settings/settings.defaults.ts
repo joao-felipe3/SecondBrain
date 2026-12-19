@@ -53,6 +53,9 @@ export const PRODUCTIVITY_LIMITS = {
   monitoringIntervalMinutes: { min: 5, max: 240 },
   monitoringAiMaxPerDay: { min: 0, max: 500 },
   distractionStreakThreshold: { min: 1, max: 10 },
+  /** Fase 12: limite visual 7±2 e limiar de chunking progressivo em projetos grandes. */
+  cognitiveVisibleLimit: { min: 5, max: 9 },
+  chunkingThreshold: { min: 5, max: 20 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -81,6 +84,49 @@ export type EmaQuestionKey = (typeof EMA_QUESTION_KEYS)[number];
 
 export const MONITORING_BOOLEAN_KEYS = ['monitoringEnabled', 'monitoringPaused', 'emaEnabled'] as const;
 export type MonitoringBooleanKey = (typeof MONITORING_BOOLEAN_KEYS)[number];
+
+/** Fase 12: módulos opcionais de arquitetura cognitiva e visualizações padrão. */
+export const COGNITIVE_MODULE_KEYS = [
+  'woop',
+  'brainDump',
+  'deepWorkScore',
+  'variableRewards',
+  'freshStart',
+] as const;
+export type CognitiveModuleKey = (typeof COGNITIVE_MODULE_KEYS)[number];
+export type EnabledModulesMap = Record<CognitiveModuleKey, boolean>;
+
+export const DEFAULT_TASKS_VIEWS = ['mural', 'day', 'list'] as const;
+export type DefaultTasksView = (typeof DEFAULT_TASKS_VIEWS)[number];
+
+/** Fase 12 (Fatia 3): preferências aprendidas transparentes e resetáveis pelo usuário. */
+export interface LearnedPreferences {
+  tagMultipliers: Record<string, number>;
+  peakHour: number | null;
+  preferredFocusMinutes: number | null;
+  updatedAt: string | null;
+}
+
+export const DEFAULT_LEARNED_PREFERENCES: LearnedPreferences = {
+  tagMultipliers: {},
+  peakHour: null,
+  preferredFocusMinutes: null,
+  updatedAt: null,
+};
+
+/** Fase 12: domínios sugeridos para evitar durante Pausa Limpa. */
+export const DEFAULT_BREAK_BLOCKED_DOMAINS = [
+  'instagram.com',
+  'tiktok.com',
+  'x.com',
+  'reddit.com',
+  'youtube.com',
+] as const;
+
+export interface DismissedSuggestionEntry {
+  key: string;
+  until: Date;
+}
 
 export const SETTINGS_DEFAULTS = {
   silenceNotifications: false,
@@ -141,6 +187,26 @@ export const SETTINGS_DEFAULTS = {
   distractionStreakThreshold: 2,
   emaEnabled: false,
   emaQuestions: ['energy', 'anxiety'] as EmaQuestionKey[],
+  /** Fase 12: Arquitetura Cognitiva, limite 7±2, chunking e autonomia de fluxo. */
+  cognitiveVisibleLimit: 7,
+  chunkingThreshold: 7,
+  enabledModules: {
+    woop: true,
+    brainDump: true,
+    deepWorkScore: true,
+    variableRewards: true,
+    freshStart: true,
+  } as EnabledModulesMap,
+  defaultTasksView: 'mural' as DefaultTasksView,
+  microCelebrationEnabled: true,
+  breakBlockedDomains: [...DEFAULT_BREAK_BLOCKED_DOMAINS] as string[],
+  dismissedSuggestions: [] as DismissedSuggestionEntry[],
+  learnedPreferences: {
+    tagMultipliers: {},
+    peakHour: null,
+    preferredFocusMinutes: null,
+    updatedAt: null,
+  } as LearnedPreferences,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

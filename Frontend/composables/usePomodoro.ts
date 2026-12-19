@@ -68,6 +68,12 @@ const makerMeta = ref<{
   firstTouch: string | null;
   interruptions: MakerInterruption[];
 }>({ intention: null, firstTouch: null, interruptions: [] });
+const inSessionIntrusions = ref<string[]>([]);
+const deepWorkToday = ref<{
+  minutesToday: number;
+  targetMinutes: number;
+  reachedFourHours: boolean;
+}>({ minutesToday: 0, targetMinutes: 240, reachedFourHours: false });
 const nowMs = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | null = null;
 let loaded = false;
@@ -99,7 +105,7 @@ const isFocusKind = (kind: PomodoroKind | null | undefined) =>
   kind === 'focus' || kind === 'maker' || kind === 'sprint';
 
 export function usePomodoro() {
-  const { post } = useApiFetch();
+  const { get, post } = useApiFetch();
   const { effective } = useSettings();
   const combat = getActivePinia() ? useCombatSocket() : null;
   const taskStore = useTaskStore();
@@ -154,8 +160,68 @@ export function usePomodoro() {
       if (sent) {
         void usePlayerStore().refreshSoon();
         scheduleCharacterRefresh();
+        void refreshDeepWorkToday();
       }
     }
+  }
+
+  async function refreshDeepWorkToday() {
+    try {
+      const tz = new Date().getTimezoneOffset();
+      const res = await get<{
+        minutesToday?: number;
+        targetMinutes?: number;
+        reachedFourHours?: boolean;
+      }>(`/pomodoro/${getUserId()}/deep-work-today?tzOffsetMinutes=${tz}`);
+      if (res && typeof res.minutesToday === 'number') {
+        deepWorkToday.value = {
+          minutesToday: res.minutesToday,
+          targetMinutes: res.targetMinutes ?? 240,
+          reachedFourHours: Boolean(res.reachedFourHours),
+        };
+      }
+    } catch {
+      // Sem rede ou em testes legados sem mock desse endpoint: mantém placar atual sem erro.
+    }
+  }
+
+  async function validateSessionStart(
+    kind: PomodoroKind,
+    taskId?: string | null,
+    successCriteria?: string,
+  ): Promise<{ allowed: boolean; error?: string }> {
+    try {
+      await post(`/pomodoro/sessions/${getUserId()}/start`, {
+        kind,
+        ...(taskId ? { taskId } : {}),
+        ...(successCriteria?.trim() ? { successCriteria: successCriteria.trim() } : {}),
+      });
+      return { allowed: true };
+    } catch (error) {
+      const { status } = toApiError(error);
+      if (status === 400) {
+        return { allowed: false, error: apiErrorMessage(error) };
+      }
+      return { allowed: true };
+    }
+  }
+
+  function addSessionIntrusion(text: string) {
+    const clean = text.trim().slice(0, 140);
+    if (!clean) return;
+    inSessionIntrusions.value = [...inSessionIntrusions.value, clean].slice(-10);
+    const pending = readJson<Array<{ text: string; createdAt: string }>>(
+      'secondbrain:braindump:pending',
+      [],
+    );
+    writeJson('secondbrain:braindump:pending', [
+      ...pending.slice(-49),
+      { text: clean, createdAt: new Date().toISOString() },
+    ]);
+  }
+
+  function clearSessionIntrusions() {
+    inSessionIntrusions.value = [];
   }
 
   async function logSession(record: SessionRecord) {
@@ -420,6 +486,8 @@ export function usePomodoro() {
     queue,
     pendingMakerRecord,
     makerMeta,
+    inSessionIntrusions,
+    deepWorkToday,
     config,
     remainingSeconds,
     display,
@@ -442,5 +510,9 @@ export function usePomodoro() {
     finishEarly,
     switchTask,
     flushQueue,
+    refreshDeepWorkToday,
+    validateSessionStart,
+    addSessionIntrusion,
+    clearSessionIntrusions,
   };
 }
