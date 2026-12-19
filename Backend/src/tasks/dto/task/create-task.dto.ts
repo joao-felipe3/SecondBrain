@@ -7,6 +7,7 @@ import {
   IsDate,
   IsArray,
   IsIn,
+  MaxLength,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -74,6 +75,12 @@ export class CreateTaskDto {
   @IsOptional()
   @IsString()
   definitionOfDone?: string;
+
+  @ApiPropertyOptional({ description: 'Critério observável de concluído (Fase 12, até 200 chars)' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  successCriteria?: string;
 
   @ApiPropertyOptional()
   @IsOptional()

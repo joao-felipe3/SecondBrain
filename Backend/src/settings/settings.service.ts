@@ -5,6 +5,9 @@ import { Model } from 'mongoose';
 import { Settings } from './settings.schema';
 import { UpdateSettingsDto } from './dto/update-settings.dto';
 import {
+  COGNITIVE_MODULE_KEYS,
+  DEFAULT_LEARNED_PREFERENCES,
+  DEFAULT_TASKS_VIEWS,
   EMA_QUESTION_KEYS,
   GAME_BOOLEAN_KEYS,
   MONITORING_BOOLEAN_KEYS,
@@ -16,6 +19,8 @@ import {
   SAVED_VIEW_SORT_KEYS,
   SETTINGS_DEFAULTS,
   type EmaQuestionKey,
+  type EnabledModulesMap,
+  type LearnedPreferences,
   type ProductivityNumericKey,
   type SavedView,
 } from './settings.defaults';
@@ -96,6 +101,78 @@ export function sanitizeEmaQuestions(input: unknown): EmaQuestionKey[] | undefin
   return picked.length === 2 ? picked : undefined;
 }
 
+export function sanitizeEnabledModules(
+  input: unknown,
+  current?: Partial<EnabledModulesMap>,
+): EnabledModulesMap | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const raw = input as Record<string, unknown>;
+  const base: EnabledModulesMap = { ...SETTINGS_DEFAULTS.enabledModules, ...current };
+  let changed = false;
+  for (const key of COGNITIVE_MODULE_KEYS) {
+    if (typeof raw[key] === 'boolean') {
+      base[key] = raw[key];
+      changed = true;
+    }
+  }
+  return changed ? base : undefined;
+}
+
+export function sanitizeLearnedPreferences(
+  input: unknown,
+  current?: Partial<LearnedPreferences>,
+): LearnedPreferences | undefined {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
+  const raw = input as Record<string, unknown>;
+  const baseMultipliers: Record<string, number> = { ...(current?.tagMultipliers ?? {}) };
+
+  if (
+    raw.tagMultipliers &&
+    typeof raw.tagMultipliers === 'object' &&
+    !Array.isArray(raw.tagMultipliers)
+  ) {
+    const nextMultipliers: Record<string, number> = {};
+    for (const [rawKey, rawVal] of Object.entries(raw.tagMultipliers as Record<string, unknown>)) {
+      const key = rawKey.trim().toLowerCase().slice(0, 40);
+      if (!key) continue;
+      const num = Number(rawVal);
+      if (!Number.isFinite(num)) continue;
+      nextMultipliers[key] = Math.min(5, Math.max(0.25, Number(num.toFixed(2))));
+      if (Object.keys(nextMultipliers).length >= 30) break;
+    }
+    Object.assign(baseMultipliers, nextMultipliers);
+  }
+
+  let peakHour = current?.peakHour ?? null;
+  if (raw.peakHour === null) {
+    peakHour = null;
+  } else if (
+    typeof raw.peakHour === 'number' &&
+    Number.isInteger(raw.peakHour) &&
+    raw.peakHour >= 0 &&
+    raw.peakHour <= 23
+  ) {
+    peakHour = raw.peakHour;
+  }
+
+  let preferredFocusMinutes = current?.preferredFocusMinutes ?? null;
+  if (raw.preferredFocusMinutes === null) {
+    preferredFocusMinutes = null;
+  } else if (
+    typeof raw.preferredFocusMinutes === 'number' &&
+    Number.isFinite(raw.preferredFocusMinutes)
+  ) {
+    preferredFocusMinutes = Math.min(180, Math.max(5, Math.round(raw.preferredFocusMinutes)));
+  }
+
+  return {
+    tagMultipliers: baseMultipliers,
+    peakHour,
+    preferredFocusMinutes,
+    updatedAt: new Date().toISOString(),
+  };
+}
+
 @Injectable()
 export class SettingsService {
   constructor(
@@ -148,6 +225,34 @@ export class SettingsService {
       const ema = sanitizeEmaQuestions(updateDto.emaQuestions);
       if (ema) sanitizedUpdate.emaQuestions = ema;
     }
+    if (updateDto?.enabledModules !== undefined) {
+      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
+      const modules = sanitizeEnabledModules(updateDto.enabledModules, current?.enabledModules);
+      if (modules) sanitizedUpdate.enabledModules = modules;
+    }
+    const defaultView = DEFAULT_TASKS_VIEWS.find((v) => v === updateDto?.defaultTasksView);
+    if (defaultView) sanitizedUpdate.defaultTasksView = defaultView;
+    if (typeof updateDto?.microCelebrationEnabled === 'boolean') {
+      sanitizedUpdate.microCelebrationEnabled = updateDto.microCelebrationEnabled;
+    }
+    if (Array.isArray(updateDto?.breakBlockedDomains)) {
+      const seen = new Set<string>();
+      const cleaned: string[] = [];
+      for (const raw of updateDto.breakBlockedDomains) {
+        if (typeof raw !== 'string') continue;
+        const domain = raw
+          .trim()
+          .toLowerCase()
+          .replace(/^https?:\/\//, '')
+          .replace(/\/.*$/, '')
+          .slice(0, 80);
+        if (!domain || seen.has(domain)) continue;
+        seen.add(domain);
+        cleaned.push(domain);
+        if (cleaned.length >= 30) break;
+      }
+      sanitizedUpdate.breakBlockedDomains = cleaned;
+    }
     const tier = VARIABLE_REWARD_TIERS.find((t) => t === updateDto?.variableRewardsTier);
     if (tier) sanitizedUpdate.variableRewardsTier = tier;
     if (Array.isArray(updateDto?.savedViews)) {
@@ -158,6 +263,15 @@ export class SettingsService {
     } else if (typeof updateDto?.lastWeeklyReviewAt === 'string') {
       const date = new Date(updateDto.lastWeeklyReviewAt);
       if (!Number.isNaN(date.getTime())) sanitizedUpdate.lastWeeklyReviewAt = date;
+    }
+
+    if (updateDto?.learnedPreferences !== undefined) {
+      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
+      const learned = sanitizeLearnedPreferences(
+        updateDto.learnedPreferences,
+        current?.learnedPreferences,
+      );
+      if (learned) sanitizedUpdate.learnedPreferences = learned;
     }
 
     const watched = WATCHED_SETTING_KEYS.filter((key) => key in sanitizedUpdate);
@@ -201,5 +315,88 @@ export class SettingsService {
   async isSilenced(userId: string): Promise<boolean> {
     const settings = await this.getSettings(userId);
     return settings.silenceNotifications;
+  }
+
+  async dismissSuggestion(userId: string, rawKey: string, cooldownHours = 24): Promise<Date> {
+    const key = String(rawKey || '')
+      .trim()
+      .slice(0, 64);
+    const hours = Math.min(24 * 30, Math.max(1, Math.round(Number(cooldownHours) || 24)));
+    const until = new Date(Date.now() + hours * 3600_000);
+    const now = new Date();
+
+    const current = await this.getSettings(userId);
+    const kept = (current.dismissedSuggestions ?? []).filter(
+      (entry) => entry && entry.key !== key && new Date(entry.until) > now,
+    );
+    const next = [...kept.slice(-49), { key, until }];
+
+    await this.settingsModel.findOneAndUpdate(
+      { userId: String(userId) },
+      { $set: { dismissedSuggestions: next } },
+      { returnDocument: 'after', upsert: true },
+    );
+    return until;
+  }
+
+  async applyLearnedPreference(
+    userId: string,
+    patch: {
+      tag?: string;
+      multiplier?: number;
+      peakHour?: number | null;
+      preferredFocusMinutes?: number | null;
+    },
+  ): Promise<LearnedPreferences> {
+    const current = await this.getSettings(userId);
+    const base: LearnedPreferences = {
+      tagMultipliers: { ...(current.learnedPreferences?.tagMultipliers ?? {}) },
+      peakHour: current.learnedPreferences?.peakHour ?? null,
+      preferredFocusMinutes: current.learnedPreferences?.preferredFocusMinutes ?? null,
+      updatedAt: new Date().toISOString(),
+    };
+
+    const tag = typeof patch.tag === 'string' ? patch.tag.trim().toLowerCase().slice(0, 40) : '';
+    if (tag && typeof patch.multiplier === 'number' && Number.isFinite(patch.multiplier)) {
+      base.tagMultipliers[tag] = Math.min(5, Math.max(0.25, Number(patch.multiplier.toFixed(2))));
+    }
+    if (patch.peakHour === null) {
+      base.peakHour = null;
+    } else if (
+      typeof patch.peakHour === 'number' &&
+      Number.isInteger(patch.peakHour) &&
+      patch.peakHour >= 0 &&
+      patch.peakHour <= 23
+    ) {
+      base.peakHour = patch.peakHour;
+    }
+    if (patch.preferredFocusMinutes === null) {
+      base.preferredFocusMinutes = null;
+    } else if (
+      typeof patch.preferredFocusMinutes === 'number' &&
+      Number.isFinite(patch.preferredFocusMinutes)
+    ) {
+      base.preferredFocusMinutes = Math.min(180, Math.max(5, Math.round(patch.preferredFocusMinutes)));
+    }
+
+    await this.settingsModel.findOneAndUpdate(
+      { userId: String(userId) },
+      { $set: { learnedPreferences: base } },
+      { returnDocument: 'after', upsert: true },
+    );
+    return base;
+  }
+
+  async resetLearnedPreferences(userId: string): Promise<LearnedPreferences> {
+    const clean: LearnedPreferences = {
+      ...DEFAULT_LEARNED_PREFERENCES,
+      tagMultipliers: {},
+    };
+    await this.settingsModel.findOneAndUpdate(
+      { userId: String(userId) },
+      { $set: { learnedPreferences: clean } },
+      { returnDocument: 'after', upsert: true },
+    );
+    return clean;
   }
 }

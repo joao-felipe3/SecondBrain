@@ -6,9 +6,11 @@ import {
   IsIn,
   IsInt,
   IsNumber,
+  IsObject,
   IsOptional,
+  IsString,
 } from 'class-validator';
-import { SAVED_VIEWS_LIMITS, VARIABLE_REWARD_TIERS } from '../settings.defaults';
+import { DEFAULT_TASKS_VIEWS, SAVED_VIEWS_LIMITS, VARIABLE_REWARD_TIERS } from '../settings.defaults';
 
 export class UpdateSettingsDto {
   @IsOptional()
@@ -209,6 +211,37 @@ export class UpdateSettingsDto {
   @IsArray()
   @ArrayMaxSize(2)
   emaQuestions?: string[];
+
+  /** Fase 12: Arquitetura Cognitiva e autonomia de fluxo. */
+  @IsOptional()
+  @IsInt()
+  cognitiveVisibleLimit?: number;
+
+  @IsOptional()
+  @IsInt()
+  chunkingThreshold?: number;
+
+  @IsOptional()
+  @IsObject()
+  enabledModules?: Record<string, boolean>;
+
+  @IsOptional()
+  @IsIn(DEFAULT_TASKS_VIEWS)
+  defaultTasksView?: (typeof DEFAULT_TASKS_VIEWS)[number];
+
+  @IsOptional()
+  @IsBoolean()
+  microCelebrationEnabled?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  breakBlockedDomains?: string[];
+
+  @IsOptional()
+  @IsObject()
+  learnedPreferences?: Record<string, unknown>;
 
   /** Data ISO da última revisão semanal; `null` limpa. */
   @IsOptional()

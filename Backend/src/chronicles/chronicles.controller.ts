@@ -7,6 +7,11 @@ import { ChroniclesService, type MentorSceneInput, type ProjectEndingInput } fro
 export class ChroniclesController {
   constructor(private readonly chronicles: ChroniclesService) {}
 
+  @Get(':userId/timeline')
+  timeline(@Param('userId') userId: string, @Query('limit') limit?: string) {
+    return this.chronicles.getTimeline(userId, limit ? Number(limit) : 25);
+  }
+
   @Get(':userId')
   list(
     @Param('userId') userId: string,
