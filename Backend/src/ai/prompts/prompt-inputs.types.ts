@@ -66,3 +66,12 @@ export interface MonitoringClassifyPromptInput {
     classification: 'productive' | 'neutral' | 'distracted';
   }>;
 }
+
+/** Entrada do Template WOOP assistido por IA (Fase 12, Fatia 4 — item 25). */
+export interface WoopPromptInput {
+  targetType: 'project' | 'task';
+  targetName: string;
+  targetDescription?: string;
+  existingWish?: string;
+  existingObstacle?: string;
+}

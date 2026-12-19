@@ -1,0 +1,149 @@
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { InjectModel } from '@nestjs/mongoose';
+import { Model, Types } from 'mongoose';
+import { ChroniclesService } from '../../chronicles/chronicles.service';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { ConvertBrainDumpDto, CreateBrainDumpDto } from '../dto/cognitive.dto';
+import { BrainDumpItem, type BrainDumpStatus } from '../schemas/brain-dump-item.schema';
+
+@Injectable()
+export class BrainDumpService {
+  constructor(
+    @InjectModel(BrainDumpItem.name)
+    private readonly dumpModel: Model<BrainDumpItem>,
+    private readonly tasks: TaskRepository,
+    private readonly chronicles: ChroniclesService,
+  ) {}
+
+  async list(userId: string, status?: string) {
+    const query: Record<string, unknown> = { userId };
+    if (status && ['inbox', 'converted', 'archived'].includes(status)) {
+      query.status = status;
+    }
+
+    const [items, inboxCount, parkingLotCount, convertedCount] = await Promise.all([
+      this.dumpModel.find(query).sort({ createdAt: -1 }).limit(80).lean().exec(),
+      this.dumpModel.countDocuments({ userId, status: 'inbox' }),
+      this.dumpModel.countDocuments({ userId, status: 'archived' }),
+      this.dumpModel.countDocuments({ userId, status: 'converted' }),
+    ]);
+
+    return {
+      items,
+      counts: {
+        inbox: inboxCount,
+        parkingLot: parkingLotCount,
+        converted: convertedCount,
+      },
+    };
+  }
+
+  async create(userId: string, dto: CreateBrainDumpDto) {
+    const text = dto.text?.trim() ?? '';
+    if (!text) {
+      throw new BadRequestException('Informe um pensamento para capturar.');
+    }
+
+    const doc = await this.dumpModel.create({
+      userId,
+      text: text.slice(0, 500),
+      source: dto.source ?? 'manual',
+      status: 'inbox',
+      convertedToType: null,
+      convertedToId: null,
+      convertedAt: null,
+    });
+    return doc.toObject();
+  }
+
+  async remove(userId: string, id: string) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID de captura inválido.');
+    }
+    const res = await this.dumpModel.deleteOne({ _id: id, userId }).exec();
+    return { deleted: (res.deletedCount ?? 0) > 0 };
+  }
+
+  async convert(userId: string, id: string, dto: ConvertBrainDumpDto) {
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('ID de captura inválido.');
+    }
+
+    const existing = await this.dumpModel.findOne({ _id: id, userId }).lean().exec();
+    if (!existing) {
+      throw new NotFoundException('Item da Caixa de Descarga não encontrado.');
+    }
+
+    if (
+      existing.status === 'converted' ||
+      (dto.target === 'parking-lot' && existing.status === 'archived')
+    ) {
+      return {
+        item: existing,
+        createdId: existing.convertedToId,
+        target: existing.convertedToType,
+        alreadyConverted: true,
+      };
+    }
+
+    let createdId: string | null = null;
+    let nextStatus: BrainDumpStatus = 'converted';
+
+    if (dto.target === 'task') {
+      const createdTask = await this.tasks.create({
+        userId,
+        name: existing.text.slice(0, 140),
+        description: existing.text.length > 140 ? existing.text : undefined,
+        deadline: new Date(Date.now() + 86_400_000),
+        pomodorosPlanned: 1,
+        difficult: 2,
+        priority: 2,
+        kind: 'quest',
+        status: 'todo',
+        kanbanOrder: 0,
+        isConcluded: false,
+        late: false,
+        recurrency: 'no-recurrence',
+        isRecurringInstance: false,
+        recurringState: 'pending',
+        project: dto.projectId?.trim() || undefined,
+      });
+      createdId = String(createdTask.id || createdTask._id);
+    } else if (dto.target === 'note') {
+      const note = await this.chronicles.createQuickNote(userId, {
+        title: `Nota: ${existing.text.slice(0, 72)}`,
+        body: existing.text,
+        projectId: dto.projectId?.trim() || null,
+        metadata: { brainDumpId: String(existing._id) },
+      });
+      const rawNoteId = (note as unknown as { _id?: string })._id;
+      createdId = rawNoteId ? String(rawNoteId) : '';
+    } else {
+      nextStatus = 'archived';
+      createdId = String(existing._id);
+    }
+
+    const updated = await this.dumpModel
+      .findOneAndUpdate(
+        { _id: id, userId },
+        {
+          $set: {
+            status: nextStatus,
+            convertedToType: dto.target,
+            convertedToId: createdId,
+            convertedAt: new Date(),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+      .lean()
+      .exec();
+
+    return {
+      item: updated,
+      createdId,
+      target: dto.target,
+      alreadyConverted: false,
+    };
+  }
+}
