@@ -19,6 +19,9 @@
       <button type="button" :class="{ on: view === 'map' }" @click="view = 'map'">
         Mapa da campanha
       </button>
+      <button type="button" :class="{ on: view === 'destiny' }" @click="view = 'destiny'">
+        Mapa de Destinos
+      </button>
     </div>
     <div v-if="view === 'pixellab'" class="lab-buttons" aria-label="Ampliação, cena e herói da prova">
       <button
@@ -102,6 +105,17 @@
         {{ LAB_HEROES[id] }}
       </button>
     </div>
+    <div v-else-if="view === 'destiny'" class="lab-buttons" aria-label="Campanha de exemplo">
+      <button
+        v-for="(_, name) in SAMPLE_RUNS"
+        :key="name"
+        type="button"
+        :class="{ on: destinyRun === name }"
+        @click="destinyRun = String(name)"
+      >
+        {{ name }}
+      </button>
+    </div>
     <template v-else>
       <div class="lab-buttons">
         <button
@@ -177,6 +191,7 @@
       :person="labPerson"
     />
     <CampaignMap v-else-if="view === 'map'" :region="mapRegion" :hero="mapHero" />
+    <DestinyMap v-else-if="view === 'destiny'" :run="SAMPLE_RUNS[destinyRun]!" />
     <div v-else class="stage-frame">
       <CombatStage />
     </div>
@@ -187,9 +202,11 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import CampaignMap from '~/features/hero/components/CampaignMap.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
+import DestinyMap from '~/features/hero/components/DestinyMap.vue';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
 import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
 import { REGIONS } from '~/features/hero/composables/campaignRoute';
+import { SAMPLE_RUNS } from '~/features/hero/composables/destinyMap';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import {
   FAMILIARS,
@@ -209,7 +226,7 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab' | 'map'>('room');
+const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab' | 'map' | 'destiny'>('room');
 // os monstros das regiões novas só existem na prova: por baixo, o combate de mentira é o do goblin
 const LAB_FOES = {
   kobold: 'Kobold do Retoque',
@@ -238,7 +255,9 @@ const LAB_SCENES = {
   'estrada-px': 'Estrada na névoa',
   'salao-px': 'Salão Vazio',
   'pausa-px': 'Acampamento da pausa',
+  'arvore-px': 'Árvore dos Nomes',
   'orvalho-px': 'Vila de Orvalho',
+  'orvalho-mudo-px': 'Orvalho sem badalo',
   'ponte-px': 'Ponte',
   'ponte-caida-px': 'Ponte caída',
 };
@@ -258,6 +277,7 @@ const labPerson = ref<StoryPersonId | ''>('');
 const MAP_HEROES = ['aprendiz-pl', 'escudeiro-pl'] as const;
 const mapHero = ref<(typeof MAP_HEROES)[number]>('aprendiz-pl');
 const mapRegion = ref(0);
+const destinyRun = ref('Duas cadeiras');
 
 function apply() {
   combat.applySnapshot({

@@ -407,3 +407,13 @@ Cena inteira com `create_image_pixen`, 480 × 272, `high top-down`, `highly deta
 | Recompensa        | `small iron helmet` (equipamento), `two hands holding a ribbon` (laço), `rolled rumour scroll` (rumor). As ervas já existem                                                                                                                                                                                                                                                                                                      |
 | Selos da Floresta | Um por marca: `tome` bandage, `luz-guardada` unlit lantern, `fiapo` red cloth scrap, `segredo-grolm` goblin ear, `frieza` icicle, `verdade-bram` open hand, `nara` red scarf, `sino` bronze bell, `grolm-livre` broken shackle, `grolm-preso` rope knot, `nome-lio` carved letter L, `goblin-fugiu` herb tied with red thread, `bram-poupado` wooden plank, `badalo-levado` bell clapper. Pedir como `wax seal stamped with a …` |
 | Laços             | Cinco degraus, do mais fraco ao mais forte: `single thin thread`, `two twisted threads`, `thin cord`, `braided rope`, `thick braided rope with a golden knot`                                                                                                                                                                                                                                                                    |
+
+Selos e laços, feitos em 19/12/2026: em vez de um pedido por selo, os ícones vieram em duas folhas (`create_image_pixen`, 192 × 192
+e 96 × 48, sem fundo, semente 41), `2210f2d4-0d87-4f1c-a7e7-613e1c22e948` e `f0796c17-cbb0-40bc-8b3d-65ca44e7f43e`, sobre a cera em
+branco `ffcb1bb3-1ac6-4fec-9071-c550a8a446f0`. Os cinco laços são `65da9623-8c90-49dc-b69d-502721faff4b`. `destiny_seals.py` monta
+tudo e faz as silhuetas. `segredo-grolm` virou um goblin cochichando, porque a orelha sozinha parecia uma folha.
+
+Árvore dos Nomes: cena inteira `899f2b12-e427-4c40-a17b-124d2d409560`, com o fogo apagado (`b44ea7b9-0f5b-49c6-bcfc-83d162c18a60`)
+e a faca trocada pelo nome riscado (`b3394017-8ae4-492c-9933-74d8160d7930`). Recusadas: `5b1eb2d6-41b4-4db6-830a-1ff93c259f6a`
+(árvores na frente) e `98d5666a-0548-4234-86ef-1ce3be875293` (chão apertado). O sino sem badalo é a praça de Orvalho retocada por
+script. Recusados como objetos soltos: sino `20846110-ba03-4f41-81c2-7e98e7192bb3` e badalo `6e05d4f7-8dcf-4242-bb9a-5554b7b8846f`.

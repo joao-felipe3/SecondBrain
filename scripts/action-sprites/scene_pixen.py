@@ -6,7 +6,8 @@ Cenas de luta geradas inteiras no PixelLab (`create_image_pixen`, 480×272), na 
 
 Os originais ficam fora do git, em `assets-raw/pixellab/cenas/`. Aqui saem as duas linhas que sobram e três detalhes: as
 tochas da frente do acampamento, um brilho solto na parede da mina e o fogo do salão, que na história está apagado. Os
-arquivos com `r` já vêm retocados: sino e luz de Orvalho, riscos no chão da ponte e a ponte caída, colada na cena inteira.
+arquivos com `r` já vêm retocados: sino e luz de Orvalho, riscos no chão da ponte e a ponte caída, colada na cena inteira,
+fogo apagado e nome riscado na Árvore dos Nomes, e o sino sem badalo.
 Grava em `Frontend/public/sprites/scenes/`.
 """
 from __future__ import annotations
@@ -34,7 +35,9 @@ SCENES = {
     "estrada-px": "estrada-1.png",
     "salao-px": "salao-2.png",
     "pausa-px": "pausa-1.png",
+    "arvore-px": "arvore-2r.png",
     "orvalho-px": "orvalho-4r.png",
+    "orvalho-mudo-px": "orvalho-mudo-r.png",
     "ponte-px": "ponte-1r.png",
     "ponte-caida-px": "ponte-caida-1r.png",
 }

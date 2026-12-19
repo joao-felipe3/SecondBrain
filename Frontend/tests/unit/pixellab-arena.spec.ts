@@ -75,7 +75,9 @@ describe('Prova do PixelLab no /hero-lab', () => {
       ['Biblioteca', 'biblioteca-px.webp'],
       ['Estrada na névoa', 'estrada-px.webp'],
       ['Salão Vazio', 'salao-px.webp'],
+      ['Árvore dos Nomes', 'arvore-px.webp'],
       ['Vila de Orvalho', 'orvalho-px.webp'],
+      ['Orvalho sem badalo', 'orvalho-mudo-px.webp'],
       ['Ponte', 'ponte-px.webp'],
       ['Ponte caída', 'ponte-caida-px.webp'],
     ]) {
