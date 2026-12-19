@@ -16,6 +16,9 @@
       <button type="button" :class="{ on: view === 'pixellab' }" @click="view = 'pixellab'">
         PixelLab (prova)
       </button>
+      <button type="button" :class="{ on: view === 'map' }" @click="view = 'map'">
+        Mapa da campanha
+      </button>
     </div>
     <div v-if="view === 'pixellab'" class="lab-buttons" aria-label="Ampliação, cena e herói da prova">
       <button
@@ -46,53 +49,75 @@
         {{ label }}
       </button>
     </div>
-    <div class="lab-buttons">
+    <div v-if="view === 'map'" class="lab-buttons" aria-label="Região e herói do mapa">
       <button
-        v-for="type in MONSTER_TYPES"
-        :key="type"
+        v-for="(region, i) in REGIONS"
+        :key="region.id"
         type="button"
-        :class="{ on: monster === type && !newFoe }"
-        @click="pick(type)"
+        :class="{ on: mapRegion === i }"
+        @click="mapRegion = i"
       >
-        {{ MONSTER_ACTORS[type].label }}
+        {{ region.label }}
       </button>
       <button
-        v-for="(label, id) in view === 'pixellab' ? LAB_FOES : {}"
+        v-for="id in MAP_HEROES"
         :key="id"
         type="button"
-        :class="{ on: newFoe === id }"
-        @click="pick('goblin', id)"
+        :class="{ on: mapHero === id }"
+        @click="mapHero = id"
       >
-        {{ label }}
-      </button>
-      <button
-        v-if="view === 'pixellab'"
-        type="button"
-        :class="{ on: labEcho }"
-        :aria-pressed="labEcho"
-        @click="labEcho = !labEcho"
-      >
-        Eco da Névoa
+        {{ LAB_HEROES[id] }}
       </button>
     </div>
-    <div class="lab-buttons">
-      <button
-        v-for="s in STATES"
-        :key="s"
-        type="button"
-        :class="{ on: state === s }"
-        @click="setState(s)"
-      >
-        {{ s }}
-      </button>
-    </div>
-    <div class="lab-buttons">
-      <button type="button" @click="hit(false)">Golpe</button>
-      <button type="button" @click="hit(true)">Crítico</button>
-      <button type="button" @click="interrupt">Interrupção</button>
-      <button type="button" @click="defeat">Derrota</button>
-      <button type="button" @click="pick(monster, newFoe)">Reiniciar</button>
-    </div>
+    <template v-else>
+      <div class="lab-buttons">
+        <button
+          v-for="type in MONSTER_TYPES"
+          :key="type"
+          type="button"
+          :class="{ on: monster === type && !newFoe }"
+          @click="pick(type)"
+        >
+          {{ MONSTER_ACTORS[type].label }}
+        </button>
+        <button
+          v-for="(label, id) in view === 'pixellab' ? LAB_FOES : {}"
+          :key="id"
+          type="button"
+          :class="{ on: newFoe === id }"
+          @click="pick('goblin', id)"
+        >
+          {{ label }}
+        </button>
+        <button
+          v-if="view === 'pixellab'"
+          type="button"
+          :class="{ on: labEcho }"
+          :aria-pressed="labEcho"
+          @click="labEcho = !labEcho"
+        >
+          Eco da Névoa
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <button
+          v-for="s in STATES"
+          :key="s"
+          type="button"
+          :class="{ on: state === s }"
+          @click="setState(s)"
+        >
+          {{ s }}
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <button type="button" @click="hit(false)">Golpe</button>
+        <button type="button" @click="hit(true)">Crítico</button>
+        <button type="button" @click="interrupt">Interrupção</button>
+        <button type="button" @click="defeat">Derrota</button>
+        <button type="button" @click="pick(monster, newFoe)">Reiniciar</button>
+      </div>
+    </template>
     <div v-if="view === 'room'" class="stage-frame is-wide">
       <PixelArena />
     </div>
@@ -115,6 +140,7 @@
       :new-foe="newFoe"
       :echo="labEcho"
     />
+    <CampaignMap v-else-if="view === 'map'" :region="mapRegion" :hero="mapHero" />
     <div v-else class="stage-frame">
       <CombatStage />
     </div>
@@ -123,9 +149,11 @@
 
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import CampaignMap from '~/features/hero/components/CampaignMap.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
 import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
+import { REGIONS } from '~/features/hero/composables/campaignRoute';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatStore, type CombatFsmState } from '~/stores/combat';
 
@@ -137,7 +165,7 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab'>('room');
+const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab' | 'map'>('room');
 // os monstros das regiões novas só existem na prova: por baixo, o combate de mentira é o do goblin
 const LAB_FOES = {
   kobold: 'Kobold do Retoque',
@@ -174,6 +202,10 @@ const LAB_HEROES = {
   'aprendiz-px': 'Herói atual',
 };
 const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
+// o mapa só tem o rosto dos heróis novos
+const MAP_HEROES = ['aprendiz-pl', 'escudeiro-pl'] as const;
+const mapHero = ref<(typeof MAP_HEROES)[number]>('aprendiz-pl');
+const mapRegion = ref(0);
 
 function apply() {
   combat.applySnapshot({

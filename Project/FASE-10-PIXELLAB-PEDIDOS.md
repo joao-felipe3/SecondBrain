@@ -176,6 +176,16 @@ tochas do salão vieram acesas e são apagadas por `scene_pixen.py`. Recusados: 
 Ecos da Névoa: feitos por `mist_echo.py` com as folhas prontas dos 12 monstros, sem gasto. Quem mudar a folha de um monstro
 precisa rodar o script de novo.
 
+Mapa da campanha, escolhido (`create_image_pixen`, 480 × 272, `high top-down`): 2 `8d472bd3-a4aa-4f8a-a5ab-57a65a282474`.
+Recusados: 1 `7c2a73de-65bc-4e6c-b9e3-b9b775c0c8d6`, 3 `09f4100f-5afc-4e8d-a1e4-68cc0d9c13a4` e 4
+`9c09cc3a-7350-4741-93ad-a201b933c533`. Todos vieram com estradas, mesmo com `no path, no roads`, e a trilha do herói segue as do
+mapa 2. A ponte para as ruínas, a névoa e o medalhão são feitos por `campaign_map.py`.
+
+Marcos, escolhidos (48 × 48, sem fundo, `low top-down`): floresta `a82744f1-683f-4909-a971-9f387f62eb81`, minas
+`fe933bca-463c-4fa5-b7d8-17091c815497`, pântano `00edee69-509a-4d90-ba77-3c1c0daac0eb`, ruínas
+`0a448557-62ac-4454-875d-aa0ab58d5695` e salão `e10f4de9-9e41-48af-8d61-e0baea7aa65a`. Refeitos por causa do tamanho: ruínas
+`bf1d2f88-6650-41f0-8806-aad4d1f47240` e salão `c399a574-fb6c-4dc9-a985-a37d25551082`. Os fechados saem dos abertos, por script.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 

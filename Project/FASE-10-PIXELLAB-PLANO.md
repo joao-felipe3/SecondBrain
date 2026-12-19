@@ -137,7 +137,7 @@ Para o mês pago não correr enquanto se decide.
 
 ### Etapa 6. Mapa da campanha
 
-- [ ] Arte do mapa e marcos.
+- [x] Arte do mapa (versão 2) e os cinco marcos, na prova do `/hero-lab`, com a trilha, a névoa e o herói andando.
 - [ ] Tela com névoa, trilha e regiões (AV11).
 - [ ] Regiões liberadas pelo nível, calculadas no Backend (AV10).
 
@@ -197,6 +197,7 @@ a 5 também, porque é texto.
 | 19/12/2026 | 5     | Armadura, Escriba e 4 livros   |       40 |    40 | 1.692         |
 | 19/12/2026 | 5     | Animações do Livro Faminto     |        8 |     6 | 1.686         |
 | 19/12/2026 | 5     | Final e acampamento: 6 cenas   |        6 |     6 | 1.680         |
+| 19/12/2026 | 6     | Mapa: 4 versões e 7 marcos     |       35 |    11 | 1.669         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
