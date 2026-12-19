@@ -1,7 +1,7 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 07/12/2026
-> **Status do Projeto:** Fases 0 a 7 completas, com QA concluído (a Fase 6 fechou em 06/12/2026)
+> **Última atualização:** 19/12/2026
+> **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026)
 
 ---
 
@@ -21,7 +21,7 @@
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento   | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%   |
 | Fase 10 - Narrativa e Motor RPG                     | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%   |
 | Fase 11 - Monitoramento e Interpretação Assistida   | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%   |
-| Fase 12 - Arquitetura Cognitiva                     | 28    | 0/28        | 0/28       | 0/28       | 0/28       | ⬜ 0%     |
+| Fase 12 - Arquitetura Cognitiva                     | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%   |
 | Fase 13 - IA Autônoma e Guardião do OS              | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%     |
 | Fase 14 - Espelho Metacognitivo e Energia Biológica | 44    | 0/44        | 0/44       | 0/44       | 0/44       | ⬜ 0%     |
 | Fase 15 - Polimento e Segurança                     | 10    | 0/10        | 0/10       | 0/10       | 0/10       | ⬜ 0%     |
@@ -964,59 +964,59 @@
 
 | #   | Requisito                                                                                                                              | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Limitar a quantidade de itens simultâneos na tela (padrão: 7±2) e priorizar exibição do “próximo passo”                                | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Aplicar _Chunking_ automaticamente em projetos grandes: agrupar tarefas em sub-etapas e usar disclosure progressivo                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Evoluir o “Modo foco” da Fase 5 para um “Modo execução” minimalista (livre de distrações) para uma tarefa ativa, com foco no essencial | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Reduzir “atenção dividida”: evitar que o usuário precise alternar entre áreas distantes para entender/agir em uma tarefa               | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Remover redundâncias e fricções: textos objetivos, campos consistentes e ações principais sempre no mesmo local                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Limitar a quantidade de itens simultâneos na tela (padrão: 7±2) e priorizar exibição do “próximo passo”                                | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 2   | Aplicar _Chunking_ automaticamente em projetos grandes: agrupar tarefas em sub-etapas e usar disclosure progressivo                    | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 3   | Evoluir o “Modo foco” da Fase 5 para um “Modo execução” minimalista (livre de distrações) para uma tarefa ativa, com foco no essencial | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 4   | Reduzir “atenção dividida”: evitar que o usuário precise alternar entre áreas distantes para entender/agir em uma tarefa               | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 5   | Remover redundâncias e fricções: textos objetivos, campos consistentes e ações principais sempre no mesmo local                        | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Motivação Sustentável (Teoria da Autodeterminação - Competência/Autonomia)
 
 | #   | Requisito                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 6   | Feedback imediato e positivo ao concluir tarefas (micro-celebração visual/sonora opcional)                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 7   | Mostrar progresso de forma significativa (ex.: consistência semanal, tarefas finalizadas, projetos avançando) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 8   | Autonomia: permitir personalização do fluxo (habilitar/desabilitar módulos, escolher visualizações padrão)    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 9   | Evitar controle externo: recomendações/alertas devem ser ajustáveis e sempre passíveis de ignorar/adiar       | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | Feedback imediato e positivo ao concluir tarefas (micro-celebração visual/sonora opcional)                    | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 7   | Mostrar progresso de forma significativa (ex.: consistência semanal, tarefas finalizadas, projetos avançando) | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 8   | Autonomia: permitir personalização do fluxo (habilitar/desabilitar módulos, escolher visualizações padrão)    | Funcional     |    ✅     |    ✅    |   ✅    | ✅  |
+| 9   | Evitar controle externo: recomendações/alertas devem ser ajustáveis e sempre passíveis de ignorar/adiar       | Não Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Engajamento e Retenção Saudáveis (Hook Model, Zeigarnik, Investimento)
 
 | #   | Requisito                                                                                                                                                      | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 10  | “Tarefas Ativas”: tarefas em andamento devem permanecer visíveis até resolução, com status claro                                                               | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 11  | Aplicar o Efeito Zeigarnik de forma útil: destacar pendências iniciadas/interrompidas e sugerir fechamento                                                     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Recompensa variável ao concluir tarefas (magnitude/celebração/pontos), preferencialmente utilizando o sistema de recompensas da Fase 6, com opção de desativar | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 13  | “Valor armazenado”: diário/histórico visual do que foi feito (linha do tempo, vitórias e aprendizados)                                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 14  | O app deve ficar mais útil com o uso: preferências e padrões aprendidos (com transparência e controle do usuário)                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | “Tarefas Ativas”: tarefas em andamento devem permanecer visíveis até resolução, com status claro                                                               | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 11  | Aplicar o Efeito Zeigarnik de forma útil: destacar pendências iniciadas/interrompidas e sugerir fechamento                                                     | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 12  | Recompensa variável ao concluir tarefas (magnitude/celebração/pontos), preferencialmente utilizando o sistema de recompensas da Fase 6, com opção de desativar | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 13  | “Valor armazenado”: diário/histórico visual do que foi feito (linha do tempo, vitórias e aprendizados)                                                         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 14  | O app deve ficar mais útil com o uso: preferências e padrões aprendidos (com transparência e controle do usuário)                                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Foco e Produtividade (Teoria do Flow)
 
 | #   | Requisito                                                                                                                                     | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 15  | Detectar tarefas “ansiosas” (muito difíceis/grandes) e sugerir decomposição em passos menores com metas claras                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 16  | Detectar tarefas “entediantes” (muito triviais) e sugerir agrupamento/batch ou micro-recompensas                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Metas claras e feedback rápido: cada tarefa pode ter critérios de sucesso visíveis durante a execução                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | Evoluir o Pomodoro da Fase 5 para “sessões de foco guiadas”: escolher 1 tarefa por vez, confirmar intenção e registrar conclusão/impedimentos | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Detectar tarefas “ansiosas” (muito difíceis/grandes) e sugerir decomposição em passos menores com metas claras                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 16  | Detectar tarefas “entediantes” (muito triviais) e sugerir agrupamento/batch ou micro-recompensas                                              | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 17  | Metas claras e feedback rápido: cada tarefa pode ter critérios de sucesso visíveis durante a execução                                         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 18  | Evoluir o Pomodoro da Fase 5 para “sessões de foco guiadas”: escolher 1 tarefa por vez, confirmar intenção e registrar conclusão/impedimentos | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Ferramentas de Foco
 
 | #   | Requisito                                               | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 19  | Ferramenta de "foco visual" pré-sessão (30-60s)         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 20  | Campo para anotar pensamentos intrusivos durante sessão | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | "Placar de Deep Work" com alerta ao atingir 4h/dia      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Bloquear redes sociais durante intervalos               | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Instruções para expandir campo visual nas pausas        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | Ferramenta de "foco visual" pré-sessão (30-60s)         | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 20  | Campo para anotar pensamentos intrusivos durante sessão | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 21  | "Placar de Deep Work" com alerta ao atingir 4h/dia      | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 22  | Bloquear redes sociais durante intervalos               | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 23  | Instruções para expandir campo visual nas pausas        | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ### Novos requisitos propostos (recomeço, WOOP, offloading e viés)
 
 | #   | Requisito                                                                                                                                                             | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 24  | Criar “marcos de recomeço” (segunda, 1º do mês, pós-feriado e manual) que permitem: arquivar backlog antigo, definir 1–3 focos e reiniciar loops “gentis” sem punição | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Template WOOP (Desejo → Resultado → Obstáculo → Plano Se-Então) gerado/assistido por LLM e linkado ao projeto/tarefas                                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | “Caixa de descarga” (brain dump) sempre acessível para capturar pensamentos e converter em tarefa/nota/parking-lot com 1 clique                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 27  | Para tarefas do tipo “Quest profunda”, exigir campo curto de “critério observável de concluído” antes de permitir iniciar Bloco Maker                                 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 28  | Relatório de viés pessoal: comparar estimado vs real por categoria/tag e sugerir multiplicador automático (ex.: “tarefas de escrita ×1.4”)                            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | Criar “marcos de recomeço” (segunda, 1º do mês, pós-feriado e manual) que permitem: arquivar backlog antigo, definir 1–3 focos e reiniciar loops “gentis” sem punição | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 25  | Template WOOP (Desejo → Resultado → Obstáculo → Plano Se-Então) gerado/assistido por LLM e linkado ao projeto/tarefas                                                 | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 26  | “Caixa de descarga” (brain dump) sempre acessível para capturar pensamentos e converter em tarefa/nota/parking-lot com 1 clique                                       | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 27  | Para tarefas do tipo “Quest profunda”, exigir campo curto de “critério observável de concluído” antes de permitir iniciar Bloco Maker                                 | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
+| 28  | Relatório de viés pessoal: comparar estimado vs real por categoria/tag e sugerir multiplicador automático (ex.: “tarefas de escrita ×1.4”)                            | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
 ---
 
@@ -1249,6 +1249,7 @@
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 19/12/2026 | Fase 12 fechada (28/28, 100%) em 4 fatias na branch `feat/phase-12`: limite cognitivo 7±2, chunking, painel Zeigarnik, Modo Execução Guiado com `successCriteria`, foco visual 45s, captura de intrusões, placar Deep Work 4h, Pausa Limpa com visão panorâmica, selos de Flow (`Decompor`/`Batch`), Diário & Viés com preferências aprendidas transparentes, Caixa de Descarga global (`Ctrl+Shift+B`), Template WOOP (`cognitive.woop` + regra Se-Então) e Marcos de Recomeço (`/day`). Ver `FASE-12-CHECKLIST.md`.                                                                            |
 | 09/12/2026 | Fase 9 detalhada: tela própria `/day` com arte nova, rotina como entidade própria, Durabilidade em 3 pilares com sinais diários, ritual de encerramento renomeado de "Taverna" para "Encerrar o dia" (Taverna segue sendo a loja). Ver `FASE-9-CHECKLIST.md`.                                                                                                                                                                                                                                                                                                                               |
 | 09/12/2026 | Fase 8: o item 5 (Micro-RAG com embeddings e tutor do projeto) saiu da fase, que passou de 9 para 8 itens, todos concluídos; o tutor segue na Fase 16. Os itens 6 a 9 viraram 5 a 8.                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 07/12/2026 | Fase 8: o painel de validação ajusta as horas dos pacotes (aviso 8/80 e orçamento recalculados) e concluir a tarefa de mitigação de um risco rende o butim de prevenção. Tabelas da fase remarcadas: feitos os itens 3, 6, 7, 8 e 9 (QA em 3, 6 e 8).                                                                                                                                                                                                                                                                                                                                       |
