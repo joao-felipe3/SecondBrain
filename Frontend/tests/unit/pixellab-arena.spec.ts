@@ -11,6 +11,9 @@ import goblin from '~/public/sprites/monsters/goblin-pl/manifest.json';
 import golem from '~/public/sprites/monsters/golem-pl/manifest.json';
 import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
 import dorn from '~/public/sprites/monsters/dorn-pl/manifest.json';
+import fogo from '~/public/sprites/monsters/fogo-pl/manifest.json';
+import morga from '~/public/sprites/monsters/morga-pl/manifest.json';
+import sapo from '~/public/sprites/monsters/sapo-pl/manifest.json';
 import kobold from '~/public/sprites/monsters/kobold-pl/manifest.json';
 import knight from '~/public/sprites/monsters/knight-pl/manifest.json';
 import slime from '~/public/sprites/monsters/slime-pl/manifest.json';
@@ -62,6 +65,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
       ['Acampamento goblin', 'acampamento-px.webp'],
       ['Minas', 'minas-px.webp'],
       ['Forja do Dorn', 'forja-px.webp'],
+      ['Pântano', 'pantano-px.webp'],
+      ['Casa da Morga', 'bruxa-px.webp'],
     ]) {
       const scene = lab.findAll('button').find((b) => b.text() === name);
       await scene!.trigger('click');
@@ -87,6 +92,9 @@ describe('Prova do PixelLab no /hero-lab', () => {
     ['Chefe da Onda', 'knight-pl'],
     ['Kobold do Retoque', 'kobold-pl'],
     ['Dorn, o Capataz de Ferro', 'dorn-pl'],
+    ['Sapo Lanceiro', 'sapo-pl'],
+    ['Fogo-fátuo', 'fogo-pl'],
+    ['Morga, a Bruxa do Lodo', 'morga-pl'],
   ])('%s vai andando até o herói, ataca e volta de costas', async (name, sheet) => {
     vi.useFakeTimers();
     const lab = mount(CombatStageLab);
@@ -122,7 +130,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
       await flushPromises();
     }
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
-    for (const monster of [grolm, goblin, slime, golem, knight, kobold, dorn])
+    for (const monster of [grolm, goblin, slime, golem, knight, kobold, dorn, sapo, fogo, morga])
       expect(monster.actions.defeat.loop).toBe(false);
     lab.unmount();
   });

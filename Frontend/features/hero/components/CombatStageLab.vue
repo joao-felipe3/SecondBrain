@@ -128,8 +128,14 @@ const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
 const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab'>('room');
-// os monstros das Minas só existem na prova: por baixo, o combate de mentira é o do goblin
-const LAB_FOES = { kobold: 'Kobold do Retoque', dorn: 'Dorn, o Capataz de Ferro' };
+// os monstros das regiões novas só existem na prova: por baixo, o combate de mentira é o do goblin
+const LAB_FOES = {
+  kobold: 'Kobold do Retoque',
+  dorn: 'Dorn, o Capataz de Ferro',
+  sapo: 'Sapo Lanceiro',
+  fogo: 'Fogo-fátuo',
+  morga: 'Morga, a Bruxa do Lodo',
+};
 const newFoe = ref<keyof typeof LAB_FOES | ''>('');
 const labZoom = ref(3);
 const LAB_SCENES = {
@@ -139,6 +145,8 @@ const LAB_SCENES = {
   'floresta-chefe-px': 'Acampamento antigo',
   'minas-px': 'Minas',
   'forja-px': 'Forja do Dorn',
+  'pantano-px': 'Pântano',
+  'bruxa-px': 'Casa da Morga',
 };
 const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {

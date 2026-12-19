@@ -154,8 +154,41 @@ const DORN: Foe = {
   reach: { hero: 70, enemy: 62 },
   walkMs: 2000,
 };
+const TOAD: Foe = {
+  manifestUrl: '/sprites/monsters/sapo-pl/manifest.json',
+  emoji: '🐸',
+  size: 'small',
+  chest: 22,
+  head: 82,
+  reach: { hero: 62, enemy: 58 },
+  walkMs: 1780,
+};
+const WISP: Foe = {
+  manifestUrl: '/sprites/monsters/fogo-pl/manifest.json',
+  emoji: '🔥',
+  size: 'small',
+  chest: 28,
+  head: 74,
+  reach: { hero: 60, enemy: 56 },
+  walkMs: 1330,
+};
+const MORGA: Foe = {
+  manifestUrl: '/sprites/monsters/morga-pl/manifest.json',
+  emoji: '🧙',
+  size: 'large',
+  chest: 26,
+  head: 96,
+  reach: { hero: 68, enemy: 70 },
+  walkMs: 2000,
+};
 /** os monstros das regiões novas, que o jogo ainda não conhece */
-const NEW_FOES: Record<string, Foe> = { kobold: KOBOLD, dorn: DORN };
+const NEW_FOES: Record<string, Foe> = {
+  kobold: KOBOLD,
+  dorn: DORN,
+  sapo: TOAD,
+  fogo: WISP,
+  morga: MORGA,
+};
 const FOES: Record<MonsterType, Foe> = {
   goblin: GOBLIN,
   slime: SLIME,

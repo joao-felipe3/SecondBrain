@@ -144,6 +144,15 @@ Dorn foi recusado com 112 px (`f5cacff5-fa8b-4f44-96e5-e4227b30150f`), porque um
 (`e9507524-3036-4750-acef-e3976928226a`) ainda empatava com o herói. Com 72 px, a versão de marreta grande
 (`1f037578-6265-4e10-a58d-58359794eff5`) ficou de reserva, e a escolhida foi a da fornalha nas costas (`f3a9f7d2-0670-43bb-9a42-b8a85213b807`), animada de primeira.
 
+Pântano, escolhidos e animados de primeira: Sapo Lanceiro `1a115dde-f335-4feb-93f4-75f0c4193ef2` (72 px, lança na mão
+**esquerda**: `stab` com `side: left`), Morga `cf134751-1626-4ec9-a546-aa952cb2dc44` (84 px, curvada, com fitas no cajado;
+`chop` no ataque e `slump_knees` na derrota) e Fogo-fátuo `b2e2bb6f-81bd-4af6-9cb7-e27a3d4735e8`, imagem solta de 64 px
+numa tela de 88 px, animada com `animate_image` por 1 geração cada movimento, com o primeiro quadro repetido no fim para
+fechar o ciclo. No dano ele veio com riscos de golpe desenhados: não citar `struck` nesse tipo de pedido. Cenas: trilha
+`47a37808-bfc2-4eb5-8b19-a2bb1ec72ee4` e casa da bruxa `c0d40838-d24a-4710-a88b-03c741d8e167`. Recusados: Morga
+`fca62694-278b-48b0-a25d-4ab9afbadfdc`, Fogo-fátuo `10824649-f948-460f-9484-a50a53433f82` e as cenas
+`6c2bbb75-4fd1-45d9-88fd-20899bfca55f` e `2cf2d2ce-bea4-4361-b833-17bcfb917c79`.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 

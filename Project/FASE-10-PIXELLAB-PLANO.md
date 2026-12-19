@@ -131,7 +131,7 @@ Para o mês pago não correr enquanto se decide.
 ### Etapa 5. Regiões novas, uma por vez
 
 - [x] Minas: cenas, kobold e Dorn, na prova do `/hero-lab`.
-- [ ] Pântano: cenas, sapo, fogo-fátuo e Morga.
+- [x] Pântano: cenas, sapo, fogo-fátuo e Morga, na prova do `/hero-lab`.
 - [ ] Ruínas: cenas, armadura, livro e Escriba.
 - [ ] Salão Vazio: cenas e Ecos da Névoa.
 
@@ -191,6 +191,8 @@ a 5 também, porque é texto.
 | 18/12/2026 | 5     | Cinco animações do kobold      |       15 |    18 | 1.811         |
 | 18/12/2026 | 5     | Cinco animações do Dorn        |       15 |    15 | 1.796         |
 | 18/12/2026 | 4     | Trilha da floresta, 3 versões  |        3 |     3 | 1.793         |
+| 18/12/2026 | 5     | Pântano: 4 cenas e 3 monstros  |       15 |    12 | 1.781         |
+| 18/12/2026 | 5     | Animações dos 3 do Pântano     |       40 |    35 | 1.746         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
