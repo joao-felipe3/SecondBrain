@@ -118,30 +118,48 @@ export function sanitizeEnabledModules(
   return changed ? base : undefined;
 }
 
+const FORBIDDEN_TAG_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function safeTagKey(raw: string): string {
+  const key = raw.trim().toLowerCase().slice(0, 40);
+  if (!key || FORBIDDEN_TAG_KEYS.has(key)) return '';
+  return key;
+}
+
 export function sanitizeLearnedPreferences(
   input: unknown,
   current?: Partial<LearnedPreferences>,
 ): LearnedPreferences | undefined {
   if (!input || typeof input !== 'object' || Array.isArray(input)) return undefined;
   const raw = input as Record<string, unknown>;
-  const baseMultipliers: Record<string, number> = { ...(current?.tagMultipliers ?? {}) };
+  const multipliersMap = new Map<string, number>();
+
+  if (current?.tagMultipliers && typeof current.tagMultipliers === 'object') {
+    for (const [k, v] of Object.entries(current.tagMultipliers)) {
+      const key = safeTagKey(k);
+      if (key && typeof v === 'number' && Number.isFinite(v)) {
+        multipliersMap.set(key, v);
+      }
+    }
+  }
 
   if (
     raw.tagMultipliers &&
     typeof raw.tagMultipliers === 'object' &&
     !Array.isArray(raw.tagMultipliers)
   ) {
-    const nextMultipliers: Record<string, number> = {};
+    let added = 0;
     for (const [rawKey, rawVal] of Object.entries(raw.tagMultipliers as Record<string, unknown>)) {
-      const key = rawKey.trim().toLowerCase().slice(0, 40);
+      const key = safeTagKey(rawKey);
       if (!key) continue;
       const num = Number(rawVal);
       if (!Number.isFinite(num)) continue;
-      nextMultipliers[key] = Math.min(5, Math.max(0.25, Number(num.toFixed(2))));
-      if (Object.keys(nextMultipliers).length >= 30) break;
+      multipliersMap.set(key, Math.min(5, Math.max(0.25, Number(num.toFixed(2)))));
+      added += 1;
+      if (added >= 30) break;
     }
-    Object.assign(baseMultipliers, nextMultipliers);
   }
+  const baseMultipliers: Record<string, number> = Object.fromEntries(multipliersMap);
 
   let peakHour = current?.peakHour ?? null;
   if (raw.peakHour === null) {
@@ -240,12 +258,12 @@ export class SettingsService {
       const cleaned: string[] = [];
       for (const raw of updateDto.breakBlockedDomains) {
         if (typeof raw !== 'string') continue;
-        const domain = raw
+        const withoutProto = raw
           .trim()
           .toLowerCase()
-          .replace(/^https?:\/\//, '')
-          .replace(/\/.*$/, '')
-          .slice(0, 80);
+          .replace(/^https?:\/\//, '');
+        const slashIdx = withoutProto.indexOf('/');
+        const domain = (slashIdx >= 0 ? withoutProto.slice(0, slashIdx) : withoutProto).slice(0, 80);
         if (!domain || seen.has(domain)) continue;
         seen.add(domain);
         cleaned.push(domain);
@@ -356,9 +374,15 @@ export class SettingsService {
       updatedAt: new Date().toISOString(),
     };
 
-    const tag = typeof patch.tag === 'string' ? patch.tag.trim().toLowerCase().slice(0, 40) : '';
+    const tag = typeof patch.tag === 'string' ? safeTagKey(patch.tag) : '';
     if (tag && typeof patch.multiplier === 'number' && Number.isFinite(patch.multiplier)) {
-      base.tagMultipliers[tag] = Math.min(5, Math.max(0.25, Number(patch.multiplier.toFixed(2))));
+      const nextMap = new Map<string, number>();
+      for (const [k, v] of Object.entries(base.tagMultipliers)) {
+        const safeK = safeTagKey(k);
+        if (safeK && typeof v === 'number' && Number.isFinite(v)) nextMap.set(safeK, v);
+      }
+      nextMap.set(tag, Math.min(5, Math.max(0.25, Number(patch.multiplier.toFixed(2)))));
+      base.tagMultipliers = Object.fromEntries(nextMap);
     }
     if (patch.peakHour === null) {
       base.peakHour = null;
