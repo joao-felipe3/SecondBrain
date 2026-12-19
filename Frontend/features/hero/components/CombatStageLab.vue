@@ -136,6 +136,7 @@ const LAB_FOES = {
   fogo: 'Fogo-fátuo',
   morga: 'Morga, a Bruxa do Lodo',
   armadura: 'Armadura Oca',
+  livro: 'Livro Faminto',
   escriba: 'O Escriba Sem Rosto',
 };
 const newFoe = ref<keyof typeof LAB_FOES | ''>('');

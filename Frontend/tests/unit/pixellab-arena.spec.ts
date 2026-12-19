@@ -14,6 +14,7 @@ import armadura from '~/public/sprites/monsters/armadura-pl/manifest.json';
 import escriba from '~/public/sprites/monsters/escriba-pl/manifest.json';
 import dorn from '~/public/sprites/monsters/dorn-pl/manifest.json';
 import fogo from '~/public/sprites/monsters/fogo-pl/manifest.json';
+import livro from '~/public/sprites/monsters/livro-pl/manifest.json';
 import morga from '~/public/sprites/monsters/morga-pl/manifest.json';
 import sapo from '~/public/sprites/monsters/sapo-pl/manifest.json';
 import kobold from '~/public/sprites/monsters/kobold-pl/manifest.json';
@@ -100,6 +101,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
     ['Fogo-fátuo', 'fogo-pl'],
     ['Morga, a Bruxa do Lodo', 'morga-pl'],
     ['Armadura Oca', 'armadura-pl'],
+    ['Livro Faminto', 'livro-pl'],
     ['O Escriba Sem Rosto', 'escriba-pl'],
   ])('%s vai andando até o herói, ataca e volta de costas', async (name, sheet) => {
     vi.useFakeTimers();
@@ -148,6 +150,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
       fogo,
       morga,
       armadura,
+      livro,
       escriba,
     ])
       expect(monster.actions.defeat.loop).toBe(false);

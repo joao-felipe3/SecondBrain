@@ -190,6 +190,15 @@ const ARMOUR: Foe = {
   reach: { hero: 64, enemy: 60 },
   walkMs: 2000,
 };
+const BOOK: Foe = {
+  manifestUrl: '/sprites/monsters/livro-pl/manifest.json',
+  emoji: '📕',
+  size: 'small',
+  chest: 16,
+  head: 64,
+  reach: { hero: 62, enemy: 56 },
+  walkMs: 2000,
+};
 const SCRIBE: Foe = {
   manifestUrl: '/sprites/monsters/escriba-pl/manifest.json',
   emoji: '🪶',
@@ -207,6 +216,7 @@ const NEW_FOES: Record<string, Foe> = {
   fogo: WISP,
   morga: MORGA,
   armadura: ARMOUR,
+  livro: BOOK,
   escriba: SCRIBE,
 };
 const FOES: Record<MonsterType, Foe> = {

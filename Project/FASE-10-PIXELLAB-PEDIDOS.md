@@ -161,10 +161,12 @@ pôs as plumas na frente; a estocada usada são os quadros 0 a 4, 7 e 8 do `swee
 Recusados: Escriba `a2b7a611-aa95-448c-aa1c-f410d44bcec5` (pena pequena) e as cenas `1bb941a6-8b7c-4d82-a392-430171d20550` e
 `79968189-d03f-4aae-93ac-1648129305c3`.
 
-Livro Faminto: os dois primeiros (`de3cd6b3-dade-4cc9-8172-58a9a42bb3f3` e `17066916-abe9-4419-9df8-efad26cfca2d`) foram
-recusados. Quatro novos, à espera da escolha, usados no tamanho em que saem: aberto e voando
-`7947a5ed-2d75-459e-9305-414ada8ed287`, fechado com olhos no escuro `1191222d-492b-4ce7-b0ec-29e13acd235b`, boca de
-crocodilo `37686b22-b97a-45c6-acc2-b9307f0729bc` e rosto nas páginas `8798d53c-f122-46d4-8d2b-aef0162c238b`.
+Livro Faminto: o escolhido foi o da boca de crocodilo (`37686b22-b97a-45c6-acc2-b9307f0729bc`), usado no tamanho em que saiu,
+numa tela de 88 px, com `animate_image` por 1 geração cada movimento. A mordida boa veio de `the upper cover rises high to open
+the mouth wide, then slams down fast on the lower cover`; citar `leaps` e `snaps` espalhou línguas pela tela. O parado e o dano
+vieram com riscos, e `book_frames.py` os refaz com os quadros limpos. Recusados: `de3cd6b3-dade-4cc9-8172-58a9a42bb3f3`,
+`17066916-abe9-4419-9df8-efad26cfca2d`, `7947a5ed-2d75-459e-9305-414ada8ed287`, `1191222d-492b-4ce7-b0ec-29e13acd235b` e
+`8798d53c-f122-46d4-8d2b-aef0162c238b`.
 
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
