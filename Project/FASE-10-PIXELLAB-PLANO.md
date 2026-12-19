@@ -132,7 +132,7 @@ Para o mês pago não correr enquanto se decide.
 
 - [x] Minas: cenas, kobold e Dorn, na prova do `/hero-lab`.
 - [x] Pântano: cenas, sapo, fogo-fátuo e Morga, na prova do `/hero-lab`.
-- [ ] Ruínas: cenas, armadura, livro e Escriba.
+- [ ] Ruínas: cenas, armadura e Escriba já na prova do `/hero-lab`; falta o livro, redesenhado a pedido.
 - [ ] Salão Vazio: cenas e Ecos da Névoa.
 
 ### Etapa 6. Mapa da campanha
@@ -193,6 +193,8 @@ a 5 também, porque é texto.
 | 18/12/2026 | 4     | Trilha da floresta, 3 versões  |        3 |     3 | 1.793         |
 | 18/12/2026 | 5     | Pântano: 4 cenas e 3 monstros  |       15 |    12 | 1.781         |
 | 18/12/2026 | 5     | Animações dos 3 do Pântano     |       40 |    35 | 1.746         |
+| 19/12/2026 | 5     | Ruínas: 4 cenas e 3 monstros   |       15 |    14 | 1.732         |
+| 19/12/2026 | 5     | Armadura, Escriba e 4 livros   |       40 |    40 | 1.692         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

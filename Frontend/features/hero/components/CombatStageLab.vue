@@ -135,6 +135,8 @@ const LAB_FOES = {
   sapo: 'Sapo Lanceiro',
   fogo: 'Fogo-fátuo',
   morga: 'Morga, a Bruxa do Lodo',
+  armadura: 'Armadura Oca',
+  escriba: 'O Escriba Sem Rosto',
 };
 const newFoe = ref<keyof typeof LAB_FOES | ''>('');
 const labZoom = ref(3);
@@ -147,6 +149,8 @@ const LAB_SCENES = {
   'forja-px': 'Forja do Dorn',
   'pantano-px': 'Pântano',
   'bruxa-px': 'Casa da Morga',
+  'patio-px': 'Ruínas',
+  'biblioteca-px': 'Biblioteca',
 };
 const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {

@@ -153,6 +153,19 @@ fechar o ciclo. No dano ele veio com riscos de golpe desenhados: não citar `str
 `fca62694-278b-48b0-a25d-4ab9afbadfdc`, Fogo-fátuo `10824649-f948-460f-9484-a50a53433f82` e as cenas
 `6c2bbb75-4fd1-45d9-88fd-20899bfca55f` e `2cf2d2ce-bea4-4361-b833-17bcfb917c79`.
 
+Ruínas, escolhidos e animados: Armadura Oca `fd95f83e-42f7-4f3c-b51b-bee2c49353ee` (80 px, espada na mão direita; a paleta
+troca os cinzas azulados por neutros) e O Escriba `2bc8678d-e735-4f98-9cc4-d99856e5e505` (96 px, pena gigante na mão direita:
+pedir a pena logo no começo do texto). O `sweep` entortou a espada da Armadura, e o ataque dela é o `chop`. Na pena, o `stab`
+pôs as plumas na frente; a estocada usada são os quadros 0 a 4, 7 e 8 do `sweep`. Cenas: pátio
+`d62d49c6-234b-4e1d-bb63-d1ca3c1988f4` e biblioteca `514897d2-8441-4e03-834a-973556d06041`, com os lutadores mais abaixo.
+Recusados: Escriba `a2b7a611-aa95-448c-aa1c-f410d44bcec5` (pena pequena) e as cenas `1bb941a6-8b7c-4d82-a392-430171d20550` e
+`79968189-d03f-4aae-93ac-1648129305c3`.
+
+Livro Faminto: os dois primeiros (`de3cd6b3-dade-4cc9-8172-58a9a42bb3f3` e `17066916-abe9-4419-9df8-efad26cfca2d`) foram
+recusados. Quatro novos, à espera da escolha, usados no tamanho em que saem: aberto e voando
+`7947a5ed-2d75-459e-9305-414ada8ed287`, fechado com olhos no escuro `1191222d-492b-4ce7-b0ec-29e13acd235b`, boca de
+crocodilo `37686b22-b97a-45c6-acc2-b9307f0729bc` e rosto nas páginas `8798d53c-f122-46d4-8d2b-aef0162c238b`.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 

@@ -27,6 +27,8 @@ SCENES = {
     "forja-px": "mina-forja-1.png",
     "pantano-px": "pantano-1.png",
     "bruxa-px": "bruxa-1.png",
+    "patio-px": "patio-2.png",
+    "biblioteca-px": "biblioteca-2.png",
 }
 # as duas tochas na beirada de baixo do acampamento ficariam atrás de quem luta na frente delas
 TORCHES = [(160, 242, 232, 272, 232), (320, 242, 386, 272, 232)]  # área e de que coluna copiar o chão liso

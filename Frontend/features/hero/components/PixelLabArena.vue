@@ -181,6 +181,24 @@ const MORGA: Foe = {
   reach: { hero: 68, enemy: 70 },
   walkMs: 2000,
 };
+const ARMOUR: Foe = {
+  manifestUrl: '/sprites/monsters/armadura-pl/manifest.json',
+  emoji: '🛡️',
+  size: 'small',
+  chest: 32,
+  head: 90,
+  reach: { hero: 64, enemy: 60 },
+  walkMs: 2000,
+};
+const SCRIBE: Foe = {
+  manifestUrl: '/sprites/monsters/escriba-pl/manifest.json',
+  emoji: '🪶',
+  size: 'large',
+  chest: 32,
+  head: 102,
+  reach: { hero: 68, enemy: 54 },
+  walkMs: 2000,
+};
 /** os monstros das regiões novas, que o jogo ainda não conhece */
 const NEW_FOES: Record<string, Foe> = {
   kobold: KOBOLD,
@@ -188,6 +206,8 @@ const NEW_FOES: Record<string, Foe> = {
   sapo: TOAD,
   fogo: WISP,
   morga: MORGA,
+  armadura: ARMOUR,
+  escriba: SCRIBE,
 };
 const FOES: Record<MonsterType, Foe> = {
   goblin: GOBLIN,
@@ -200,9 +220,10 @@ const FOES: Record<MonsterType, Foe> = {
 const SCENE = { width: 480, height: 270 };
 type Stands = Record<Side, [number, number]>;
 const STANDS: Stands = { hero: [152, 208], enemy: [328, 196] };
-/** no acampamento a vila ocupa o fundo, e o chão livre começa mais embaixo */
+/** onde o fundo é alto (a vila do acampamento, as estantes da biblioteca), o chão livre começa mais embaixo */
 const LOW_STANDS: Record<string, Stands> = {
   'acampamento-px': { hero: [152, 236], enemy: [328, 226] },
+  'biblioteca-px': { hero: [152, 240], enemy: [328, 230] },
 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
 /** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */

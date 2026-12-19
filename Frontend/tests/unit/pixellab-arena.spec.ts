@@ -10,6 +10,8 @@ import heroi from '~/public/sprites/hero/aprendiz-pl/manifest.json';
 import goblin from '~/public/sprites/monsters/goblin-pl/manifest.json';
 import golem from '~/public/sprites/monsters/golem-pl/manifest.json';
 import grolm from '~/public/sprites/monsters/grolm-px/manifest.json';
+import armadura from '~/public/sprites/monsters/armadura-pl/manifest.json';
+import escriba from '~/public/sprites/monsters/escriba-pl/manifest.json';
 import dorn from '~/public/sprites/monsters/dorn-pl/manifest.json';
 import fogo from '~/public/sprites/monsters/fogo-pl/manifest.json';
 import morga from '~/public/sprites/monsters/morga-pl/manifest.json';
@@ -67,6 +69,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
       ['Forja do Dorn', 'forja-px.webp'],
       ['Pântano', 'pantano-px.webp'],
       ['Casa da Morga', 'bruxa-px.webp'],
+      ['Ruínas', 'patio-px.webp'],
+      ['Biblioteca', 'biblioteca-px.webp'],
     ]) {
       const scene = lab.findAll('button').find((b) => b.text() === name);
       await scene!.trigger('click');
@@ -95,6 +99,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
     ['Sapo Lanceiro', 'sapo-pl'],
     ['Fogo-fátuo', 'fogo-pl'],
     ['Morga, a Bruxa do Lodo', 'morga-pl'],
+    ['Armadura Oca', 'armadura-pl'],
+    ['O Escriba Sem Rosto', 'escriba-pl'],
   ])('%s vai andando até o herói, ataca e volta de costas', async (name, sheet) => {
     vi.useFakeTimers();
     const lab = mount(CombatStageLab);
@@ -130,7 +136,20 @@ describe('Prova do PixelLab no /hero-lab', () => {
       await flushPromises();
     }
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('action')).toBe('defeat');
-    for (const monster of [grolm, goblin, slime, golem, knight, kobold, dorn, sapo, fogo, morga])
+    for (const monster of [
+      grolm,
+      goblin,
+      slime,
+      golem,
+      knight,
+      kobold,
+      dorn,
+      sapo,
+      fogo,
+      morga,
+      armadura,
+      escriba,
+    ])
       expect(monster.actions.defeat.loop).toBe(false);
     lab.unmount();
   });
