@@ -250,6 +250,24 @@ Recusados: gesto do Gloin com clarão amarelo `e0fbcadd-25c6-4607-acdf-b487971be
 `f0294949-d298-4d9f-9e4b-d24c0e7787be`, da Brasa `fc59fd92-f475-4b8f-b3fc-c3eb2b15978c`, da Nara
 `5b6b52ac-76c0-4d3a-9a84-f15fab3a88d8` e do Pip `9aae74e4-6cdc-4cb0-bf4e-fc2f3dfcf6e8`.
 
+Da campanha revisada, aprovados em 19/12/2026. A Nara com o lenço substitui a de cima no `/hero-lab`; Tomé caído usa os primeiros
+quadros do gesto como parado.
+
+| Personagem   | Desenho parado                         | Parado                                 | Gesto                                  | Retrato                                |
+| ------------ | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| tome         | `85364504-ce8a-424a-8823-cad4ef982c79` | `827a9b86-f72c-421b-8b28-d8542b1dd488` | `6bc85144-d8e6-4603-b19a-ce98dd61aea0` | `f73537bc-7d80-48f0-a392-aa7f61691256` |
+| tome-caido   | `2709bccf-2d37-4556-938a-f02e0f92e596` | —                                      | `9b20009c-c418-4006-a6f2-aea9780ef422` | `fe6dbf54-3292-46dc-aeaf-42941e1fce28` |
+| nara (lenço) | `e65c1976-a4cf-4bb6-b08c-03dd3b209843` | `ca352fc4-b7e2-4505-b67a-0d777d4686fb` | `99ae48ed-4387-40da-826e-ba0937f7ebdf` | `ec3dc9df-7d84-4d02-84b9-586d8a0a8d01` |
+| lio          | `0e76e106-e8cc-422f-9d27-8a5b6850b853` | `02284143-25e0-406f-9c43-95db6a002b6f` | `85ef51c1-6844-4f7e-a4b8-f11379c926ae` | `069e4739-7158-4511-b305-9051197c0978` |
+| irma         | `4aaf8c8e-d008-498e-acdd-491c0d516a79` | `3e81a746-e1c8-4d55-b05d-069c96256b24` | `56ac90d2-7952-4c3f-bf4c-6c0577b409e2` | `1db551b6-4f13-467e-b0da-6750c018275b` |
+| barqueiro    | `b73bd9a5-8dd2-4178-97c0-3d525b992aed` | `f127a728-dd3c-4215-a465-7bd52b0db513` | `2f55debc-7ff9-4308-8023-a7b71efbd7dd` | `df4192b5-7940-4961-b3e2-87bfc254f6d4` |
+
+Consertos feitos à mão nos originais: o joelho do Tomé virou faixa, as pernas dele no quadro 7 do aceno, a fumaça na respiração da
+Nara, o tom do lenço e a corda da irmã, que encolhia no alto ao puxar. O Barqueiro toca a aba do chapéu: empurrando o remo, o remo
+sumia (`0b513b1e-eff3-4245-9614-8f61c841192c`). Recusados: Lio `bb9b6b11-4595-4283-a753-ef828b5b6d4c` e
+`eb4cef40-b749-4c33-b34a-15652786cb30`, irmã `3063677a-2f85-4081-be4f-9bdd79eadd76` e `2cac7594-5ecd-48a0-9852-383136e24435`,
+Barqueiro `61b087b7-b559-4eb3-a60e-d37dce11e810`, Tomé caído `b198ce1e-9208-462d-acbe-f4d94dc24794`.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 
@@ -287,12 +305,12 @@ com "small realistic eyes" e "no ground shadow". Todos começam com `full body w
 primeira Nara, do Ivo e do Pip. Gesto com `animate_image`; retrato 96 × 96 começando por "pixel art RPG
 dialogue portrait, head and shoulders of…".
 
-| Personagem   | Tamanho | Pedido                                                                                                                                                                                                                           | Gesto                                |
-| ------------ | ------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
-| Tomé         |      80 | young adult village scout man, lean, messy brown hair, patched green tunic, leather satchel across the chest, bandaged left leg, holding a short walking stick in the right hand, small realistic eyes, no ground shadow         | Mancando no lugar, apoiado no bastão |
-| Irmã de Tomé |      72 | young adult village woman, long dark braid, plain brown dress with a cream apron, both hands holding a thick bell rope, small realistic eyes, no ground shadow                                                                   | Puxando a corda do sino              |
-| Lio          |      76 | young adult apprentice adventurer man, thin, short sandy hair, oversized faded blue guild cloak, chalk pouch on the belt, holding a piece of chalk in the right hand, patient tired face, small realistic eyes, no ground shadow | Riscando uma marca no ar, devagar    |
-| O Barqueiro  |      88 | old swamp ferryman, hunched, long grey beard, wide straw hat, dark green oilskin coat, long wooden pole held upright in both hands, small realistic eyes, no ground shadow                                                       | Empurrando a vara para baixo         |
+| Personagem   | Tamanho | Pedido                                                                                                                                                                                                                                | Gesto                                |
+| ------------ | ------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Tomé         |      80 | young adult village scout man, lean, messy brown hair, patched green tunic, leather satchel across the chest, bandaged left leg, holding a short walking stick in the right hand, small realistic eyes, no ground shadow              | Mancando no lugar, apoiado no bastão |
+| Irmã de Tomé |      72 | young adult village woman, long dark braid, plain brown dress with a cream apron, both hands holding a thick bell rope, small realistic eyes, no ground shadow                                                                        | Puxando a corda do sino              |
+| Lio          |      76 | young adult apprentice adventurer man, thin, short dark brown hair, oversized faded blue guild cloak, chalk pouch on the belt, holding a piece of chalk in the right hand, patient tired face, small realistic eyes, no ground shadow | Riscando uma marca no ar, devagar    |
+| O Barqueiro  |      88 | old swamp ferryman, hunched, long grey beard, wide straw hat, dark green oilskin coat, long wooden pole held upright in both hands, small realistic eyes, no ground shadow                                                            | Empurrando a vara para baixo         |
 
 ### Quem pede no mural
 

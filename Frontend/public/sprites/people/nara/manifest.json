@@ -6,7 +6,7 @@
   "actions": {
     "idle": {
       "sheet": "/sprites/people/nara/idle.webp",
-      "frames": 9,
+      "frames": 5,
       "fps": 6,
       "loop": true
     },

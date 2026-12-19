@@ -166,43 +166,46 @@ a 5 também, porque é texto.
 
 ## 7. Gasto real
 
-| Data       | Etapa | Peça                                                | Previsto | Gasto | Saldo         |
-| ---------- | ----- | --------------------------------------------------- | -------: | ----: | ------------- |
-| 18/12/2026 | Prova | Floresta, Grolm e caminhada                         |        — |    24 | 16 (de teste) |
-| 18/12/2026 | 1     | Derrota do Grolm                                    |        3 |     3 | 13 (de teste) |
-| 18/12/2026 | 2     | Herói pelo texto, 2 tentativas                      |       15 |     4 | 9             |
-| 18/12/2026 | 4     | Goblin parado                                       |        2 |     2 | 7             |
-| 18/12/2026 | 4     | Arena do Grolm, 6 objetos                           |        6 |     6 | 1             |
-| 18/12/2026 | 4     | Slime parado, teste                                 |        — |     1 | 0             |
-| 18/12/2026 | 3     | Nove ações do Aprendiz                              |       27 |    42 | 1.958         |
-| 18/12/2026 | 3     | Escudeiro parado                                    |       15 |    15 | 1.943         |
-| 18/12/2026 | 3     | Nove ações do Escudeiro                             |       27 |    30 | 1.913         |
-| 18/12/2026 | 4     | Cinco animações do goblin                           |       15 |    15 | 1.898         |
-| 18/12/2026 | 4     | Golem parado, 2 versões                             |        3 |     6 | 1.892         |
-| 18/12/2026 | 4     | Cinco animações do golem                            |       15 |    15 | 1.877         |
-| 18/12/2026 | 4     | Cavaleiro Vazio parado                              |        4 |     3 | 1.874         |
-| 18/12/2026 | 4     | Cinco animações do Cavaleiro                        |       15 |    15 | 1.859         |
-| 18/12/2026 | 4     | Slime, 3 versões e o ataque                         |       10 |     7 | 1.852         |
-| 18/12/2026 | 4     | Bote e derrota do slime                             |        5 |     4 | 1.848         |
-| 18/12/2026 | 5     | Kobold e Dorn parados                               |        5 |     5 | 1.843         |
-| 18/12/2026 | 4 e 5 | Acampamento (3) e Minas (2)                         |        5 |     5 | 1.838         |
-| 18/12/2026 | 4     | Acampamento maior, 3 versões                        |        3 |     3 | 1.835         |
-| 18/12/2026 | 5     | Dorn baixo, 3 versões                               |        3 |     6 | 1.829         |
-| 18/12/2026 | 5     | Cinco animações do kobold                           |       15 |    18 | 1.811         |
-| 18/12/2026 | 5     | Cinco animações do Dorn                             |       15 |    15 | 1.796         |
-| 18/12/2026 | 4     | Trilha da floresta, 3 versões                       |        3 |     3 | 1.793         |
-| 18/12/2026 | 5     | Pântano: 4 cenas e 3 monstros                       |       15 |    12 | 1.781         |
-| 18/12/2026 | 5     | Animações dos 3 do Pântano                          |       40 |    35 | 1.746         |
-| 19/12/2026 | 5     | Ruínas: 4 cenas e 3 monstros                        |       15 |    14 | 1.732         |
-| 19/12/2026 | 5     | Armadura, Escriba e 4 livros                        |       40 |    40 | 1.692         |
-| 19/12/2026 | 5     | Animações do Livro Faminto                          |        8 |     6 | 1.686         |
-| 19/12/2026 | 5     | Final e acampamento: 6 cenas                        |        6 |     6 | 1.680         |
-| 19/12/2026 | 6     | Mapa: 4 versões e 7 marcos                          |       35 |    11 | 1.669         |
-| 19/12/2026 | 3     | Teste do chapéu: 5 versões                          |        3 |     5 | 1.664         |
-| 19/12/2026 | 3     | Familiares parados: 8 versões                       |        — |     8 | 1.656         |
-| 19/12/2026 | 3     | Familiares: 2 menores e 12 animações                |       25 |    14 | 1.642         |
-| 19/12/2026 | 3     | Personagens da história parados: 10, com 4 refeitos |       20 |    14 | 1.628         |
-| 19/12/2026 | 3     | Personagens: 21 animações e 17 pedidos de retrato   |       45 |    38 | 1.590         |
+| Data       | Etapa | Peça                                                                                         | Previsto | Gasto | Saldo         |
+| ---------- | ----- | -------------------------------------------------------------------------------------------- | -------: | ----: | ------------- |
+| 18/12/2026 | Prova | Floresta, Grolm e caminhada                                                                  |        — |    24 | 16 (de teste) |
+| 18/12/2026 | 1     | Derrota do Grolm                                                                             |        3 |     3 | 13 (de teste) |
+| 18/12/2026 | 2     | Herói pelo texto, 2 tentativas                                                               |       15 |     4 | 9             |
+| 18/12/2026 | 4     | Goblin parado                                                                                |        2 |     2 | 7             |
+| 18/12/2026 | 4     | Arena do Grolm, 6 objetos                                                                    |        6 |     6 | 1             |
+| 18/12/2026 | 4     | Slime parado, teste                                                                          |        — |     1 | 0             |
+| 18/12/2026 | 3     | Nove ações do Aprendiz                                                                       |       27 |    42 | 1.958         |
+| 18/12/2026 | 3     | Escudeiro parado                                                                             |       15 |    15 | 1.943         |
+| 18/12/2026 | 3     | Nove ações do Escudeiro                                                                      |       27 |    30 | 1.913         |
+| 18/12/2026 | 4     | Cinco animações do goblin                                                                    |       15 |    15 | 1.898         |
+| 18/12/2026 | 4     | Golem parado, 2 versões                                                                      |        3 |     6 | 1.892         |
+| 18/12/2026 | 4     | Cinco animações do golem                                                                     |       15 |    15 | 1.877         |
+| 18/12/2026 | 4     | Cavaleiro Vazio parado                                                                       |        4 |     3 | 1.874         |
+| 18/12/2026 | 4     | Cinco animações do Cavaleiro                                                                 |       15 |    15 | 1.859         |
+| 18/12/2026 | 4     | Slime, 3 versões e o ataque                                                                  |       10 |     7 | 1.852         |
+| 18/12/2026 | 4     | Bote e derrota do slime                                                                      |        5 |     4 | 1.848         |
+| 18/12/2026 | 5     | Kobold e Dorn parados                                                                        |        5 |     5 | 1.843         |
+| 18/12/2026 | 4 e 5 | Acampamento (3) e Minas (2)                                                                  |        5 |     5 | 1.838         |
+| 18/12/2026 | 4     | Acampamento maior, 3 versões                                                                 |        3 |     3 | 1.835         |
+| 18/12/2026 | 5     | Dorn baixo, 3 versões                                                                        |        3 |     6 | 1.829         |
+| 18/12/2026 | 5     | Cinco animações do kobold                                                                    |       15 |    18 | 1.811         |
+| 18/12/2026 | 5     | Cinco animações do Dorn                                                                      |       15 |    15 | 1.796         |
+| 18/12/2026 | 4     | Trilha da floresta, 3 versões                                                                |        3 |     3 | 1.793         |
+| 18/12/2026 | 5     | Pântano: 4 cenas e 3 monstros                                                                |       15 |    12 | 1.781         |
+| 18/12/2026 | 5     | Animações dos 3 do Pântano                                                                   |       40 |    35 | 1.746         |
+| 19/12/2026 | 5     | Ruínas: 4 cenas e 3 monstros                                                                 |       15 |    14 | 1.732         |
+| 19/12/2026 | 5     | Armadura, Escriba e 4 livros                                                                 |       40 |    40 | 1.692         |
+| 19/12/2026 | 5     | Animações do Livro Faminto                                                                   |        8 |     6 | 1.686         |
+| 19/12/2026 | 5     | Final e acampamento: 6 cenas                                                                 |        6 |     6 | 1.680         |
+| 19/12/2026 | 6     | Mapa: 4 versões e 7 marcos                                                                   |       35 |    11 | 1.669         |
+| 19/12/2026 | 3     | Teste do chapéu: 5 versões                                                                   |        3 |     5 | 1.664         |
+| 19/12/2026 | 3     | Familiares parados: 8 versões                                                                |        — |     8 | 1.656         |
+| 19/12/2026 | 3     | Familiares: 2 menores e 12 animações                                                         |       25 |    14 | 1.642         |
+| 19/12/2026 | 3     | Personagens da história parados: 10, com 4 refeitos                                          |       20 |    14 | 1.628         |
+| 19/12/2026 | 3     | Personagens: 21 animações e 17 pedidos de retrato                                            |       45 |    38 | 1.590         |
+| 19/12/2026 | 9     | Tomé (em pé e preso), Lio e Nara com o lenço, parados                                        |       10 |     7 | 1.583         |
+| 19/12/2026 | 9     | Tomé, Lio e Nara: 7 animações e 3 retratos; irmã de Tomé e Barqueiro parados, com 3 refeitos |       20 |    15 | 1.568         |
+| 19/12/2026 | 9     | Irmã de Tomé e Barqueiro: 5 animações e 2 retratos; Tomé com dor                             |       10 |     8 | 1.560         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

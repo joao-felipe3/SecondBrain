@@ -1,6 +1,7 @@
 /**
  * Quem o herói encontra na campanha e quem anda com ele, só na bancada do /hero-lab por enquanto
- * (Project/FASE-10-PIXELLAB-PLANO.md). As falas são exemplos: o roteiro de cada região ainda vai ser escrito.
+ * (Project/FASE-10-PIXELLAB-PLANO.md). As falas vêm do roteiro da Floresta e do arco da campanha
+ * (Project/FASE-10-AVENTURA-*.md); as das outras regiões são amostras até o roteiro de cada uma.
  */
 export interface StoryPerson {
   name: string;
@@ -17,39 +18,39 @@ export const STORY_PEOPLE = {
     name: 'Mestra Agda',
     role: 'Guardiã do Saguão',
     scene: 'pausa-px',
-    line: 'A sopa está no fogo e o livro está aberto. Qual tarefa começa hoje?',
+    line: 'Três anos guardada. Traga-os de volta, ou traga notícia.',
   },
   brasa: {
     name: 'Brasa',
     role: 'Guia na névoa',
     scene: 'estrada-px',
-    line: '(Brasa ergue a lamparina, e a névoa recua um passo.)',
+    line: '(Brasa acorda, se espreguiça e sai na sua frente.)',
     turns: true,
   },
   nara: {
     name: 'Nara',
     role: 'Batedora',
     scene: 'trilha-px',
-    line: 'Os goblins passaram por ali. Se formos agora, pegamos o acampamento dormindo.',
+    line: 'Ele esteve aqui. Perguntou se alguém ainda procurava por nós.',
     turns: true,
   },
   bram: {
     name: 'Bram',
     role: 'Guerreiro',
     scene: 'trilha-px',
-    line: 'Um golpe de cada vez. A pressa é o que eles querem.',
+    line: 'Nara foi na frente. Disse que voltava. Faz quanto tempo?',
   },
   gloin: {
     name: 'Gloin',
     role: 'Ferreiro das Minas',
     scene: 'minas-px',
-    line: 'Serviço bem-feito também tem hora de acabar. Largue essa lima.',
+    line: 'Aldren pediu uma armadura que não deixasse sentir nada. Eu forjei.',
   },
   korga: {
     name: 'Korga',
     role: 'Contratos do Pântano',
     scene: 'pantano-px',
-    line: 'Prometi ajuda a meio pântano. Hoje cumpro uma promessa só.',
+    line: 'Ninguém fica para trás. Essa era a promessa, e fui eu que a quebrei.',
   },
   pip: {
     name: 'Pip',
@@ -61,19 +62,49 @@ export const STORY_PEOPLE = {
     name: 'O arquivista',
     role: 'Crônicas das Ruínas',
     scene: 'biblioteca-px',
-    line: 'Você já fez mais do que lembra. Está tudo anotado aqui.',
+    line: 'A crônica da missão termina numa página arrancada. Fui eu que a arranquei.',
   },
   ivo: {
     name: 'Ivo',
     role: 'Bardo',
     scene: 'pausa-px',
-    line: 'Pausa também tem música. Sente, que esta é curta.',
+    line: 'Parei de cantar porque não sabia como a canção terminava.',
   },
   aldren: {
     name: 'Aldren',
     role: 'Antigo cavaleiro',
     scene: 'salao-px',
-    line: 'Contei cada hora de trabalho. As pausas, nunca.',
+    line: 'Lio não morreu. Ficou preso na névoa, esperando, e é a névoa que o mantém.',
+  },
+  'tome-caido': {
+    name: 'Tomé ferido',
+    role: 'Batedor de Orvalho',
+    scene: 'trilha-px',
+    line: 'Duas ervas e eu ando. Tenho uma irmã esperando lá na vila.',
+  },
+  tome: {
+    name: 'Tomé',
+    role: 'Batedor de Orvalho',
+    scene: 'trilha-px',
+    line: 'Minha irmã toca o sino aos domingos. Tocava.',
+  },
+  irma: {
+    name: 'A irmã de Tomé',
+    role: 'Sino de Orvalho',
+    scene: 'trilha-px',
+    line: 'O sino voltou. Vou tocar até as mãos doerem.',
+  },
+  barqueiro: {
+    name: 'O Barqueiro',
+    role: 'Travessia do Pântano',
+    scene: 'pantano-px',
+    line: 'Levo promessas para o outro lado. Uma delas é de Nara.',
+  },
+  lio: {
+    name: 'Lio',
+    role: 'Aprendiz da guilda',
+    scene: 'estrada-px',
+    line: 'Fui na frente marcar a trilha. Não ouvi ninguém chamar.',
   },
 } as const satisfies Record<string, StoryPerson>;
 
