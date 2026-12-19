@@ -103,31 +103,8 @@ describe('Landmarks, Training Arcs & Chronicles (Fase 10, Fatia 6)', () => {
     expect(localEntry.body).toContain('9 dias');
   });
 
-  it('records Mentor Scene adjusting real settings and Project Ending creating epilogue + relic', async () => {
-    const { service, settingsService } = buildChronicles(false);
-
-    const mentor = await service.recordMentorScene('default-user', {
-      learned: 'Blocos Maker de manhã funcionam melhor',
-      adjustment: 'Reduzir capacidade diária para 180 min',
-      targetCapacityMinutes: 180,
-      weightPreset: 'deep-work',
-    });
-    expect(settingsService.updateSettings).toHaveBeenCalledWith(
-      'default-user',
-      expect.objectContaining({
-        dailyCapacityMinutes: 180,
-        planWeightWave: 140,
-      }),
-    );
-    expect(mentor.entry.kind).toBe('mentor-note');
-
-    // Segunda Cena na mesma semana é bloqueada
-    await expect(
-      service.recordMentorScene('default-user', {
-        learned: 'Outro',
-        adjustment: 'Outro',
-      }),
-    ).rejects.toThrow(/semana/);
+  it('records Project Ending creating epilogue + relic', async () => {
+    const { service } = buildChronicles(false);
 
     const ending = await service.recordProjectEnding('default-user', {
       projectId: 'p-1',

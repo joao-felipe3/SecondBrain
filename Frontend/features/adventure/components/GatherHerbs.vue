@@ -1,7 +1,7 @@
 <template>
   <!-- As ervas de mana do chão da floresta (só encenação, ver useGatherDirector): cada uma brilha e ilumina o
        chão ao redor; ao ser colhida solta um brilho e brota de novo. -->
-  <div class="gh-layer" aria-hidden="true">
+  <div class="gh-layer" aria-hidden="true" :style="layerStyle">
     <span v-for="spot in spots" :key="spot.id" class="gh-spot" :style="place(spot.dx, spot.dy)">
       <span class="gh-glow" :class="`is-stage-${spot.stage}`" />
       <span
@@ -42,15 +42,24 @@ const props = defineProps<{
   zoom: number;
   /** px de tela por px de arte do sprite da erva */
   unit: number;
+  /** o quanto o chão andou para trás, em px da cena, e em quanto tempo (a câmera segue o herói) */
+  shift?: number;
+  shiftMs?: number;
   picked: { n: number; spot: number } | null;
 }>();
 
 const SPRITES: Record<HerbStage, string> = {
-  0: '/sprites/adventure/erva-mana-tufo.png',
-  1: '/sprites/adventure/erva-mana-broto.png',
-  2: '/sprites/adventure/erva-mana.png',
+  0: '/sprites/adventure/erva-pintada-tufo.png',
+  1: '/sprites/adventure/erva-pintada-broto.png',
+  2: '/sprites/adventure/erva-pintada.png',
 };
-const HERB = { width: 32, height: 26 };
+/** a erva pintada é lisa, como a floresta: ocupa este tanto, em px de arte do herói */
+const HERB = { width: 44, height: 35 };
+
+const layerStyle = computed(() => ({
+  transform: `translateX(${-(props.shift ?? 0) * props.zoom}px)`,
+  transition: `transform ${props.shiftMs ?? 0}ms linear`,
+}));
 
 const burstAt = computed(() => props.spots.find((s) => s.id === props.picked?.spot) ?? props.spots[0]!);
 
@@ -76,14 +85,14 @@ function place(dx: number, dy: number) {
   z-index: 1;
   width: var(--w);
   height: var(--h);
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, -88%);
 }
 /* a luz da erva no chão: um halo de mana que respira, sem filtrar a cena */
 .gh-glow {
   position: absolute;
-  left: -40%;
-  right: -40%;
-  bottom: -22%;
+  left: -30%;
+  right: -30%;
+  bottom: -14%;
   height: 70%;
   border-radius: 50%;
   background: radial-gradient(ellipse at center, rgba(96, 220, 245, 0.5), rgba(96, 220, 245, 0) 68%);
@@ -101,10 +110,10 @@ function place(dx: number, dy: number) {
 .gh-spot::after {
   content: '';
   position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -6%;
-  height: 14%;
+  left: 22%;
+  right: 22%;
+  bottom: 1%;
+  height: 11%;
   border-radius: 50%;
   background: rgba(6, 10, 22, 0.5);
   z-index: -1;
@@ -114,7 +123,6 @@ function place(dx: number, dy: number) {
   inset: 0;
   background-repeat: no-repeat;
   background-size: 100% 100%;
-  image-rendering: pixelated;
   transform-origin: 50% 100%;
 }
 .gh-herb.is-stage-1 {
@@ -144,7 +152,7 @@ function place(dx: number, dy: number) {
   z-index: 2;
   width: var(--w);
   height: var(--h);
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, -88%);
 }
 .gh-burst i {
   position: absolute;

@@ -46,6 +46,11 @@ export function pluckSamples(freq: number, sampleRate: number, seconds = 2.2): F
 }
 
 let bus: GainNode | null = null;
+let master: GainNode | null = null;
+/** volume do alaúde: fundo, o bardo está do outro lado do saguão */
+const LUTE_LEVEL = 0.14;
+/** abaixado: outra música toca por cima (o canto do Bardo no Salão de Crônicas) */
+let ducked = false;
 const buffers = new Map<string, AudioBuffer>();
 let armed = false;
 
@@ -72,8 +77,8 @@ function getBus(ctx: AudioContext): GainNode {
   verb.buffer = ir;
   const wet = ctx.createGain();
   wet.gain.value = 0.3;
-  const master = ctx.createGain();
-  master.gain.value = 0.14; // fundo: o bardo está do outro lado do saguão
+  master = ctx.createGain();
+  master.gain.value = ducked ? 0.0001 : LUTE_LEVEL;
   input.connect(body).connect(tone);
   tone.connect(master);
   tone.connect(verb).connect(wet).connect(master);
@@ -96,20 +101,23 @@ function noteBuffer(ctx: AudioContext, note: string): AudioBuffer {
 export function useHallMusic() {
   const { isMuted, startAmbientSound, stopAmbientSound } = useGuildAudio();
 
-  /** Libera o áudio no primeiro gesto do usuário e liga o ambiente de fundo do saguão. */
-  function arm() {
+  /**
+   * Libera o áudio no primeiro gesto do usuário e liga o ambiente de fundo do saguão. `ambient: false` (Salão de
+   * Crônicas): só o alaúde, sem o burburinho do saguão.
+   */
+  function arm({ ambient = true }: { ambient?: boolean } = {}) {
     if (armed || typeof window === 'undefined') return;
     const unlock = () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
       armed = true;
       getAudioContext();
-      if (!isMuted.value) startAmbientSound();
+      if (ambient && !isMuted.value) startAmbientSound();
     };
     window.addEventListener('pointerdown', unlock);
     window.addEventListener('keydown', unlock);
     watch(isMuted, (muted) => {
-      if (!armed) return;
+      if (!armed || !ambient) return;
       if (muted) stopAmbientSound();
       else startAmbientSound();
     });
@@ -117,7 +125,7 @@ export function useHallMusic() {
 
   /** Uma nota do alaúde: soa pela duração escrita e abafa (como o dedo soltando a corda). */
   function play(cue: PuppetCue) {
-    if (!armed || isMuted.value) return;
+    if (!armed || isMuted.value || ducked) return;
     const ctx = getAudioContext();
     if (!ctx || ctx.state !== 'running') return;
     // pequena imprecisão humana (±6 ms) para não soar mecânico
@@ -135,5 +143,19 @@ export function useHallMusic() {
     src.stop(at + ring + 0.05);
   }
 
-  return { arm, play };
+  /**
+   * Abaixa o alaúde até sumir (`true`, ~0,8 s) ou traz de volta (`false`, ~2,5 s): o canto do Bardo entra sem
+   * brigar com ele e, no fim, o alaúde volta devagar, sem susto.
+   */
+  function duck(on: boolean) {
+    ducked = on;
+    const ctx = getAudioContext();
+    if (!ctx || !master) return;
+    const now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+    master.gain.exponentialRampToValueAtTime(on ? 0.0001 : LUTE_LEVEL, now + (on ? 0.8 : 2.5));
+  }
+
+  return { arm, play, duck };
 }

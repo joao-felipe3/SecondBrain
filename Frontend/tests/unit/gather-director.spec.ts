@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope, ref } from 'vue';
-import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
+import { CAMERA_FOLLOW, useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 
 function start(active = true) {
   const on = ref(active);
@@ -74,6 +74,15 @@ describe('Colheita no foco', () => {
       flips.push(d.flip.value);
     }
     expect(flips).toContain(true);
+    d.scope.stop();
+  });
+
+  it('a câmera acompanha parte da caminhada, para o chão passar por trás do herói', () => {
+    const d = start();
+    vi.advanceTimersByTime(4000);
+    expect(d.cam.value).toBeCloseTo(d.hero.value.x * CAMERA_FOLLOW);
+    expect(d.cam.value).toBeGreaterThan(0);
+    expect(d.cam.value).toBeLessThan(d.hero.value.x);
     d.scope.stop();
   });
 });

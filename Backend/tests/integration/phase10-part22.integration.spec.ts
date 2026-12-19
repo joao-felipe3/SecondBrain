@@ -112,6 +112,52 @@ describe('Regressão Fase 10 - Correções Parte 2.2', () => {
       .expect(400);
   });
 
+  it('o Mestre conversa com os números da semana e só muda os pesos quando o conselho é seguido', async () => {
+    mockGenerateContent.mockResolvedValue(
+      JSON.stringify({
+        counsel: 'Você citou reuniões e a semana não teve foco: proteja duas manhãs para as ondas.',
+        suggestion: 'deep-work',
+        reason: 'nenhum foco registrado',
+      }),
+    );
+    const before = await http.get(`/chronicles/${USER}/mentor`).expect(200);
+    expect(before.body.current).toBeNull();
+    expect(before.body.stats).toMatchObject({ focusMinutes: 0, tasksDone: 0 });
+
+    const scene = await http
+      .post(`/chronicles/${USER}/mentor-scene`)
+      .send({ learned: 'Reuniões quebram o dia', adjustment: 'Proteger as manhãs' })
+      .expect(201);
+    expect(scene.body.updatedSettings).toEqual({});
+    expect(scene.body.entry.metadata.counsel).toMatchObject({ source: 'ai', suggestion: 'deep-work' });
+    expect(mockGenerateContent).toHaveBeenCalledWith(
+      expect.stringContaining('"Reuniões quebram o dia"'),
+      expect.objectContaining({ promptId: 'chronicles.mentor-counsel' }),
+    );
+
+    const week = await http.get(`/chronicles/${USER}/mentor`).expect(200);
+    expect(week.body.current.suggestion).toMatchObject({
+      kind: 'deep-work',
+      label: 'Priorizar foco profundo',
+    });
+    expect((await http.get(`/settings/${USER}`).expect(200)).body.planWeightWave).toBe(90);
+
+    const entryId = scene.body.entry._id as string;
+    await http.post(`/chronicles/${USER}/mentor-scene/${entryId}/accept`).expect(201);
+    await http.post(`/chronicles/${USER}/mentor-scene/${entryId}/accept`).expect(201);
+    const settings = (await http.get(`/settings/${USER}`).expect(200)).body;
+    expect(settings).toMatchObject({
+      planWeightDeadline: 90,
+      planWeightPriority: 100,
+      planWeightWave: 140,
+    });
+
+    await http
+      .post(`/chronicles/${USER}/mentor-scene`)
+      .send({ learned: 'outra', adjustment: 'outra' })
+      .expect(400);
+  });
+
   it('atos contam ondas, marcos e Boss Gate bloqueado', () => {
     const view = computeNarrativeLandmarks({
       projectId: 'p1',

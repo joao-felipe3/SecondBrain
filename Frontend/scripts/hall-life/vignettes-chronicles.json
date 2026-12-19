@@ -1,0 +1,448 @@
+{
+  "_doc": "Personagens do Salao de Cronicas (HALL_LIFE_ROOM=chronicles). area = [u0, v0, u1, v1] em fracoes de work-chronicles/scene.png (a sala 16:9 sem as folhas). Mesmo pipeline do Saguao: generate.py -> extract.py -> loop_rig.py.",
+  "model": "gemini-3-pro-image",
+  "draftModel": "gemini-3.1-flash-image",
+  "vignettes": [
+    {
+      "id": "chronicles-bard",
+      "order": "10",
+      "area": [0.15, 0.33, 0.433, 1.0],
+      "who": "a young half-elf bard in a wine-red doublet and a feathered cap",
+      "doing": "sitting on a small three-legged wooden stool (draw the stool under him) on the stone floor just left of the red rug, playing a lute held across his lap and looking down at it, one boot flat on the floor and the other heel raised; his whole body together with the stool spans about 66% of the image height, with the boots and stool legs near the bottom edge, horizontally in the middle of the image. LIGHTING: the burning wall torch at the upper left of the image is his main light: warm orange torchlight falls on the side of him that faces it (the LEFT side in the image), with a warm rim light on his cap, shoulder, arm and lute, while the side away from the torch is in soft warm shadow, just as the torch lights the stone wall around him",
+      "frames": [
+        {
+          "name": "a",
+          "hold": [700, 1200]
+        }
+      ],
+      "light": {
+        "source": "torch",
+        "gain": 0.04
+      },
+      "tooltip": "🎵 O Bardo",
+      "sequence": "loop",
+      "cutout": {
+        "masks": ["adobe/bard-mask.png"],
+        "erode": 0
+      },
+      "loop_rig": {
+        "bpm": 100,
+        "idleMs": [200, 400],
+        "bones": {
+          "cabeca": {
+            "pivot": [884, 901],
+            "tip": [893, 529],
+            "blur": 2.5,
+            "fill": "plate",
+            "region": [
+              [456, 427],
+              [580, 361],
+              [764, 389],
+              [893, 459],
+              [1032, 436],
+              [1124, 557],
+              [1124, 659],
+              [1041, 734],
+              [1032, 846],
+              [949, 901],
+              [875, 911],
+              [801, 901],
+              [728, 827],
+              [700, 715],
+              [709, 650],
+              [764, 641],
+              [709, 557],
+              [636, 529],
+              [525, 515]
+            ]
+          },
+          "antebraco": {
+            "pivot": [414, 1125],
+            "tip": [672, 1171],
+            "blur": 2,
+            "fill": "inpaint",
+            "region": [
+              [387, 1060],
+              [497, 1060],
+              [617, 1116],
+              [700, 1143],
+              [700, 1227],
+              [617, 1246],
+              [479, 1237],
+              [396, 1209],
+              [378, 1134]
+            ]
+          },
+          "mao": {
+            "parent": "antebraco",
+            "pivot": [672, 1171],
+            "tip": [847, 1218],
+            "blur": 1.5,
+            "fill": "inpaint",
+            "region": [
+              [654, 1116],
+              [764, 1111],
+              [857, 1143],
+              [893, 1209],
+              [875, 1264],
+              [801, 1283],
+              [709, 1274],
+              [663, 1237]
+            ]
+          },
+          "pe": {
+            "pivot": [1382, 1739],
+            "tip": [1653, 1697],
+            "blur": 2,
+            "fill": "plate",
+            "region": [
+              [1290, 1702],
+              [1372, 1618],
+              [1501, 1618],
+              [1584, 1674],
+              [1663, 1688],
+              [1644, 1753],
+              [1529, 1888],
+              [1478, 1907],
+              [1400, 1846]
+            ]
+          },
+          "mao_acorde": {
+            "pivot": [1211, 1167],
+            "tip": [1262, 1022],
+            "blur": 1.5,
+            "fill": "inpaint",
+            "region": [
+              [1161, 1139],
+              [1190, 1027],
+              [1271, 985],
+              [1317, 1020],
+              [1310, 1120],
+              [1243, 1162]
+            ]
+          }
+        },
+        "motions": {
+          "mao": {
+            "kind": "strum",
+            "amp": 5,
+            "lag": 0.85
+          },
+          "antebraco": {
+            "kind": "strum",
+            "amp": 1.5,
+            "lag": 0.9
+          },
+          "cabeca": {
+            "kind": "nod",
+            "amp": 1.6,
+            "sway": 2,
+            "sway_beats": 8
+          },
+          "pe": {
+            "kind": "tap",
+            "amp": 9
+          },
+          "mao_acorde": {
+            "kind": "chords",
+            "amp": 2.5,
+            "bar": 3,
+            "lead": 0.35,
+            "steps": [
+              0, 0, 1, -0.3, 0, 0, 0.4, 0.4, 0, 0, 1, -0.3, 0, 0.4, 0, 0, 0.6, -0.3, 1, -0.3, 0, 0, 0.4,
+              0.4, 0.6, -0.3, 1, -0.3, 0, 0.4, 0, 0
+            ]
+          }
+        },
+        "anims": [
+          {
+            "name": "tocar",
+            "beats": 96,
+            "weight": 2
+          },
+          {
+            "name": "olhar",
+            "beats": 96,
+            "weight": 1,
+            "looks": [
+              {
+                "bone": "cabeca",
+                "angle": -5,
+                "from": 49,
+                "to": 58
+              },
+              {
+                "bone": "cabeca",
+                "angle": -5,
+                "from": 73,
+                "to": 82
+              }
+            ]
+          }
+        ],
+        "music": {
+          "piece": "Greensleeves (tradicional inglesa, séc. XVI, domínio público)",
+          "bar": 3,
+          "melody": [
+            "C5:2 D5:1",
+            "E5:1.5 F5:.5 E5:1",
+            "D5:2 B4:1",
+            "G4:1.5 A4:.5 B4:1",
+            "C5:2 A4:1",
+            "A4:1.5 G#4:.5 A4:1",
+            "B4:2 G#4:1",
+            "E4:2 A4:1",
+            "C5:2 D5:1",
+            "E5:1.5 F5:.5 E5:1",
+            "D5:2 B4:1",
+            "G4:1.5 A4:.5 B4:1",
+            "C5:1.5 B4:.5 A4:1",
+            "G#4:1.5 F#4:.5 G#4:1",
+            "A4:3",
+            "A4:3",
+            "G5:3",
+            "G5:1.5 F#5:.5 E5:1",
+            "D5:2 B4:1",
+            "G4:1.5 A4:.5 B4:1",
+            "C5:2 A4:1",
+            "A4:1.5 G#4:.5 A4:1",
+            "B4:2 G#4:1",
+            "E4:3",
+            "G5:3",
+            "G5:1.5 F#5:.5 E5:1",
+            "D5:2 B4:1",
+            "G4:1.5 A4:.5 B4:1",
+            "C5:1.5 B4:.5 A4:1",
+            "G#4:1.5 F#4:.5 G#4:1",
+            "A4:3",
+            "A4:2 A4:1"
+          ],
+          "chords": [
+            "Am",
+            "Am",
+            "G",
+            "Em",
+            "Am",
+            "Am",
+            "E",
+            "E",
+            "Am",
+            "Am",
+            "G",
+            "Em",
+            "Am",
+            "E",
+            "Am",
+            "Am",
+            "C",
+            "Em",
+            "G",
+            "Em",
+            "Am",
+            "Am",
+            "E",
+            "E",
+            "C",
+            "Em",
+            "G",
+            "Em",
+            "Am",
+            "E",
+            "Am",
+            "Am"
+          ]
+        },
+        "color_fit": false,
+        "mouths": {
+          "param": "boca",
+          "ease": 0.05,
+          "center": [913, 835],
+          "radii": [78, 50],
+          "feather": 9,
+          "shapes": [
+            {
+              "id": "boca_meio",
+              "src": "mouths/half-frame.png",
+              "from": 0.12,
+              "to": 0.4
+            },
+            {
+              "id": "boca_aberta",
+              "src": "mouths/open-frame.png",
+              "from": 0.5,
+              "to": 0.85
+            }
+          ]
+        },
+        "amp": {
+          "param": "intensidade",
+          "at0": 0.3,
+          "at1": 1.3,
+          "at0By": { "pe": 0 },
+          "ease": 1.0
+        }
+      },
+      "reference": "work-chronicles/raw/chronicles-bard/a-1.png",
+      "_cutout_grabcut_old_scene": {
+        "rect": [30, 20, 520, 660],
+        "prior": 0.12,
+        "sure": 0.25,
+        "bg_boxes": [
+          [80, 462, 318, 690, 0.07],
+          [286, 516, 323, 561, 9],
+          [423, 534, 526, 552, 9]
+        ],
+        "hline_open": 5
+      }
+    },
+    {
+      "id": "chronicles-mentor",
+      "order": "20",
+      "area": [0.586, 0.33, 0.867, 1.0],
+      "who": "an old wise human mentor with a long grey beard, in a deep-blue hooded robe with gold trim",
+      "doing": "standing on the stone floor at the right end of the red rug, in front of the notice board and left of the barrel, reading an open leather-bound tome held in the hand on the RIGHT side of the image; with the hand on the LEFT side of the image he holds a tall wooden staff CLOSE TO HIS BODY: the staff stands straight and vertical right against his shoulder and sleeve, so it never sticks out sideways from his silhouette, and its curled top is just above his hood; he is a tall man: his whole body spans about 74% of the image height, with the boots near the bottom edge, horizontally in the middle of the image. LIGHTING: the burning wall torch at the upper right of the image is his main light: warm orange torchlight falls on the side of him that faces it (the RIGHT side in the image), with a warm rim light on his hood, shoulder, book and robe, while the side away from the torch is in soft warm shadow, just as the torch lights the stone wall around him",
+      "frames": [
+        {
+          "name": "a",
+          "hold": [700, 1200]
+        }
+      ],
+      "light": {
+        "source": "torch",
+        "gain": 0.04
+      },
+      "tooltip": "📖 O Mestre",
+      "sequence": "loop",
+      "cutout": {
+        "masks": ["adobe/mentor-mask.png", "adobe/mentor-staff.png", "adobe/mentor-book.png"],
+        "erode": 0,
+        "hole": 0.0005
+      },
+      "loop_rig": {
+        "bpm": 60,
+        "idleMs": [200, 400],
+        "bones": {
+          "tronco": {
+            "pivot": [990, 2028],
+            "tip": [990, 839],
+            "blur": 3,
+            "fill": "plate",
+            "region": [
+              [653, 849],
+              [836, 801],
+              [1087, 820],
+              [1260, 878],
+              [1337, 1054],
+              [1347, 1385],
+              [1289, 1541],
+              [1283, 1891],
+              [1302, 2018],
+              [971, 2057],
+              [659, 2018],
+              [686, 1541],
+              [653, 1268]
+            ]
+          },
+          "cabeca": {
+            "pivot": [1019, 830],
+            "tip": [1048, 469],
+            "blur": 2.5,
+            "fill": "inpaint",
+            "region": [
+              [856, 664],
+              [913, 469],
+              [990, 415],
+              [1087, 446],
+              [1168, 543],
+              [1187, 688],
+              [1168, 820],
+              [1129, 902],
+              [1091, 1019],
+              [1010, 1042],
+              [948, 999],
+              [929, 863],
+              [836, 824],
+              [817, 742]
+            ]
+          },
+          "livro": {
+            "pivot": [1260, 1093],
+            "tip": [1395, 917],
+            "blur": 2,
+            "fill": "inpaint",
+            "region": [
+              [1006, 956],
+              [1164, 923],
+              [1356, 890],
+              [1418, 863],
+              [1507, 914],
+              [1476, 1058],
+              [1360, 1116],
+              [1341, 1217],
+              [1241, 1239],
+              [1160, 1198],
+              [1079, 1175],
+              [1014, 1136]
+            ]
+          }
+        },
+        "motions": {
+          "tronco": {
+            "kind": "sway",
+            "amp": 0.5,
+            "period": 12,
+            "breathe": 0.006,
+            "breathe_period": 4
+          },
+          "cabeca": {
+            "kind": "nod",
+            "amp": 1.4,
+            "sway": 1.2,
+            "sway_beats": 12
+          },
+          "livro": {
+            "kind": "sway",
+            "amp": 1.6,
+            "period": 8
+          }
+        },
+        "anims": [
+          {
+            "name": "ler",
+            "beats": 48,
+            "weight": 2
+          },
+          {
+            "name": "virar",
+            "beats": 48,
+            "weight": 1,
+            "looks": [
+              {
+                "bone": "cabeca",
+                "angle": -3,
+                "from": 18,
+                "to": 28
+              }
+            ]
+          }
+        ],
+        "color_fit": false
+      },
+      "reference": "work-chronicles/raw/chronicles-mentor/a-4.png",
+      "_cutout_grabcut_old_scene": {
+        "rect": [115, 15, 350, 575],
+        "hline_open": 9,
+        "bg_boxes": [
+          [114, 115, 133, 141, 9],
+          [114, 220, 133, 241, 9],
+          [362, 115, 394, 141, 9],
+          [172, 262, 213, 386, 0.06]
+        ],
+        "erase": [
+          [196, 270, 235, 440, 0.3],
+          [196, 440, 212, 543, 0.3]
+        ]
+      }
+    }
+  ]
+}

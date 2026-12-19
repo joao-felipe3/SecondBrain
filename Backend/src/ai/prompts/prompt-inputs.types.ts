@@ -55,6 +55,25 @@ export interface BardWeeklyPromptInput {
   bestStreakDays: number;
 }
 
+/** Entrada do conselho da Cena com o Mestre: os números já contados e o que a pessoa escreveu. */
+export interface MentorCounselPromptInput {
+  stats: {
+    focusMinutes: number;
+    focusSessions: number;
+    interrupted: number;
+    tasksDone: number;
+    overdue: number;
+    streakDays: number;
+    victories: number;
+  };
+  learned: string;
+  adjustment: string;
+  previousAdjustment: string | null;
+  previousOutcome: 'done' | 'partial' | 'not' | null;
+  ruleSuggestion: string;
+  ruleReason: string;
+}
+
 /** Entrada da Classificação de Sinal de Contexto (Fase 11, Fatia 2). */
 export interface MonitoringClassifyPromptInput {
   sanitizedText: string;
