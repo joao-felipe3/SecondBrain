@@ -29,7 +29,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
   it('o botão troca a masmorra pela floresta, com o herói contra o Grolm', async () => {
     const lab = mount(CombatStageLab);
     await flushPromises();
-    expect(lab.html()).not.toContain('floresta-px.webp');
+    expect(lab.html()).not.toContain('trilha-px.webp');
 
     for (const name of ['PixelLab (prova)', 'Grolm, o chefe goblin']) {
       await lab
@@ -39,7 +39,7 @@ describe('Prova do PixelLab no /hero-lab', () => {
       await flushPromises();
     }
 
-    expect(lab.find('.pixel-arena').attributes('style')).toContain('floresta-px.webp');
+    expect(lab.find('.pixel-arena').attributes('style')).toContain('trilha-px.webp');
     const sheets = lab.findAllComponents(ActionSpritePlayer).map((p) => p.props('manifestUrl'));
     expect(sheets).toEqual([
       '/sprites/hero/aprendiz-pl/manifest.json',

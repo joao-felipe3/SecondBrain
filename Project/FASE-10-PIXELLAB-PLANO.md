@@ -190,6 +190,7 @@ a 5 também, porque é texto.
 | 18/12/2026 | 5     | Dorn baixo, 3 versões          |        3 |     6 | 1.829         |
 | 18/12/2026 | 5     | Cinco animações do kobold      |       15 |    18 | 1.811         |
 | 18/12/2026 | 5     | Cinco animações do Dorn        |       15 |    15 | 1.796         |
+| 18/12/2026 | 4     | Trilha da floresta, 3 versões  |        3 |     3 | 1.793         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

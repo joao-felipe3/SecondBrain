@@ -187,7 +187,7 @@ const props = withDefaults(
   defineProps<{ maxZoom?: number; scene?: string; hero?: string; newFoe?: string }>(),
   {
     maxZoom: 3,
-    scene: 'floresta-px',
+    scene: 'trilha-px',
     hero: 'aprendiz-pl',
     newFoe: '',
   },

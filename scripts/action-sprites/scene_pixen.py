@@ -21,6 +21,7 @@ OUT = REPO / "Frontend" / "public" / "sprites" / "scenes"
 WIDTH, HEIGHT = 480, 270
 # cena: arquivo original
 SCENES = {
+    "trilha-px": "trilha-1.png",
     "acampamento-px": "acampamento-6.png",
     "minas-px": "mina-trilha-1.png",
     "forja-px": "mina-forja-1.png",

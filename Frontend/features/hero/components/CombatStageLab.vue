@@ -133,13 +133,14 @@ const LAB_FOES = { kobold: 'Kobold do Retoque', dorn: 'Dorn, o Capataz de Ferro'
 const newFoe = ref<keyof typeof LAB_FOES | ''>('');
 const labZoom = ref(3);
 const LAB_SCENES = {
-  'floresta-px': 'Trilha',
+  'trilha-px': 'Trilha',
   'acampamento-px': 'Acampamento goblin',
+  'floresta-px': 'Trilha antiga',
   'floresta-chefe-px': 'Acampamento antigo',
   'minas-px': 'Minas',
   'forja-px': 'Forja do Dorn',
 };
-const labScene = ref<keyof typeof LAB_SCENES>('floresta-px');
+const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {
   'aprendiz-pl': 'Herói novo',
   'escudeiro-pl': 'Escudeiro',
