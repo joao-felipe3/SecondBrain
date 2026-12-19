@@ -126,14 +126,14 @@ Para o mês pago não correr enquanto se decide.
 - [x] Cavaleiro Vazio (`monsters/knight-pl`, tom 1), na prova do `/hero-lab`.
 - [x] Slime (`monsters/slime-pl`, versão 2, reduzido), na prova do `/hero-lab`.
 - [x] Arena do Grolm (`floresta-chefe-px`), com o saldo grátis.
-- [ ] Acampamento da pausa.
+- [x] Acampamento da pausa: a cena, na prova do `/hero-lab`.
 
 ### Etapa 5. Regiões novas, uma por vez
 
 - [x] Minas: cenas, kobold e Dorn, na prova do `/hero-lab`.
 - [x] Pântano: cenas, sapo, fogo-fátuo e Morga, na prova do `/hero-lab`.
 - [x] Ruínas: cenas, armadura, livro e Escriba, na prova do `/hero-lab`.
-- [ ] Salão Vazio: cenas e Ecos da Névoa.
+- [x] Salão Vazio: cenas e Ecos da Névoa, na prova do `/hero-lab`.
 
 ### Etapa 6. Mapa da campanha
 
@@ -196,6 +196,7 @@ a 5 também, porque é texto.
 | 19/12/2026 | 5     | Ruínas: 4 cenas e 3 monstros   |       15 |    14 | 1.732         |
 | 19/12/2026 | 5     | Armadura, Escriba e 4 livros   |       40 |    40 | 1.692         |
 | 19/12/2026 | 5     | Animações do Livro Faminto     |        8 |     6 | 1.686         |
+| 19/12/2026 | 5     | Final e acampamento: 6 cenas   |        6 |     6 | 1.680         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.

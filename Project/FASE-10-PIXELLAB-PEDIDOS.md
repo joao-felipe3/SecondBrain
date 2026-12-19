@@ -168,6 +168,14 @@ vieram com riscos, e `book_frames.py` os refaz com os quadros limpos. Recusados:
 `17066916-abe9-4419-9df8-efad26cfca2d`, `7947a5ed-2d75-459e-9305-414ada8ed287`, `1191222d-492b-4ce7-b0ec-29e13acd235b` e
 `8798d53c-f122-46d4-8d2b-aef0162c238b`.
 
+Final e acampamento, escolhidos: estrada `2edf3597-6935-448d-9db6-de0dd1555ce0`, salão
+`8b78e372-438b-43df-b5af-5ad0b2679c65` e pausa `9f39acb5-316a-4595-8d92-02fc24f733d6`. Mesmo com `no fire, dead candles`, as
+tochas do salão vieram acesas e são apagadas por `scene_pixen.py`. Recusados: `578bc472-88fb-44f1-bf6a-0910366bf2b3`,
+`549e7f34-2e13-44b4-bc3e-7a781c134824` e `3a7c87f2-2074-440b-b64a-f98065ca0201`.
+
+Ecos da Névoa: feitos por `mist_echo.py` com as folhas prontas dos 12 monstros, sem gasto. Quem mudar a folha de um monstro
+precisa rodar o script de novo.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 

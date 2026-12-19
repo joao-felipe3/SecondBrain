@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
@@ -72,6 +73,8 @@ describe('Prova do PixelLab no /hero-lab', () => {
       ['Casa da Morga', 'bruxa-px.webp'],
       ['Ruínas', 'patio-px.webp'],
       ['Biblioteca', 'biblioteca-px.webp'],
+      ['Estrada na névoa', 'estrada-px.webp'],
+      ['Salão Vazio', 'salao-px.webp'],
     ]) {
       const scene = lab.findAll('button').find((b) => b.text() === name);
       await scene!.trigger('click');
@@ -124,6 +127,67 @@ describe('Prova do PixelLab no /hero-lab', () => {
     expect(lab.findAllComponents(ActionSpritePlayer)[1]!.props('manifestUrl')).toContain(sheet);
     // só a primeira rodada: o goblin é mais rápido e já começa a seguinte
     expect(seen.slice(0, 5)).toEqual(['idle', 'run', 'attack', 'flee', 'idle']);
+    lab.unmount();
+  });
+
+  it('o Eco da Névoa troca a folha de todos os monstros, menos a do Cavaleiro', async () => {
+    const lab = mount(CombatStageLab);
+    await flushPromises();
+    const press = async (name: string) => {
+      await lab
+        .findAll('button')
+        .find((b) => b.text() === name)!
+        .trigger('click');
+      await flushPromises();
+      return lab.findAllComponents(ActionSpritePlayer)[1]?.props('manifestUrl') as string;
+    };
+    await press('PixelLab (prova)');
+    await press('Eco da Névoa');
+    for (const [name, sheet] of [
+      ['Grolm, o chefe goblin', 'grolm'],
+      ['Goblin da Distração', 'goblin'],
+      ['Slime da Procrastinação', 'slime'],
+      ['Golem de Prazo', 'golem'],
+      ['Kobold do Retoque', 'kobold'],
+      ['Dorn, o Capataz de Ferro', 'dorn'],
+      ['Sapo Lanceiro', 'sapo'],
+      ['Fogo-fátuo', 'fogo'],
+      ['Morga, a Bruxa do Lodo', 'morga'],
+      ['Armadura Oca', 'armadura'],
+      ['Livro Faminto', 'livro'],
+      ['O Escriba Sem Rosto', 'escriba'],
+    ] as const) {
+      const url = await press(name);
+      expect(url).toBe(`/sprites/monsters/${sheet}-eco/manifest.json`);
+      const { actions } = JSON.parse(readFileSync(`public${url}`, 'utf8')) as typeof goblin;
+      for (const action of Object.values(actions))
+        expect(existsSync(`public${action.sheet}`)).toBe(true);
+    }
+    expect(await press('Chefe da Onda')).toBe('/sprites/monsters/knight-pl/manifest.json');
+    lab.unmount();
+  });
+
+  it('no acampamento da pausa só há o herói, parado, mesmo com a luta correndo', async () => {
+    const lab = mount(CombatStageLab);
+    await flushPromises();
+    for (const name of [
+      'PixelLab (prova)',
+      'Acampamento da pausa',
+      'CHARGING',
+      'Golpe',
+      'INTERRUPTED',
+    ]) {
+      await lab
+        .findAll('button')
+        .find((b) => b.text() === name)!
+        .trigger('click');
+      await flushPromises();
+    }
+    expect(lab.find('.pixel-arena').attributes('style')).toContain('pausa-px.webp');
+    const players = lab.findAllComponents(ActionSpritePlayer);
+    expect(players).toHaveLength(1);
+    expect(players[0]!.props('action')).toBe('idle');
+    expect(lab.find('.pixel-fx').exists()).toBe(false);
     lab.unmount();
   });
 

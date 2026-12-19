@@ -4,8 +4,9 @@ Cenas de luta geradas inteiras no PixelLab (`create_image_pixen`, 480×272), na 
 
     python scripts/action-sprites/scene_pixen.py
 
-Os originais ficam fora do git, em `assets-raw/pixellab/cenas/`. Aqui saem as duas linhas que sobram e dois detalhes: as
-tochas da frente do acampamento e um brilho solto na parede da mina. Grava em `Frontend/public/sprites/scenes/`.
+Os originais ficam fora do git, em `assets-raw/pixellab/cenas/`. Aqui saem as duas linhas que sobram e três detalhes: as
+tochas da frente do acampamento, um brilho solto na parede da mina e o fogo do salão, que na história está apagado. Grava em
+`Frontend/public/sprites/scenes/`.
 """
 from __future__ import annotations
 
@@ -29,9 +30,15 @@ SCENES = {
     "bruxa-px": "bruxa-1.png",
     "patio-px": "patio-2.png",
     "biblioteca-px": "biblioteca-2.png",
+    "estrada-px": "estrada-1.png",
+    "salao-px": "salao-2.png",
+    "pausa-px": "pausa-1.png",
 }
 # as duas tochas na beirada de baixo do acampamento ficariam atrás de quem luta na frente delas
 TORCHES = [(160, 242, 232, 272, 232), (320, 242, 386, 272, 232)]  # área e de que coluna copiar o chão liso
+
+# as três tochas e o lustre do salão
+FLAMES = [(108, 28, 132, 56), (384, 28, 406, 56), (462, 122, 480, 156), (256, 18, 318, 44)]
 
 
 def drop_torches(scene: Image.Image) -> None:
@@ -53,7 +60,22 @@ def fill_cart(scene: Image.Image) -> None:
     scene.paste(cluster, (148, 29), Image.fromarray((mask * 255).astype(np.uint8)))
 
 
-TOUCH_UP = {"acampamento-px": drop_torches, "minas-px": fill_cart}
+
+def snuff(scene: Image.Image) -> None:
+    """Apaga as tochas e o lustre do salão: a chama vira a pedra de trás, e a pedra iluminada volta a ser fria."""
+    pixels = np.asarray(scene).astype(float).copy()
+    for left, top, right, bottom in FLAMES:
+        area = pixels[top:bottom, left:right]
+        light = area @ np.array([0.3, 0.59, 0.11])
+        warmth = area[..., 0] - area[..., 2]
+        flame = (area[..., 0] > 150) & (warmth > 45)
+        lit = (warmth > 12) & ~flame
+        area[flame] = np.median(area[~flame & (light < 130)], axis=0)
+        area[lit] = np.clip(light[lit][:, None] * np.array([0.66, 0.76, 0.9]), 0, 255)
+    scene.paste(Image.fromarray(pixels.astype(np.uint8)))
+
+
+TOUCH_UP = {"acampamento-px": drop_torches, "minas-px": fill_cart, "salao-px": snuff}
 
 
 def main() -> int:

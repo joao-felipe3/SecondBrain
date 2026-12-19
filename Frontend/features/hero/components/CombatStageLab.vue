@@ -65,6 +65,15 @@
       >
         {{ label }}
       </button>
+      <button
+        v-if="view === 'pixellab'"
+        type="button"
+        :class="{ on: labEcho }"
+        :aria-pressed="labEcho"
+        @click="labEcho = !labEcho"
+      >
+        Eco da Névoa
+      </button>
     </div>
     <div class="lab-buttons">
       <button
@@ -104,6 +113,7 @@
       :scene="labScene"
       :hero="labHero"
       :new-foe="newFoe"
+      :echo="labEcho"
     />
     <div v-else class="stage-frame">
       <CombatStage />
@@ -141,6 +151,7 @@ const LAB_FOES = {
 };
 const newFoe = ref<keyof typeof LAB_FOES | ''>('');
 const labZoom = ref(3);
+const labEcho = ref(false);
 const LAB_SCENES = {
   'trilha-px': 'Trilha',
   'acampamento-px': 'Acampamento goblin',
@@ -152,6 +163,9 @@ const LAB_SCENES = {
   'bruxa-px': 'Casa da Morga',
   'patio-px': 'Ruínas',
   'biblioteca-px': 'Biblioteca',
+  'estrada-px': 'Estrada na névoa',
+  'salao-px': 'Salão Vazio',
+  'pausa-px': 'Acampamento da pausa',
 };
 const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {

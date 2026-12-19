@@ -5,7 +5,7 @@
     <div class="pixel-viewport" :style="sizeStyle">
       <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
         <div
-          v-for="side in SIDES"
+          v-for="side in resting ? ['hero' as const] : SIDES"
           :key="side"
           class="pixel-fighter"
           :class="[
@@ -21,7 +21,7 @@
         >
           <span class="pixel-shadow" />
           <ActionSpritePlayer
-            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : foe.manifestUrl"
+            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : foeManifest"
             :action="side === 'hero' ? beat.hero : foeAction"
             :zoom="zoom"
             :size="48"
@@ -43,7 +43,7 @@
           }"
         />
 
-        <template v-for="pop in fx.damagePops.value" :key="pop.id">
+        <template v-for="pop in resting ? [] : fx.damagePops.value" :key="pop.id">
           <span
             class="pixel-fx is-spark"
             :style="{ ...near('enemy', 5, -foe.chest), '--frames': 5, '--size': 24 }"
@@ -71,7 +71,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
-import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import {
+  SCRIPTS,
+  useCombatChoreography,
+  type Beat,
+} from '~/features/hero/composables/useCombatChoreography';
 import type { MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
 import { useCombatStore } from '~/stores/combat';
@@ -234,7 +238,12 @@ const STANDS: Stands = { hero: [152, 208], enemy: [328, 196] };
 const LOW_STANDS: Record<string, Stands> = {
   'acampamento-px': { hero: [152, 236], enemy: [328, 226] },
   'biblioteca-px': { hero: [152, 240], enemy: [328, 230] },
+  'salao-px': { hero: [152, 226], enemy: [328, 214] },
+  'pausa-px': { hero: [212, 178], enemy: [328, 196] },
 };
+/** no acampamento da pausa não há luta: o herói fica sozinho, parado junto do fogo */
+const REST_SCENE = 'pausa-px';
+const REST_BEAT: Beat = { ms: 0, hero: 'idle', enemy: 'idle', heroAt: 0, enemyAt: 0 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
 /** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */
 const scriptsFor = (walkMs: number) =>
@@ -246,14 +255,15 @@ const scriptsFor = (walkMs: number) =>
   ) as typeof SCRIPTS;
 
 /** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói;
- *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate */
+ *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate; `echo` troca o monstro pelo seu Eco da Névoa */
 const props = withDefaults(
-  defineProps<{ maxZoom?: number; scene?: string; hero?: string; newFoe?: string }>(),
+  defineProps<{ maxZoom?: number; scene?: string; hero?: string; newFoe?: string; echo?: boolean }>(),
   {
     maxZoom: 3,
     scene: 'trilha-px',
     hero: 'aprendiz-pl',
     newFoe: '',
+    echo: false,
   },
 );
 
@@ -262,14 +272,22 @@ const fx = useCombatHitFx(combat);
 const foe = computed(
   () => NEW_FOES[props.newFoe] ?? FOES[combat.entity?.monsterType as MonsterType] ?? GROLM,
 );
+/** os ecos são feitos por `mist_echo.py`; o Cavaleiro não tem, porque é ele quem levanta a névoa */
+const foeManifest = computed(() =>
+  props.echo && foe.value !== KNIGHT
+    ? foe.value.manifestUrl.replace(/-p[lx]\//, '-eco/')
+    : foe.value.manifestUrl,
+);
 
+const resting = computed(() => props.scene === REST_SCENE);
 const stands = computed(() => LOW_STANDS[props.scene] ?? STANDS);
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
-const { current: beat, blows } = useCombatChoreography(
+const { current: fightBeat, blows } = useCombatChoreography(
   computed(() => combat.state),
   defeated,
   computed(() => scriptsFor(foe.value.walkMs)),
 );
+const beat = computed(() => (resting.value ? REST_BEAT : fightBeat.value));
 
 const frameEl = ref<HTMLElement | null>(null);
 const frameWidth = ref(0);

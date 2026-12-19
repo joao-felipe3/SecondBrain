@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "actorId": "monsters-goblin-eco",
+  "frameSize": 104,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/goblin-eco/idle.webp",
+      "frames": 12,
+      "fps": 7,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/monsters/goblin-eco/run.webp",
+      "frames": 8,
+      "fps": 14,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/goblin-eco/attack.webp",
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/goblin-eco/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/goblin-eco/flee.webp",
+      "frames": 8,
+      "fps": 14,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/goblin-eco/defeat.webp",
+      "frames": 14,
+      "fps": 12,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 50,
+    "y": 82,
+    "width": 52,
+    "height": 59
+  }
+}
