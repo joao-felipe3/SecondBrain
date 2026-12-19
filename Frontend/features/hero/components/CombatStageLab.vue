@@ -238,6 +238,9 @@ const LAB_SCENES = {
   'estrada-px': 'Estrada na névoa',
   'salao-px': 'Salão Vazio',
   'pausa-px': 'Acampamento da pausa',
+  'orvalho-px': 'Vila de Orvalho',
+  'ponte-px': 'Ponte',
+  'ponte-caida-px': 'Ponte caída',
 };
 const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {

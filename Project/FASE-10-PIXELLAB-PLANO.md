@@ -206,6 +206,8 @@ a 5 também, porque é texto.
 | 19/12/2026 | 9     | Tomé (em pé e preso), Lio e Nara com o lenço, parados                                        |       10 |     7 | 1.583         |
 | 19/12/2026 | 9     | Tomé, Lio e Nara: 7 animações e 3 retratos; irmã de Tomé e Barqueiro parados, com 3 refeitos |       20 |    15 | 1.568         |
 | 19/12/2026 | 9     | Irmã de Tomé e Barqueiro: 5 animações e 2 retratos; Tomé com dor                             |       10 |     8 | 1.560         |
+| 19/12/2026 | 9     | Cenas de Orvalho e da ponte; Fiapo, armadilha, Grolm rendido e Bram com a viga, parados      |       15 |    12 | 1.548         |
+| 19/12/2026 | 9     | Fiapo, armadilha, Grolm e Bram: 5 animações e 4 pedidos de retrato                           |       12 |     9 | 1.539         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
@@ -261,10 +263,11 @@ das seções 2 e 3. Esta seção lista só a arte **nova** que a revisão pede. 
 
 Depois da aprovação do roteiro v2. Nada aqui entra no Pomodoro antes da etapa 7.
 
-- [ ] Personagens novos: Tomé e Lio primeiro, porque aparecem na Floresta e no arco inteiro.
-- [ ] Variações da Floresta: Nara com o lenço, Fiapo, goblin na armadilha, Bram na ponte, Grolm rendido.
-- [ ] Cena da ponte, objetos da Floresta v2 e o acampamento antigo da Árvore dos Nomes.
-- [ ] Vila de Orvalho, com a irmã de Tomé.
+- [x] Personagens novos: Tomé e Lio primeiro, porque aparecem na Floresta e no arco inteiro.
+- [x] Variações da Floresta: Nara com o lenço, Fiapo, goblin na armadilha, Bram na ponte, Grolm rendido.
+- [x] Cena da ponte.
+- [ ] Objetos da Floresta v2 e o acampamento antigo da Árvore dos Nomes.
+- [x] Vila de Orvalho, com a irmã de Tomé.
 - [ ] Mural: cartazes, ícones e os 10 retratos de quem pede.
 - [ ] Selos do Mapa de Destinos da Floresta e ícones de laço.
 - [ ] Final: Cavaleiro rachado e Aldren sem elmo ajoelhado. A Cadeira de Lio vai junto.

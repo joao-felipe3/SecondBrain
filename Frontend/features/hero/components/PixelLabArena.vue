@@ -262,6 +262,9 @@ const LOW_STANDS: Record<string, Stands> = {
   'biblioteca-px': { hero: [152, 240], enemy: [328, 230] },
   'salao-px': { hero: [152, 226], enemy: [328, 214] },
   'pausa-px': { hero: [212, 178], enemy: [328, 196] },
+  // à esquerda do abismo
+  'ponte-px': { hero: [112, 172], enemy: [238, 164] },
+  'ponte-caida-px': { hero: [112, 172], enemy: [238, 164] },
 };
 /** no acampamento da pausa não há luta: o herói fica sozinho, parado junto do fogo */
 const REST_SCENE = 'pausa-px';

@@ -21,10 +21,11 @@ REPO = Path(__file__).resolve().parents[2]
 RAW = REPO / "assets-raw" / "pixellab" / "personagens"
 OUT = REPO / "Frontend" / "public" / "sprites" / "people"
 PEOPLE = ("agda", "brasa", "nara", "bram", "gloin", "korga", "pip", "arquivista", "ivo", "aldren")
-PEOPLE += ("tome-caido", "tome", "irma", "barqueiro", "lio")
+PEOPLE += ("tome-caido", "tome", "irma", "barqueiro", "lio", "fiapo", "armadilha", "grolm-rendido", "bram-ponte")
 SIZE = 128
 GROUND = 120  # a linha dos pés no quadro
 HOLD = 2  # quantas vezes o desenho parado se repete entre uma respiração e outra
+LIFT = {"armadilha": 14}  # pendurado: não encosta no chão
 QUILL = "agda"  # a pena veio amarelo-vivo e passa a ser clara
 
 
@@ -52,7 +53,7 @@ def frames_of(name: str, action: str) -> list[Image.Image]:
     for frame in raw:
         frame[frame[..., 3] < 128] = 0
     left, _, right, bottom = Image.fromarray(raw[0]).getbbox()
-    place = (SIZE // 2 - (left + right) // 2, GROUND - bottom)
+    place = (SIZE // 2 - (left + right) // 2, GROUND - LIFT.get(name, 0) - bottom)
     out = []
     for frame in raw[:-1]:  # o último é igual ao primeiro
         if name == QUILL and action == "gesto":

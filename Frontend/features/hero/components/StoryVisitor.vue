@@ -4,12 +4,13 @@
     class="pixel-fighter is-visitor"
     :style="{ left: `${spot[0] * zoom}px`, top: `${spot[1] * zoom}px` }"
   >
+    <span v-if="who.hangs" class="rope" />
     <span class="pixel-shadow" />
     <ActionSpritePlayer
       :manifest-url="`/sprites/people/${person}/manifest.json`"
       :action="gesturing ? 'gesture' : 'idle'"
       :zoom="zoom"
-      :flip="gesturing && turns"
+      :flip="gesturing && !!who.turns"
       :size="64"
       fallback-mode="emoji"
       fallback-emoji="🧑"
@@ -38,7 +39,7 @@ const props = defineProps<{
   zoom: number;
 }>();
 
-const turns = computed(() => !!(STORY_PEOPLE[props.person] as StoryPerson).turns);
+const who = computed((): StoryPerson => STORY_PEOPLE[props.person]);
 const gesturing = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 function next(ms: number) {
@@ -59,5 +60,14 @@ onBeforeUnmount(() => clearTimeout(timer));
 .pixel-fighter.is-visitor .pixel-shadow {
   width: calc(var(--z) * 34);
   height: calc(var(--z) * 8);
+}
+/* continua a corda do desenho até sair da cena */
+.rope {
+  position: absolute;
+  bottom: calc(var(--z) * 111);
+  left: calc(50% - var(--z) * 2);
+  width: calc(var(--z) * 3);
+  height: 100vh;
+  background: linear-gradient(90deg, #1a1423 33%, #8a5632 33% 67%, #1a1423 67%);
 }
 </style>

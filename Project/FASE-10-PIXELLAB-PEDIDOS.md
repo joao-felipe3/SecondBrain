@@ -268,6 +268,25 @@ sumia (`0b513b1e-eff3-4245-9614-8f61c841192c`). Recusados: Lio `bb9b6b11-4595-42
 `eb4cef40-b749-4c33-b34a-15652786cb30`, irmã `3063677a-2f85-4081-be4f-9bdd79eadd76` e `2cac7594-5ecd-48a0-9852-383136e24435`,
 Barqueiro `61b087b7-b559-4eb3-a60e-d37dce11e810`, Tomé caído `b198ce1e-9208-462d-acbe-f4d94dc24794`.
 
+Variações e cenas da Floresta, aprovadas em 19/12/2026. Armadilha, Grolm e Bram na ponte têm só o gesto; o parado são os primeiros
+quadros dele.
+
+| Peça                 | Desenho parado                         | Parado                                 | Gesto                                  | Retrato                                |
+| -------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| fiapo                | `36a9c8bc-44a5-4dd5-9e7e-88b2bd02e1b2` | `95eb0c78-a706-4a8f-8db5-6e7f16ebbc1b` | `d1229c24-5f1b-4fba-9327-43bdff47b57a` | `c3c6fdca-0b51-4d2b-9a53-e0ba36358a71` |
+| armadilha            | `b7b2faa2-a5a8-4a88-b4fc-7853b2f33453` | —                                      | `c4f4ae62-ed9d-4a93-a5f0-08133e2f6a01` | o do Fiapo                             |
+| grolm-rendido        | `31640033-d5bf-403f-94c5-91e10320126c` | —                                      | `af8eabfe-d4c2-45c6-856f-d126aed0865a` | `62eba40a-0a88-4a56-abc8-72877d95fd9f` |
+| bram-ponte           | `18664dda-210c-4ebb-ac84-ea49a95431e7` | —                                      | `bbd5ab43-fa24-4296-972c-16d8d4b52c99` | o do Bram                              |
+| Vila de Orvalho      | `889aafd4-90b2-49c7-9f35-1b62f850f6a0` | —                                      | —                                      | —                                      |
+| Ponte inteira        | `695eaac6-e090-4877-99e6-973f2b5e0f03` | —                                      | —                                      | —                                      |
+| Ponte caída (trecho) | `881de3a9-8234-4b4a-a76c-2d56872dd88b` | —                                      | —                                      | —                                      |
+
+A armadilha parte do Fiapo já virado de cabeça para baixo. Retoques: sino de Orvalho de verde para bronze, luz do lampião em
+degraus, dois riscos no chão da ponte e a cor do trecho da ponte caída. Recusados: Orvalho
+`e61af781-c0fb-4ba6-8648-79cc70e144d8`, `32638947-c6d7-44f0-b3ba-bca76e16def7` e `5bb0a51b-c83a-4b67-965f-36aa23f6f847`;
+armadilha `a6a52b27-9908-4d25-b4f2-fdddd002cc53` e `7cf55548-ecb3-484a-bf9d-b960d9bd8db6`; retratos do Fiapo
+`34c4130a-fd89-4e1a-92db-aa6a336a1c35` e de Grolm `6c4a50dd-909a-4ca2-be6a-e90544c394b8`.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 
