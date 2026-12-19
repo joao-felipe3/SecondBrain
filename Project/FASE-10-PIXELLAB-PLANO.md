@@ -217,4 +217,53 @@ A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as
 | P4  | Aldren pode voltar ao Saguão?    | Sim, em um dos finais, conforme as marcas da campanha                                         |
 | P5  | A ENDESGA 32 continua?           | Sim, pedindo a licença ao autor antes de publicar o app                                       |
 
-A ferida e o dilema de cada companheiro continuam em aberto e entram no roteiro de cada região.
+A ferida e o dilema de cada companheiro foram resolvidos em 19/12/2026 no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md).
+
+## 9. Arte da campanha revisada (19/12/2026)
+
+A história foi revisada em 19/12/2026: [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md), [Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md)
+e os requisitos AV24 a AV60 da [Aventura](FASE-10-AVENTURA-REQUISITOS.md). As regiões, os níveis e os chefes continuam os
+das seções 2 e 3. Esta seção lista só a arte **nova** que a revisão pede. Os pedidos em inglês estão nos
+[pedidos](FASE-10-PIXELLAB-PEDIDOS.md#campanha-revisada-19122026).
+
+### Quantas gerações
+
+| Frente                       | O que entra                                                                                                                                                            | Gerações |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------: |
+| Personagens novos            | Tomé, a irmã de Tomé, Lio e o Barqueiro: parado, gesto e retrato; mais Tomé caído sob o galho                                                                          |       15 |
+| Quem pede no mural           | 10 retratos de clientes dos contratos (o moleiro de Orvalho entre eles)                                                                                                |       15 |
+| Variações de quem já existe  | Fiapo, goblin na armadilha, Grolm rendido, Bram segurando a ponte, Cavaleiro rachado, Aldren sem elmo ajoelhado, kobold lixando a pedra, Nara com o lenço vermelho (4) |       21 |
+| Floresta v2                  | Cena da ponte (inteira e caída), armadilha de corda, sino, badalo e sino sem badalo                                                                                    |        6 |
+| Vila de Orvalho              | Praça para o epílogo: uma cena inteira, em até 3 versões                                                                                                               |        3 |
+| Achados da névoa             | Um objeto por Achado, mais o acampamento antigo da Árvore dos Nomes                                                                                                    |        9 |
+| Mural de contratos           | Cartaz comum e especial, 5 ícones de tipo, 3 de recompensa                                                                                                             |       10 |
+| Mapa de Destinos da Floresta | 14 selos, um por marca                                                                                                                                                 |       14 |
+| Laços                        | 5 ícones, um por degrau                                                                                                                                                |        5 |
+| **Total agora**              |                                                                                                                                                                        |   **98** |
+| Selos das outras regiões     | Cerca de 30, quando os roteiros das regiões 2 a 5 estiverem escritos                                                                                                   |       30 |
+| **Total com os selos**       |                                                                                                                                                                        |  **128** |
+| **Com 50% para refazer**     |                                                                                                                                                                        | **~190** |
+
+- **Cabe no mês:** o saldo era 1.590 depois da última linha do gasto real. Herói, capa e espada, que ainda faltam, ficam
+  com bem mais da metade.
+- **O que é script, não PixelLab:** os nós em silhueta do Mapa de Destinos, o vislumbre da lamparina (montado com a arte
+  do Saguão e da vila), Lio e Nara envoltos em névoa (recolor), a tribo de Grolm no final (os goblins atuais) e a ponte
+  caindo (as duas versões da cena trocadas por código).
+- **Lenço da Nara:** a história usa o lenço vermelho como pista, e o desenho aprovado não tem um. Entra no parado, no gesto e
+  no retrato. A pintura do Saguão também não tem: retocá-la fica para você decidir.
+- **Ordem de corte, se faltar saldo:** selos das outras regiões, retratos do mural (usar silhuetas), vila de Orvalho (usar
+  a trilha da floresta com o sino), kobold lixando, Barqueiro.
+
+### Etapa 9. Campanha revisada
+
+Depois da aprovação do roteiro v2. Nada aqui entra no Pomodoro antes da etapa 7.
+
+- [ ] Personagens novos: Tomé e Lio primeiro, porque aparecem na Floresta e no arco inteiro.
+- [ ] Variações da Floresta: Nara com o lenço, Fiapo, goblin na armadilha, Bram na ponte, Grolm rendido.
+- [ ] Cena da ponte, objetos da Floresta v2 e o acampamento antigo da Árvore dos Nomes.
+- [ ] Vila de Orvalho, com a irmã de Tomé.
+- [ ] Mural: cartazes, ícones e os 10 retratos de quem pede.
+- [ ] Selos do Mapa de Destinos da Floresta e ícones de laço.
+- [ ] Final: Cavaleiro rachado e Aldren sem elmo ajoelhado. A Cadeira de Lio vai junto.
+- [ ] Achados das regiões 2 a 5 e o Barqueiro.
+- [ ] Selos das outras regiões, só depois dos roteiros delas.

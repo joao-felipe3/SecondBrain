@@ -273,3 +273,100 @@ Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos 
 
 Os marcos são dez objetos de 32 px, um aberto e um fechado por região: `bronze bell`, `mine cart`, `lantern with ribbons`,
 `open book` e `lion banner`. O fechado é o mesmo objeto, de pedra e coberto de hera.
+
+## Campanha revisada (19/12/2026)
+
+Pedidos da [seção 9 do plano](FASE-10-PIXELLAB-PLANO.md#9-arte-da-campanha-revisada-19122026). Valem as regras do começo
+deste arquivo: proporção no começo do texto, onde fica cada coisa nas mãos, cores apagadas na floresta, paleta por
+script.
+
+### Personagens novos
+
+Como os personagens da história: `create_image_pixen`, sem fundo, `low top-down`, `south-west`, contorno preto, adulto
+com "small realistic eyes" e "no ground shadow". Todos começam com `full body western fantasy RPG character sprite, stylized proportions three heads tall with a big head`. Sem a palavra `chibi`: nos personagens da história ela puxaria de volta o rosto infantil da
+primeira Nara, do Ivo e do Pip. Gesto com `animate_image`; retrato 96 × 96 começando por "pixel art RPG
+dialogue portrait, head and shoulders of…".
+
+| Personagem   | Tamanho | Pedido                                                                                                                                                                                                                           | Gesto                                |
+| ------------ | ------: | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| Tomé         |      80 | young adult village scout man, lean, messy brown hair, patched green tunic, leather satchel across the chest, bandaged left leg, holding a short walking stick in the right hand, small realistic eyes, no ground shadow         | Mancando no lugar, apoiado no bastão |
+| Irmã de Tomé |      72 | young adult village woman, long dark braid, plain brown dress with a cream apron, both hands holding a thick bell rope, small realistic eyes, no ground shadow                                                                   | Puxando a corda do sino              |
+| Lio          |      76 | young adult apprentice adventurer man, thin, short sandy hair, oversized faded blue guild cloak, chalk pouch on the belt, holding a piece of chalk in the right hand, patient tired face, small realistic eyes, no ground shadow | Riscando uma marca no ar, devagar    |
+| O Barqueiro  |      88 | old swamp ferryman, hunched, long grey beard, wide straw hat, dark green oilskin coat, long wooden pole held upright in both hands, small realistic eyes, no ground shadow                                                       | Empurrando a vara para baixo         |
+
+### Quem pede no mural
+
+Só retrato, 96 × 96, sementes 7 e 11, começando por "pixel art RPG dialogue portrait, head and shoulders of…":
+
+1. a tired middle-aged miller with flour on his cheeks and a cloth cap (o moleiro de Orvalho)
+2. a stout dwarf miner with a soot-covered face and a lamp helmet
+3. a skinny goblin with a red cloth scrap tied around the neck (da tribo de Fiapo)
+4. a village woman herbalist with dried herbs in her hair
+5. a nervous young courier with a sealed letter held to the chest
+6. a grumpy old innkeeper with a bald head and a thick moustache
+7. a swamp fisherman with a reed hat and a net over the shoulder
+8. a scholar with round spectacles and ink-stained fingers
+9. a retired knight with an eye patch and a grey beard
+10. a travelling merchant woman with a wide hat and gold earrings
+
+### Variações de quem já existe
+
+`edit_image_pixen` sobre o desenho aprovado, ou `animate_image` quando é pose. O desenho original vai como referência.
+
+| Peça                       | Base                                            | Pedido                                                                                                                                                                                                                                      |
+| -------------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Fiapo                      | Goblin                                          | same goblin, add a small torn red cloth scrap tied around the neck, nothing else changes                                                                                                                                                    |
+| Tomé caído                 | Tomé                                            | lying on his side on the ground, left leg pinned under a heavy fallen pine branch, one arm reaching out, no bandage, no walking stick, pained face. O galho vem junto no desenho                                                            |
+| Nara com o lenço           | Nara                                            | same woman, add a red scarf tied around the neck over the cloak, nothing else changes. Vale para o parado e para o retrato; o gesto é animado de novo                                                                                       |
+| Goblin na armadilha        | Fiapo                                           | hanging upside down by one ankle from a rope, arms dangling, ears hanging down, red cloth scrap still around the neck, sad silent stare                                                                                                     |
+| Grolm rendido              | Grolm                                           | kneeling on one knee, club dropped on the ground beside him, head lowered, both hands open                                                                                                                                                  |
+| Bram segurando a ponte     | Bram                                            | standing with both arms raised overhead holding a heavy wooden plank on his shoulders, legs braced, straining                                                                                                                               |
+| Cavaleiro rachado          | Cavaleiro Vazio                                 | same knight, deep glowing cracks across the breastplate and helmet, cold blue mist leaking from the cracks, same pauldrons. As animações são as atuais, com as rachaduras e a névoa por cima por script, por isso a silhueta não pode mudar |
+| Aldren sem elmo, ajoelhado | Cavaleiro Vazio, com o rosto do Aldren aprovado | kneeling, helmet held under the left arm, head bowed, tired grieving face, worn plate armour                                                                                                                                                |
+| Kobold lixando a pedra     | Kobold                                          | sitting cross-legged, polishing a round smooth stone with a rag in both hands, candle helmet lit                                                                                                                                            |
+
+### Objetos
+
+`create_map_object`, terminando com `dark, muted colours, crisp pixel art`.
+
+| Peça               | Tamanho | Pedido                                                                                           |
+| ------------------ | ------: | ------------------------------------------------------------------------------------------------ |
+| Armadilha de corda |      48 | goblin rope snare tied to a bent sapling, crude knots, bone charm                                |
+| Sino de Orvalho    |      48 | large bronze village bell hanging in a wooden frame with a small roof                            |
+| Badalo             |      32 | heavy iron bell clapper with a broken chain link                                                 |
+| Sino sem badalo    |      48 | the same bronze bell and frame, clapper missing, a blacksmith hammer leaning on the frame        |
+| Acampamento antigo |      64 | abandoned old camp overgrown with moss, collapsed canvas tent, rusted cooking pot                |
+| Árvore dos Nomes   |      64 | thick old oak trunk with several names carved by knife, one name scratched out deeply, moss      |
+| Molde Partido      |      48 | broken clay mould for a breastplate, split in two, engraved letters inside                       |
+| Pedra Sem Fim      |      32 | perfectly round polished grey stone, mirror shine, on a worn rag                                 |
+| Fita de Lio        |      32 | faded blue ribbon tied around a small rolled note, hanging from a root                           |
+| Barco do Barqueiro |      64 | narrow flat swamp boat with a lantern on a hook at the bow                                       |
+| Partitura do Coro  |      48 | yellowed sheet music on a broken organ stand, the last staff empty                               |
+| Estátua com Rosto  |      64 | stone statue of a young apprentice with a calm hopeful face, among faceless statues, ivy on base |
+| Cadeira de Lio     |      48 | empty wooden hall chair with a folded faded blue apprentice cloak on the seat                    |
+
+### Cenas: vila de Orvalho e ponte
+
+Cena inteira com `create_image_pixen`, 480 × 272, `high top-down`, `highly detailed`, por 1 geração, como em
+[Cenários](#cenários). As duas terminam com `no characters, nothing in the foreground, dark, muted colours, crisp pixel art`.
+
+- **Vila:** small forest village square at dawn, large empty flat packed dirt ground filling the whole center and the whole
+  foreground, at the back a row of small timber houses with thatched roofs and a large bronze bell hanging in a wooden frame
+  with a small roof, on the far left a stone well with a wooden bucket, on the far right a market stall with baskets and an
+  iron street lantern, thin grey mist retreating between the pine trees behind the houses
+- **Ponte inteira:** forest ravine filled with grey mist crossing the middle of the scene from back to front, a short rickety
+  wooden rope bridge over it, large empty flat dirt ground on both sides, muted pine forest at the back
+- **Ponte caída:** o trecho da ponte, recortado em até 256 px, com `edit_image_pixen`: the rope bridge snapped in the middle, planks
+  hanging down into the mist on both sides. O recorte volta para o mesmo lugar da cena.
+
+### Mural, Mapa de Destinos e laços
+
+Ícones de 32 px com `create_map_object`, fundo transparente, todos terminando com `dark, muted colours, crisp pixel art`.
+
+| Grupo             | Peças                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cartazes do mural | `paper notice pinned with a nail, torn corners` e a versão especial com `red wax seal`                                                                                                                                                                                                                                                                                                                                           |
+| Tipo de contrato  | `crossed hunting spear and arrow` (caçar), `bundle of herbs` (colher), `small round shield` (escoltar), `magnifying lens` (investigar), `sealed letter` (entregar)                                                                                                                                                                                                                                                               |
+| Recompensa        | `small iron helmet` (equipamento), `two hands holding a ribbon` (laço), `rolled rumour scroll` (rumor). As ervas já existem                                                                                                                                                                                                                                                                                                      |
+| Selos da Floresta | Um por marca: `tome` bandage, `luz-guardada` unlit lantern, `fiapo` red cloth scrap, `segredo-grolm` goblin ear, `frieza` icicle, `verdade-bram` open hand, `nara` red scarf, `sino` bronze bell, `grolm-livre` broken shackle, `grolm-preso` rope knot, `nome-lio` carved letter L, `goblin-fugiu` herb tied with red thread, `bram-poupado` wooden plank, `badalo-levado` bell clapper. Pedir como `wax seal stamped with a …` |
+| Laços             | Cinco degraus, do mais fraco ao mais forte: `single thin thread`, `two twisted threads`, `thin cord`, `braided rope`, `thick braided rope with a golden knot`                                                                                                                                                                                                                                                                    |
