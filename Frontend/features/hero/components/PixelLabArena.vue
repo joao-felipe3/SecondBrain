@@ -5,7 +5,7 @@
     <div class="pixel-viewport" :style="sizeStyle">
       <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
         <div
-          v-for="side in resting ? ['hero' as const] : SIDES"
+          v-for="side in peaceful ? ['hero' as const] : SIDES"
           :key="side"
           class="pixel-fighter"
           :class="[
@@ -21,8 +21,9 @@
         >
           <span class="pixel-shadow" />
           <ActionSpritePlayer
-            :manifest-url="side === 'hero' ? `/sprites/hero/${hero}/manifest.json` : foeManifest"
+            :manifest-url="side === 'hero' ? heroManifest : foeManifest"
             :action="side === 'hero' ? beat.hero : foeAction"
+            :equipped="side === 'hero' ? { cabeca: hat } : {}"
             :zoom="zoom"
             :size="48"
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
@@ -30,6 +31,17 @@
             force-motion
           />
         </div>
+
+        <StoryVisitor v-if="person" :key="person" :person="person" :spot="visitorSpot" :zoom="zoom" />
+        <SceneFamiliar
+          v-if="familiar"
+          :key="`${familiar}-${scene}`"
+          :familiar="familiar"
+          :spot="familiarSpot"
+          :zoom="zoom"
+          :faces-left="resting"
+          :victorious="defeated && !peaceful"
+        />
 
         <span
           v-if="beat.impact"
@@ -43,7 +55,7 @@
           }"
         />
 
-        <template v-for="pop in resting ? [] : fx.damagePops.value" :key="pop.id">
+        <template v-for="pop in peaceful ? [] : fx.damagePops.value" :key="pop.id">
           <span
             class="pixel-fx is-spark"
             :style="{ ...near('enemy', 5, -foe.chest), '--frames': 5, '--size': 24 }"
@@ -65,12 +77,17 @@
         </template>
       </div>
     </div>
+
+    <StoryTalk v-if="person" :person="person" :style="{ maxWidth: sizeStyle.width }" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
+import StoryTalk from '~/features/hero/components/StoryTalk.vue';
+import StoryVisitor from '~/features/hero/components/StoryVisitor.vue';
 import {
   SCRIPTS,
   useCombatChoreography,
@@ -78,6 +95,11 @@ import {
 } from '~/features/hero/composables/useCombatChoreography';
 import type { MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
+import {
+  type FamiliarId,
+  type HatId,
+  type StoryPersonId,
+} from '~/features/hero/composables/storyPeople';
 import { useCombatStore } from '~/stores/combat';
 
 type Side = 'hero' | 'enemy';
@@ -243,6 +265,9 @@ const LOW_STANDS: Record<string, Stands> = {
 };
 /** no acampamento da pausa não há luta: o herói fica sozinho, parado junto do fogo */
 const REST_SCENE = 'pausa-px';
+/** junto do fogo, do outro lado da fogueira, sobra lugar para o familiar e para quem veio conversar */
+const REST_FAMILIAR: [number, number] = [318, 158];
+const REST_VISITOR: [number, number] = [372, 200];
 const REST_BEAT: Beat = { ms: 0, hero: 'idle', enemy: 'idle', heroAt: 0, enemyAt: 0 };
 const IMPACT_CLASS = { guard: 'is-shield', hero: 'is-slash is-on-hero', enemy: 'is-slash' } as const;
 /** a luta de sempre, com mais tempo nos momentos em que o monstro avança ou recua */
@@ -255,15 +280,28 @@ const scriptsFor = (walkMs: number) =>
   ) as typeof SCRIPTS;
 
 /** `maxZoom` é o teto da ampliação, para comparar ×2 com ×3 na mesma tela; `hero` é a pasta do herói;
- *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate; `echo` troca o monstro pelo seu Eco da Névoa */
+ *  `newFoe` põe um de `NEW_FOES` no lugar do monstro do combate; `echo` troca o monstro pelo seu Eco da Névoa;
+ *  `person` troca a luta por um encontro da história, com a fala embaixo da cena */
 const props = withDefaults(
-  defineProps<{ maxZoom?: number; scene?: string; hero?: string; newFoe?: string; echo?: boolean }>(),
+  defineProps<{
+    maxZoom?: number;
+    scene?: string;
+    hero?: string;
+    newFoe?: string;
+    echo?: boolean;
+    hat?: HatId | '';
+    familiar?: FamiliarId | '';
+    person?: StoryPersonId | '';
+  }>(),
   {
     maxZoom: 3,
     scene: 'trilha-px',
     hero: 'aprendiz-pl',
     newFoe: '',
     echo: false,
+    hat: '',
+    familiar: '',
+    person: '',
   },
 );
 
@@ -280,14 +318,30 @@ const foeManifest = computed(() =>
 );
 
 const resting = computed(() => props.scene === REST_SCENE);
+/** sem luta: na pausa e nos encontros da história */
+const peaceful = computed(() => resting.value || !!props.person);
 const stands = computed(() => LOW_STANDS[props.scene] ?? STANDS);
+const visitorSpot = computed((): [number, number] => {
+  const [x, y] = stands.value.hero;
+  return resting.value ? REST_VISITOR : [x + 106, y - 4];
+});
+const familiarSpot = computed((): [number, number] => {
+  const [x, y] = stands.value.hero;
+  return resting.value ? REST_FAMILIAR : [x - 52, y + 4];
+});
+/** com chapéu, o corpo é o de cabelo baixo (`head_gear.py`) e o chapéu vai por cima, quadro a quadro */
+const heroManifest = computed(() =>
+  props.hat
+    ? `/sprites/hero/pecas/cabelo-baixo/${props.hero}/manifest.json`
+    : `/sprites/hero/${props.hero}/manifest.json`,
+);
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: fightBeat, blows } = useCombatChoreography(
   computed(() => combat.state),
   defeated,
   computed(() => scriptsFor(foe.value.walkMs)),
 );
-const beat = computed(() => (resting.value ? REST_BEAT : fightBeat.value));
+const beat = computed(() => (peaceful.value ? REST_BEAT : fightBeat.value));
 
 const frameEl = ref<HTMLElement | null>(null);
 const frameWidth = ref(0);

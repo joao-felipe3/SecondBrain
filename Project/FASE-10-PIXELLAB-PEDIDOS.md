@@ -186,6 +186,70 @@ Marcos, escolhidos (48 × 48, sem fundo, `low top-down`): floresta `a82744f1-683
 `0a448557-62ac-4454-875d-aa0ab58d5695` e salão `e10f4de9-9e41-48af-8d61-e0baea7aa65a`. Refeitos por causa do tamanho: ruínas
 `bf1d2f88-6650-41f0-8806-aad4d1f47240` e salão `c399a574-fb6c-4dc9-a985-a37d25551082`. Os fechados saem dos abertos, por script.
 
+Peça rígida de cabeça, em teste: `edit_image_pixen` sobre o primeiro quadro parado do Aprendiz (136 × 136), pedindo a peça e
+`do not change the face, glasses, body, clothes, sword or pose`. `head_gear.py` recorta a peça da aba para cima e a prende à cabeça
+em todos os quadros das duas roupas. À espera da escolha: marrom `6bc25ad8-5305-43cc-bb66-f02922dc209d` e com pena
+`0c63cf45-8e23-4b86-a3b7-a247b8a6bd91`. Recusados por tamanho: `1210968f-59c6-4e2b-90ad-77ea1b269d28` e
+`67bf2cf0-b41a-4567-9482-1deb394bdff8`. O gorro verde `27e22276-5f79-4f7c-a4e5-036f47804ad9` veio como capuz. Pedir que o chapéu
+cubra o cabelo faz ele crescer: pedir `small`, `as wide as his hair` e `hair shows at the sides`.
+
+Familiares, escolhidos (`create_image_pixen`, 48 × 48, sem fundo, `low top-down`, `south-east`): gato
+`9b5ef5c1-48f5-4046-bf7e-baefc17c03fa` e foguinho `61f2275c-14b3-429f-8ed0-505ab4952d7f`. O sapinho
+`86a2e1c1-739c-41de-affe-bc778d30e245` e o livrinho `b2d9992d-9ff0-4694-9938-618dad90fbc3` chegavam à cintura do herói e foram
+redesenhados em 36 × 36 com `edit_image_pixen` (`fecc244c-b8e4-4c47-a5cf-cd7c69ebc424` e `e21147aa-d4ff-449d-a216-8382d0f51393`); o
+olho direito do livrinho foi retocado à mão. Recusados: `395e1c77-3f94-48a5-a4da-4af751cd6adf`,
+`5767a4d2-d52a-477e-91a5-ba4999f1fa15`, `8e2f63e6-d2b5-47fd-bf4f-539d9ca8ac94` e `8aade8dc-ab3d-4d0e-8ad7-6f596fde4c1a`.
+
+As animações são `animate_image`, 1 geração cada, com o desenho parado também como último quadro para fechar a repetição (menos no
+andar do gato e do foguinho). `familiars.py` tira as bolhas que vieram sobrando e junta as folhas.
+
+| Familiar | Parado                                 | Andando                                | Comemorando                            |
+| -------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| Gato     | `55fe5d25-b9a8-42f1-b986-cf991c93621c` | `403bd111-076b-412f-8960-815545319b59` | `b1ca0c36-5d45-4f11-88a3-8d4d82649c17` |
+| Foguinho | `544ad735-9b0e-471e-9a50-3c401d21fb07` | `2ce38244-d1cc-4776-9ce5-0e9211f9889c` | `f0cb4e5f-fa2f-4f67-adaa-4625412cf1e6` |
+| Sapinho  | `6fc77ecb-71ba-43a9-b3d1-1d5991ed971b` | `d177b33a-4440-4b44-b364-31eee5b1a55d` | `a2d1189f-b2ec-421a-9bf3-1e89e44344ab` |
+| Livrinho | `43a5f672-e585-4203-8a9a-5b9277264201` | `07b81c00-c556-485f-902c-2d836655cbb6` | `a6baaa57-ad22-42fa-8641-e10947178b89` |
+
+Personagens da história, aprovados parados (`create_image_pixen`, sem fundo, `low top-down`, `south-west`, contorno
+preto). O modelo foi a pintura do Saguão, descrita em texto. A primeira versão da Nara, do Ivo e do Pip saiu com rosto infantil;
+a segunda pede adulto, "small realistic eyes" e "no ground shadow". A Brasa foi refeita para a lamparina aparecer.
+
+| Personagem   | Tamanho | Semente | Aprovado                               | Versão anterior                        |
+| ------------ | ------- | ------- | -------------------------------------- | -------------------------------------- |
+| Mestra Agda  | 88      | 41      | `30911c1d-2e26-4056-bd1c-a226849660c4` | —                                      |
+| Brasa        | 48      | 57      | `244203b4-ecf6-43c4-ae82-46c4952b32c1` | `806984bc-adc7-4777-8e75-3c4a33dbdeac` |
+| Nara         | 88      | 57      | `7866b022-d25a-4c0c-9230-ab6c933f58cc` | `b60427ba-1cae-4cdc-b270-6f6fd0fe82cf` |
+| Bram         | 96      | 41      | `965ec9ad-1810-40a9-8480-54b6180c027d` | —                                      |
+| Gloin        | 72      | 41      | `70b7c111-2f62-4972-ab48-bbcb50e681f4` | —                                      |
+| Korga        | 112     | 41      | `2a1ddc64-c46e-4925-af2b-a967fdaf0a68` | —                                      |
+| Pip          | 60      | 57      | `0d89abc6-f652-43e0-aee5-ce4fa12b5d47` | `60e5cb58-ab08-4c93-992e-f6dcff0a0e78` |
+| O arquivista | 96      | 41      | `0cc4b559-5039-4a7b-8d00-7615369db13a` | —                                      |
+| Ivo          | 88      | 57      | `338aaba1-4a0a-4877-85de-6abb9458d8f4` | `b7ccc2ce-9c19-4841-ab9d-0ead84d88f4d` |
+| Aldren       | 96      | 41      | `7d6029d3-9685-4d20-9c65-cbcaa48c522a` | —                                      |
+
+As animações são `animate_image`, com o desenho parado também como último quadro e o recorte justo ao corpo para caber em 1 geração
+(o aceno da Korga custou 2). Os retratos são `create_image_pixen`, 96 × 96, sem fundo, `highly detailed`, sementes 7 e 11, começando por
+"pixel art RPG dialogue portrait, head and shoulders of…". Ampliar o recorte do rosto com `edit_image_pixen` não acrescenta detalhe
+(`a4fe06a8-bd5b-47e2-93e4-6ebfd2e4d493` e `0d69900a-2c2c-4d69-9c0a-73dedf7f84f5`, este com um balão de fala inventado).
+`story_people.py` junta as folhas.
+
+| Personagem | Parado                                 | Gesto                                  | Retrato                                |
+| ---------- | -------------------------------------- | -------------------------------------- | -------------------------------------- |
+| agda       | `e8861591-731a-4e99-9da1-a65cce984c7e` | `d2b88be5-c809-44a0-a872-c9ba3511348d` | `f545de3b-afb8-4a97-960b-4137afa67a9d` |
+| brasa      | `a1d85330-957d-42e4-b883-0461c46bcaa3` | `dab10260-bd70-43aa-b087-67e8197a9b14` | `f2499e2f-ec42-4ef1-9526-8ff6d442eee2` |
+| nara       | `6b13398c-4e78-4ba7-9626-103e545a32d4` | `f93e292f-c3ad-455e-bcb8-16351741f7a1` | `826a4f92-f6cf-4866-bd34-f62e3a5dba67` |
+| bram       | `bbe2f80d-dc74-46bd-930b-73dceb28b39c` | `a57aed62-6036-4929-8836-514697049a39` | `17a52bdb-799c-4203-9478-0d4824819709` |
+| gloin      | `c1e29ecc-f2a3-45c7-8041-38f66dfb4a4b` | `1449ec23-b2c0-4218-a5ea-6cb19333f446` | `5e82f2a8-e87d-41b5-af0b-b93cee1260c0` |
+| korga      | `3f710798-5ee9-476a-90db-6ba0517f7155` | `9fd87177-53e6-4b74-90b4-b6aa1e7f7d39` | `c8cbd325-da8c-4361-9241-8bc390e7e56f` |
+| pip        | `a7857fed-e74c-491f-97c3-6077783cb417` | `2f10a4a1-f6cd-46d5-89cd-ea3e136b1f41` | `e7308f85-aac1-47f6-b665-c7122f8c5ca4` |
+| arquivista | `eb74f0ec-6dab-40f2-82bc-91b79bd88dc1` | `10ff968f-dd67-4a69-b2e0-98352c4b0472` | `dfe4b89c-922e-4594-94ca-54159ae20fdd` |
+| ivo        | `47275fc1-bd52-4a6f-9d20-45837b39c1be` | `f117cf33-73ff-4ea7-bdf7-932b3bccb9f9` | `5c51461f-3a4e-48d3-9e03-09ec52cb291f` |
+| aldren     | `84c5eee8-7cfd-4b29-883b-2fe5d75a9694` | `93a2289d-2682-468b-8929-25d6fcae4563` | `63b35486-babe-4f10-84e7-7043ee711a71` |
+
+Recusados: gesto do Gloin com clarão amarelo `e0fbcadd-25c6-4607-acdf-b487971be1bb`; retratos da Agda
+`f0294949-d298-4d9f-9e4b-d24c0e7787be`, da Brasa `fc59fd92-f475-4b8f-b3fc-c3eb2b15978c`, da Nara
+`5b6b52ac-76c0-4d3a-9a84-f15fab3a88d8` e do Pip `9aae74e4-6cdc-4cb0-bf4e-fc2f3dfcf6e8`.
+
 Tileset de 16 px, `high top-down`. Cada objeto é um `create_map_object`. Todos terminam com
 `dark, muted colours, crisp pixel art`.
 

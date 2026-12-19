@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "actorId": "familiars-livrinho",
+  "frameSize": 72,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/familiars/livrinho/idle.webp",
+      "frames": 9,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/familiars/livrinho/run.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "victory": {
+      "sheet": "/sprites/familiars/livrinho/victory.webp",
+      "frames": 11,
+      "fps": 11,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 36,
+    "y": 66,
+    "width": 29,
+    "height": 31
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "actorId": "familiars-gato",
+  "frameSize": 72,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/familiars/gato/idle.webp",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/familiars/gato/run.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "victory": {
+      "sheet": "/sprites/familiars/gato/victory.webp",
+      "frames": 11,
+      "fps": 11,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 36,
+    "y": 66,
+    "width": 44,
+    "height": 44
+  }
+}

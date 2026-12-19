@@ -44,11 +44,44 @@
         :key="id"
         type="button"
         :class="{ on: labHero === id }"
-        @click="labHero = id"
+        @click="dress(id)"
       >
         {{ label }}
       </button>
     </div>
+    <template v-if="view === 'pixellab'">
+      <div class="lab-buttons" aria-label="Chapéu e familiar">
+        <button
+          v-for="(label, id) in LAB_HATS"
+          :key="id"
+          type="button"
+          :class="{ on: labHat === id }"
+          @click="wear(id)"
+        >
+          {{ label }}
+        </button>
+        <button
+          v-for="(label, id) in LAB_FAMILIARS"
+          :key="id"
+          type="button"
+          :class="{ on: labFamiliar === id }"
+          @click="labFamiliar = id"
+        >
+          {{ label }}
+        </button>
+      </div>
+      <div class="lab-buttons" aria-label="Personagens da história">
+        <button
+          v-for="(person, id) in STORY_PEOPLE"
+          :key="id"
+          type="button"
+          :class="{ on: labPerson === id }"
+          @click="meet(id)"
+        >
+          {{ person.name }}
+        </button>
+      </div>
+    </template>
     <div v-if="view === 'map'" class="lab-buttons" aria-label="Região e herói do mapa">
       <button
         v-for="(region, i) in REGIONS"
@@ -75,7 +108,7 @@
           v-for="type in MONSTER_TYPES"
           :key="type"
           type="button"
-          :class="{ on: monster === type && !newFoe }"
+          :class="{ on: monster === type && !newFoe && !labPerson }"
           @click="pick(type)"
         >
           {{ MONSTER_ACTORS[type].label }}
@@ -139,6 +172,9 @@
       :hero="labHero"
       :new-foe="newFoe"
       :echo="labEcho"
+      :hat="labHat"
+      :familiar="labFamiliar"
+      :person="labPerson"
     />
     <CampaignMap v-else-if="view === 'map'" :region="mapRegion" :hero="mapHero" />
     <div v-else class="stage-frame">
@@ -155,6 +191,14 @@ import PixelArena from '~/features/hero/components/PixelArena.vue';
 import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
 import { REGIONS } from '~/features/hero/composables/campaignRoute';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
+import {
+  FAMILIARS,
+  HATS,
+  STORY_PEOPLE,
+  type FamiliarId,
+  type HatId,
+  type StoryPersonId,
+} from '~/features/hero/composables/storyPeople';
 import { useCombatStore, type CombatFsmState } from '~/stores/combat';
 
 const MONSTER_TYPES = Object.keys(MONSTER_ACTORS) as MonsterType[];
@@ -202,6 +246,11 @@ const LAB_HEROES = {
   'aprendiz-px': 'Herói atual',
 };
 const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
+const LAB_HATS: Record<HatId | '', string> = { '': 'Sem chapéu', ...HATS };
+const labHat = ref<HatId | ''>('');
+const LAB_FAMILIARS: Record<FamiliarId | '', string> = { '': 'Sem familiar', ...FAMILIARS };
+const labFamiliar = ref<FamiliarId | ''>('');
+const labPerson = ref<StoryPersonId | ''>('');
 // o mapa só tem o rosto dos heróis novos
 const MAP_HEROES = ['aprendiz-pl', 'escudeiro-pl'] as const;
 const mapHero = ref<(typeof MAP_HEROES)[number]>('aprendiz-pl');
@@ -237,7 +286,27 @@ function apply() {
   });
 }
 
+/** os chapéus foram feitos para os heróis novos: um tira o outro */
+function dress(hero: keyof typeof LAB_HEROES) {
+  labHero.value = hero;
+  if (hero === 'aprendiz-px') labHat.value = '';
+}
+
+function wear(hat: HatId | '') {
+  labHat.value = hat;
+  if (hat && labHero.value === 'aprendiz-px') labHero.value = 'aprendiz-pl';
+}
+
+/** o encontro começa na cena da região da pessoa; escolher um monstro volta à luta */
+function meet(person: StoryPersonId) {
+  labPerson.value = person;
+  labScene.value = STORY_PEOPLE[person].scene;
+}
+
 function pick(type: MonsterType, as: keyof typeof LAB_FOES | '' = '') {
+  // no acampamento da pausa não há luta: quem sai de uma conversa ali volta à trilha
+  if (labPerson.value && labScene.value === 'pausa-px') labScene.value = 'trilha-px';
+  labPerson.value = '';
   monster.value = type;
   newFoe.value = as;
   hp.value = MAX_HP;

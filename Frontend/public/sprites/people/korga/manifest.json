@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "people-korga",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/people/korga/idle.webp",
+      "frames": 7,
+      "fps": 6,
+      "loop": true
+    },
+    "gesture": {
+      "sheet": "/sprites/people/korga/gesture.webp",
+      "frames": 9,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 85,
+    "height": 107
+  }
+}
