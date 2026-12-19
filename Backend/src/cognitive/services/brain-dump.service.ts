@@ -18,7 +18,7 @@ export class BrainDumpService {
   async list(userId: string, status?: string) {
     const query: Record<string, unknown> = { userId };
     if (status && ['inbox', 'converted', 'archived'].includes(status)) {
-      query.status = status;
+      query.status = { $eq: status };
     }
 
     const [items, inboxCount, parkingLotCount, convertedCount] = await Promise.all([
