@@ -78,6 +78,14 @@
           🕒 {{ project.smartObjective.weeklyHours }}h por semana.
         </p>
       </template>
+
+      <WoopCard
+        v-if="!editing && resolveProjectId(project)"
+        collapsible
+        :project-id="resolveProjectId(project)"
+        :target-name="project?.name || ''"
+        :target-description="project?.smartObjective?.summary || project?.description || ''"
+      />
     </v-sheet>
 
     <!-- RIGHT PAGE -->
@@ -130,6 +138,7 @@
 import { ref, reactive, watch, computed } from 'vue';
 import type { PropType } from 'vue';
 import ProjectPlannerDialog from '~/features/projects/components/dialogs/ProjectPlannerDialog.vue';
+import WoopCard from '~/features/cognitive/components/WoopCard.vue';
 import { summarizeSmartReality } from '~/features/projects/composables/useSmartReality';
 
 type Project = Record<string, any>;

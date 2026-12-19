@@ -6,6 +6,15 @@
     </span>
 
     <span v-if="accents.stamp" class="accent-stamp">CUMPRIDO</span>
+
+    <span
+      v-if="flowHint"
+      class="accent-flow"
+      :class="`is-${flowHint.kind}`"
+      :title="flowHint.suggestion"
+    >
+      {{ flowHint.shortLabel }}
+    </span>
   </div>
 </template>
 
@@ -13,6 +22,7 @@
 import { computed } from 'vue';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import { getCardAccents, type AccentColumn } from '~/features/tasks/composables/cardAccents';
+import { classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
 
 const props = defineProps<{
   task: any;
@@ -20,6 +30,9 @@ const props = defineProps<{
 }>();
 
 const accents = computed(() => getCardAccents(props.task, props.column));
+const flowHint = computed(() =>
+  props.column === 'done' ? null : classifyTaskFlow(props.task),
+);
 </script>
 
 <style scoped>
@@ -61,5 +74,32 @@ const accents = computed(() => getCardAccents(props.task, props.column));
   /* tinta falhada */
   mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgba(0, 0, 0, 0.55) 80%);
   -webkit-mask-image: radial-gradient(circle at 30% 40%, #000 55%, rgba(0, 0, 0, 0.55) 80%);
+}
+
+.accent-flow {
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.25;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+}
+
+.accent-flow.is-anxious {
+  background: #8e1408;
+  color: #fdf3dc;
+  border: 1.5px solid #f0c97a;
+}
+
+.accent-flow.is-bored {
+  background: #1f5c2e;
+  color: #f2f7ec;
+  border: 1.5px solid #9fd4a8;
 }
 </style>

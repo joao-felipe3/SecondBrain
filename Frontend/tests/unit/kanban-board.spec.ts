@@ -478,17 +478,17 @@ describe('KanbanBoard: diário (layout de celular)', () => {
 describe('KanbanBoard: renderização preguiçosa e tamanho das folhas', () => {
   const many = (n: number) => Array.from({ length: n }, (_, i) => task(`t${i}`));
 
-  it('mostra 8 cartões por coluna e libera mais 8 quando o fim da coluna aparece', async () => {
+  it('mostra 7 cartões por coluna (limite cognitivo padrão) e libera mais 7 quando o fim da coluna aparece', async () => {
     const w = mountBoard({ tasks: many(20) });
     await nextTick();
-    expect(cardIds(w, 'todo')).toHaveLength(8);
+    expect(cardIds(w, 'todo')).toHaveLength(7);
     expect(w.findAll('.kanban-count')[0]!.text()).toBe('20'); // a contagem é do total, não do que está na tela
 
     const todoBody = column(w, 'todo').find('.kanban-column-body').element;
     const observer = intersections.find((o) => o.root === todoBody)!;
     observer.callback([{ isIntersecting: true } as IntersectionObserverEntry], observer as any);
     await nextTick();
-    expect(cardIds(w, 'todo')).toHaveLength(16);
+    expect(cardIds(w, 'todo')).toHaveLength(14);
 
     observer.callback([{ isIntersecting: true } as IntersectionObserverEntry], observer as any);
     observer.callback([{ isIntersecting: true } as IntersectionObserverEntry], observer as any);
@@ -503,7 +503,7 @@ describe('KanbanBoard: renderização preguiçosa e tamanho das folhas', () => {
     const observer = intersections.find((o) => o.root === todoBody)!;
     observer.callback([{ isIntersecting: false } as IntersectionObserverEntry], observer as any);
     await nextTick();
-    expect(cardIds(w, 'todo')).toHaveLength(8);
+    expect(cardIds(w, 'todo')).toHaveLength(7);
   });
 
   it('na cena, as folhas usam a escala medida e se sobrepõem na mesma linha', async () => {
