@@ -1,23 +1,30 @@
 import type {
+  BondChange,
+  Bonds,
+  BossOutcome,
   CampaignState,
+  Check,
+  Companion,
   Decision,
   DecisionId,
+  DecisionOption,
+  Deed,
   DialogueLine,
   Ending,
+  EndingId,
   FocusScene,
   Mark,
+  MarkRule,
   QuestKind,
   Random,
   SceneVariant,
+  StoryVersion,
 } from '../adventure.types';
-import {
-  FOREST_DECISIONS,
-  FOREST_ENDINGS,
-  FOREST_SCENES,
-  FOREST_TUNING,
-} from '../content/forest.content';
+import { CURRENT_STORY, forestOf } from '../content/forest';
 import { rollD20 } from './dice.util';
 import { herbsForFocus } from './loot.util';
+
+const MAX_BOND = 4;
 
 export interface DecisionResult {
   state: CampaignState;
@@ -25,80 +32,173 @@ export interface DecisionResult {
   /** número tirado no d20, quando houve risco */
   roll: number | null;
   success: boolean;
+  /** quem decidiu, se a pausa foi pulada */
+  decider: 'brasa' | 'bram' | null;
+  /** "X vai se lembrar disso", nas escolhas com retorno garantido */
+  remembers: string | null;
 }
 
 export interface Camp {
   focus: number;
+  /** ervas que couberam na bolsa */
   herbsGained: number;
   scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
   decision: DecisionId | null;
+  bossOutcome: BossOutcome | null;
   ending: Ending | null;
 }
 
-export function newCampaign(): CampaignState {
+export function newCampaign(version: StoryVersion = CURRENT_STORY): CampaignState {
+  const { startingHerbs, startingBonds } = forestOf(version).tuning;
   return {
+    version,
     focusDone: 0,
-    herbs: FOREST_TUNING.startingHerbs,
+    herbs: startingHerbs,
     potions: 0,
     marks: [],
+    bonds: { ...startingBonds },
     pendingDecision: null,
     lampLit: false,
   };
 }
 
-const addHerbs = (state: CampaignState, delta: number) => Math.max(0, state.herbs + delta);
+/** O que não cabe na bolsa fica para trás. */
+function addHerbs(state: CampaignState, delta: number): number {
+  const cap = forestOf(state.version).tuning.herbCap ?? Infinity;
+  return Math.max(0, Math.min(cap, state.herbs + delta));
+}
 
 const addMark = (marks: Mark[], mark?: Mark): Mark[] =>
   mark && !marks.includes(mark) ? [...marks, mark] : marks;
 
+function addBonds(bonds: Bonds, ...changes: (BondChange | undefined)[]): Bonds {
+  const next = { ...bonds };
+  for (const change of changes) {
+    for (const [who, delta] of Object.entries(change ?? {}) as [Companion, number][]) {
+      next[who] = Math.min(MAX_BOND, Math.max(0, next[who] + delta));
+    }
+  }
+  return next;
+}
+
+function matches(rule: MarkRule | undefined, marks: Mark[]): boolean {
+  if (!rule) return true;
+  if (typeof rule === 'string') return marks.includes(rule);
+  const has = (mark: Mark) => marks.includes(mark);
+  return (!rule.any || rule.any.some(has)) && !rule.none?.some(has);
+}
+
 export function pickVariant(scene: FocusScene, marks: Mark[]): SceneVariant {
-  return scene.variants.find((v) => !v.when || marks.includes(v.when)) ?? scene.variants[0];
+  return scene.variants.find((v) => matches(v.when, marks)) ?? scene.variants[0];
+}
+
+function decisionOf(state: CampaignState): Decision | null {
+  const id = state.pendingDecision;
+  return id ? (forestOf(state.version).decisions[id] ?? null) : null;
+}
+
+function herbsOf(state: CampaignState, option: DecisionOption): number {
+  const other = option.herbsWith;
+  return other && state.marks.includes(other.mark) ? other.herbs : (option.herbs ?? 0);
+}
+
+function targetOf(state: CampaignState, { help, target }: Check): number {
+  return help && state.bonds[help.bond] >= help.atLeast ? target - help.by : target;
 }
 
 /** Uma opção só aparece como possível se houver ervas para pagá-la. */
 export function canChoose(state: CampaignState, decision: Decision, optionId: string): boolean {
   const option = decision.options.find((o) => o.id === optionId);
-  return !!option && state.herbs + (option.herbs ?? 0) >= 0;
+  return !!option && state.herbs + herbsOf(state, option) >= 0;
 }
 
-/** `optionId` nulo é a pausa pulada: segue o caminho seguro e nada é tirado. */
+/** Rola o dado, se houver, e grava as ervas, a marca e os laços. */
+function perform(state: CampaignState, deed: Deed, herbs: number, random: Random) {
+  const { check } = deed;
+  const roll = check ? rollD20(random) : null;
+  const success = !check || roll! >= targetOf(state, check);
+  const fail = success ? undefined : check?.onFail;
+  const earned = deed.markNeedsSuccess && !success ? undefined : deed.mark;
+  return {
+    state: {
+      ...state,
+      pendingDecision: null,
+      lampLit: false,
+      herbs: addHerbs(state, herbs + (fail?.herbs ?? 0)),
+      marks: addMark(addMark(state.marks, earned), fail?.mark),
+      bonds: addBonds(state.bonds, deed.bonds, success ? check?.onPass?.bonds : undefined),
+    },
+    text: fail?.text ?? deed.text,
+    roll,
+    success,
+  };
+}
+
+/** `optionId` nulo é a pausa pulada: quem está junto decide, e nada é tirado. */
 export function resolveDecision(
   state: CampaignState,
   optionId: string | null,
   random: Random,
 ): DecisionResult {
-  if (!state.pendingDecision) throw new Error('Não há decisão pendente.');
-  const decision = FOREST_DECISIONS[state.pendingDecision];
-  const done = { ...state, pendingDecision: null, lampLit: false };
+  const decision = decisionOf(state);
+  if (!decision) throw new Error('Não há decisão pendente.');
 
   if (optionId === null) {
-    const { check, mark, text } = decision.skip;
-    const roll = check ? rollD20(random) : null;
-    const success = !check || roll! >= check.target;
-    return {
-      state: { ...done, marks: success ? addMark(state.marks, mark) : state.marks },
-      text,
-      roll,
-      success,
-    };
+    const { skip } = decision;
+    return { ...perform(state, skip, 0, random), decider: skip.decider ?? null, remembers: null };
   }
-
   const option = decision.options.find((o) => o.id === optionId);
   if (!option || !canChoose(state, decision, optionId)) {
     throw new Error(`Opção indisponível: ${optionId}`);
   }
-  const roll = option.check ? rollD20(random) : null;
-  const success = !option.check || roll! >= option.check.target;
-  const fail = success ? undefined : option.check?.onFail;
-  const herbs = addHerbs(state, (option.herbs ?? 0) + (fail?.herbs ?? 0));
-  const marks = option.markNeedsSuccess && !success ? state.marks : addMark(state.marks, option.mark);
-
-  return { state: { ...done, herbs, marks }, text: fail?.text ?? option.text, roll, success };
+  return {
+    ...perform(state, option, herbsOf(state, option), random),
+    decider: null,
+    remembers: option.remembers ?? null,
+  };
 }
 
-export function endingFor(marks: Mark[]): Ending {
-  const together = marks.includes('nara') && (marks.includes('clemencia') || marks.includes('atalho'));
-  return FOREST_ENDINGS[together ? 'two-chairs' : 'empty-chair'];
+export function endingFor(version: StoryVersion, marks: Mark[]): EndingId {
+  const together = forestOf(version).twoChairs.every((rule) => matches(rule, marks));
+  return together ? 'two-chairs' : 'empty-chair';
+}
+
+const endingExtras = (version: StoryVersion, id: EndingId, marks: Mark[]) =>
+  (forestOf(version).endings[id].also ?? []).filter((extra) => matches(extra.when, marks));
+
+/** O final contado com os trechos que as marcas abriram. */
+export function tellEnding(version: StoryVersion, id: EndingId, marks: Mark[]): Ending {
+  const { companions, title, relic, hook, lines } = forestOf(version).endings[id];
+  const extras = endingExtras(version, id, marks).flatMap((extra) => extra.lines);
+  return { id, companions, title, relic, ...(hook ? { hook } : {}), lines: [...lines, ...extras] };
+}
+
+/** O fim da região também mexe nos laços: quem foi poupado da verdade descobre. */
+function closeRegion(state: CampaignState): { bonds: Bonds; ending: Ending } {
+  const { version, marks } = state;
+  const id = endingFor(version, marks);
+  const found = endingExtras(version, id, marks).map((extra) => extra.bonds);
+  return {
+    bonds: addBonds(state.bonds, forestOf(version).endings[id].bonds, ...found),
+    ending: tellEnding(version, id, marks),
+  };
+}
+
+/** A cena do foco com tudo o que as marcas abrem nela. */
+function stageScene(scene: FocusScene, marks: Mark[]) {
+  const variant = pickVariant(scene, marks);
+  const extras = (scene.also ?? []).filter((extra) => matches(extra.when, marks));
+  return {
+    boss: variant.boss,
+    decision: variant.boss?.decision ?? scene.decision ?? null,
+    herbs: variant.herbs ?? 0,
+    extraHerbs: extras.reduce((sum, extra) => sum + (extra.herbs ?? 0), 0),
+    shown: {
+      title: scene.title,
+      lines: [...variant.lines, ...extras.flatMap((extra) => extra.lines)],
+      boss: !!scene.boss,
+    },
+  };
 }
 
 /**
@@ -111,51 +211,63 @@ export function completeFocus(
   random: Random,
 ): { state: CampaignState; camp: Camp } {
   const base = previous.pendingDecision ? resolveDecision(previous, null, random).state : previous;
+  const { scenes, tuning } = forestOf(base.version);
   const focus = base.focusDone + 1;
-  const scene = FOREST_SCENES.find((s) => s.focus === focus) ?? null;
-  const variant = scene ? pickVariant(scene, base.marks) : null;
+  const scene = scenes.find((s) => s.focus === focus);
+  const staged = scene ? stageScene(scene, base.marks) : null;
 
-  // o sino, já procurado antes, rende mais no chefe
-  const bellBonus = scene?.boss && base.marks.includes('sino') ? 2 : 0;
-  const loot = Math.max(0, herbsForFocus(quest, random) + (variant?.herbs ?? 0)) + bellBonus;
-  const decision = scene?.decision ?? null;
+  const loot = Math.max(0, herbsForFocus(quest, random) + (staged?.herbs ?? 0));
+  const state: CampaignState = {
+    ...base,
+    focusDone: focus,
+    herbs: addHerbs(base, loot + (staged?.extraHerbs ?? 0)),
+    marks: addMark(base.marks, staged?.boss?.mark),
+    pendingDecision: staged?.decision ?? null,
+  };
+  const closing = focus === tuning.length ? closeRegion(state) : null;
 
   return {
-    state: { ...base, focusDone: focus, herbs: base.herbs + loot, pendingDecision: decision },
+    state: closing ? { ...state, bonds: closing.bonds } : state,
     camp: {
       focus,
-      herbsGained: loot,
-      scene: scene ? { title: scene.title, lines: variant!.lines, boss: !!scene.boss } : null,
-      decision,
-      ending: focus === FOREST_TUNING.length ? endingFor(base.marks) : null,
+      herbsGained: state.herbs - base.herbs,
+      scene: staged?.shown ?? null,
+      decision: state.pendingDecision,
+      bossOutcome: staged?.boss?.outcome ?? null,
+      ending: closing?.ending ?? null,
     },
   };
 }
 
 export function brewPotion(state: CampaignState): CampaignState {
-  if (state.herbs < FOREST_TUNING.potionCost) throw new Error('Ervas insuficientes.');
-  return { ...state, herbs: state.herbs - FOREST_TUNING.potionCost, potions: state.potions + 1 };
+  const { potionCost } = forestOf(state.version).tuning;
+  if (state.herbs < potionCost) throw new Error('Ervas insuficientes.');
+  return { ...state, herbs: state.herbs - potionCost, potions: state.potions + 1 };
 }
 
 /** A lamparina acesa mostra o risco da próxima escolha; apaga quando a escolha é feita. */
 export function lightLamp(state: CampaignState): CampaignState {
   if (state.lampLit) return state;
-  if (state.herbs < FOREST_TUNING.lampCost) throw new Error('Ervas insuficientes.');
-  return { ...state, herbs: state.herbs - FOREST_TUNING.lampCost, lampLit: true };
+  const { lampCost } = forestOf(state.version).tuning;
+  if (state.herbs < lampCost) throw new Error('Ervas insuficientes.');
+  return { ...state, herbs: state.herbs - lampCost, lampLit: true };
 }
 
-/** O que a tela recebe da decisão pendente: a dificuldade do dado só aparece com a lamparina. */
+/** O que a tela recebe da decisão pendente: a dificuldade do dado só aparece com a lamparina,
+ * que também troca a hesitação de Brasa pelo vislumbre.
+ */
 export function viewDecision(state: CampaignState) {
-  if (!state.pendingDecision) return null;
-  const decision = FOREST_DECISIONS[state.pendingDecision];
+  const decision = decisionOf(state);
+  if (!decision) return null;
   return {
     id: decision.id,
+    omen: (state.lampLit ? decision.omen?.lit : decision.omen?.dark) ?? null,
     options: decision.options.map((o) => ({
       id: o.id,
       label: o.label,
-      herbs: o.herbs ?? 0,
+      herbs: herbsOf(state, o),
       risky: state.lampLit ? !!o.check : null,
-      target: state.lampLit ? (o.check?.target ?? null) : null,
+      target: state.lampLit && o.check ? targetOf(state, o.check) : null,
       available: canChoose(state, decision, o.id),
     })),
   };
@@ -174,7 +286,7 @@ export function endingStory(ending: Ending): string {
 
 /** Os lugares do mapa, um por foco: o nome só aparece onde a névoa já se dissipou. */
 export function mapStops(state: CampaignState) {
-  return FOREST_SCENES.map((scene) => ({
+  return forestOf(state.version).scenes.map((scene) => ({
     focus: scene.focus,
     title: scene.focus <= state.focusDone ? scene.title : null,
   }));
@@ -182,5 +294,5 @@ export function mapStops(state: CampaignState) {
 
 /** Parte do mapa sem névoa, de 0 a 1; o que foi revelado não volta a se cobrir. */
 export function revealedShare(state: CampaignState): number {
-  return Math.min(1, state.focusDone / FOREST_TUNING.length);
+  return Math.min(1, state.focusDone / forestOf(state.version).tuning.length);
 }

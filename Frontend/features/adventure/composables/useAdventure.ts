@@ -7,7 +7,8 @@ import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
 
-export type Speaker = 'narrador' | 'agda' | 'brasa' | 'rapaz' | 'goblin' | 'bram' | 'nara' | 'grolm';
+export type Speaker =
+  'narrador' | 'agda' | 'brasa' | 'rapaz' | 'tome' | 'irma' | 'goblin' | 'bram' | 'nara' | 'grolm';
 
 export interface DialogueLine {
   who: Speaker;
@@ -36,6 +37,8 @@ export interface AdventureView {
   camp: {
     focus: number;
     herbsGained: number;
+    /** a decisão que este acampamento abriu, mesmo depois de respondida */
+    decision?: string | null;
     scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
     outcome: { text: string; roll: number | null; success: boolean } | null;
   } | null;

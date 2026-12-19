@@ -112,7 +112,9 @@ export const FOREST_DESTINY: DestinyStep[] = [
   },
 ];
 
-/** laços de 0 a 4, como no roteiro */
+/** os cinco degraus do laço, sem número na tela (AV27) */
+export const BOND_NAMES = ['Distante', 'Cauteloso', 'Próximo', 'Leal', 'Inseparável'] as const;
+
 export interface DestinyRun {
   marks: ForestMark[];
   bonds: { bram: number; nara?: number };

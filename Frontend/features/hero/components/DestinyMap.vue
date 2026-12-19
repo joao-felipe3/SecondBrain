@@ -6,7 +6,7 @@
       <h3 id="destiny-title">{{ ending }}</h3>
       <p v-for="bond in bondList" :key="bond.name" class="destiny-bond">
         <span class="bond-icon" :style="{ '--i': bond.level }" aria-hidden="true" />
-        Laço com {{ bond.name }}: {{ bond.level }} de 4
+        Laço com {{ bond.name }}: {{ BOND_NAMES[bond.level] }}
       </p>
     </header>
     <ol class="destiny-steps">
@@ -32,7 +32,12 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { FOREST_DESTINY, SEAL_ORDER, type DestinyRun } from '~/features/hero/composables/destinyMap';
+import {
+  BOND_NAMES,
+  FOREST_DESTINY,
+  SEAL_ORDER,
+  type DestinyRun,
+} from '~/features/hero/composables/destinyMap';
 
 const props = defineProps<{ run: DestinyRun }>();
 

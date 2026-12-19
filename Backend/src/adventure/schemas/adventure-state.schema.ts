@@ -1,8 +1,8 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
-import type { DecisionId, EndingId, Mark, QuestKind } from '../adventure.types';
-import type { Camp } from '../rules/campaign.util';
+import type { Bonds, DecisionId, EndingId, Mark, QuestKind, StoryVersion } from '../adventure.types';
+import type { Camp, DecisionResult } from '../rules/campaign.util';
 
 export type AdventureStateDocument = HydratedDocument<AdventureState>;
 
@@ -13,13 +13,17 @@ export interface AdventureQuest {
 
 /** O acampamento aberto pelo último foco; `outcome` é o resultado da decisão, depois de respondida. */
 export interface StoredCamp extends Camp {
-  outcome: { text: string; roll: number | null; success: boolean } | null;
+  outcome: Omit<DecisionResult, 'state'> | null;
 }
 
 @Schema({ collection: 'adventure_states', timestamps: true, minimize: false })
 export class AdventureState {
   @Prop({ type: String, required: true, default: DEFAULT_USER_ID, unique: true })
   userId!: string;
+
+  /** ausente nas campanhas de antes da versão 2 do roteiro */
+  @Prop({ type: Number })
+  version?: StoryVersion;
 
   @Prop({ type: Number, default: 0 })
   focusDone!: number;
@@ -32,6 +36,9 @@ export class AdventureState {
 
   @Prop({ type: [String], default: [] })
   marks!: Mark[];
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  bonds?: Bonds;
 
   @Prop({ type: String, default: null })
   pendingDecision!: DecisionId | null;

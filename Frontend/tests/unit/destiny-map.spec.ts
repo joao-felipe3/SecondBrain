@@ -49,8 +49,8 @@ describe('Mapa de Destinos', () => {
     const map = show(SAMPLE_RUNS['Duas cadeiras']!);
     expect(map.find('h3').text()).toBe('Duas cadeiras');
     expect(map.findAll('.destiny-bond').map((b) => b.text())).toEqual([
-      'Laço com Bram: 4 de 4',
-      'Laço com Nara: 2 de 4',
+      'Laço com Bram: Inseparável',
+      'Laço com Nara: Próximo',
     ]);
   });
 

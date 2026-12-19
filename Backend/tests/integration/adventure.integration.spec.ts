@@ -82,18 +82,21 @@ describe('Aventura ligada de ponta a ponta', () => {
 
   it('o foco abre o acampamento, a decisão muda as ervas e não se repete', async () => {
     await chooseQuest();
-    await focus();
-    await focus();
+    for (let i = 0; i < 3; i += 1) await focus();
 
     const camp = await view();
-    expect(camp).toMatchObject({ focusDone: 2, revealed: 0.25 });
+    expect(camp).toMatchObject({ focusDone: 3, length: 12, revealed: 0.25, herbCap: 6 });
     expect(camp.camp.scene.title).toBe('O batedor ferido');
     expect(camp.decision.options.map((o: { id: string }) => o.id)).toEqual(['help', 'keep']);
 
     const res = await http.post(`/adventure/decision/${USER}`).send({ optionId: 'help' }).expect(201);
     expect(res.body.herbs).toBe(camp.herbs - 2);
     expect(res.body.decision).toBeNull();
-    expect(res.body.camp.outcome.text).toContain('rapaz');
+    expect(res.body.camp.outcome).toMatchObject({
+      remembers: 'Tomé vai se lembrar disso.',
+      decider: null,
+    });
+    expect(res.body.marks).toEqual(['tome']);
 
     await http.post(`/adventure/decision/${USER}`).send({ optionId: 'help' }).expect(400);
   });
@@ -130,7 +133,7 @@ describe('Aventura ligada de ponta a ponta', () => {
 
   it('o último foco conta o final na crônica, com a relíquia, uma vez só', async () => {
     await chooseQuest();
-    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { focusDone: 7 } });
+    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { focusDone: 11 } });
     await focus();
     await focus();
 
@@ -138,8 +141,36 @@ describe('Aventura ligada de ponta a ponta', () => {
     const byKind = Object.fromEntries(entries.map((e) => [e.kind, e]));
     expect(entries).toHaveLength(2);
     expect(byKind.epilogue.title).toBe('Floresta do Sino Calado: Uma cadeira vazia');
-    expect(byKind.epilogue.body).toContain('Bram: "Vamos para casa."');
+    expect(byKind.epilogue.body).toContain('guarda no seu bolso, não no dele');
     expect(byKind.relic.title).toBe('Relíquia: A Meia Carta');
+  });
+
+  it('quem já estava na floresta antes da versão 2 termina nela', async () => {
+    await chooseQuest();
+    await conn.collection('adventure_states').updateOne(
+      { userId: USER },
+      {
+        $set: { focusDone: 6, marks: ['atalho', 'nara'], herbs: 9 },
+        $unset: { version: '', bonds: '' },
+      },
+    );
+    expect(await view()).toMatchObject({ length: 8, herbCap: null, herbs: 9 });
+
+    await focus();
+    expect((await view()).camp.scene.title).toBe('Grolm, o líder goblin');
+    await focus();
+    expect(await view()).toMatchObject({ focusDone: 8, ending: { id: 'two-chairs' } });
+  });
+
+  it('campanha criada antes e nunca começada já sai na versão 2', async () => {
+    await chooseQuest();
+    await conn
+      .collection('adventure_states')
+      .updateOne({ userId: USER }, { $unset: { version: '', bonds: '' } });
+    await focus();
+    expect(await view()).toMatchObject({ length: 12, focusDone: 1, bonds: { nara: 0, bram: 1 } });
+    const doc = await conn.collection('adventure_states').findOne({ userId: USER });
+    expect(doc?.version).toBe(2);
   });
 
   it('recusa quest com tipo inválido', async () => {

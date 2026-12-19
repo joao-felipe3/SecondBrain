@@ -138,6 +138,52 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.text()).toContain('Guardar: dado 8+');
   });
 
+  it('com 12 focos, o mapa vai até o fim, e os personagens novos falam', async () => {
+    const stops = Array.from({ length: 12 }, (_, i) => ({ focus: i + 1, title: `Lugar ${i + 1}` }));
+    const scene = {
+      title: 'O sino',
+      boss: false,
+      lines: [
+        { who: 'tome' as const, text: 'Por ali ninguém vigia.' },
+        { who: 'irma' as const, text: 'O sino voltou.' },
+      ],
+    };
+    const wrapper = await open(
+      camp({
+        focusDone: 12,
+        length: 12,
+        stops,
+        decision: null,
+        camp: { ...camp().camp!, focus: 12, scene },
+      }),
+    );
+    expect(wrapper.text()).toContain('Tomé');
+    expect(wrapper.find('.camp-talk img').attributes('src')).toContain('portraits/rapaz.webp');
+    await button(wrapper, 'Continuar').trigger('click');
+    expect(wrapper.text()).toContain('A irmã de Tomé');
+    expect(wrapper.find('.camp-talk img').exists()).toBe(false);
+
+    await button(wrapper, 'Mapa').trigger('click');
+    expect(wrapper.findAll('.map-stop.is-known')).toHaveLength(12);
+    expect(wrapper.text()).toContain('12 de 12 trechos revelados.');
+  });
+
+  it('Nara é uma silhueta só enquanto é uma voz na névoa', async () => {
+    const speaking = (decision: string | null) =>
+      open(
+        camp({
+          camp: {
+            ...camp().camp!,
+            decision,
+            scene: { title: 'Nara', boss: false, lines: [{ who: 'nara', text: 'Bram...?' }] },
+          },
+        }),
+      );
+    expect((await speaking('voice')).find('.camp-face').classes()).toContain('is-unseen');
+    resetAdventureState();
+    expect((await speaking(null)).find('.camp-face').classes()).not.toContain('is-unseen');
+  });
+
   it('deixar passar manda a decisão vazia', async () => {
     const wrapper = await open(camp());
     await button(wrapper, 'Pular conversa').trigger('click');

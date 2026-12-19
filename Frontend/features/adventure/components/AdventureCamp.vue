@@ -13,11 +13,11 @@
 
     <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
       <img
-        v-if="SPEAKERS[line.who].portrait"
+        v-if="face"
         :key="line.who"
         class="camp-face"
         :class="{ 'is-unseen': unseen }"
-        :src="`/sprites/adventure/portraits/${line.who}.webp`"
+        :src="`/sprites/adventure/portraits/${face}.webp`"
         alt=""
       />
       <div class="camp-say" aria-live="polite">
@@ -101,19 +101,21 @@ const POTION_ICON = '/sprites/adventure/pocao.png';
 // os mesmos custos das regras do servidor, que são quem decide
 const LAMP_COST = 3;
 const POTION_COST = 3;
-// Nara é só uma voz na névoa neste foco: o retrato aparece em silhueta
-const NARA_HEARD_FOCUS = 6;
+// Nara é só uma voz na névoa até alguém ir atrás dela: o retrato aparece em silhueta
+const NARA_HEARD_DECISION = 'voice';
 
-// só o narrador fala sem retrato
-const SPEAKERS: Record<Speaker, { name: string; portrait: boolean }> = {
-  narrador: { name: '', portrait: false },
-  agda: { name: 'Mestra Agda', portrait: true },
-  brasa: { name: 'Brasa', portrait: true },
-  rapaz: { name: 'Rapaz da vila', portrait: true },
-  goblin: { name: 'Goblin magro', portrait: true },
-  bram: { name: 'Bram', portrait: true },
-  nara: { name: 'Nara', portrait: true },
-  grolm: { name: 'Grolm', portrait: true },
+// o arquivo do retrato; o narrador e a irmã de Tomé falam sem um
+const SPEAKERS: Record<Speaker, { name: string; portrait?: string }> = {
+  narrador: { name: '' },
+  agda: { name: 'Mestra Agda', portrait: 'agda' },
+  brasa: { name: 'Brasa', portrait: 'brasa' },
+  rapaz: { name: 'Rapaz da vila', portrait: 'rapaz' },
+  tome: { name: 'Tomé', portrait: 'rapaz' },
+  irma: { name: 'A irmã de Tomé' },
+  goblin: { name: 'Goblin magro', portrait: 'goblin' },
+  bram: { name: 'Bram', portrait: 'bram' },
+  nara: { name: 'Nara', portrait: 'nara' },
+  grolm: { name: 'Grolm', portrait: 'grolm' },
 };
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink } = useAdventure();
@@ -135,9 +137,10 @@ const index = computed(() => {
   return Math.max(0, Math.min(at, lines.value.length - 1));
 });
 const line = computed(() => lines.value[index.value] ?? null);
+const face = computed(() => line.value && SPEAKERS[line.value.who].portrait);
 const talking = computed(() => index.value < lines.value.length - 1);
 const unseen = computed(
-  () => line.value?.who === 'nara' && view.value?.camp?.focus === NARA_HEARD_FOCUS,
+  () => line.value?.who === 'nara' && view.value?.camp?.decision === NARA_HEARD_DECISION,
 );
 
 function go(to: number) {
