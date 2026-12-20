@@ -4,7 +4,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
-import { familiarFor } from '~/features/adventure/composables/useForestStage';
+import { echoAt, familiarFor } from '~/features/adventure/composables/useForestStage';
 import { resetAdventureState } from '~/features/adventure/composables/useAdventure';
 import { useCombatStore } from '~/stores/combat';
 
@@ -146,6 +146,13 @@ describe('Arte nova na tela de foco', () => {
     expect(familiarFor('swamp', ['chama-seguida'])).toBe('foguinho');
     expect(familiarFor('ruins')).toBe('livrinho');
     expect(familiarFor('salao')).toBe('gato');
+  });
+
+  it('os Ecos pedem nível, menos no Salão', () => {
+    expect(echoAt('forest', 3, 4)).toBe(false);
+    expect(echoAt('forest', 3, 5)).toBe(true);
+    expect(echoAt('forest', 4, 5)).toBe(false);
+    expect(echoAt('salao', 4, 1)).toBe(true);
   });
 
   it('a coleta continua sem monstro', async () => {

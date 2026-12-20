@@ -95,6 +95,16 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(JSON.stringify((await view()).camp.scene)).not.toContain('Você voltou.');
   });
 
+  it('um foco largado fica guardado até a mesma tarefa ser retomada', async () => {
+    const stored = () => conn.collection('adventure_states').findOne({ userId: USER });
+    await chooseQuest();
+    await focus(TASK, false);
+    expect((await stored())?.interruptedTask).toBe(TASK);
+    await focus();
+    expect((await stored())?.interruptedTask).toBeNull();
+    expect((await stored())?.vigil).toMatchObject({ days: 1 });
+  });
+
   it('um lugar fechado não recebe visita, e voltar à trilha é sempre possível', async () => {
     await view();
     await http.post(`/adventure/place/${USER}`).send({ placeId: 'fenda' }).expect(400);

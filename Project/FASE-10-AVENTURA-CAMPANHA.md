@@ -361,4 +361,8 @@ visita é opcional, não tem prazo e não anda a trilha da região atual. São d
 | A forja submersa | Minas    | A Fita de Pip    |
 | O sino sem corda | Pântano  | A Pena do Coro   |
 
-Falta: o nível do herói liberando monstros mais difíceis (AV10).
+**Nível (AV10):** não trava a história. A partir do nível 5 (Floresta), 10 (Minas), 20 (Pântano) e 35 (Ruínas), um
+foco de caça em cada três traz o Eco do monstro, a versão cinzenta. No Salão os monstros comuns são sempre Ecos.
+
+**Constância e retomada (AV13):** aos 3, 7, 14 e 30 dias seguidos, uma fala de reconhecimento no acampamento, sem
+contador. Retomar a tarefa de um foco interrompido dá uma chance em três de uma cena curta.

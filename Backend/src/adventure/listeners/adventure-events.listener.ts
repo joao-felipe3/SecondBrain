@@ -11,7 +11,8 @@ export class AdventureEventsListener {
   async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {
     const { session, userId } = event;
     // o sprint de poucos minutos não anda a história
-    if (!session.completed || (session.kind !== 'focus' && session.kind !== 'maker')) return;
+    if (session.kind !== 'focus' && session.kind !== 'maker') return;
+    if (!session.completed) return this.adventure.onFocusInterrupted(userId, session.taskId);
     await this.adventure.onFocusFinished(userId, {
       sessionId: session.id,
       taskId: session.taskId,

@@ -52,6 +52,7 @@
         :background="background"
         :quest="forest?.quest"
         :monster="forest?.monster"
+        :echo="forest?.echo"
         :familiar="forest?.familiar"
       />
     </div>

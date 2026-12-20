@@ -28,6 +28,7 @@ import {
   revealedShare,
   viewDecision,
 } from '../rules/campaign.util';
+import { keepVigil, resumeLines, vigilLine } from '../rules/habits.util';
 import { leavePlace, placeOf, placesOf, visitPlace, type PlaceView } from '../rules/places.util';
 import { AdventureState, type AdventureQuest, type StoredCamp } from '../schemas/adventure-state.schema';
 
@@ -103,20 +104,37 @@ export class AdventureService {
     const doc = await this.load(userId);
     const now = this.now();
     const away = !!doc.lastFocusAt && now.getTime() - doc.lastFocusAt.getTime() >= AWAY_MS;
+    const vigil = keepVigil(doc.vigil, now);
     if (!doc.quest || doc.quest.taskId !== focus.taskId) {
       // a volta só é contada num foco da aventura: até lá, a ausência fica guardada
-      if (!away) await this.states.updateOne({ userId: String(userId) }, { $set: { lastFocusAt: now } });
+      await this.states.updateOne(
+        { userId: String(userId) },
+        { $set: { vigil, ...(away ? {} : { lastFocusAt: now }) } },
+      );
       return false;
     }
     if (doc.processedSessions.includes(focus.sessionId)) return false;
 
     const { state, camp } = completeFocus(campaignOf(doc), doc.quest.kind, this.random, away);
+    const kept = vigilLine(vigil, doc.vigilTold);
+    const resumed = !!focus.taskId && doc.interruptedTask === focus.taskId;
+    const extra = [
+      ...(kept ? [kept] : []),
+      ...(resumed ? resumeLines(state.region ?? 'forest', this.random) : []),
+    ];
+    if (extra.length) {
+      const scene = camp.scene ?? { title: 'Acampamento', lines: [], boss: false };
+      camp.scene = { ...scene, lines: [...scene.lines, ...extra] };
+    }
     const result = await this.states.updateOne(
       { userId: String(userId), processedSessions: { $ne: String(focus.sessionId) } },
       {
         $set: {
           ...state,
           lastFocusAt: now,
+          vigil,
+          ...(kept ? { vigilTold: vigil.day } : {}),
+          ...(resumed ? { interruptedTask: null } : {}),
           camp: { ...camp, outcome: null },
           ...(camp.ending ? { endingId: camp.ending.id } : {}),
         },
@@ -126,6 +144,13 @@ export class AdventureService {
     if (result.modifiedCount === 0) return false;
     if (camp.ending) this.announceEnding(userId, state.region ?? 'forest', camp.ending);
     return true;
+  }
+
+  /** Um foco largado no meio: nada acontece agora, só fica guardado qual tarefa ficou para retomar. */
+  async onFocusInterrupted(userId: string, taskId: string | null): Promise<void> {
+    if (!taskId) return;
+    await this.load(userId);
+    await this.states.updateOne({ userId: String(userId) }, { $set: { interruptedTask: taskId } });
   }
 
   async decide(userId: string, optionId: string | null): Promise<AdventureView> {

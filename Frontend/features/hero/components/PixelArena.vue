@@ -259,6 +259,8 @@ const props = defineProps<{
   /** herói e monstros do PixelLab, numa cena de 480×270 passada em `background` */
   newArt?: boolean;
   familiar?: FamiliarId;
+  /** a folha cinzenta do monstro; só existe na arte nova */
+  echo?: boolean;
 }>();
 
 const combat = useCombatStore();
@@ -357,6 +359,9 @@ const heroManifestUrl = computed(() => {
   return props.focusSprites ? FOCUS_HERO_URL : HERO_URL;
 });
 const enemyManifestUrl = computed(() => {
+  // o Cavaleiro não tem Eco: é ele quem levanta a névoa
+  if (props.newArt && props.echo && enemy.value.type !== 'boss')
+    return foe.value.manifestUrl.replace(/-p[lx]\//, '-eco/');
   if (props.newArt) return foe.value.manifestUrl;
   return props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl;
 });

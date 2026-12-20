@@ -12,6 +12,7 @@ import type {
   RibbonState,
   StoryVersion,
 } from '../adventure.types';
+import type { Vigil } from '../rules/habits.util';
 import type { Camp, DecisionResult } from '../rules/campaign.util';
 
 export type AdventureStateDocument = HydratedDocument<AdventureState>;
@@ -98,6 +99,17 @@ export class AdventureState {
 
   @Prop({ type: MongooseSchema.Types.Mixed })
   places?: Record<string, number>;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  vigil?: Vigil;
+
+  /** o dia em que a fala da constância já foi contada */
+  @Prop({ type: String })
+  vigilTold?: string;
+
+  /** a tarefa de um foco interrompido que ainda não foi retomada */
+  @Prop({ type: String })
+  interruptedTask?: string | null;
 
   /** o fim do último foco, para reconhecer a volta depois de dias parado */
   @Prop({ type: Date })

@@ -20,7 +20,7 @@
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
 | Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 36/47      | 36/47      | —          | 🟡 Falta QA |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 38/47      | 38/47      | —          | 🟡 Falta QA |
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
@@ -944,14 +944,14 @@
 
 ### Fatia 2: progressão
 
-| #    | Requisito                                                                                      | Estado                                             |
-| ---- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         | 🟡 parcial: relíquias abrem lugares; falta o nível |
-| AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        | 🟡 no código, falta QA                             |
-| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        | ⬜ adiado (herói)                                  |
-| AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  | ⬜                                                 |
-| AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) | 🟡 no código, falta QA                             |
-| AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      | 🟡 no código, falta QA                             |
+| #    | Requisito                                                                                      | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------- | ---------------------- |
+| AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         | 🟡 no código, falta QA |
+| AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        | 🟡 no código, falta QA |
+| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        | ⬜ adiado (herói)      |
+| AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  | 🟡 no código, falta QA |
+| AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) | 🟡 no código, falta QA |
+| AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      | 🟡 no código, falta QA |
 
 ### Fatia 2: mural de contratos
 

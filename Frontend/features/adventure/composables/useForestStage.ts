@@ -1,5 +1,6 @@
 // O que a campanha muda no combate do foco: com quest na tarefa, o palco é a floresta (coleta ou caça).
 import { computed, onMounted, watch } from 'vue';
+import { currentCharacter } from '~/composables/useCharacter';
 import {
   useAdventure,
   type QuestKind,
@@ -18,6 +19,22 @@ export interface ForestStage {
   monster: MonsterType;
   /** quem acompanha o herói no foco, pela história da campanha */
   familiar: FamiliarId;
+  /** o monstro é um Eco: a versão cinzenta, mais forte na aparência */
+  echo: boolean;
+}
+
+/** o nível de herói em que os Ecos começam a rondar cada região (AV10) */
+const ECHO_LEVEL: Record<Exclude<RegionId, 'salao'>, number> = {
+  forest: 5,
+  mines: 10,
+  swamp: 20,
+  ruins: 35,
+};
+
+/** No Salão os monstros comuns são sempre Ecos; antes dele, um foco em cada três para quem tem o nível. */
+export function echoAt(region: RegionId, focus: number, level: number): boolean {
+  if (region === 'salao') return true;
+  return level >= ECHO_LEVEL[region] && focus % 3 === 0;
 }
 
 function foeAt(region: RegionId, focus: number, length: number): MonsterType {
@@ -51,6 +68,7 @@ export function useForestStage(taskId: () => string | null | undefined) {
     const monster = outing ? regionOf(outing).foes.early : foeAt(region, focus, length);
     const boss = monster === regionOf(region).foes.boss;
     const familiar = familiarFor(region, view.value!.marks);
-    return { quest: quest.kind, region, boss, monster, familiar };
+    const echo = !boss && echoAt(region, focus, currentCharacter.value?.level ?? 1);
+    return { quest: quest.kind, region, boss, monster, familiar, echo };
   });
 }
