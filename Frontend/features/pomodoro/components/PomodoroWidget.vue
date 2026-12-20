@@ -962,7 +962,7 @@ onBeforeUnmount(() => {
   z-index: 7;
   bottom: clamp(96px, 14vh, 150px);
   left: 50%;
-  width: min(720px, 92vw);
+  width: min(1080px, 94vw);
   max-height: 46vh;
   transform: translateX(-50%);
 }

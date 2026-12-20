@@ -33,100 +33,119 @@
       </div>
     </Teleport>
 
-    <div v-if="showMap">
-      <CampaignMap :region="regionIndex" :max-zoom="2" />
-      <AdventureMap :view="view" />
-    </div>
+    <div class="camp-body">
+      <CampScene v-if="!showMap" :cast="cast" :speaker="speaker" :familiar="familiar" :unseen="unseen" />
 
-    <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
-      <img
-        v-if="face"
-        :key="line.who"
-        class="camp-face"
-        :class="{ 'is-unseen': unseen }"
-        :src="face"
-        alt=""
-      />
-      <div class="camp-say" aria-live="polite">
-        <strong v-if="SPEAKERS[line.who].name" class="camp-name">
-          {{ SPEAKERS[line.who].name }}
-        </strong>
-        <p>{{ line.text }}</p>
+      <div class="camp-side">
+        <div v-if="showMap">
+          <CampaignMap :region="regionIndex" :max-zoom="2" />
+          <AdventureMap :view="view" />
+        </div>
+
+        <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
+          <img
+            v-if="face"
+            :key="line.who"
+            class="camp-face"
+            :class="{ 'is-unseen': unseen }"
+            :src="face"
+            alt=""
+          />
+          <div class="camp-say" aria-live="polite">
+            <strong v-if="SPEAKERS[line.who].name" class="camp-name">
+              {{ SPEAKERS[line.who].name }}
+            </strong>
+            <p>{{ line.text }}</p>
+          </div>
+        </div>
+
+        <div v-if="talking" class="camp-choices">
+          <button type="button" class="camp-btn" @click="next">Continuar ▸</button>
+          <button type="button" class="camp-btn camp-btn--quiet" @click="hearAll">Pular conversa</button>
+        </div>
+
+        <template v-else>
+          <p class="camp-loot">{{ loot }}</p>
+
+          <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">
+            <strong v-if="view.lampLit">Vislumbre:</strong>
+            {{ view.decision.omen }}
+          </p>
+
+          <div v-if="view.decision" class="camp-choices">
+            <button
+              v-for="option in view.decision.options"
+              :key="option.id"
+              type="button"
+              class="camp-btn"
+              :disabled="busy || !option.available"
+              @click="decide(option.id)"
+            >
+              {{ option.label }}
+              <small v-if="option.herbs"
+                >{{ option.herbs > 0 ? '+' : '' }}{{ option.herbs }} ervas</small
+              >
+              <small v-if="option.stock"
+                >{{ option.stock > 0 ? '+' : '' }}{{ option.stock }} {{ region.stock }}</small
+              >
+              <small v-if="option.risky">dado {{ option.target }}+</small>
+              <small v-else-if="option.risky === false">sem risco</small>
+            </button>
+            <button
+              type="button"
+              class="camp-btn camp-btn--quiet"
+              :disabled="busy"
+              @click="decide(null)"
+            >
+              Deixar passar
+            </button>
+            <button
+              v-if="!view.lampLit"
+              type="button"
+              class="camp-btn camp-btn--quiet"
+              :disabled="busy || view.herbs < LAMP_COST"
+              @click="lightLamp"
+            >
+              Acender a lamparina ({{ LAMP_COST }} ervas)
+            </button>
+          </div>
+
+          <div v-else-if="view.camp.outcome" class="camp-outcome" role="status">
+            <p>
+              <strong v-if="decider">{{ decider }} decidiu.</strong>
+              <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
+              {{ view.camp.outcome.text }}
+            </p>
+            <p v-if="view.camp.outcome.remembers" class="camp-remembers">
+              {{ view.camp.outcome.remembers }}
+            </p>
+          </div>
+
+          <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
+
+          <div v-if="!view.decision && (view.lampHelps || view.nextRegion)" class="camp-choices">
+            <button
+              v-if="view.lampHelps"
+              type="button"
+              class="camp-btn camp-btn--quiet"
+              :disabled="busy || view.herbs < LAMP_COST"
+              @click="lightLamp"
+            >
+              Acender a lamparina ({{ LAMP_COST }} ervas)
+            </button>
+            <button
+              v-if="view.nextRegion"
+              type="button"
+              class="camp-btn"
+              :disabled="busy"
+              @click="moveOn"
+            >
+              Seguir para {{ REGIONS[view.nextRegion].to }}
+            </button>
+          </div>
+        </template>
       </div>
     </div>
-
-    <div v-if="talking" class="camp-choices">
-      <button type="button" class="camp-btn" @click="next">Continuar ▸</button>
-      <button type="button" class="camp-btn camp-btn--quiet" @click="hearAll">Pular conversa</button>
-    </div>
-
-    <template v-else>
-      <p class="camp-loot">{{ loot }}</p>
-
-      <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">
-        <strong v-if="view.lampLit">Vislumbre:</strong>
-        {{ view.decision.omen }}
-      </p>
-
-      <div v-if="view.decision" class="camp-choices">
-        <button
-          v-for="option in view.decision.options"
-          :key="option.id"
-          type="button"
-          class="camp-btn"
-          :disabled="busy || !option.available"
-          @click="decide(option.id)"
-        >
-          {{ option.label }}
-          <small v-if="option.herbs">{{ option.herbs > 0 ? '+' : '' }}{{ option.herbs }} ervas</small>
-          <small v-if="option.stock"
-            >{{ option.stock > 0 ? '+' : '' }}{{ option.stock }} {{ region.stock }}</small
-          >
-          <small v-if="option.risky">dado {{ option.target }}+</small>
-          <small v-else-if="option.risky === false">sem risco</small>
-        </button>
-        <button type="button" class="camp-btn camp-btn--quiet" :disabled="busy" @click="decide(null)">
-          Deixar passar
-        </button>
-        <button
-          v-if="!view.lampLit"
-          type="button"
-          class="camp-btn camp-btn--quiet"
-          :disabled="busy || view.herbs < LAMP_COST"
-          @click="lightLamp"
-        >
-          Acender a lamparina ({{ LAMP_COST }} ervas)
-        </button>
-      </div>
-
-      <div v-else-if="view.camp.outcome" class="camp-outcome" role="status">
-        <p>
-          <strong v-if="decider">{{ decider }} decidiu.</strong>
-          <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
-          {{ view.camp.outcome.text }}
-        </p>
-        <p v-if="view.camp.outcome.remembers" class="camp-remembers">
-          {{ view.camp.outcome.remembers }}
-        </p>
-      </div>
-
-      <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
-
-      <div v-if="!view.decision && (view.lampHelps || view.nextRegion)" class="camp-choices">
-        <button
-          v-if="view.lampHelps"
-          type="button"
-          class="camp-btn camp-btn--quiet"
-          :disabled="busy || view.herbs < LAMP_COST"
-          @click="lightLamp"
-        >
-          Acender a lamparina ({{ LAMP_COST }} ervas)
-        </button>
-        <button v-if="view.nextRegion" type="button" class="camp-btn" :disabled="busy" @click="moveOn">
-          Seguir para {{ REGIONS[view.nextRegion].to }}
-        </button>
-      </div>
-    </template>
 
     <footer class="camp-bag">
       <span class="camp-item">
@@ -156,6 +175,9 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import CampScene from '~/features/adventure/components/CampScene.vue';
+import { campCast, personOf } from '~/features/adventure/composables/campCast';
+import { familiarFor } from '~/features/adventure/composables/useForestStage';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
 import { useAdventure } from '~/features/adventure/composables/useAdventure';
 import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
@@ -298,6 +320,16 @@ const unseen = computed(
   () => line.value?.who === 'nara' && view.value?.camp?.decision === NARA_HEARD_DECISION,
 );
 
+const cast = computed(() =>
+  campCast(
+    lines.value.map((said) => said.who),
+    bonds.value,
+    line.value?.who,
+  ),
+);
+const speaker = computed(() => personOf(line.value?.who));
+const familiar = computed(() => familiarFor(view.value?.region ?? 'forest', view.value?.marks));
+
 function go(to: number) {
   heard.value = { camp: campKey.value, line: to };
 }
@@ -358,6 +390,20 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   padding-top: 0.5rem;
   border-top: 1px solid rgba(90, 58, 28, 0.35);
 }
+/* a cena de um lado e a conversa do outro; sem largura, uma embaixo da outra */
+.camp-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1rem;
+}
+.camp-body > :deep(.camp-scene) {
+  flex: 1 1 380px;
+}
+.camp-side {
+  flex: 1 1 300px;
+  min-width: 0;
+}
 .camp-talk {
   display: flex;
   align-items: center;
@@ -367,7 +413,7 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 }
 .camp-face {
   flex: none;
-  width: clamp(72px, 14vh, 128px);
+  width: clamp(64px, 10vh, 104px);
   aspect-ratio: 1;
   border: 2px solid #8a6231;
   border-radius: 10px;

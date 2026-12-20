@@ -8,9 +8,9 @@
     <span class="pixel-shadow" />
     <ActionSpritePlayer
       :manifest-url="`/sprites/people/${person}/manifest.json`"
-      :action="gesturing ? 'gesture' : 'idle'"
+      :action="gesturing && !quiet ? 'gesture' : 'idle'"
       :zoom="zoom"
-      :flip="gesturing && !!who.turns"
+      :flip="gesturing && !quiet && !!who.turns"
       :size="64"
       fallback-mode="emoji"
       fallback-emoji="🧑"
@@ -20,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import {
   STORY_PEOPLE,
@@ -37,6 +37,8 @@ const props = defineProps<{
   /** onde fica, em px de arte: o meio e a linha dos pés */
   spot: [number, number];
   zoom: number;
+  /** só respira: na roda do acampamento, quem gesticula é quem está falando */
+  quiet?: boolean;
 }>();
 
 const who = computed((): StoryPerson => STORY_PEOPLE[props.person]);
@@ -49,6 +51,16 @@ function next(ms: number) {
   }, ms);
 }
 onMounted(() => next(FIRST_MS));
+// quem toma a palavra gesticula logo, sem esperar a vez no ciclo
+watch(
+  () => props.quiet,
+  (quiet) => {
+    if (quiet) return;
+    clearTimeout(timer);
+    gesturing.value = true;
+    next(GESTURE_MS);
+  },
+);
 onBeforeUnmount(() => clearTimeout(timer));
 </script>
 
