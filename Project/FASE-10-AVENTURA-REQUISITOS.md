@@ -1,7 +1,6 @@
 # Fase 10: a Aventura (requisitos)
 
-Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). A fatia 1
-está no código com o roteiro v1; o resto não. Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
+Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
 que é onde se marca o andamento; aqui fica a referência de design. O arco inteiro
 está em [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md).
 
