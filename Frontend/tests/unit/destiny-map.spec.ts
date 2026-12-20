@@ -1,3 +1,4 @@
+import { REGION_DESTINY } from '~/features/hero/composables/regionDestiny';
 import { existsSync, readFileSync } from 'node:fs';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -88,5 +89,13 @@ describe('Mapa de Destinos', () => {
     await press('O sino mudo');
     expect(lab.findComponent(DestinyMap).text()).toContain('Grolm fugiu com o badalo');
     lab.unmount();
+  });
+});
+
+describe('Mapa de Destinos das outras regiões', () => {
+  it.each(Object.entries(REGION_DESTINY))('%s: cada marca tem o seu selo no disco', (_, steps) => {
+    for (const { paths } of steps)
+      for (const { mark } of paths)
+        expect(existsSync(`public/sprites/regions/selos/${mark}.webp`), mark).toBe(true);
   });
 });

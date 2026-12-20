@@ -105,7 +105,13 @@ export interface AdventureView {
   } | null;
   /** `omen`: o vislumbre da lamparina, ou o que se vê sem ela */
   decision: { id: string; omen: string | null; options: CampOption[] } | null;
-  ending: { id: string; relic: string; companions: string[]; lines: DialogueLine[] } | null;
+  ending: {
+    id: string;
+    title?: string;
+    relic: string;
+    companions: string[];
+    lines: DialogueLine[];
+  } | null;
 }
 
 const view = ref<AdventureView | null>(null);

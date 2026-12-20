@@ -23,12 +23,20 @@
       >
         <div class="camp-destiny-sheet">
           <button type="button" class="camp-btn" @click="showDestiny = false">Fechar destinos</button>
-          <DestinyMap :run="destiny" />
+          <DestinyMap
+            :run="destiny"
+            :steps="destinySteps"
+            :title="view.ending?.title"
+            :bonds="forest ? undefined : bonds"
+          />
         </div>
       </div>
     </Teleport>
 
-    <AdventureMap v-if="showMap" :view="view" />
+    <div v-if="showMap">
+      <CampaignMap :region="regionIndex" :max-zoom="2" />
+      <AdventureMap :view="view" />
+    </div>
 
     <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
       <img
@@ -153,7 +161,9 @@ import { useAdventure } from '~/features/adventure/composables/useAdventure';
 import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
 import { SPEAKERS } from '~/features/adventure/composables/speakers';
 import { notify } from '~/composables/ui/useNotice';
+import CampaignMap from '~/features/hero/components/CampaignMap.vue';
 import DestinyMap from '~/features/hero/components/DestinyMap.vue';
+import { REGION_DESTINY } from '~/features/hero/composables/regionDestiny';
 import { BOND_NAMES, type DestinyRun, type ForestMark } from '~/features/hero/composables/destinyMap';
 
 const HERB_ICON = '/sprites/adventure/erva-mana.png';
@@ -171,7 +181,7 @@ const PIP_MET_AT = 11;
 const IVO_MET_AT = 11;
 // Bram só entra na história neste foco; antes dele não há laço para mostrar
 const BRAM_MET_AT = 7;
-// laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
+// na Floresta, laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
 const STORY_WITH_BONDS = 12;
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
@@ -232,9 +242,15 @@ async function moveOn() {
 }
 
 /** o Mapa de Destinos abre quando a região termina, e continua à mão depois */
+const forest = computed(() => !view.value?.region || view.value.region === 'forest');
+const regionIndex = computed(() => Object.keys(REGIONS).indexOf(view.value?.region ?? 'forest'));
+const destinySteps = computed(() => {
+  const id = view.value?.region;
+  return id && id !== 'forest' ? REGION_DESTINY[id] : undefined;
+});
 const destiny = computed<DestinyRun | null>(() => {
   const data = view.value;
-  if (!data?.ending || data.length !== STORY_WITH_BONDS) return null;
+  if (!data?.ending || (forest.value && data.length !== STORY_WITH_BONDS)) return null;
   const { bram, nara } = data.bonds;
   return {
     marks: data.marks as ForestMark[],

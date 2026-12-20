@@ -1,6 +1,7 @@
 <template>
-  <!-- Mapa de Destinos da Floresta (só no /hero-lab): o caminho tomado aceso, os outros em silhueta com uma pista.
-       Os selos saem de `scripts/action-sprites/destiny_seals.py`. -->
+  <!-- Mapa de Destinos: o caminho tomado aceso, os outros em silhueta com uma pista.
+       Os selos da Floresta saem de
+       `destiny_seals.py`; os das outras regiões são um arquivo por marca, do `region_art.py`. -->
   <section class="destiny-frame" aria-labelledby="destiny-title">
     <header class="destiny-head">
       <h3 id="destiny-title">{{ ending }}</h3>
@@ -20,7 +21,16 @@
             class="destiny-path"
             :class="{ 'is-taken': path.taken }"
           >
-            <span class="destiny-seal" :style="{ '--i': path.column }" aria-hidden="true" />
+            <span
+              class="destiny-seal"
+              :class="{ 'is-file': path.column < 0 }"
+              :style="
+                path.column < 0
+                  ? { backgroundImage: `url(/sprites/regions/selos/${path.mark}.webp)` }
+                  : { '--i': path.column }
+              "
+              aria-hidden="true"
+            />
             <span v-if="path.text" class="destiny-text">{{ path.text }}</span>
             <span v-else class="destiny-hidden">Caminho não tomado</span>
           </li>
@@ -37,18 +47,30 @@ import {
   FOREST_DESTINY,
   SEAL_ORDER,
   type DestinyRun,
+  type DestinyStep,
 } from '~/features/hero/composables/destinyMap';
 
-const props = defineProps<{ run: DestinyRun }>();
+/** sem `steps`, é a Floresta */
+const props = defineProps<{
+  run: DestinyRun;
+  steps?: DestinyStep[];
+  title?: string;
+  bonds?: { name: string; level: number }[];
+}>();
 
-const has = (mark: (typeof SEAL_ORDER)[number]) => props.run.marks.includes(mark);
-const ending = computed(() => (has('nara') ? 'Duas cadeiras' : 'Uma cadeira vazia'));
-const bondList = computed(() => [
-  { name: 'Bram', level: props.run.bonds.bram },
-  ...(props.run.bonds.nara === undefined ? [] : [{ name: 'Nara', level: props.run.bonds.nara }]),
-]);
+const has = (mark: string) => (props.run.marks as string[]).includes(mark);
+const ending = computed(() =>
+  props.steps ? (props.title ?? 'Destinos') : has('nara') ? 'Duas cadeiras' : 'Uma cadeira vazia',
+);
+const bondList = computed(
+  () =>
+    props.bonds ?? [
+      { name: 'Bram', level: props.run.bonds.bram },
+      ...(props.run.bonds.nara === undefined ? [] : [{ name: 'Nara', level: props.run.bonds.nara }]),
+    ],
+);
 const steps = computed(() =>
-  FOREST_DESTINY.map(({ title, paths, unmarked }) => {
+  (props.steps ?? FOREST_DESTINY).map(({ title, paths, unmarked }) => {
     const marked = paths.some((path) => has(path.mark));
     return {
       title,
@@ -59,7 +81,7 @@ const steps = computed(() =>
         const hint = path.hintNeedsRival && !marked ? undefined : path.hint;
         return {
           mark: path.mark,
-          column: SEAL_ORDER.indexOf(path.mark),
+          column: (SEAL_ORDER as readonly string[]).indexOf(path.mark),
           taken,
           text: taken ? path.label : hint,
         };
@@ -167,6 +189,15 @@ const steps = computed(() =>
 .is-taken .destiny-seal {
   background-position-y: 0;
 }
+.destiny-seal.is-file {
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  filter: brightness(0.35) grayscale(1);
+}
+.is-taken .destiny-seal.is-file {
+  filter: none;
+}
 .destiny-text {
   font-size: 0.875rem;
   line-height: 1.35;
@@ -181,7 +212,8 @@ const steps = computed(() =>
 @container (min-width: 960px) {
   .destiny-steps {
     display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    grid-auto-columns: 1fr;
+    grid-auto-flow: column;
   }
   .destiny-step {
     padding: 28px 8px 0;

@@ -23,7 +23,7 @@ export const SEAL_ORDER = [
 export type ForestMark = (typeof SEAL_ORDER)[number];
 
 export interface DestinyPath {
-  mark: ForestMark;
+  mark: string;
   /** o que aconteceu, quando você passou por aqui */
   label: string;
   /** a pista sem spoiler, quando não passou; sem pista no roteiro, fica só a silhueta */
