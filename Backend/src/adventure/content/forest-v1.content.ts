@@ -46,6 +46,7 @@ const decisions: RegionContent['decisions'] = {
   },
   voice: {
     id: 'voice',
+    weighty: true,
     options: [
       {
         id: 'light',

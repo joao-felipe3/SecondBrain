@@ -309,6 +309,7 @@ const decisions: RegionContent['decisions'] = {
   },
   ribbons: {
     id: 'ribbons',
+    weighty: true,
     options: [
       {
         id: 'release',

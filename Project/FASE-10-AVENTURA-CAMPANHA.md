@@ -355,14 +355,18 @@ onde é testada. Marca definida e nunca testada é bug.
 As relíquias funcionam como chaves, no estilo das insígnias: a de uma região abre um canto de uma região anterior. A
 visita é opcional, não tem prazo e não anda a trilha da região atual. São duas cenas, uma escolha e o retorno dela.
 
-| Lugar            | Onde     | Abre com         |
-| ---------------- | -------- | ---------------- |
-| A fenda lacrada  | Floresta | O Rebite (Minas) |
-| A forja submersa | Minas    | A Fita de Pip    |
-| O sino sem corda | Pântano  | A Pena do Coro   |
+| Lugar              | Onde     | Abre com             |
+| ------------------ | -------- | -------------------- |
+| A fenda lacrada    | Floresta | O Rebite (Minas)     |
+| A forja submersa   | Minas    | A Fita de Pip        |
+| O sino sem corda   | Pântano  | A Pena do Coro       |
+| O coro de cadeiras | Ruínas   | O fim do Salão Vazio |
+| A lareira sem fogo | Salão    | A Fita de Pip        |
 
 **Nível (AV10):** não trava a história. A partir do nível 5 (Floresta), 10 (Minas), 20 (Pântano) e 35 (Ruínas), um
 foco de caça em cada três traz o Eco do monstro, a versão cinzenta. No Salão os monstros comuns são sempre Ecos.
 
 **Constância e retomada (AV13):** aos 3, 7, 14 e 30 dias seguidos, uma fala de reconhecimento no acampamento, sem
 contador. Retomar a tarefa de um foco interrompido dá uma chance em três de uma cena curta.
+
+**Perda sem culpa (AV39):** pular a pausa nunca perde a Nara, nem com o dado ruim, e o final do sino mudo só vem de ir direto ao sino. No Modo Gentil, um dado ruim também não a perde na escolha de procurar no escuro. As decisões que podem custar um companheiro (a voz na Floresta, a cadeira no Salão, as fitas de Morga) levam a etiqueta "Decisão importante", e "Deixar passar" nelas pede um segundo toque de confirmação.

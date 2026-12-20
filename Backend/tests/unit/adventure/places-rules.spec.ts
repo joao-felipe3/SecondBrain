@@ -28,4 +28,13 @@ describe('lugares antigos', () => {
     expect(second.state).toMatchObject({ focusDone: 4, outing: null });
     expect(status(second.state, 'fenda')).toBe('done');
   });
+
+  it('as Ruínas e o Salão também têm o seu lugar', () => {
+    const ruins = { ...enterRegion(newCampaign(), 'ruins'), focusDone: 4 };
+    expect(placesOf(ruins, false).find((p) => p.id === 'coro')?.status).toBe('locked');
+    expect(placesOf(ruins, true).find((p) => p.id === 'coro')?.status).toBe('locked');
+    const salao = enterRegion(newCampaign(), 'salao');
+    expect(placesOf(salao, false).find((p) => p.id === 'lareira')?.status).toBe('open');
+    expect(placesOf(salao, true).find((p) => p.id === 'coro')?.status).toBe('open');
+  });
 });

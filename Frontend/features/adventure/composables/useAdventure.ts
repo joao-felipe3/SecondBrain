@@ -118,7 +118,7 @@ export interface AdventureView {
     } | null;
   } | null;
   /** `omen`: o vislumbre da lamparina, ou o que se vê sem ela */
-  decision: { id: string; omen: string | null; options: CampOption[] } | null;
+  decision: { id: string; weighty?: boolean; omen: string | null; options: CampOption[] } | null;
   ending: {
     id: string;
     title?: string;

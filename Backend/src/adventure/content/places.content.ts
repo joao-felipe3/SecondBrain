@@ -82,9 +82,106 @@ export const PLACES: Place[] = [
       },
     ],
   },
+  {
+    id: 'coro',
+    region: 'ruins',
+    key: 'salao',
+    title: 'O coro de cadeiras',
+    locked: 'Uma sala de cadeiras em arco, todas voltadas para o centro. Falta o fim do Salão Vazio.',
+    steps: [
+      {
+        lines: [
+          tell('Com o Salão terminado, o arco de cadeiras já não parece abandonado, e sim à espera.'),
+          tell('No centro, no chão, há uma partitura em branco.'),
+          say('ivo', 'Ninguém escreveu a última parte. Estava esperando.'),
+        ],
+        decision: 'place-coro',
+      },
+      {
+        lines: [tell('O arco de cadeiras está igual, mas já não parece vazio.')],
+        also: [
+          {
+            when: 'coro-cantado',
+            lines: [say('ivo', 'Fica uma nota no ar mesmo depois que a gente sai.')],
+          },
+          {
+            when: 'coro-calado',
+            lines: [say('arquivista', 'Há coisas que o silêncio também registra.')],
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'lareira',
+    region: 'salao',
+    key: 'swamp',
+    title: 'A lareira sem fogo',
+    locked: 'Uma lareira que nunca teve fogo. Falta a Fita de Pip, do Pântano.',
+    steps: [
+      {
+        lines: [
+          tell('A Fita de Pip se enrola num graveto da bolsa dele, e a lareira parece menos fria.'),
+          say('pip', 'Eu trouxe isto desde o Pântano. Achei que um dia serviria.'),
+        ],
+        decision: 'place-lareira',
+      },
+      {
+        lines: [tell('A lareira continua como a deixaram, e você sabe quem passou por ela.')],
+        also: [
+          { when: 'lareira-acesa', lines: [say('pip', 'Ainda tem brasa lá dentro. Eu olhei.')] },
+          { when: 'lareira-apagada', lines: [say('pip', 'Guardei o graveto. Fica para outro dia.')] },
+        ],
+      },
+    ],
+  },
 ];
 
 export const PLACE_DECISIONS: Partial<Record<DecisionId, Decision>> = {
+  'place-coro': {
+    id: 'place-coro',
+    options: [
+      {
+        id: 'sing',
+        label: 'Escrever e cantar a última parte',
+        mark: 'coro-cantado',
+        bonds: { ivo: 1 },
+        text: 'Ivo canta a nota que faltava, e as cadeiras parecem se ajeitar.',
+      },
+      {
+        id: 'hush',
+        label: 'Deixar a partitura em branco',
+        mark: 'coro-calado',
+        bonds: { arquivista: 1 },
+        text: 'O arquivista cobre a partitura com um pano.',
+      },
+    ],
+    skip: {
+      decider: 'ivo',
+      mark: 'coro-cantado',
+      text: 'Ivo canta baixinho, sozinho, e depois se senta.',
+    },
+  },
+  'place-lareira': {
+    id: 'place-lareira',
+    options: [
+      {
+        id: 'light',
+        label: 'Acender a lareira',
+        mark: 'lareira-acesa',
+        bonds: { pip: 1 },
+        text: 'O graveto pega, e a lareira ganha uma luz pequena.',
+      },
+      {
+        id: 'keep',
+        label: 'Guardar o graveto',
+        mark: 'lareira-apagada',
+        bonds: { korga: 1 },
+        text: 'Korga dobra os ombros sobre o fogo que não houve.',
+      },
+    ],
+    skip: { decider: 'pip', mark: 'lareira-acesa', text: 'Pip acende a lareira e não diz nada.' },
+  },
   'place-fenda': {
     id: 'place-fenda',
     options: [

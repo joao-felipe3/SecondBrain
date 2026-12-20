@@ -20,7 +20,7 @@
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
 | Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 39/47      | 39/47      | —          | 🟡 Falta QA |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 40/47      | 40/47      | —          | 🟡 Falta QA |
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
@@ -1010,7 +1010,7 @@
 | AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA                        |
 | AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 no código, falta QA                        |
 | AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA                        |
-| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 parcial: sem adiamento no Modo Gentil      |
+| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 no código, falta QA                        |
 | AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA                        |
 | AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA                        |
 | AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA                        |

@@ -74,7 +74,11 @@ export type Mark =
   | 'forja-acesa'
   | 'forja-em-paz'
   | 'nomes-lidos'
-  | 'nomes-guardados';
+  | 'nomes-guardados'
+  | 'coro-cantado'
+  | 'coro-calado'
+  | 'lareira-acesa'
+  | 'lareira-apagada';
 export type DecisionId =
   | 'scout'
   | 'trap'
@@ -125,7 +129,9 @@ export type DecisionId =
   | 'mantle'
   | 'place-fenda'
   | 'place-forja'
-  | 'place-sino';
+  | 'place-sino'
+  | 'place-coro'
+  | 'place-lareira';
 export type Companion = 'nara' | 'bram' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo';
 export type EndingId =
   'two-chairs' | 'empty-chair' | 'anvil' | 'ribbon' | 'quill' | 'whole' | 'cracked' | 'disarmed';
@@ -251,6 +257,8 @@ export interface DecisionOption extends Deed {
 export interface Decision {
   id: DecisionId;
   options: DecisionOption[];
+  /** decisão importante: a tela avisa e pede confirmação antes de deixar passar (AV39) */
+  weighty?: boolean;
   /** o que acontece se a pausa for pulada: nunca tira nada nem conta como escolha */
   skip: Deed & { decider?: Decider };
   /** quem decide muda conforme a condição; vale a primeira que combinar */

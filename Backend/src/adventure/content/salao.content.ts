@@ -61,6 +61,7 @@ const decisions: RegionContent['decisions'] = {
   },
   chair: {
     id: 'chair',
+    weighty: true,
     options: [
       {
         id: 'talk',

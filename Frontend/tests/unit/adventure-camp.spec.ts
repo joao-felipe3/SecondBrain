@@ -216,6 +216,17 @@ describe('Acampamento da aventura', () => {
     expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
   });
 
+  it('numa decisão importante, deixar passar avisa primeiro e só entrega no segundo toque', async () => {
+    const wrapper = await open(camp({ decision: { ...camp().decision!, weighty: true } }));
+    await button(wrapper, 'Pular conversa').trigger('click');
+    expect(wrapper.text()).toContain('Decisão importante');
+    await button(wrapper, 'Deixar passar').trigger('click');
+    expect(wrapper.text()).toContain('pode custar um companheiro');
+    expect(http.post).not.toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
+    await button(wrapper, 'Entregar a escolha à guilda').trigger('click');
+    expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
+  });
+
   it('a opção que as ervas não pagam fica desligada, e o dado só aparece com a lamparina', async () => {
     const wrapper = await open(
       camp({

@@ -214,12 +214,16 @@ function applyTold(state: CampaignState, deed: Pick<Deed, 'keeps' | 'bonds' | 'm
   };
 }
 
-function perform(state: CampaignState, deed: Deed, herbs: number, random: Random) {
+/** Companheiros que um dado ruim não perde: pular a pausa e o Modo Gentil os poupam (AV39). */
+const SPARED_MARKS: Mark[] = ['nara'];
+
+function perform(state: CampaignState, deed: Deed, herbs: number, random: Random, spare = false) {
   const { check } = deed;
   const roll = check ? rollD20(random) : null;
   const success = !check || roll! >= targetOf(state, check);
   const fail = success ? undefined : check?.onFail;
-  const earned = deed.markNeedsSuccess && !success ? undefined : deed.mark;
+  const spared = !success && spare && !!deed.mark && SPARED_MARKS.includes(deed.mark);
+  const earned = deed.markNeedsSuccess && !success && !spared ? undefined : deed.mark;
   const marks = addMark(addMark(state.marks, earned), fail?.mark);
   return {
     state: {
@@ -235,7 +239,7 @@ function perform(state: CampaignState, deed: Deed, herbs: number, random: Random
       ...(deed.memory ? { memory: Math.min(MAX_QUALITY, (state.memory ?? 0) + deed.memory) } : {}),
       ...(deed.starts ? startSide(state, deed.starts) : {}),
     },
-    text: fail?.text ?? deed.text,
+    text: spared ? deed.text : (fail?.text ?? deed.text),
     roll,
     success,
   };
@@ -246,6 +250,7 @@ export function resolveDecision(
   state: CampaignState,
   optionId: string | null,
   random: Random,
+  gentle = false,
 ): DecisionResult {
   const decision = decisionOf(state);
   if (!decision) throw new Error('Não há decisão pendente.');
@@ -261,7 +266,7 @@ export function resolveDecision(
     const changed = decision.skipWhen?.find((s) => matches(s.when, state));
     const skip = { ...decision.skip, ...changed?.change };
     return {
-      ...answered(perform(state, skip, 0, random), null),
+      ...answered(perform(state, skip, 0, random, true), null),
       decider: skip.decider ?? null,
       remembers: null,
     };
@@ -272,7 +277,7 @@ export function resolveDecision(
   }
   const option = optionFor(state, found);
   return {
-    ...answered(perform(state, option, herbsOf(state, option), random), optionId),
+    ...answered(perform(state, option, herbsOf(state, option), random, gentle), optionId),
     decider: null,
     remembers: option.remembers ?? null,
   };
@@ -534,6 +539,7 @@ export function viewDecision(state: CampaignState) {
   if (!decision) return null;
   return {
     id: decision.id,
+    weighty: !!decision.weighty,
     omen: (state.lampLit ? decision.omen?.lit : decision.omen?.dark) ?? null,
     options: decision.options
       .filter((o) => matches(o.when, state))

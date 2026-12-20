@@ -73,6 +73,8 @@
             {{ view.decision.omen }}
           </p>
 
+          <p v-if="view.decision?.weighty" class="camp-weighty">Decisão importante</p>
+
           <div v-if="view.decision" class="camp-choices">
             <button
               v-for="option in view.decision.options"
@@ -80,7 +82,10 @@
               type="button"
               class="camp-btn"
               :disabled="busy || !option.available"
-              @click="decide(option.id)"
+              @click="
+                confirmSkip = false;
+                decide(option.id);
+              "
             >
               {{ option.label }}
               <small v-if="option.herbs"
@@ -92,14 +97,13 @@
               <small v-if="option.risky">dado {{ option.target }}+</small>
               <small v-else-if="option.risky === false">sem risco</small>
             </button>
-            <button
-              type="button"
-              class="camp-btn camp-btn--quiet"
-              :disabled="busy"
-              @click="decide(null)"
-            >
-              Deixar passar
+            <button type="button" class="camp-btn camp-btn--quiet" :disabled="busy" @click="skip">
+              {{ confirmSkip ? 'Entregar a escolha à guilda' : 'Deixar passar' }}
             </button>
+            <p v-if="confirmSkip" class="camp-omen">
+              Isso entrega a escolha à guilda e pode custar um companheiro. Decida agora, ou confirme
+              tocando de novo.
+            </p>
             <button
               v-if="!view.lampLit"
               type="button"
@@ -210,6 +214,16 @@ const STORY_WITH_BONDS = 12;
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
 const showMap = ref(false);
+const confirmSkip = ref(false);
+// decisão importante: o primeiro toque só avisa, o segundo entrega
+function skip() {
+  if (view.value?.decision?.weighty && !confirmSkip.value) {
+    confirmSkip.value = true;
+    return;
+  }
+  confirmSkip.value = false;
+  decide(null);
+}
 const showDestiny = ref(false);
 
 /** o final só entra na conversa do acampamento que fechou a região */
@@ -451,6 +465,13 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 .camp-remembers {
   color: #7c2a0e;
   font-style: italic;
+}
+.camp-weighty {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e8b04a;
 }
 .camp-omen {
   margin: 0.3rem 0 0.5rem;

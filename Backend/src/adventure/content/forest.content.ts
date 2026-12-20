@@ -98,6 +98,7 @@ const decisions: RegionContent['decisions'] = {
   },
   voice: {
     id: 'voice',
+    weighty: true,
     omen: {
       lit: 'Duas cadeiras acesas na mesa do mapa. Ou uma, e uma vila inteira acordando.',
       dark: 'Brasa mia para os dois lados e não escolhe.',

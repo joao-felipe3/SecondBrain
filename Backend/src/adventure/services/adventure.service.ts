@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { SettingsService } from '../../settings/settings.service';
 import { CharacterService } from '../../gamification/services/character.service';
 import { AdventureRegionFinishedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import type {
@@ -83,6 +84,7 @@ export class AdventureService {
     @InjectModel(AdventureState.name) private readonly states: Model<AdventureState>,
     private readonly character: CharacterService,
     private readonly events: DomainEventBus,
+    private readonly settings: SettingsService,
   ) {}
 
   async getView(userId: string): Promise<AdventureView> {
@@ -156,8 +158,9 @@ export class AdventureService {
 
   async decide(userId: string, optionId: string | null): Promise<AdventureView> {
     const doc = await this.load(userId);
+    const gentle = !!(await this.settings.getSettings(userId).catch(() => null))?.gentleMode;
     const { state, ...outcome } = this.rule(() =>
-      resolveDecision(campaignOf(doc), optionId, this.random),
+      resolveDecision(campaignOf(doc), optionId, this.random, gentle),
     );
     return this.save(userId, { ...state, camp: doc.camp ? { ...doc.camp, outcome } : null });
   }
