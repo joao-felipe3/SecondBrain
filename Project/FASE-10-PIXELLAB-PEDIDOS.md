@@ -417,3 +417,131 @@ tudo e faz as silhuetas. `segredo-grolm` virou um goblin cochichando, porque a o
 e a faca trocada pelo nome riscado (`b3394017-8ae4-492c-9933-74d8160d7930`). Recusadas: `5b1eb2d6-41b4-4db6-830a-1ff93c259f6a`
 (árvores na frente) e `98d5666a-0548-4234-86ef-1ce3be875293` (chão apertado). O sino sem badalo é a praça de Orvalho retocada por
 script. Recusados como objetos soltos: sino `20846110-ba03-4f41-81c2-7e98e7192bb3` e badalo `6e05d4f7-8dcf-4242-bb9a-5554b7b8846f`.
+
+## Minas, Pântano e Ruínas (19/12/2026)
+
+Pedidos da [seção 10 do plano](FASE-10-PIXELLAB-PLANO.md#10-arte-das-minas-do-pântano-e-das-ruínas-19122026). Valem as regras
+do começo deste arquivo e as da [campanha revisada](#campanha-revisada-19122026): proporção no começo do texto, onde fica
+cada coisa nas mãos, cores apagadas, paleta por script. Os Achados já estão na campanha revisada e não se repetem aqui.
+
+### Personagens e variações
+
+A mineira é personagem da história: `create_image_pixen`, sem fundo, `low top-down`, `south-west`, contorno preto, adulto com
+"small realistic eyes" e "no ground shadow", começando por `full body western fantasy RPG character sprite, stylized
+proportions three heads tall with a big head`. Sem a palavra `chibi`. Gesto com `animate_image`; retrato 96 × 96 começando
+por "pixel art RPG dialogue portrait, head and shoulders of…".
+
+| Personagem | Tamanho | Pedido                                                                                                                                                                                                                       | Gesto                        |
+| ---------- | ------: | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| A mineira  |      72 | stocky dwarf woman miner, thick braided beard, soot-smudged cheeks, leather apron over a patched tunic, a polished iron lamp bracket in the left hand and a sanding rag in the right, small realistic eyes, no ground shadow | Lixando o suporte, sem parar |
+
+Variações de quem já existe, com `edit_image_pixen` sobre o desenho aprovado (o original vai como referência) ou
+`animate_image` quando é pose:
+
+| Peça                         | Base                      | Pedido                                                                                                                                                                              |
+| ---------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bartô, o sapo do portão      | Sapo Lanceiro             | same toad, relaxed and friendly, leaning on the reed spear planted upright in the ground, paper note necklace hanging open, no aggressive pose. Vale para o parado e para o retrato |
+| Nara sentada com lenço cinza | Nara com o lenço          | sitting on the muddy ground with knees pulled up, arms around the knees, the scarf now faded grey instead of red, tired patient face looking at the water                           |
+| Pip sem capuz                | Pip (só o retrato)        | same small figure, hood pushed back, short messy hair, wide eyes, small relieved smile, nothing else changes                                                                        |
+| Armadura Oca ajoelhada       | Armadura Oca              | kneeling on one knee, longsword planted tip-down in front, both hands on the pommel, the black visor now glowing a warm amber, head lowered                                         |
+| O Escriba com rosto          | O Escriba                 | same tall scribe, hood pushed back, an old tired kind face with a short white beard and ink-stained cheeks, giant quill lowered to the ground, same robe and belt scrolls           |
+| Ivo cantando                 | Ivo                       | standing upright, mouth open mid-song, one hand lifted open, the cracked lute held at the hip, eyes closed. Gesto: o braço sobe devagar                                             |
+| O arquivista restaurando     | O arquivista (só o gesto) | `animate_image`: gluing a torn page onto the table with a small brush, other hand pressing the page flat, slow careful movements                                                    |
+
+### Objetos
+
+`create_map_object`, terminando com `dark, muted colours, crisp pixel art`. Onde a tabela diz (2), pedir duas vezes e ficar com
+a melhor.
+
+**Minas**
+
+| Peça                   | Tamanho | Pedido                                                                                                                  |
+| ---------------------- | ------: | ----------------------------------------------------------------------------------------------------------------------- |
+| Livro de Inspeção      |      48 | huge ledger book lying open on a stone lectern, iron clasp, a long quill chained to the cover, every line crossed out   |
+| Portão de inspeção (2) |      64 | heavy iron door set into mine rock with one big stamp in the middle, a bronze speaking tube rising along the wall       |
+| Pilha dos refeitos (2) |      64 | tall stack of identical polished breastplates piled to the ceiling, each one perfect, cold lamp light                   |
+| Suporte de lamparina   |      32 | simple iron lamp bracket, polished to a mirror shine, a few sanding scratches                                           |
+| Armadura pequena       |      32 | child-sized polished breastplate on a hook, too small for anyone now                                                    |
+| Carrinho de minério    |      48 | mine cart on rails full of chipped ore pieces, every piece snapped the same way                                         |
+| Cadinho (2)            |      48 | deep stone crucible with slow glowing molten metal shaping itself into a breastplate, cold furnace and chains behind it |
+| Chaleira               |      32 | old dented iron kettle with a loose handle, sitting on a stone                                                          |
+| Rebite                 |      32 | single iron rivet, round head, resting on a worn rag                                                                    |
+| Lâmina Pronta          |      32 | plain short sword, blade fully polished and finished, simple leather grip, resting flat. Ícone de item                  |
+| Minério                |      32 | chunk of raw iron ore with reddish veins, rough edges. Ícone de recurso                                                 |
+
+**Pântano**
+
+| Peça                  | Tamanho | Pedido                                                                                                                |
+| --------------------- | ------: | --------------------------------------------------------------------------------------------------------------------- |
+| Caixinha do Barqueiro |      32 | small wooden box tied with twine, a cracked wax stamp on the lid                                                      |
+| Árvore das fitas (2)  |      64 | twisted dead swamp tree with hundreds of faded ribbons hanging from every branch, loosely knotted, moving in the wind |
+| Galho com fitas       |      48 | single bare branch with a few faded ribbons tied in loose knots                                                       |
+| Balsa de Morga        |      64 | small flat ferry raft on dark water, a dim lantern on a pole at one end                                               |
+| Ponte de cordas (2)   |      64 | short rope-and-plank bridge over dark swamp water, planks uneven, ropes fraying                                       |
+| Tábua pintada         |      32 | one wooden walkway plank with a name painted on it in bright colour, surrounded by plain planks                       |
+| Junco                 |      32 | bundle of green swamp reeds tied with cord. Ícone de recurso                                                          |
+| Fita ativa            |      32 | ribbon tied around a wrist with a firm knot, faint warm glow. Ícone do pulso                                          |
+| Fita cumprida         |      32 | neat ribbon tied in a bow with one thin golden thread. Ícone do pulso                                                 |
+| Fita solta            |      32 | loose untied ribbon trailing in the air, no knot. Ícone do pulso                                                      |
+
+**Ruínas**
+
+| Peça                   | Tamanho | Pedido                                                                                                    |
+| ---------------------- | ------: | --------------------------------------------------------------------------------------------------------- |
+| Mesa de restauro (2)   |      64 | wide wooden worktable covered with torn manuscript pages, glue jars, a magnifying lens, needle and thread |
+| Página rasgada         |      32 | single torn page with a ragged edge and one line of handwriting. Ícone de recurso                         |
+| Pórtico dos nomes (2)  |      64 | weathered stone archway covered in carved names, most of them faded or scratched out                      |
+| Corredor dos nomes (2) |      64 | stone wall segment covered in overlapping carved names, a large blank rectangle scraped smooth at the end |
+
+### Cenas: interiores das cabanas
+
+Cena inteira com `create_image_pixen`, 480 × 272, `high top-down`, `highly detailed`, por 1 geração, como em
+[Cenários](#cenários). As duas terminam com `no characters, nothing in the foreground, dark, muted colours, crisp pixel art`.
+
+- **Cabana de Korga:** one-room stilt hut interior seen from above, large empty flat plank floor filling the whole center and
+  the whole foreground, scraps of paper notes pinned to every wall with nails, a stone hearth with a low fire at the back, a
+  sleeping mat on the left, a pile of unused reed spears on the right, a small round window showing dark water
+- **Cabana de Morga:** crooked one-room cottage interior seen from above, large empty flat wooden floor filling the whole
+  center and the whole foreground, ribbons hanging from the rafters, an empty cold cauldron at the back, a lopsided old
+  armchair on the left, a honey jar and a chipped cup on a windowsill on the right
+
+### Selos do Mapa de Destinos
+
+Como os da Floresta: duas folhas de ícones (`create_image_pixen`, sem fundo, `wax seal stamped with a …`) sobre a cera em
+branco, e `destiny_seals.py` monta tudo e faz as silhuetas. Pedir a folha em partes de 12, 3 gerações por folha para os
+retoques.
+
+| Região  | Selos                                                                                                                                                                                                                                                                                                                                                  |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Minas   | `mineira-livre` lamp bracket, `badalo-devolvido` bell with a clapper beside it, `ordem-de-aldren` rolled order paper, `livro-queimado` burnt book, `pedra-pronta` round smooth stone, `molde-gloin` mould with two engraved lines, `molde-guardado` mould wrapped in cloth, `forja-apagada` cold anvil                                                 |
+| Pântano | `fita-sapo` toad with a ribbon, `chama-seguida` blue flame, `emboscada-negociada` two reed spears lowered, `nara-resgatada` grey scarf, `promessa` thick dark ribbon knot, `fitas-soltas` untied ribbons flying, `carta-entregue` opened letter, `fita-de-lio` faded blue ribbon                                                                       |
+| Ruínas  | `armadura-lembrada` kneeling helmet with a warm glow, `pagina` torn page glued back, `sino-guardado` bell wrapped in cloth, `cancao-verdade` lute with a full staff, `cancao-esperanca` lute with an open staff, `esquecer-aceito` page with a blank line, `rosto-de-lio` stone face with ivy, `partitura-achada` music sheet with an empty last staff |
+
+### Salão Vazio e relíquias
+
+`create_map_object`, terminando com `dark, muted colours, crisp pixel art`. Aldren, Lio, a Cadeira de Lio e o Espelho do
+Saguão já existem.
+
+| Peça                  | Tamanho | Pedido                                                                                                                    |
+| --------------------- | ------: | ------------------------------------------------------------------------------------------------------------------------- |
+| Estandarte rasgado    |      48 | tall wooden pole with a torn guild banner hanging in two ragged halves, faded grey cloth, half of an emblem still visible |
+| Estandarte remendado  |      48 | the same banner pole, the cloth stitched back together with thick visible forge-thread seams, emblem whole                |
+| Parede de espelho (2) |      64 | tall dark scrying mirror in a plain stone frame, the glass showing a faint lit road, cold blue light                      |
+
+Ícones de relíquia, 32 px, um pedido por ícone, sem fundo:
+
+| Relíquia       | Pedido                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------- |
+| Mapa Inteiro   | two halves of an old parchment map joined together along a torn edge                     |
+| Meia Carta     | half of a torn letter, folded once, ink fading at the tear                               |
+| Rebite         | single iron rivet with a round head on a worn rag (o mesmo da seção das Minas)           |
+| Fita de Pip    | a plain ribbon with no knot, lying flat                                                  |
+| Pena do Coro   | a white quill with no ink on the tip                                                     |
+| Armadura Vazia | empty suit of noble worn plate armour standing on a wooden stand, dark void in the visor |
+| Giz de Lio     | a short worn piece of white chalk, a faint blue mark on one end                          |
+| Mesa Completa  | a wooden round table seen from above with seven small empty chairs, one of them lit      |
+
+**Selos do Salão:** mais uma folha, como a das outras regiões: `estandarte-levado` banner pole, `nara-fica` empty chair with a
+scarf, `resposta-lio` a piece of chalk, `resposta-aldren` a helmet, `manto-de-lio` a folded blue cloak, `mao-estendida` an
+open hand, `final-inteiro` an empty suit of armour, `final-rachado` a cracked helmet, `final-desarmado` an open helmet on a
+table.

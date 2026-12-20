@@ -2,7 +2,7 @@
 
 Escrito em 19/12/2026, a partir da pesquisa sobre decisões em jogos de escolha (Detroit: Become Human, Until Dawn,
 Telltale, Reigns, Hades, Fallen London) e da tese de Palomino. Complementa os [requisitos](FASE-10-AVENTURA-REQUISITOS.md)
-e o [roteiro da Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md). Nada daqui além da Floresta v1 está no código.
+o [roteiro da Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e o [roteiro das Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md) o [roteiro do Pântano](FASE-10-AVENTURA-ROTEIRO-PANTANO.md) o [roteiro das Ruínas](FASE-10-AVENTURA-ROTEIRO-RUINAS.md) e o [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md). Nada daqui além da Floresta v1 está no código. As Minas, o Pântano, as Ruínas e o Salão Vazio estão em rascunho, esperando a sua aprovação.
 
 ## A ideia em uma frase
 
@@ -82,6 +82,8 @@ Qualidade oculta, que sobe com tudo o que mostra que dá para voltar ao que fico
 - retomar depois de uma interrupção ou de dias parado (decisão implícita, sempre positiva);
 - terminar uma região sem abandonar ninguém pelo caminho.
 
+A conta de pontos e os limites de cada final estão no [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md#como-o-eco-de-aldren-é-contado).
+
 ### Os três finais
 
 | Final               | Quando                                 | O que acontece                                                                                     |
@@ -98,14 +100,14 @@ Cada companheiro tem um **laço** com você, em cinco degraus sem números na te
 Inseparável. Ele muda falas no Saguão, reações às suas escolhas e o que o companheiro faz no final. Laço baixo nunca
 trava o progresso; só muda a cena. Um companheiro só pode correr risco depois de duas cenas de convívio com ele.
 
-| Companheiro  | Ferida                                                      | Dilema da volta                                                                                                 |
-| ------------ | ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Nara         | Foi na frente e deixou Bram para trás, como Lio foi deixado | Ela ou a vila: procurar Nara ou tocar o sino que protege Orvalho                                                |
-| Bram         | Segurou meia ponte por três anos com medo de soltar         | Verdade ou proteção: contar há quanto tempo ela sumiu                                                           |
-| Gloin        | Forjou a armadura do Cavaleiro                              | Apagar de vez a forja de Dorn (o Cavaleiro perde a armadura que se refaz) ou reacendê-la para forjar a sua arma |
-| Korga e Pip  | Korga quebrou a promessa "ninguém fica para trás"           | Cumprir uma promessa feita a Morga, que prende Pip, ou quebrá-la de novo e pagar o preço                        |
-| O arquivista | Arrancou a página da missão para proteger a guilda          | Restaurar a crônica verdadeira (dói, mas o Eco sobe) ou deixar a versão heroica (o Saguão fica em paz)          |
-| Ivo, o bardo | Parou de cantar porque não sabia como a canção terminava    | Que final você deixa ele compor: o que aconteceu ou o que ainda pode acontecer                                  |
+| Companheiro  | Ferida                                                      | Dilema da volta                                                                                                      |
+| ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Nara         | Foi na frente e deixou Bram para trás, como Lio foi deixado | Ela ou a vila: procurar Nara ou tocar o sino que protege Orvalho                                                     |
+| Bram         | Segurou meia ponte por três anos com medo de soltar         | Verdade ou proteção: contar há quanto tempo ela sumiu                                                                |
+| Gloin        | Forjou a armadura do Cavaleiro                              | Quebrar o cadinho de Dorn (o Cavaleiro perde a armadura que se refaz) ou reacender a fornalha para forjar a sua arma |
+| Korga e Pip  | Korga quebrou a promessa "ninguém fica para trás"           | Cumprir uma promessa feita a Morga, que prende Pip, ou quebrá-la de novo e pagar o preço                             |
+| O arquivista | Arrancou a página da missão para proteger a guilda          | Restaurar a crônica verdadeira (dói, mas o Eco sobe) ou deixar a versão heroica (o Saguão fica em paz)               |
+| Ivo, o bardo | Parou de cantar porque não sabia como a canção terminava    | Que final você deixa ele compor: o que aconteceu ou o que ainda pode acontecer                                       |
 
 **Pular uma decisão = "a guilda decide".** Quem decide é o companheiro presente, pela personalidade dele, e isso gera
 uma cena curta. Não conta como escolha sua, não pune e alimenta o laço com quem decidiu.
@@ -123,17 +125,24 @@ uma cena curta. Não conta como escolha sua, não pune e alimenta o laço com qu
 
 Toda região testa pelo menos duas marcas antigas e planta uma que só aparece duas regiões depois.
 
-| Plantada em | Marca           | Testada em  | O que muda                                                                            |
-| ----------- | --------------- | ----------- | ------------------------------------------------------------------------------------- |
-| Floresta    | `tome`          | Pântano     | Tomé, o batedor que você tratou, chega como mensageiro e avisa da emboscada           |
-| Floresta    | `fiapo`         | Minas       | O goblin que você soltou conhece as galerias e guia a guilda                          |
-| Floresta    | `sino`          | Ruínas      | O sino de Orvalho toca de longe e cala o Escriba por um turno                         |
-| Floresta    | `grolm-livre`   | Salão Vazio | Grolm aparece com a tribo na batalha final, do seu lado                               |
-| Floresta    | sem `nara`      | Pântano     | Nara está ao lado do Cavaleiro; dá para trazê-la de volta ali                         |
-| Floresta    | `badalo-levado` | Minas       | Grolm levou o badalo do sino; recuperá-lo nas Minas faz Orvalho tocar inteiro de novo |
-| Minas       | `forja-apagada` | Salão Vazio | O Cavaleiro chega sem a armadura que se refaz                                         |
-| Pântano     | `promessa`      | Salão Vazio | Korga cobra de Aldren a promessa "ninguém fica para trás"                             |
-| Ruínas      | `pagina`        | Salão Vazio | Com a crônica verdadeira, você pode dizer o nome de Lio a Aldren                      |
+| Plantada em        | Marca           | Testada em                  | O que muda                                                                            |
+| ------------------ | --------------- | --------------------------- | ------------------------------------------------------------------------------------- |
+| Floresta           | `tome`          | Pântano                     | Tomé, o batedor que você tratou, chega como mensageiro e avisa da emboscada           |
+| Floresta           | `fiapo`         | Minas                       | O goblin que você soltou conhece as galerias e guia a guilda                          |
+| Floresta           | `sino`          | Ruínas                      | O sino de Orvalho toca de longe e cala o Escriba por um turno                         |
+| Floresta           | `grolm-livre`   | Salão Vazio                 | Grolm aparece com a tribo na batalha final, do seu lado                               |
+| Floresta           | sem `nara`      | Pântano                     | Nara está ao lado do Cavaleiro; dá para trazê-la de volta ali                         |
+| Floresta           | `badalo-levado` | Minas                       | Grolm levou o badalo do sino; recuperá-lo nas Minas faz Orvalho tocar inteiro de novo |
+| Minas              | `forja-apagada` | Salão Vazio                 | O Cavaleiro chega sem a armadura que se refaz                                         |
+| `mineira-livre`    | marca           | Minas, decisão 1            | Minas foco 18 e chefe                                                                 |
+| `badalo-devolvido` | marca           | Minas, decisão 3            | Minas epílogo (o sino de Orvalho toca inteiro)                                        |
+| `ordem-de-aldren`  | marca           | Minas, decisão 6            | Minas chefe (Dorn aceita)                                                             |
+| `livro-queimado`   | marca           | Minas, decisão 6            | Minas chefe (Dorn esquece); Ruínas (o arquivista)                                     |
+| `pedra-pronta`     | marca           | Minas, Achado Pedra Sem Fim | Minas chefe                                                                           |
+| `molde-gloin`      | marca           | Minas, Achado Molde Partido | Salão Vazio (Gloin abre o fecho do elmo)                                              |
+| `molde-guardado`   | marca           | Minas, Achado Molde Partido | Salão Vazio (mostrar o molde a Aldren)                                                |
+| Pântano            | `promessa`      | Salão Vazio                 | Korga cobra de Aldren a promessa "ninguém fica para trás"                             |
+| Ruínas             | `pagina`        | Salão Vazio                 | Com a crônica verdadeira, você pode dizer o nome de Lio a Aldren                      |
 
 ## Decisões implícitas (o seu comportamento real)
 
@@ -260,11 +269,11 @@ Cerca de 40 textos curtos dão centenas de combinações. A mesma complicação 
 
 ### O que o mural lê
 
-| Fonte                 | Efeito                                                                                                                                           |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Marcas da campanha    | Orvalho salva: contratos da vila. Grolm livre: contratos de goblins. Nara de volta: contratos de batedora                                        |
-| Tags da tarefa ligada | Estudo puxa contratos do arquivista; código, da forja de Gloin; escrita, do bardo Ivo                                                            |
-| Laços                 | Com laço Próximo ou mais, o companheiro traz uma vez por semana um **contrato especial**: a missão pessoal dele, de 4 a 6 focos, ligada à ferida |
+| Fonte                    | Efeito                                                                                                                                                                |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Marcas da campanha       | Orvalho salva: contratos da vila. Grolm livre: contratos de goblins. Nara de volta: contratos de batedora                                                             |
+| Projeto da tarefa ligada | Cada projeto pode ter uma afinidade opcional: estudo puxa contratos do arquivista; código, da forja de Gloin; escrita, do bardo Ivo. Sem afinidade, o sorteio é livre |
+| Laços                    | Com laço Próximo ou mais, o companheiro traz uma vez por semana um **contrato especial**: a missão pessoal dele, de 4 a 6 focos, ligada à ferida                      |
 
 ### Regras
 
@@ -286,26 +295,55 @@ Cerca de 40 textos curtos dão centenas de combinações. A mesma complicação 
 Fica em `Backend/src/adventure/content/` junto do conteúdo. Uma linha por marca, laço ou qualidade: onde é definida e
 onde é testada. Marca definida e nunca testada é bug.
 
-| Estado          | Tipo      | Definido em                  | Testado em                                |
-| --------------- | --------- | ---------------------------- | ----------------------------------------- |
-| `tome`          | marca     | Floresta, decisão 1          | Floresta focos 4 e 6, chefe; Pântano      |
-| `luz-guardada`  | marca     | Floresta, decisão 1          | Floresta decisão 4 (busca com luz)        |
-| `fiapo`         | marca     | Floresta, decisão 2          | Floresta chefe; Minas                     |
-| `goblin-fugiu`  | marca     | Floresta, decisão 2 (dado)   | Floresta foco 10                          |
-| `segredo-grolm` | marca     | Floresta, decisão 2          | Floresta chefe                            |
-| `frieza`        | marca     | Floresta, decisão 2          | Floresta focos 6 e 10                     |
-| `verdade-bram`  | marca     | Floresta, decisão 3          | Floresta foco 8 e finais; Eco de Aldren   |
-| `bram-poupado`  | marca     | Floresta, decisão 3          | Floresta foco 8 e finais                  |
-| `nome-lio`      | marca     | Floresta, Árvore dos Nomes   | Ruínas (Estátua com Rosto)                |
-| `nara`          | marca     | Floresta, decisão 4          | Floresta foco 10, chefe e finais; Pântano |
-| `sino`          | marca     | Floresta, decisão 4          | Floresta chefe e finais; Ruínas           |
-| `badalo-levado` | marca     | Floresta, chefe              | Floresta Final B; Minas                   |
-| `grolm-livre`   | marca     | Floresta, decisão 5          | Salão Vazio                               |
-| `grolm-preso`   | marca     | Floresta, decisão 5          | Floresta epílogo (vila)                   |
-| `forja-apagada` | marca     | Minas, dilema de Gloin       | Salão Vazio                               |
-| `promessa`      | marca     | Pântano, dilema de Korga     | Salão Vazio                               |
-| `pagina`        | marca     | Ruínas, dilema do arquivista | Salão Vazio                               |
-| Laço Bram       | laço      | Floresta, decisões 3 e 4     | Floresta finais; Salão Vazio              |
-| Laço Nara       | laço      | Floresta, decisão 4 e final  | Pântano; Salão Vazio                      |
-| Eco de Aldren   | qualidade | Todas as regiões             | Salão Vazio                               |
-| Vigília         | qualidade | Comportamento                | Saguão                                    |
+| Estado                                              | Tipo      | Definido em                              | Testado em                                                  |
+| --------------------------------------------------- | --------- | ---------------------------------------- | ----------------------------------------------------------- |
+| `tome`                                              | marca     | Floresta, decisão 1                      | Floresta focos 4 e 6, chefe; Pântano                        |
+| `luz-guardada`                                      | marca     | Floresta, decisão 1                      | Floresta decisão 4 (busca com luz)                          |
+| `fiapo`                                             | marca     | Floresta, decisão 2                      | Floresta chefe; Minas                                       |
+| `goblin-fugiu`                                      | marca     | Floresta, decisão 2 (dado)               | Floresta foco 10                                            |
+| `segredo-grolm`                                     | marca     | Floresta, decisão 2                      | Floresta chefe                                              |
+| `frieza`                                            | marca     | Floresta, decisão 2                      | Floresta focos 6 e 10                                       |
+| `verdade-bram`                                      | marca     | Floresta, decisão 3                      | Floresta foco 8 e finais; Eco de Aldren                     |
+| `bram-poupado`                                      | marca     | Floresta, decisão 3                      | Floresta foco 8 e finais                                    |
+| `nome-lio`                                          | marca     | Floresta, Árvore dos Nomes               | Ruínas (Estátua com Rosto)                                  |
+| `nara`                                              | marca     | Floresta, decisão 4                      | Floresta foco 10, chefe e finais; Pântano                   |
+| `sino`                                              | marca     | Floresta, decisão 4                      | Floresta chefe e finais; Ruínas                             |
+| `badalo-levado`                                     | marca     | Floresta, chefe                          | Floresta Final B; Minas                                     |
+| `grolm-livre`                                       | marca     | Floresta, decisão 5                      | Salão Vazio                                                 |
+| `grolm-preso`                                       | marca     | Floresta, decisão 5                      | Floresta epílogo (vila)                                     |
+| `forja-apagada`                                     | marca     | Minas, dilema de Gloin                   | Salão Vazio                                                 |
+| `promessa`                                          | marca     | Pântano, dilema de Korga                 | Salão Vazio                                                 |
+| `emboscada-negociada`                               | marca     | Pântano, decisão 3                       | Pântano chefe                                               |
+| `fita-sapo`                                         | marca     | Pântano, decisão 1                       | Pântano foco 7 e chefe                                      |
+| `chama-seguida`                                     | marca     | Pântano, decisão 2                       | Pântano foco 20 e chefe                                     |
+| `nara-resgatada`                                    | marca     | Pântano, decisão 5                       | Pântano foco 27; Salão Vazio; mural (contratos de batedora) |
+| `fitas-soltas`                                      | marca     | Pântano, decisão 8                       | Pântano epílogo; mural (contratos de pântano)               |
+| `carta-entregue`                                    | marca     | Pântano, Achado O Barqueiro              | Salão Vazio (Bram diz o que precisa a Nara)                 |
+| `fita-de-lio`                                       | marca     | Pântano, Achado A Fita de Lio            | Ruínas (Estátua com Rosto); Salão Vazio                     |
+| `pagina`                                            | marca     | Ruínas, dilema do arquivista             | Salão Vazio                                                 |
+| `armadura-lembrada`                                 | marca     | Ruínas, decisão 2                        | Ruínas chefe; Salão Vazio (o Cavaleiro hesita)              |
+| `sino-guardado`                                     | marca     | Ruínas, decisão 6                        | Ruínas chefe                                                |
+| `cancao-verdade`                                    | marca     | Ruínas, decisão 7                        | Salão Vazio (Ivo canta a Aldren)                            |
+| `cancao-esperanca`                                  | marca     | Ruínas, decisão 7                        | Salão Vazio (Ivo canta a Aldren)                            |
+| `esquecer-aceito`                                   | marca     | Ruínas, decisão 8                        | Ruínas epílogo (o arquivista restaura a linha)              |
+| `rosto-de-lio`                                      | marca     | Ruínas, Achado A Estátua com Rosto       | Salão Vazio (mostrar o rosto a Aldren)                      |
+| `partitura-achada`                                  | marca     | Ruínas, Achado A Partitura do Coro       | Salão Vazio (a canção inteira)                              |
+| `estandarte-levado`                                 | marca     | Salão Vazio, decisão 1                   | Salão Vazio foco 18 e final                                 |
+| `nara-fica`                                         | marca     | Salão Vazio, decisão 2                   | Salão Vazio epílogo (contrato especial de Nara)             |
+| `resposta-lio`                                      | marca     | Salão Vazio, decisão 3                   | Salão Vazio epílogo; temporada 2                            |
+| `resposta-aldren`                                   | marca     | Salão Vazio, decisão 3                   | Salão Vazio epílogo; temporada 2                            |
+| `manto-de-lio`                                      | marca     | Salão Vazio, Achado A Cadeira de Lio     | Salão Vazio final (Lio recebe o manto)                      |
+| `mao-estendida`                                     | marca     | Salão Vazio, decisão 6                   | Salão Vazio final B                                         |
+| `final-inteiro`, `final-rachado`, `final-desarmado` | marca     | Salão Vazio, epílogo                     | Temporada 2; mural                                          |
+| Laço Bram                                           | laço      | Floresta, decisões 3 e 4                 | Floresta finais; Salão Vazio                                |
+| Laço Nara                                           | laço      | Floresta, decisão 4 e final              | Pântano; Salão Vazio                                        |
+| Laço Gloin                                          | laço      | Minas, decisões 4 e 5                    | Minas final; Salão Vazio                                    |
+| Laço Korga                                          | laço      | Pântano, decisões 4 e 7                  | Pântano final; Salão Vazio                                  |
+| Laço Pip                                            | laço      | Pântano, decisões 4 e 6                  | Pântano final; Salão Vazio                                  |
+| Palavra                                             | qualidade | Pântano, fitas cumpridas                 | Pântano chefe                                               |
+| Laço do arquivista                                  | laço      | Ruínas, decisões 4 e 5                   | Ruínas final; Salão Vazio                                   |
+| Laço Ivo                                            | laço      | Ruínas, decisões 1 e 7                   | Ruínas final; Salão Vazio                                   |
+| Lembrança                                           | qualidade | Ruínas, passagens restauradas e decisões | Ruínas chefe                                                |
+| Bastante                                            | qualidade | Minas, decisões 1, 4 e 6 e Achado        | Minas chefe                                                 |
+| Eco de Aldren                                       | qualidade | Todas as regiões                         | Salão Vazio                                                 |
+| Vigília                                             | qualidade | Comportamento                            | Saguão                                                      |

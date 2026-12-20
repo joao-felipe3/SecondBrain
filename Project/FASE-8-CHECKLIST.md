@@ -264,7 +264,7 @@ escolhe a ordem, repete uma etapa quando um verificador reprova e leva o usuári
       continua controlando o que é gravado
 - [x] REQUISITOS itens 1, 2 e 4: Pesquisa Autônoma integrada ao agente, geração de trilha e curadoria/indexação
       aprovada de fontes web; ver Fatia 7
-- [x] Item 5 do REQUISITOS (Micro-RAG com embeddings e tutor do projeto) removido da Fase 8 em 09/12/2026: o tutor pertence à Fase 16 e a busca nos materiais segue por BM25. Os itens 6 a 9 viraram 5 a 8.
+- [x] Item 5 do REQUISITOS (Micro-RAG com embeddings e tutor do projeto) removido da Fase 8 em 09/12/2026: o tutor pertence à Fase 18 e a busca nos materiais segue por BM25. Os itens 6 a 9 viraram 5 a 8.
 - [~] Prompt dedicado para gerar a WBS com materiais: julgado desnecessário (o `projects.wbs-generation` já pede
   `sources`); reavaliar só se o volume de materiais estourar o contexto
 

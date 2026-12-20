@@ -1,7 +1,8 @@
 # Fase 10: a Aventura (requisitos)
 
 Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). A fatia 1
-está no código com o roteiro v1; o resto não. Os itens ainda não entraram no [REQUISITOS](REQUISITOS.md). O arco inteiro
+está no código com o roteiro v1; o resto não. Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
+que é onde se marca o andamento; aqui fica a referência de design. O arco inteiro
 está em [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md).
 
 ## Visão
@@ -123,20 +124,20 @@ emboscada, e no epílogo a vila conta outra história.
 
 Missões curtas e repetíveis, ao lado da campanha. Detalhes e exemplo no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#mural-de-contratos).
 
-| #    | Requisito                                                                                                                                                                |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato |
-| AV45 | 3 ofertas por dia, renovadas diariamente. Oferta não aceita some sem custo; nada tem prazo, multa ou meta diária                                                         |
-| AV46 | Antes do foco, escolher a quest da campanha ou um contrato, ligado a uma tarefa como no AV1                                                                              |
-| AV47 | Contrato de 1 a 3 focos; os de 2 ou mais têm uma complicação no meio, com decisão rápida e "a guilda decide" ao pular                                                    |
-| AV48 | Contrato montado por peças escritas à mão (quem pede, o que fazer, onde, complicação, recompensa) e sorteado no Backend, sem IA paga. Só em regiões já liberadas         |
-| AV49 | A mesma complicação não se repete antes de algumas semanas                                                                                                               |
-| AV50 | O mural reage às marcas e aos laços (ex.: Orvalho salva traz contratos da vila; Grolm livre, contratos de goblins)                                                       |
-| AV51 | O tipo do contrato combina com a tarefa ligada, pelas tags dela (ex.: estudo puxa contratos do arquivista; código, da forja de Gloin)                                    |
-| AV52 | Contrato especial semanal: um companheiro com laço Próximo ou mais traz um pedido pessoal de 4 a 6 focos ligado à ferida dele                                            |
-| AV53 | A recompensa de um contrato nunca supera a da campanha, para ele não virar caminho obrigatório                                                                           |
-| AV54 | Contratos dão XP normalmente; com o AV10, são o jeito de subir de nível enquanto a próxima região espera                                                                 |
-| AV55 | O mural continua depois do final da campanha e entre temporadas                                                                                                          |
+| #    | Requisito                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato                                                                                                                                                                                                                     |
+| AV45 | 3 ofertas por dia, renovadas diariamente. Oferta não aceita some sem custo; nada tem prazo, multa ou meta diária                                                                                                                                                                                                                                                                             |
+| AV46 | Antes do foco, escolher a quest da campanha ou um contrato, ligado a uma tarefa como no AV1                                                                                                                                                                                                                                                                                                  |
+| AV47 | Contrato de 1 a 3 focos; os de 2 ou mais têm uma complicação no meio, com decisão rápida e "a guilda decide" ao pular                                                                                                                                                                                                                                                                        |
+| AV48 | Contrato montado por peças escritas à mão (quem pede, o que fazer, onde, complicação, recompensa) e sorteado no Backend, sem IA paga. Só em regiões já liberadas                                                                                                                                                                                                                             |
+| AV49 | A mesma complicação não se repete antes de algumas semanas                                                                                                                                                                                                                                                                                                                                   |
+| AV50 | O mural reage às marcas e aos laços (ex.: Orvalho salva traz contratos da vila; Grolm livre, contratos de goblins)                                                                                                                                                                                                                                                                           |
+| AV51 | O tipo do contrato combina com a tarefa ligada pelo **projeto** dela: cada projeto pode ter uma afinidade opcional (estudo, código, escrita, manutenção…) que puxa os contratos do companheiro certo (estudo → arquivista; código → forja de Gloin; escrita → Ivo). Sem afinidade, o sorteio é livre. A tarefa não tem tags hoje; o classificador da Fase 11 pode sugerir a afinidade depois |
+| AV52 | Contrato especial semanal: um companheiro com laço Próximo ou mais traz um pedido pessoal de 4 a 6 focos ligado à ferida dele                                                                                                                                                                                                                                                                |
+| AV53 | A recompensa de um contrato nunca supera a da campanha, para ele não virar caminho obrigatório                                                                                                                                                                                                                                                                                               |
+| AV54 | Contratos dão XP normalmente; com o AV10, são o jeito de subir de nível enquanto a próxima região espera                                                                                                                                                                                                                                                                                     |
+| AV55 | O mural continua depois do final da campanha e entre temporadas                                                                                                                                                                                                                                                                                                                              |
 
 ### Fatia 2: Achados da névoa (side quests)
 

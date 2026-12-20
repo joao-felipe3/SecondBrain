@@ -212,6 +212,13 @@ a 5 também, porque é texto.
 | 19/12/2026 | 9     | Cenas de Orvalho e da ponte; Fiapo, armadilha, Grolm rendido e Bram com a viga, parados      |       15 |    12 | 1.548         |
 | 19/12/2026 | 9     | Fiapo, armadilha, Grolm e Bram: 5 animações e 4 pedidos de retrato                           |       12 |     9 | 1.539         |
 | 19/12/2026 | 9     | Árvore dos Nomes, sino sem badalo, 14 selos e 5 laços, parados                               |       25 |    11 | 1.528         |
+| 19/12/2026 | 10    | Minas, lote 1: mineira parada, Livro de Inspeção, portão, cadinho e pilha (2 de cada)        |        8 |     8 | 1.520         |
+| 19/12/2026 | 10    | Minas, lote 1: portão refeito (2) e o peitoral para a pilha montada por script               |        3 |     3 | 1.517         |
+| 19/12/2026 | 10    | Minas, lote 2: gesto e retrato da mineira e 7 objetos                                        |       12 |     9 | 1.508         |
+| 19/12/2026 | 10    | Pântano: 4 personagens, 12 objetos e 2 cabanas; carrinho das Minas refeito                   |       27 |    19 | 1.489         |
+| 19/12/2026 | 10    | Pântano: cinco peças refeitas                                                                |        5 |     5 | 1.484         |
+| 19/12/2026 | 10    | Ruínas: variações, gesto do arquivista e objetos                                             |       19 |    11 | 1.473         |
+| 19/12/2026 | 10    | 24 selos do Mapa de Destinos em três folhas; consertos por script                            |        8 |     3 | 1.470         |
 
 O Aprendiz passou do previsto em 15 gerações: corrida, fuga, defesa, vitória e colheita foram refeitas porque a espada sumia.
 A causa e a solução estão nos [pedidos](FASE-10-PIXELLAB-PEDIDOS.md), para as outras roupas não repetirem o erro.
@@ -249,7 +256,7 @@ das seções 2 e 3. Esta seção lista só a arte **nova** que a revisão pede. 
 | Mapa de Destinos da Floresta | 14 selos, um por marca                                                                                                                                                 |       14 |
 | Laços                        | 5 ícones, um por degrau                                                                                                                                                |        5 |
 | **Total agora**              |                                                                                                                                                                        |   **98** |
-| Selos das outras regiões     | Cerca de 30, quando os roteiros das regiões 2 a 5 estiverem escritos                                                                                                   |       30 |
+| Selos das outras regiões     | Cerca de 30, quando os roteiros das regiões 2 a 5 estiverem escritos. Desses, 24 já estão na seção 10                                                                  |       30 |
 | **Total com os selos**       |                                                                                                                                                                        |  **128** |
 | **Com 50% para refazer**     |                                                                                                                                                                        | **~190** |
 
@@ -277,3 +284,72 @@ Depois da aprovação do roteiro v2. Nada aqui entra no Pomodoro antes da etapa 
 - [ ] Final: Cavaleiro rachado e Aldren sem elmo ajoelhado. A Cadeira de Lio vai junto.
 - [ ] Achados das regiões 2 a 5 e o Barqueiro.
 - [ ] Selos das outras regiões, só depois dos roteiros delas.
+
+## 10. Arte das Minas, do Pântano e das Ruínas (19/12/2026)
+
+Os roteiros das regiões 2 a 4 foram escritos em 19/12/2026: [Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md),
+[Pântano](FASE-10-AVENTURA-ROTEIRO-PANTANO.md) e [Ruínas](FASE-10-AVENTURA-ROTEIRO-RUINAS.md). A seção 9 já cobre os
+Achados (Molde Partido, Pedra Sem Fim, Fita de Lio, Barqueiro, Partitura, Estátua com Rosto) e o kobold lixando. Esta seção
+lista só o que os roteiros pedem **a mais**. Os pedidos em inglês estão nos
+[pedidos](FASE-10-PIXELLAB-PEDIDOS.md#minas-pântano-e-ruínas-19122026).
+
+### Quantas gerações
+
+| Frente                    | O que entra                                                                                                                                                                                  | Gerações |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------: |
+| Minas: personagem         | A mineira do suporte: parado, gesto e retrato                                                                                                                                                |        6 |
+| Minas: objetos            | Livro de Inspeção, portão com carimbo e tubo (2), pilha dos refeitos (2), suporte de lamparina, armadura pequena, carrinho de minério, cadinho (2), chaleira, rebite, Lâmina Pronta, minério |       14 |
+| Pântano: personagens      | Bartô, o sapo do portão (parado e retrato), Nara sentada na lama com o lenço cinza, Pip sem capuz (retrato)                                                                                  |        8 |
+| Pântano: objetos          | Caixinha do Barqueiro, árvore das fitas (2), galho com fitas, balsa, ponte de cordas (2), tábua pintada, junco, 3 ícones de fita (ativa, cumprida, solta)                                    |       12 |
+| Pântano: cenas            | Interior da cabana de Korga e interior da cabana de Morga, uma cena cada, em até 3 versões                                                                                                   |        6 |
+| Ruínas: variações         | Armadura Oca ajoelhada, Escriba com rosto, Ivo cantando, gesto do arquivista restaurando                                                                                                     |       12 |
+| Ruínas: objetos           | Mesa de restauro (2), página rasgada, pórtico dos nomes (2), corredor dos nomes (2)                                                                                                          |        7 |
+| Selos do Mapa de Destinos | 24 selos (8 por região) em duas folhas, com retoques                                                                                                                                         |        8 |
+| **Total agora**           |                                                                                                                                                                                              |   **73** |
+| **Com 50% para refazer**  |                                                                                                                                                                                              | **~110** |
+
+- **Os 24 selos saem dos "cerca de 30" da seção 9.** Os do Salão Vazio, já escritos, estão na subseção abaixo. O
+  total da seção 9 sobe de 128 para cerca de 171 sem a folga.
+- **Cabe no mês:** o saldo na última linha do gasto real é 1.528. Herói, capa e espada, que ainda faltam, continuam sendo a
+  maior parte.
+- **O que é script, não PixelLab:** a bigorna e as demais marcas riscadas a carvão no mapa do Saguão (feitas com os ícones de
+  32 px), o brilho do cadinho, a crônica apagada e restaurada (só exibição), as rachaduras de Dorn se desfazendo, as fitas
+  voando quando Morga as solta e a luz da Estátua com Rosto acendendo.
+- **O que reaproveita desenhos que já existem:** o gesto de Ivo cantando e o do arquivista partem dos desenhos aprovados; o
+  Escriba com rosto e a Armadura Oca ajoelhada partem dos monstros aprovados. Nenhum personagem é redesenhado.
+- **Ordem de corte, se faltar saldo:** selos das Ruínas e do Pântano (usar os da Floresta como modelo, sem arte nova),
+  interiores das cabanas (usar a trilha da região), ícones de fita (texto), pilha dos refeitos e carrinho de minério.
+
+### Etapa 10. Minas, Pântano e Ruínas
+
+Depois da aprovação dos três roteiros. Nada aqui entra no Pomodoro antes da etapa 7.
+
+- [ ] Personagens: a mineira, Bartô, Nara sentada com o lenço cinza e Pip sem capuz.
+- [ ] Variações das Ruínas: Armadura Oca ajoelhada, Escriba com rosto, Ivo cantando e o arquivista restaurando.
+- [ ] Objetos das Minas: portão, Livro de Inspeção, cadinho e pilha dos refeitos primeiro, porque aparecem nos gargalos.
+- [ ] Objetos do Pântano: árvore das fitas, balsa, ponte de cordas e os 3 ícones de fita.
+- [ ] Objetos das Ruínas: mesa de restauro, pórtico e corredor dos nomes.
+- [ ] Interiores das cabanas de Korga e de Morga.
+- [ ] 24 selos do Mapa de Destinos, só depois de aprovados os três roteiros.
+
+### Salão Vazio e relíquias
+
+O [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md) reaproveita quase tudo: Aldren, Lio, a Cadeira de Lio, o
+Espelho do Saguão e os Ecos da Névoa (monstros recoloridos por script) já existem. Entra só o que falta:
+
+| Frente                         | O que entra                                                                                                                | Gerações |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------: |
+| Objetos do Salão               | Estandarte rasgado e estandarte remendado (1 cada), parede de espelho escuro (2)                                           |        4 |
+| Selos do Salão                 | 9 selos (6 marcas e os 3 finais), em mais uma folha                                                                        |        3 |
+| Relíquias                      | 8 ícones de 32 px: Mapa Inteiro, Meia Carta, Rebite, Fita de Pip, Pena do Coro, Armadura Vazia, Giz de Lio e Mesa Completa |        8 |
+| **Total do Salão e relíquias** |                                                                                                                            |   **15** |
+
+- **Os selos do Salão passam dos "uns 6" para 9**, porque os três finais também ganham selo. O total da seção 10 sobe de 73
+  para 88, e com a folga, de ~110 para ~132.
+- **Script, não PixelLab:** a Armadura Vazia posta no Saguão (a armadura do Cavaleiro sem ninguém dentro, recolorida), a Mesa
+  Completa (a pintura do Saguão com a cadeira de Aldren ocupada), as rachaduras e o rosto sem elmo, e as vinhetas do espelho
+  (as silhuetas do Mapa de Destinos trocadas por código).
+- **Ordem de corte:** relíquias (usar texto), selos dos finais, espelho escuro (usar a parede do Espelho do Saguão).
+- [ ] Estandartes, parede de espelho e os 3 ícones de relíquia do Salão.
+- [ ] Os 5 ícones de relíquia das regiões anteriores.
+- [ ] 9 selos do Salão, depois de aprovado o roteiro.
