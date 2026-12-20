@@ -80,6 +80,31 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(await view()).toMatchObject({ focusDone: 0, herbs: 2, camp: null });
   });
 
+  it('depois de dias parado, o próximo foco da aventura abre com "O Retorno"', async () => {
+    await chooseQuest();
+    await focus();
+    await conn
+      .collection('adventure_states')
+      .updateOne({ userId: USER }, { $set: { lastFocusAt: new Date(Date.now() - 3 * 86_400_000) } });
+    // um foco fora da quest não apaga a ausência
+    await focus('6b1f66eefb42439544e06d99');
+    await focus();
+
+    expect((await view()).camp.scene.lines[0].text).toContain('Você voltou.');
+    await focus();
+    expect(JSON.stringify((await view()).camp.scene)).not.toContain('Você voltou.');
+  });
+
+  it('um lugar fechado não recebe visita, e voltar à trilha é sempre possível', async () => {
+    await view();
+    await http.post(`/adventure/place/${USER}`).send({ placeId: 'fenda' }).expect(400);
+    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { region: 'swamp' } });
+    await http.post(`/adventure/place/${USER}`).send({ placeId: 'fenda' }).expect(201);
+    expect(await view()).toMatchObject({ outing: 'forest' });
+    await http.post(`/adventure/place/${USER}`).send({}).expect(201);
+    expect(await view()).toMatchObject({ outing: null });
+  });
+
   it('o foco abre o acampamento, a decisão muda as ervas e não se repete', async () => {
     await chooseQuest();
     for (let i = 0; i < 3; i += 1) await focus();

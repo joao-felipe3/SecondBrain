@@ -28,6 +28,7 @@ import {
   revealedShare,
   viewDecision,
 } from '../rules/campaign.util';
+import { leavePlace, placeOf, placesOf, visitPlace, type PlaceView } from '../rules/places.util';
 import { AdventureState, type AdventureQuest, type StoredCamp } from '../schemas/adventure-state.schema';
 
 export interface AdventureView {
@@ -53,6 +54,10 @@ export interface AdventureView {
   camp: StoredCamp | null;
   decision: ReturnType<typeof viewDecision>;
   ending: Ending | null;
+  /** os lugares das regiões já visitadas */
+  places: PlaceView[];
+  /** a região do lugar que está sendo visitado, para o palco do foco */
+  outing: RegionId | null;
 }
 
 export interface FinishedFocus {
@@ -61,11 +66,16 @@ export interface FinishedFocus {
 }
 
 const DUPLICATE_KEY = 11000;
+/** "O Retorno" (AV38): dois dias ou mais sem nenhum foco */
+const AWAY_MS = 2 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class AdventureService {
   /** o dado; os testes podem fixá-lo */
   random: Random = Math.random;
+
+  /** o relógio; os testes podem fixá-lo */
+  now = (): Date => new Date();
 
   constructor(
     @InjectModel(AdventureState.name) private readonly states: Model<AdventureState>,
@@ -91,15 +101,22 @@ export class AdventureService {
    */
   async onFocusFinished(userId: string, focus: FinishedFocus): Promise<boolean> {
     const doc = await this.load(userId);
-    if (!doc.quest || doc.quest.taskId !== focus.taskId) return false;
+    const now = this.now();
+    const away = !!doc.lastFocusAt && now.getTime() - doc.lastFocusAt.getTime() >= AWAY_MS;
+    if (!doc.quest || doc.quest.taskId !== focus.taskId) {
+      // a volta só é contada num foco da aventura: até lá, a ausência fica guardada
+      if (!away) await this.states.updateOne({ userId: String(userId) }, { $set: { lastFocusAt: now } });
+      return false;
+    }
     if (doc.processedSessions.includes(focus.sessionId)) return false;
 
-    const { state, camp } = completeFocus(campaignOf(doc), doc.quest.kind, this.random);
+    const { state, camp } = completeFocus(campaignOf(doc), doc.quest.kind, this.random, away);
     const result = await this.states.updateOne(
       { userId: String(userId), processedSessions: { $ne: String(focus.sessionId) } },
       {
         $set: {
           ...state,
+          lastFocusAt: now,
           camp: { ...camp, outcome: null },
           ...(camp.ending ? { endingId: camp.ending.id } : {}),
         },
@@ -126,6 +143,16 @@ export class AdventureService {
     if (!next) throw new BadRequestException('Ainda não há para onde seguir.');
     const state = enterRegion(campaignOf(doc), next);
     return this.save(userId, { ...state, camp: null, endingId: null });
+  }
+
+  /** Ir a um lugar antigo, ou voltar à trilha com `null`; o que já foi visto lá fica. */
+  async goTo(userId: string, placeId: string | null): Promise<AdventureView> {
+    const doc = await this.load(userId);
+    const state = campaignOf(doc);
+    const { outing } = this.rule(() =>
+      placeId === null ? leavePlace(state) : visitPlace(state, placeId, !!doc.endingId),
+    );
+    return this.save(userId, { outing });
   }
 
   async lightLamp(userId: string): Promise<AdventureView> {
@@ -219,6 +246,8 @@ export class AdventureService {
       camp: doc.camp ?? null,
       decision: viewDecision(state),
       ending: doc.endingId ? endingOfRegion(state, doc.endingId) : null,
+      places: placesOf(state, !!doc.endingId),
+      outing: (state.outing && placeOf(state.outing)?.region) || null,
     };
   }
 }
@@ -248,6 +277,9 @@ function campaignOf(doc: AdventureState): CampaignState {
   return {
     ...region,
     version,
+    ...(doc.returns ? { returns: doc.returns } : {}),
+    ...(doc.outing ? { outing: doc.outing } : {}),
+    ...(doc.places ? { places: doc.places } : {}),
     focusDone: doc.focusDone,
     herbs: doc.herbs,
     potions: doc.potions,

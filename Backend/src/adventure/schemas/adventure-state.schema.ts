@@ -93,6 +93,19 @@ export class AdventureState {
   @Prop({ type: String, default: null })
   endingId!: EndingId | null;
 
+  @Prop({ type: String })
+  outing?: string | null;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  places?: Record<string, number>;
+
+  /** o fim do último foco, para reconhecer a volta depois de dias parado */
+  @Prop({ type: Date })
+  lastFocusAt?: Date;
+
+  @Prop({ type: Number })
+  returns?: number;
+
   /** últimas sessões que já renderam: o mesmo foco não conta duas vezes */
   @Prop({ type: [String], default: [] })
   processedSessions!: string[];

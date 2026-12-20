@@ -57,7 +57,19 @@ export interface CampOption {
   available: boolean;
 }
 
+export interface AdventurePlace {
+  id: string;
+  region: RegionId;
+  title: string;
+  status: 'locked' | 'open' | 'here' | 'done';
+  hint: string | null;
+}
+
 export interface AdventureView {
+  /** os lugares antigos já conhecidos */
+  places?: AdventurePlace[];
+  /** a região do lugar que está sendo visitado */
+  outing?: RegionId | null;
   region: RegionId;
   /** vem preenchida quando a região terminou e há para onde seguir */
   nextRegion: RegionId | null;
@@ -175,6 +187,7 @@ export function useAdventure() {
     decide: (optionId: string | null) => send(`decision/${getUserId()}`, { optionId }),
     lightLamp: () => send(`lamp/${getUserId()}`),
     travel: () => send(`travel/${getUserId()}`),
+    goTo: (placeId: string | null) => send(`place/${getUserId()}`, { placeId }),
     brew: () => send(`potion/${getUserId()}/brew`),
     drink: () => send(`potion/${getUserId()}/drink`),
   };

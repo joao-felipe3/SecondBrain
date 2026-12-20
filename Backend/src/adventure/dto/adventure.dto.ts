@@ -18,3 +18,11 @@ export class DecideDto {
   @MaxLength(32)
   optionId?: string | null;
 }
+
+export class PlaceDto {
+  /** ausente ou nulo: voltar à trilha */
+  @IsOptional()
+  @IsString()
+  @MaxLength(32)
+  placeId?: string | null;
+}

@@ -113,3 +113,22 @@ describe('o Salão Vazio', () => {
     expect(play(salao()).titles).toHaveLength(20);
   });
 });
+
+describe('O Retorno', () => {
+  it('abre o acampamento com a volta e sobe o Eco no máximo duas vezes', () => {
+    let state = salao();
+    const before = echoOf(state);
+    for (let i = 0; i < 3; i++) {
+      const done = completeFocus(state, 'gather', () => 0.99, true);
+      expect(done.camp.scene?.lines[0]?.text).toContain('Você voltou.');
+      state = done.state;
+    }
+    expect(echoOf(state)).toBe(before + 2);
+  });
+
+  it('não aparece para quem não ficou parado', () => {
+    const done = completeFocus(salao(), 'gather', () => 0.99);
+    expect(done.camp.scene?.lines.map((l) => l.text).join(' ')).not.toContain('Você voltou.');
+    expect(done.state.returns).toBeUndefined();
+  });
+});

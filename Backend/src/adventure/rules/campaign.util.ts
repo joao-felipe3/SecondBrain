@@ -26,10 +26,12 @@ import type {
   StoryVersion,
 } from '../adventure.types';
 import { CURRENT_STORY } from '../content/forest';
+import { PLACE_DECISIONS } from '../content/places.content';
 import { contentOf } from '../content/regions';
 import { rollD20 } from './dice.util';
-import { echoOf } from './echo.util';
+import { echoOf, MAX_RETURNS } from './echo.util';
 import { herbsForFocus } from './loot.util';
+import { placeOf } from './places.util';
 
 const MAX_BOND = 4;
 const MAX_QUALITY = 4;
@@ -103,6 +105,7 @@ export function enterRegion(state: CampaignState, region: RegionId): CampaignSta
     answers: state.answers ?? {},
     seen: [],
     side: null,
+    outing: null,
   };
 }
 
@@ -120,7 +123,7 @@ function addBonds(bonds: Bonds, ...changes: (BondChange | undefined)[]): Bonds {
 }
 
 type Told = Pick<CampaignState, 'marks' | 'enough' | 'answers' | 'word' | 'ribbons' | 'memory'> &
-  Partial<Pick<CampaignState, 'bonds'>>;
+  Partial<Pick<CampaignState, 'bonds' | 'returns'>>;
 
 function matches(rule: MarkRule | undefined, state: Told): boolean {
   if (!rule) return true;
@@ -156,7 +159,7 @@ export function pickVariant(scene: FocusScene, state: Mark[] | Told): SceneVaria
 
 function decisionOf(state: CampaignState): Decision | null {
   const id = state.pendingDecision;
-  return id ? (contentOf(state).decisions[id] ?? null) : null;
+  return id ? (contentOf(state).decisions[id] ?? PLACE_DECISIONS[id] ?? null) : null;
 }
 
 /** A opção como ela vale para quem está jogando. */
@@ -393,16 +396,69 @@ function sideFocus(state: CampaignState, quest: QuestKind, random: Random) {
   };
 }
 
+/** Um foco num lugar antigo: rende o saque e conta a cena, sem andar na trilha da região. */
+function placeFocus(state: CampaignState, quest: QuestKind, random: Random) {
+  const place = placeOf(state.outing!)!;
+  const done = state.places?.[place.id] ?? 0;
+  const step = place.steps[done];
+  const loot = lootFor(state, quest, random);
+  const next: CampaignState = {
+    ...state,
+    herbs: addHerbs(state, loot.herbs),
+    ...(state.stock === undefined ? {} : { stock: addStock(state, loot.stock) }),
+    pendingDecision: step.decision ?? null,
+    places: { ...state.places, [place.id]: done + 1 },
+    outing: done + 1 >= place.steps.length ? null : place.id,
+  };
+  const extra = (step.also ?? []).filter((e) => matches(e.when, state)).flatMap((e) => e.lines);
+  return {
+    state: next,
+    camp: {
+      focus: state.focusDone,
+      herbsGained: next.herbs - state.herbs,
+      bagFull: next.herbs - state.herbs < loot.herbs,
+      stockGained: (next.stock ?? 0) - (state.stock ?? 0),
+      scene: { title: place.title, lines: [...step.lines, ...extra], boss: false },
+      decision: next.pendingDecision,
+      bossOutcome: null,
+      ending: null,
+    } satisfies Camp,
+  };
+}
+
+/** "O Retorno": quem volta de dias parado é reconhecido, nunca cobrado. */
+const RETURN_LINES: DialogueLine[] = [
+  {
+    who: 'narrador',
+    text: 'A névoa recuou quando você atravessou a porta. Aldren nunca voltou. Você voltou.',
+  },
+];
+
+/** Um foco concluído; `away` é o primeiro depois de dois dias ou mais parado. */
+export function completeFocus(
+  previous: CampaignState,
+  quest: QuestKind,
+  random: Random,
+  away = false,
+): { state: CampaignState; camp: Camp } {
+  if (!away) return advance(previous, quest, random);
+  const returns = Math.min(MAX_RETURNS, (previous.returns ?? 0) + 1);
+  const { state, camp } = advance({ ...previous, returns }, quest, random);
+  const scene = camp.scene ?? { title: 'O Retorno', lines: [], boss: false };
+  return { state, camp: { ...camp, scene: { ...scene, lines: [...RETURN_LINES, ...scene.lines] } } };
+}
+
 /**
  * Um foco concluído: rende o saque e abre o acampamento. Decisão que ficou sem resposta conta como pulada, para nada
  * se acumular. Depois do último foco da região, só o saque continua.
  */
-export function completeFocus(
+function advance(
   previous: CampaignState,
   quest: QuestKind,
   random: Random,
 ): { state: CampaignState; camp: Camp } {
   const base = previous.pendingDecision ? resolveDecision(previous, null, random).state : previous;
+  if (base.outing) return placeFocus(base, quest, random);
   if (base.side) return sideFocus(base, quest, random);
   const { scenes, tuning, visit } = contentOf(base);
   const focus = base.focusDone + 1;

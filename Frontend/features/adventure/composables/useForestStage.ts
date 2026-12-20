@@ -45,8 +45,10 @@ export function useForestStage(taskId: () => string | null | undefined) {
     const quest = view.value?.quest;
     if (!quest || quest.taskId !== taskId()) return null;
     const focus = view.value!.focusDone + 1;
-    const { region = 'forest', length } = view.value!;
-    const monster = foeAt(region, focus, length);
+    const { outing, length } = view.value!;
+    // numa visita, o palco é o da região antiga, sem chefe
+    const region = outing ?? view.value!.region ?? 'forest';
+    const monster = outing ? regionOf(outing).foes.early : foeAt(region, focus, length);
     const boss = monster === regionOf(region).foes.boss;
     const familiar = familiarFor(region, view.value!.marks);
     return { quest: quest.kind, region, boss, monster, familiar };

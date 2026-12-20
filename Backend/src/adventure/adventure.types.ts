@@ -67,7 +67,14 @@ export type Mark =
   | 'final-inteiro'
   | 'final-rachado'
   | 'final-desarmado'
-  | 'nara-voltou';
+  | 'nara-voltou'
+  // lugares que se abrem com uma relíquia
+  | 'semente-plantada'
+  | 'semente-guardada'
+  | 'forja-acesa'
+  | 'forja-em-paz'
+  | 'nomes-lidos'
+  | 'nomes-guardados';
 export type DecisionId =
   | 'scout'
   | 'trap'
@@ -115,7 +122,10 @@ export type DecisionId =
   | 'mirror'
   | 'speaker'
   | 'helm'
-  | 'mantle';
+  | 'mantle'
+  | 'place-fenda'
+  | 'place-forja'
+  | 'place-sino';
 export type Companion = 'nara' | 'bram' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo';
 export type EndingId =
   'two-chairs' | 'empty-chair' | 'anvil' | 'ribbon' | 'quill' | 'whole' | 'cracked' | 'disarmed';
@@ -137,6 +147,12 @@ export interface CampaignState {
   bonds: Bonds;
   pendingDecision: DecisionId | null;
   lampLit: boolean;
+  /** o lugar antigo que está sendo visitado; a trilha da região espera */
+  outing?: string | null;
+  /** quantas cenas de cada lugar já foram vistas */
+  places?: Record<string, number>;
+  /** quantas vezes "O Retorno" já contou para o Eco (até 2) */
+  returns?: number;
   /** ausente é a Floresta */
   region?: RegionId;
   /** o recurso próprio da região: minério nas Minas, junco no Pântano */
@@ -403,4 +419,17 @@ export interface RegionContent {
   sides?: SideQuest[];
   /** uma visita que chega sozinha no acampamento, `after` focos depois do fim; acontece uma vez, pela marca */
   visit?: { after: number; when: MarkRule; mark: Mark; title: string; lines: DialogueLine[] };
+}
+
+/** Um canto de uma região antiga que só abre com a relíquia de outra, terminada depois. */
+export interface Place {
+  id: string;
+  region: RegionId;
+  /** a região cuja relíquia abre o lugar */
+  key: RegionId;
+  title: string;
+  /** o que se sabe dele enquanto está fechado */
+  locked: string;
+  /** um foco por cena */
+  steps: { lines: DialogueLine[]; decision?: DecisionId; also?: SceneExtra[] }[];
 }

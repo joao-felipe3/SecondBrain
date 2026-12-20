@@ -587,6 +587,6 @@ Está em `Backend/src/adventure/content/salao.content.ts`, e o Eco em `rules/ech
 - **Espelho:** a versão da vinheta depende de uma marca só por região; "Pip decide" é uma fala, sem efeito.
 - **Gestos do foco 18:** valem para quem você escolheu; na pausa pulada, só a fala de Korga. O de Ivo não distingue a canção.
 - **Lâmina Pronta:** o golpe de Gloin é só texto, e aparece sempre que a forja não foi apagada.
-- **Falta:** a cena "O Retorno" (2 pontos de Eco), o contrato que traz a Nara de volta, os 9 selos, a arte das cinco
+- **Falta:** os 9 selos, a arte das cinco
   regiões juntas no Mapa de Destinos e a abertura pelo nível 35.
 - **Ecos da Névoa:** o foco usa os monstros comuns; as folhas cinza não foram ligadas.

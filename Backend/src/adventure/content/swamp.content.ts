@@ -1005,6 +1005,18 @@ export const SWAMP: RegionContent = {
           ],
         },
         {
+          when: 'emboscada-negociada',
+          boss: { outcome: 'accepted', decision: 'ribbons' },
+          lines: [
+            tell('Morga vê os sapos parados entre vocês e apoia o cajado no chão. Não há luta.'),
+            say('morga', 'Se eles confiam em você, eu escuto.'),
+            say(
+              'morga',
+              'Se soltar as fitas, ninguém lembra. Se não soltar, alguém tem de guardar, e eu cansei.',
+            ),
+          ],
+        },
+        {
           boss: { outcome: 'defeated', decision: 'ribbons' },
           lines: [
             tell('Morga cai sem rancor, e as fitas se agitam ao vento.'),

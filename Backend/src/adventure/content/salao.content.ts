@@ -441,7 +441,7 @@ export const SALAO: RegionContent = {
       title: 'A ponte sobre nada',
       variants: [{ lines: [tell('Uma porta sem parede. Brasa a atravessa e volta, satisfeito.')] }],
       pool: [
-        scene('V5', [say('ivo', 'A nota voltou igual. Sabe o que é isso? O fim da canção.')], {
+        scene('V5', [say('ivo', 'A nota voltou igual, e sabe o que é isso? O fim da canção.')], {
           bonds: { ivo: 1 },
         }),
         scene('V6', [tell('Ivo cantarola, Korga desafina, e os dois chegam ao mesmo verso.')], {
@@ -575,7 +575,7 @@ export const SALAO: RegionContent = {
       act: 'transformation',
       title: 'Quem fala primeiro',
       decision: 'speaker',
-      variants: [{ lines: [say('aldren', 'Eu escuto um de vocês. Um por vez. Quem fala?')] }],
+      variants: [{ lines: [say('aldren', 'Eu escuto um de vocês, um por vez. Quem fala?')] }],
     },
     {
       focus: 17,
@@ -663,7 +663,7 @@ export const SALAO: RegionContent = {
           when: disarmed,
           lines: [
             tell('Aldren põe a espada no chão e tira o elmo com as duas mãos.'),
-            say('aldren', 'Eu não queria sentir. Eu senti. Está tudo bem.'),
+            say('aldren', 'Eu não queria sentir, mas senti. Está tudo bem.'),
           ],
         },
         {

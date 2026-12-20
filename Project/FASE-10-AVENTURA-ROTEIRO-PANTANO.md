@@ -373,10 +373,11 @@ Prepara o chefe. Com `emboscada-negociada`, os sapos formam fila ao seu lado, de
 
 O chefe é o mesmo para todos. O combate continua vindo da sua tarefa; as marcas e a Palavra decidem como termina.
 
-| Desfecho          | Quando                        | O que acontece                                                                                              |
-| ----------------- | ----------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| Morga cede        | Palavra 3 ou 4, ou `promessa` | Ela olha as fitas no seu pulso e abaixa o cajado. _"Alguém cumpriu."_ A luta é curta, e acaba numa conversa |
-| Morga é derrotada | Palavra 0 a 2, sem `promessa` | A luta vem inteira da sua tarefa. Morga cai sem rancor, e as fitas se agitam ao vento                       |
+| Desfecho          | Quando                                   | O que acontece                                                                                                |
+| ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Morga cede        | Palavra 3 ou 4, ou `promessa`            | Ela olha as fitas no seu pulso e abaixa o cajado. _"Alguém cumpriu."_ A luta é curta, e acaba numa conversa   |
+| Morga é derrotada | Palavra 0 a 2, sem `promessa`            | A luta vem inteira da sua tarefa. Morga cai sem rancor, e as fitas se agitam ao vento                         |
+| Morga escuta      | `emboscada-negociada`, sem os dois acima | Os sapos ficam entre vocês, ela apoia o cajado no chão e não há luta. _"Se eles confiam em você, eu escuto."_ |
 
 Variantes de cena, em qualquer desfecho:
 

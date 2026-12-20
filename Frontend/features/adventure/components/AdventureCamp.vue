@@ -40,6 +40,7 @@
         <div v-if="showMap">
           <CampaignMap :region="regionIndex" :max-zoom="2" />
           <AdventureMap :view="view" />
+          <AdventurePlaces />
         </div>
 
         <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
@@ -178,6 +179,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CampScene from '~/features/adventure/components/CampScene.vue';
 import { campCast, personOf } from '~/features/adventure/composables/campCast';
 import { familiarFor } from '~/features/adventure/composables/useForestStage';
+import AdventurePlaces from '~/features/adventure/components/AdventurePlaces.vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
 import { useAdventure } from '~/features/adventure/composables/useAdventure';
 import { REGIONS, regionOf } from '~/features/adventure/composables/regions';

@@ -349,3 +349,16 @@ onde é testada. Marca definida e nunca testada é bug.
 | Bastante                                            | qualidade | Minas, decisões 1, 4 e 6 e Achado        | Minas chefe                                                 |
 | Eco de Aldren                                       | qualidade | Todas as regiões                         | Salão Vazio                                                 |
 | Vigília                                             | qualidade | Comportamento                            | Saguão                                                      |
+
+## Lugares antigos (20/12/2026)
+
+As relíquias funcionam como chaves, no estilo das insígnias: a de uma região abre um canto de uma região anterior. A
+visita é opcional, não tem prazo e não anda a trilha da região atual. São duas cenas, uma escolha e o retorno dela.
+
+| Lugar            | Onde     | Abre com         |
+| ---------------- | -------- | ---------------- |
+| A fenda lacrada  | Floresta | O Rebite (Minas) |
+| A forja submersa | Minas    | A Fita de Pip    |
+| O sino sem corda | Pântano  | A Pena do Coro   |
+
+Falta: o nível do herói liberando monstros mais difíceis (AV10).
