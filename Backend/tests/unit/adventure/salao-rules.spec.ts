@@ -50,6 +50,17 @@ describe('o Salão Vazio', () => {
     expect(scenes.map((s) => s.focus)).toEqual(Array.from({ length: tuning.length }, (_, i) => i + 1));
   });
 
+  it('a Nara que ficou chega sozinha, três focos depois do fim, uma vez só', () => {
+    let state = play(salao({ marks: ['nara-fica'] })).state;
+    const titles = [1, 2, 3, 4].map(() => {
+      const done = completeFocus(state, 'gather', () => 0.99);
+      state = done.state;
+      return done.camp.scene?.title ?? '';
+    });
+    expect(titles).toEqual(['', '', 'O lenço no encosto', '']);
+    expect(state.marks).toContain('nara-voltou');
+  });
+
   it('o Eco soma marcas e respostas', () => {
     expect(echoOf({ marks: [], answers: {} })).toBe(0);
     expect(echoOf({ marks: ['nara'], answers: { wall: 'lio', portico: null } })).toBe(3);

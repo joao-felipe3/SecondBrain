@@ -44,7 +44,8 @@ export function companionsBack(view: AdventureView | null | undefined): string[]
     (finished.includes('forest') && at > 0 && marks.includes('nara')) ||
     (finished.includes('swamp') && marks.includes('nara-resgatada')) ||
     // no último final, é o Aldren que a traz
-    (marks.includes('final-desarmado') && marks.includes('nara-fica'))
+    (marks.includes('final-desarmado') && marks.includes('nara-fica')) ||
+    marks.includes('nara-voltou')
   )
     back.add('nara');
   return [...back];

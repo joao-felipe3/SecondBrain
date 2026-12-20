@@ -101,3 +101,9 @@ Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 - **Herói (roupas, capa e espada):** adiado de propósito.
 
 As seções 1 a 3 são de 18/12 e não contam as Minas, o Pântano e as Ruínas, que já estão no código.
+
+- **Mural de contratos (AV44 a AV55): descartado.** A gamificação é secundária e não disputa com o propósito do
+  aplicativo; o mural de tarefas já concentra os contratos. As menções ao mural de contratos na campanha e nos roteiros
+  ficam sem efeito.
+- **Volta da Nara:** três focos com quest depois do fim do Salão, ela chega sozinha no acampamento (`nara-fica`, menos no
+  Final C, em que Aldren já a traz). As falas são rascunho para revisar.

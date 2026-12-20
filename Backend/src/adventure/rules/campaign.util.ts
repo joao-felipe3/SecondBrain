@@ -404,10 +404,12 @@ export function completeFocus(
 ): { state: CampaignState; camp: Camp } {
   const base = previous.pendingDecision ? resolveDecision(previous, null, random).state : previous;
   if (base.side) return sideFocus(base, quest, random);
-  const { scenes, tuning } = contentOf(base);
+  const { scenes, tuning, visit } = contentOf(base);
   const focus = base.focusDone + 1;
   const scene = scenes.find((s) => s.focus === focus);
   const staged = scene ? stageScene(scene, base, random) : null;
+  const visiting =
+    visit && focus >= tuning.length + visit.after && matches(visit.when, base) ? visit : null;
 
   const rolled = lootFor(base, quest, random);
   const loot = Math.max(0, rolled.herbs + (staged?.herbs ?? 0));
@@ -418,7 +420,7 @@ export function completeFocus(
     focusDone: focus,
     herbs: addHerbs(base, found),
     ...(tuning.stock ? { stock: addStock(base, rolled.stock) } : {}),
-    marks: addMark(base.marks, staged?.boss?.mark),
+    marks: addMark(addMark(base.marks, staged?.boss?.mark), visiting?.mark),
     bonds: staged?.bonds ? addBonds(base.bonds, staged.bonds) : base.bonds,
     pendingDecision: staged?.decision ?? null,
     lampLit: staged?.usedLamp ? false : base.lampLit,
@@ -444,7 +446,9 @@ export function completeFocus(
       herbsGained: state.herbs - base.herbs,
       bagFull: state.herbs - base.herbs < found,
       ...(tuning.stock ? { stockGained: (state.stock ?? 0) - (base.stock ?? 0) } : {}),
-      scene: staged?.shown ?? null,
+      scene: visiting
+        ? { title: visiting.title, lines: visiting.lines, boss: false }
+        : (staged?.shown ?? null),
       decision: state.pendingDecision,
       bossOutcome: staged?.boss?.outcome ?? null,
       ending: closing?.ending ?? null,

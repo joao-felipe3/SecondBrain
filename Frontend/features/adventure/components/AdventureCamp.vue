@@ -222,7 +222,7 @@ const bonds = computed(() => {
   if (data.region && data.region !== 'forest') {
     const { gloin = 0, korga = 0, pip = 0, arquivista = 0, ivo = 0 } = data.bonds;
     const mines = data.region === 'mines';
-    const withNara = data.marks.includes('nara') || data.marks.includes('nara-resgatada');
+    const withNara = ['nara', 'nara-resgatada', 'nara-voltou'].some((mark) => data.marks.includes(mark));
     const met = (at: number) => data.focusDone >= at;
     // Korga e Pip chegam no Pântano e seguem com a guilda
     const orc =

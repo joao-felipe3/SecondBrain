@@ -225,6 +225,8 @@ Em 2 focos você descobre que era Lio, e que quem riscou foi Aldren.
 
 ## Mural de contratos
 
+> **Descartado em 20/12/2026:** disputaria com o mural de tarefas. Ver `FASE-10-PENDENCIAS.md`, seção 4.
+
 A campanha é a história principal. O contrato é a missão curta que você pega quando quer variar, quando a região está
 parada ou quando a campanha já acabou. Requisitos AV44 a AV55.
 

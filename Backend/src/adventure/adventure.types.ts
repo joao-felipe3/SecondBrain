@@ -66,7 +66,8 @@ export type Mark =
   | 'mao-estendida'
   | 'final-inteiro'
   | 'final-rachado'
-  | 'final-desarmado';
+  | 'final-desarmado'
+  | 'nara-voltou';
 export type DecisionId =
   | 'scout'
   | 'trap'
@@ -400,4 +401,6 @@ export interface RegionContent {
   /** vale o primeiro cujas condições todas se cumpram; o último não pede nada */
   endingOrder: { id: EndingId; needs: MarkRule[] }[];
   sides?: SideQuest[];
+  /** uma visita que chega sozinha no acampamento, `after` focos depois do fim; acontece uma vez, pela marca */
+  visit?: { after: number; when: MarkRule; mark: Mark; title: string; lines: DialogueLine[] };
 }

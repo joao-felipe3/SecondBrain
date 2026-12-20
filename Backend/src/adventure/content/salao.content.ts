@@ -787,6 +787,17 @@ export const SALAO: RegionContent = {
       ],
     },
   },
+  visit: {
+    after: 3,
+    when: { all: ['nara-fica'], none: ['final-desarmado', 'nara-voltou'] },
+    mark: 'nara-voltou',
+    title: 'O lenço no encosto',
+    lines: [
+      tell('A porta do Saguão abre tarde. Nara está do lado de fora, com lama até os joelhos.'),
+      say('nara', 'Esperei até entender que ninguém ia me mandar embora daqui.'),
+      tell('Ela tira o lenço do encosto da cadeira, amarra no braço e se senta.'),
+    ],
+  },
   endingOrder: [
     { id: 'disarmed', needs: [disarmed] },
     { id: 'cracked', needs: [cracked, 'mao-estendida'] },

@@ -124,6 +124,8 @@ emboscada, e no epílogo a vila conta outra história.
 
 Missões curtas e repetíveis, ao lado da campanha. Detalhes e exemplo no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#mural-de-contratos).
 
+> **AV44 a AV55 descartados em 20/12/2026.** A gamificação é secundária e não disputa com o propósito do aplicativo: as tarefas já são os contratos, no mural. Fica o texto abaixo só como registro. A volta da Nara virou uma visita no acampamento da pausa.
+
 | #    | Requisito                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato                                                                                                                                                                                                                     |
