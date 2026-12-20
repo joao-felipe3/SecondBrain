@@ -596,3 +596,17 @@ fala tem no máximo 2 frases, e cada decisão cabe em cerca de 60 palavras.
 - Definir o efeito da Lâmina Pronta.
 - Conferir no plano do PixelLab o que as Minas pedem de arte nova: a mineira, o Livro de Inspeção, o ícone de minério, a bigorna do mapa, o molde de ferro e a pedra lisa. Gloin, Dorn, o kobold e a forja parada já existem.
 - Revisar o tom do foco 12 com você: é a cena em que a região fala sobre culpa, e vale ouvir se pesa demais.
+
+## Implementação (19/12/2026)
+
+Está em `Backend/src/adventure/content/mines.content.ts`. O que ficou diferente deste rascunho:
+
+- **Focos:** são 22 seguidos, mais os Achados (2 e 3). A numeração acima pula 16, 17 e 21, que são dos Achados; o foco 22
+  do jogo é a chaleira do fim da região, e Dorn é o 20.
+- **Falas:** encurtadas para caber em 2 frases cada.
+- **Rumor da Pedra Sem Fim:** virou uma decisão no foco 14 (seguir ou não), porque os contratos de mineiros não existem.
+- **Caminho do goblin que falha:** não há "saque menor"; nada se perde.
+- **Abertura:** só ao terminar a Floresta (o "ou nível 5" não entrou).
+- **Ainda não feito:** o efeito da Lâmina Pronta, o Mapa de Destinos das Minas, o Eco de Aldren e a regra de não repetir
+  o mesmo personagem em duas cenas sorteadas seguidas.
+- **Números:** minério, dados e custos são os deste rascunho, sem simulação.

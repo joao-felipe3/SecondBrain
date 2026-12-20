@@ -663,3 +663,19 @@ que já existe desde a Floresta. Cada fala tem no máximo 2 frases, e cada decis
   sapo, o fogo-fátuo e a ilha já existem.
 - Revisar o tom do foco 14 e do foco 24 com você: são as cenas em que a região fala sobre culpa e sobre prender alguém a um
   trato.
+
+## Implementação (19/12/2026)
+
+Está em `Backend/src/adventure/content/swamp.content.ts`. O que ficou diferente deste rascunho:
+
+- **Falas:** encurtadas para caber em 2 frases cada.
+- **Limite de 3 fitas:** só existem três fitas do herói (sapo, chama e Nara), então o limite nunca estoura e Pip não precisa
+  desatar nenhuma.
+- **Barqueiro:** os contratos de Orvalho não existem; o rumor virou uma decisão no foco 13, e o achado vem depois do 18.
+- **Contratos do sapo:** a fita grande abre 2 focos extras e a pequena 1; a Palavra sobe quando eles terminam.
+- **Sem "um foco a menos"** ao seguir o fogo-fátuo, e desviar com Tomé não tira saque.
+- **Cena P17** fora: depois do foco 17 Nara está sempre com você.
+- **Abertura:** só ao terminar as Minas (o "ou nível 10" não entrou).
+- **Ainda não feito:** o Mapa de Destinos do Pântano, o Eco de Aldren, o preço de quebrar o trato no laço de Pip (teto em
+  "Próximo") e os contratos do mural depois das fitas.
+- **Números:** junco, dados e custos são os deste rascunho, sem simulação.

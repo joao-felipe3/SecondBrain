@@ -701,3 +701,19 @@ Cada fala tem no máximo 2 frases, e cada decisão cabe em cerca de 60 palavras.
   dos nomes, a Armadura Oca ajoelhada, o Escriba com rosto, Ivo cantando e o gesto do arquivista.
 - Revisar o tom do foco 16 e do foco 31 com você: são as cenas em que a região fala sobre esconder a verdade para proteger quem
   se ama.
+
+## Implementação (19/12/2026)
+
+Está em `Backend/src/adventure/content/ruins.content.ts`. O que ficou diferente deste rascunho:
+
+- **Não entrou, porque pede decisão sua:** a linha do que você fez de verdade (lê títulos de tarefas e pede a opção nas
+  configurações) e a crônica apagada na tela da Crônica.
+- **Restauro:** virou uma decisão única no foco 13 (escolher a região), e não uma mesa que se usa várias vezes.
+- **Falas:** encurtadas para caber em 2 frases cada.
+- **`nome-lio`:** nenhuma região grava essa marca; valem só as condições com `fita-de-lio`.
+- **Nomes no pórtico e na parede:** há dois companheiros para escolher em cada, não todos.
+- **Sino (foco 23):** "passar sem luta" é só texto; o combate continua vindo da tarefa.
+- **R10** depende só de `forja-apagada`, sem a condição de laço alto com Gloin.
+- **Abertura:** só ao terminar o Pântano (o "ou nível 20" não entrou).
+- **Ainda não feito:** o Mapa de Destinos das Ruínas e o Eco de Aldren.
+- **Números:** páginas, dados, custos e Lembrança são os deste rascunho, sem simulação.
