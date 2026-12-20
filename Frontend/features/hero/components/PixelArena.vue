@@ -90,6 +90,18 @@
           </ActionSpritePlayer>
         </div>
 
+        <!-- o familiar é da arte nova: a antiga tem outra grade -->
+        <SceneFamiliar
+          v-if="newArt && familiar"
+          :key="familiar"
+          :familiar="familiar"
+          :spot="familiarSpot"
+          :zoom="zoom"
+          :moving="gathering && heroAction === 'run'"
+          :faces-left="gathering && gather.flip.value"
+          :victorious="defeated"
+        />
+
         <!-- efeitos por ação do herói (defesa, corrida/fuga, vitória) -->
         <span
           v-if="heroAction === 'defend'"
@@ -174,6 +186,8 @@ import GatherHerbs from '~/features/adventure/components/GatherHerbs.vue';
 import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
+import type { FamiliarId } from '~/features/hero/composables/storyPeople';
 import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
 import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
@@ -244,6 +258,7 @@ const props = defineProps<{
   monster?: MonsterType;
   /** herói e monstros do PixelLab, numa cena de 480×270 passada em `background` */
   newArt?: boolean;
+  familiar?: FamiliarId;
 }>();
 
 const combat = useCombatStore();
@@ -389,6 +404,14 @@ watch(
 const monsterAction = computed(() => {
   if (!props.newArt || !marching.value || beat.value.enemy !== 'idle') return beat.value.enemy;
   return beat.value.enemyAt === 1 ? 'run' : 'flee';
+});
+
+/** atrás do herói e um pouco à frente dos pés dele; na coleta, vai junto */
+const familiarSpot = computed((): [number, number] => {
+  const [x, y] = scene.value.stands.hero;
+  const moved = gathering.value ? gather.hero.value : { x: 0, y: 0 };
+  const slid = gathering.value ? gather.cam.value : 0;
+  return [x + moved.x - slid - 52, y + moved.y + 4];
 });
 
 /** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */

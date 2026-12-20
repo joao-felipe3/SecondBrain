@@ -7,6 +7,7 @@ import {
 } from '~/features/adventure/composables/useAdventure';
 import { regionOf } from '~/features/adventure/composables/regions';
 import type { MonsterType } from '~/features/hero/composables/monsterActors';
+import type { FamiliarId } from '~/features/hero/composables/storyPeople';
 
 export interface ForestStage {
   quest: QuestKind;
@@ -15,12 +16,20 @@ export interface ForestStage {
   boss: boolean;
   /** o monstro da região naquele ponto da história: goblins a partir do terceiro foco, o chefe no penúltimo */
   monster: MonsterType;
+  /** quem acompanha o herói no foco, pela história da campanha */
+  familiar: FamiliarId;
 }
 
 function foeAt(region: RegionId, focus: number, length: number): MonsterType {
   const { foes, bossBefore } = regionOf(region);
   if (focus === length - bossBefore) return foes.boss;
   return focus >= foes.turn ? foes.late : foes.early;
+}
+
+/** O gato é o da casa; no Pântano vem o fogo de quem seguiu a chama (senão, o sapinho) e nas Ruínas, o livrinho. */
+export function familiarFor(region: RegionId, marks: string[] = []): FamiliarId {
+  if (region === 'swamp') return marks.includes('chama-seguida') ? 'foguinho' : 'sapinho';
+  return region === 'ruins' ? 'livrinho' : 'gato';
 }
 
 /** A floresta vale só para a tarefa que recebeu a quest; em qualquer outra, o combate segue como antes. */
@@ -38,6 +47,8 @@ export function useForestStage(taskId: () => string | null | undefined) {
     const focus = view.value!.focusDone + 1;
     const { region = 'forest', length } = view.value!;
     const monster = foeAt(region, focus, length);
-    return { quest: quest.kind, region, boss: monster === regionOf(region).foes.boss, monster };
+    const boss = monster === regionOf(region).foes.boss;
+    const familiar = familiarFor(region, view.value!.marks);
+    return { quest: quest.kind, region, boss, monster, familiar };
   });
 }
