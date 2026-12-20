@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "people-aldren",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/people/aldren/idle.webp",
+      "frames": 9,
+      "fps": 6,
+      "loop": true
+    },
+    "gesture": {
+      "sheet": "/sprites/people/aldren/gesture.webp",
+      "frames": 9,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 56,
+    "height": 90
+  }
+}

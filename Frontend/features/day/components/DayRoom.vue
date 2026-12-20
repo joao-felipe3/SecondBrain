@@ -174,12 +174,7 @@
         <button type="button" class="plaque" @click="insightsOpen = true">
           <span class="plaque-text">📜 Diário &amp; Viés</span>
         </button>
-        <button
-          v-if="freshStartEnabled"
-          type="button"
-          class="plaque"
-          @click="freshStartOpen = true"
-        >
+        <button v-if="freshStartEnabled" type="button" class="plaque" @click="freshStartOpen = true">
           <span class="plaque-text">🌅 Recomeço</span>
         </button>
         <button

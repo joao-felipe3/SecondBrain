@@ -118,7 +118,7 @@ const activeSpec = computed<SpriteActionSpec | null>(() => {
 
 const useFallback = computed(() => props.pendingArt || loadFailed.value || !activeSpec.value);
 
-// Camadas de equipamento que valem agora: o tier do nível, a arma (a de treino quando nada está equipado) e a capa.
+// Camadas de equipamento que valem agora: o tier do nível, a arma (a de treino quando nada está equipado), a capa e o chapéu.
 // Só entram as que o manifesto do corpo conhece; o resto (item sem arte 3D) simplesmente não aparece.
 const wantedGear = computed(() => {
   const gear = resolvedManifest.value?.gear;
@@ -126,10 +126,12 @@ const wantedGear = computed(() => {
   const known = (id: string | null | undefined) => (id && gear[id] ? [id] : []);
   const capa = props.equipped?.capa;
   const arma = props.equipped?.arma;
+  const cabeca = props.equipped?.cabeca;
   return {
     behind: known(capa ? `capa-${capa}` : null),
     front: [
       ...known(`tier-${tierForLevel(props.level).id}`),
+      ...known(cabeca ? `cabeca-${cabeca}` : null),
       ...(props.unarmed ? [] : known(arma ? `arma-${arma}` : 'arma-treino')),
     ],
   };

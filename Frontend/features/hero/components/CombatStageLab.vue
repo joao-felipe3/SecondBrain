@@ -13,36 +13,158 @@
       <button type="button" :class="{ on: view === 'herbs' }" @click="view = 'herbs'">
         Colheita na floresta
       </button>
-    </div>
-    <div class="lab-buttons">
-      <button
-        v-for="type in MONSTER_TYPES"
-        :key="type"
-        type="button"
-        :class="{ on: monster === type }"
-        @click="pick(type)"
-      >
-        {{ MONSTER_ACTORS[type].label }}
+      <button type="button" :class="{ on: view === 'pixellab' }" @click="view = 'pixellab'">
+        PixelLab (prova)
+      </button>
+      <button type="button" :class="{ on: view === 'map' }" @click="view = 'map'">
+        Mapa da campanha
+      </button>
+      <button type="button" :class="{ on: view === 'destiny' }" @click="view = 'destiny'">
+        Mapa de Destinos
       </button>
     </div>
-    <div class="lab-buttons">
+    <div v-if="view === 'pixellab'" class="lab-buttons" aria-label="Ampliação, cena e herói da prova">
       <button
-        v-for="s in STATES"
-        :key="s"
+        v-for="z in [2, 3]"
+        :key="z"
         type="button"
-        :class="{ on: state === s }"
-        @click="setState(s)"
+        :class="{ on: labZoom === z }"
+        @click="labZoom = z"
       >
-        {{ s }}
+        ×{{ z }}
+      </button>
+      <button
+        v-for="(label, id) in LAB_SCENES"
+        :key="id"
+        type="button"
+        :class="{ on: labScene === id }"
+        @click="labScene = id"
+      >
+        {{ label }}
+      </button>
+      <button
+        v-for="(label, id) in LAB_HEROES"
+        :key="id"
+        type="button"
+        :class="{ on: labHero === id }"
+        @click="dress(id)"
+      >
+        {{ label }}
       </button>
     </div>
-    <div class="lab-buttons">
-      <button type="button" @click="hit(false)">Golpe</button>
-      <button type="button" @click="hit(true)">Crítico</button>
-      <button type="button" @click="interrupt">Interrupção</button>
-      <button type="button" @click="defeat">Derrota</button>
-      <button type="button" @click="pick(monster)">Reiniciar</button>
+    <template v-if="view === 'pixellab'">
+      <div class="lab-buttons" aria-label="Chapéu e familiar">
+        <button
+          v-for="(label, id) in LAB_HATS"
+          :key="id"
+          type="button"
+          :class="{ on: labHat === id }"
+          @click="wear(id)"
+        >
+          {{ label }}
+        </button>
+        <button
+          v-for="(label, id) in LAB_FAMILIARS"
+          :key="id"
+          type="button"
+          :class="{ on: labFamiliar === id }"
+          @click="labFamiliar = id"
+        >
+          {{ label }}
+        </button>
+      </div>
+      <div class="lab-buttons" aria-label="Personagens da história">
+        <button
+          v-for="(person, id) in STORY_PEOPLE"
+          :key="id"
+          type="button"
+          :class="{ on: labPerson === id }"
+          @click="meet(id)"
+        >
+          {{ person.name }}
+        </button>
+      </div>
+    </template>
+    <div v-if="view === 'map'" class="lab-buttons" aria-label="Região e herói do mapa">
+      <button
+        v-for="(region, i) in REGIONS"
+        :key="region.id"
+        type="button"
+        :class="{ on: mapRegion === i }"
+        @click="mapRegion = i"
+      >
+        {{ region.label }}
+      </button>
+      <button
+        v-for="id in MAP_HEROES"
+        :key="id"
+        type="button"
+        :class="{ on: mapHero === id }"
+        @click="mapHero = id"
+      >
+        {{ LAB_HEROES[id] }}
+      </button>
     </div>
+    <div v-else-if="view === 'destiny'" class="lab-buttons" aria-label="Campanha de exemplo">
+      <button
+        v-for="(_, name) in SAMPLE_RUNS"
+        :key="name"
+        type="button"
+        :class="{ on: destinyRun === name }"
+        @click="destinyRun = String(name)"
+      >
+        {{ name }}
+      </button>
+    </div>
+    <template v-else>
+      <div class="lab-buttons">
+        <button
+          v-for="type in MONSTER_TYPES"
+          :key="type"
+          type="button"
+          :class="{ on: monster === type && !newFoe && !labPerson }"
+          @click="pick(type)"
+        >
+          {{ MONSTER_ACTORS[type].label }}
+        </button>
+        <button
+          v-for="(label, id) in view === 'pixellab' ? LAB_FOES : {}"
+          :key="id"
+          type="button"
+          :class="{ on: newFoe === id }"
+          @click="pick('goblin', id)"
+        >
+          {{ label }}
+        </button>
+        <button
+          v-if="view === 'pixellab'"
+          type="button"
+          :class="{ on: labEcho }"
+          :aria-pressed="labEcho"
+          @click="labEcho = !labEcho"
+        >
+          Eco da Névoa
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <button
+          v-for="s in STATES"
+          :key="s"
+          type="button"
+          :class="{ on: state === s }"
+          @click="setState(s)"
+        >
+          {{ s }}
+        </button>
+      </div>
+      <div class="lab-buttons">
+        <button type="button" @click="hit(false)">Golpe</button>
+        <button type="button" @click="hit(true)">Crítico</button>
+        <button type="button" @click="interrupt">Interrupção</button>
+        <button type="button" @click="defeat">Derrota</button>
+        <button type="button" @click="pick(monster, newFoe)">Reiniciar</button>
+      </div>
+    </template>
     <div v-if="view === 'room'" class="stage-frame is-wide">
       <PixelArena />
     </div>
@@ -57,6 +179,19 @@
         quest="gather"
       />
     </div>
+    <PixelLabArena
+      v-else-if="view === 'pixellab'"
+      :max-zoom="labZoom"
+      :scene="labScene"
+      :hero="labHero"
+      :new-foe="newFoe"
+      :echo="labEcho"
+      :hat="labHat"
+      :familiar="labFamiliar"
+      :person="labPerson"
+    />
+    <CampaignMap v-else-if="view === 'map'" :region="mapRegion" :hero="mapHero" />
+    <DestinyMap v-else-if="view === 'destiny'" :run="SAMPLE_RUNS[destinyRun]!" />
     <div v-else class="stage-frame">
       <CombatStage />
     </div>
@@ -64,10 +199,23 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+import CampaignMap from '~/features/hero/components/CampaignMap.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
+import DestinyMap from '~/features/hero/components/DestinyMap.vue';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
+import PixelLabArena from '~/features/hero/components/PixelLabArena.vue';
+import { REGIONS } from '~/features/hero/composables/campaignRoute';
+import { SAMPLE_RUNS } from '~/features/hero/composables/destinyMap';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
+import {
+  FAMILIARS,
+  HATS,
+  STORY_PEOPLE,
+  type FamiliarId,
+  type HatId,
+  type StoryPersonId,
+} from '~/features/hero/composables/storyPeople';
 import { useCombatStore, type CombatFsmState } from '~/stores/combat';
 
 const MONSTER_TYPES = Object.keys(MONSTER_ACTORS) as MonsterType[];
@@ -78,7 +226,60 @@ const combat = useCombatStore();
 const monster = ref<MonsterType>('goblin');
 const state = ref<CombatFsmState>('CHARGING');
 const hp = ref(MAX_HP);
-const view = ref<'room' | 'panel' | 'screen' | 'herbs'>('room');
+const view = ref<'room' | 'panel' | 'screen' | 'herbs' | 'pixellab' | 'map' | 'destiny'>('room');
+// os monstros das regiões novas só existem na prova: por baixo, o combate de mentira é o do goblin
+const LAB_FOES = {
+  kobold: 'Kobold do Retoque',
+  dorn: 'Dorn, o Capataz de Ferro',
+  sapo: 'Sapo Lanceiro',
+  fogo: 'Fogo-fátuo',
+  morga: 'Morga, a Bruxa do Lodo',
+  armadura: 'Armadura Oca',
+  livro: 'Livro Faminto',
+  escriba: 'O Escriba Sem Rosto',
+};
+const newFoe = ref<keyof typeof LAB_FOES | ''>('');
+const labZoom = ref(3);
+const labEcho = ref(false);
+const LAB_SCENES = {
+  'trilha-px': 'Trilha',
+  'acampamento-px': 'Acampamento goblin',
+  'floresta-px': 'Trilha antiga',
+  'floresta-chefe-px': 'Acampamento antigo',
+  'minas-px': 'Minas',
+  'forja-px': 'Forja do Dorn',
+  'pantano-px': 'Pântano',
+  'bruxa-px': 'Casa da Morga',
+  'cabana-korga-px': 'Cabana da Korga',
+  'cabana-morga-px': 'Cabana por dentro',
+  'patio-px': 'Ruínas',
+  'biblioteca-px': 'Biblioteca',
+  'estrada-px': 'Estrada na névoa',
+  'salao-px': 'Salão Vazio',
+  'pausa-px': 'Acampamento da pausa',
+  'arvore-px': 'Árvore dos Nomes',
+  'orvalho-px': 'Vila de Orvalho',
+  'orvalho-mudo-px': 'Orvalho sem badalo',
+  'ponte-px': 'Ponte',
+  'ponte-caida-px': 'Ponte caída',
+};
+const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
+const LAB_HEROES = {
+  'aprendiz-pl': 'Herói novo',
+  'escudeiro-pl': 'Escudeiro',
+  'aprendiz-px': 'Herói atual',
+};
+const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
+const LAB_HATS: Record<HatId | '', string> = { '': 'Sem chapéu', ...HATS };
+const labHat = ref<HatId | ''>('');
+const LAB_FAMILIARS: Record<FamiliarId | '', string> = { '': 'Sem familiar', ...FAMILIARS };
+const labFamiliar = ref<FamiliarId | ''>('');
+const labPerson = ref<StoryPersonId | ''>('');
+// o mapa só tem o rosto dos heróis novos
+const MAP_HEROES = ['aprendiz-pl', 'escudeiro-pl'] as const;
+const mapHero = ref<(typeof MAP_HEROES)[number]>('aprendiz-pl');
+const mapRegion = ref(0);
+const destinyRun = ref('Duas cadeiras');
 
 function apply() {
   combat.applySnapshot({
@@ -110,8 +311,29 @@ function apply() {
   });
 }
 
-function pick(type: MonsterType) {
+/** os chapéus foram feitos para os heróis novos: um tira o outro */
+function dress(hero: keyof typeof LAB_HEROES) {
+  labHero.value = hero;
+  if (hero === 'aprendiz-px') labHat.value = '';
+}
+
+function wear(hat: HatId | '') {
+  labHat.value = hat;
+  if (hat && labHero.value === 'aprendiz-px') labHero.value = 'aprendiz-pl';
+}
+
+/** o encontro começa na cena da região da pessoa; escolher um monstro volta à luta */
+function meet(person: StoryPersonId) {
+  labPerson.value = person;
+  labScene.value = STORY_PEOPLE[person].scene;
+}
+
+function pick(type: MonsterType, as: keyof typeof LAB_FOES | '' = '') {
+  // no acampamento da pausa não há luta: quem sai de uma conversa ali volta à trilha
+  if (labPerson.value && labScene.value === 'pausa-px') labScene.value = 'trilha-px';
+  labPerson.value = '';
   monster.value = type;
+  newFoe.value = as;
   hp.value = MAX_HP;
   apply();
 }
@@ -158,7 +380,10 @@ function defeat() {
 }
 
 // o palco pede o estado ao servidor ao montar; o combate de mentira entra depois, por cima
-onMounted(() => setTimeout(apply, 600));
+let firstApply: ReturnType<typeof setTimeout> | undefined;
+onMounted(() => (firstApply = setTimeout(apply, 600)));
+// sem isto, sair da tela antes levaria o combate de mentira para o resto do app
+onBeforeUnmount(() => clearTimeout(firstApply));
 </script>
 
 <style scoped>

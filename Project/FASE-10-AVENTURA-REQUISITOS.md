@@ -1,7 +1,9 @@
 # Fase 10: a Aventura (requisitos)
 
-Fechado em 14/12/2026. Nada daqui está implementado, e os itens ainda não entraram no
-[REQUISITOS](REQUISITOS.md).
+Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). A fatia 1
+está no código com o roteiro v1; o resto não. Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
+que é onde se marca o andamento; aqui fica a referência de design. O arco inteiro
+está em [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md).
 
 ## Visão
 
@@ -118,6 +120,37 @@ emboscada, e no epílogo a vila conta outra história.
 | AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) |
 | AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      |
 
+### Fatia 2: mural de contratos
+
+Missões curtas e repetíveis, ao lado da campanha. Detalhes e exemplo no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#mural-de-contratos).
+
+| #    | Requisito                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato                                                                                                                                                                                                                     |
+| AV45 | 3 ofertas por dia, renovadas diariamente. Oferta não aceita some sem custo; nada tem prazo, multa ou meta diária                                                                                                                                                                                                                                                                             |
+| AV46 | Antes do foco, escolher a quest da campanha ou um contrato, ligado a uma tarefa como no AV1                                                                                                                                                                                                                                                                                                  |
+| AV47 | Contrato de 1 a 3 focos; os de 2 ou mais têm uma complicação no meio, com decisão rápida e "a guilda decide" ao pular                                                                                                                                                                                                                                                                        |
+| AV48 | Contrato montado por peças escritas à mão (quem pede, o que fazer, onde, complicação, recompensa) e sorteado no Backend, sem IA paga. Só em regiões já liberadas                                                                                                                                                                                                                             |
+| AV49 | A mesma complicação não se repete antes de algumas semanas                                                                                                                                                                                                                                                                                                                                   |
+| AV50 | O mural reage às marcas e aos laços (ex.: Orvalho salva traz contratos da vila; Grolm livre, contratos de goblins)                                                                                                                                                                                                                                                                           |
+| AV51 | O tipo do contrato combina com a tarefa ligada pelo **projeto** dela: cada projeto pode ter uma afinidade opcional (estudo, código, escrita, manutenção…) que puxa os contratos do companheiro certo (estudo → arquivista; código → forja de Gloin; escrita → Ivo). Sem afinidade, o sorteio é livre. A tarefa não tem tags hoje; o classificador da Fase 11 pode sugerir a afinidade depois |
+| AV52 | Contrato especial semanal: um companheiro com laço Próximo ou mais traz um pedido pessoal de 4 a 6 focos ligado à ferida dele                                                                                                                                                                                                                                                                |
+| AV53 | A recompensa de um contrato nunca supera a da campanha, para ele não virar caminho obrigatório                                                                                                                                                                                                                                                                                               |
+| AV54 | Contratos dão XP normalmente; com o AV10, são o jeito de subir de nível enquanto a próxima região espera                                                                                                                                                                                                                                                                                     |
+| AV55 | O mural continua depois do final da campanha e entre temporadas                                                                                                                                                                                                                                                                                                                              |
+
+### Fatia 2: Achados da névoa (side quests)
+
+Histórias de lugar, únicas e escritas à mão. Detalhes no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#achados-da-névoa-side-quests).
+
+| #    | Requisito                                                                                                                    |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------- |
+| AV56 | Um a dois Achados por região (oito na campanha), de 2 a 4 focos cada, com um dilema pequeno e uma consequência posterior     |
+| AV57 | Achados são encontrados, nunca oferecidos: aparecem com a lamparina acesa num ponto certo da região ou por rumor de contrato |
+| AV58 | Opcionais: sobem o Eco de Aldren e os laços, mas o melhor final continua possível sem nenhum                                 |
+| AV59 | No máximo um Achado ativo por vez; nenhum some ou tem prazo                                                                  |
+| AV60 | Achados não encontrados aparecem como silhueta no Mapa de Destinos                                                           |
+
 ### Regras que valem para tudo
 
 | #    | Requisito                                                                                  |
@@ -127,6 +160,35 @@ emboscada, e no epílogo a vila conta outra história.
 | AV17 | Modo Gentil e "Modo minimalista" continuam valendo                                         |
 | AV18 | A aventura só escuta os eventos do app (tarefa, foco, pausa); não muda o fluxo das tarefas |
 
+### Revisão de 19/12/2026: decisões com peso
+
+Princípios tirados de Detroit: Become Human, Until Dawn, Telltale, Reigns, Hades e Fallen London, adaptados para pausas de
+menos de um minuto. Detalhes e exemplos no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e no
+[roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
+
+| #    | Requisito                                                                                                                                                                          |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   |
+| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  |
+| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         |
+| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      |
+| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     |
+| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) |
+| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               |
+| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          |
+| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        |
+| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  |
+| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    |
+| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          |
+| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      |
+| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              |
+| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    |
+| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        |
+| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              |
+| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       |
+| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            |
+| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       |
+
 ## Fronteira com a Fase 12
 
 A aventura fica com o combate, o acampamento, a celebração ao concluir e a recompensa variável (itens 6 e 12 da Fase 12,
@@ -135,6 +197,9 @@ conteúdo da sessão, e a aventura, do palco.
 
 ## Em aberto
 
-- A ferida de cada companheiro e o dilema de cada volta.
+- Aprovar o [roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) antes de mexer no código.
 - Quest ligada a uma tarefa específica ou sorteada entre as do dia.
-- Os cenários da floresta e do acampamento: quem produz e com qual ferramenta.
+- Os cenários das próximas regiões: quem produz e com qual ferramenta (a prova do PixelLab responde).
+
+Resolvido em 19/12/2026: a ferida e o dilema de cada companheiro estão no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md), e
+as ervas da Floresta foram calibradas por simulação no [roteiro](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) (bolsa de 6, busca com luz a 5).

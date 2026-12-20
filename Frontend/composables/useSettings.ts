@@ -94,11 +94,7 @@ export interface LearnedPreferences {
 }
 
 export type CognitiveModuleKey =
-  | 'woop'
-  | 'brainDump'
-  | 'deepWorkScore'
-  | 'variableRewards'
-  | 'freshStart';
+  'woop' | 'brainDump' | 'deepWorkScore' | 'variableRewards' | 'freshStart';
 export type EnabledModulesMap = Record<CognitiveModuleKey, boolean>;
 export type DefaultTasksView = 'mural' | 'day' | 'list';
 

@@ -8,9 +8,7 @@
   >
     <div class="mcel-head">
       <span class="mcel-title">🎉 Missão Cumprida!</span>
-      <button type="button" class="mcel-close" aria-label="Fechar" @click="clearCelebration">
-        ✕
-      </button>
+      <button type="button" class="mcel-close" aria-label="Fechar" @click="clearCelebration">✕</button>
     </div>
     <p class="mcel-name">{{ activeCelebration.taskName }}</p>
     <p v-if="activeCelebration.bonusLabel" class="mcel-bonus">

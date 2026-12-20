@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "actorId": "hero-chapeu-pena-escudeiro-pl",
+  "frameSize": 136,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/idle.webp",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/run.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/attack.webp",
+      "frames": 15,
+      "fps": 12,
+      "loop": true
+    },
+    "defend": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/defend.webp",
+      "frames": 7,
+      "fps": 8,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/victory.webp",
+      "frames": 18,
+      "fps": 10,
+      "loop": false
+    },
+    "gather": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/gather.webp",
+      "frames": 13,
+      "fps": 9,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/flee.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "hide": {
+      "sheet": "/sprites/hero/pecas/chapeu-pena/escudeiro-pl/hide.webp",
+      "frames": 11,
+      "fps": 6,
+      "loop": true
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 68,
+    "y": 111,
+    "width": 48,
+    "height": 82
+  }
+}

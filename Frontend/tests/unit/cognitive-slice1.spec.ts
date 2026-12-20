@@ -18,7 +18,14 @@ describe('Fase 12 Fatia 1 — Arquitetura Cognitiva (Frontend)', () => {
   it('calcula Zeigarnik e Próximo Passo priorizando em andamento e adiadas', () => {
     const items = computeZeigarnikItems([
       { _id: '1', name: 'Aberta simples', status: 'todo', priority: 1, isConcluded: false } as any,
-      { _id: '2', name: 'Adiada 2x', status: 'todo', priority: 2, postponeCount: 2, isConcluded: false } as any,
+      {
+        _id: '2',
+        name: 'Adiada 2x',
+        status: 'todo',
+        priority: 2,
+        postponeCount: 2,
+        isConcluded: false,
+      } as any,
       { _id: '3', name: 'Em andamento', status: 'doing', priority: 3, isConcluded: false } as any,
     ]);
 

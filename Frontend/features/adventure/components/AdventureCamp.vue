@@ -7,17 +7,36 @@
       <button type="button" class="camp-btn camp-btn--quiet" @click="showMap = !showMap">
         {{ showMap ? 'Fechar mapa' : 'Mapa' }}
       </button>
+      <button v-if="destiny" type="button" class="camp-btn" @click="showDestiny = true">
+        Mapa de Destinos
+      </button>
     </header>
+
+    <!-- por cima de tudo: a trilha precisa de mais largura do que o cartão do acampamento tem -->
+    <Teleport to="body">
+      <div
+        v-if="showDestiny && destiny"
+        class="camp-destiny"
+        role="dialog"
+        aria-label="Mapa de Destinos"
+        @click.self="showDestiny = false"
+      >
+        <div class="camp-destiny-sheet">
+          <button type="button" class="camp-btn" @click="showDestiny = false">Fechar destinos</button>
+          <DestinyMap :run="destiny" />
+        </div>
+      </div>
+    </Teleport>
 
     <AdventureMap v-if="showMap" :view="view" />
 
     <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
       <img
-        v-if="SPEAKERS[line.who].portrait"
+        v-if="face"
         :key="line.who"
         class="camp-face"
         :class="{ 'is-unseen': unseen }"
-        :src="`/sprites/adventure/portraits/${line.who}.webp`"
+        :src="`/sprites/adventure/portraits/${face}.webp`"
         alt=""
       />
       <div class="camp-say" aria-live="polite">
@@ -34,7 +53,12 @@
     </div>
 
     <template v-else>
-      <p class="camp-loot">+{{ view.camp.herbsGained }} ervas de mana</p>
+      <p class="camp-loot">{{ loot }}</p>
+
+      <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">
+        <strong v-if="view.lampLit">Vislumbre:</strong>
+        {{ view.decision.omen }}
+      </p>
 
       <div v-if="view.decision" class="camp-choices">
         <button
@@ -64,10 +88,16 @@
         </button>
       </div>
 
-      <p v-else-if="view.camp.outcome" class="camp-outcome" role="status">
-        <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
-        {{ view.camp.outcome.text }}
-      </p>
+      <div v-else-if="view.camp.outcome" class="camp-outcome" role="status">
+        <p>
+          <strong v-if="decider">{{ decider }} decidiu.</strong>
+          <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
+          {{ view.camp.outcome.text }}
+        </p>
+        <p v-if="view.camp.outcome.remembers" class="camp-remembers">
+          {{ view.camp.outcome.remembers }}
+        </p>
+      </div>
 
       <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
     </template>
@@ -75,7 +105,7 @@
     <footer class="camp-bag">
       <span class="camp-item">
         <img :src="HERB_ICON" alt="" width="24" height="19" />
-        Ervas: {{ view.herbs }}
+        Ervas: {{ view.herbs }}{{ view.herbCap ? `/${view.herbCap}` : '' }}
       </span>
       <span class="camp-item">
         <img :src="POTION_ICON" alt="" width="18" height="23" />
@@ -87,6 +117,10 @@
       <button type="button" class="camp-btn" :disabled="busy || view.potions < 1" @click="drink">
         Beber poção
       </button>
+      <span v-for="bond in bonds" :key="bond.name" class="camp-item camp-bond">
+        <span class="camp-bond-icon" :style="{ '--i': bond.level }" aria-hidden="true" />
+        {{ bond.name }}: {{ BOND_NAMES[bond.level] }}
+      </span>
     </footer>
   </section>
 </template>
@@ -95,34 +129,79 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
 import { useAdventure, type Speaker } from '~/features/adventure/composables/useAdventure';
+import DestinyMap from '~/features/hero/components/DestinyMap.vue';
+import { BOND_NAMES, type DestinyRun, type ForestMark } from '~/features/hero/composables/destinyMap';
 
 const HERB_ICON = '/sprites/adventure/erva-mana.png';
 const POTION_ICON = '/sprites/adventure/pocao.png';
 // os mesmos custos das regras do servidor, que são quem decide
 const LAMP_COST = 3;
 const POTION_COST = 3;
-// Nara é só uma voz na névoa neste foco: o retrato aparece em silhueta
-const NARA_HEARD_FOCUS = 6;
+// Nara é só uma voz na névoa até alguém ir atrás dela: o retrato aparece em silhueta
+const NARA_HEARD_DECISION = 'voice';
+// Bram só entra na história neste foco; antes dele não há laço para mostrar
+const BRAM_MET_AT = 7;
+// laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
+const STORY_WITH_BONDS = 12;
 
-// só o narrador fala sem retrato
-const SPEAKERS: Record<Speaker, { name: string; portrait: boolean }> = {
-  narrador: { name: '', portrait: false },
-  agda: { name: 'Mestra Agda', portrait: true },
-  brasa: { name: 'Brasa', portrait: true },
-  rapaz: { name: 'Rapaz da vila', portrait: true },
-  goblin: { name: 'Goblin magro', portrait: true },
-  bram: { name: 'Bram', portrait: true },
-  nara: { name: 'Nara', portrait: true },
-  grolm: { name: 'Grolm', portrait: true },
+// o arquivo do retrato; o narrador e a irmã de Tomé falam sem um
+const SPEAKERS: Record<Speaker, { name: string; portrait?: string }> = {
+  narrador: { name: '' },
+  agda: { name: 'Mestra Agda', portrait: 'agda' },
+  brasa: { name: 'Brasa', portrait: 'brasa' },
+  rapaz: { name: 'Rapaz da vila', portrait: 'rapaz' },
+  tome: { name: 'Tomé', portrait: 'rapaz' },
+  irma: { name: 'A irmã de Tomé' },
+  goblin: { name: 'Goblin magro', portrait: 'goblin' },
+  bram: { name: 'Bram', portrait: 'bram' },
+  nara: { name: 'Nara', portrait: 'nara' },
+  grolm: { name: 'Grolm', portrait: 'grolm' },
 };
 
 const { view, busy, heard, load, decide, lightLamp, brew, drink } = useAdventure();
 const showMap = ref(false);
+const showDestiny = ref(false);
 
 /** o final só entra na conversa do acampamento que fechou a região */
 const ending = computed(() => {
   const data = view.value;
-  return data?.camp && data.camp.focus >= data.length ? data.ending : null;
+  return data?.camp && data.camp.focus === data.length ? data.ending : null;
+});
+
+const bonds = computed(() => {
+  const data = view.value;
+  if (!data || data.length !== STORY_WITH_BONDS) return [];
+  return [
+    ...(data.focusDone >= BRAM_MET_AT ? [{ name: 'Bram', level: data.bonds.bram }] : []),
+    ...(data.marks.includes('nara') ? [{ name: 'Nara', level: data.bonds.nara }] : []),
+  ];
+});
+
+/** o Mapa de Destinos abre quando a região termina, e continua à mão depois */
+const destiny = computed<DestinyRun | null>(() => {
+  const data = view.value;
+  if (!data?.ending || data.length !== STORY_WITH_BONDS) return null;
+  const { bram, nara } = data.bonds;
+  return {
+    marks: data.marks as ForestMark[],
+    bonds: data.marks.includes('nara') ? { bram, nara } : { bram },
+  };
+});
+
+const loot = computed(() => {
+  const data = view.value;
+  if (!data?.camp) return '';
+  const { herbsGained } = data.camp;
+  // quem sabe se ficou erva para trás é o servidor: a bolsa pode ter esvaziado depois do saque
+  const { bagFull } = data.camp;
+  if (herbsGained <= 0)
+    return bagFull ? 'Bolsa cheia: nenhuma erva nova coube' : 'Nenhuma erva nova desta vez';
+  return `+${herbsGained} ervas de mana${bagFull ? ' (o resto não coube)' : ''}`;
+});
+
+const decider = computed(() => {
+  const who = view.value?.camp?.outcome?.decider;
+  return who ? SPEAKERS[who].name : null;
 });
 const lines = computed(() => [
   ...(view.value?.camp?.scene?.lines ?? []),
@@ -135,9 +214,10 @@ const index = computed(() => {
   return Math.max(0, Math.min(at, lines.value.length - 1));
 });
 const line = computed(() => lines.value[index.value] ?? null);
+const face = computed(() => line.value && SPEAKERS[line.value.who].portrait);
 const talking = computed(() => index.value < lines.value.length - 1);
 const unseen = computed(
-  () => line.value?.who === 'nara' && view.value?.camp?.focus === NARA_HEARD_FOCUS,
+  () => line.value?.who === 'nara' && view.value?.camp?.decision === NARA_HEARD_DECISION,
 );
 
 function go(to: number) {
@@ -238,6 +318,52 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 .camp-outcome {
   margin: 0.5rem 0;
   line-height: 1.4;
+}
+.camp-outcome p {
+  margin: 0.2rem 0;
+}
+.camp-remembers {
+  color: #7c2a0e;
+  font-style: italic;
+}
+.camp-omen {
+  margin: 0.3rem 0 0.5rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+.camp-omen.is-lit {
+  padding: 0.35rem 0.6rem;
+  border-left: 3px solid #c8861e;
+  background: rgba(255, 214, 110, 0.35);
+}
+.camp-destiny {
+  position: fixed;
+  inset: 0;
+  z-index: 9500;
+  display: flex;
+  overflow-y: auto;
+  padding: 1rem;
+  background: rgba(10, 6, 4, 0.82);
+}
+.camp-destiny-sheet {
+  width: min(1200px, 100%);
+  margin: auto;
+  text-align: right;
+}
+.camp-destiny-sheet > .camp-btn {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin-bottom: 0.5rem;
+}
+.camp-destiny-sheet :deep(.destiny-frame) {
+  text-align: left;
+}
+.camp-bond-icon {
+  width: 24px;
+  height: 24px;
+  background: url('/sprites/map/lacos.webp') calc(var(--i) * -24px) 0 / 120px 24px;
+  image-rendering: pixelated;
 }
 .camp-loot {
   margin: 0.3rem 0;

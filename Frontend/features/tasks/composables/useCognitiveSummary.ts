@@ -55,9 +55,7 @@ function checklistStats(task: Task): { completed: number; total: number } {
 
 export function computeZeigarnikItems(tasks: Task[]): CognitiveTaskItem[] {
   const nowMs = Date.now();
-  const open = (tasks || []).filter(
-    (t) => !t.isConcluded && t.status !== 'done' && !isTemplate(t),
-  );
+  const open = (tasks || []).filter((t) => !t.isConcluded && t.status !== 'done' && !isTemplate(t));
 
   const scored: CognitiveTaskItem[] = open.map((task) => {
     const { completed, total } = checklistStats(task);
@@ -174,10 +172,7 @@ export function useCognitiveSummary(
   const scoredAll = computed(() => computeZeigarnikItems(tasks.value));
   const zeigarnikItems = computed(() =>
     scoredAll.value.filter(
-      (i) =>
-        i.status === 'doing' ||
-        i.postponeCount >= 1 ||
-        i.reason.startsWith('Checklist '),
+      (i) => i.status === 'doing' || i.postponeCount >= 1 || i.reason.startsWith('Checklist '),
     ),
   );
   const nextStep = computed(() => zeigarnikItems.value[0] ?? scoredAll.value[0] ?? null);

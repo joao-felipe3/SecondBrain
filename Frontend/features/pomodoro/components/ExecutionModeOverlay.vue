@@ -35,7 +35,12 @@
           </button>
         </div>
         <div class="exec-actions">
-          <button type="button" class="exec-btn exec-btn--primary" :disabled="!selectedTask" @click="step = 2">
+          <button
+            type="button"
+            class="exec-btn exec-btn--primary"
+            :disabled="!selectedTask"
+            @click="step = 2"
+          >
             Continuar
           </button>
         </div>
@@ -45,10 +50,20 @@
       <section v-else-if="phase === 'setup'" class="exec-body">
         <p class="exec-task-title">{{ selectedTask?.name }}</p>
         <div class="exec-mode-row">
-          <button type="button" class="exec-pill" :class="{ 'is-active': mode === 'focus' }" @click="mode = 'focus'">
+          <button
+            type="button"
+            class="exec-pill"
+            :class="{ 'is-active': mode === 'focus' }"
+            @click="mode = 'focus'"
+          >
             Foco ({{ focusMinutes }} min)
           </button>
-          <button type="button" class="exec-pill" :class="{ 'is-active': mode === 'maker' }" @click="mode = 'maker'">
+          <button
+            type="button"
+            class="exec-pill"
+            :class="{ 'is-active': mode === 'maker' }"
+            @click="mode = 'maker'"
+          >
             Bloco Maker (60 min)
           </button>
         </div>
@@ -75,7 +90,11 @@
           />
         </label>
 
-        <div v-if="criteriaSuggestions.length" class="exec-chips-wrap" aria-label="Sugestões em 1 clique">
+        <div
+          v-if="criteriaSuggestions.length"
+          class="exec-chips-wrap"
+          aria-label="Sugestões em 1 clique"
+        >
           <span class="exec-chips-label">Sugestões rápidas (clique para selecionar):</span>
           <div class="exec-chips">
             <button
@@ -137,7 +156,9 @@
           Intrusões capturadas: {{ intrusions.length }} (enviadas para a Caixa de Descarga).
         </p>
         <div class="exec-actions">
-          <button type="button" class="exec-btn exec-btn--primary" @click="finishDebrief">Finalizar</button>
+          <button type="button" class="exec-btn exec-btn--primary" @click="finishDebrief">
+            Finalizar
+          </button>
         </div>
       </section>
     </div>
@@ -178,7 +199,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   close: [];
-  start: [payload: { taskId: string; mode: 'focus' | 'maker'; intention: string; successCriteria: string }];
+  start: [
+    payload: { taskId: string; mode: 'focus' | 'maker'; intention: string; successCriteria: string },
+  ];
   debrief: [payload: { progress: string; blocker: string }];
 }>();
 
@@ -200,7 +223,9 @@ const openTasks = computed(() =>
     .sort((a, b) => (a.status === 'doing' ? -1 : b.status === 'doing' ? 1 : 0)),
 );
 
-const selectedTask = computed(() => openTasks.value.find((t) => taskIdOf(t) === selectedTaskId.value) ?? null);
+const selectedTask = computed(
+  () => openTasks.value.find((t) => taskIdOf(t) === selectedTaskId.value) ?? null,
+);
 
 const requiresCriteria = computed(() => {
   const t = selectedTask.value;
@@ -248,7 +273,8 @@ watch(
   (isOpen) => {
     if (!isOpen) return;
     step.value = props.initialTaskId ? 2 : 1;
-    selectedTaskId.value = props.initialTaskId ?? (openTasks.value[0] ? taskIdOf(openTasks.value[0]) : null);
+    selectedTaskId.value =
+      props.initialTaskId ?? (openTasks.value[0] ? taskIdOf(openTasks.value[0]) : null);
     successCriteria.value = selectedTask.value?.successCriteria ?? '';
     errorMsg.value = '';
     showVisualFocus.value = false;

@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "actorId": "monsters-dorn-pl",
+  "frameSize": 104,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/dorn-pl/idle.webp",
+      "frames": 12,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/monsters/dorn-pl/run.webp",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/dorn-pl/attack.webp",
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/dorn-pl/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/dorn-pl/flee.webp",
+      "frames": 8,
+      "fps": 8,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/dorn-pl/defeat.webp",
+      "frames": 12,
+      "fps": 10,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 51,
+    "y": 86,
+    "width": 64,
+    "height": 67
+  }
+}

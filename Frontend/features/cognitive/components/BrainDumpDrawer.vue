@@ -22,9 +22,7 @@
           <strong>Caixa de Descarga</strong>
           <small class="bd-shortcut">Ctrl+Shift+B</small>
         </div>
-        <button type="button" class="bd-close" aria-label="Fechar" @click="toggleOpen(false)">
-          ✕
-        </button>
+        <button type="button" class="bd-close" aria-label="Fechar" @click="toggleOpen(false)">✕</button>
       </header>
 
       <form class="bd-form" @submit.prevent="submitCapture">
@@ -75,9 +73,7 @@
             >
               Virar Tarefa
             </button>
-            <button type="button" class="bd-btn" @click="convert(item._id, 'note')">
-              Nota
-            </button>
+            <button type="button" class="bd-btn" @click="convert(item._id, 'note')">Nota</button>
             <button
               v-if="filter === 'inbox'"
               type="button"
@@ -86,9 +82,7 @@
             >
               Parking Lot
             </button>
-            <button type="button" class="bd-btn bd-btn--del" @click="discard(item._id)">
-              ✕
-            </button>
+            <button type="button" class="bd-btn bd-btn--del" @click="discard(item._id)">✕</button>
           </div>
         </li>
       </ul>
@@ -101,8 +95,19 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useBrainDump } from '~/composables/useBrainDump';
 import { useMonitoring } from '~/composables/useMonitoring';
 
-const { isOpen, isEnabled, loading, filter, items, counts, refresh, capture, convert, discard, toggleOpen } =
-  useBrainDump();
+const {
+  isOpen,
+  isEnabled,
+  loading,
+  filter,
+  items,
+  counts,
+  refresh,
+  capture,
+  convert,
+  discard,
+  toggleOpen,
+} = useBrainDump();
 const monitoring = useMonitoring();
 const monitoringEnabled = computed(() => monitoring.isEnabled.value);
 const draft = ref('');

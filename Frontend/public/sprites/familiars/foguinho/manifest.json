@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "actorId": "familiars-foguinho",
+  "frameSize": 72,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/familiars/foguinho/idle.webp",
+      "frames": 8,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/familiars/foguinho/run.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "victory": {
+      "sheet": "/sprites/familiars/foguinho/victory.webp",
+      "frames": 11,
+      "fps": 11,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 36,
+    "y": 66,
+    "width": 32,
+    "height": 40
+  }
+}

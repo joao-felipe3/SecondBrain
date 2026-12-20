@@ -4,15 +4,17 @@
       <strong>Padrões Aprendidos (Transparentes)</strong>
       <div class="lp-actions">
         <button type="button" class="lp-btn" @click="analyzeNow">Analisar viés agora</button>
-        <button type="button" class="lp-btn lp-btn--danger" @click="resetAll">
-          Resetar padrões
-        </button>
+        <button type="button" class="lp-btn lp-btn--danger" @click="resetAll">Resetar padrões</button>
       </div>
     </div>
 
     <p class="lp-hint">
-      Horário de pico: <strong>{{ learned.peakHour !== null ? `${learned.peakHour}h` : 'não definido' }}</strong> ·
-      Foco preferido: <strong>{{ learned.preferredFocusMinutes ? `${learned.preferredFocusMinutes} min` : 'padrão' }}</strong>
+      Horário de pico:
+      <strong>{{ learned.peakHour !== null ? `${learned.peakHour}h` : 'não definido' }}</strong> · Foco
+      preferido:
+      <strong>{{
+        learned.preferredFocusMinutes ? `${learned.preferredFocusMinutes} min` : 'padrão'
+      }}</strong>
     </p>
 
     <div v-if="Object.keys(learned.tagMultipliers || {}).length" class="lp-tags">
@@ -79,10 +81,10 @@ async function analyzeNow() {
 
 async function applyTag(tag: string, multiplier: number) {
   try {
-    const updated = await post<LearnedPreferences>(
-      `/tasks/${getUserId()}/learned-preferences/apply`,
-      { tag, multiplier },
-    );
+    const updated = await post<LearnedPreferences>(`/tasks/${getUserId()}/learned-preferences/apply`, {
+      tag,
+      multiplier,
+    });
     if (updated) emit('update:modelValue', updated);
   } catch {
     // Sem rede/testes

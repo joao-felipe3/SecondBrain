@@ -80,7 +80,8 @@
         <section class="did-section">
           <h4>Relatório de Viés Pessoal (mín. {{ bias.minSamples }} amostras)</h4>
           <p v-if="!bias.categories.length" class="did-hint">
-            Conclua ao menos {{ bias.minSamples }} tarefas com sessões de foco numa mesma tag para calcular o multiplicador.
+            Conclua ao menos {{ bias.minSamples }} tarefas com sessões de foco numa mesma tag para
+            calcular o multiplicador.
           </p>
           <ul v-else class="did-list">
             <li v-for="cat in bias.categories" :key="cat.tag" class="did-item">
@@ -91,11 +92,18 @@
                   class="did-btn"
                   @click="applyMultiplier(cat.tag, cat.suggestedMultiplier)"
                 >
-                  {{ cat.appliedMultiplier === cat.suggestedMultiplier ? '✓ Aplicado' : `Aplicar ${cat.label}` }}
+                  {{
+                    cat.appliedMultiplier === cat.suggestedMultiplier
+                      ? '✓ Aplicado'
+                      : `Aplicar ${cat.label}`
+                  }}
                 </button>
               </div>
               <span class="did-item-sub">
-                Estimado: {{ cat.avgEstimatedMinutes }}m · Real: {{ cat.avgActualMinutes }}m ({{ cat.sampleSize }} tarefas)
+                Estimado: {{ cat.avgEstimatedMinutes }}m · Real: {{ cat.avgActualMinutes }}m ({{
+                  cat.sampleSize
+                }}
+                tarefas)
               </span>
             </li>
           </ul>
@@ -167,7 +175,9 @@ const summary = ref({
   completedLast7Days: 0,
   advancingProjects: [] as Array<{ projectId: string; projectName: string; completedCount: number }>,
 });
-const timeline = ref<Array<{ id: string; kind: string; title: string; subtitle: string; occurredAt: string }>>([]);
+const timeline = ref<
+  Array<{ id: string; kind: string; title: string; subtitle: string; occurredAt: string }>
+>([]);
 const bias = ref({
   minSamples: 3,
   categories: [] as Array<{
@@ -203,7 +213,9 @@ async function loadAll() {
   const uid = getUserId();
   try {
     const [tlRes, biasRes, flowRes] = await Promise.all([
-      get<{ progressSummary?: typeof summary.value; timeline?: typeof timeline.value }>(`/chronicles/${uid}/timeline`),
+      get<{ progressSummary?: typeof summary.value; timeline?: typeof timeline.value }>(
+        `/chronicles/${uid}/timeline`,
+      ),
       get<typeof bias.value>(`/tasks/${uid}/estimation-bias`),
       get<typeof flow.value>(`/tasks/${uid}/flow-hints`),
     ]);

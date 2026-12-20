@@ -61,7 +61,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
 - [x] **Sanidade e porta `EnergyReader`:** `sanity` (0–100, inicia em 100) passa a viver no estado do personagem no
       servidor (respeitando `penaltiesEnabled` e `gentleMode`). `energy` é lida read-only por uma interface
       `EnergyReader` que aceita o nível discreto manual (0–100, `source: 'manual'`, sem enviar peso/biometria bruta) com
-      fallback neutro `60` quando ausente (item 20), deixando a porta pronta para `source: 'health'` na Fase 14. Energia
+      fallback neutro `60` quando ausente (item 20), deixando a porta pronta para `source: 'health'` na Fase 17. Energia
       baixa atrasa a janela de `FLOW_STATE`, aumenta sensibilidade a `INTERRUPTED` e sugere recuperação.
       `CharacterSnapshot` e eventos WS passam a expor `energy`, `mana`, `sanity` e `buffs` versionados sem dados brutos
       sensíveis (Q8).
@@ -139,7 +139,7 @@ Plano fechado em 09/12/2026, por entrevista (`Q1` a `Q17`). Nenhuma decisão em 
       troca de 1×/dia local, bloqueada durante combate ativo)
 - [x] **Porta `EnergyReader`** (`Backend/src/gamification/services/energy-reader.service.ts`): interface read-only que lê
       nível discreto manual (0–100, `source: 'manual'`, sem peso/biometria bruta) e devolve fallback neutro `60` quando
-      ausente (item 20), já preparada para `source: 'health'` da Fase 14
+      ausente (item 20), já preparada para `source: 'health'` da Fase 17
 - [x] **Rotas e Snapshot**:
   - `POST /character/:userId/class` (`{ classId }`) para trocar a classe com validação de 1×/dia e fora de combate
   - `POST /character/:userId/energy` (`{ level, source: 'manual' }`) para registrar nível manual de energia

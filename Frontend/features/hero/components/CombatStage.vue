@@ -1,5 +1,9 @@
 <template>
-  <div class="combat-stage" :class="{ 'is-focus-presentation': focusPresentation }">
+  <div
+    class="combat-stage"
+    :class="{ 'is-focus-presentation': focusPresentation }"
+    :style="backdropStyle"
+  >
     <div class="stage-bar">
       <span class="fsm-badge" :class="`is-${combat.state.toLowerCase()}`">{{ combat.state }}</span>
       <span v-if="forest" class="quest-pill">
@@ -21,6 +25,9 @@
       >
         ⚔️ {{ breakingTask ? 'Decompondo…' : 'Decompor missão' }}
       </button>
+      <button v-if="focusPresentation" type="button" class="minimal-toggle" @click="switchArt">
+        {{ newArt ? 'Arte antiga' : 'Arte nova' }}
+      </button>
       <button type="button" class="minimal-toggle" @click="minimal = !minimal">
         {{ minimal ? 'Mostrar arena' : focusPresentation ? 'Simplificar cena' : 'Modo minimalista' }}
       </button>
@@ -41,6 +48,7 @@
         :compact="!focusPresentation"
         :cover="focusPresentation"
         :focus-sprites="focusPresentation"
+        :new-art="newArt"
         :background="background"
         :quest="forest?.quest"
         :monster="forest?.monster"
@@ -83,10 +91,44 @@ const props = withDefaults(
 );
 
 const forest = useForestStage(() => props.questTaskId);
+// a arte do PixelLab vale na tela de foco; quem preferir (ou sentir o computador pesar) volta à antiga
+const ART_KEY = 'secondbrain:stage:art';
+function savedArt(): string | null {
+  try {
+    return localStorage.getItem(ART_KEY);
+  } catch {
+    return null;
+  }
+}
+const wantsNewArt = ref(savedArt() !== 'antiga');
+const newArt = computed(() => props.focusPresentation && wantsNewArt.value);
+function switchArt() {
+  wantsNewArt.value = !wantsNewArt.value;
+  try {
+    localStorage.setItem(ART_KEY, wantsNewArt.value ? 'nova' : 'antiga');
+  } catch {
+    // sem localStorage: a escolha vale só até recarregar
+  }
+}
+
 const background = computed(() => {
+  if (newArt.value) {
+    // o chefe tem a arena dele
+    const chief = forest.value?.monster === 'chief';
+    return `/sprites/scenes/${chief ? 'floresta-chefe-px' : 'trilha-px'}.webp`;
+  }
   if (forest.value) return '/sprites/adventure/floresta-foco.webp';
   return props.focusPresentation ? '/sprites/scenes/masmorra-focus.webp' : undefined;
 });
+
+/** em volta da cena nova fica ela mesma, escurecida; na arte antiga, a masmorra do CSS */
+const backdropStyle = computed(() =>
+  newArt.value
+    ? {
+        '--stage-backdrop': `linear-gradient(rgba(10, 6, 4, 0.62), rgba(10, 6, 4, 0.62)), url(${background.value})`,
+      }
+    : {},
+);
 
 const combat = useCombatStore();
 const minimal = ref(false);

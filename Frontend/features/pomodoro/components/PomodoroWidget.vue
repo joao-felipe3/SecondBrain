@@ -118,7 +118,9 @@
         {{ isBreak ? 'Pular pausa' : 'Parar' }}
       </button>
       <button
-        v-if="!isBreak && state.kind !== 'maker' && (guidedSessionActive || inSessionIntrusions.length > 0)"
+        v-if="
+          !isBreak && state.kind !== 'maker' && (guidedSessionActive || inSessionIntrusions.length > 0)
+        "
         type="button"
         class="pw-btn"
         @click="openGuidedDebrief"
@@ -1333,8 +1335,9 @@ onBeforeUnmount(() => {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: url('/sprites/scenes/masmorra-focus.webp') center / cover no-repeat;
+  background: var(--stage-backdrop, url('/sprites/scenes/masmorra-focus.webp')) center / cover no-repeat;
   content: '';
+  image-rendering: pixelated;
 }
 
 .focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {
@@ -1550,29 +1553,29 @@ onBeforeUnmount(() => {
     width: calc(100vw - 40px);
   }
   .pw-mode-tabs {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 0.3rem;
-  padding: 0.2rem;
-  border-radius: 8px;
-  background: rgba(139, 69, 19, 0.1);
-}
-.pw-mode-tab {
-  padding: 0.32rem 0.45rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #5c3a1e;
-  font-size: 0.8rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-.pw-mode-tab.is-active {
-  background: #6b2416;
-  color: #f8e3b4;
-}
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.3rem;
+    padding: 0.2rem;
+    border-radius: 8px;
+    background: rgba(139, 69, 19, 0.1);
+  }
+  .pw-mode-tab {
+    padding: 0.32rem 0.45rem;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #5c3a1e;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .pw-mode-tab.is-active {
+    background: #6b2416;
+    color: #f8e3b4;
+  }
 
-.focus-screen > .focus-panoramic {
+  .focus-screen > .focus-panoramic {
     position: static;
     width: calc(100vw - 32px);
     margin: 0.5rem auto;

@@ -273,3 +273,17 @@
     translate: calc(2 * var(--z)) calc(-1 * var(--z));
   }
 }
+
+/* a arte nova: o monstro atravessa andando, no tempo da corrida dele, e a sombra segue o porte */
+.is-new-art .pixel-fighter.is-enemy {
+  transition-duration: var(--walk);
+}
+.is-new-art .is-large .pixel-shadow {
+  width: calc(var(--z) * 50);
+  height: calc(var(--z) * 11);
+  bottom: calc(var(--z) * -4);
+}
+.is-new-art .is-small .pixel-shadow {
+  width: calc(var(--z) * 30);
+  height: calc(var(--z) * 7);
+}

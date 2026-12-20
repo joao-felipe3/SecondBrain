@@ -7,7 +7,7 @@
 
 1. **Classes Metodológicas (Strategy) e Portas Limpas**:
    - `CharacterClass` (`adventurer`, `mage`, `rogue`, `guardian`) concentra parâmetros de combate, limiar de `FLOW_STATE` e modificadores de recompensa no pipeline de `activeModifiers`, evitando `if/else` espalhado.
-   - `EnergyReaderService` lê energia discreta (0–100) com fallback neutro `60`, preparando a entrada biométrica da Fase 14.
+   - `EnergyReaderService` lê energia discreta (0–100) com fallback neutro `60`, preparando a entrada biométrica, que ficou na Fase 17 (decisão de 19/12/2026).
 
 2. **Gerador de Masmorras, Fila em Mongo e Boss Gates**:
    - `RpgQueueService` processa criações unitárias em background no MongoDB (`rpg_generation_jobs`) com backoff exponencial, retomada no boot, `PromptRegistry` + Zod (`rpg.generate-entity`) e fallback procedural determinístico (obrigatório para lotes WBS e teto `rpgAiMaxPerDay`).

@@ -1,10 +1,5 @@
 <template>
-  <div
-    class="vfe-overlay vfe-box"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Foco visual pré-sessão"
-  >
+  <div class="vfe-overlay vfe-box" role="dialog" aria-modal="true" aria-label="Foco visual pré-sessão">
     <div class="vfe-nebula" :class="`phase-${haloPhase}`" aria-hidden="true" />
 
     <header class="vfe-header">
@@ -34,13 +29,24 @@
       </svg>
 
       <!-- Astrolábio / mandala giratória que floresce na inspiração -->
-      <svg class="vfe-mandala-svg" :class="`phase-${haloPhase}`" viewBox="0 0 280 280" aria-hidden="true">
+      <svg
+        class="vfe-mandala-svg"
+        :class="`phase-${haloPhase}`"
+        viewBox="0 0 280 280"
+        aria-hidden="true"
+      >
         <g class="vfe-orbit-cw">
           <circle class="vfe-arcane-dash" cx="140" cy="140" r="112" />
-          <polygon class="vfe-arcane-poly" points="140,34 215,65 246,140 215,215 140,246 65,215 34,140 65,65" />
+          <polygon
+            class="vfe-arcane-poly"
+            points="140,34 215,65 246,140 215,215 140,246 65,215 34,140 65,65"
+          />
         </g>
         <g class="vfe-orbit-ccw">
-          <polygon class="vfe-arcane-star" points="140,46 164,116 234,140 164,164 140,234 116,164 46,140 116,116" />
+          <polygon
+            class="vfe-arcane-star"
+            points="140,46 164,116 234,140 164,164 140,234 116,164 46,140 116,116"
+          />
           <circle class="vfe-arcane-inner" cx="140" cy="140" r="78" />
         </g>
       </svg>
@@ -61,9 +67,13 @@
       <p class="vfe-breath-label">{{ breathLabel }}</p>
       <p class="vfe-breath-sub">Fase: {{ phaseSecondsLeft }}s · Restam {{ remaining }}s</p>
       <div class="vfe-cadence" aria-hidden="true">
-        <span class="vfe-cadence-pill" :class="{ 'is-active': breathPhase === 'inhale' }">Inspire 4s</span>
+        <span class="vfe-cadence-pill" :class="{ 'is-active': breathPhase === 'inhale' }"
+          >Inspire 4s</span
+        >
         <span class="vfe-cadence-pill" :class="{ 'is-active': breathPhase === 'hold' }">Segure 2s</span>
-        <span class="vfe-cadence-pill" :class="{ 'is-active': breathPhase === 'exhale' }">Expire 6s</span>
+        <span class="vfe-cadence-pill" :class="{ 'is-active': breathPhase === 'exhale' }"
+          >Expire 6s</span
+        >
       </div>
     </div>
 

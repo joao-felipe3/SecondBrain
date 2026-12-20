@@ -9,9 +9,7 @@
         <strong>🌿 Expansão do Campo Visual (20–30s)</strong>
         <span v-if="done" class="pan-done">✓ Feito</span>
       </div>
-      <p class="pan-hint">
-        Olhe pela janela ou para um ponto distante e relaxe o foco periférico.
-      </p>
+      <p class="pan-hint">Olhe pela janela ou para um ponto distante e relaxe o foco periférico.</p>
       <div class="pan-row">
         <button type="button" class="pan-btn" @click="overlayOpen = true">
           {{

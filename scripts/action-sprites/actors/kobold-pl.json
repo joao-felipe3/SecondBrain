@@ -1,0 +1,56 @@
+{
+  "actor": "monsters/kobold-pl",
+  "source": "assets-raw/pixellab/kobold/original/Idle/animations",
+  "direction": "south-west",
+  "palette": "palette.json",
+  "exclude": [
+    "fee761",
+    "e8b796",
+    "ead4aa",
+    "c0cbdc",
+    "124e89",
+    "0099db",
+    "2ce8f5",
+    "68386c",
+    "b55088",
+    "f6757a",
+    "ff0044",
+    "63c74d"
+  ],
+  "extra": ["8f5b3e", "6b4436", "a8a39b", "7d7a78", "565458", "3a393f", "c9772f", "d9a05a"],
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "fps": 8,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    "run": {
+      "fps": 14,
+      "order": ["walk:0", "walk:1", "walk:2", "walk:3", "walk:4", "walk:5", "walk:6", "walk:7"]
+    },
+    "flee": {
+      "fps": 14,
+      "order": ["walk:7", "walk:6", "walk:5", "walk:4", "walk:3", "walk:2", "walk:1", "walk:0"]
+    },
+    "attack": {
+      "fps": 12,
+      "order": ["idle:0", "idle:0", 1, 1, 2, 2, 3, 3, 4, 5, 6, 6, 7, 7, 8, 8, 11, 11, "idle:0", "idle:0"]
+    },
+    "hit": {
+      "fps": 12,
+      "order": [0, 1, 1, 2, 2, 3, 5, 6, 7]
+    },
+    "defeat": {
+      "fps": 10,
+      "order": [
+        "defeat-2:0",
+        "defeat-2:2",
+        "defeat-2:3",
+        "defeat-2:4",
+        "defeat-2:5",
+        "defeat-2:6",
+        "defeat-2:6"
+      ]
+    }
+  }
+}

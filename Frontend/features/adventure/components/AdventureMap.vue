@@ -8,7 +8,7 @@
       <g class="map-trees">
         <path v-for="(tree, i) in TREES" :key="i" :d="`M${tree[0]} ${tree[1]} l8 -18 l8 18 z`" />
       </g>
-      <path class="map-trail" :d="trail(POINTS.length - 1)" />
+      <path class="map-trail" :d="trail(points.length - 1)" />
 
       <defs>
         <!-- área em coordenadas do mapa: pela caixa do desenho, o desfoque do traço sairia cortado -->
@@ -25,14 +25,14 @@
         <mask :id="`${uid}-fog`" maskUnits="userSpaceOnUse" x="0" y="0" width="600" height="220">
           <rect width="600" height="220" fill="#fff" />
           <g :filter="`url(#${uid}-soft)`" stroke="#000" fill="#000">
-            <circle :cx="POINTS[0]![0]" :cy="POINTS[0]![1]" r="40" />
+            <circle :cx="points[0]![0]" :cy="points[0]![1]" r="40" />
             <path :d="trail(here)" fill="none" stroke-width="78" stroke-linecap="round" />
           </g>
         </mask>
       </defs>
       <rect class="map-fog" width="600" height="220" :mask="`url(#${uid}-fog)`" />
 
-      <circle v-if="lampLit" class="map-glow" :cx="POINTS[here]![0]" :cy="POINTS[here]![1]" r="52" />
+      <circle v-if="lampLit" class="map-glow" :cx="points[here]![0]" :cy="points[here]![1]" r="52" />
       <g v-for="fork in forks" :key="fork.id" class="map-fork" :class="`is-${fork.tone}`">
         <path :d="fork.d" />
         <circle :cx="fork.x" :cy="fork.y" r="10" />
@@ -40,12 +40,12 @@
       </g>
 
       <g v-for="stop in stops" :key="stop.focus" class="map-stop" :class="{ 'is-known': stop.title }">
-        <circle :cx="POINTS[stop.focus]![0]" :cy="POINTS[stop.focus]![1]" r="9" />
-        <text class="map-number" :x="POINTS[stop.focus]![0]" :y="POINTS[stop.focus]![1] + 3.5">
+        <circle :cx="points[stop.focus]![0]" :cy="points[stop.focus]![1]" r="9" />
+        <text class="map-number" :x="points[stop.focus]![0]" :y="points[stop.focus]![1] + 3.5">
           {{ stop.title ? stop.focus : '?' }}
         </text>
       </g>
-      <circle class="map-hero" :cx="POINTS[here]![0]" :cy="POINTS[here]![1]" r="14" />
+      <circle class="map-hero" :cx="points[here]![0]" :cy="points[here]![1]" r="14" />
     </svg>
 
     <figcaption>
@@ -65,8 +65,12 @@ import type { AdventureView } from '~/features/adventure/composables/useAdventur
 
 const props = defineProps<{ view: AdventureView }>();
 
-/** a entrada da floresta e os oito lugares, na ordem dos focos */
-const POINTS: [number, number][] = [
+type Point = [number, number];
+/**
+ * A entrada da floresta e um lugar por foco; o primeiro roteiro tinha oito, o segundo tem doze.
+ * Depois de um foco com escolha, o lugar seguinte fica entre as letras dos caminhos, sem cobrir nenhuma.
+ */
+const EIGHT: Point[] = [
   [28, 188],
   [85, 160],
   [145, 178],
@@ -76,6 +80,21 @@ const POINTS: [number, number][] = [
   [385, 124],
   [455, 72],
   [545, 56],
+];
+const TWELVE: Point[] = [
+  [28, 188],
+  [70, 158],
+  [114, 178],
+  [152, 148],
+  [196, 146],
+  [238, 116],
+  [282, 138],
+  [347, 124],
+  [392, 126],
+  [434, 96],
+  [478, 118],
+  [512, 78],
+  [560, 78],
 ];
 const TREES: [number, number][] = [
   [40, 70],
@@ -95,19 +114,21 @@ const TREES: [number, number][] = [
 ];
 
 const uid = useId();
+const points = computed(() => (props.view.length > 8 ? TWELVE : EIGHT));
 const stops = computed(() => props.view.stops ?? []);
-const here = computed(() => Math.min(props.view.focusDone, POINTS.length - 1));
+const here = computed(() => Math.min(props.view.focusDone, points.value.length - 1));
 const lampLit = computed(() => props.view.lampLit);
 
 const trail = (to: number) =>
-  POINTS.slice(0, to + 1)
+  points.value
+    .slice(0, to + 1)
     .map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`)
     .join(' ');
 
 /** um caminho por opção da decisão pendente; sem a lamparina não se sabe o que há em nenhum */
 const forks = computed(() => {
   const options = props.view.decision?.options ?? [];
-  const [x, y] = POINTS[here.value]!;
+  const [x, y] = points.value[here.value]!;
   return options.map((option, i) => {
     const up = (i - (options.length - 1) / 2) * 44;
     const tone = option.risky === null ? 'dark' : option.risky ? 'risky' : 'safe';

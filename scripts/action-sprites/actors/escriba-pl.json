@@ -1,0 +1,35 @@
+{
+  "actor": "monsters/escriba-pl",
+  "source": "assets-raw/pixellab/escriba-2/original/Idle/animations",
+  "direction": "south-west",
+  "palette": "palette.json",
+  "exclude": ["2ce8f5", "0099db", "124e89", "ff0044", "f6757a", "3a4466", "5a6988", "68386c"],
+  "extra": ["2b2745", "3d3760", "4d4670", "6b6488"],
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "fps": 7,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    "run": {
+      "fps": 8,
+      "order": ["walk:0", "walk:1", "walk:2", "walk:3", "walk:4", "walk:5", "walk:6", "walk:7"]
+    },
+    "flee": {
+      "fps": 8,
+      "order": ["walk:7", "walk:6", "walk:5", "walk:4", "walk:3", "walk:2", "walk:1", "walk:0"]
+    },
+    "attack": {
+      "fps": 12,
+      "order": ["idle:0", 0, 0, 1, 1, 2, 3, 3, 4, 4, 7, 7, 8, 8, 8, 7, 0, 0, "idle:0", "idle:0"]
+    },
+    "hit": {
+      "fps": 12,
+      "order": [0, 1, 1, 2, 2, 3, 4, 5, 6, 7]
+    },
+    "defeat": {
+      "fps": 10,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    }
+  }
+}

@@ -99,10 +99,9 @@ describe('Fase 12 Fatia 4: BrainDumpDrawer, WoopCard e FreshStartModal', () => {
     await toTaskBtn.trigger('click');
     await flushPromises();
 
-    expect(apiMocks.post).toHaveBeenCalledWith(
-      expect.stringContaining('/brain-dump/bd1/convert'),
-      { target: 'task' },
-    );
+    expect(apiMocks.post).toHaveBeenCalledWith(expect.stringContaining('/brain-dump/bd1/convert'), {
+      target: 'task',
+    });
     expect(apiMocks.loadTasks).toHaveBeenCalledWith(true);
   });
 

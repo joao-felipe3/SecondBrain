@@ -1,0 +1,63 @@
+{
+  "actor": "monsters/golem-pl",
+  "source": "assets-raw/pixellab/golem-2/original/Idle/animations",
+  "direction": "south-west",
+  "palette": "palette.json",
+  "exclude": [
+    "3a4466",
+    "5a6988",
+    "8b9bb4",
+    "c0cbdc",
+    "124e89",
+    "0099db",
+    "2ce8f5",
+    "63c74d",
+    "3e8948",
+    "ff0044",
+    "68386c",
+    "b55088",
+    "f6757a",
+    "fee761",
+    "265c42",
+    "193c3e",
+    "262b44",
+    "e8b796",
+    "c28569",
+    "b86f50",
+    "733e39",
+    "3e2731",
+    "e4a672",
+    "ead4aa"
+  ],
+  "extra": ["c4b89e", "a5987d", "837762", "625848", "453e36", "2c2723", "7d8a35", "59682c", "3c4a26"],
+  "loops": ["hit"],
+  "actions": {
+    "idle": {
+      "fps": 6,
+      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    },
+    "run": {
+      "fps": 8,
+      "order": ["walk:0", "walk:1", "walk:2", "walk:3", "walk:4", "walk:5", "walk:6", "walk:7"]
+    },
+    "flee": {
+      "fps": 8,
+      "order": ["walk:7", "walk:6", "walk:5", "walk:4", "walk:3", "walk:2", "walk:1", "walk:0"]
+    },
+    "attack": {
+      "fps": 12,
+      "order": ["idle:0", 0, 1, 2, 3, 3, 4, 4, 4, 5, 6, 6, 7, 7, 8, 8, 9, 10, 10, 11]
+    },
+    "hit": {
+      "fps": 12,
+      "order": [0, 1, 1, 2, 2, 3, 4, 5, 6, 7]
+    },
+    "defeat": {
+      "fps": 10,
+      "order": [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11]
+    }
+  },
+  "anchor": {
+    "y": 154
+  }
+}

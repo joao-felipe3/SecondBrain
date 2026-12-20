@@ -5,14 +5,8 @@ import MicroCelebrationToast from '~/components/shared/MicroCelebrationToast.vue
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import DayInsightsDrawer from '~/features/day/components/DayInsightsDrawer.vue';
 import LearnedPreferencesCard from '~/features/settings/components/LearnedPreferencesCard.vue';
-import {
-  evaluateVariableBonus,
-  useMicroCelebration,
-} from '~/composables/ui/useMicroCelebration';
-import {
-  applyLearnedMultiplier,
-  classifyTaskFlow,
-} from '~/features/tasks/composables/useFlowHints';
+import { evaluateVariableBonus, useMicroCelebration } from '~/composables/ui/useMicroCelebration';
+import { applyLearnedMultiplier, classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
 import { DEFAULT_SETTINGS } from '~/composables/useSettings';
 
 const apiMocks = vi.hoisted(() => ({

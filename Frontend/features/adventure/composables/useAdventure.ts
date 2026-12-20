@@ -7,7 +7,8 @@ import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
 
-export type Speaker = 'narrador' | 'agda' | 'brasa' | 'rapaz' | 'goblin' | 'bram' | 'nara' | 'grolm';
+export type Speaker =
+  'narrador' | 'agda' | 'brasa' | 'rapaz' | 'tome' | 'irma' | 'goblin' | 'bram' | 'nara' | 'grolm';
 
 export interface DialogueLine {
   who: Speaker;
@@ -28,7 +29,11 @@ export interface AdventureView {
   focusDone: number;
   length: number;
   herbs: number;
+  /** o que cabe na bolsa; nulo é sem limite */
+  herbCap: number | null;
   potions: number;
+  marks: string[];
+  bonds: { bram: number; nara: number };
   lampLit: boolean;
   /** um por foco; sem nome enquanto a névoa cobre */
   stops: { focus: number; title: string | null }[];
@@ -36,10 +41,23 @@ export interface AdventureView {
   camp: {
     focus: number;
     herbsGained: number;
+    /** alguma erva ficou para trás por falta de espaço */
+    bagFull?: boolean;
+    /** a decisão que este acampamento abriu, mesmo depois de respondida */
+    decision?: string | null;
     scene: { title: string; lines: DialogueLine[]; boss: boolean } | null;
-    outcome: { text: string; roll: number | null; success: boolean } | null;
+    outcome: {
+      text: string;
+      roll: number | null;
+      success: boolean;
+      /** quem decidiu, se a pausa foi pulada */
+      decider: 'brasa' | 'bram' | null;
+      /** "X vai se lembrar disso" */
+      remembers: string | null;
+    } | null;
   } | null;
-  decision: { id: string; options: CampOption[] } | null;
+  /** `omen`: o vislumbre da lamparina, ou o que se vê sem ela */
+  decision: { id: string; omen: string | null; options: CampOption[] } | null;
   ending: { id: string; relic: string; companions: string[]; lines: DialogueLine[] } | null;
 }
 

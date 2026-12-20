@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "actorId": "monsters-sapo-eco",
+  "frameSize": 120,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/monsters/sapo-eco/idle.webp",
+      "frames": 12,
+      "fps": 7,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/monsters/sapo-eco/run.webp",
+      "frames": 8,
+      "fps": 9,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/monsters/sapo-eco/attack.webp",
+      "frames": 20,
+      "fps": 12,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/monsters/sapo-eco/hit.webp",
+      "frames": 10,
+      "fps": 12,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/monsters/sapo-eco/flee.webp",
+      "frames": 8,
+      "fps": 9,
+      "loop": true
+    },
+    "defeat": {
+      "sheet": "/sprites/monsters/sapo-eco/defeat.webp",
+      "frames": 12,
+      "fps": 10,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 58,
+    "y": 95,
+    "width": 45,
+    "height": 68
+  }
+}

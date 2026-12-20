@@ -1,0 +1,9 @@
+{
+  "sheet": "/sprites/scenes/floresta-px.webp",
+  "width": 480,
+  "height": 270,
+  "stands": {
+    "hero": [152, 208],
+    "enemy": [328, 196]
+  }
+}

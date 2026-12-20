@@ -2,7 +2,8 @@
   <div class="cog-settings">
     <h3 class="cfg-heading">Arquitetura Cognitiva & Fluxo</h3>
     <p class="cfg-hint">
-      Ajuste os limites visuais e módulos opcionais para reduzir fadiga mental e manter o foco no essencial.
+      Ajuste os limites visuais e módulos opcionais para reduzir fadiga mental e manter o foco no
+      essencial.
     </p>
 
     <div class="cfg-field">

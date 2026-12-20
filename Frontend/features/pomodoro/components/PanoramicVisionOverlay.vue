@@ -1,10 +1,5 @@
 <template>
-  <div
-    class="pvo-overlay"
-    role="dialog"
-    aria-modal="true"
-    aria-label="Expansão do Campo Visual"
-  >
+  <div class="pvo-overlay" role="dialog" aria-modal="true" aria-label="Expansão do Campo Visual">
     <div class="pvo-aurora" :class="`phase-${visualPhase}`" aria-hidden="true" />
 
     <header class="pvo-header">

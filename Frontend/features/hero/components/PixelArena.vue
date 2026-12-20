@@ -5,7 +5,11 @@
        minimalista do palco. -->
   <div ref="frameEl" class="pixel-arena-frame">
     <div class="pixel-viewport" :style="viewportStyle">
-      <div class="pixel-arena" :class="{ 'is-shaking': fx.arenaShake.value }" :style="arenaStyle">
+      <div
+        class="pixel-arena"
+        :class="{ 'is-shaking': fx.arenaShake.value, 'is-new-art': newArt }"
+        :style="arenaStyle"
+      >
         <!-- chama das tochas (o suporte já está na cena) -->
         <span
           v-for="(torch, i) in flames"
@@ -51,10 +55,10 @@
           :class="[
             `is-${side}`,
             `${side}-side`,
-            side === 'enemy' ? `is-${enemy.type}` : null,
+            side === 'enemy' ? (newArt ? `is-${foe.size}` : `is-${enemy.type}`) : null,
             {
               'is-acting': beat[`${side}At`] === 1,
-              'is-advancing': side === 'enemy' && marching,
+              'is-advancing': side === 'enemy' && marching && !newArt,
               'is-struck': side === 'enemy' && fx.monsterStruck.value,
               'is-hurt': side === 'hero' && fx.heroHurt.value,
             },
@@ -70,7 +74,7 @@
             :manifest-url="side === 'hero' ? heroManifestUrl : enemyManifestUrl"
             :action="side === 'hero' ? heroAction : monsterAction"
             :zoom="spriteZoom"
-            :flip="side === 'enemy' ? enemy.flip : gathering && gather.flip.value"
+            :flip="side === 'enemy' ? !newArt && enemy.flip : gathering && gather.flip.value"
             :size="48"
             :fallback-mode="side === 'hero' ? 'hero' : 'emoji'"
             :fallback-emoji="enemy.emoji"
@@ -170,7 +174,8 @@ import GatherHerbs from '~/features/adventure/components/GatherHerbs.vue';
 import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
-import { useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
 import { useCombatStore } from '~/stores/combat';
@@ -195,6 +200,7 @@ const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   boss: '/sprites/monsters/knight-focus-px/manifest.json',
   chief: '/sprites/monsters/chief-focus-px/manifest.json',
 };
+const NEW_HERO_URL = '/sprites/hero/aprendiz-pl/manifest.json';
 const SCENE_URL = '/sprites/scenes/masmorra.json';
 /** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
 const FOCUS_DETAIL = 1.6;
@@ -228,6 +234,8 @@ const props = defineProps<{
   quest?: 'gather' | 'hunt';
   /** monstro da região, no lugar do da tarefa */
   monster?: MonsterType;
+  /** herói e monstros do PixelLab, numa cena de 480×270 passada em `background` */
+  newArt?: boolean;
 }>();
 
 const combat = useCombatStore();
@@ -269,6 +277,7 @@ const arenaStyle = computed(() => ({
   left: `${props.cover ? (frameWidth.value - scene.value.width * zoom.value) / 2 : -view.value.x * zoom.value}px`,
   top: `${props.cover ? (frameHeight.value - scene.value.height * zoom.value) / 2 : -view.value.y * zoom.value}px`,
   '--z': `${zoom.value}px`,
+  ...(props.newArt ? { '--walk': `${foe.value.walkMs}ms` } : {}),
   backgroundImage: props.background
     ? `url(${props.background})`
     : scene.value.sheet
@@ -276,12 +285,13 @@ const arenaStyle = computed(() => ({
       : 'none',
 }));
 /** px de tela por px de sprite dos lutadores */
-const spriteZoom = computed(() => (props.focusSprites ? zoom.value / FOCUS_DENSITY : zoom.value));
+const oldFocus = computed(() => props.focusSprites && !props.newArt);
+const spriteZoom = computed(() => (oldFocus.value ? zoom.value / FOCUS_DENSITY : zoom.value));
 /** px de tela por px de arte das medidas dos atores (sombra, alturas), que valem para as folhas normais */
-const fighterUnit = computed(() => (props.focusSprites ? spriteZoom.value * FOCUS_DETAIL : zoom.value));
+const fighterUnit = computed(() => (oldFocus.value ? spriteZoom.value * FOCUS_DETAIL : zoom.value));
 // na floresta não há tochas
 const torches = computed(() => {
-  if (props.quest) return [];
+  if (props.quest || props.newArt) return [];
   return props.focusSprites ? FOCUS_TORCHES : (scene.value.torches ?? []);
 });
 const flames = computed(() => (props.focusSprites || !scene.value.flame ? [] : torches.value));
@@ -308,19 +318,30 @@ const motes = computed(() => {
 });
 let resize: ResizeObserver | null = null;
 
-const enemy = computed(() => {
+const monsterType = computed(() => {
   const wanted = props.monster ?? combat.entity?.monsterType;
-  const type = (wanted && wanted in MONSTER_ACTORS ? wanted : 'goblin') as MonsterType;
-  return MONSTER_ACTORS[type];
+  return (wanted && wanted in MONSTER_ACTORS ? wanted : 'goblin') as MonsterType;
 });
-const heroManifestUrl = computed(() => (props.focusSprites ? FOCUS_HERO_URL : HERO_URL));
-const enemyManifestUrl = computed(() =>
-  props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl,
-);
+const foe = computed(() => FOES[monsterType.value]);
+const enemy = computed(() => {
+  const actor = MONSTER_ACTORS[monsterType.value];
+  if (!props.newArt) return actor;
+  const { chest, head, emoji } = foe.value;
+  return { ...actor, chest, head, emoji };
+});
+const heroManifestUrl = computed(() => {
+  if (props.newArt) return NEW_HERO_URL;
+  return props.focusSprites ? FOCUS_HERO_URL : HERO_URL;
+});
+const enemyManifestUrl = computed(() => {
+  if (props.newArt) return foe.value.manifestUrl;
+  return props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl;
+});
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: beat, blows } = useCombatChoreography(
   computed(() => combat.state),
   defeated,
+  computed(() => (props.newArt ? scriptsFor(foe.value.walkMs) : SCRIPTS)),
 );
 const gathering = computed(() => props.quest === 'gather' && combat.state !== 'INTERRUPTED');
 const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
@@ -346,16 +367,21 @@ const heroAction = computed(() => {
   if (!gathering.value) return beat.value.hero;
   return defeated.value ? 'victory' : gather.action.value;
 });
-const monsterAction = computed(() => beat.value.enemy);
-// o monstro não tem ciclo de caminhada: avança e recua aos pulinhos
+// a arte antiga não tem ciclo de caminhada (avança aos pulinhos); a nova corre e recua de costas
 const marching = ref(false);
+let marchTimer: ReturnType<typeof setTimeout> | undefined;
 watch(
   () => beat.value.enemyAt,
   () => {
     marching.value = true;
-    setTimeout(() => (marching.value = false), STEP_MS);
+    clearTimeout(marchTimer);
+    marchTimer = setTimeout(() => (marching.value = false), props.newArt ? foe.value.walkMs : STEP_MS);
   },
 );
+const monsterAction = computed(() => {
+  if (!props.newArt || !marching.value || beat.value.enemy !== 'idle') return beat.value.enemy;
+  return beat.value.enemyAt === 1 ? 'run' : 'flee';
+});
 
 /** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */
 function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
@@ -365,9 +391,10 @@ function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
 /** um ponto junto de um lutador, onde ele estiver agora, com o deslocamento na escala do sprite dele */
 function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<string, string> {
   const scale = fighterUnit.value / zoom.value;
-  const { hero, enemy: foe } = scene.value.stands;
+  const { hero, enemy: other } = scene.value.stands;
   // até onde se avança: a distância entre os dois, menos o alcance do golpe
-  const run = Math.max(0, foe[0] - hero[0] - enemy.value.reach * scale);
+  const reach = props.newArt ? foe.value.reach[side] : enemy.value.reach;
+  const run = Math.max(0, other[0] - hero[0] - reach * scale);
   if (gathering.value && side === 'hero') {
     return at(
       hero,
@@ -402,7 +429,10 @@ onMounted(async () => {
   }
 });
 
-onBeforeUnmount(() => resize?.disconnect());
+onBeforeUnmount(() => {
+  resize?.disconnect();
+  clearTimeout(marchTimer);
+});
 </script>
 
 <style scoped src="./pixelArena.css"></style>

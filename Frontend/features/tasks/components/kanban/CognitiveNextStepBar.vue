@@ -24,12 +24,14 @@
         <strong class="cog-name">{{ nextStep.name }}</strong>
         <span class="cog-reason">{{ nextStep.reason }}</span>
         <div class="cog-actions">
-          <button type="button" class="cog-btn cog-btn--primary" @click="emit('open-task', nextStep.task)">
+          <button
+            type="button"
+            class="cog-btn cog-btn--primary"
+            @click="emit('open-task', nextStep.task)"
+          >
             Abrir
           </button>
-          <button type="button" class="cog-btn" @click="emit('dismiss', 'next-step-bar')">
-            Adiar
-          </button>
+          <button type="button" class="cog-btn" @click="emit('dismiss', 'next-step-bar')">Adiar</button>
         </div>
       </div>
 
@@ -75,7 +77,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import type { Task } from '~/models/Task';
-import type { CognitiveTaskItem, ProjectChunkGroup } from '~/features/tasks/composables/useCognitiveSummary';
+import type {
+  CognitiveTaskItem,
+  ProjectChunkGroup,
+} from '~/features/tasks/composables/useCognitiveSummary';
 
 const props = defineProps<{
   nextStep: CognitiveTaskItem | null;

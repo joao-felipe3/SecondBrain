@@ -54,9 +54,7 @@
         </label>
 
         <footer class="fs-foot">
-          <button type="button" class="fs-btn" :disabled="busy" @click="dismissToday">
-            Adiar hoje
-          </button>
+          <button type="button" class="fs-btn" :disabled="busy" @click="dismissToday">Adiar hoje</button>
           <button type="button" class="fs-btn fs-btn--primary" :disabled="busy" @click="applyNow">
             {{ busy ? 'Aplicando…' : '✨ Aplicar Recomeço' }}
           </button>

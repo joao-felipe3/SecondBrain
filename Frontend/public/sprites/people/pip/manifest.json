@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "people-pip",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/people/pip/idle.webp",
+      "frames": 9,
+      "fps": 6,
+      "loop": true
+    },
+    "gesture": {
+      "sheet": "/sprites/people/pip/gesture.webp",
+      "frames": 13,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 43,
+    "height": 58
+  }
+}

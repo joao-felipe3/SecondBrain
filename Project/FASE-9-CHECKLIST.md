@@ -77,7 +77,7 @@ Plano fechado em 09/12/2026, por entrevista (Q1 a Q34). Nenhuma decisão em aber
       que restaura (Q17)
 - [x] **Cada pilar = média dos sinais diários dos últimos 7 dias.** Dia sem dado não conta, então esquecer de registrar
       não derruba nada. Início em 70 até haver 3 dias de dados (Q18)
-- [x] **Sinais com origem gravada** (`manual`, `upkeep`, `health`), para a Fase 14 só acrescentar `health` ao Sono (Q21): - Sono: toque matinal (bem 85, mais ou menos 60, mal 30) - Alimentação: confirmar a âncora da refeição ("comi" 100, "pulei" 30) - Ordem: Upkeep concluído do pilar vale 80 no dia
+- [x] **Sinais com origem gravada** (`manual`, `upkeep`, `health`), para a Fase 17 (biometria no celular) só acrescentar `health` ao Sono (Q21): - Sono: toque matinal (bem 85, mais ou menos 60, mal 30) - Alimentação: confirmar a âncora da refeição ("comi" 100, "pulei" 30) - Ordem: Upkeep concluído do pilar vale 80 no dia
 - [x] **Upkeep é sinal diário, não bônus somado:** vale o maior do dia, então repetir não infla, sem teto extra (Q22)
 - [x] **Penalidade única:** o pipeline de `RewardModifier` aplica só a pior penalidade, com piso total de ×0,5, para a
       Fase 14 (Rested XP) não dobrar a punição (Q23)

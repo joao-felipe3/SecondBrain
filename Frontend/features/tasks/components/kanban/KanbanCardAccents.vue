@@ -30,9 +30,7 @@ const props = defineProps<{
 }>();
 
 const accents = computed(() => getCardAccents(props.task, props.column));
-const flowHint = computed(() =>
-  props.column === 'done' ? null : classifyTaskFlow(props.task),
-);
+const flowHint = computed(() => (props.column === 'done' ? null : classifyTaskFlow(props.task)));
 </script>
 
 <style scoped>

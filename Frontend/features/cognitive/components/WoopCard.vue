@@ -5,12 +5,7 @@
         <strong>🧭 Plano WOOP (Desejo → Se-Então)</strong>
         <span v-if="plan?.linkedRuleId" class="woop-linked">✓ Regra Se-Então ativa</span>
       </div>
-      <button
-        v-if="collapsible"
-        type="button"
-        class="woop-toggle"
-        @click="toggleExpand"
-      >
+      <button v-if="collapsible" type="button" class="woop-toggle" @click="toggleExpand">
         {{ expanded ? 'Recolher' : 'Abrir WOOP' }}
       </button>
     </header>
@@ -130,10 +125,10 @@ const form = reactive({ wish: '', outcome: '', obstacle: '', planIf: '', planThe
 const isComplete = computed(() =>
   Boolean(
     form.wish.trim() &&
-      form.outcome.trim() &&
-      form.obstacle.trim() &&
-      form.planIf.trim() &&
-      form.planThen.trim(),
+    form.outcome.trim() &&
+    form.obstacle.trim() &&
+    form.planIf.trim() &&
+    form.planThen.trim(),
   ),
 );
 
@@ -224,7 +219,10 @@ async function saveAsRule() {
   busy.value = true;
   statusMsg.value = '';
   try {
-    const res = await post<{ plan: WoopRecord }>(`/cognitive/${getUserId()}/woop/${woopId}/create-rule`, {});
+    const res = await post<{ plan: WoopRecord }>(
+      `/cognitive/${getUserId()}/woop/${woopId}/create-rule`,
+      {},
+    );
     if (res?.plan) applyPlan(res.plan);
     statusMsg.value = 'Regra Se-Então criada na Vigília!';
   } catch {

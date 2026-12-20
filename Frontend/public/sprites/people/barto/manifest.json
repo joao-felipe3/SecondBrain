@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "people-barto",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/people/barto/idle.webp",
+      "frames": 2,
+      "fps": 6,
+      "loop": true
+    },
+    "gesture": {
+      "sheet": "/sprites/people/barto/gesture.webp",
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 46,
+    "height": 72
+  }
+}

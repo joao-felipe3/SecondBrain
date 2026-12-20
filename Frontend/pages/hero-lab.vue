@@ -72,6 +72,8 @@
 
     <CombatStageLab v-if="!grid" />
 
+    <RegionArtLab v-if="!grid" />
+
     <section v-if="grid" class="lab-grid" aria-label="Massa × energia">
       <figure v-for="cell in gridCells" :key="cell.key" class="lab-cell">
         <HeroAvatar :level="1" :live="cell.params" />
@@ -151,6 +153,7 @@
 import { computed, onMounted, ref } from 'vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import CombatStageLab from '~/features/hero/components/CombatStageLab.vue';
+import RegionArtLab from '~/features/hero/components/RegionArtLab.vue';
 import ActionSpritePlayer, {
   type SpriteManifest,
 } from '~/features/hero/components/ActionSpritePlayer.vue';

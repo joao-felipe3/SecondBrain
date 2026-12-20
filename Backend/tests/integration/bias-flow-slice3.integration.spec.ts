@@ -8,7 +8,6 @@ import * as request from 'supertest';
 jest.setTimeout(120_000);
 
 describe('Fase 12 Fatia 3 (AppModule + MongoMemoryServer)', () => {
-
   let mongo: MongoMemoryServer;
   let app: INestApplication;
   let conn: Connection;

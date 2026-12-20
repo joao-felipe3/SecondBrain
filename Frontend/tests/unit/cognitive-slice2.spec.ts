@@ -107,9 +107,7 @@ describe('Fase 12 Fatia 2: Modo Execução Guiado, Deep Work 4h e Pausa Limpa', 
     await inputs[1]!.setValue('Sem bloqueios');
     await w.find('.exec-btn--primary').trigger('click');
 
-    expect(w.emitted('debrief')?.[0]).toEqual([
-      { progress: 'API concluída', blocker: 'Sem bloqueios' },
-    ]);
+    expect(w.emitted('debrief')?.[0]).toEqual([{ progress: 'API concluída', blocker: 'Sem bloqueios' }]);
     expect(w.emitted('close')).toBeTruthy();
   });
 

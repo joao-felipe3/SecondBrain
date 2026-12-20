@@ -3,8 +3,8 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CharacterService } from '../../gamification/services/character.service';
 import { AdventureRegionFinishedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
-import type { CampaignState, Ending, QuestKind, Random } from '../adventure.types';
-import { FOREST_ENDINGS, FOREST_TUNING } from '../content/forest.content';
+import type { Bonds, CampaignState, Ending, Mark, QuestKind, Random } from '../adventure.types';
+import { CURRENT_STORY, forestOf } from '../content/forest';
 import {
   brewPotion,
   completeFocus,
@@ -14,6 +14,7 @@ import {
   newCampaign,
   resolveDecision,
   revealedShare,
+  tellEnding,
   viewDecision,
 } from '../rules/campaign.util';
 import { AdventureState, type AdventureQuest, type StoredCamp } from '../schemas/adventure-state.schema';
@@ -25,7 +26,11 @@ export interface AdventureView {
   revealed: number;
   stops: ReturnType<typeof mapStops>;
   herbs: number;
+  /** o que cabe na bolsa; nulo é sem limite */
+  herbCap: number | null;
   potions: number;
+  marks: Mark[];
+  bonds: Bonds;
   lampLit: boolean;
   quest: AdventureQuest | null;
   camp: StoredCamp | null;
@@ -91,9 +96,10 @@ export class AdventureService {
 
   async decide(userId: string, optionId: string | null): Promise<AdventureView> {
     const doc = await this.load(userId);
-    const result = this.rule(() => resolveDecision(campaignOf(doc), optionId, this.random));
-    const outcome = { text: result.text, roll: result.roll, success: result.success };
-    return this.save(userId, { ...result.state, camp: doc.camp ? { ...doc.camp, outcome } : null });
+    const { state, ...outcome } = this.rule(() =>
+      resolveDecision(campaignOf(doc), optionId, this.random),
+    );
+    return this.save(userId, { ...state, camp: doc.camp ? { ...doc.camp, outcome } : null });
   }
 
   async lightLamp(userId: string): Promise<AdventureView> {
@@ -116,7 +122,8 @@ export class AdventureService {
   async drink(userId: string): Promise<AdventureView & { restored: number }> {
     const doc = await this.load(userId);
     if (doc.potions < 1) throw new BadRequestException('Você não tem poção.');
-    const restored = await this.character.restoreSanity(userId, FOREST_TUNING.potionSanity);
+    const { potionSanity } = forestOf(campaignOf(doc).version).tuning;
+    const restored = await this.character.restoreSanity(userId, potionSanity);
     if (restored <= 0) throw new BadRequestException('A sua Sanidade não precisa de poção agora.');
     return { ...(await this.save(userId, { potions: doc.potions - 1 })), restored };
   }
@@ -139,8 +146,9 @@ export class AdventureService {
     const owner = String(userId);
     const found = await this.states.findOne({ userId: owner }).lean<AdventureState>().exec();
     if (found) return found;
+    const { version, herbs, bonds } = newCampaign();
     try {
-      await this.states.create({ userId: owner, herbs: newCampaign().herbs });
+      await this.states.create({ userId: owner, version, herbs, bonds });
     } catch (error) {
       if ((error as { code?: number })?.code !== DUPLICATE_KEY) throw error;
     }
@@ -164,29 +172,37 @@ export class AdventureService {
 
   private view(doc: AdventureState): AdventureView {
     const state = campaignOf(doc);
+    const { tuning } = forestOf(state.version);
     return {
       region: 'forest',
       focusDone: state.focusDone,
-      length: FOREST_TUNING.length,
+      length: tuning.length,
       revealed: revealedShare(state),
       stops: mapStops(state),
       herbs: state.herbs,
+      herbCap: tuning.herbCap,
       potions: state.potions,
+      marks: state.marks,
+      bonds: state.bonds,
       lampLit: state.lampLit,
       quest: doc.quest ?? null,
       camp: doc.camp ?? null,
       decision: viewDecision(state),
-      ending: doc.endingId ? FOREST_ENDINGS[doc.endingId] : null,
+      ending: doc.endingId ? tellEnding(state.version, doc.endingId, state.marks) : null,
     };
   }
 }
 
 function campaignOf(doc: AdventureState): CampaignState {
+  // quem já tinha andado na floresta antes da versão 2 termina na história em que começou
+  const version = doc.version ?? (doc.focusDone > 0 ? 1 : CURRENT_STORY);
   return {
+    version,
     focusDone: doc.focusDone,
     herbs: doc.herbs,
     potions: doc.potions,
     marks: [...doc.marks],
+    bonds: doc.bonds ?? newCampaign(version).bonds,
     pendingDecision: doc.pendingDecision ?? null,
     lampLit: doc.lampLit,
   };
