@@ -76,6 +76,8 @@ SEALS = {
                 "promessa", "fitas-soltas", "carta-entregue", "fita-de-lio"),
     "ruinas": ("armadura-lembrada", "pagina", "sino-guardado", "cancao-verdade",
                "cancao-esperanca", "esquecer-aceito", "rosto-de-lio", "partitura-achada"),
+    "salao": ("estandarte-levado", "nara-fica", "resposta-lio", "resposta-aldren",
+              "manto-de-lio", "final-inteiro", "final-rachado", "final-desarmado"),
 }
 
 
@@ -177,6 +179,17 @@ def burn(icon: Image.Image) -> Image.Image:
     return Image.fromarray(pixels)
 
 
+def crack(icon: Image.Image) -> Image.Image:
+    """A rachadura do elmo: o PixelLab desenhou um elmo liso."""
+    mask = icon.getchannel("A").copy()
+    points = ((25, 6), (22, 13), (27, 20), (23, 27))
+    draw = ImageDraw.Draw(icon)
+    draw.line(points, fill=INK)
+    draw.line([(x + 1, y) for x, y in points], fill=(236, 236, 242, 255))
+    icon.putalpha(mask)
+    return icon
+
+
 def seal_icon(sheet: Image.Image, index: int, name: str) -> np.ndarray:
     left, top = index % 4 * 48, index // 4 * 48
     art = sheet.crop((left, top, left + 48, top + 48))
@@ -189,6 +202,8 @@ def seal_icon(sheet: Image.Image, index: int, name: str) -> np.ndarray:
         staff(icon, closed=name == "cancao-verdade")
     elif name == "pagina":
         seam(icon)
+    elif name == "final-rachado":
+        icon = crack(icon)
     elif name == "livro-queimado":
         icon = burn(icon)
     return destiny_seals.solid(icon)
