@@ -73,6 +73,7 @@ import HistoryTab from '~/features/tasks/components/tabs/HistoryTab.vue';
 import FeedbackTab from '~/features/tasks/components/tabs/FeedbackTab.vue';
 import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
 import ValueTab from '~/features/tasks/components/tabs/ValueTab.vue';
+import WoopTab from '~/features/tasks/components/tabs/WoopTab.vue';
 import Button from '~/components/ui/svg/Button.vue';
 import HabitTimelineTab from '~/features/tasks/components/tabs/HabitTimelineTab.vue';
 import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
@@ -115,6 +116,7 @@ const taskTabs: TabConfig[] = [
   { id: 'lineage', label: 'Lineage', icon: '🧭', component: LineageTab },
   { id: 'historico', label: 'Histórico', icon: '🕐', component: HistoryTab },
   { id: 'feedback', label: 'Feedback', icon: '💬', component: FeedbackTab },
+  { id: 'woop', label: 'WOOP', icon: '🧭', component: WoopTab },
 ];
 
 // Configuração das abas para habits
@@ -124,6 +126,7 @@ const habitTabs: TabConfig[] = [
   { id: 'stats', label: 'Estatísticas', icon: '📊', component: HabitStatsTab },
   { id: 'historico', label: 'Histórico', icon: '🕐', component: HistoryTab },
   { id: 'feedback', label: 'Feedback', icon: '💬', component: FeedbackTab },
+  { id: 'woop', label: 'WOOP', icon: '🧭', component: WoopTab },
 ];
 
 // Tabs dinâmicas baseado no tipo

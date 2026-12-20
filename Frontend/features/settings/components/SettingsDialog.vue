@@ -455,6 +455,29 @@
               :accent="ACCENT"
             />
           </section>
+
+          <section
+            v-show="section === 'cognitivo'"
+            id="cfg-panel-cognitivo"
+            class="cfg-section"
+            role="tabpanel"
+            aria-labelledby="cfg-tab-cognitivo"
+          >
+            <CognitiveSettingsSection
+              v-model:visible-limit="localSettings.cognitiveVisibleLimit"
+              v-model:chunking-threshold="localSettings.chunkingThreshold"
+              v-model:default-tasks-view="localSettings.defaultTasksView"
+              v-model:micro-celebration-enabled="localSettings.microCelebrationEnabled"
+              v-model:enabled-modules="localSettings.enabledModules"
+              v-model:learned-preferences="localSettings.learnedPreferences"
+              @update:visible-limit="onSettingsChange"
+              @update:chunking-threshold="onSettingsChange"
+              @update:default-tasks-view="onSettingsChange"
+              @update:micro-celebration-enabled="onSettingsChange"
+              @update:enabled-modules="onSettingsChange"
+              @update:learned-preferences="onSettingsChange"
+            />
+          </section>
         </div>
       </div>
 
@@ -478,6 +501,7 @@ import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue'
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
+import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
@@ -525,6 +549,7 @@ const SECTIONS = [
   { id: 'planejamento', label: 'Planejamento', icon: '🗓️' },
   { id: 'jogo', label: 'Jogo', icon: '🎮' },
   { id: 'vigilia', label: 'Vigília e privacidade', icon: '👁️' },
+  { id: 'cognitivo', label: 'Arquitetura cognitiva', icon: '🧠' },
 ];
 const section = ref('avisos');
 

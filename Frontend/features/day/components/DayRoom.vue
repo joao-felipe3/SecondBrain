@@ -171,6 +171,12 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
+        <button type="button" class="plaque" @click="insightsOpen = true">
+          <span class="plaque-text">📜 Diário &amp; Viés</span>
+        </button>
+        <button v-if="freshStartEnabled" type="button" class="plaque" @click="freshStartOpen = true">
+          <span class="plaque-text">🌅 Recomeço</span>
+        </button>
         <button
           v-if="monitoring.isEnabled.value"
           type="button"
@@ -249,6 +255,12 @@
       :remaining="maker.cooldownRemaining.value"
       @submit="maker.finishCooldown($event)"
     />
+    <DayInsightsDrawer :open="insightsOpen" @close="insightsOpen = false" />
+    <FreshStartModal
+      :open="freshStartOpen"
+      @close="freshStartOpen = false"
+      @applied="say('Marco de Recomeço aplicado com sucesso!')"
+    />
   </div>
 </template>
 
@@ -282,6 +294,11 @@ import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
 import DayGears from '~/features/day/components/DayGears.vue';
 import DayDrawer from '~/features/day/components/DayDrawer.vue';
+import DayInsightsDrawer from '~/features/day/components/DayInsightsDrawer.vue';
+import FreshStartModal from '~/features/cognitive/components/FreshStartModal.vue';
+import { useApiFetch } from '~/composables/useApiFetch';
+import { useSettings } from '~/composables/useSettings';
+import { getUserId } from '~/composables/utils/userId';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
 import { useAnchorPanel } from '~/features/day/composables/useAnchorPanel';
@@ -293,6 +310,12 @@ import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
+
+const insightsOpen = ref(false);
+const freshStartOpen = ref(false);
+const { effective: daySettings } = useSettings();
+const freshStartEnabled = computed(() => daySettings.value.enabledModules?.freshStart !== false);
+const { get: apiGet } = useApiFetch();
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { currentCharacter } from '~/composables/useCharacter';
@@ -561,6 +584,19 @@ onMounted(() => {
   checkLayout();
   startClock();
   void durability.fetchDurability();
+  if (freshStartEnabled.value) {
+    void apiGet<{ detected?: boolean; milestoneLabel?: string | null }>(
+      `/cognitive/${getUserId()}/fresh-start/status?tzOffsetMinutes=${new Date().getTimezoneOffset()}`,
+    )
+      .then((res) => {
+        if (res?.detected) {
+          say(`🌅 ${res.milestoneLabel || 'Marco de Recomeço'} detectado!`, [
+            { label: 'Abrir Ritual', run: () => (freshStartOpen.value = true) },
+          ]);
+        }
+      })
+      .catch(() => undefined);
+  }
   window.addEventListener('resize', checkLayout);
   window.addEventListener('keydown', onEscape);
 });
@@ -839,22 +875,26 @@ onBeforeUnmount(() => {
   position: absolute;
   display: flex;
   align-items: center;
-  justify-content: space-around;
+  justify-content: center;
+  gap: 0.38cqw;
 }
 
 .plaque {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
-  width: 31%;
+  width: auto;
+  min-width: 5.4cqw;
   height: 100%;
-  padding: 0 7%;
+  padding: 0 0.85cqw;
   border: 0;
   background: none;
   color: #3d1700;
   font-family: 'IM Fell English SC', var(--font-guild-title, 'Cinzel', serif);
-  font-size: max(10px, 0.82cqw);
+  font-size: max(9.5px, 0.76cqw);
   letter-spacing: -0.01em;
   line-height: 1;
   white-space: nowrap;

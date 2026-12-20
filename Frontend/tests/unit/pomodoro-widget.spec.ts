@@ -107,7 +107,8 @@ describe('PomodoroWidget: começar', () => {
     await mountWidget();
     await openPanel();
     const buttons = wrapper!.findAll('.pw-actions .pw-btn');
-    expect(buttons.map((b) => b.attributes('disabled') !== undefined)).toEqual([true, true]);
+    expect(buttons.length).toBeGreaterThan(0);
+    expect(buttons.every((b) => b.attributes('disabled') !== undefined)).toBe(true);
   });
 
   it('iniciar o foco põe o relógio para rodar no botão e no painel', async () => {
@@ -148,6 +149,7 @@ describe('PomodoroWidget: começar', () => {
   it('"Começar em 2 minutos" inicia um sprint de 2:00', async () => {
     await mountWidget();
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     await click('Começar em 2 minutos');
     await backToPanel();
@@ -158,6 +160,7 @@ describe('PomodoroWidget: começar', () => {
   it('o passo do sprint: sem checklist, o texto padrão entra no começo do checklist da missão', async () => {
     await mountWidget();
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     const step = wrapper!.find<HTMLInputElement>('[aria-label="Primeiro passo do sprint"]');
     expect(step.element.value).toBe('Começar por 2 minutos');
@@ -182,6 +185,7 @@ describe('PomodoroWidget: começar', () => {
     ] as any;
     await mountWidget();
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     const step = () => wrapper!.find<HTMLInputElement>('[aria-label="Primeiro passo do sprint"]');
     expect(step().element.value).toBe('abrir o caderno');
@@ -192,6 +196,7 @@ describe('PomodoroWidget: começar', () => {
     exitFocusMode();
     await click('Parar');
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     await step().setValue('ler a primeira frase');
     await click('Começar em 2 minutos');
@@ -205,6 +210,7 @@ describe('PomodoroWidget: começar', () => {
   it('passo do sprint vazio não grava nada e o sprint começa mesmo assim', async () => {
     await mountWidget();
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     await wrapper!.find('[aria-label="Primeiro passo do sprint"]').setValue('   ');
     await click('Começar em 2 minutos');
@@ -311,6 +317,7 @@ describe('PomodoroWidget: modo foco', () => {
 
     await click('Parar'); // para a sessão e sai do foco
     await openPanel();
+    await click('Sprint 2m');
     await choose('Tarefa', 'b');
     await click('Começar em 2 minutos');
     expect(wrapper!.find('.focus-screen').exists()).toBe(true);

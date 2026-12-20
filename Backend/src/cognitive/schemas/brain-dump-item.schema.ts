@@ -1,0 +1,38 @@
+import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
+import { HydratedDocument } from 'mongoose';
+import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+
+export type BrainDumpItemDocument = HydratedDocument<BrainDumpItem>;
+export type BrainDumpSource = 'manual' | 'focus-intrusion';
+export type BrainDumpStatus = 'inbox' | 'converted' | 'archived';
+export type BrainDumpTargetType = 'task' | 'note' | 'parking-lot';
+
+@Schema({ collection: 'brain_dump_items', timestamps: true })
+export class BrainDumpItem {
+  @Prop({ type: String, required: true, default: DEFAULT_USER_ID, index: true })
+  userId!: string;
+
+  @Prop({ type: String, required: true, trim: true, maxlength: 500 })
+  text!: string;
+
+  @Prop({ type: String, enum: ['manual', 'focus-intrusion'], default: 'manual' })
+  source!: BrainDumpSource;
+
+  @Prop({ type: String, enum: ['inbox', 'converted', 'archived'], default: 'inbox' })
+  status!: BrainDumpStatus;
+
+  @Prop({ type: String, enum: ['task', 'note', 'parking-lot'], default: null })
+  convertedToType!: BrainDumpTargetType | null;
+
+  @Prop({ type: String, default: null })
+  convertedToId!: string | null;
+
+  @Prop({ type: Date, default: null })
+  convertedAt!: Date | null;
+
+  createdAt?: Date;
+  updatedAt?: Date;
+}
+
+export const BrainDumpItemSchema = SchemaFactory.createForClass(BrainDumpItem);
+BrainDumpItemSchema.index({ userId: 1, status: 1, createdAt: -1 });

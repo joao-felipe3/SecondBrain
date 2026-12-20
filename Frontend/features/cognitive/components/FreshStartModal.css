@@ -1,0 +1,106 @@
+.fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2450;
+  background: rgba(12, 8, 5, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+.fs-panel {
+  width: min(480px, 100%);
+  max-height: 86vh;
+  overflow-y: auto;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(212, 175, 55, 0.6);
+  background: #1d130d;
+  color: #f5ebd6;
+  font-family: 'IM Fell English', Georgia, serif;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.fs-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: #ffd88a;
+}
+.fs-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  color: rgba(245, 235, 214, 0.82);
+}
+.fs-close {
+  border: 0;
+  background: transparent;
+  color: #f5ebd6;
+  cursor: pointer;
+  font-size: 1rem;
+}
+.fs-sec h4 {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+  color: #ffd88a;
+}
+.fs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 150px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.fs-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 244, 214, 0.06);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+.fs-check small {
+  margin-left: auto;
+  color: #f0a899;
+}
+.fs-gentle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  color: #ffe2a8;
+}
+.fs-empty {
+  margin: 0;
+  font-size: 0.8rem;
+  color: rgba(245, 235, 214, 0.72);
+}
+.fs-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+.fs-btn {
+  padding: 0.38rem 0.8rem;
+  border-radius: 7px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  background: rgba(255, 244, 214, 0.1);
+  color: #f5ebd6;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.fs-btn--primary {
+  background: #ffd88a;
+  border-color: #ffd88a;
+  color: #241002;
+}

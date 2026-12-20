@@ -18,6 +18,7 @@ export interface Task {
   name: string;
   description?: string;
   definitionOfDone?: string;
+  successCriteria?: string;
   checklist?: Array<string | ChecklistItem>;
   pomodorosDid?: number;
   pomodorosPlanned: number;

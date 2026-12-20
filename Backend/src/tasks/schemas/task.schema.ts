@@ -29,6 +29,7 @@ export interface TaskDocument extends Document, TaskContexts {
   /** Dono da tarefa (P-03 da Fase 7). Opcional: tarefa antiga sem o campo é do usuário padrão. */
   userId?: string;
   postponeCount?: number;
+  successCriteria?: string;
 }
 
 export const TaskSchema = new Schema<TaskDocument>({
@@ -129,6 +130,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   },
   statusUpdatedAt: { type: Date, default: Date.now },
   kanbanOrder: { type: Number, default: 0 },
+  successCriteria: { type: String, maxlength: 200 },
   createdAt: { type: Date, default: Date.now },
 });
 

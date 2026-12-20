@@ -34,6 +34,7 @@ export interface TaskCoreContext {
   name: string;
   description?: string;
   definitionOfDone?: string;
+  successCriteria?: string;
   checklist?: Array<string | TaskChecklistEntry>;
   deadline: Date;
   notification?: Date;

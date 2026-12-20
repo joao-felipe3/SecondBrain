@@ -43,6 +43,9 @@ import { TasksMetricsService, TasksPertService } from './services/analysis';
 import { TaskAlertSchema } from './schemas/task-alert.schema';
 import { AlertsService, DeviationDetectionService } from './services/monitoring';
 import { AlertsController } from './controllers/alerts.controller';
+import { CognitiveTasksController } from './controllers/cognitive-tasks.controller';
+import { EstimationBiasService, FlowAdvisorService, ZeigarnikService } from './services/cognitive';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { DeviationAlertListener } from './listeners/deviation-alert.listener';
 import { RecurringHabitListener } from './listeners/recurring-habit.listener';
 
@@ -61,8 +64,10 @@ const mongooseFeature = MongooseModule.forFeature([
     TaskStoreModule,
     ProjectStoreModule,
     SettingsModule,
+    PomodoroModule,
   ],
   controllers: [
+    CognitiveTasksController,
     TasksController,
     QuickAddController,
     CPMController,
@@ -96,6 +101,9 @@ const mongooseFeature = MongooseModule.forFeature([
     AlertsService,
     DeviationDetectionService,
     TasksRecurringService,
+    ZeigarnikService,
+    FlowAdvisorService,
+    EstimationBiasService,
     // ouvintes de domínio das tarefas (Fase 7, item 3)
     DeviationAlertListener,
     RecurringHabitListener,
@@ -122,6 +130,9 @@ const mongooseFeature = MongooseModule.forFeature([
     AlertsService,
     DeviationDetectionService,
     TasksRecurringService,
+    ZeigarnikService,
+    FlowAdvisorService,
+    EstimationBiasService,
     TaskStoreModule,
     ProjectStoreModule,
   ],

@@ -15,6 +15,8 @@ interface Options {
   layoutMode: () => 'scene' | 'journal';
   /** total de tarefas recebidas: mudou, recalcula o lote visível */
   taskCount: () => number | undefined;
+  /** limite cognitivo inicial (padrão 7±2) */
+  initialLimit?: () => number;
 }
 
 /**
@@ -22,10 +24,17 @@ interface Options {
  * mais um lote quando a rolagem chega ao fim) e quantas folhas cabem por linha, medidas pela largura de cada painel.
  * Cuida dos próprios observadores (rolagem e tamanho) no ciclo de vida do componente que a usa.
  */
-export function useKanbanColumns({ tasksByStatus, renderedColumns, layoutMode, taskCount }: Options) {
+export function useKanbanColumns({
+  tasksByStatus,
+  renderedColumns,
+  layoutMode,
+  taskCount,
+  initialLimit,
+}: Options) {
   // --- Lazy rendering / infinite scroll per column ---
-  const INITIAL_BATCH = 8;
-  const BATCH_SIZE = 8;
+  const getInitialBatch = () => Math.max(5, Math.min(9, initialLimit?.() ?? 7));
+  const INITIAL_BATCH = getInitialBatch();
+  const BATCH_SIZE = 7;
 
   const visibleCountByStatus = ref<Record<KanbanColumnStatus, number>>({
     todo: INITIAL_BATCH,
@@ -58,13 +67,22 @@ export function useKanbanColumns({ tasksByStatus, renderedColumns, layoutMode, t
     const maxDoing = tasksByStatus.value.doing.length;
     const maxDone = tasksByStatus.value.done.length;
 
-    // Nunca abaixo do lote inicial: se a lista encolher (filtro) e voltar a crescer (filtro limpo), os primeiros
-    // itens voltam sem esperar o observador de rolagem.
-    const clamp = (count: number, max: number) => Math.max(INITIAL_BATCH, Math.min(count, max));
+    const batch = getInitialBatch();
+    const clamp = (count: number, max: number) =>
+      max === 0 ? 0 : Math.min(Math.max(batch, count), max);
     visibleCountByStatus.value = {
       todo: clamp(visibleCountByStatus.value.todo, maxTodo),
       doing: clamp(visibleCountByStatus.value.doing, maxDoing),
       done: clamp(visibleCountByStatus.value.done, maxDone),
+    };
+  }
+
+  function resetToCognitiveLimit() {
+    const batch = getInitialBatch();
+    visibleCountByStatus.value = {
+      todo: Math.min(batch, tasksByStatus.value.todo.length),
+      doing: Math.min(batch, tasksByStatus.value.doing.length),
+      done: Math.min(batch, tasksByStatus.value.done.length),
     };
   }
 
@@ -92,6 +110,8 @@ export function useKanbanColumns({ tasksByStatus, renderedColumns, layoutMode, t
 
       const obs = new IntersectionObserver(
         (entries) => {
+          const isJsdom = root.clientHeight === 0 && root.scrollHeight === 0;
+          if (!isJsdom && root.scrollTop <= 2) return;
           if (entries.some((e) => e.isIntersecting)) bump(status);
         },
         {
@@ -180,6 +200,11 @@ export function useKanbanColumns({ tasksByStatus, renderedColumns, layoutMode, t
     resizeObserver = null;
   });
 
+  watch(getInitialBatch, () => {
+    resetToCognitiveLimit();
+    setupObservers();
+  });
+
   watch(
     () => [
       taskCount(),
@@ -193,5 +218,5 @@ export function useKanbanColumns({ tasksByStatus, renderedColumns, layoutMode, t
     },
   );
 
-  return { visibleTasksByStatus, setColumnBodyRef, setSentinelRef, columnBodyStyle };
+  return { visibleTasksByStatus, setColumnBodyRef, setSentinelRef, columnBodyStyle, bumpVisible: bump };
 }

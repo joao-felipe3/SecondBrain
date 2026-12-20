@@ -2,6 +2,9 @@ import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { DomainEventBus, DomainEvents, PomodoroSessionLoggedEvent } from '../shared/events';
+import { TaskRepository } from '../tasks/repositories/task.repository';
+import { SettingsService } from '../settings/settings.service';
+import { SETTINGS_DEFAULTS } from '../settings/settings.defaults';
 import {
   INTERRUPTION_REASONS,
   INTERRUPTION_SOURCES,
@@ -153,12 +156,81 @@ export function sanitizeSession(input: SessionInput): CleanSession {
   };
 }
 
+export const DEEP_WORK_TARGET_MINUTES = 240;
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const normalizeTzOffset = (value: unknown): number => {
+  const n = Number(value);
+  if (!Number.isInteger(n) || n < -840 || n > 840) return 0;
+  return n;
+};
+
 @Injectable()
 export class PomodoroService {
   constructor(
     @InjectModel(PomodoroSession.name) private readonly model: Model<PomodoroSession>,
     @Optional() private readonly events?: DomainEventBus,
+    @Optional() private readonly tasks?: TaskRepository,
+    @Optional() private readonly settings?: SettingsService,
   ) {}
+
+  /**
+   * Valida o início de uma sessão. Para Bloco Maker em Quest profunda, exige critério observável
+   * de concluído (`successCriteria`) no body ou já salvo na tarefa (Fase 12, item 27).
+   */
+  async startSession(
+    userId: string,
+    input: { kind: SessionKind; taskId?: string; successCriteria?: string },
+  ) {
+    const kind = SESSION_KINDS.find((k) => k === input?.kind);
+    if (!kind) throw new BadRequestException('Tipo de sessão inválido.');
+
+    const taskId = cleanText(input?.taskId, 64) ?? null;
+    if ((kind === 'focus' || kind === 'sprint' || kind === 'maker') && !taskId) {
+      throw new BadRequestException('Uma sessão de foco precisa de uma tarefa.');
+    }
+
+    const incomingCriteria = cleanText(input?.successCriteria, 200);
+    let isDeepQuest = false;
+    let resolvedCriteria = incomingCriteria;
+
+    if (kind === 'maker' && taskId && this.tasks) {
+      const task = await this.tasks.findById(taskId);
+      if (task) {
+        const userSettings = this.settings ? await this.settings.getSettings(userId) : null;
+        const minDiff =
+          userSettings?.deepMissionMinDifficulty ?? SETTINGS_DEFAULTS.deepMissionMinDifficulty;
+        const minPomos =
+          userSettings?.deepMissionMinPomodoros ?? SETTINGS_DEFAULTS.deepMissionMinPomodoros;
+
+        const isQuest = (task.kind ?? 'quest') === 'quest';
+        isDeepQuest =
+          isQuest &&
+          (Number(task.difficult ?? 1) >= minDiff || Number(task.pomodorosPlanned ?? 0) >= minPomos);
+
+        const taskCriteria = cleanText(task.successCriteria, 200);
+        resolvedCriteria = incomingCriteria ?? taskCriteria;
+
+        if (isDeepQuest && !resolvedCriteria) {
+          throw new BadRequestException(
+            'Quest profunda exige um critério observável de concluído antes de iniciar um Bloco Maker.',
+          );
+        }
+
+        if (incomingCriteria && incomingCriteria !== taskCriteria) {
+          await this.tasks.update(taskId, { successCriteria: incomingCriteria });
+        }
+      }
+    }
+
+    return {
+      allowed: true,
+      kind,
+      taskId,
+      isDeepQuest,
+      successCriteria: resolvedCriteria ?? null,
+    };
+  }
 
   /** Grava a sessão e avisa quem escuta (`pomodoro.session_logged`): a gamificação dá XP pelo foco. */
   async create(userId: string, input: SessionInput) {
@@ -194,5 +266,41 @@ export class PomodoroService {
     }
     if (query.taskId) filter.taskId = String(query.taskId);
     return this.model.find(filter).sort({ startedAt: -1 }).limit(MAX_QUERY_RESULTS);
+  }
+
+  /** Placar diário de Deep Work (`focus` + `maker` concluídos hoje no fuso do usuário vs meta de 4h). */
+  async deepWorkToday(userId: string, tzOffsetMinutes = 0, now = new Date()) {
+    const offset = normalizeTzOffset(tzOffsetMinutes);
+    const localMs = now.getTime() - offset * 60_000;
+    const localDate = new Date(localMs);
+    const y = localDate.getUTCFullYear();
+    const m = localDate.getUTCMonth();
+    const d = localDate.getUTCDate();
+    const dayKey = `${y}-${pad2(m + 1)}-${pad2(d)}`;
+
+    const dayStartUtcMs = Date.UTC(y, m, d) + offset * 60_000;
+    const dayStart = new Date(dayStartUtcMs);
+    const dayEnd = new Date(dayStartUtcMs + 24 * 60 * 60 * 1000);
+
+    const sessions = await this.model
+      .find({
+        userId: String(userId),
+        completed: true,
+        kind: { $in: ['focus', 'maker'] },
+        endedAt: { $gte: dayStart, $lt: dayEnd },
+      })
+      .sort({ endedAt: -1 })
+      .lean();
+
+    const totalSeconds = sessions.reduce((acc, s) => acc + Math.max(0, Number(s.actualSeconds ?? 0)), 0);
+    const minutesToday = Math.round(totalSeconds / 60);
+
+    return {
+      dayKey,
+      minutesToday,
+      targetMinutes: DEEP_WORK_TARGET_MINUTES,
+      reachedFourHours: minutesToday >= DEEP_WORK_TARGET_MINUTES,
+      sessions,
+    };
   }
 }

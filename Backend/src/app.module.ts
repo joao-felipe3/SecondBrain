@@ -18,6 +18,7 @@ import { NotificationsPushModule } from './notifications-push/notifications-push
 import { ChroniclesModule } from './chronicles/chronicles.module';
 import { AdventureModule } from './adventure/adventure.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
+import { CognitiveModule } from './cognitive/cognitive.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
@@ -26,38 +27,54 @@ import { DomainEventsModule } from './shared/events/domain-events.module';
 import { CacheModule } from './shared/cache/cache.module';
 import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
+function assertLocalMongoUriInTest(uri: string | undefined): void {
+  if (process.env.NODE_ENV !== 'test') return;
+  const isLocal =
+    typeof uri === 'string' && /^mongodb:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|\?|$)/i.test(uri);
+  if (!isLocal) {
+    throw new Error(
+      `[SAFETY] Refusing to connect to non-local MongoDB URI during tests (received host outside 127.0.0.1/localhost).`,
+    );
+  }
+}
+
 @Module({
   imports: [
     EventEmitterModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true, // permite usar sem precisar importar em outros módulos
+      ignoreEnvFile: process.env.NODE_ENV === 'test',
       // obrigatórias barram a subida; números inválidos e variáveis sem uso viram aviso (src/config/env.ts)
       validate: validateEnv,
     }),
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        uri: configService.get<string>('MONGODB_URI'),
-        // Endurecer conexao para Atlas em redes instaveis.
-        maxPoolSize: Number(configService.get('MONGODB_MAX_POOL_SIZE') || 10),
-        minPoolSize: Number(configService.get('MONGODB_MIN_POOL_SIZE') || 1),
-        serverSelectionTimeoutMS: Number(
-          configService.get('MONGODB_SERVER_SELECTION_TIMEOUT_MS') || 8000,
-        ),
-        connectTimeoutMS: Number(configService.get('MONGODB_CONNECT_TIMEOUT_MS') || 10000),
-        socketTimeoutMS: Number(configService.get('MONGODB_SOCKET_TIMEOUT_MS') || 120000),
-        maxIdleTimeMS: Number(configService.get('MONGODB_MAX_IDLE_TIME_MS') || 60000),
-        waitQueueTimeoutMS: Number(configService.get('MONGODB_WAIT_QUEUE_TIMEOUT_MS') || 20000),
-        heartbeatFrequencyMS: Number(configService.get('MONGODB_HEARTBEAT_FREQUENCY_MS') || 5000),
-        retryWrites: true,
-        w: 'majority',
-        family: 4, // Force IPv4
+      useFactory: (configService: ConfigService) => {
+        const uri = configService.get<string>('MONGODB_URI');
+        assertLocalMongoUriInTest(uri);
+        return {
+          uri,
+          // Endurecer conexao para Atlas em redes instaveis.
+          maxPoolSize: Number(configService.get('MONGODB_MAX_POOL_SIZE') || 10),
+          minPoolSize: Number(configService.get('MONGODB_MIN_POOL_SIZE') || 1),
+          serverSelectionTimeoutMS: Number(
+            configService.get('MONGODB_SERVER_SELECTION_TIMEOUT_MS') || 8000,
+          ),
+          connectTimeoutMS: Number(configService.get('MONGODB_CONNECT_TIMEOUT_MS') || 10000),
+          socketTimeoutMS: Number(configService.get('MONGODB_SOCKET_TIMEOUT_MS') || 120000),
+          maxIdleTimeMS: Number(configService.get('MONGODB_MAX_IDLE_TIME_MS') || 60000),
+          waitQueueTimeoutMS: Number(configService.get('MONGODB_WAIT_QUEUE_TIMEOUT_MS') || 20000),
+          heartbeatFrequencyMS: Number(configService.get('MONGODB_HEARTBEAT_FREQUENCY_MS') || 5000),
+          retryWrites: true,
+          w: 'majority',
+          family: 4, // Force IPv4
 
-        // Mongoose retry
-        retryAttempts: 3,
-        retryDelay: 2000,
-      }),
+          // Mongoose retry
+          retryAttempts: 3,
+          retryDelay: 2000,
+        };
+      },
     }),
     // barramento de eventos de domínio e registro de falhas dos ouvintes (Fase 7, item 1)
     DomainEventsModule,
@@ -81,6 +98,7 @@ import { LiveUpdatesModule } from './shared/live/live-updates.module';
     ChroniclesModule,
     MonitoringModule,
     AdventureModule,
+    CognitiveModule,
   ],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
   providers: [

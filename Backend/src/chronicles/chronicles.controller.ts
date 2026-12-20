@@ -22,6 +22,11 @@ export class ChroniclesController {
     private readonly mentor: MentorService,
   ) {}
 
+  @Get(':userId/timeline')
+  timeline(@Param('userId') userId: string, @Query('limit') limit?: string) {
+    return this.chronicles.getTimeline(userId, limit ? Number(limit) : 25);
+  }
+
   @Get(':userId')
   list(
     @Param('userId') userId: string,

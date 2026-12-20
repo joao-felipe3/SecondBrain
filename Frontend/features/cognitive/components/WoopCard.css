@@ -1,0 +1,94 @@
+.woop-card {
+  margin-top: 0.75rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid rgba(139, 69, 19, 0.35);
+  background: rgba(255, 249, 232, 0.72);
+  color: #2f1707;
+  font-family: 'IM Fell English', Georgia, serif;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+.woop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
+.woop-linked {
+  margin-left: 0.45rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #1f5c2e;
+  color: #f2f7ec;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.woop-toggle,
+.woop-btn {
+  padding: 0.28rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid rgba(139, 69, 19, 0.45);
+  background: #fff8e6;
+  color: #2f1707;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.woop-btn--ai {
+  background: #8e1408;
+  border-color: #8e1408;
+  color: #fdf3dc;
+}
+.woop-btn--rule {
+  background: #1f5c2e;
+  border-color: #1f5c2e;
+  color: #f2f7ec;
+}
+.woop-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.woop-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.woop-actions-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.woop-status {
+  font-size: 0.76rem;
+  color: #5c3416;
+  font-weight: 700;
+}
+.woop-if-then {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+}
+.woop-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.woop-field input {
+  padding: 0.34rem 0.52rem;
+  border-radius: 6px;
+  border: 1px solid rgba(139, 69, 19, 0.35);
+  background: #fffdf6;
+  color: #241002;
+  font-size: 0.8rem;
+}
+.woop-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-top: 0.2rem;
+}

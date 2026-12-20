@@ -6,6 +6,7 @@ import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RpgModule } from '../rpg/rpg.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { BardSongService } from './bard-song.service';
 import { ChroniclesController } from './chronicles.controller';
 import { ChroniclesService } from './chronicles.service';
@@ -23,6 +24,7 @@ import { ChronicleEntry, ChronicleEntrySchema } from './schemas/chronicle-entry.
     // o Mestre lê as sessões de foco e as tarefas da semana (só leitura)
     PomodoroModule,
     TaskStoreModule,
+    ProjectStoreModule,
     MongooseModule.forFeature([
       { name: ChronicleEntry.name, schema: ChronicleEntrySchema },
       { name: BardSong.name, schema: BardSongSchema },

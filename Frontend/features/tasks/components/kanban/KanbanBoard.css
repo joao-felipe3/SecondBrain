@@ -46,6 +46,26 @@
   grid-column: 1 / -1;
 }
 
+.kanban-show-more {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin: 0.45rem auto 0.65rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  background: rgba(24, 14, 8, 0.92);
+  color: #ffd66b;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.kanban-show-more:hover {
+  background: #8b4513;
+  color: #fff3d6;
+}
+
 /* ===================== LAYOUT EM CENA (desktop/tablet deitado) =====================
    As variáveis --col-*, --plaque-* vêm do palco (useTasksScene.boardCssVars) em cqw/cqh. */
 .layout-scene {

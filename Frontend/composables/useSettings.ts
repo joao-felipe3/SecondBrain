@@ -76,7 +76,27 @@ export interface Settings {
   distractionStreakThreshold: number;
   emaEnabled: boolean;
   emaQuestions: EmaQuestionKey[];
+  /** Fase 12: Arquitetura Cognitiva e autonomia de fluxo. */
+  cognitiveVisibleLimit: number;
+  chunkingThreshold: number;
+  enabledModules: EnabledModulesMap;
+  defaultTasksView: DefaultTasksView;
+  microCelebrationEnabled: boolean;
+  breakBlockedDomains: string[];
+  learnedPreferences?: LearnedPreferences;
 }
+
+export interface LearnedPreferences {
+  tagMultipliers: Record<string, number>;
+  peakHour: number | null;
+  preferredFocusMinutes: number | null;
+  updatedAt: string | null;
+}
+
+export type CognitiveModuleKey =
+  'woop' | 'brainDump' | 'deepWorkScore' | 'variableRewards' | 'freshStart';
+export type EnabledModulesMap = Record<CognitiveModuleKey, boolean>;
+export type DefaultTasksView = 'mural' | 'day' | 'list';
 
 export type EmaQuestionKey = 'energy' | 'mood' | 'anxiety' | 'clarity';
 export type VariableRewardTier = 'off' | 'light' | 'medium' | 'high';
@@ -132,6 +152,24 @@ export const DEFAULT_SETTINGS: Settings = {
   distractionStreakThreshold: 2,
   emaEnabled: false,
   emaQuestions: ['energy', 'anxiety'],
+  cognitiveVisibleLimit: 7,
+  chunkingThreshold: 7,
+  enabledModules: {
+    woop: true,
+    brainDump: true,
+    deepWorkScore: true,
+    variableRewards: true,
+    freshStart: true,
+  },
+  defaultTasksView: 'mural',
+  microCelebrationEnabled: true,
+  breakBlockedDomains: ['instagram.com', 'tiktok.com', 'x.com', 'reddit.com', 'youtube.com'],
+  learnedPreferences: {
+    tagMultipliers: {},
+    peakHour: null,
+    preferredFocusMinutes: null,
+    updatedAt: null,
+  },
 };
 
 const settings = ref<Partial<Settings> | null>(null);

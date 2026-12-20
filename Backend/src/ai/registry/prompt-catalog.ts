@@ -37,6 +37,7 @@ import {
   MENTOR_SUGGESTIONS,
 } from '../prompts/chronicles/mentor-counsel.prompts';
 import { buildMonitoringClassifyPrompt } from '../prompts/monitoring/classify-signal.prompts';
+import { buildWoopPrompt } from '../prompts/cognitive/woop.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
 import { buildRpgEntityPrompt } from '../prompts/rpg/rpg-entity.prompts';
@@ -875,6 +876,25 @@ export const PROMPT_CATALOG = {
       rationale: aiRequiredText(200),
     }),
     budget: { maxPromptTokens: 1500 },
+  }),
+
+  // Template WOOP assistido por IA (Fase 12, Fatia 4)
+  'cognitive.woop': definePrompt({
+    id: 'cognitive.woop',
+    version: 1,
+    description:
+      'Gera plano WOOP (Desejo, Resultado, Obstáculo e Plano Se-Então) para projeto ou tarefa',
+    model: 'default',
+    format: 'object',
+    build: buildWoopPrompt,
+    output: aiLooseObject({
+      wish: aiRequiredText(240),
+      outcome: aiRequiredText(300),
+      obstacle: aiRequiredText(300),
+      planIf: aiRequiredText(200),
+      planThen: aiRequiredText(220),
+    }),
+    budget: { maxPromptTokens: 2000 },
   }),
 } as const;
 
