@@ -7,8 +7,36 @@ import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
 
+export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins';
+
 export type Speaker =
-  'narrador' | 'agda' | 'brasa' | 'rapaz' | 'tome' | 'irma' | 'goblin' | 'bram' | 'nara' | 'grolm';
+  | 'narrador'
+  | 'agda'
+  | 'brasa'
+  | 'rapaz'
+  | 'tome'
+  | 'irma'
+  | 'goblin'
+  | 'bram'
+  | 'nara'
+  | 'grolm'
+  | 'gloin'
+  | 'dorn'
+  | 'mineira'
+  | 'mineiro'
+  | 'kobold'
+  | 'voz'
+  | 'fiapo'
+  | 'korga'
+  | 'pip'
+  | 'morga'
+  | 'sapo'
+  | 'barqueiro'
+  | 'fogo'
+  | 'arquivista'
+  | 'ivo'
+  | 'portico'
+  | 'escriba';
 
 export interface DialogueLine {
   who: Speaker;
@@ -19,6 +47,8 @@ export interface CampOption {
   id: string;
   label: string;
   herbs: number;
+  /** minério que a opção custa (negativo) ou rende */
+  stock?: number;
   /** só vem preenchido com a lamparina acesa */
   risky: boolean | null;
   target: number | null;
@@ -26,6 +56,14 @@ export interface CampOption {
 }
 
 export interface AdventureView {
+  region: RegionId;
+  /** vem preenchida quando a região terminou e há para onde seguir */
+  nextRegion: RegionId | null;
+  stock: number;
+  /** nulo nas regiões sem minério */
+  stockCap: number | null;
+  /** há algo que só a lamparina acesa mostra no próximo foco */
+  lampHelps: boolean;
   focusDone: number;
   length: number;
   herbs: number;
@@ -33,7 +71,15 @@ export interface AdventureView {
   herbCap: number | null;
   potions: number;
   marks: string[];
-  bonds: { bram: number; nara: number };
+  bonds: {
+    bram: number;
+    nara: number;
+    gloin?: number;
+    korga?: number;
+    pip?: number;
+    arquivista?: number;
+    ivo?: number;
+  };
   lampLit: boolean;
   /** um por foco; sem nome enquanto a névoa cobre */
   stops: { focus: number; title: string | null }[];
@@ -41,6 +87,7 @@ export interface AdventureView {
   camp: {
     focus: number;
     herbsGained: number;
+    stockGained?: number;
     /** alguma erva ficou para trás por falta de espaço */
     bagFull?: boolean;
     /** a decisão que este acampamento abriu, mesmo depois de respondida */
@@ -51,7 +98,7 @@ export interface AdventureView {
       roll: number | null;
       success: boolean;
       /** quem decidiu, se a pausa foi pulada */
-      decider: 'brasa' | 'bram' | null;
+      decider: 'brasa' | 'bram' | 'nara' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo' | null;
       /** "X vai se lembrar disso" */
       remembers: string | null;
     } | null;
@@ -63,14 +110,14 @@ export interface AdventureView {
 
 const view = ref<AdventureView | null>(null);
 const busy = ref(false);
-/** até que fala o jogador já ouviu, por acampamento */
-const heard = ref({ focus: 0, line: 0 });
+/** até que fala o jogador já ouviu, por acampamento (um achado tem vários no mesmo foco) */
+const heard = ref({ camp: '', line: 0 });
 
 /** só para testes */
 export function resetAdventureState() {
   view.value = null;
   busy.value = false;
-  heard.value = { focus: 0, line: 0 };
+  heard.value = { camp: '', line: 0 };
 }
 
 export function useAdventure() {
@@ -119,6 +166,7 @@ export function useAdventure() {
     setQuest,
     decide: (optionId: string | null) => send(`decision/${getUserId()}`, { optionId }),
     lightLamp: () => send(`lamp/${getUserId()}`),
+    travel: () => send(`travel/${getUserId()}`),
     brew: () => send(`potion/${getUserId()}/brew`),
     drink: () => send(`potion/${getUserId()}/drink`),
   };

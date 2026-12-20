@@ -4,6 +4,7 @@
     v-if="isFocusMode"
     class="focus-screen"
     :class="{ 'is-break': isBreak, 'has-camp': isBreak && hasCamp }"
+    :style="isBreak ? campBackdrop : undefined"
     role="dialog"
     aria-label="Modo foco"
   >
@@ -342,6 +343,7 @@ import { notify } from '~/composables/ui/useNotice';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
+import { regionOf } from '~/features/adventure/composables/regions';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
 import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
@@ -449,7 +451,19 @@ const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
 const adventure = useAdventure();
 const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
-const refugeLabel = computed(() => (hasCamp.value ? 'Acampamento na floresta' : 'Refúgio da dungeon'));
+const campRegion = computed(() => regionOf(adventure.view.value?.region));
+const refugeLabel = computed(() =>
+  hasCamp.value ? `Acampamento ${campRegion.value.at}` : 'Refúgio da dungeon',
+);
+/** fora da floresta, o fundo da pausa é o cenário da região */
+const campBackdrop = computed(() => {
+  const scene = hasCamp.value && campRegion.value.scene;
+  return scene
+    ? {
+        backgroundImage: `linear-gradient(rgba(10, 6, 4, 0.45), rgba(10, 6, 4, 0.45)), url(/sprites/scenes/${scene.walk}.webp)`,
+      }
+    : undefined;
+});
 const questKind = ref<QuestKind | ''>('');
 const sceneCaption = computed(() => {
   if (isBreak.value) return 'Um momento de descanso entre batalhas';
@@ -930,7 +944,6 @@ onBeforeUnmount(() => {
     url('/sprites/adventure/acampamento-floresta.webp') center / cover no-repeat,
     #0c0e1a;
 }
-
 .focus-check-in {
   width: min(420px, 90vw);
   padding: 0.7rem 0.9rem 0.8rem;

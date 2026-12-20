@@ -7,7 +7,7 @@
     <div class="stage-bar">
       <span class="fsm-badge" :class="`is-${combat.state.toLowerCase()}`">{{ combat.state }}</span>
       <span v-if="forest" class="quest-pill">
-        {{ forest.quest === 'gather' ? '🌿 Colhendo na floresta' : '🏹 Caçando na floresta' }}
+        {{ questLabel }}
       </span>
       <span v-if="combat.dps > 0" class="dps-pill">{{ combat.dps }} DPS</span>
       <span v-if="combat.lastCriticalStrike" class="crit-pill">
@@ -72,6 +72,7 @@
 </template>
 
 <script setup lang="ts">
+import { regionOf } from '~/features/adventure/composables/regions';
 import { computed, onMounted, ref } from 'vue';
 import { useForestStage } from '~/features/adventure/composables/useForestStage';
 import PixelArena from '~/features/hero/components/PixelArena.vue';
@@ -111,12 +112,18 @@ function switchArt() {
   }
 }
 
+const questLabel = computed(() => {
+  const region = regionOf(forest.value?.region);
+  const doing = forest.value?.quest === 'gather' ? region.gather.pill : '🏹 Caçando';
+  return `${doing} ${region.at}`;
+});
+
 const background = computed(() => {
-  if (newArt.value) {
-    // o chefe tem a arena dele
-    const chief = forest.value?.monster === 'chief';
-    return `/sprites/scenes/${chief ? 'floresta-chefe-px' : 'trilha-px'}.webp`;
-  }
+  // o chefe tem a arena dele
+  const boss = !!forest.value?.boss;
+  const scene = regionOf(forest.value?.region).scene;
+  if (scene) return `/sprites/scenes/${boss ? scene.boss : scene.walk}.webp`;
+  if (newArt.value) return `/sprites/scenes/${boss ? 'floresta-chefe-px' : 'trilha-px'}.webp`;
   if (forest.value) return '/sprites/adventure/floresta-foco.webp';
   return props.focusPresentation ? '/sprites/scenes/masmorra-focus.webp' : undefined;
 });

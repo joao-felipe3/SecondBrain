@@ -61,7 +61,49 @@ const SLIME: Foe = {
   reach: { hero: 58, enemy: 60 },
   walkMs: 1600,
 };
+const KOBOLD: Foe = {
+  manifestUrl: '/sprites/monsters/kobold-pl/manifest.json',
+  emoji: '🦎',
+  size: 'small',
+  chest: 20,
+  head: 72,
+  reach: { hero: 62, enemy: 58 },
+  walkMs: 1140,
+};
+const DORN: Foe = {
+  manifestUrl: '/sprites/monsters/dorn-pl/manifest.json',
+  emoji: '🔨',
+  size: 'large',
+  chest: 30,
+  head: 78,
+  reach: { hero: 74, enemy: 72 },
+  walkMs: 2000,
+};
+const regionFoe = (
+  id: string,
+  emoji: string,
+  size: Foe['size'],
+  chest: number,
+  head: number,
+  walkMs: number,
+): Foe => ({
+  manifestUrl: `/sprites/monsters/${id}-pl/manifest.json`,
+  emoji,
+  size,
+  chest,
+  head,
+  reach: { hero: 66, enemy: 64 },
+  walkMs,
+});
 export const FOES: Record<MonsterType, Foe> = {
+  armadura: regionFoe('armadura', '🛡️', 'large', 44, 100, 2000),
+  livro: regionFoe('livro', '📕', 'small', 24, 68, 1140),
+  escriba: regionFoe('escriba', '🖋️', 'large', 54, 120, 2000),
+  sapo: regionFoe('sapo', '🐸', 'small', 26, 74, 1140),
+  fogo: regionFoe('fogo', '🔥', 'small', 30, 72, 1600),
+  morga: regionFoe('morga', '🧙', 'large', 40, 90, 2000),
+  kobold: KOBOLD,
+  dorn: DORN,
   goblin: GOBLIN,
   slime: SLIME,
   golem: GOLEM,

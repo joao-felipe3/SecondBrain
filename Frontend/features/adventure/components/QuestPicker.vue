@@ -1,7 +1,7 @@
 <template>
   <fieldset class="quest-picker">
     <legend>Aventura deste foco</legend>
-    <label v-for="option in OPTIONS" :key="option.value" :class="{ 'is-on': model === option.value }">
+    <label v-for="option in options" :key="option.value" :class="{ 'is-on': model === option.value }">
       <input v-model="model" type="radio" name="adventure-quest" :value="option.value" />
       <span>{{ option.label }}</span>
     </label>
@@ -9,15 +9,18 @@
 </template>
 
 <script setup lang="ts">
-import type { QuestKind } from '~/features/adventure/composables/useAdventure';
+import { computed } from 'vue';
+import { regionOf } from '~/features/adventure/composables/regions';
+import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 
 const model = defineModel<QuestKind | ''>({ required: true });
 
-const OPTIONS: Array<{ value: QuestKind | ''; label: string }> = [
+const { view } = useAdventure();
+const options = computed<Array<{ value: QuestKind | ''; label: string }>>(() => [
   { value: '', label: 'Nenhuma' },
-  { value: 'gather', label: 'Colher ervas' },
+  { value: 'gather', label: regionOf(view.value?.region).gather.option },
   { value: 'hunt', label: 'Caçar' },
-];
+]);
 </script>
 
 <style scoped>

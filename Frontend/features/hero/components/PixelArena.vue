@@ -199,6 +199,14 @@ const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   golem: '/sprites/monsters/golem-focus-px/manifest.json',
   boss: '/sprites/monsters/knight-focus-px/manifest.json',
   chief: '/sprites/monsters/chief-focus-px/manifest.json',
+  kobold: '/sprites/monsters/kobold-pl/manifest.json',
+  dorn: '/sprites/monsters/dorn-pl/manifest.json',
+  sapo: '/sprites/monsters/sapo-pl/manifest.json',
+  fogo: '/sprites/monsters/fogo-pl/manifest.json',
+  morga: '/sprites/monsters/morga-pl/manifest.json',
+  armadura: '/sprites/monsters/armadura-pl/manifest.json',
+  livro: '/sprites/monsters/livro-pl/manifest.json',
+  escriba: '/sprites/monsters/escriba-pl/manifest.json',
 };
 const NEW_HERO_URL = '/sprites/hero/aprendiz-pl/manifest.json';
 const SCENE_URL = '/sprites/scenes/masmorra.json';

@@ -3,9 +3,9 @@
   <figure class="map">
     <svg viewBox="0 0 600 220" role="img" :aria-label="summary">
       <rect class="map-paper" width="600" height="220" />
-      <path class="map-river" d="M352 -10 C 330 60, 372 110, 344 230" />
-      <path class="map-bridge" d="M330 118 h34 M330 130 h34" />
-      <g class="map-trees">
+      <path v-if="forest" class="map-river" d="M352 -10 C 330 60, 372 110, 344 230" />
+      <path v-if="forest" class="map-bridge" d="M330 118 h34 M330 130 h34" />
+      <g v-if="forest" class="map-trees">
         <path v-for="(tree, i) in TREES" :key="i" :d="`M${tree[0]} ${tree[1]} l8 -18 l8 18 z`" />
       </g>
       <path class="map-trail" :d="trail(points.length - 1)" />
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import { regionOf } from '~/features/adventure/composables/regions';
 import { computed, useId } from 'vue';
 import type { AdventureView } from '~/features/adventure/composables/useAdventure';
 
@@ -114,7 +115,20 @@ const TREES: [number, number][] = [
 ];
 
 const uid = useId();
-const points = computed(() => (props.view.length > 8 ? TWELVE : EIGHT));
+const forest = computed(() => !props.view.region || props.view.region === 'forest');
+/** fora da floresta, a trilha vai em vaivém: a entrada e um lugar por foco, em fileiras de oito */
+const winding = (length: number) => {
+  const step = length > 23 ? 50 : 70;
+  return Array.from({ length: length + 1 }, (_, i): [number, number] => {
+    const row = Math.floor(i / 8);
+    const col = row % 2 ? 7 - (i % 8) : i % 8;
+    return [40 + col * 74, (step === 50 ? 30 : 40) + row * step + (col % 2) * 16];
+  });
+};
+const points = computed(() => {
+  if (!forest.value) return winding(props.view.length);
+  return props.view.length > 8 ? TWELVE : EIGHT;
+});
 const stops = computed(() => props.view.stops ?? []);
 const here = computed(() => Math.min(props.view.focusDone, points.value.length - 1));
 const lampLit = computed(() => props.view.lampLit);
@@ -147,7 +161,8 @@ const forks = computed(() => {
 
 const summary = computed(() => {
   const last = [...stops.value].reverse().find((stop) => stop.title);
-  const place = last ? `Você está em: ${last.title}.` : 'A névoa ainda cobre a floresta.';
+  const region = regionOf(props.view.region).to.toLowerCase();
+  const place = last ? `Você está em: ${last.title}.` : `A névoa ainda cobre ${region}.`;
   return `${place} ${Math.min(props.view.focusDone, props.view.length)} de ${props.view.length} trechos revelados.`;
 });
 </script>
