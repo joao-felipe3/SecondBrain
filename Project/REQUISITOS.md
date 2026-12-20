@@ -20,7 +20,7 @@
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
 | Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%     |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 38/47      | 38/47      | —          | 🟡 Falta QA |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 39/47      | 39/47      | —          | 🟡 Falta QA |
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
@@ -993,28 +993,28 @@
 
 ### Revisão de 19/12/2026: decisões com peso
 
-| #    | Requisito                                                                                                                                                                          | Estado                                           |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   | 🟡 parcial: há opções sem marca nem laço         |
-| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | 🟡 texto escrito, falta revisão                  |
-| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | 🟡 texto escrito, falta revisão                  |
-| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | 🟡 no código, falta QA                           |
-| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | 🟡 texto escrito, falta revisão                  |
-| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | 🟡 no código, falta QA                           |
-| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | 🟡 no código, falta QA                           |
-| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | 🟡 no código, falta QA                           |
-| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | 🟡 texto escrito, falta revisão                  |
-| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | 🟡 no código, falta QA                           |
-| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | 🟡 no código, falta QA                           |
-| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | 🟡 parcial: faltam 9 selos do Salão              |
-| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA                           |
-| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 parcial: o epílogo muda, sem cadeia explícita |
-| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA                           |
-| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 parcial: sem adiamento no Modo Gentil         |
-| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA                           |
-| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA                           |
-| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA                           |
-| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | 🟡 no código, falta QA                           |
+| #    | Requisito                                                                                                                                                                          | Estado                                        |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   | 🟡 parcial: faltam cerca de 30 opções neutras |
+| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | 🟡 texto escrito, falta revisão               |
+| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | 🟡 texto escrito, falta revisão               |
+| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | 🟡 no código, falta QA                        |
+| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | 🟡 texto escrito, falta revisão               |
+| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | 🟡 no código, falta QA                        |
+| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | 🟡 no código, falta QA                        |
+| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | 🟡 no código, falta QA                        |
+| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | 🟡 texto escrito, falta revisão               |
+| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | 🟡 no código, falta QA                        |
+| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | 🟡 no código, falta QA                        |
+| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | 🟡 parcial: faltam 9 selos do Salão           |
+| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA                        |
+| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 no código, falta QA                        |
+| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA                        |
+| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 parcial: sem adiamento no Modo Gentil      |
+| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA                        |
+| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA                        |
+| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA                        |
+| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | 🟡 no código, falta QA                        |
 
 ---
 

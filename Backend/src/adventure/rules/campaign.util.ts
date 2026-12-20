@@ -567,12 +567,13 @@ const SPEAKER_NAMES: Partial<Record<DialogueLine['who'], string>> = {
 };
 
 /** O epílogo em texto corrido, para a crônica: a narração como está e as falas com o nome de quem falou. */
-export function endingStory(ending: Ending): string {
+export function endingStory(ending: Ending, chain: string[] = []): string {
   const told = ending.lines.map((l) => {
     const name = SPEAKER_NAMES[l.who];
     return name ? `${name}: "${l.text}"` : l.text;
   });
-  return [...told, ...(ending.hook ? [ending.hook] : [])].join(' ');
+  const path = chain.length ? [`O que o caminho deixou: ${chain.join(' ')}`] : [];
+  return [...told, ...(ending.hook ? [ending.hook] : []), ...path].join(' ');
 }
 
 /** A lamparina faz diferença no próximo foco: a cena tem um vislumbre ou abre um achado. */

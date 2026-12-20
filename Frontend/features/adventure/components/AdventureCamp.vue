@@ -60,12 +60,12 @@
           </div>
         </div>
 
-        <div v-if="talking" class="camp-choices">
+        <div v-if="!showMap && talking" class="camp-choices">
           <button type="button" class="camp-btn" @click="next">Continuar ▸</button>
           <button type="button" class="camp-btn camp-btn--quiet" @click="hearAll">Pular conversa</button>
         </div>
 
-        <template v-else>
+        <template v-else-if="!showMap">
           <p class="camp-loot">{{ loot }}</p>
 
           <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">

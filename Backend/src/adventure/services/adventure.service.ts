@@ -12,6 +12,7 @@ import type {
   Random,
   RegionId,
 } from '../adventure.types';
+import { chainOf } from '../content/chain.content';
 import { CURRENT_STORY } from '../content/forest';
 import { REGION_ORDER, contentOf } from '../content/regions';
 import {
@@ -142,7 +143,7 @@ export class AdventureService {
       },
     );
     if (result.modifiedCount === 0) return false;
-    if (camp.ending) this.announceEnding(userId, state.region ?? 'forest', camp.ending);
+    if (camp.ending) this.announceEnding(userId, state.region ?? 'forest', camp.ending, state.marks);
     return true;
   }
 
@@ -206,7 +207,7 @@ export class AdventureService {
     return { ...(await this.save(userId, { potions: doc.potions - 1 })), restored };
   }
 
-  private announceEnding(userId: string, region: RegionId, ending: Ending): void {
+  private announceEnding(userId: string, region: RegionId, ending: Ending, marks: Mark[]): void {
     const { id: endingId, title, relic } = ending;
     this.events.publish(
       DomainEvents.AdventureRegionFinished,
@@ -215,7 +216,7 @@ export class AdventureService {
         endingId,
         title,
         relic,
-        story: endingStory(ending),
+        story: endingStory(ending, chainOf(region, marks)),
       }),
     );
   }

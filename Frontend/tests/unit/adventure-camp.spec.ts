@@ -138,6 +138,9 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.text()).toContain('Ajudar: no escuro');
     expect(wrapper.findAll('.map-stop.is-known')).toHaveLength(2);
 
+    // com o mapa aberto, a conversa e a lamparina esperam
+    expect(wrapper.text()).not.toContain('Pular conversa');
+    await button(wrapper, 'Fechar mapa').trigger('click');
     await button(wrapper, 'Pular conversa').trigger('click');
     http.post.mockResolvedValue(
       camp({
@@ -154,6 +157,7 @@ describe('Acampamento da aventura', () => {
     );
     await button(wrapper, 'Acender a lamparina').trigger('click');
     await flushPromises();
+    await button(wrapper, 'Mapa').trigger('click');
 
     expect(wrapper.text()).toContain('Ajudar: sem risco');
     expect(wrapper.text()).toContain('Guardar: dado 8+');
