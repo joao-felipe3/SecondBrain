@@ -22,6 +22,7 @@ RAW = REPO / "assets-raw" / "pixellab" / "personagens"
 OUT = REPO / "Frontend" / "public" / "sprites" / "people"
 PEOPLE = ("agda", "brasa", "nara", "bram", "gloin", "korga", "pip", "arquivista", "ivo", "aldren")
 PEOPLE += ("tome-caido", "tome", "irma", "barqueiro", "lio", "fiapo", "armadilha", "grolm-rendido", "bram-ponte")
+PEOPLE += ("mineira", "barto", "nara-sentada")  # preparados pelo region_art.py
 SIZE = 128
 GROUND = 120  # a linha dos pés no quadro
 HOLD = 2  # quantas vezes o desenho parado se repete entre uma respiração e outra

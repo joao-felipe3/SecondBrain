@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "actorId": "people-mineira",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/people/mineira/idle.webp",
+      "frames": 2,
+      "fps": 6,
+      "loop": true
+    },
+    "gesture": {
+      "sheet": "/sprites/people/mineira/gesture.webp",
+      "frames": 17,
+      "fps": 8,
+      "loop": false
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 60,
+    "height": 68
+  }
+}

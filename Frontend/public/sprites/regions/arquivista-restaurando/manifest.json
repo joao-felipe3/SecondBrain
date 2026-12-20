@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "actorId": "regions-arquivista-restaurando",
+  "frameSize": 128,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/regions/arquivista-restaurando/idle.webp",
+      "frames": 16,
+      "fps": 8,
+      "loop": true
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 64,
+    "y": 120,
+    "width": 58,
+    "height": 87
+  }
+}

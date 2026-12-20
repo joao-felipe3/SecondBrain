@@ -134,6 +134,24 @@ export const STORY_PEOPLE = {
     scene: 'acampamento-px',
     line: 'Não durmo há dias. Desde que o homem de armadura veio.',
   },
+  mineira: {
+    name: 'A mineira',
+    role: 'Minas',
+    scene: 'minas-px',
+    line: 'Nove dias. Dorn devolve toda tarde. Diz que falta um pouco.',
+  },
+  barto: {
+    name: 'Bartô',
+    role: 'Porteiro do Pântano',
+    scene: 'pantano-px',
+    line: 'Ninguém passa sem prometer.',
+  },
+  'nara-sentada': {
+    name: 'Nara na lama',
+    role: 'Batedora',
+    scene: 'pantano-px',
+    line: 'Ele pediu que eu esperasse. Prometi.',
+  },
 } as const satisfies Record<string, StoryPerson>;
 
 export type StoryPersonId = keyof typeof STORY_PEOPLE;

@@ -250,6 +250,8 @@ const LAB_SCENES = {
   'forja-px': 'Forja do Dorn',
   'pantano-px': 'Pântano',
   'bruxa-px': 'Casa da Morga',
+  'cabana-korga-px': 'Cabana da Korga',
+  'cabana-morga-px': 'Cabana por dentro',
   'patio-px': 'Ruínas',
   'biblioteca-px': 'Biblioteca',
   'estrada-px': 'Estrada na névoa',
