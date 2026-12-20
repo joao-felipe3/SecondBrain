@@ -3,24 +3,41 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { CharacterService } from '../../gamification/services/character.service';
 import { AdventureRegionFinishedEvent, DomainEventBus, DomainEvents } from '../../shared/events';
-import type { Bonds, CampaignState, Ending, Mark, QuestKind, Random } from '../adventure.types';
-import { CURRENT_STORY, forestOf } from '../content/forest';
+import type {
+  Bonds,
+  CampaignState,
+  Ending,
+  Mark,
+  QuestKind,
+  Random,
+  RegionId,
+} from '../adventure.types';
+import { CURRENT_STORY } from '../content/forest';
+import { REGION_ORDER, contentOf } from '../content/regions';
 import {
   brewPotion,
   completeFocus,
+  endingOfRegion,
   endingStory,
+  enterRegion,
+  lampMatters,
   lightLamp,
   mapStops,
   newCampaign,
   resolveDecision,
   revealedShare,
-  tellEnding,
   viewDecision,
 } from '../rules/campaign.util';
 import { AdventureState, type AdventureQuest, type StoredCamp } from '../schemas/adventure-state.schema';
 
 export interface AdventureView {
-  region: 'forest';
+  region: RegionId;
+  /** a região que se abre quando esta termina */
+  nextRegion: RegionId | null;
+  stock: number;
+  stockCap: number | null;
+  /** há algo que só a lamparina acesa mostra no próximo foco */
+  lampHelps: boolean;
   focusDone: number;
   length: number;
   revealed: number;
@@ -90,7 +107,7 @@ export class AdventureService {
       },
     );
     if (result.modifiedCount === 0) return false;
-    if (camp.ending) this.announceEnding(userId, camp.ending);
+    if (camp.ending) this.announceEnding(userId, state.region ?? 'forest', camp.ending);
     return true;
   }
 
@@ -100,6 +117,15 @@ export class AdventureService {
       resolveDecision(campaignOf(doc), optionId, this.random),
     );
     return this.save(userId, { ...state, camp: doc.camp ? { ...doc.camp, outcome } : null });
+  }
+
+  /** Terminada a região, a campanha segue para a próxima. */
+  async travel(userId: string): Promise<AdventureView> {
+    const doc = await this.load(userId);
+    const next = nextRegion(doc);
+    if (!next) throw new BadRequestException('Ainda não há para onde seguir.');
+    const state = enterRegion(campaignOf(doc), next);
+    return this.save(userId, { ...state, camp: null, endingId: null });
   }
 
   async lightLamp(userId: string): Promise<AdventureView> {
@@ -122,18 +148,18 @@ export class AdventureService {
   async drink(userId: string): Promise<AdventureView & { restored: number }> {
     const doc = await this.load(userId);
     if (doc.potions < 1) throw new BadRequestException('Você não tem poção.');
-    const { potionSanity } = forestOf(campaignOf(doc).version).tuning;
+    const { potionSanity } = contentOf(campaignOf(doc)).tuning;
     const restored = await this.character.restoreSanity(userId, potionSanity);
     if (restored <= 0) throw new BadRequestException('A sua Sanidade não precisa de poção agora.');
     return { ...(await this.save(userId, { potions: doc.potions - 1 })), restored };
   }
 
-  private announceEnding(userId: string, ending: Ending): void {
+  private announceEnding(userId: string, region: RegionId, ending: Ending): void {
     const { id: endingId, title, relic } = ending;
     this.events.publish(
       DomainEvents.AdventureRegionFinished,
       new AdventureRegionFinishedEvent(String(userId), {
-        region: 'forest',
+        region,
         endingId,
         title,
         relic,
@@ -172,9 +198,13 @@ export class AdventureService {
 
   private view(doc: AdventureState): AdventureView {
     const state = campaignOf(doc);
-    const { tuning } = forestOf(state.version);
+    const { tuning } = contentOf(state);
     return {
-      region: 'forest',
+      region: state.region ?? 'forest',
+      nextRegion: nextRegion(doc),
+      stock: state.stock ?? 0,
+      stockCap: tuning.stock?.cap ?? null,
+      lampHelps: !state.lampLit && lampMatters(state),
       focusDone: state.focusDone,
       length: tuning.length,
       revealed: revealedShare(state),
@@ -188,15 +218,35 @@ export class AdventureService {
       quest: doc.quest ?? null,
       camp: doc.camp ?? null,
       decision: viewDecision(state),
-      ending: doc.endingId ? tellEnding(state.version, doc.endingId, state.marks) : null,
+      ending: doc.endingId ? endingOfRegion(state, doc.endingId) : null,
     };
   }
+}
+
+/** só se segue viagem depois do final, com a última escolha respondida */
+function nextRegion(doc: AdventureState): RegionId | null {
+  if (!doc.endingId || doc.pendingDecision) return null;
+  return REGION_ORDER[REGION_ORDER.indexOf(doc.region ?? 'forest') + 1] ?? null;
 }
 
 function campaignOf(doc: AdventureState): CampaignState {
   // quem já tinha andado na floresta antes da versão 2 termina na história em que começou
   const version = doc.version ?? (doc.focusDone > 0 ? 1 : CURRENT_STORY);
+  const region: Partial<CampaignState> = doc.region
+    ? {
+        region: doc.region,
+        stock: doc.stock ?? 0,
+        enough: doc.enough ?? 0,
+        word: doc.word ?? 0,
+        memory: doc.memory ?? 0,
+        ribbons: doc.ribbons ?? {},
+        answers: doc.answers ?? {},
+        seen: [...(doc.seen ?? [])],
+        side: doc.side ?? null,
+      }
+    : {};
   return {
+    ...region,
     version,
     focusDone: doc.focusDone,
     herbs: doc.herbs,

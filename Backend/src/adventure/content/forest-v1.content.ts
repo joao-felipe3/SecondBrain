@@ -266,5 +266,8 @@ export const FOREST_V1: RegionContent = {
   decisions,
   scenes,
   endings,
-  twoChairs: ['nara', { any: ['clemencia', 'atalho'] }],
+  endingOrder: [
+    { id: 'two-chairs', needs: ['nara', { any: ['clemencia', 'atalho'] }] },
+    { id: 'empty-chair', needs: [] },
+  ],
 };

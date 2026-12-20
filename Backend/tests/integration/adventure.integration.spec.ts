@@ -173,6 +173,37 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(doc?.version).toBe(2);
   });
 
+  it('terminada a floresta, a campanha segue para as minas com as marcas e os laços', async () => {
+    await view();
+    await http.post(`/adventure/travel/${USER}`).expect(400);
+    await conn
+      .collection('adventure_states')
+      .updateOne(
+        { userId: USER },
+        { $set: { focusDone: 12, endingId: 'empty-chair', marks: ['fiapo'], herbs: 4 } },
+      );
+    expect((await view()).nextRegion).toBe('mines');
+
+    const arrived = (await http.post(`/adventure/travel/${USER}`).expect(201)).body;
+    expect(arrived).toMatchObject({
+      region: 'mines',
+      focusDone: 0,
+      length: 22,
+      stock: 0,
+      stockCap: 8,
+      herbs: 4,
+    });
+    expect(arrived.marks).toEqual(['fiapo']);
+    expect(arrived.bonds.gloin).toBe(1);
+    expect(arrived.ending).toBeNull();
+
+    await http.post(`/adventure/quest/${USER}`).send({ kind: 'gather', taskId: TASK }).expect(201);
+    await focus();
+    const opened = await view();
+    expect(opened.camp.scene.title).toBe('A bigorna no mapa');
+    expect(opened.stock).toBeGreaterThanOrEqual(2);
+  });
+
   it('recusa quest com tipo inválido', async () => {
     await http.post(`/adventure/quest/${USER}`).send({ kind: 'sleep', taskId: TASK }).expect(400);
   });

@@ -1,6 +1,11 @@
 // Tipos da Aventura (Fase 10). As regras são puras: o dado entra como função para os testes o fixarem.
 
 export type QuestKind = 'gather' | 'hunt';
+export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins';
+
+/** as fitas do Pântano: promessas que o herói leva no pulso */
+export type RibbonId = 'sapo' | 'chama' | 'nara';
+export type RibbonState = 'active' | 'kept' | 'loose';
 /** a versão do roteiro: quem começou na 1 termina nela; campanha nova usa a 2 */
 export type StoryVersion = 1 | 2;
 /** `atalho`, `pressa` e `clemencia` só existem na versão 1 */
@@ -20,15 +25,85 @@ export type Mark =
   | 'sino'
   | 'badalo-levado'
   | 'grolm-livre'
-  | 'grolm-preso';
-export type DecisionId = 'scout' | 'trap' | 'bridge' | 'voice' | 'grolm';
-export type Companion = 'nara' | 'bram';
-export type EndingId = 'two-chairs' | 'empty-chair';
-/** como Grolm termina: rendido, derrotado, em fuga com o badalo ou em fuga de mãos vazias */
-export type BossOutcome = 'surrendered' | 'defeated' | 'fled-with-clapper' | 'fled';
+  | 'grolm-preso'
+  // Minas
+  | 'mineira-livre'
+  | 'badalo-devolvido'
+  | 'badalo-pendente'
+  | 'ordem-de-aldren'
+  | 'livro-queimado'
+  | 'pedra-pronta'
+  | 'rumor-pedra'
+  | 'molde-gloin'
+  | 'molde-guardado'
+  | 'forja-apagada'
+  // Pântano
+  | 'fita-sapo'
+  | 'chama-seguida'
+  | 'emboscada-negociada'
+  | 'nara-resgatada'
+  | 'promessa'
+  | 'fitas-soltas'
+  | 'carta-entregue'
+  | 'carta-guardada'
+  | 'rumor-barqueiro'
+  | 'fita-de-lio'
+  // Ruínas
+  | 'armadura-lembrada'
+  | 'pagina'
+  | 'sino-guardado'
+  | 'cancao-verdade'
+  | 'cancao-esperanca'
+  | 'esquecer-aceito'
+  | 'rosto-de-lio'
+  | 'partitura-achada';
+export type DecisionId =
+  | 'scout'
+  | 'trap'
+  | 'bridge'
+  | 'voice'
+  | 'grolm'
+  | 'support'
+  | 'paths'
+  | 'clapper'
+  | 'inspection'
+  | 'commission'
+  | 'ledger'
+  | 'rumor'
+  | 'stone'
+  | 'mould'
+  | 'crucible'
+  | 'clapper-again'
+  | 'toll'
+  | 'collect-big'
+  | 'collect-small'
+  | 'wisp'
+  | 'ambush'
+  | 'guilt'
+  | 'shore'
+  | 'ferry'
+  | 'ferry-rumor'
+  | 'korga-ribbon'
+  | 'ribbons'
+  | 'lio'
+  | 'letter'
+  | 'portico'
+  | 'armor'
+  | 'book'
+  | 'restore'
+  | 'page'
+  | 'wall'
+  | 'bell'
+  | 'song'
+  | 'scribe'
+  | 'statue'
+  | 'score';
+export type Companion = 'nara' | 'bram' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo';
+export type EndingId = 'two-chairs' | 'empty-chair' | 'anvil' | 'ribbon' | 'quill';
 
 /** degraus de 0 (Distante) a 4 (Inseparável); a tela mostra o nome, nunca o número */
-export type Bonds = Record<Companion, number>;
+export type Bonds = Record<'nara' | 'bram', number> &
+  Partial<Record<'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo', number>>;
 export type BondChange = Partial<Bonds>;
 
 /** Devolve um número em [0, 1), como `Math.random`. */
@@ -43,10 +118,46 @@ export interface CampaignState {
   bonds: Bonds;
   pendingDecision: DecisionId | null;
   lampLit: boolean;
+  /** ausente é a Floresta */
+  region?: RegionId;
+  /** o recurso próprio da região: minério nas Minas, junco no Pântano */
+  stock?: number;
+  /** "Palavra": qualidade oculta do Pântano, de 0 a 4, nunca desce */
+  word?: number;
+  /** "Lembrança": qualidade oculta das Ruínas, de 0 a 4, nunca desce */
+  memory?: number;
+  ribbons?: Partial<Record<RibbonId, RibbonState>>;
+  /** "Bastante": qualidade oculta das Minas, de 0 a 4, nunca desce */
+  enough?: number;
+  /** o que foi respondido em cada decisão; nulo é a pausa pulada */
+  answers?: Partial<Record<DecisionId, string | null>>;
+  /** cenas sorteadas que já saíram, para não repetir */
+  seen?: string[];
+  /** achado em andamento: fica fora da contagem de focos da região */
+  side?: { id: string; step: number } | null;
 }
 
-/** Uma marca só, ou as de que se precisa de ao menos uma (`any`) e as que não podem estar (`none`). */
-export type MarkRule = Mark | { any?: Mark[]; none?: Mark[] };
+/**
+ * Uma marca só, ou um conjunto de condições: ao menos uma de `any`, nenhuma de `none`, o Bastante mínimo, ou a resposta
+ * dada a uma decisão.
+ */
+export type MarkRule =
+  | Mark
+  | {
+      any?: Mark[];
+      all?: Mark[];
+      memory?: number;
+      none?: Mark[];
+      enough?: number;
+      word?: number;
+      /** fitas nesse estado; sem `id`, vale qualquer uma */
+      ribbons?: { id?: RibbonId; state: RibbonState }[];
+      /** quantas fitas ainda estão no pulso, no mínimo */
+      active?: number;
+      /** quantas fitas no pulso, no máximo */
+      maxActive?: number;
+      answered?: { decision: DecisionId; options: string[] };
+    };
 
 export interface Check {
   /** resultado mínimo no d20 */
@@ -65,6 +176,22 @@ export interface Deed {
   check?: Check;
   /** com `check`, a marca só vale se o dado passar */
   markNeedsSuccess?: boolean;
+  /** quanto o Bastante sobe */
+  enough?: number;
+  /** marcas que a escolha apaga */
+  removes?: Mark[];
+  /** recurso da região que rende (positivo) ou custa (negativo) */
+  stock?: number;
+  /** quanto a Lembrança sobe */
+  memory?: number;
+  /** promete: a fita vai para o pulso */
+  ribbon?: RibbonId;
+  /** cumpre: a fita sai do pulso e a Palavra sobe */
+  keeps?: RibbonId[];
+  /** desata sem cumprir; não custa nada */
+  loosens?: RibbonId;
+  /** abre o achado ou contrato de vários focos com este id */
+  starts?: string;
 }
 
 export interface DecisionOption extends Deed {
@@ -76,20 +203,54 @@ export interface DecisionOption extends Deed {
   herbsWith?: { mark: Mark; herbs: number };
   /** "X vai se lembrar disso": só onde o roteiro garante o retorno */
   remembers?: string;
+  /** sem a condição, a opção nem aparece */
+  when?: MarkRule;
+  /** quem tem a condição recebe a opção com estas diferenças */
+  variants?: { when: MarkRule; change: Partial<Omit<DecisionOption, 'id' | 'variants'>> }[];
 }
 
 export interface Decision {
   id: DecisionId;
   options: DecisionOption[];
   /** o que acontece se a pausa for pulada: nunca tira nada nem conta como escolha */
-  skip: Deed & { decider?: 'brasa' | 'bram' };
+  skip: Deed & { decider?: Decider };
+  /** quem decide muda conforme a condição; vale a primeira que combinar */
+  skipWhen?: { when: MarkRule; change: Partial<Deed & { decider?: Decider }> }[];
   /** o vislumbre: com a lamparina acesa, e o que se vê sem ela */
   omen?: { lit: string; dark?: string };
 }
 
+export type Decider = 'brasa' | 'bram' | 'nara' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo';
+
 /** quem fala no acampamento; a tela escolhe o retrato */
 export type Speaker =
-  'narrador' | 'agda' | 'brasa' | 'rapaz' | 'tome' | 'irma' | 'goblin' | 'bram' | 'nara' | 'grolm';
+  | 'narrador'
+  | 'agda'
+  | 'brasa'
+  | 'rapaz'
+  | 'tome'
+  | 'irma'
+  | 'goblin'
+  | 'bram'
+  | 'nara'
+  | 'grolm'
+  | 'gloin'
+  | 'dorn'
+  | 'mineira'
+  | 'mineiro'
+  | 'kobold'
+  | 'voz'
+  | 'fiapo'
+  | 'korga'
+  | 'pip'
+  | 'morga'
+  | 'sapo'
+  | 'barqueiro'
+  | 'fogo'
+  | 'arquivista'
+  | 'ivo'
+  | 'portico'
+  | 'escriba';
 
 export interface DialogueLine {
   who: Speaker;
@@ -110,6 +271,21 @@ export interface SceneVariant {
   herbs?: number;
   /** só no chefe */
   boss?: { outcome: BossOutcome; mark?: Mark; decision?: DecisionId };
+  /** decisão que só esta variante abre */
+  decision?: DecisionId;
+  /** cena obrigatória: vence o sorteio */
+  fixed?: boolean;
+  /** o que acontece só por a cena ser contada, sem escolha */
+  deed?: Pick<Deed, 'keeps' | 'bonds' | 'mark'>;
+}
+
+/** Cena de trilha: entra no sorteio do espaço quando a condição vale, e não se repete. */
+export interface Storylet {
+  id: string;
+  when?: MarkRule;
+  lines: DialogueLine[];
+  also?: SceneExtra[];
+  bonds?: BondChange;
 }
 
 export interface FocusScene {
@@ -121,7 +297,40 @@ export interface FocusScene {
   also?: SceneExtra[];
   decision?: DecisionId;
   boss?: boolean;
+  /** alternativas sorteadas com a cena padrão */
+  pool?: Storylet[];
+  /** o que só a lamparina acesa mostra */
+  lit?: DialogueLine[];
+  /** laços que a cena padrão mexe */
+  bonds?: BondChange;
 }
+
+/** Um achado: focos a mais, opcionais, entre dois focos da região. */
+export interface SideQuest {
+  id: string;
+  /** começa no foco seguinte a este, se a condição valer */
+  after: number;
+  when?: MarkRule;
+  /** só com a lamparina acesa */
+  needsLamp?: boolean;
+  steps: {
+    title: string;
+    lines: DialogueLine[];
+    also?: SceneExtra[];
+    decision?: DecisionId;
+    deed?: Pick<Deed, 'keeps' | 'bonds' | 'mark'>;
+  }[];
+}
+
+export type BossOutcome =
+  | 'surrendered'
+  | 'defeated'
+  | 'fled-with-clapper'
+  | 'fled'
+  | 'forgot'
+  | 'accepted'
+  | 'yielded'
+  | 'remembered';
 
 export interface Ending {
   id: EndingId;
@@ -151,10 +360,15 @@ export interface RegionContent {
     potionCost: number;
     lampCost: number;
     potionSanity: number;
+    /** o recurso próprio da região; sem isto o saque é só erva */
+    stock?: { cap: number; gather: [number, number]; hunt: [number, number] };
+    /** substitui o saque de erva padrão */
+    herbs?: { gather: number; hunt: number };
   };
   decisions: Partial<Record<DecisionId, Decision>>;
   scenes: FocusScene[];
-  endings: Record<EndingId, EndingScript>;
-  /** tudo o que o final das duas cadeiras pede; faltando algo, vale o da cadeira vazia */
-  twoChairs: MarkRule[];
+  endings: Partial<Record<EndingId, EndingScript>>;
+  /** vale o primeiro cujas condições todas se cumpram; o último não pede nada */
+  endingOrder: { id: EndingId; needs: MarkRule[] }[];
+  sides?: SideQuest[];
 }

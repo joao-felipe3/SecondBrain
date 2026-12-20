@@ -1,7 +1,17 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
-import type { Bonds, DecisionId, EndingId, Mark, QuestKind, StoryVersion } from '../adventure.types';
+import type {
+  Bonds,
+  DecisionId,
+  EndingId,
+  Mark,
+  QuestKind,
+  RegionId,
+  RibbonId,
+  RibbonState,
+  StoryVersion,
+} from '../adventure.types';
 import type { Camp, DecisionResult } from '../rules/campaign.util';
 
 export type AdventureStateDocument = HydratedDocument<AdventureState>;
@@ -20,6 +30,34 @@ export interface StoredCamp extends Camp {
 export class AdventureState {
   @Prop({ type: String, required: true, default: DEFAULT_USER_ID, unique: true })
   userId!: string;
+
+  /** ausente é a Floresta */
+  @Prop({ type: String })
+  region?: RegionId;
+
+  @Prop({ type: Number, min: 0 })
+  stock?: number;
+
+  @Prop({ type: Number })
+  enough?: number;
+
+  @Prop({ type: Number })
+  word?: number;
+
+  @Prop({ type: Number })
+  memory?: number;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  ribbons?: Partial<Record<RibbonId, RibbonState>>;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  answers?: Partial<Record<DecisionId, string | null>>;
+
+  @Prop({ type: [String], default: undefined })
+  seen?: string[];
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  side?: { id: string; step: number } | null;
 
   /** ausente nas campanhas de antes da versão 2 do roteiro */
   @Prop({ type: Number })

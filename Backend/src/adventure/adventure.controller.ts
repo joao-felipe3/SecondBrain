@@ -31,6 +31,12 @@ export class AdventureController {
     return this.adventure.decide(userId, body.optionId ?? null);
   }
 
+  @Post('travel/:userId')
+  @ApiOperation({ summary: 'Seguir para a próxima região, depois do final desta' })
+  travel(@Param('userId') userId: string) {
+    return this.adventure.travel(userId);
+  }
+
   @Post('lamp/:userId')
   lightLamp(@Param('userId') userId: string) {
     return this.adventure.lightLamp(userId);

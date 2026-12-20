@@ -29,6 +29,14 @@ const BARD_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 /** pedidos pagos ao Lyria por crônica: um erro passageiro tem mais uma chance, e só */
 export const MAX_SONG_ATTEMPTS = 2;
 
+/** o nome de cada região e de onde a relíquia vem */
+const REGIONS: Record<string, { name: string; from: string }> = {
+  forest: { name: 'Floresta do Sino Calado', from: 'da Floresta do Sino Calado' },
+  mines: { name: 'Minas da Veia Partida', from: 'das Minas da Veia Partida' },
+  swamp: { name: 'Pântano das Promessas', from: 'do Pântano das Promessas' },
+  ruins: { name: 'Ruínas do Coro Mudo', from: 'das Ruínas do Coro Mudo' },
+};
+
 @Injectable()
 export class ChroniclesService {
   constructor(
@@ -265,7 +273,7 @@ export class ChroniclesService {
     await this.entryModel.create({
       userId,
       kind: 'epilogue',
-      title: `Floresta do Sino Calado: ${ending.title}`,
+      title: `${REGIONS[ending.region].name}: ${ending.title}`,
       body: ending.story,
       generationSource: 'local',
       metadata,
@@ -274,7 +282,7 @@ export class ChroniclesService {
       userId,
       kind: 'relic',
       title: `Relíquia: ${ending.relic}`,
-      body: 'Trazida da Floresta do Sino Calado.',
+      body: `Trazida ${REGIONS[ending.region].from}.`,
       generationSource: 'local',
       metadata,
     });
