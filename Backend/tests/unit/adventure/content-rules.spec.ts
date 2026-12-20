@@ -1,4 +1,5 @@
 import { PLACE_DECISIONS, PLACES } from '../../../src/adventure/content/places.content';
+import { CHAIN } from '../../../src/adventure/content/chain.content';
 import { contentOf, REGION_ORDER } from '../../../src/adventure/content/regions';
 
 /** as marcas de final ficam guardadas para a temporada 2 */
@@ -25,6 +26,9 @@ function walk(value: unknown, key: string, inRule: boolean): void {
 REGION_ORDER.forEach((region) => walk(contentOf({ region, version: 2 }), '', false));
 
 walk([PLACES, PLACE_DECISIONS], '', false);
+
+// a Crônica também lê as marcas (AV37)
+CHAIN.forEach((c) => read.add(c.mark));
 
 describe('conteúdo da aventura', () => {
   it('toda marca gravada é lida em alguma cena, escolha ou final', () => {

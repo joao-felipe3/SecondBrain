@@ -169,7 +169,7 @@ menos de um minuto. Detalhes e exemplos no [arco da campanha](FASE-10-AVENTURA-C
 
 | #    | Requisito                                                                                                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   |
+| AV24 | Toda escolha que muda o caminho grava uma marca ou mexe num laço. Recusar e só olhar podem ser neutros                                                                             |
 | AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  |
 | AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         |
 | AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      |

@@ -2,7 +2,7 @@ import type { Mark, RegionId } from '../adventure.types';
 
 /**
  * A cadeia de causa e efeito que a Crônica conta (AV37): o que você fez e o que voltou por causa disso.
- * Só entram marcas cujo retorno está no conteúdo da região.
+ * Entram marcas que a região grava. Umas voltam numa cena depois; as de escolha só ficam registradas (AV24).
  */
 export const CHAIN: { region: RegionId; mark: Mark; text: string }[] = [
   { region: 'forest', mark: 'tome', text: 'Você tratou a perna de Tomé, e ele mostrou a vala.' },
@@ -87,6 +87,91 @@ export const CHAIN: { region: RegionId; mark: Mark; text: string }[] = [
     region: 'salao',
     mark: 'resposta-aldren',
     text: 'Você disse a Aldren que veio buscá-lo, e ele perguntou como Lio estava.',
+  },
+  {
+    region: 'mines',
+    mark: 'suporte-refeito',
+    text: 'Você ajudou a refazer o suporte, e a mineira voltou a lixar sem pressa.',
+  },
+  {
+    region: 'mines',
+    mark: 'caminho-capataz',
+    text: 'Você seguiu as setas do Capataz, e os trilhos limpos levaram a guilda adiante.',
+  },
+  {
+    region: 'mines',
+    mark: 'caminho-goblin',
+    text: 'Você seguiu o goblin pela galeria esquecida, e a guilda saiu pelo outro lado.',
+  },
+  {
+    region: 'mines',
+    mark: 'pedra-lixada',
+    text: 'Você lixou a pedra com o kobold, e ela ficou mais lisa.',
+  },
+  {
+    region: 'mines',
+    mark: 'arma-forjada',
+    text: 'Você acendeu a fornalha, e Gloin forjou a Lâmina Pronta num dia só.',
+  },
+  {
+    region: 'swamp',
+    mark: 'pedagio-pago',
+    text: 'Você pagou o pedágio, e o barqueiro rasgou o bilhete.',
+  },
+  {
+    region: 'swamp',
+    mark: 'atalho-provado',
+    text: 'Você pediu que a chama provasse o atalho, e ela o mostrou sem pedir nada.',
+  },
+  {
+    region: 'swamp',
+    mark: 'sapos-surpreendidos',
+    text: 'Você chegou primeiro aos sapos, e a luta foi curta.',
+  },
+  {
+    region: 'swamp',
+    mark: 'desvio-tome',
+    text: 'Você desviou com Tomé, e ele voltou a Orvalho com um recado seu.',
+  },
+  {
+    region: 'swamp',
+    mark: 'trato-quebrado',
+    text: 'Você quebrou o trato, e Morga fechou os olhos: ela já sabia.',
+  },
+  {
+    region: 'swamp',
+    mark: 'fitas-com-morga',
+    text: 'Você deixou as fitas com Morga, e ela as guardou sem cobrar.',
+  },
+  {
+    region: 'ruins',
+    mark: 'portico-aldren',
+    text: 'Você disse "Aldren" ao pórtico, e ele se abriu devagar.',
+  },
+  {
+    region: 'ruins',
+    mark: 'armadura-derrubada',
+    text: 'Você derrubou a Armadura Oca, e o papel dela virou cinza.',
+  },
+  {
+    region: 'ruins',
+    mark: 'livro-tomado',
+    text: 'Você tirou o livro do Livro Faminto, e ele cedeu, rasgado.',
+  },
+  {
+    region: 'ruins',
+    mark: 'cronica-heroica',
+    text: 'Você deixou a versão heroica, e o Saguão ganhou uma crônica sem a Fenda.',
+  },
+  {
+    region: 'ruins',
+    mark: 'sino-usado',
+    text: 'Você usou o sino na hora, e os copistas ficaram parados.',
+  },
+  {
+    region: 'ruins',
+    mark: 'estatua-deixada',
+    text: 'Você deixou a estátua como está, e ela ficou ali como um marco.',
   },
 ];
 

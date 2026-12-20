@@ -32,6 +32,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'aldren',
         label: 'Dizer "Aldren"',
+        mark: 'portico-aldren',
         text: 'O pórtico se abre devagar. "Esse eu guardei. Ninguém o chamou de volta."',
       },
       {
@@ -74,6 +75,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'fell',
         label: 'Derrubá-la',
+        mark: 'armadura-derrubada',
         stock: 2,
         text: 'A luta é curta, e o papel se desfaz em cinza.',
       },
@@ -94,7 +96,13 @@ const decisions: RegionContent['decisions'] = {
         memory: 1,
         text: 'Ele mastiga devagar e vomita uma página limpa, com um desenho.',
       },
-      { id: 'take', label: 'Tirar o livro dele', stock: 2, text: 'O livro cede, rasgado.' },
+      {
+        id: 'take',
+        label: 'Tirar o livro dele',
+        mark: 'livro-tomado',
+        stock: 2,
+        text: 'O livro cede, rasgado.',
+      },
     ],
     skip: {
       decider: 'pip',
@@ -154,6 +162,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'heroic',
         label: 'Deixar a versão heroica',
+        mark: 'cronica-heroica',
         text: 'Ele guarda a página de novo. O Saguão ganha uma crônica gloriosa, sem a Fenda.',
       },
     ],
@@ -209,6 +218,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'now',
         label: 'Usar o sino agora, para passar sem luta',
+        mark: 'sino-usado',
         text: 'Os copistas ficam parados, e você atravessa a sala.',
       },
       {
@@ -284,6 +294,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'leave',
         label: 'Deixar como está, um marco',
+        mark: 'estatua-deixada',
         text: 'Você pousa a mão no ombro da estátua e segue.',
       },
     ],

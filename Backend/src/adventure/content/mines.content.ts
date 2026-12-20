@@ -18,6 +18,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'redo',
         label: 'Ajudar a refazer',
+        mark: 'suporte-refeito',
         stock: -2,
         text: 'O suporte fica mais bonito, e Dorn devolve do mesmo jeito. A mineira agradece e volta a lixar.',
       },
@@ -42,11 +43,13 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'foreman',
         label: 'O caminho do Capataz',
+        mark: 'caminho-capataz',
         text: 'Trilhos limpos, lamparinas acesas. Vocês seguem as setas pintadas.',
       },
       {
         id: 'goblin',
         label: 'O caminho do goblin',
+        mark: 'caminho-goblin',
         check: {
           target: 9,
           onFail: { text: 'Vocês saem pelo outro lado, sujos e inteiros. Nada se perde.' },
@@ -228,6 +231,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'sand',
         label: 'Ajudar a lixar',
+        mark: 'pedra-lixada',
         text: 'Vocês lixam juntos. A pedra fica mais lisa, e ele agradece.',
       },
     ],
@@ -272,6 +276,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'forge',
         label: 'Reacender a fornalha e forjar a sua arma',
+        mark: 'arma-forjada',
         stock: -5,
         remembers: 'Isso será lembrado.',
         text: 'Gloin forja a Lâmina Pronta num dia só. E a termina.',

@@ -50,6 +50,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'pay',
         label: 'Pagar o pedágio',
+        mark: 'pedagio-pago',
         stock: -2,
         text: 'Ele conta duas vezes e rasga o bilhete.',
       },
@@ -95,6 +96,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'prove',
         label: 'Pedir que prove o atalho',
+        mark: 'atalho-provado',
         check: {
           target: 9,
           onFail: { text: 'A chama se atrapalha. Vocês seguem pela passarela, mais devagar.' },
@@ -128,6 +130,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'surprise',
         label: 'Surpreender os sapos',
+        mark: 'sapos-surpreendidos',
         stock: 2,
         remembers: 'Os sapos vão se lembrar disso.',
         text: 'Você chega primeiro. A luta é curta, e o saque vem maior.',
@@ -135,6 +138,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'detour',
         label: 'Desviar com Tomé',
+        mark: 'desvio-tome',
         when: 'tome',
         text: 'Tomé guia por um caminho lateral e volta a Orvalho com um recado seu.',
       },
@@ -298,6 +302,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'break',
         label: 'Quebrar o trato e pagar o preço',
+        mark: 'trato-quebrado',
         text: 'Korga recusa. Morga fecha os olhos: "Eu sabia."',
       },
     ],
@@ -317,7 +322,12 @@ const decisions: RegionContent['decisions'] = {
         mark: 'fitas-soltas',
         text: 'Os nós se desatam de uma vez, e as fitas voam. Você reconhece alguns nomes.',
       },
-      { id: 'keep', label: 'Deixar Morga guardando', text: 'Ela abaixa a cabeça. "Obrigada."' },
+      {
+        id: 'keep',
+        label: 'Deixar Morga guardando',
+        mark: 'fitas-com-morga',
+        text: 'Ela abaixa a cabeça. "Obrigada."',
+      },
     ],
     skip: {
       decider: 'pip',
