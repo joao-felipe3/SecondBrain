@@ -1,7 +1,7 @@
 // Tipos da Aventura (Fase 10). As regras são puras: o dado entra como função para os testes o fixarem.
 
 export type QuestKind = 'gather' | 'hunt';
-export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins';
+export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins' | 'salao';
 
 /** as fitas do Pântano: promessas que o herói leva no pulso */
 export type RibbonId = 'sapo' | 'chama' | 'nara';
@@ -56,7 +56,17 @@ export type Mark =
   | 'cancao-esperanca'
   | 'esquecer-aceito'
   | 'rosto-de-lio'
-  | 'partitura-achada';
+  | 'partitura-achada'
+  // Salão Vazio
+  | 'estandarte-levado'
+  | 'nara-fica'
+  | 'resposta-lio'
+  | 'resposta-aldren'
+  | 'manto-de-lio'
+  | 'mao-estendida'
+  | 'final-inteiro'
+  | 'final-rachado'
+  | 'final-desarmado';
 export type DecisionId =
   | 'scout'
   | 'trap'
@@ -97,9 +107,17 @@ export type DecisionId =
   | 'song'
   | 'scribe'
   | 'statue'
-  | 'score';
+  | 'score'
+  | 'banner'
+  | 'chair'
+  | 'answer'
+  | 'mirror'
+  | 'speaker'
+  | 'helm'
+  | 'mantle';
 export type Companion = 'nara' | 'bram' | 'gloin' | 'korga' | 'pip' | 'arquivista' | 'ivo';
-export type EndingId = 'two-chairs' | 'empty-chair' | 'anvil' | 'ribbon' | 'quill';
+export type EndingId =
+  'two-chairs' | 'empty-chair' | 'anvil' | 'ribbon' | 'quill' | 'whole' | 'cracked' | 'disarmed';
 
 /** degraus de 0 (Distante) a 4 (Inseparável); a tela mostra o nome, nunca o número */
 export type Bonds = Record<'nara' | 'bram', number> &
@@ -147,6 +165,10 @@ export type MarkRule =
       any?: Mark[];
       all?: Mark[];
       memory?: number;
+      /** Eco de Aldren mínimo (Salão Vazio) */
+      echo?: number;
+      /** ao menos um destes com o laço no degrau pedido ou acima */
+      bond?: { any: Companion[]; atLeast: number };
       none?: Mark[];
       enough?: number;
       word?: number;
@@ -250,7 +272,9 @@ export type Speaker =
   | 'arquivista'
   | 'ivo'
   | 'portico'
-  | 'escriba';
+  | 'escriba'
+  | 'aldren'
+  | 'lio';
 
 export interface DialogueLine {
   who: Speaker;
@@ -330,7 +354,10 @@ export type BossOutcome =
   | 'forgot'
   | 'accepted'
   | 'yielded'
-  | 'remembered';
+  | 'remembered'
+  | 'whole'
+  | 'cracked'
+  | 'disarmed';
 
 export interface Ending {
   id: EndingId;
@@ -346,6 +373,8 @@ export interface Ending {
 export interface EndingScript extends Ending {
   also?: { when: MarkRule; lines: DialogueLine[]; bonds?: BondChange }[];
   bonds?: BondChange;
+  /** fica gravado na campanha: a temporada 2 lê qual foi o final */
+  mark?: Mark;
 }
 
 export interface RegionContent {

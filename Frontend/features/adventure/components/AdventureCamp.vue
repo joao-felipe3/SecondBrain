@@ -203,8 +203,9 @@ const bonds = computed(() => {
     const withNara = data.marks.includes('nara') || data.marks.includes('nara-resgatada');
     const met = (at: number) => data.focusDone >= at;
     // Korga e Pip chegam no Pântano e seguem com a guilda
-    const orc = data.region === 'ruins' || (data.region === 'swamp' && met(PIP_MET_AT));
-    const scholars = data.region === 'ruins' && met(IVO_MET_AT);
+    const orc =
+      data.region === 'ruins' || data.region === 'salao' || (data.region === 'swamp' && met(PIP_MET_AT));
+    const scholars = data.region === 'salao' || (data.region === 'ruins' && met(IVO_MET_AT));
     return [
       { name: 'Bram', level: data.bonds.bram },
       ...(withNara ? [{ name: 'Nara', level: data.bonds.nara }] : []),

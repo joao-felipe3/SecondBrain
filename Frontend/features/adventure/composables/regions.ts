@@ -60,6 +60,17 @@ export const REGIONS: Record<RegionId, Region> = {
     bossBefore: 1,
     foes: { early: 'armadura', late: 'livro', turn: 9, boss: 'escriba' },
   },
+  salao: {
+    name: 'Salão Vazio',
+    to: 'o Salão Vazio',
+    at: 'no Salão Vazio',
+    stock: null,
+    gather: { option: 'Colher ervas', pill: '🌿 Colhendo' },
+    scene: { walk: 'salao-px', boss: 'salao-px' },
+    // o Cavaleiro é o foco 18; depois dele vêm o elmo e a mesa
+    bossBefore: 2,
+    foes: { early: 'slime', late: 'armadura', turn: 9, boss: 'boss' },
+  },
 };
 
 export const regionOf = (id: RegionId | undefined) => REGIONS[id ?? 'forest'];

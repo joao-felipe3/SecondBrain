@@ -35,6 +35,7 @@ const REGIONS: Record<string, { name: string; from: string }> = {
   mines: { name: 'Minas da Veia Partida', from: 'das Minas da Veia Partida' },
   swamp: { name: 'Pântano das Promessas', from: 'do Pântano das Promessas' },
   ruins: { name: 'Ruínas do Coro Mudo', from: 'das Ruínas do Coro Mudo' },
+  salao: { name: 'Salão Vazio', from: 'do Salão Vazio' },
 };
 
 @Injectable()

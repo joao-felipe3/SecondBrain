@@ -1,7 +1,7 @@
 import type { DialogueLine, RegionContent, Speaker, Storylet } from '../adventure.types';
 
 // Região 2, as Minas da Veia Partida. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-MINAS.md (rascunho v1).
-// Os números (minério, dados, custos) são de partida e ainda pedem calibragem por simulação.
+// Os números (minério, dados, custos) são de partida; o ganho do recurso saiu de simulação (20/12/2026).
 // A numeração dos focos aqui é corrida: os dois achados ficam fora dela, como focos a mais.
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });
@@ -343,7 +343,7 @@ export const MINES: RegionContent = {
     potionCost: 3,
     lampCost: 3,
     potionSanity: 20,
-    stock: { cap: 8, gather: [2, 3], hunt: [0, 1] },
+    stock: { cap: 8, gather: [1, 2], hunt: [0, 1] },
     herbs: { gather: 0, hunt: 1 },
   },
   decisions,

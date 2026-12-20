@@ -1,7 +1,7 @@
 // Mapa de Destinos das Minas, do Pântano e das Ruínas: marcas do conteúdo do servidor, pistas dos roteiros.
 import type { DestinyStep } from '~/features/hero/composables/destinyMap';
 
-export const REGION_DESTINY: Record<'mines' | 'swamp' | 'ruins', DestinyStep[]> = {
+export const REGION_DESTINY: Record<'mines' | 'swamp' | 'ruins' | 'salao', DestinyStep[]> = {
   mines: [
     {
       title: 'A mineira e o suporte',
@@ -212,6 +212,66 @@ export const REGION_DESTINY: Record<'mines' | 'swamp' | 'ruins', DestinyStep[]> 
           mark: 'partitura-achada',
           label: 'Você achou a partitura',
           hint: 'Um caderno de música com a última pauta em branco.',
+        },
+      ],
+    },
+  ],
+  salao: [
+    {
+      title: 'O estandarte',
+      paths: [
+        {
+          mark: 'estandarte-levado',
+          label: 'Você levou o estandarte',
+          hint: 'Um caminho em que o estandarte voltava inteiro.',
+        },
+      ],
+    },
+    {
+      title: 'A cadeira do espelho',
+      paths: [
+        {
+          mark: 'nara-resgatada',
+          label: 'Nara se levantou',
+          hint: 'Um caminho em que Nara se levantava sem ninguém dizer nada.',
+        },
+        { mark: 'nara-fica', label: 'Você a deixou, com respeito' },
+      ],
+    },
+    {
+      title: 'Aldren conta',
+      paths: [
+        { mark: 'resposta-lio', label: 'Você veio buscar Lio' },
+        { mark: 'resposta-aldren', label: 'Você veio buscar Aldren' },
+      ],
+    },
+    {
+      title: 'A Cadeira de Lio',
+      paths: [
+        {
+          mark: 'manto-de-lio',
+          label: 'Você levou o manto',
+          hint: 'Algo que só a luz encontrava, ao lado da lareira.',
+        },
+      ],
+    },
+    {
+      title: 'O fim',
+      paths: [
+        {
+          mark: 'final-inteiro',
+          label: 'O Cavaleiro Inteiro',
+          hint: 'Um caminho em que Aldren ficava de armadura.',
+        },
+        {
+          mark: 'final-rachado',
+          label: 'O Cavaleiro Rachado',
+          hint: 'Um caminho em que Lio era encontrado primeiro.',
+        },
+        {
+          mark: 'final-desarmado',
+          label: 'Aldren Desarmado',
+          hint: 'Um caminho em que Aldren tirava o elmo sozinho.',
         },
       ],
     },

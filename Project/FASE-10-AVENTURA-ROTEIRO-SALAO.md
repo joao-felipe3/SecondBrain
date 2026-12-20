@@ -577,3 +577,16 @@ cerca de 60 palavras.
   Saguão já existem.
 - Revisar o tom do foco 10 e do foco 19 com você: são as cenas em que Aldren fala da dor, e o final em que ele escolhe sair
   sozinho.
+
+## Implementação (20/12/2026)
+
+Está em `Backend/src/adventure/content/salao.content.ts`, e o Eco em `rules/echo.util.ts`. O que ficou diferente:
+
+- **Falas:** encurtadas. Os focos 10 e 19 seguem o rascunho e ainda pedem a sua leitura.
+- **Vinhetas do espelho e falas do foco 16:** as vinhetas foram escritas na implementação e pedem revisão.
+- **Espelho:** a versão da vinheta depende de uma marca só por região; "Pip decide" é uma fala, sem efeito.
+- **Gestos do foco 18:** valem para quem você escolheu; na pausa pulada, só a fala de Korga. O de Ivo não distingue a canção.
+- **Lâmina Pronta:** o golpe de Gloin é só texto, e aparece sempre que a forja não foi apagada.
+- **Falta:** a cena "O Retorno" (2 pontos de Eco), o contrato que traz a Nara de volta, os 9 selos, a arte das cinco
+  regiões juntas no Mapa de Destinos e a abertura pelo nível 35.
+- **Ecos da Névoa:** o foco usa os monstros comuns; as folhas cinza não foram ligadas.

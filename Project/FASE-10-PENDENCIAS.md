@@ -90,3 +90,14 @@ Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 | D1  | O que a Cena com o Mestre entrega?            | **Decidido em 18/12:** números da semana, respostas prontas e conselho da IA com reserva local. |
 | D2  | O ajuste do Mestre muda os pesos sozinho?     | **Decidido em 18/12:** não; só quando a pessoa clica em "Seguir o conselho".                    |
 | E1  | PixelLab entra para cenário, monstros, ambos? | Em aberto: sai da [prova](FASE-10-PROVA-PIXELLAB.md).                                           |
+
+## 4. Decisões de 20/12/2026
+
+- **Ordem:** o Salão Vazio (região 5 e final) vem antes do mural de contratos.
+- **Familiares no foco:** pela história. Gato na Floresta e nas Minas, foguinho com `chama-seguida`, sapinho no Pântano e
+  livrinho nas Ruínas.
+- **Pausa:** o acampamento ganha cena com os bonecos animados, no lugar de só retratos.
+- **Balanço:** simular os números de Minas, Pântano e Ruínas e mostrar os ajustes antes de aplicar.
+- **Herói (roupas, capa e espada):** adiado de propósito.
+
+As seções 1 a 3 são de 18/12 e não contam as Minas, o Pântano e as Ruínas, que já estão no código.

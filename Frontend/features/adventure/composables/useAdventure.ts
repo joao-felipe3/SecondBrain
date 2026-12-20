@@ -7,7 +7,7 @@ import { getUserId } from '~/composables/utils/userId';
 
 export type QuestKind = 'gather' | 'hunt';
 
-export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins';
+export type RegionId = 'forest' | 'mines' | 'swamp' | 'ruins' | 'salao';
 
 export type Speaker =
   | 'narrador'
@@ -36,7 +36,9 @@ export type Speaker =
   | 'arquivista'
   | 'ivo'
   | 'portico'
-  | 'escriba';
+  | 'escriba'
+  | 'aldren'
+  | 'lio';
 
 export interface DialogueLine {
   who: Speaker;

@@ -28,6 +28,7 @@ import type {
 import { CURRENT_STORY } from '../content/forest';
 import { contentOf } from '../content/regions';
 import { rollD20 } from './dice.util';
+import { echoOf } from './echo.util';
 import { herbsForFocus } from './loot.util';
 
 const MAX_BOND = 4;
@@ -118,13 +119,17 @@ function addBonds(bonds: Bonds, ...changes: (BondChange | undefined)[]): Bonds {
   return next;
 }
 
-type Told = Pick<CampaignState, 'marks' | 'enough' | 'answers' | 'word' | 'ribbons' | 'memory'>;
+type Told = Pick<CampaignState, 'marks' | 'enough' | 'answers' | 'word' | 'ribbons' | 'memory'> &
+  Partial<Pick<CampaignState, 'bonds'>>;
 
 function matches(rule: MarkRule | undefined, state: Told): boolean {
   if (!rule) return true;
   if (typeof rule === 'string') return state.marks.includes(rule);
   const has = (mark: Mark) => state.marks.includes(mark);
-  const { any, all, memory, none, enough, word, ribbons, active, maxActive, answered } = rule;
+  const { any, all, memory, none, enough, word, ribbons, active, maxActive, answered, echo, bond } =
+    rule;
+  const heard = echo === undefined || echoOf(state) >= echo;
+  const close = !bond || bond.any.some((who) => (state.bonds?.[who] ?? 0) >= bond.atLeast);
   // uma qualidade com `any` é "uma coisa ou outra" (Dorn aceita pela ordem de Aldren ou pelo Bastante)
   const quality = enough !== undefined || word !== undefined || memory !== undefined;
   const reached =
@@ -139,7 +144,9 @@ function matches(rule: MarkRule | undefined, state: Told): boolean {
   const enoughTied = count >= (active ?? 0) && count <= (maxActive ?? Infinity);
   const given = answered ? state.answers?.[answered.decision] : undefined;
   const replied = !answered || (typeof given === 'string' && answered.options.includes(given));
-  return (all ?? []).every(has) && some && replied && tied && enoughTied && !none?.some(has);
+  return (
+    heard && close && (all ?? []).every(has) && some && replied && tied && enoughTied && !none?.some(has)
+  );
 }
 
 export function pickVariant(scene: FocusScene, state: Mark[] | Told): SceneVariant {
@@ -296,12 +303,13 @@ export function endingOfRegion(state: CampaignState, id: EndingId): Ending {
 }
 
 /** O fim da região também mexe nos laços: quem foi poupado da verdade descobre. */
-function closeRegion(state: CampaignState): { bonds: Bonds; ending: Ending } {
+function closeRegion(state: CampaignState): { bonds: Bonds; marks: Mark[]; ending: Ending } {
   const content = contentOf(state);
   const id = endingIn(content, state);
   const found = extrasIn(content, id, state).map((extra) => extra.bonds);
   return {
     bonds: addBonds(state.bonds, content.endings[id]!.bonds, ...found),
+    marks: addMark(state.marks, content.endings[id]!.mark),
     ending: tellIn(content, id, state),
   };
 }
@@ -430,7 +438,7 @@ export function completeFocus(
   const closing = focus === tuning.length ? closeRegion(state) : null;
 
   return {
-    state: closing ? { ...state, bonds: closing.bonds } : state,
+    state: closing ? { ...state, bonds: closing.bonds, marks: closing.marks } : state,
     camp: {
       focus,
       herbsGained: state.herbs - base.herbs,
@@ -494,6 +502,8 @@ const SPEAKER_NAMES: Partial<Record<DialogueLine['who'], string>> = {
   morga: 'Morga',
   arquivista: 'O arquivista',
   ivo: 'Ivo',
+  aldren: 'Aldren',
+  lio: 'Lio',
 };
 
 /** O epílogo em texto corrido, para a crônica: a narração como está e as falas com o nome de quem falou. */

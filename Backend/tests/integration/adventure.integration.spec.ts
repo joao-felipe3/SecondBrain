@@ -201,7 +201,7 @@ describe('Aventura ligada de ponta a ponta', () => {
     await focus();
     const opened = await view();
     expect(opened.camp.scene.title).toBe('A bigorna no mapa');
-    expect(opened.stock).toBeGreaterThanOrEqual(2);
+    expect(opened.stock).toBeGreaterThanOrEqual(1);
   });
 
   it('recusa quest com tipo inválido', async () => {

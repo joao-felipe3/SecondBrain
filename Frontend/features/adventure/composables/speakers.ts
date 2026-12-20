@@ -32,4 +32,6 @@ export const SPEAKERS: Record<Speaker, { name: string; portrait?: string }> = {
   ivo: { name: 'Ivo', portrait: person('ivo') },
   portico: { name: 'O pórtico' },
   escriba: { name: 'O Escriba' },
+  aldren: { name: 'Aldren', portrait: person('aldren') },
+  lio: { name: 'Lio', portrait: person('lio') },
 };

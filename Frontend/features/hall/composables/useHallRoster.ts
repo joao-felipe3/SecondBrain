@@ -9,7 +9,7 @@ const ALWAYS = ['receptionist', 'hearth-cat', 'counter-ledger'];
 /**
  * Vinheta que volta, quem precisa ter voltado e quem não pode. A mesa do mapa tem uma variante só com o Bram, para o
  * final em que a Nara fica. O mezanino e a mesa da
- * lareira esperam o Salão Vazio, que ainda não existe.
+ * lareira voltam com o fim da campanha.
  */
 const RETURNS: Record<string, { with: string[]; without?: string[] }> = {
   'planners-table': { with: ['nara', 'bram'] },
@@ -18,15 +18,19 @@ const RETURNS: Record<string, { with: string[]; without?: string[] }> = {
   'board-readers': { with: ['korga', 'pip'] },
   'library-reader': { with: ['arquivista'] },
   'stair-bard': { with: ['ivo'] },
+  'mezzanine-crowd': { with: ['todos'] },
+  'drinkers-hearth': { with: ['todos'] },
 };
 
-const ORDER = ['forest', 'mines', 'swamp', 'ruins'] as const;
+const ORDER = ['forest', 'mines', 'swamp', 'ruins', 'salao'] as const;
 /** quem cada região terminada devolve à guilda; a Nara depende do que você fez, e vem das marcas */
 const BROUGHT: Record<(typeof ORDER)[number], string[]> = {
   forest: ['bram'],
   mines: ['gloin'],
   swamp: ['korga', 'pip'],
   ruins: ['arquivista', 'ivo'],
+  // não é alguém: marca que a guilda está inteira
+  salao: ['todos'],
 };
 
 /** O final guardado é só o da região atual: quem voltou antes sai das regiões já deixadas para trás. */
@@ -38,7 +42,9 @@ export function companionsBack(view: AdventureView | null | undefined): string[]
   const marks = view.marks ?? [];
   if (
     (finished.includes('forest') && at > 0 && marks.includes('nara')) ||
-    (finished.includes('swamp') && marks.includes('nara-resgatada'))
+    (finished.includes('swamp') && marks.includes('nara-resgatada')) ||
+    // no último final, é o Aldren que a traz
+    (marks.includes('final-desarmado') && marks.includes('nara-fica'))
   )
     back.add('nara');
   return [...back];
