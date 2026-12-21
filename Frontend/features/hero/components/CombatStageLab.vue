@@ -278,6 +278,8 @@ const LAB_HEROES = {
   'aprendiz-pl': 'Herói novo',
   'escudeiro-pl': 'Escudeiro',
   'mago-pl': 'Mago (teste)',
+  'ladino-pl': 'Ladino (teste)',
+  'guardiao-pl': 'Guardião (teste)',
   'aprendiz-px': 'Herói atual',
 };
 const labHero = ref<keyof typeof LAB_HEROES>('aprendiz-pl');
