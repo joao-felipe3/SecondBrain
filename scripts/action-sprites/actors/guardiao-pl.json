@@ -49,15 +49,15 @@
     "attack": {
       "fps": 12,
       "order": [
-        "attack:0",
-        "attack:1",
-        "attack:2",
-        "attack:3",
-        "attack:4",
-        "attack:5",
-        "attack:6",
-        "attack:7",
-        "attack:8"
+        "attack2:0",
+        "attack2:1",
+        "attack2:2",
+        "attack2:3",
+        "attack2:4",
+        "attack2:5",
+        "attack2:6",
+        "attack2:7",
+        "attack2:8"
       ]
     },
     "defend": {

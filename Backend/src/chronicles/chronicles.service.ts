@@ -122,7 +122,7 @@ export class ChroniclesService {
       victories.length
         ? `Esta semana tombou: ${victories.slice(0, 4).join(', ')}.`
         : 'Passos silenciosos mantiveram a forja acesa esta semana.',
-      `Streak atual: ${currentStreakDays} dias (recorde: ${bestStreakDays}).`,
+      `Chama atual: ${currentStreakDays} dias (recorde: ${bestStreakDays}).`,
       realmSummaries.length ? `Reinos ativos: ${realmSummaries.join(', ')}.` : '',
     ]
       .filter(Boolean)

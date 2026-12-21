@@ -1,19 +1,17 @@
 # Fase 10: o que falta
 
-Atualizado em 20/12/2026, na branch `feat/adventure-regions`. A fase base está fechada (54/54). A extensão da Aventura
-está em 46/47 nos [requisitos](REQUISITOS.md), e as cinco regiões (Floresta, Minas, Pântano, Ruínas e Salão Vazio)
+Atualizado em 21/12/2026, na branch `feat/adventure-regions`. A fase base está fechada (54/54). A extensão da Aventura
+está toda no código nos [requisitos](REQUISITOS.md), e as cinco regiões (Floresta, Minas, Pântano, Ruínas e Salão Vazio)
 estão no código. O que cada requisito da Aventura faz fica em [FASE-10-AVENTURA-REQUISITOS.md](FASE-10-AVENTURA-REQUISITOS.md)
 e a campanha em [FASE-10-AVENTURA-CAMPANHA.md](FASE-10-AVENTURA-CAMPANHA.md). Os checklists das fases 8 a 12 foram
 removidos por estarem concluídos; o histórico fica no git.
 
 ## 1. Código e arte
 
-- [ ] **AV12, equipamento do herói:** roupas por tier, capa e espada curta em pixel art. Adiado de propósito.
-- [ ] Cena do foco pausado (`hide`) e da colheita (`gather`).
-- [ ] O `flee` dos monstros está desenhado, mas nada o usa.
-- [ ] O gato (`familiar`): conferir se aparece fora do retrato.
-- [ ] A capa rígida do desenho pintado: rever quando ela for para pixel art.
-- [ ] Trocar "Streak atual" por "Chama atual" no texto local do Bardo.
+Feito em 21/12: roupas por classe e nível e o gato equipado (AV12; capa e espada curta saíram), o herói escondido no
+foco pausado, a colheita em cena, os momentos de Crítico e Abertura Relâmpago, o golpe do Guardião e "Chama atual" no
+Bardo.
+
 - [ ] Opcional: expressões do Bardo e do Mestre (piscar, virar a página).
 
 ## 2. QA da Aventura (teste completo, por você, sem spoilers)
@@ -44,7 +42,7 @@ Os itens com IA gastam crédito do Gemini e só rodam com o seu ok.
 
 - [ ] **Paleta ENDESGA 32 sem licença declarada.** A origem é <https://lospec.com/palette-list/endesga-32>, e nem a página
       nem os termos do Lospec dão licença. Confirmar com o autor antes de publicar.
-- [ ] Registrar em [LICENSES.md](../scripts/action-sprites/LICENSES.md) o que vier do PixelLab, como a prova pede.
+- [x] Registrar em [LICENSES.md](../scripts/action-sprites/LICENSES.md) o que vier do PixelLab, como a prova pede.
 - [ ] PR #39 do Dependabot (`actions/checkout` 4 → 7) e PR #37 (Gitleaks, com conflito): decidir se entram ou fecham.
 - [ ] O GitHub avisa de dependências com alertas de segurança. Rever a lista do Dependabot.
 

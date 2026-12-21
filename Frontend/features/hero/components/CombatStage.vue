@@ -51,6 +51,7 @@
         :new-art="newArt"
         :background="background"
         :quest="forest?.quest"
+        :paused="paused"
         :monster="forest?.monster"
         :echo="forest?.echo"
         :familiar="forest?.familiar"
@@ -89,8 +90,9 @@ const props = withDefaults(
     focusPresentation?: boolean;
     /** a tarefa em foco; com quest nela, o palco é a floresta da Aventura */
     questTaskId?: string | null;
+    paused?: boolean;
   }>(),
-  { focusPresentation: false, questTaskId: null },
+  { focusPresentation: false, questTaskId: null, paused: false },
 );
 
 const forest = useForestStage(() => props.questTaskId);

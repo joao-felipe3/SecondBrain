@@ -1,5 +1,6 @@
 import { onBeforeUnmount, ref, watch } from 'vue';
 import type { CombatFsmState } from '~/stores/combat';
+import { currentCharacter } from '~/composables/useCharacter';
 import { useCombatStore } from '~/stores/combat';
 
 /**
@@ -34,6 +35,16 @@ export function flowMoment(
   return previous === 'CHARGING' && next === 'FLOW_STATE' ? 'flow' : null;
 }
 
+/** A Abertura Relâmpago vale no aquecimento, então aparece quando o foco começa, só para quem a desbloqueou. */
+export function openingMoment(
+  previous: CombatFsmState | undefined,
+  next: CombatFsmState,
+  unlockedSkillIds: string[],
+): FocusMoment | null {
+  const starts = previous === 'IDLE' && next === 'CHARGING';
+  return starts && unlockedSkillIds.includes('exec_blitz_opener') ? 'opening' : null;
+}
+
 export function useFocusMoments() {
   const combat = useCombatStore();
   const moment = ref<FocusMoment | null>(null);
@@ -51,13 +62,21 @@ export function useFocusMoments() {
   watch(
     () => combat.state,
     (next, previous) => {
-      const found = flowMoment(previous, next);
+      const skills =
+        (currentCharacter.value as { unlockedSkillIds?: string[] } | null)?.unlockedSkillIds ?? [];
+      const found = flowMoment(previous, next) ?? openingMoment(previous, next, skills);
       if (found) show(found);
     },
   );
   watch(
     () => combat.shieldHolds,
     () => show('shield'),
+  );
+  watch(
+    () => combat.lastCriticalStrike,
+    (strike) => {
+      if (strike) show('crit');
+    },
   );
   onBeforeUnmount(() => clearTimeout(timer));
 

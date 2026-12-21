@@ -276,6 +276,8 @@ const props = defineProps<{
   focusSprites?: boolean;
   /** quest da Aventura na tarefa em foco: na coleta não há monstro, a não ser que o foco seja interrompido */
   quest?: 'gather' | 'hunt';
+  /** o foco está pausado: o herói se esconde e espera */
+  paused?: boolean;
   /** monstro da região, no lugar do da tarefa */
   monster?: MonsterType;
   /** herói e monstros do PixelLab, numa cena de 480×270 passada em `background` */
@@ -392,7 +394,7 @@ const enemyManifestUrl = computed(() => {
 });
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: beat, blows } = useCombatChoreography(
-  computed(() => combat.state),
+  computed(() => (props.paused ? 'IDLE' : combat.state)),
   defeated,
   computed(() => (props.newArt ? scriptsFor(foe.value.walkMs) : SCRIPTS)),
 );
@@ -400,7 +402,7 @@ const gathering = computed(() => props.quest === 'gather' && combat.state !== 'I
 const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
 const pops = computed(() => (gathering.value ? [] : fx.damagePops.value));
 // na coleta o herói anda de erva em erva (só encenação, ver useGatherDirector)
-const gather = useGatherDirector(gathering);
+const gather = useGatherDirector(computed(() => gathering.value && !props.paused));
 /** a câmera da colheita: o fundo é ampliado e desliza com o herói, para ele não parecer parado no mesmo lugar */
 const CAMERA_ZOOM = 1.3;
 const camera = computed(() => {
@@ -417,6 +419,7 @@ const walking = computed(
   () => `left ${gather.walkMs.value}ms linear, top ${gather.walkMs.value}ms linear`,
 );
 const heroAction = computed(() => {
+  if (props.paused && !defeated.value) return 'hide';
   if (!gathering.value) return beat.value.hero;
   return defeated.value ? 'victory' : gather.action.value;
 });

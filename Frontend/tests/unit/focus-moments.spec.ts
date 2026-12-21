@@ -1,6 +1,6 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { flowMoment } from '~/features/hero/composables/useFocusMoments';
+import { flowMoment, openingMoment } from '~/features/hero/composables/useFocusMoments';
 import { useCombatStore, type CombatSnapshot } from '~/stores/combat';
 
 function snapshot(extra: Partial<CombatSnapshot> = {}): CombatSnapshot {
@@ -33,6 +33,12 @@ describe('momentos do foco', () => {
     expect(flowMoment('INTERRUPTED', 'FLOW_STATE')).toBeNull();
     expect(flowMoment('IDLE', 'CHARGING')).toBeNull();
     expect(flowMoment(undefined, 'FLOW_STATE')).toBeNull();
+  });
+
+  it('a Abertura só aparece no começo do foco de quem a desbloqueou', () => {
+    expect(openingMoment('IDLE', 'CHARGING', ['exec_blitz_opener'])).toBe('opening');
+    expect(openingMoment('INTERRUPTED', 'CHARGING', ['exec_blitz_opener'])).toBeNull();
+    expect(openingMoment('IDLE', 'CHARGING', [])).toBeNull();
   });
 
   it('o Escudo só conta depois da primeira leitura, para recarregar a página não repetir o momento', () => {

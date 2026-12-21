@@ -8,7 +8,7 @@
     role="dialog"
     aria-label="Modo foco"
   >
-    <CombatStage v-if="!isBreak" focus-presentation :quest-task-id="state.taskId" />
+    <CombatStage v-if="!isBreak" focus-presentation :quest-task-id="state.taskId" :paused="isPaused" />
 
     <header class="focus-quest focus-plaque">
       <span class="focus-quest-label">{{ isBreak ? refugeLabel : 'Missão atual' }}</span>
