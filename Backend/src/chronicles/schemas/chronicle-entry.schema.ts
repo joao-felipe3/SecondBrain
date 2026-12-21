@@ -2,7 +2,8 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 
-export type ChronicleEntryKind = 'victory' | 'epilogue' | 'relic' | 'bard-weekly' | 'mentor-note';
+export type ChronicleEntryKind =
+  'victory' | 'epilogue' | 'relic' | 'bard-weekly' | 'mentor-note' | 'milestone';
 
 @Schema({ collection: 'chronicle_entries', timestamps: true })
 export class ChronicleEntry extends Document {
@@ -11,7 +12,7 @@ export class ChronicleEntry extends Document {
 
   @Prop({
     type: String,
-    enum: ['victory', 'epilogue', 'relic', 'bard-weekly', 'mentor-note'],
+    enum: ['victory', 'epilogue', 'relic', 'bard-weekly', 'mentor-note', 'milestone'],
     required: true,
   })
   kind!: ChronicleEntryKind;

@@ -61,6 +61,15 @@
             configurado pode afetar o uso de créditos.
           </p>
           <v-checkbox
+            v-if="agent.options.value.useAutonomousResearch"
+            v-model="agent.options.value.useDeepResearch"
+            density="compact"
+            hide-details
+            class="pl-4"
+            label="Modo Pesquisa Profunda (1 dossiê consolidado via GEMINI_DEEP_RESEARCH_MODEL; opcional)"
+            data-testid="agent-opt-deep-research"
+          />
+          <v-checkbox
             v-model="agent.options.value.calibrate"
             density="compact"
             hide-details

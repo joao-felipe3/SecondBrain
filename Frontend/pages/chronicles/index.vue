@@ -12,9 +12,23 @@
       <div class="chronicles-grid">
         <section class="sheet sheet--pinned sheet--diary" aria-label="Diário de Aventuras">
           <h2>Diário de Aventuras</h2>
-          <p v-if="!entries.length" class="sheet-note">As páginas ainda estão em branco.</p>
+          <div class="diary-tabs">
+            <button type="button" :aria-pressed="!onlyMemories" @click="onlyMemories = false">
+              Tudo
+            </button>
+            <button type="button" :aria-pressed="onlyMemories" @click="onlyMemories = true">
+              Memórias
+            </button>
+          </div>
+          <p v-if="!shownEntries.length" class="sheet-note">
+            {{
+              onlyMemories
+                ? 'A cada 5 níveis, o Bardo guarda aqui o que você fez.'
+                : 'As páginas ainda estão em branco.'
+            }}
+          </p>
           <ul v-else class="entries-list">
-            <li v-for="entry in entries" :key="entry._id" class="entry">
+            <li v-for="entry in shownEntries" :key="entry._id" class="entry">
               <div class="entry-meta">
                 {{ KIND_LABEL[entry.kind] ?? 'Registro'
                 }}<span v-if="entry.generationSource === 'ai'"> · escrito por IA</span>
@@ -89,6 +103,7 @@ const KIND_LABEL: Record<string, string> = {
   relic: 'Relíquia',
   'bard-weekly': 'Canto do Bardo',
   'mentor-note': 'Conselho do Mestre',
+  milestone: 'Memória',
 };
 
 const BARD_VERSE =
@@ -105,6 +120,10 @@ interface SheetNote {
 
 const { get, post } = useApiFetch();
 const entries = ref<ChronicleEntryItem[]>([]);
+/** as memórias vêm à parte: o Diário só traz os registros mais recentes */
+const memories = ref<ChronicleEntryItem[]>([]);
+const onlyMemories = ref(false);
+const shownEntries = computed(() => (onlyMemories.value ? memories.value : entries.value));
 const generatingBard = ref(false);
 const bardNote = ref<SheetNote | null>(null);
 const { mouth, playing: singing, line: songLine, play: playSong, stop: stopSong } = useBardSong();
@@ -131,6 +150,10 @@ function refusalOr(err: unknown, fallback: string): string {
 async function loadEntries() {
   const userId = encodeURIComponent(getUserId());
   const res = await get<{ entries: ChronicleEntryItem[] }>(`/chronicles/${userId}`);
+  const kept = await get<{ entries: ChronicleEntryItem[] }>(
+    `/chronicles/${userId}?kind=milestone&limit=100`,
+  ).catch(() => null);
+  memories.value = kept?.entries?.filter((e) => e.kind === 'milestone') ?? [];
   if (res?.entries) {
     entries.value = res.entries;
     const latest = res.entries[0];

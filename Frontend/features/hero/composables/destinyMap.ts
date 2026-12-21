@@ -1,6 +1,6 @@
 /**
  * Mapa de Destinos da Floresta (só no /hero-lab por enquanto). Decisões, marcas e pistas vêm de
- * `Project/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md`.
+ * `Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md`.
  */
 
 /** a ordem das colunas de `selos.webp`, a mesma de `SEALS` em `scripts/action-sprites/destiny_seals.py` */
@@ -23,7 +23,7 @@ export const SEAL_ORDER = [
 export type ForestMark = (typeof SEAL_ORDER)[number];
 
 export interface DestinyPath {
-  mark: ForestMark;
+  mark: string;
   /** o que aconteceu, quando você passou por aqui */
   label: string;
   /** a pista sem spoiler, quando não passou; sem pista no roteiro, fica só a silhueta */

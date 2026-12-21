@@ -123,4 +123,28 @@ describe('AutonomousResearchStep', () => {
     expect(research.cacheWebContent).not.toHaveBeenCalled();
     expect(result.sources).toEqual([{ ...source, text: 'Conteúdo já extraído' }]);
   });
+
+  it('habilita e encaminha deep: true quando useDeepResearch estiver marcado', async () => {
+    const research = {
+      research: jest.fn().mockResolvedValue({
+        method: 'Dossiê consolidado',
+        cached: false,
+        sources: [],
+        webContent: [],
+      }),
+      cacheWebContent: jest.fn(),
+    };
+    const step = new AutonomousResearchStep(research as never);
+    const deepCtx = { ...context, input: { useDeepResearch: true } };
+
+    expect(step.enabled(deepCtx)).toBe(true);
+    const result = await step.run(deepCtx);
+
+    expect(research.research).toHaveBeenCalledWith(context.projectId, {
+      kind: 'curriculum',
+      objective: (context.draft.smart as { summary?: string } | undefined)?.summary,
+      deep: true,
+    });
+    expect(result.deep).toBe(true);
+  });
 });

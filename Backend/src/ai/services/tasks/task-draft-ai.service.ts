@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { buildTaskDraftPrompt, type TaskDraftPromptParams } from '../../prompts/tasks/task-draft.prompts';
+import {
+  buildTaskDraftPrompt,
+  type TaskDraftPromptParams,
+} from '../../prompts/tasks/task-draft.prompts';
 import { generateValidated } from '../../guardrails/validated-generation';
 import { sanitizeSteps } from './split-steps-ai.service';
 
@@ -60,7 +63,8 @@ function normalizeDeadline(raw: unknown, todayIso: string): string {
 const UPKEEP_RE =
   /\b(lavar|lou[çc]a|limpar|faxina|arrumar|cozinhar|almo[çc]o|jantar|mercado|compras|dormir|sono|lixo|roupa|cachorro|coc[ôo]|banho|sa[úu]de|rem[ée]dio|organizar casa)\b/i;
 const SLEEP_RE = /\b(dormir|sono|cochilo|cama|descansar)\b/i;
-const FOOD_RE = /\b(cozinhar|comida|almo[çc]o|jantar|caf[ée]|refei[çc][ãa]o|marmita|mercado|dieta|água)\b/i;
+const FOOD_RE =
+  /\b(cozinhar|comida|almo[çc]o|jantar|caf[ée]|refei[çc][ãa]o|marmita|mercado|dieta|água)\b/i;
 const HABIT_RE =
   /\b(todo dia|di[áa]ri|rotina|h[áa]bito|lavar lou[çc]a|tirar (o )?coc[ôo]|meditar|treinar|academia|exerc[íi]cio|ler|estudar ingl[êe]s|beber [áa]gua)\b/i;
 
@@ -76,9 +80,7 @@ export function buildTaskDraftFallback(params: TaskDraftPromptParams): TaskDraft
         : 'order'
     : undefined;
   const isHabit = HABIT_RE.test(title);
-  const pert = isUpkeep
-    ? normalizePert(15, 25, 40, 15, 25, 40)
-    : normalizePert(25, 45, 75, 25, 45, 75);
+  const pert = isUpkeep ? normalizePert(15, 25, 40, 15, 25, 40) : normalizePert(25, 45, 75, 25, 45, 75);
 
   const checklist = isUpkeep
     ? [
@@ -136,7 +138,8 @@ export class TaskDraftAiService {
         },
       );
 
-      const kind: 'quest' | 'upkeep' = parsed.kind === 'upkeep' ? 'upkeep' : parsed.kind === 'quest' ? 'quest' : fallback.kind;
+      const kind: 'quest' | 'upkeep' =
+        parsed.kind === 'upkeep' ? 'upkeep' : parsed.kind === 'quest' ? 'quest' : fallback.kind;
       const isHabit = typeof parsed.isHabit === 'boolean' ? parsed.isHabit : fallback.isHabit;
       const checklist = sanitizeSteps(parsed.checklist, []);
       const pert = normalizePert(

@@ -164,7 +164,12 @@ describe('AgentRunDialog', () => {
     await flushPromises();
     expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
       method: 'POST',
-      body: { useResearch: false, useAutonomousResearch: false, calibrate: true },
+      body: {
+        useResearch: false,
+        useAutonomousResearch: false,
+        useDeepResearch: false,
+        calibrate: true,
+      },
     });
     expect(byId(wrapper, 'agent-step-wbs').text()).toContain('em andamento');
     expect(byId(wrapper, 'agent-budget').text()).toBe('✨ Mana de IA: 4 de 20 chamadas · 0 de 1 buscas');
@@ -182,7 +187,12 @@ describe('AgentRunDialog', () => {
     await flushPromises();
     expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
       method: 'POST',
-      body: { useResearch: false, useAutonomousResearch: true, calibrate: false },
+      body: {
+        useResearch: false,
+        useAutonomousResearch: true,
+        useDeepResearch: false,
+        calibrate: false,
+      },
     });
     wrapper.unmount();
   });

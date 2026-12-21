@@ -1,5 +1,5 @@
 """
-Transforma os quadros renderizados em pixel art (direção de arte de 12/12/2026, ver Project/FASE-10-ARTE-DIRECAO.md).
+Transforma os quadros renderizados em pixel art (direção de arte de 12/12/2026, ver Project/adr/020-phase-10-pixel-art-direction.md).
 
     python scripts/action-sprites/pixelate.py <quadros> <saída> --body 64 --colors 28
 

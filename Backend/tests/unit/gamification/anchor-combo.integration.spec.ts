@@ -41,10 +41,18 @@ describe('Combo X2 (Fase 9, Fatia 2)', () => {
     h.anchors.touch('lunch', DAY, at(12, 0));
     const combo = await complete(at(12, 25), anchored);
     expect(plain!.deltas.xp).toBeGreaterThan(0);
-    expect(combo!.deltas.xp).toBe(plain!.deltas.xp * 2);
+    // o +5% do Aventureiro arredonda depois do dobro
+    expect(Math.abs(combo!.deltas.xp - plain!.deltas.xp * 2)).toBeLessThanOrEqual(1);
     expect(combo!.deltas.coins).toBe(plain!.deltas.coins * 2);
     expect(combo!.modifiers).toContain('anchor-combo');
     expect(combo!.explanation.join(' ')).toContain('Combo X2');
+  });
+
+  it('a Âncora Longa estende a janela em 10 minutos', async () => {
+    await h.ledger.setExtra(U, { unlockedSkillIds: ['exec_long_anchor'] });
+    h.anchors.touch('lunch', DAY, at(12, 0));
+    const combo = await complete(at(12, 38), anchored);
+    expect(combo!.modifiers).toContain('anchor-combo');
   });
 
   it('perder a janela não bloqueia nem pune: a tarefa rende o valor normal', async () => {

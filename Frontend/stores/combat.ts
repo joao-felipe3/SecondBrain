@@ -27,6 +27,8 @@ export interface CombatSnapshot {
   focusedSeconds: number;
   damageDealt: number;
   interruptionCount: number;
+  shieldUsedDay?: string | null;
+  shieldUses?: number;
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
@@ -67,6 +69,11 @@ export const useCombatStore = defineStore('combat', () => {
   const focusedSeconds = ref(0);
   const damageDealt = ref(0);
   const interruptionCount = ref(0);
+  const shieldUsedDay = ref<string | null>(null);
+  /** quantas vezes o Escudo segurou nesta tela; o palco mostra o momento a cada uma */
+  const shieldHolds = ref(0);
+  let shieldLoaded = false;
+  let shieldUses = 0;
   const gateReasons = ref<string[]>([]);
   const lastCriticalStrike = ref<CriticalStrikeEvent | null>(null);
   const lastInterrupted = ref<CombatInterruptedEvent | null>(null);
@@ -75,6 +82,15 @@ export const useCombatStore = defineStore('combat', () => {
     if (!entity.value || entity.value.maxHp <= 0) return 0;
     return Math.max(0, Math.min(100, Math.round((entity.value.currentHp / entity.value.maxHp) * 100)));
   });
+
+  /** O Escudo segurou uma interrupção: o dia mudou depois da primeira leitura (ela só marca o que já existia). */
+  function noteShield(day: string | null, uses = 0) {
+    const again = day !== shieldUsedDay.value || uses > shieldUses;
+    if (shieldLoaded && day && again) shieldHolds.value += 1;
+    shieldUses = uses;
+    shieldUsedDay.value = day;
+    shieldLoaded = true;
+  }
 
   function applySnapshot(snapshot: CombatSnapshot) {
     // resposta sem estado (erro do servidor, corpo vazio) não apaga o que está na tela
@@ -90,6 +106,7 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds.value = snapshot.focusedSeconds;
     damageDealt.value = snapshot.damageDealt;
     interruptionCount.value = snapshot.interruptionCount;
+    noteShield(snapshot.shieldUsedDay ?? null, snapshot.shieldUses ?? 0);
     gateReasons.value = snapshot.gate?.locked ? snapshot.gate.reasons : [];
   }
 
@@ -165,6 +182,9 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds,
     damageDealt,
     interruptionCount,
+    shieldUsedDay,
+    shieldHolds,
+    noteShield,
     gateReasons,
     lastCriticalStrike,
     lastInterrupted,

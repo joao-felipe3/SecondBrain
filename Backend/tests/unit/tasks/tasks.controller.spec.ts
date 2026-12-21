@@ -54,7 +54,20 @@ describe('TasksController', () => {
 
     // B-04: os casos de uso que o controller chama direto respondem pelo mesmo mock (os nomes são os mesmos)
     const m = mockTasksService;
-    controller = new TasksController(m, mockCpmService, mockDependencyInference, m, m, m, m, m, m, m, m, m);
+    controller = new TasksController(
+      m,
+      mockCpmService,
+      mockDependencyInference,
+      m,
+      m,
+      m,
+      m,
+      m,
+      m,
+      m,
+      m,
+      m,
+    );
   });
 
   describe('Bulk & CRUD operations', () => {

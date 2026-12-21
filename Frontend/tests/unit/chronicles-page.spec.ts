@@ -107,3 +107,23 @@ describe('Salão de Crônicas: recados do Bardo', () => {
     expect(bardSeal(w2).text()).toBe('Compor crônica');
   });
 });
+
+describe('Salão de Crônicas: memórias', () => {
+  it('a aba Memórias mostra só as memórias de marco', async () => {
+    const memory = {
+      _id: 'm1',
+      kind: 'milestone',
+      title: 'Memória do nível 5',
+      body: 'x',
+      generationSource: 'local',
+    };
+    http.get.mockReset().mockImplementation(async (url: string) => ({
+      entries: url.includes('kind=milestone') ? [memory] : [bardEntry(), memory],
+    }));
+    const w = await mountPage();
+    expect(w.findAll('.entry')).toHaveLength(2);
+    await w.findAll('.diary-tabs button')[1]!.trigger('click');
+    expect(w.findAll('.entry')).toHaveLength(1);
+    expect(w.find('.entry').text()).toContain('Memória do nível 5');
+  });
+});

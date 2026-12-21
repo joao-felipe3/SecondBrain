@@ -1,0 +1,69 @@
+{
+  "version": 1,
+  "actorId": "hero-lendario-pl",
+  "frameSize": 132,
+  "layers": ["base"],
+  "actions": {
+    "idle": {
+      "sheet": "/sprites/hero/lendario-pl/idle.webp",
+      "frames": 8,
+      "fps": 6,
+      "loop": true
+    },
+    "run": {
+      "sheet": "/sprites/hero/lendario-pl/run.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "attack": {
+      "sheet": "/sprites/hero/lendario-pl/attack.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "defend": {
+      "sheet": "/sprites/hero/lendario-pl/defend.webp",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "hit": {
+      "sheet": "/sprites/hero/lendario-pl/hit.webp",
+      "frames": 9,
+      "fps": 12,
+      "loop": false
+    },
+    "victory": {
+      "sheet": "/sprites/hero/lendario-pl/victory.webp",
+      "frames": 10,
+      "fps": 9,
+      "loop": false
+    },
+    "gather": {
+      "sheet": "/sprites/hero/lendario-pl/gather.webp",
+      "frames": 10,
+      "fps": 6,
+      "loop": true
+    },
+    "flee": {
+      "sheet": "/sprites/hero/lendario-pl/flee.webp",
+      "frames": 8,
+      "fps": 12,
+      "loop": true
+    },
+    "hide": {
+      "sheet": "/sprites/hero/lendario-pl/hide.webp",
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    }
+  },
+  "pixel": true,
+  "anchor": {
+    "x": 66,
+    "y": 109,
+    "width": 57,
+    "height": 83
+  }
+}

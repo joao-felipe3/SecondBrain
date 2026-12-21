@@ -183,8 +183,9 @@ describe('Floresta, versão 2: decisões', () => {
     expect(skipped('scout')).toMatchObject({ decider: 'brasa', state: { marks: [] } });
     expect(skipped('trap')).toMatchObject({ decider: 'brasa', state: { marks: [] } });
     expect(skipped('bridge')).toMatchObject({ decider: 'brasa', state: { bonds: { bram: 2 } } });
-    expect(skipped('voice')).toMatchObject({ decider: 'bram', state: { marks: [] } });
-    expect(skipped('voice').text).toContain('A voz some');
+    // pular nunca perde a Nara, nem com o dado ruim (AV39)
+    expect(skipped('voice')).toMatchObject({ decider: 'bram', state: { marks: ['nara'] } });
+    expect(skipped('voice').text).toContain('volta com ela');
     expect(skipped('voice', high).state.marks).toEqual(['nara']);
     expect(skipped('grolm')).toMatchObject({ decider: 'bram', state: { marks: ['grolm-preso'] } });
   });
@@ -259,12 +260,10 @@ describe('Floresta, versão 2: finais', () => {
     expect(ending.hook).toContain('lenço vermelho');
   });
 
-  it('quem pula tudo chega ao fim, com o sino mudo e Tomé a salvo', () => {
-    const { state, ending, told } = play({}, low);
-    expect(state.marks).toEqual(['badalo-levado']);
-    expect(told(10)).toContain('tambores');
-    expect(told(12)).toContain('sem badalo');
-    expect(endingStory(ending)).toContain('Tomé chegou à vila sozinho');
+  it('quem pula tudo chega ao fim com Nara, sem nunca perdê-la', () => {
+    const { state, ending } = play({}, low);
+    expect(state.marks).toContain('nara');
+    expect(ending.companions).toContain('nara');
   });
 
   it('todo caminho possível fecha a região sem contradição', () => {

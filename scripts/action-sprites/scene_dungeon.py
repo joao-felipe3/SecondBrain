@@ -1,5 +1,5 @@
 """
-Sala de masmorra do palco do combate (prova da direção de arte de 12/12/2026, ver Project/FASE-10-ARTE-DIRECAO.md).
+Sala de masmorra do palco do combate (prova da direção de arte de 12/12/2026, ver Project/adr/020-phase-10-pixel-art-direction.md).
 
     blender -b --factory-startup --python-exit-code 1 -P scripts/action-sprites/scene_dungeon.py -- <saída.png>
 

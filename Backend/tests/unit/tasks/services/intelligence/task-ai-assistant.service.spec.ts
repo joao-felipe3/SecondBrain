@@ -14,7 +14,9 @@ describe('deriveEffectiveTaskType', () => {
   it('returns habit when task is recurring or marked as habit', () => {
     expect(deriveEffectiveTaskType({ microTaskType: 'habit' })).toBe('habit');
     expect(deriveEffectiveTaskType({ parentRecurringId: 'rec-1' })).toBe('habit');
-    expect(deriveEffectiveTaskType({ recurringRule: { frequency: 'daily', interval: 1 } })).toBe('habit');
+    expect(deriveEffectiveTaskType({ recurringRule: { frequency: 'daily', interval: 1 } })).toBe(
+      'habit',
+    );
   });
 
   it('preserves explicit legacy values when not a habit', () => {

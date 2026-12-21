@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
-import { ChooseQuestDto, DecideDto } from './dto/adventure.dto';
+import { ChooseQuestDto, DecideDto, PlaceDto } from './dto/adventure.dto';
 import { AdventureService, type AdventureView } from './services/adventure.service';
 
 @ApiTags('adventure')
@@ -29,6 +29,18 @@ export class AdventureController {
   @ApiOperation({ summary: 'Responder a decisão do acampamento, ou pular' })
   decide(@Param('userId') userId: string, @Body() body: DecideDto) {
     return this.adventure.decide(userId, body.optionId ?? null);
+  }
+
+  @Post('travel/:userId')
+  @ApiOperation({ summary: 'Seguir para a próxima região, depois do final desta' })
+  travel(@Param('userId') userId: string) {
+    return this.adventure.travel(userId);
+  }
+
+  @Post('place/:userId')
+  @ApiOperation({ summary: 'Visitar um lugar antigo, ou voltar à trilha' })
+  goTo(@Param('userId') userId: string, @Body() body: PlaceDto) {
+    return this.adventure.goTo(userId, body.placeId ?? null);
   }
 
   @Post('lamp/:userId')

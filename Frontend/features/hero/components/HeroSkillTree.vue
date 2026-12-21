@@ -4,7 +4,8 @@
     <template v-else-if="tree">
       <div class="skill-header">
         <div>
-          <strong>Pontos disponíveis: {{ tree.availablePoints }}</strong>
+          <strong v-if="tree.nodes.every((n) => n.unlocked)">Árvore completa</strong>
+          <strong v-else>Pontos disponíveis: {{ tree.availablePoints }}</strong>
           <span class="text-caption ml-2">Nível {{ tree.level }} ({{ tree.totalPoints }} pts)</span>
         </div>
         <div class="text-caption">

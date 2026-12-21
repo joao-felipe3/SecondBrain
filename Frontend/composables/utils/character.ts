@@ -108,7 +108,8 @@ export const CHARACTER_CLASS_CATALOG: readonly Omit<
     id: 'adventurer',
     name: 'Aventureiro',
     title: 'Versátil da Guilda',
-    description: 'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras.',
+    description:
+      'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras, com +5% de XP em toda tarefa que não seja de manutenção.',
   },
   {
     id: 'mage',

@@ -80,6 +80,41 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(await view()).toMatchObject({ focusDone: 0, herbs: 2, camp: null });
   });
 
+  it('depois de dias parado, o próximo foco da aventura abre com "O Retorno"', async () => {
+    await chooseQuest();
+    await focus();
+    await conn
+      .collection('adventure_states')
+      .updateOne({ userId: USER }, { $set: { lastFocusAt: new Date(Date.now() - 3 * 86_400_000) } });
+    // um foco fora da quest não apaga a ausência
+    await focus('6b1f66eefb42439544e06d99');
+    await focus();
+
+    expect((await view()).camp.scene.lines[0].text).toContain('Você voltou.');
+    await focus();
+    expect(JSON.stringify((await view()).camp.scene)).not.toContain('Você voltou.');
+  });
+
+  it('um foco largado fica guardado até a mesma tarefa ser retomada', async () => {
+    const stored = () => conn.collection('adventure_states').findOne({ userId: USER });
+    await chooseQuest();
+    await focus(TASK, false);
+    expect((await stored())?.interruptedTask).toBe(TASK);
+    await focus();
+    expect((await stored())?.interruptedTask).toBeNull();
+    expect((await stored())?.vigil).toMatchObject({ days: 1 });
+  });
+
+  it('um lugar fechado não recebe visita, e voltar à trilha é sempre possível', async () => {
+    await view();
+    await http.post(`/adventure/place/${USER}`).send({ placeId: 'fenda' }).expect(400);
+    await conn.collection('adventure_states').updateOne({ userId: USER }, { $set: { region: 'swamp' } });
+    await http.post(`/adventure/place/${USER}`).send({ placeId: 'fenda' }).expect(201);
+    expect(await view()).toMatchObject({ outing: 'forest' });
+    await http.post(`/adventure/place/${USER}`).send({}).expect(201);
+    expect(await view()).toMatchObject({ outing: null });
+  });
+
   it('o foco abre o acampamento, a decisão muda as ervas e não se repete', async () => {
     await chooseQuest();
     for (let i = 0; i < 3; i += 1) await focus();
@@ -171,6 +206,37 @@ describe('Aventura ligada de ponta a ponta', () => {
     expect(await view()).toMatchObject({ length: 12, focusDone: 1, bonds: { nara: 0, bram: 1 } });
     const doc = await conn.collection('adventure_states').findOne({ userId: USER });
     expect(doc?.version).toBe(2);
+  });
+
+  it('terminada a floresta, a campanha segue para as minas com as marcas e os laços', async () => {
+    await view();
+    await http.post(`/adventure/travel/${USER}`).expect(400);
+    await conn
+      .collection('adventure_states')
+      .updateOne(
+        { userId: USER },
+        { $set: { focusDone: 12, endingId: 'empty-chair', marks: ['fiapo'], herbs: 4 } },
+      );
+    expect((await view()).nextRegion).toBe('mines');
+
+    const arrived = (await http.post(`/adventure/travel/${USER}`).expect(201)).body;
+    expect(arrived).toMatchObject({
+      region: 'mines',
+      focusDone: 0,
+      length: 22,
+      stock: 0,
+      stockCap: 8,
+      herbs: 4,
+    });
+    expect(arrived.marks).toEqual(['fiapo']);
+    expect(arrived.bonds.gloin).toBe(1);
+    expect(arrived.ending).toBeNull();
+
+    await http.post(`/adventure/quest/${USER}`).send({ kind: 'gather', taskId: TASK }).expect(201);
+    await focus();
+    const opened = await view();
+    expect(opened.camp.scene.title).toBe('A bigorna no mapa');
+    expect(opened.stock).toBeGreaterThanOrEqual(1);
   });
 
   it('recusa quest com tipo inválido', async () => {

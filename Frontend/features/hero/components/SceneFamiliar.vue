@@ -9,7 +9,7 @@
       :manifest-url="`/sprites/familiars/${familiar}/manifest.json`"
       :action="action"
       :zoom="zoom"
-      :flip="facesLeft && action !== 'run'"
+      :flip="facesLeft && (moving || action !== 'run')"
       :size="48"
       fallback-mode="emoji"
       fallback-emoji="🐾"
@@ -35,12 +35,16 @@ const props = defineProps<{
   zoom: number;
   facesLeft?: boolean;
   victorious?: boolean;
+  /** o lugar dele está mudando: ele vai atrás correndo */
+  moving?: boolean;
 }>();
 
 const arrived = ref(false);
 const walking = ref(true);
 const cheering = ref(false);
-const action = computed(() => (walking.value ? 'run' : cheering.value ? 'victory' : 'idle'));
+const action = computed(() =>
+  walking.value || props.moving ? 'run' : cheering.value ? 'victory' : 'idle',
+);
 
 let start: ReturnType<typeof setTimeout> | undefined;
 let stop: ReturnType<typeof setTimeout> | undefined;
@@ -71,6 +75,8 @@ onBeforeUnmount(() => [start, stop, calm].forEach((timer) => clearTimeout(timer)
 <style scoped>
 .pixel-fighter.is-familiar {
   z-index: 2;
-  transition: left 1.6s linear;
+  transition:
+    left 1.6s linear,
+    top 1.6s linear;
 }
 </style>

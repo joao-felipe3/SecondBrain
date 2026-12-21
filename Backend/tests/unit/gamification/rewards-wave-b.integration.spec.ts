@@ -207,7 +207,7 @@ describe('variable reward, deep focus and noise in the real flow', () => {
     h.settings.deepFocusBonus = 0;
     await complete({ pomodorosDid: 5 });
     const [entry] = await h.ledgerModel.find().lean();
-    expect(entry.modifiers).toEqual([]);
+    expect(entry.modifiers).toEqual(['class-adventurer']);
   });
 
   it('should keep the last gain in the snapshot for the client to celebrate', async () => {

@@ -2,7 +2,7 @@
 
 Escrito em 19/12/2026, a partir da pesquisa sobre decisões em jogos de escolha (Detroit: Become Human, Until Dawn,
 Telltale, Reigns, Hades, Fallen London) e da tese de Palomino. Complementa os [requisitos](FASE-10-AVENTURA-REQUISITOS.md)
-o [roteiro da Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e o [roteiro das Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md) o [roteiro do Pântano](FASE-10-AVENTURA-ROTEIRO-PANTANO.md) o [roteiro das Ruínas](FASE-10-AVENTURA-ROTEIRO-RUINAS.md) e o [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md). Nada daqui além da Floresta v1 está no código. As Minas, o Pântano, as Ruínas e o Salão Vazio estão em rascunho, esperando a sua aprovação.
+o [roteiro da Floresta](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e o [roteiro das Minas](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-MINAS.md) o [roteiro do Pântano](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-PANTANO.md) o [roteiro das Ruínas](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-RUINAS.md) e o [roteiro do Salão Vazio](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-SALAO.md). Nada daqui além da Floresta v1 está no código. As Minas, o Pântano, as Ruínas e o Salão Vazio estão em rascunho, esperando a sua aprovação.
 
 ## A ideia em uma frase
 
@@ -27,7 +27,7 @@ ausência (o erro documentado do Habitica).
 A campanha atual tem só a Floresta, com 8 focos. A meta passa a ser uma **temporada de 8 a 10 semanas**, para a aventura
 durar o tempo de um hábito se firmar e não acabar na primeira semana.
 
-Os nomes, os temas, os níveis e os chefes são os aprovados em 18/12/2026 no [plano do PixelLab](FASE-10-PIXELLAB-PLANO.md).
+Os nomes, os temas, os níveis e os chefes são os aprovados em 18/12/2026 no [plano do PixelLab](adr/020-phase-10-pixel-art-direction.md).
 Uma região abre pelo nível **ou** ao terminar a anterior, para ninguém ficar parado esperando o nível.
 
 | #   | Região                  | Nível | Representa                  |   Focos | Achados (focos) | Quem volta                       | Chefe                     |
@@ -82,7 +82,7 @@ Qualidade oculta, que sobe com tudo o que mostra que dá para voltar ao que fico
 - retomar depois de uma interrupção ou de dias parado (decisão implícita, sempre positiva);
 - terminar uma região sem abandonar ninguém pelo caminho.
 
-A conta de pontos e os limites de cada final estão no [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md#como-o-eco-de-aldren-é-contado).
+A conta de pontos e os limites de cada final estão no [roteiro do Salão Vazio](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-SALAO.md#como-o-eco-de-aldren-é-contado).
 
 ### Os três finais
 
@@ -225,6 +225,8 @@ Em 2 focos você descobre que era Lio, e que quem riscou foi Aldren.
 
 ## Mural de contratos
 
+> **Descartado em 20/12/2026:** disputaria com o mural de tarefas. Ver `FASE-10-PENDENCIAS.md`, seção 4.
+
 A campanha é a história principal. O contrato é a missão curta que você pega quando quer variar, quando a região está
 parada ou quando a campanha já acabou. Requisitos AV44 a AV55.
 
@@ -347,3 +349,24 @@ onde é testada. Marca definida e nunca testada é bug.
 | Bastante                                            | qualidade | Minas, decisões 1, 4 e 6 e Achado        | Minas chefe                                                 |
 | Eco de Aldren                                       | qualidade | Todas as regiões                         | Salão Vazio                                                 |
 | Vigília                                             | qualidade | Comportamento                            | Saguão                                                      |
+
+## Lugares antigos (20/12/2026)
+
+As relíquias funcionam como chaves, no estilo das insígnias: a de uma região abre um canto de uma região anterior. A
+visita é opcional, não tem prazo e não anda a trilha da região atual. São duas cenas, uma escolha e o retorno dela.
+
+| Lugar              | Onde     | Abre com             |
+| ------------------ | -------- | -------------------- |
+| A fenda lacrada    | Floresta | O Rebite (Minas)     |
+| A forja submersa   | Minas    | A Fita de Pip        |
+| O sino sem corda   | Pântano  | A Pena do Coro       |
+| O coro de cadeiras | Ruínas   | O fim do Salão Vazio |
+| A lareira sem fogo | Salão    | A Fita de Pip        |
+
+**Nível (AV10):** não trava a história. A partir do nível 5 (Floresta), 10 (Minas), 20 (Pântano) e 35 (Ruínas), um
+foco de caça em cada três traz o Eco do monstro, a versão cinzenta. No Salão os monstros comuns são sempre Ecos.
+
+**Constância e retomada (AV13):** aos 3, 7, 14 e 30 dias seguidos, uma fala de reconhecimento no acampamento, sem
+contador. Retomar a tarefa de um foco interrompido dá uma chance em três de uma cena curta.
+
+**Perda sem culpa (AV39):** pular a pausa nunca perde a Nara, nem com o dado ruim, e o final do sino mudo só vem de ir direto ao sino. No Modo Gentil, um dado ruim também não a perde na escolha de procurar no escuro. As decisões que podem custar um companheiro (a voz na Floresta, a cadeira no Salão, as fitas de Morga) levam a etiqueta "Decisão importante", e "Deixar passar" nelas pede um segundo toque de confirmação.

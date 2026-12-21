@@ -1,6 +1,6 @@
 import type { Check, DialogueLine, RegionContent, SceneExtra, Speaker } from '../adventure.types';
 
-// Região 1, a Floresta do Sino Calado. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md (versão 2).
+// Região 1, a Floresta do Sino Calado. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md (versão 2).
 // Marca gravada aqui precisa mudar alguma cena: o teste `forest-rules.spec.ts` confere.
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });
@@ -98,6 +98,7 @@ const decisions: RegionContent['decisions'] = {
   },
   voice: {
     id: 'voice',
+    weighty: true,
     omen: {
       lit: 'Duas cadeiras acesas na mesa do mapa. Ou uma, e uma vila inteira acordando.',
       dark: 'Brasa mia para os dois lados e não escolhe.',
@@ -536,5 +537,8 @@ export const FOREST_V2: RegionContent = {
   decisions,
   scenes,
   endings,
-  twoChairs: ['nara'],
+  endingOrder: [
+    { id: 'two-chairs', needs: ['nara'] },
+    { id: 'empty-chair', needs: [] },
+  ],
 };

@@ -1,5 +1,5 @@
 """
-Quadros do fogo-fátuo do PixelLab (Project/FASE-10-PIXELLAB-PEDIDOS.md), animado a partir da imagem solta. Tira as faíscas
+Quadros do fogo-fátuo do PixelLab (Project/adr/020-phase-10-pixel-art-direction.md), animado a partir da imagem solta. Tira as faíscas
 que piscam de um quadro para o outro, monta o dano sem os riscos de golpe que vieram desenhados (o jogo já tem os dele) e
 faz a chama descer até o chão na derrota, porque ele flutua.
 

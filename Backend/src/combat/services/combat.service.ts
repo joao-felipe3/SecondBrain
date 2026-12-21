@@ -57,6 +57,9 @@ export interface CombatSnapshot {
   focusedSeconds: number;
   damageDealt: number;
   interruptionCount: number;
+  /** dia em que o Escudo de Concentração já segurou uma interrupção (a tela mostra o momento) */
+  shieldUsedDay: string | null;
+  shieldUses: number;
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
@@ -148,6 +151,8 @@ export class CombatService {
       focusedSeconds: session.focusedSeconds,
       damageDealt: session.damageDealt,
       interruptionCount: session.interruptionCount,
+      shieldUsedDay: session.shieldUsedDay ?? null,
+      shieldUses: session.shieldUses ?? 0,
       focusKind: session.focusKind ?? null,
       startedAt: session.startedAt ? session.startedAt.toISOString() : null,
       interruptedAt: session.interruptedAt ? session.interruptedAt.toISOString() : null,
@@ -317,13 +322,18 @@ export class CombatService {
     const penalizing = session.state !== 'INTERRUPTED' && reason !== 'pause';
     await this.accrue(session, entity, ctx, now);
 
+    // sessão gravada antes da contagem: o dia marcado vale um uso
+    const usesToday = session.shieldUsedDay === ctx.today ? session.shieldUses || 1 : 0;
+    const shieldLimit = ctx.skills.includes('focus_second_wind') ? 2 : 1;
+
     if (
       penalizing &&
       reason !== 'combo-breaker' &&
       ctx.skills.includes('focus_interruption_shield') &&
-      session.shieldUsedDay !== ctx.today
+      usesToday < shieldLimit
     ) {
       session.shieldUsedDay = ctx.today;
+      session.shieldUses = usesToday + 1;
       await session.save();
       return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
     }

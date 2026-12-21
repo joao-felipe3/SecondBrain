@@ -7,28 +7,28 @@
 
 ## 📊 Resumo do Progresso
 
-| Fase                                              | Total | Prototipado | Frontend   | Backend    | QA         | Progresso  |
-| ------------------------------------------------- | ----- | ----------- | ---------- | ---------- | ---------- | ---------- |
-| Fase 0 - MVP                                      | 14    | 14/14 ✅    | 14/14 ✅   | 14/14 ✅   | 14/14 ✅   | 🟢 100%    |
-| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅   | 29/29 ✅   | 🟢 100%    |
-| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅   | 22/22 ✅   | 🟢 100%    |
-| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅   | 38/38 ✅   | 🟢 100%    |
-| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 114/114 ✅ | 114/114 ✅ | 🟢 100%    |
-| Fase 5 - Produtividade Avançada                   | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%    |
-| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%    |
-| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%    |
-| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%    |
-| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%    |
-| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%    |
-| Fase 10 (extensão) - Aventura                     | 60    | —           | 17/60 (v1) | 17/60 (v1) | —          | 🟡 Fatia 1 |
-| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%    |
-| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%    |
-| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%      |
-| Fase 14 - Vitais do Herói                         | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%      |
-| Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%      |
-| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%      |
-| Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%      |
-| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%      |
+| Fase                                              | Total | Prototipado | Frontend   | Backend    | QA         | Progresso   |
+| ------------------------------------------------- | ----- | ----------- | ---------- | ---------- | ---------- | ----------- |
+| Fase 0 - MVP                                      | 14    | 14/14 ✅    | 14/14 ✅   | 14/14 ✅   | 14/14 ✅   | 🟢 100%     |
+| Fase 1 - Eficiência                               | 29    | 29/29 ✅    | 29/29 ✅   | 29/29 ✅   | 29/29 ✅   | 🟢 100%     |
+| Fase 2 - Micro-Tarefas                            | 22    | 22/22 ✅    | 22/22 ✅   | 22/22 ✅   | 22/22 ✅   | 🟢 100%     |
+| Fase 3 - DevOps & Refactoring                     | 38    | 38/38 ✅    | Docs ✅    | 38/38 ✅   | 38/38 ✅   | 🟢 100%     |
+| Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 114/114 ✅ | 114/114 ✅ | 🟢 100%     |
+| Fase 5 - Produtividade Avançada                   | 21    | 21/21 ✅    | 21/21 ✅   | 11/21      | 21/21 ✅   | 🟢 100%     |
+| Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%     |
+| Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%     |
+| Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
+| Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
+| Fase 10 - Narrativa e Motor RPG                   | 54    | 54/54       | 54/54      | 54/54      | 54/54      | 🟢 100%     |
+| Fase 10 (extensão) - Aventura                     | 60    | —           | 46/47      | 46/47      | —          | 🟡 Falta QA |
+| Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
+| Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
+| Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
+| Fase 14 - Vitais do Herói                         | 26    | 0/26        | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
+| Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
+| Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
+| Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
+| Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 
 ---
 
@@ -688,7 +688,7 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
-> **Estado (08/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+> **Estado (08/12/2026):** a fase foi dividida em fatias, com o checklist no histórico do git.
 >
 > - **Feitos (3, 5, 6, 7 e 8):** "Calibrar horas" compara o plano com o que executores reais levam; painel "Riscos
 >   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
@@ -807,7 +807,7 @@
 | 30  | **Warm-up e Cooldown**: antes do Bloco Maker, 30–90s de intenção/material/“primeiro toque”; após, 30–60s de próximo passo + descarregar intrusões                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
-> **Decisões de projeto (09/12/2026), detalhes em `FASE-9-CHECKLIST.md`.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
+> **Decisões de projeto (09/12/2026), detalhes no histórico do git.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
 
 ---
 
@@ -899,7 +899,7 @@
 
 ### 6) Herói em ação: arte e animação
 
-> Pipeline, programas e decisões em [`FASE-10-PIPELINE-ARTE.md`](FASE-10-PIPELINE-ARTE.md).
+> Pipeline, programas e decisões em [`adr/020-phase-10-pixel-art-direction.md`](adr/020-phase-10-pixel-art-direction.md).
 
 | #   | Requisito                                                                                                                                                                                                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
@@ -920,99 +920,101 @@
 
 ## 🗺️ Fase 10 (extensão) - Aventura: a Guilda Caída
 
-> **Objetivo:** Transformar o trabalho real numa campanha de fantasia: no foco você assiste, na pausa você decide, e as decisões mudam a história. A referência de design está em [FASE-10-AVENTURA-REQUISITOS](FASE-10-AVENTURA-REQUISITOS.md), [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md) e [FASE-10-AVENTURA-ROTEIRO-FLORESTA](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
+> **Objetivo:** Transformar o trabalho real numa campanha de fantasia: no foco você assiste, na pausa você decide, e as decisões mudam a história. A referência de design está em [FASE-10-AVENTURA-REQUISITOS](FASE-10-AVENTURA-REQUISITOS.md), [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md) e [FASE-10-AVENTURA-ROTEIRO-FLORESTA](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
 >
-> **Andamento:** a Fatia 1 está na `main` com o roteiro v1 da Floresta (PR #67). "v1 no código" quer dizer que existe na versão v1; a revisão de 19/12/2026 (AV24 em diante) ainda pede código novo. Conferir no QA antes de marcar como ✅.
+> **Andamento (20/12/2026):** as cinco regiões estão no código, no branch `feat/adventure-regions` (a `main` tem só a Floresta v1, PR #67). Os estados abaixo vêm de leitura do código, não de QA no app.
 
 ### Fatia 1: a floresta, jogável de ponta a ponta
 
-| #    | Requisito                                                                                                 | Estado                           |
-| ---- | --------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| AV1  | Antes do foco, escolher uma quest (colher ervas de mana ou caçar) ligada a uma tarefa                     | 🟡 v1 no código                  |
-| AV2  | Durante o foco, o herói colhe ou luta sozinho; nada pede atenção                                          | 🟡 v1 no código                  |
-| AV3  | Na pausa, o acampamento mostra o saque e um relato curto do que houve                                     | 🟡 v1 no código                  |
-| AV4  | Inventário com ervas de mana e poção; a poção recupera Sanidade                                           | 🟡 v1 no código                  |
-| AV5  | Uma ou duas decisões por pausa, resolvidas em menos de um minuto, com rolagem de dado quando houver risco | 🟡 v1 no código                  |
-| AV6  | Pular a decisão segue o caminho seguro, sem punição, sem acumular e sem contar como escolha sua           | 🟡 v1 no código; muda com o AV29 |
-| AV7  | Marcas da campanha guardadas no servidor, lidas pelos encontros seguintes                                 | 🟡 v1 no código                  |
-| AV8  | Uma região com os 4 atos, pelo menos 3 decisões com efeito posterior e 2 finais diferentes                | 🟡 v1 no código                  |
-| AV9  | Crônica da região contando o caminho escolhido, com a relíquia do final alcançado                         | 🟡 v1 no código                  |
-| AV19 | Névoa sobre o mapa da região, que o foco dissipa; o revelado não volta a se cobrir                        | 🟡 v1 no código                  |
-| AV20 | Lamparina abastecida com ervas de mana, que mostra o risco de um caminho antes da escolha                 | 🟡 v1 no código                  |
-| AV21 | O primeiro companheiro pode ser encontrado, e a escolha decide se e como ele volta ao Saguão              | 🟡 v1 no código                  |
-| AV23 | O Saguão começa só com Mestra Agda e Brasa; os demais, com suas falas e sons, ficam ocultos até voltarem  | 🟡 v1 no código                  |
+| #    | Requisito                                                                                                 | Estado                   |
+| ---- | --------------------------------------------------------------------------------------------------------- | ------------------------ |
+| AV1  | Antes do foco, escolher uma quest (colher ervas de mana ou caçar) ligada a uma tarefa                     | 🟡 no código, falta QA   |
+| AV2  | Durante o foco, o herói colhe ou luta sozinho; nada pede atenção                                          | 🟡 no código, falta QA   |
+| AV3  | Na pausa, o acampamento mostra o saque e um relato curto do que houve                                     | 🟡 no código, falta QA   |
+| AV4  | Inventário com ervas de mana e poção; a poção recupera Sanidade                                           | 🟡 no código, falta QA   |
+| AV5  | Uma ou duas decisões por pausa, resolvidas em menos de um minuto, com rolagem de dado quando houver risco | 🟡 no código, falta QA   |
+| AV6  | Pular a decisão segue o caminho seguro, sem punição, sem acumular e sem contar como escolha sua           | ➖ substituído pelo AV29 |
+| AV7  | Marcas da campanha guardadas no servidor, lidas pelos encontros seguintes                                 | 🟡 no código, falta QA   |
+| AV8  | Uma região com os 4 atos, pelo menos 3 decisões com efeito posterior e 2 finais diferentes                | 🟡 no código, falta QA   |
+| AV9  | Crônica da região contando o caminho escolhido, com a relíquia do final alcançado                         | 🟡 no código, falta QA   |
+| AV19 | Névoa sobre o mapa da região, que o foco dissipa; o revelado não volta a se cobrir                        | 🟡 no código, falta QA   |
+| AV20 | Lamparina abastecida com ervas de mana, que mostra o risco de um caminho antes da escolha                 | 🟡 no código, falta QA   |
+| AV21 | O primeiro companheiro pode ser encontrado, e a escolha decide se e como ele volta ao Saguão              | 🟡 no código, falta QA   |
+| AV23 | O Saguão começa só com Mestra Agda e Brasa; os demais, com suas falas e sons, ficam ocultos até voltarem  | 🟡 no código, falta QA   |
 
 ### Fatia 2: progressão
 
-| #    | Requisito                                                                                      | Estado |
-| ---- | ---------------------------------------------------------------------------------------------- | ------ |
-| AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         | ⬜     |
-| AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        | ⬜     |
-| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        | ⬜     |
-| AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  | ⬜     |
-| AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) | ⬜     |
-| AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      | ⬜     |
+| #    | Requisito                                                                                      | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------- | ---------------------- |
+| AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         | 🟡 no código, falta QA |
+| AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        | 🟡 no código, falta QA |
+| AV12 | Classe, roupa do nível (Aventureiro) e familiar equipado no herói; capa e espada curta saíram  | 🟡 no código, falta QA |
+| AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  | 🟡 no código, falta QA |
+| AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) | 🟡 no código, falta QA |
+| AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      | 🟡 no código, falta QA |
 
 ### Fatia 2: mural de contratos
 
+> **AV44 a AV55 descartados em 20/12/2026.** A gamificação é secundária e não disputa com o propósito do aplicativo: as tarefas já são os contratos, no mural. Fica o texto abaixo só como registro. A volta da Nara virou uma visita no acampamento da pausa.
+
 | #    | Requisito                                                                                                                                                                                                                                                                                                                                                                                    | Estado |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato                                                                                                                                                                                                                     | ⬜     |
-| AV45 | 3 ofertas por dia, renovadas diariamente. Oferta não aceita some sem custo; nada tem prazo, multa ou meta diária                                                                                                                                                                                                                                                                             | ⬜     |
-| AV46 | Antes do foco, escolher a quest da campanha ou um contrato, ligado a uma tarefa como no AV1                                                                                                                                                                                                                                                                                                  | ⬜     |
-| AV47 | Contrato de 1 a 3 focos; os de 2 ou mais têm uma complicação no meio, com decisão rápida e "a guilda decide" ao pular                                                                                                                                                                                                                                                                        | ⬜     |
-| AV48 | Contrato montado por peças escritas à mão (quem pede, o que fazer, onde, complicação, recompensa) e sorteado no Backend, sem IA paga. Só em regiões já liberadas                                                                                                                                                                                                                             | ⬜     |
-| AV49 | A mesma complicação não se repete antes de algumas semanas                                                                                                                                                                                                                                                                                                                                   | ⬜     |
-| AV50 | O mural reage às marcas e aos laços (ex.: Orvalho salva traz contratos da vila; Grolm livre, contratos de goblins)                                                                                                                                                                                                                                                                           | ⬜     |
-| AV51 | O tipo do contrato combina com a tarefa ligada pelo **projeto** dela: cada projeto pode ter uma afinidade opcional (estudo, código, escrita, manutenção…) que puxa os contratos do companheiro certo (estudo → arquivista; código → forja de Gloin; escrita → Ivo). Sem afinidade, o sorteio é livre. A tarefa não tem tags hoje; o classificador da Fase 11 pode sugerir a afinidade depois | ⬜     |
-| AV52 | Contrato especial semanal: um companheiro com laço Próximo ou mais traz um pedido pessoal de 4 a 6 focos ligado à ferida dele                                                                                                                                                                                                                                                                | ⬜     |
-| AV53 | A recompensa de um contrato nunca supera a da campanha, para ele não virar caminho obrigatório                                                                                                                                                                                                                                                                                               | ⬜     |
-| AV54 | Contratos dão XP normalmente; com o AV10, são o jeito de subir de nível enquanto a próxima região espera                                                                                                                                                                                                                                                                                     | ⬜     |
-| AV55 | O mural continua depois do final da campanha e entre temporadas                                                                                                                                                                                                                                                                                                                              | ⬜     |
+| AV44 | Mural de contratos no Saguão (vinheta `board-readers`): cuidado por Mestra Agda no começo e por Korga e Pip depois que eles voltam, quando ganha tipos novos de contrato                                                                                                                                                                                                                     | ➖     |
+| AV45 | 3 ofertas por dia, renovadas diariamente. Oferta não aceita some sem custo; nada tem prazo, multa ou meta diária                                                                                                                                                                                                                                                                             | ➖     |
+| AV46 | Antes do foco, escolher a quest da campanha ou um contrato, ligado a uma tarefa como no AV1                                                                                                                                                                                                                                                                                                  | ➖     |
+| AV47 | Contrato de 1 a 3 focos; os de 2 ou mais têm uma complicação no meio, com decisão rápida e "a guilda decide" ao pular                                                                                                                                                                                                                                                                        | ➖     |
+| AV48 | Contrato montado por peças escritas à mão (quem pede, o que fazer, onde, complicação, recompensa) e sorteado no Backend, sem IA paga. Só em regiões já liberadas                                                                                                                                                                                                                             | ➖     |
+| AV49 | A mesma complicação não se repete antes de algumas semanas                                                                                                                                                                                                                                                                                                                                   | ➖     |
+| AV50 | O mural reage às marcas e aos laços (ex.: Orvalho salva traz contratos da vila; Grolm livre, contratos de goblins)                                                                                                                                                                                                                                                                           | ➖     |
+| AV51 | O tipo do contrato combina com a tarefa ligada pelo **projeto** dela: cada projeto pode ter uma afinidade opcional (estudo, código, escrita, manutenção…) que puxa os contratos do companheiro certo (estudo → arquivista; código → forja de Gloin; escrita → Ivo). Sem afinidade, o sorteio é livre. A tarefa não tem tags hoje; o classificador da Fase 11 pode sugerir a afinidade depois | ➖     |
+| AV52 | Contrato especial semanal: um companheiro com laço Próximo ou mais traz um pedido pessoal de 4 a 6 focos ligado à ferida dele                                                                                                                                                                                                                                                                | ➖     |
+| AV53 | A recompensa de um contrato nunca supera a da campanha, para ele não virar caminho obrigatório                                                                                                                                                                                                                                                                                               | ➖     |
+| AV54 | Contratos dão XP normalmente; com o AV10, são o jeito de subir de nível enquanto a próxima região espera                                                                                                                                                                                                                                                                                     | ➖     |
+| AV55 | O mural continua depois do final da campanha e entre temporadas                                                                                                                                                                                                                                                                                                                              | ➖     |
 
 ### Fatia 2: Achados da névoa (side quests)
 
-| #    | Requisito                                                                                                                    | Estado |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ------ |
-| AV56 | Um a dois Achados por região (oito na campanha), de 2 a 4 focos cada, com um dilema pequeno e uma consequência posterior     | ⬜     |
-| AV57 | Achados são encontrados, nunca oferecidos: aparecem com a lamparina acesa num ponto certo da região ou por rumor de contrato | ⬜     |
-| AV58 | Opcionais: sobem o Eco de Aldren e os laços, mas o melhor final continua possível sem nenhum                                 | ⬜     |
-| AV59 | No máximo um Achado ativo por vez; nenhum some ou tem prazo                                                                  | ⬜     |
-| AV60 | Achados não encontrados aparecem como silhueta no Mapa de Destinos                                                           | ⬜     |
+| #    | Requisito                                                                                                                    | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| AV56 | Um a dois Achados por região (oito na campanha), de 2 a 4 focos cada, com um dilema pequeno e uma consequência posterior     | 🟡 no código, falta QA |
+| AV57 | Achados são encontrados, nunca oferecidos: aparecem com a lamparina acesa num ponto certo da região ou por rumor de contrato | 🟡 no código, falta QA |
+| AV58 | Opcionais: sobem o Eco de Aldren e os laços, mas o melhor final continua possível sem nenhum                                 | 🟡 no código, falta QA |
+| AV59 | No máximo um Achado ativo por vez; nenhum some ou tem prazo                                                                  | 🟡 no código, falta QA |
+| AV60 | Achados não encontrados aparecem como silhueta no Mapa de Destinos                                                           | 🟡 no código, falta QA |
 
 ### Regras que valem para tudo
 
-| #    | Requisito                                                                                  | Estado          |
-| ---- | ------------------------------------------------------------------------------------------ | --------------- |
-| AV15 | Dado, saque, inventário e marcas são calculados no Backend                                 | 🟡 v1 no código |
-| AV16 | Narração com textos escritos, sem IA paga; IA é opcional e posterior                       | 🟡 v1 no código |
-| AV17 | Modo Gentil e "Modo minimalista" continuam valendo                                         | 🟡 v1 no código |
-| AV18 | A aventura só escuta os eventos do app (tarefa, foco, pausa); não muda o fluxo das tarefas | 🟡 v1 no código |
+| #    | Requisito                                                                                  | Estado                 |
+| ---- | ------------------------------------------------------------------------------------------ | ---------------------- |
+| AV15 | Dado, saque, inventário e marcas são calculados no Backend                                 | 🟡 no código, falta QA |
+| AV16 | Narração com textos escritos, sem IA paga; IA é opcional e posterior                       | 🟡 no código, falta QA |
+| AV17 | Modo Gentil e "Modo minimalista" continuam valendo                                         | 🟡 no código, falta QA |
+| AV18 | A aventura só escuta os eventos do app (tarefa, foco, pausa); não muda o fluxo das tarefas | 🟡 no código, falta QA |
 
 ### Revisão de 19/12/2026: decisões com peso
 
-| #    | Requisito                                                                                                                                                                          | Estado |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   | ⬜     |
-| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | ⬜     |
-| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | ⬜     |
-| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | ⬜     |
-| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | ⬜     |
-| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | ⬜     |
-| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | ⬜     |
-| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | ⬜     |
-| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | ⬜     |
-| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | ⬜     |
-| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | ⬜     |
-| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | ⬜     |
-| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | ⬜     |
-| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | ⬜     |
-| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | ⬜     |
-| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | ⬜     |
-| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | ⬜     |
-| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | ⬜     |
-| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | ⬜     |
-| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | ⬜     |
+| #    | Requisito                                                                                                                                                                          | Estado                                                  |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| AV24 | Toda escolha que muda o caminho grava uma marca ou mexe num laço. Recusar e só olhar podem ser neutros                                                                             | 🟡 no código, falta QA                                  |
+| AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  | 🟡 no código, falta QA                                  |
+| AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         | 🟡 no código, falta QA                                  |
+| AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      | 🟡 no código, falta QA                                  |
+| AV28 | Um companheiro só corre risco depois de pelo menos 2 cenas de convívio com ele                                                                                                     | 🟡 no código, falta QA; Nara só é citada antes do risco |
+| AV29 | Pular a decisão vira "a guilda decide": um companheiro escolhe pela personalidade dele, numa cena curta. Não pune e não conta como escolha sua (substitui o jeito de pular do AV6) | 🟡 no código, falta QA                                  |
+| AV30 | Cada região tem no máximo 3 gargalos escritos à mão; entre eles, storylets com pré-requisitos, texto curto e efeitos                                                               | 🟡 no código, falta QA                                  |
+| AV31 | Só cerca de metade das pausas traz decisão; as outras trazem uma cena curta ou só o saque                                                                                          | 🟡 no código, falta QA                                  |
+| AV32 | Cada região testa pelo menos 2 marcas antigas e planta 1 que só aparece duas regiões depois                                                                                        | 🟡 no código, falta QA                                  |
+| AV33 | O chefe de cada região tem pelo menos 3 desfechos, decididos pelas marcas, e todos deixam avançar                                                                                  | 🟡 no código, falta QA                                  |
+| AV34 | O Cavaleiro Vazio tem 3 formas (inteiro, rachado, Aldren desarmado), decididas pelo Eco de Aldren e pelos laços                                                                    | 🟡 no código, falta QA                                  |
+| AV35 | Mapa de Destinos ao fim de cada região: o caminho tomado aceso, os outros em silhueta com uma pista, as marcas como selos                                                          | 🟡 no código, falta QA                                  |
+| AV36 | Aviso discreto "X vai se lembrar disso" só em escolhas com retorno garantido, ligadas a uma cena futura na planilha de estado                                                      | 🟡 no código, falta QA                                  |
+| AV37 | As Crônicas contam a cadeia de causa e efeito ("Você soltou o goblin → ele guiou a guilda nas Minas")                                                                              | 🟡 no código, falta QA                                  |
+| AV38 | Voltar depois de 2 ou mais dias parado dispara a cena "O Retorno", de reconhecimento, e sobe o Eco de Aldren. Nunca há cobrança                                                    | 🟡 no código, falta QA                                  |
+| AV39 | Perda de companheiro só por escolha explícita com risco sinalizado, sempre com caminho de volta, e só adiada no Modo Gentil                                                        | 🟡 no código, falta QA                                  |
+| AV40 | Sem cronômetro de decisão e sem QTE, em qualquer modo                                                                                                                              | 🟡 no código, falta QA                                  |
+| AV41 | Texto de cada decisão com cerca de 60 palavras no máximo, e cada fala com no máximo 2 frases                                                                                       | 🟡 no código, falta QA                                  |
+| AV42 | Campanha completa pensada para uma temporada de 8 a 10 semanas (116 focos de campanha e cerca de 20 de Achados), com temporada 2 depois                                            | 🟡 no código, falta QA                                  |
+| AV43 | Planilha de estado no conteúdo: cada marca, laço e qualidade com onde é definida e onde é testada. Marca nunca testada é bug                                                       | 🟡 no código, falta QA                                  |
 
 ---
 

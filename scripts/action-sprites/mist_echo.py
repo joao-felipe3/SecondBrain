@@ -1,5 +1,5 @@
 """
-Ecos da Névoa (Project/FASE-10-PIXELLAB-PLANO.md): os monstros já vencidos, em cinza-azulado, com as pernas se desfazendo.
+Ecos da Névoa (Project/adr/020-phase-10-pixel-art-direction.md): os monstros já vencidos, em cinza-azulado, com as pernas se desfazendo.
 Sai das folhas prontas de cada monstro, sem gastar gerações, e grava ao lado delas: `goblin-pl` vira `goblin-eco`.
 
     python scripts/action-sprites/mist_echo.py

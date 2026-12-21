@@ -27,18 +27,29 @@ export interface CharacterClass {
   rewardModifiers(): RewardModifier[];
 }
 
+const adventurerModifier: RewardModifier = {
+  id: 'class-adventurer',
+  applies: (ctx) => ctx.source === 'task-completed' && ctx.facts?.taskKind !== 'upkeep',
+  apply: (reward) => ({
+    ...reward,
+    xp: Math.round(reward.xp * 1.05),
+    explanation: [...reward.explanation, 'Aventureiro (Versátil): +5% XP'],
+  }),
+};
+
 export const ADVENTURER_CLASS: CharacterClass = {
   id: 'adventurer',
   name: 'Aventureiro',
   title: 'Versátil da Guilda',
-  description: 'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras.',
+  description:
+    'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras, com +5% de XP em toda tarefa que não seja de manutenção.',
   flowThresholdMinutes: 16,
   chargingDpsMultiplier: 1,
   flowDpsMultiplier: 1,
   interruptionSanityDrain: 5,
   regenResistance: 0,
   anchorComboWindowMinutes: 30,
-  rewardModifiers: () => [],
+  rewardModifiers: () => [adventurerModifier],
 };
 
 const mageModifier: RewardModifier = {
@@ -60,7 +71,7 @@ export const MAGE_CLASS: CharacterClass = {
   name: 'Mago',
   title: 'Arcanista do Deep Work',
   description:
-    'Entra em Flow State mais cedo (12 min) e causa +25% de DPS em Flow, mas perde mais Sanidade ao ser interrompido.',
+    'Entra em Flow mais cedo (12 min), causa +25% de DPS em Flow e ganha +15% de XP em Quests profundas e Blocos Maker, mas aquece mais devagar e perde mais Sanidade ao ser interrompido.',
   flowThresholdMinutes: 12,
   chargingDpsMultiplier: 0.9,
   flowDpsMultiplier: 1.25,
@@ -88,7 +99,7 @@ export const ROGUE_CLASS: CharacterClass = {
   name: 'Ladino',
   title: 'Batedor das Âncoras',
   description:
-    'Causa +25% de DPS no aquecimento (Charging) e estende a janela do Combo de Âncora para 45 min.',
+    'Causa +25% de DPS no aquecimento (Charging), estende a janela do Combo de Âncora para 45 min e ganha +15% de XP e moedas em sprints e no Combo de Âncora.',
   flowThresholdMinutes: 16,
   chargingDpsMultiplier: 1.25,
   flowDpsMultiplier: 1,

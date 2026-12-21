@@ -1,5 +1,5 @@
 """
-Personagens da história (Project/FASE-10-PIXELLAB-PLANO.md): junta os quadros do PixelLab em folhas.
+Personagens da história (Project/adr/020-phase-10-pixel-art-direction.md): junta os quadros do PixelLab em folhas.
 
     python scripts/action-sprites/story_people.py
 

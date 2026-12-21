@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
+import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
+import { echoAt, familiarFor } from '~/features/adventure/composables/useForestStage';
 import { resetAdventureState } from '~/features/adventure/composables/useAdventure';
 import { useCombatStore } from '~/stores/combat';
 
@@ -122,10 +124,41 @@ describe('Arte nova na tela de foco', () => {
     stage.unmount();
   });
 
+  it('o familiar da história acompanha o foco com quest, e só ele', async () => {
+    http.get.mockResolvedValue({
+      ...campaign('hunt'),
+      region: 'swamp',
+      marks: ['chama-seguida'],
+    });
+    const quest = await open('t1');
+    expect(quest.findComponent(SceneFamiliar).props('familiar')).toBe('foguinho');
+    quest.unmount();
+
+    const other = await open('t2');
+    expect(other.findComponent(SceneFamiliar).exists()).toBe(false);
+    other.unmount();
+  });
+
+  it('cada região tem o seu familiar', () => {
+    expect(familiarFor('forest')).toBe('gato');
+    expect(familiarFor('mines')).toBe('gato');
+    expect(familiarFor('swamp')).toBe('sapinho');
+    expect(familiarFor('swamp', ['chama-seguida'])).toBe('foguinho');
+    expect(familiarFor('ruins')).toBe('livrinho');
+    expect(familiarFor('salao')).toBe('gato');
+  });
+
+  it('os Ecos pedem nível, menos no Salão', () => {
+    expect(echoAt('forest', 3, 4)).toBe(false);
+    expect(echoAt('forest', 3, 5)).toBe(true);
+    expect(echoAt('forest', 4, 5)).toBe(false);
+    expect(echoAt('salao', 4, 1)).toBe(true);
+  });
+
   it('a coleta continua sem monstro', async () => {
     http.get.mockResolvedValue(campaign('gather'));
     const stage = await open('t1');
-    expect(actions(stage)).toEqual(['run']);
+    expect(actions(stage)).toEqual(['run', 'run']);
     expect(stage.findAll('.gh-spot')).toHaveLength(4);
     stage.unmount();
   });

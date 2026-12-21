@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
 import {
@@ -23,6 +24,11 @@ const option = (id: string, label: string, extra = {}) => ({
 });
 
 const camp = (extra: Partial<AdventureView> = {}): AdventureView => ({
+  region: 'forest',
+  nextRegion: null,
+  stock: 0,
+  stockCap: null,
+  lampHelps: false,
   focusDone: 2,
   length: 8,
   herbs: 4,
@@ -70,6 +76,7 @@ const button = (wrapper: Awaited<ReturnType<typeof open>>, text: string) =>
   wrapper.findAll('button').find((b) => b.text().startsWith(text))!;
 
 beforeEach(() => {
+  setActivePinia(createPinia()); // o acampamento lê o familiar equipado
   resetAdventureState();
   resetCharacterState();
   http.get.mockReset();
@@ -133,6 +140,9 @@ describe('Acampamento da aventura', () => {
     expect(wrapper.text()).toContain('Ajudar: no escuro');
     expect(wrapper.findAll('.map-stop.is-known')).toHaveLength(2);
 
+    // com o mapa aberto, a conversa e a lamparina esperam
+    expect(wrapper.text()).not.toContain('Pular conversa');
+    await button(wrapper, 'Fechar mapa').trigger('click');
     await button(wrapper, 'Pular conversa').trigger('click');
     http.post.mockResolvedValue(
       camp({
@@ -149,6 +159,7 @@ describe('Acampamento da aventura', () => {
     );
     await button(wrapper, 'Acender a lamparina').trigger('click');
     await flushPromises();
+    await button(wrapper, 'Mapa').trigger('click');
 
     expect(wrapper.text()).toContain('Ajudar: sem risco');
     expect(wrapper.text()).toContain('Guardar: dado 8+');
@@ -204,6 +215,17 @@ describe('Acampamento da aventura', () => {
     const wrapper = await open(camp());
     await button(wrapper, 'Pular conversa').trigger('click');
     await button(wrapper, 'Deixar passar').trigger('click');
+    expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
+  });
+
+  it('numa decisão importante, deixar passar avisa primeiro e só entrega no segundo toque', async () => {
+    const wrapper = await open(camp({ decision: { ...camp().decision!, weighty: true } }));
+    await button(wrapper, 'Pular conversa').trigger('click');
+    expect(wrapper.text()).toContain('Decisão importante');
+    await button(wrapper, 'Deixar passar').trigger('click');
+    expect(wrapper.text()).toContain('pode custar um companheiro');
+    expect(http.post).not.toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
+    await button(wrapper, 'Entregar a escolha à guilda').trigger('click');
     expect(http.post).toHaveBeenCalledWith('/adventure/decision/default-user', { optionId: null });
   });
 
@@ -344,5 +366,42 @@ describe('Acampamento da aventura', () => {
     const wrapper = mount(QuestPicker, { props: { modelValue: '' } });
     await wrapper.findAll('input')[1]!.setValue(true);
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['gather']);
+  });
+
+  it('terminada a floresta, oferece seguir para as minas', async () => {
+    const wrapper = await open(camp({ nextRegion: 'mines', decision: null }));
+    await button(wrapper, 'Pular conversa').trigger('click');
+    http.post.mockResolvedValue(camp({ region: 'mines', quest: null, camp: null }));
+    await button(wrapper, 'Seguir para as Minas').trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith(expect.stringMatching(/^\/adventure\/travel\//), undefined);
+  });
+
+  it('nas minas, mostra o minério, o custo das opções e a lamparina fora das decisões', async () => {
+    const wrapper = await open(
+      camp({
+        region: 'mines',
+        length: 22,
+        focusDone: 16,
+        stock: 5,
+        stockCap: 8,
+        lampHelps: true,
+        bonds: { bram: 2, nara: 2, gloin: 3 },
+        decision: null,
+        camp: {
+          focus: 16,
+          herbsGained: 0,
+          stockGained: 3,
+          scene: { title: 'A greve', lines: [{ who: 'gloin', text: 'Peça a eles.' }], boss: false },
+          outcome: null,
+        },
+      }),
+    );
+    expect(wrapper.text()).toContain('Minas 16/22');
+    expect(wrapper.text()).toContain('+3 de minério');
+    expect(wrapper.text()).toContain('Minério: 5/8');
+    expect(wrapper.text()).toContain('Acender a lamparina');
+    expect(wrapper.text()).toContain('Gloin:');
+    expect(wrapper.find('.camp-face').attributes('src')).toBe('/sprites/people/gloin/portrait.webp');
   });
 });

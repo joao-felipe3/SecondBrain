@@ -1,7 +1,6 @@
 # Fase 10: a Aventura (requisitos)
 
-Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). A fatia 1
-está no código com o roteiro v1; o resto não. Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
+Fechado em 14/12/2026 e revisado em 19/12/2026 (decisões com peso, a partir da pesquisa sobre jogos de escolha). Os itens também estão no [REQUISITOS](REQUISITOS.md) (seção "Fase 10 (extensão) - Aventura"),
 que é onde se marca o andamento; aqui fica a referência de design. O arco inteiro
 está em [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md).
 
@@ -115,7 +114,7 @@ emboscada, e no epílogo a vila conta outra história.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         |
 | AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        |
-| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        |
+| AV12 | No herói aparecem a classe, a roupa do nível (Aventureiro) e o familiar equipado               |
 | AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  |
 | AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) |
 | AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      |
@@ -123,6 +122,8 @@ emboscada, e no epílogo a vila conta outra história.
 ### Fatia 2: mural de contratos
 
 Missões curtas e repetíveis, ao lado da campanha. Detalhes e exemplo no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#mural-de-contratos).
+
+> **AV44 a AV55 descartados em 20/12/2026.** A gamificação é secundária e não disputa com o propósito do aplicativo: as tarefas já são os contratos, no mural. Fica o texto abaixo só como registro. A volta da Nara virou uma visita no acampamento da pausa.
 
 | #    | Requisito                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -164,11 +165,11 @@ Histórias de lugar, únicas e escritas à mão. Detalhes no [arco da campanha](
 
 Princípios tirados de Detroit: Become Human, Until Dawn, Telltale, Reigns, Hades e Fallen London, adaptados para pausas de
 menos de um minuto. Detalhes e exemplos no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e no
-[roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
+[roteiro da Floresta v2](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
 
 | #    | Requisito                                                                                                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AV24 | Toda escolha explícita grava pelo menos uma marca ou mexe num laço. Nenhuma escolha é só enfeite                                                                                   |
+| AV24 | Toda escolha que muda o caminho grava uma marca ou mexe num laço. Recusar e só olhar podem ser neutros                                                                             |
 | AV25 | Nenhuma escolha tem resposta certa óbvia sem custo: cada opção tem uma razão legítima dentro da história (dilema entre dois bens)                                                  |
 | AV26 | Antes de uma escolha grande, há pelo menos um indício de que as opções levam a lugares diferentes (vislumbre da lamparina, fala de companheiro, presságio)                         |
 | AV27 | Laços com cada companheiro, em 5 degraus sem números na tela, mudando falas, reações e o papel dele no final. Laço baixo nunca trava o avanço                                      |
@@ -197,9 +198,9 @@ conteúdo da sessão, e a aventura, do palco.
 
 ## Em aberto
 
-- Aprovar o [roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) antes de mexer no código.
+- Aprovar o [roteiro da Floresta v2](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) antes de mexer no código.
 - Quest ligada a uma tarefa específica ou sorteada entre as do dia.
 - Os cenários das próximas regiões: quem produz e com qual ferramenta (a prova do PixelLab responde).
 
 Resolvido em 19/12/2026: a ferida e o dilema de cada companheiro estão no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md), e
-as ervas da Floresta foram calibradas por simulação no [roteiro](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) (bolsa de 6, busca com luz a 5).
+as ervas da Floresta foram calibradas por simulação no [roteiro](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) (bolsa de 6, busca com luz a 5).

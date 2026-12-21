@@ -35,5 +35,29 @@
     "frames": 6,
     "size": 36,
     "fps": 12
+  },
+  "fluxo": {
+    "sheet": "/sprites/vfx/fluxo.webp",
+    "frames": 14,
+    "size": 98,
+    "fps": 12
+  },
+  "escudo": {
+    "sheet": "/sprites/vfx/escudo.webp",
+    "frames": 22,
+    "size": 130,
+    "fps": 18
+  },
+  "critico": {
+    "sheet": "/sprites/vfx/critico.webp",
+    "frames": 8,
+    "size": 72,
+    "fps": 16
+  },
+  "abertura": {
+    "sheet": "/sprites/vfx/abertura.webp",
+    "frames": 14,
+    "size": 248,
+    "fps": 20
   }
 }

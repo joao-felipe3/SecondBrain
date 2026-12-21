@@ -211,7 +211,9 @@ export class GameEventsListener {
           })
         : 0;
     const modState = await this.character.modifierState(userId, completedAt);
-    const comboWindow = resolveCharacterClass(modState.characterClass).anchorComboWindowMinutes;
+    const longAnchor = modState.unlockedSkillIds?.includes('exec_long_anchor') ? 10 : 0;
+    const comboWindow =
+      resolveCharacterClass(modState.characterClass).anchorComboWindowMinutes + longAnchor;
     const anchorCombo = await this.anchorComboOf(userId, task, completedAt, comboWindow);
     const reward = rewardForTask(
       { ...facts, trivialsEarlierToday },

@@ -85,6 +85,7 @@ export function expandFilters(filters: TaskFilters): Required<TaskFilters> {
     statusFilter: filters.statusFilter ?? '',
     difficultyFilter: filters.difficultyFilter ?? '',
     dueFilter: filters.dueFilter ?? '',
+    searchQuery: filters.searchQuery ?? '',
   };
 }
 

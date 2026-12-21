@@ -1,6 +1,6 @@
 /**
  * Quem o herói encontra na campanha e quem anda com ele, só na bancada do /hero-lab por enquanto
- * (Project/FASE-10-PIXELLAB-PLANO.md). As falas vêm do roteiro da Floresta e do arco da campanha
+ * (Project/adr/020-phase-10-pixel-art-direction.md). As falas vêm do roteiro da Floresta e do arco da campanha
  * (Project/FASE-10-AVENTURA-*.md); as das outras regiões são amostras até o roteiro de cada uma.
  */
 export interface StoryPerson {

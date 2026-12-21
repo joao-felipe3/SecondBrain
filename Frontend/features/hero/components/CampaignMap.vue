@@ -1,5 +1,5 @@
 <template>
-  <!-- Mapa da campanha (só no /hero-lab, Project/FASE-10-PIXELLAB-PLANO.md): a trilha andada, o herói e a névoa do que
+  <!-- Mapa da campanha (só no /hero-lab, Project/adr/020-phase-10-pixel-art-direction.md): a trilha andada, o herói e a névoa do que
        ainda não abriu. A arte sai de `scripts/action-sprites/campaign_map.py`. -->
   <div ref="frameEl" class="campaign-frame">
     <div class="campaign-map" role="img" :aria-label="summary" :style="{ '--z': `${zoom}px` }">

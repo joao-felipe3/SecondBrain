@@ -59,6 +59,10 @@ export class CombatSession extends Document {
   /** Dia local em que o Escudo de Concentração já foi usado. */
   @Prop({ type: String, default: null })
   shieldUsedDay!: string | null;
+
+  /** Quantas interrupções o Escudo absorveu em `shieldUsedDay`. */
+  @Prop({ type: Number, default: 0 })
+  shieldUses!: number;
 }
 
 export const CombatSessionSchema = SchemaFactory.createForClass(CombatSession);

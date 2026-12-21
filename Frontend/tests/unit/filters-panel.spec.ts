@@ -84,6 +84,7 @@ describe('FiltersPanel', () => {
   it('mostra os filtros antigos e os novos, e a ordenação', () => {
     const w = mountPanel();
     expect(w.findAll('.filter-label').map((l) => l.text())).toEqual([
+      'Buscar',
       'Visões',
       'Projeto',
       'Tipo',

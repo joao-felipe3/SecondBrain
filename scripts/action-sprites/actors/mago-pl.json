@@ -1,0 +1,118 @@
+{
+  "actor": "hero/mago-pl",
+  "source": "assets-raw/pixellab/mago-2/original/Mago_roupa_original/animations",
+  "direction": "south-east",
+  "palette": "palette.json",
+  "exclude": [
+    "63c74d",
+    "3e8948",
+    "265c42",
+    "193c3e",
+    "ff0044",
+    "68386c",
+    "b55088",
+    "f6757a",
+    "e43b44",
+    "a22633",
+    "fee761",
+    "f77622",
+    "be4a2f",
+    "d77643",
+    "e8b796",
+    "c28569",
+    "b86f50",
+    "3e2731"
+  ],
+  "extra": [
+    "b9703f",
+    "96502f",
+    "74391f",
+    "4e2b1c",
+    "7d6940",
+    "5a4a30",
+    "2a2322",
+    "3d302a",
+    "d0b88e",
+    "a58b66",
+    "6c6a6e"
+  ],
+  "fade": ["3d302a", "4e2b1c"],
+  "greyEdge": 130,
+  "loops": ["run", "defend", "gather", "flee"],
+  "actions": {
+    "idle": {
+      "fps": 3,
+      "order": ["cast:0", "cast:0", "cast:1", "cast:1"]
+    },
+    "run": {
+      "fps": 12,
+      "order": ["run:1", "run:2", "run:3", "run:4", "run:5", "run:6", "run:7", "run:8"]
+    },
+    "attack": {
+      "fps": 12,
+      "order": [
+        "attack2:0",
+        "attack2:1",
+        "attack2:2",
+        "attack2:3",
+        "attack2:4",
+        "attack2:5",
+        "attack2:6",
+        "attack2:7",
+        "attack2:8"
+      ]
+    },
+    "defend": {
+      "fps": 8,
+      "order": ["defend:4", "defend:5", "defend:6", "defend:7", "defend:8"]
+    },
+    "hit": {
+      "fps": 12,
+      "order": ["hit:0", "hit:1", "hit:2", "hit:3", "hit:4", "hit:5", "hit:6", "hit:7", "hit:8"]
+    },
+    "victory": {
+      "fps": 9,
+      "order": [
+        "cast:0",
+        "cast:1",
+        "cast:2",
+        "cast:3",
+        "cast:4",
+        "cast:4",
+        "cast:5",
+        "cast:6",
+        "cast:5",
+        "cast:5",
+        "cast:5",
+        "cast:5"
+      ]
+    },
+    "gather": {
+      "fps": 6,
+      "order": [
+        "gather:0",
+        "gather:1",
+        "gather:2",
+        "gather:3",
+        "gather:4",
+        "gather:4",
+        "gather:4",
+        "gather:5",
+        "gather:6",
+        "gather:7",
+        "gather:8"
+      ]
+    },
+    "flee": {
+      "fps": 12,
+      "order": ["flee:1", "flee:2", "flee:3", "flee:4", "flee:5", "flee:6", "flee:7", "flee:8"]
+    },
+    "hide": {
+      "fps": 3,
+      "order": ["hide:7", "hide:7", "hide:7", "hide:8"]
+    }
+  },
+  "directions": {
+    "flee": "south-west"
+  }
+}

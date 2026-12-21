@@ -42,6 +42,14 @@ export class StartAgentRunDto {
   useAutonomousResearch?: boolean;
 
   @ApiPropertyOptional({
+    description:
+      'Usar pesquisa profunda consolidada opcional (GEMINI_DEEP_RESEARCH_MODEL) no lugar de buscas curtas',
+  })
+  @IsOptional()
+  @IsBoolean()
+  useDeepResearch?: boolean;
+
+  @ApiPropertyOptional({
     description: 'Calibrar as horas com a pesquisa de executores reais (usa o modelo forte)',
   })
   @IsOptional()

@@ -79,11 +79,21 @@ describe('useAgentRun', () => {
       .mockResolvedValueOnce(run('running'))
       .mockResolvedValueOnce(run('ready'));
     const { agent } = setup();
-    agent.options.value = { useResearch: true, useAutonomousResearch: true, calibrate: false };
+    agent.options.value = {
+      useResearch: true,
+      useAutonomousResearch: true,
+      useDeepResearch: false,
+      calibrate: false,
+    };
     await agent.start();
     expect(api.request).toHaveBeenCalledWith('/projects/p1/agent/runs', {
       method: 'POST',
-      body: { useResearch: true, useAutonomousResearch: true, calibrate: false },
+      body: {
+        useResearch: true,
+        useAutonomousResearch: true,
+        useDeepResearch: false,
+        calibrate: false,
+      },
     });
     expect(agent.isRunning.value).toBe(true);
 

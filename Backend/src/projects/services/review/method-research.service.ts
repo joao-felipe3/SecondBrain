@@ -156,7 +156,7 @@ export class MethodResearchService {
 
   async research(
     projectId: string,
-    opts: { objective?: string; kind?: ResearchKind; now?: Date } = {},
+    opts: { objective?: string; kind?: ResearchKind; deep?: boolean; now?: Date } = {},
   ): Promise<MethodResearch> {
     const kind = opts.kind ?? 'method';
     const now = opts.now ?? new Date();
@@ -218,17 +218,33 @@ export class MethodResearchService {
             : kind === 'curriculum'
               ? buildAutonomousResearchPrompt({ ...input, focus })
               : buildMethodResearchPrompt({ ...input, packageNames: names.slice(0, 40) });
-    const focuses =
-      kind === 'curriculum' ? pendingFocuses.slice(0, dailyLimit - searchesToday) : [undefined];
+    const useDeep = kind === 'curriculum' && opts.deep === true;
+    const focuses = useDeep
+      ? ['deep-research']
+      : kind === 'curriculum'
+        ? pendingFocuses.slice(0, dailyLimit - searchesToday)
+        : [undefined];
     let completedSearches = 0;
     let lastMethod = '';
     let lastSources: { title: string; url: string }[] = [];
     for (const focus of focuses) {
       try {
-        const found = await this.executor.searchGrounded(buildPrompt(focus), {
-          promptId: `projects.${kind}-research`,
-          maxOutputTokens: kind === 'curriculum' ? 2500 : undefined,
-        });
+        const promptText = useDeep
+          ? buildAutonomousResearchPrompt({
+              ...input,
+              focus:
+                'dossiê completo e consolidado: currículo, pré-requisitos, marcos observáveis, prática deliberada, referências confiáveis e erros comuns',
+            })
+          : buildPrompt(focus);
+        const found = useDeep
+          ? await this.executor.searchDeepResearch(promptText, {
+              promptId: `projects.${kind}-deep-research`,
+              maxOutputTokens: 16384,
+            })
+          : await this.executor.searchGrounded(promptText, {
+              promptId: `projects.${kind}-research`,
+              maxOutputTokens: kind === 'curriculum' ? 2500 : undefined,
+            });
         const method = found.text.trim();
         if (!method) {
           this.logger.warn(

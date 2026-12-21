@@ -119,7 +119,12 @@ export class FeedbackService {
         suggestion: feedbackObj?.suggestion || fallback.suggestion,
       };
 
-      await this.saveSuccessFeedback({ task, checklistSummary, timeSpentMinutes, feedbackObj: normalized });
+      await this.saveSuccessFeedback({
+        task,
+        checklistSummary,
+        timeSpentMinutes,
+        feedbackObj: normalized,
+      });
 
       return normalized;
     } catch (err: unknown) {
@@ -130,7 +135,12 @@ export class FeedbackService {
         error: err as Error,
       });
       try {
-        await this.saveSuccessFeedback({ task, checklistSummary, timeSpentMinutes, feedbackObj: fallback });
+        await this.saveSuccessFeedback({
+          task,
+          checklistSummary,
+          timeSpentMinutes,
+          feedbackObj: fallback,
+        });
       } catch {
         // Ignore database creation errors when persisting fallback feedback
       }

@@ -1,5 +1,5 @@
 """
-Selos do Mapa de Destinos da Floresta e ícones de laço, feitos no PixelLab (Project/FASE-10-PIXELLAB-PLANO.md).
+Selos do Mapa de Destinos da Floresta e ícones de laço, feitos no PixelLab (Project/adr/020-phase-10-pixel-art-direction.md).
 
     python scripts/action-sprites/destiny_seals.py
 

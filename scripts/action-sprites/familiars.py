@@ -1,5 +1,5 @@
 """
-Familiares que acompanham o herói (Project/FASE-10-PIXELLAB-PLANO.md): junta os quadros do PixelLab em folhas.
+Familiares que acompanham o herói (Project/adr/020-phase-10-pixel-art-direction.md): junta os quadros do PixelLab em folhas.
 
     python scripts/action-sprites/familiars.py
 

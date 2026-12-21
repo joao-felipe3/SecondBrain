@@ -3,7 +3,7 @@
   <section v-if="view?.quest && view.camp" class="camp" aria-label="Acampamento">
     <header class="camp-head">
       <h3>{{ view.camp.scene?.title ?? 'Acampamento' }}</h3>
-      <span>Floresta {{ Math.min(view.focusDone, view.length) }}/{{ view.length }}</span>
+      <span>{{ region.name }} {{ Math.min(view.focusDone, view.length) }}/{{ view.length }}</span>
       <button type="button" class="camp-btn camp-btn--quiet" @click="showMap = !showMap">
         {{ showMap ? 'Fechar mapa' : 'Mapa' }}
       </button>
@@ -23,89 +23,142 @@
       >
         <div class="camp-destiny-sheet">
           <button type="button" class="camp-btn" @click="showDestiny = false">Fechar destinos</button>
-          <DestinyMap :run="destiny" />
+          <DestinyMap
+            :run="destiny"
+            :steps="destinySteps"
+            :title="view.ending?.title"
+            :bonds="forest ? undefined : bonds"
+          />
         </div>
       </div>
     </Teleport>
 
-    <AdventureMap v-if="showMap" :view="view" />
+    <div class="camp-body">
+      <CampScene v-if="!showMap" :cast="cast" :speaker="speaker" :familiar="familiar" :unseen="unseen" />
 
-    <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
-      <img
-        v-if="face"
-        :key="line.who"
-        class="camp-face"
-        :class="{ 'is-unseen': unseen }"
-        :src="`/sprites/adventure/portraits/${face}.webp`"
-        alt=""
-      />
-      <div class="camp-say" aria-live="polite">
-        <strong v-if="SPEAKERS[line.who].name" class="camp-name">
-          {{ SPEAKERS[line.who].name }}
-        </strong>
-        <p>{{ line.text }}</p>
+      <div class="camp-side">
+        <div v-if="showMap">
+          <CampaignMap :region="regionIndex" :max-zoom="2" />
+          <AdventureMap :view="view" />
+          <AdventurePlaces />
+        </div>
+
+        <div v-else-if="line" class="camp-talk" :class="`is-${line.who}`">
+          <img
+            v-if="face"
+            :key="line.who"
+            class="camp-face"
+            :class="{ 'is-unseen': unseen }"
+            :src="face"
+            alt=""
+          />
+          <div class="camp-say" aria-live="polite">
+            <strong v-if="SPEAKERS[line.who].name" class="camp-name">
+              {{ SPEAKERS[line.who].name }}
+            </strong>
+            <p>{{ line.text }}</p>
+          </div>
+        </div>
+
+        <div v-if="!showMap && talking" class="camp-choices">
+          <button type="button" class="camp-btn" @click="next">Continuar ▸</button>
+          <button type="button" class="camp-btn camp-btn--quiet" @click="hearAll">Pular conversa</button>
+        </div>
+
+        <template v-else-if="!showMap">
+          <p class="camp-loot">{{ loot }}</p>
+
+          <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">
+            <strong v-if="view.lampLit">Vislumbre:</strong>
+            {{ view.decision.omen }}
+          </p>
+
+          <p v-if="view.decision?.weighty" class="camp-weighty">Decisão importante</p>
+
+          <div v-if="view.decision" class="camp-choices">
+            <button
+              v-for="option in view.decision.options"
+              :key="option.id"
+              type="button"
+              class="camp-btn"
+              :disabled="busy || !option.available"
+              @click="
+                confirmSkip = false;
+                decide(option.id);
+              "
+            >
+              {{ option.label }}
+              <small v-if="option.herbs"
+                >{{ option.herbs > 0 ? '+' : '' }}{{ option.herbs }} ervas</small
+              >
+              <small v-if="option.stock"
+                >{{ option.stock > 0 ? '+' : '' }}{{ option.stock }} {{ region.stock }}</small
+              >
+              <small v-if="option.risky">dado {{ option.target }}+</small>
+              <small v-else-if="option.risky === false">sem risco</small>
+            </button>
+            <button type="button" class="camp-btn camp-btn--quiet" :disabled="busy" @click="skip">
+              {{ confirmSkip ? 'Entregar a escolha à guilda' : 'Deixar passar' }}
+            </button>
+            <p v-if="confirmSkip" class="camp-omen">
+              Isso entrega a escolha à guilda e pode custar um companheiro. Decida agora, ou confirme
+              tocando de novo.
+            </p>
+            <button
+              v-if="!view.lampLit"
+              type="button"
+              class="camp-btn camp-btn--quiet"
+              :disabled="busy || view.herbs < LAMP_COST"
+              @click="lightLamp"
+            >
+              Acender a lamparina ({{ LAMP_COST }} ervas)
+            </button>
+          </div>
+
+          <div v-else-if="view.camp.outcome" class="camp-outcome" role="status">
+            <p>
+              <strong v-if="decider">{{ decider }} decidiu.</strong>
+              <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
+              {{ view.camp.outcome.text }}
+            </p>
+            <p v-if="view.camp.outcome.remembers" class="camp-remembers">
+              {{ view.camp.outcome.remembers }}
+            </p>
+          </div>
+
+          <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
+
+          <div v-if="!view.decision && (view.lampHelps || view.nextRegion)" class="camp-choices">
+            <button
+              v-if="view.lampHelps"
+              type="button"
+              class="camp-btn camp-btn--quiet"
+              :disabled="busy || view.herbs < LAMP_COST"
+              @click="lightLamp"
+            >
+              Acender a lamparina ({{ LAMP_COST }} ervas)
+            </button>
+            <button
+              v-if="view.nextRegion"
+              type="button"
+              class="camp-btn"
+              :disabled="busy"
+              @click="moveOn"
+            >
+              Seguir para {{ REGIONS[view.nextRegion].to }}
+            </button>
+          </div>
+        </template>
       </div>
     </div>
-
-    <div v-if="talking" class="camp-choices">
-      <button type="button" class="camp-btn" @click="next">Continuar ▸</button>
-      <button type="button" class="camp-btn camp-btn--quiet" @click="hearAll">Pular conversa</button>
-    </div>
-
-    <template v-else>
-      <p class="camp-loot">{{ loot }}</p>
-
-      <p v-if="view.decision?.omen" class="camp-omen" :class="{ 'is-lit': view.lampLit }">
-        <strong v-if="view.lampLit">Vislumbre:</strong>
-        {{ view.decision.omen }}
-      </p>
-
-      <div v-if="view.decision" class="camp-choices">
-        <button
-          v-for="option in view.decision.options"
-          :key="option.id"
-          type="button"
-          class="camp-btn"
-          :disabled="busy || !option.available"
-          @click="decide(option.id)"
-        >
-          {{ option.label }}
-          <small v-if="option.herbs">{{ option.herbs > 0 ? '+' : '' }}{{ option.herbs }} ervas</small>
-          <small v-if="option.risky">dado {{ option.target }}+</small>
-          <small v-else-if="option.risky === false">sem risco</small>
-        </button>
-        <button type="button" class="camp-btn camp-btn--quiet" :disabled="busy" @click="decide(null)">
-          Deixar passar
-        </button>
-        <button
-          v-if="!view.lampLit"
-          type="button"
-          class="camp-btn camp-btn--quiet"
-          :disabled="busy || view.herbs < LAMP_COST"
-          @click="lightLamp"
-        >
-          Acender a lamparina ({{ LAMP_COST }} ervas)
-        </button>
-      </div>
-
-      <div v-else-if="view.camp.outcome" class="camp-outcome" role="status">
-        <p>
-          <strong v-if="decider">{{ decider }} decidiu.</strong>
-          <strong v-if="view.camp.outcome.roll">Dado: {{ view.camp.outcome.roll }}.</strong>
-          {{ view.camp.outcome.text }}
-        </p>
-        <p v-if="view.camp.outcome.remembers" class="camp-remembers">
-          {{ view.camp.outcome.remembers }}
-        </p>
-      </div>
-
-      <p v-if="ending" class="camp-loot">Relíquia: {{ ending.relic }}</p>
-    </template>
 
     <footer class="camp-bag">
       <span class="camp-item">
         <img :src="HERB_ICON" alt="" width="24" height="19" />
         Ervas: {{ view.herbs }}{{ view.herbCap ? `/${view.herbCap}` : '' }}
+      </span>
+      <span v-if="view.stockCap" class="camp-item">
+        {{ stockName }}: {{ view.stock }}/{{ view.stockCap }}
       </span>
       <span class="camp-item">
         <img :src="POTION_ICON" alt="" width="18" height="23" />
@@ -127,9 +180,18 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import CampScene from '~/features/adventure/components/CampScene.vue';
+import { campCast, personOf } from '~/features/adventure/composables/campCast';
+import { familiarFor } from '~/features/adventure/composables/useForestStage';
+import AdventurePlaces from '~/features/adventure/components/AdventurePlaces.vue';
 import AdventureMap from '~/features/adventure/components/AdventureMap.vue';
-import { useAdventure, type Speaker } from '~/features/adventure/composables/useAdventure';
+import { useAdventure } from '~/features/adventure/composables/useAdventure';
+import { REGIONS, regionOf } from '~/features/adventure/composables/regions';
+import { SPEAKERS } from '~/features/adventure/composables/speakers';
+import { notify } from '~/composables/ui/useNotice';
+import CampaignMap from '~/features/hero/components/CampaignMap.vue';
 import DestinyMap from '~/features/hero/components/DestinyMap.vue';
+import { REGION_DESTINY } from '~/features/hero/composables/regionDestiny';
 import { BOND_NAMES, type DestinyRun, type ForestMark } from '~/features/hero/composables/destinyMap';
 
 const HERB_ICON = '/sprites/adventure/erva-mana.png';
@@ -139,27 +201,29 @@ const LAMP_COST = 3;
 const POTION_COST = 3;
 // Nara é só uma voz na névoa até alguém ir atrás dela: o retrato aparece em silhueta
 const NARA_HEARD_DECISION = 'voice';
+// Gloin só conta como laço depois que aparece nas Minas
+const GLOIN_MET_AT = 9;
+// e Korga e Pip, no Pântano
+const PIP_MET_AT = 11;
+// e o arquivista e Ivo, nas Ruínas
+const IVO_MET_AT = 11;
 // Bram só entra na história neste foco; antes dele não há laço para mostrar
 const BRAM_MET_AT = 7;
-// laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
+// na Floresta, laços e Mapa de Destinos são da história de doze focos; a de oito não os tem
 const STORY_WITH_BONDS = 12;
 
-// o arquivo do retrato; o narrador e a irmã de Tomé falam sem um
-const SPEAKERS: Record<Speaker, { name: string; portrait?: string }> = {
-  narrador: { name: '' },
-  agda: { name: 'Mestra Agda', portrait: 'agda' },
-  brasa: { name: 'Brasa', portrait: 'brasa' },
-  rapaz: { name: 'Rapaz da vila', portrait: 'rapaz' },
-  tome: { name: 'Tomé', portrait: 'rapaz' },
-  irma: { name: 'A irmã de Tomé' },
-  goblin: { name: 'Goblin magro', portrait: 'goblin' },
-  bram: { name: 'Bram', portrait: 'bram' },
-  nara: { name: 'Nara', portrait: 'nara' },
-  grolm: { name: 'Grolm', portrait: 'grolm' },
-};
-
-const { view, busy, heard, load, decide, lightLamp, brew, drink } = useAdventure();
+const { view, busy, heard, load, decide, lightLamp, brew, drink, travel } = useAdventure();
 const showMap = ref(false);
+const confirmSkip = ref(false);
+// decisão importante: o primeiro toque só avisa, o segundo entrega
+function skip() {
+  if (view.value?.decision?.weighty && !confirmSkip.value) {
+    confirmSkip.value = true;
+    return;
+  }
+  confirmSkip.value = false;
+  decide(null);
+}
 const showDestiny = ref(false);
 
 /** o final só entra na conversa do acampamento que fechou a região */
@@ -170,17 +234,62 @@ const ending = computed(() => {
 
 const bonds = computed(() => {
   const data = view.value;
-  if (!data || data.length !== STORY_WITH_BONDS) return [];
+  if (!data) return [];
+  if (data.region && data.region !== 'forest') {
+    const { gloin = 0, korga = 0, pip = 0, arquivista = 0, ivo = 0 } = data.bonds;
+    const mines = data.region === 'mines';
+    const withNara = ['nara', 'nara-resgatada', 'nara-voltou'].some((mark) => data.marks.includes(mark));
+    const met = (at: number) => data.focusDone >= at;
+    // Korga e Pip chegam no Pântano e seguem com a guilda
+    const orc =
+      data.region === 'ruins' || data.region === 'salao' || (data.region === 'swamp' && met(PIP_MET_AT));
+    const scholars = data.region === 'salao' || (data.region === 'ruins' && met(IVO_MET_AT));
+    return [
+      { name: 'Bram', level: data.bonds.bram },
+      ...(withNara ? [{ name: 'Nara', level: data.bonds.nara }] : []),
+      ...(!mines || met(GLOIN_MET_AT) ? [{ name: 'Gloin', level: gloin }] : []),
+      ...(orc
+        ? [
+            { name: 'Korga', level: korga },
+            { name: 'Pip', level: pip },
+          ]
+        : []),
+      ...(scholars
+        ? [
+            { name: 'Arquivista', level: arquivista },
+            { name: 'Ivo', level: ivo },
+          ]
+        : []),
+    ];
+  }
+  if (data.length !== STORY_WITH_BONDS) return [];
   return [
     ...(data.focusDone >= BRAM_MET_AT ? [{ name: 'Bram', level: data.bonds.bram }] : []),
     ...(data.marks.includes('nara') ? [{ name: 'Nara', level: data.bonds.nara }] : []),
   ];
 });
 
+const region = computed(() => regionOf(view.value?.region));
+const stockName = computed(() => (region.value.stock ?? '').replace(/^./, (c) => c.toUpperCase()));
+
+async function moveOn() {
+  const to = view.value?.nextRegion;
+  await travel();
+  // o acampamento fecha com a viagem: o aviso diz o que acontece agora
+  if (to && view.value?.region === to)
+    notify(`Você seguiu para ${REGIONS[to].to}. O próximo foco com quest começa a história.`);
+}
+
 /** o Mapa de Destinos abre quando a região termina, e continua à mão depois */
+const forest = computed(() => !view.value?.region || view.value.region === 'forest');
+const regionIndex = computed(() => Object.keys(REGIONS).indexOf(view.value?.region ?? 'forest'));
+const destinySteps = computed(() => {
+  const id = view.value?.region;
+  return id && id !== 'forest' ? REGION_DESTINY[id] : undefined;
+});
 const destiny = computed<DestinyRun | null>(() => {
   const data = view.value;
-  if (!data?.ending || data.length !== STORY_WITH_BONDS) return null;
+  if (!data?.ending || (forest.value && data.length !== STORY_WITH_BONDS)) return null;
   const { bram, nara } = data.bonds;
   return {
     marks: data.marks as ForestMark[],
@@ -191,6 +300,11 @@ const destiny = computed<DestinyRun | null>(() => {
 const loot = computed(() => {
   const data = view.value;
   if (!data?.camp) return '';
+  const stock = data.camp.stockGained ?? 0;
+  if (stock > 0) {
+    const found = data.camp.herbsGained;
+    return `+${stock} de ${region.value.stock}${found > 0 ? ` e +${found} ervas de mana` : ''}`;
+  }
   const { herbsGained } = data.camp;
   // quem sabe se ficou erva para trás é o servidor: a bolsa pode ter esvaziado depois do saque
   const { bagFull } = data.camp;
@@ -207,10 +321,12 @@ const lines = computed(() => [
   ...(view.value?.camp?.scene?.lines ?? []),
   ...(ending.value?.lines ?? []),
 ]);
+const campKey = computed(
+  () => `${view.value?.camp?.focus ?? 0} ${view.value?.camp?.scene?.lines[0]?.text ?? ''}`,
+);
 /** quantas falas já passaram neste acampamento; vale para o painel e para a tela de foco */
 const index = computed(() => {
-  const focus = view.value?.camp?.focus ?? 0;
-  const at = heard.value.focus === focus ? heard.value.line : 0;
+  const at = heard.value.camp === campKey.value ? heard.value.line : 0;
   return Math.max(0, Math.min(at, lines.value.length - 1));
 });
 const line = computed(() => lines.value[index.value] ?? null);
@@ -220,8 +336,18 @@ const unseen = computed(
   () => line.value?.who === 'nara' && view.value?.camp?.decision === NARA_HEARD_DECISION,
 );
 
+const cast = computed(() =>
+  campCast(
+    lines.value.map((said) => said.who),
+    bonds.value,
+    line.value?.who,
+  ),
+);
+const speaker = computed(() => personOf(line.value?.who));
+const familiar = computed(() => familiarFor(view.value?.region ?? 'forest', view.value?.marks));
+
 function go(to: number) {
-  heard.value = { focus: view.value?.camp?.focus ?? 0, line: to };
+  heard.value = { camp: campKey.value, line: to };
 }
 const next = () => go(index.value + 1);
 const hearAll = () => go(lines.value.length - 1);
@@ -280,6 +406,20 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
   padding-top: 0.5rem;
   border-top: 1px solid rgba(90, 58, 28, 0.35);
 }
+/* a cena de um lado e a conversa do outro; sem largura, uma embaixo da outra */
+.camp-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 1rem;
+}
+.camp-body > :deep(.camp-scene) {
+  flex: 1 1 380px;
+}
+.camp-side {
+  flex: 1 1 300px;
+  min-width: 0;
+}
 .camp-talk {
   display: flex;
   align-items: center;
@@ -289,7 +429,7 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 }
 .camp-face {
   flex: none;
-  width: clamp(72px, 14vh, 128px);
+  width: clamp(64px, 10vh, 104px);
   aspect-ratio: 1;
   border: 2px solid #8a6231;
   border-radius: 10px;
@@ -325,6 +465,13 @@ onBeforeUnmount(() => timers.forEach((id) => window.clearTimeout(id)));
 .camp-remembers {
   color: #7c2a0e;
   font-style: italic;
+}
+.camp-weighty {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #e8b04a;
 }
 .camp-omen {
   margin: 0.3rem 0 0.5rem;

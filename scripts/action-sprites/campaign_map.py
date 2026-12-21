@@ -1,5 +1,5 @@
 """
-Mapa da campanha (Project/FASE-10-PIXELLAB-PLANO.md, etapa 6): o pergaminho e os marcos do PixelLab prontos para o `CampaignMap.vue`.
+Mapa da campanha (Project/adr/020-phase-10-pixel-art-direction.md, etapa 6): o pergaminho e os marcos do PixelLab prontos para o `CampaignMap.vue`.
 
     python scripts/action-sprites/campaign_map.py
 

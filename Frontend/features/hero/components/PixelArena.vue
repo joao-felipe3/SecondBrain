@@ -1,5 +1,5 @@
 <template>
-  <!-- O combate em pixel art (Project/FASE-10-ARTE-DIRECAO.md): a sala, os atores e os efeitos na mesma grade,
+  <!-- O combate em pixel art (Project/adr/020-phase-10-pixel-art-direction.md): a sala, os atores e os efeitos na mesma grade,
        ampliados por um inteiro para os pixels não borrarem. Com `compact`, mostra só o meio da sala, onde se luta.
        Anima mesmo com a redução de movimento do sistema, como o Saguão (decisão A1); para calar, há o modo
        minimalista do palco. -->
@@ -90,6 +90,18 @@
           </ActionSpritePlayer>
         </div>
 
+        <!-- o familiar é da arte nova: a antiga tem outra grade -->
+        <SceneFamiliar
+          v-if="newArt && shownFamiliar"
+          :key="shownFamiliar"
+          :familiar="shownFamiliar"
+          :spot="familiarSpot"
+          :zoom="zoom"
+          :moving="gathering && heroAction === 'run'"
+          :faces-left="gathering && gather.flip.value"
+          :victorious="defeated"
+        />
+
         <!-- efeitos por ação do herói (defesa, corrida/fuga, vitória) -->
         <span
           v-if="heroAction === 'defend'"
@@ -106,6 +118,22 @@
           class="pixel-fx is-aura is-loop"
           :style="{ ...near('hero', 0, -34), '--frames': 6, '--size': 36 }"
         />
+        <!-- os momentos do foco: o Fluxo e o Escudo, de relance e sem resposta -->
+        <template v-if="moments.moment.value && !gathering">
+          <span
+            :key="`momento-${moments.stamp.value}`"
+            class="pixel-fx is-moment"
+            :class="`is-${MOMENT_CLASS[moments.moment.value]}`"
+            :style="{ ...momentSpot(moments.moment.value, -30), ...MOMENT_SHEETS[moments.moment.value] }"
+          />
+          <span
+            v-if="MOMENT_LINES[moments.moment.value]"
+            class="pixel-moment-line"
+            :style="momentSpot(moments.moment.value, -62)"
+          >
+            {{ MOMENT_LINES[moments.moment.value] }}
+          </span>
+        </template>
         <span
           v-if="!gathering && enemy.type === 'boss' && combat.gateReasons.length > 0"
           class="pixel-gate-lock"
@@ -174,10 +202,19 @@ import GatherHerbs from '~/features/adventure/components/GatherHerbs.vue';
 import { useGatherDirector } from '~/features/adventure/composables/useGatherDirector';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
+import type { FamiliarId } from '~/features/hero/composables/storyPeople';
 import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { useClassHero, useHeroFamiliar } from '~/features/hero/composables/classHero';
 import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
+import {
+  MOMENT_LINES,
+  type FocusMoment,
+  MOMENT_SHEETS,
+  useFocusMoments,
+} from '~/features/hero/composables/useFocusMoments';
 import { useCombatStore } from '~/stores/combat';
 import { usePlayerStore } from '~/stores/player';
 
@@ -199,8 +236,15 @@ const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   golem: '/sprites/monsters/golem-focus-px/manifest.json',
   boss: '/sprites/monsters/knight-focus-px/manifest.json',
   chief: '/sprites/monsters/chief-focus-px/manifest.json',
+  kobold: '/sprites/monsters/kobold-pl/manifest.json',
+  dorn: '/sprites/monsters/dorn-pl/manifest.json',
+  sapo: '/sprites/monsters/sapo-pl/manifest.json',
+  fogo: '/sprites/monsters/fogo-pl/manifest.json',
+  morga: '/sprites/monsters/morga-pl/manifest.json',
+  armadura: '/sprites/monsters/armadura-pl/manifest.json',
+  livro: '/sprites/monsters/livro-pl/manifest.json',
+  escriba: '/sprites/monsters/escriba-pl/manifest.json',
 };
-const NEW_HERO_URL = '/sprites/hero/aprendiz-pl/manifest.json';
 const SCENE_URL = '/sprites/scenes/masmorra.json';
 /** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
 const FOCUS_DETAIL = 1.6;
@@ -232,15 +276,21 @@ const props = defineProps<{
   focusSprites?: boolean;
   /** quest da Aventura na tarefa em foco: na coleta não há monstro, a não ser que o foco seja interrompido */
   quest?: 'gather' | 'hunt';
+  /** o foco está pausado: o herói se esconde e espera */
+  paused?: boolean;
   /** monstro da região, no lugar do da tarefa */
   monster?: MonsterType;
   /** herói e monstros do PixelLab, numa cena de 480×270 passada em `background` */
   newArt?: boolean;
+  familiar?: FamiliarId;
+  /** a folha cinzenta do monstro; só existe na arte nova */
+  echo?: boolean;
 }>();
 
 const combat = useCombatStore();
 const player = usePlayerStore();
 const fx = useCombatHitFx(combat);
+const moments = useFocusMoments();
 const frameEl = ref<HTMLElement | null>(null);
 const scene = ref<PixelScene>(BARE_SCENE);
 const frameWidth = ref(0);
@@ -329,17 +379,22 @@ const enemy = computed(() => {
   const { chest, head, emoji } = foe.value;
   return { ...actor, chest, head, emoji };
 });
+const classHero = useClassHero();
+const shownFamiliar = useHeroFamiliar(computed(() => props.familiar));
 const heroManifestUrl = computed(() => {
-  if (props.newArt) return NEW_HERO_URL;
+  if (props.newArt) return classHero.value;
   return props.focusSprites ? FOCUS_HERO_URL : HERO_URL;
 });
 const enemyManifestUrl = computed(() => {
+  // o Cavaleiro não tem Eco: é ele quem levanta a névoa
+  if (props.newArt && props.echo && enemy.value.type !== 'boss')
+    return foe.value.manifestUrl.replace(/-p[lx]\//, '-eco/');
   if (props.newArt) return foe.value.manifestUrl;
   return props.focusSprites ? FOCUS_MONSTER_URLS[enemy.value.type] : enemy.value.manifestUrl;
 });
 const defeated = computed(() => combat.entity?.status === 'defeated' || combat.entity?.currentHp === 0);
 const { current: beat, blows } = useCombatChoreography(
-  computed(() => combat.state),
+  computed(() => (props.paused ? 'IDLE' : combat.state)),
   defeated,
   computed(() => (props.newArt ? scriptsFor(foe.value.walkMs) : SCRIPTS)),
 );
@@ -347,7 +402,7 @@ const gathering = computed(() => props.quest === 'gather' && combat.state !== 'I
 const sides = computed(() => (gathering.value ? SIDES.slice(0, 1) : SIDES));
 const pops = computed(() => (gathering.value ? [] : fx.damagePops.value));
 // na coleta o herói anda de erva em erva (só encenação, ver useGatherDirector)
-const gather = useGatherDirector(gathering);
+const gather = useGatherDirector(computed(() => gathering.value && !props.paused));
 /** a câmera da colheita: o fundo é ampliado e desliza com o herói, para ele não parecer parado no mesmo lugar */
 const CAMERA_ZOOM = 1.3;
 const camera = computed(() => {
@@ -364,6 +419,7 @@ const walking = computed(
   () => `left ${gather.walkMs.value}ms linear, top ${gather.walkMs.value}ms linear`,
 );
 const heroAction = computed(() => {
+  if (props.paused && !defeated.value) return 'hide';
   if (!gathering.value) return beat.value.hero;
   return defeated.value ? 'victory' : gather.action.value;
 });
@@ -383,10 +439,29 @@ const monsterAction = computed(() => {
   return beat.value.enemyAt === 1 ? 'run' : 'flee';
 });
 
+/** atrás do herói e um pouco à frente dos pés dele; na coleta, vai junto */
+const familiarSpot = computed((): [number, number] => {
+  const [x, y] = scene.value.stands.hero;
+  const moved = gathering.value ? gather.hero.value : { x: 0, y: 0 };
+  const slid = gathering.value ? gather.cam.value : 0;
+  return [x + moved.x - slid - 52, y + moved.y + 4];
+});
+
 /** posição em pixels da cena (com deslocamento em pixels de arte) → estilo em pixels de tela */
 function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
   return { left: `${(point[0] + dx) * zoom.value}px`, top: `${(point[1] + dy) * zoom.value}px` };
 }
+
+/** os momentos do foco ficam sobre o herói parado, não onde ele estiver golpeando */
+const MOMENT_CLASS = { flow: 'fluxo', shield: 'escudo', crit: 'critico', opening: 'abertura' } as const;
+
+/** o Fluxo e o escudo ficam no herói parado; o crítico e a Abertura, em quem leva o golpe */
+function momentSpot(kind: FocusMoment, dy: number): Record<string, string> {
+  const onFoe = kind === 'crit' || kind === 'opening';
+  return at(onFoe ? scene.value.stands.enemy : scene.value.stands.hero, 0, onFoe ? dy - 10 : dy);
+}
+
+defineExpose({ showMoment: moments.show });
 
 /** um ponto junto de um lutador, onde ele estiver agora, com o deslocamento na escala do sprite dele */
 function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<string, string> {
