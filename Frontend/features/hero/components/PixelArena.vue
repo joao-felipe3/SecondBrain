@@ -1,5 +1,5 @@
 <template>
-  <!-- O combate em pixel art (Project/FASE-10-ARTE-DIRECAO.md): a sala, os atores e os efeitos na mesma grade,
+  <!-- O combate em pixel art (Project/adr/020-phase-10-pixel-art-direction.md): a sala, os atores e os efeitos na mesma grade,
        ampliados por um inteiro para os pixels não borrarem. Com `compact`, mostra só o meio da sala, onde se luta.
        Anima mesmo com a redução de movimento do sistema, como o Saguão (decisão A1); para calar, há o modo
        minimalista do palco. -->
@@ -118,6 +118,22 @@
           class="pixel-fx is-aura is-loop"
           :style="{ ...near('hero', 0, -34), '--frames': 6, '--size': 36 }"
         />
+        <!-- os momentos do foco: o Fluxo e o Escudo, de relance e sem resposta -->
+        <template v-if="moments.moment.value && !gathering">
+          <span
+            :key="`momento-${moments.stamp.value}`"
+            class="pixel-fx is-moment"
+            :class="`is-${MOMENT_CLASS[moments.moment.value]}`"
+            :style="{ ...momentSpot(moments.moment.value, -30), ...MOMENT_SHEETS[moments.moment.value] }"
+          />
+          <span
+            v-if="MOMENT_LINES[moments.moment.value]"
+            class="pixel-moment-line"
+            :style="momentSpot(moments.moment.value, -62)"
+          >
+            {{ MOMENT_LINES[moments.moment.value] }}
+          </span>
+        </template>
         <span
           v-if="!gathering && enemy.type === 'boss' && combat.gateReasons.length > 0"
           class="pixel-gate-lock"
@@ -192,6 +208,12 @@ import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useC
 import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
+import {
+  MOMENT_LINES,
+  type FocusMoment,
+  MOMENT_SHEETS,
+  useFocusMoments,
+} from '~/features/hero/composables/useFocusMoments';
 import { useCombatStore } from '~/stores/combat';
 import { usePlayerStore } from '~/stores/player';
 
@@ -266,6 +288,7 @@ const props = defineProps<{
 const combat = useCombatStore();
 const player = usePlayerStore();
 const fx = useCombatHitFx(combat);
+const moments = useFocusMoments();
 const frameEl = ref<HTMLElement | null>(null);
 const scene = ref<PixelScene>(BARE_SCENE);
 const frameWidth = ref(0);
@@ -423,6 +446,17 @@ const familiarSpot = computed((): [number, number] => {
 function at(point: [number, number], dx = 0, dy = 0): Record<string, string> {
   return { left: `${(point[0] + dx) * zoom.value}px`, top: `${(point[1] + dy) * zoom.value}px` };
 }
+
+/** os momentos do foco ficam sobre o herói parado, não onde ele estiver golpeando */
+const MOMENT_CLASS = { flow: 'fluxo', shield: 'escudo', crit: 'critico', opening: 'abertura' } as const;
+
+/** o Fluxo e o escudo ficam no herói parado; o crítico e a Abertura, em quem leva o golpe */
+function momentSpot(kind: FocusMoment, dy: number): Record<string, string> {
+  const onFoe = kind === 'crit' || kind === 'opening';
+  return at(onFoe ? scene.value.stands.enemy : scene.value.stands.hero, 0, onFoe ? dy - 10 : dy);
+}
+
+defineExpose({ showMoment: moments.show });
 
 /** um ponto junto de um lutador, onde ele estiver agora, com o deslocamento na escala do sprite dele */
 function near(side: (typeof SIDES)[number], dx: number, dy: number): Record<string, string> {

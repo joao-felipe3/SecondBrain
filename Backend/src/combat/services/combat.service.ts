@@ -57,6 +57,8 @@ export interface CombatSnapshot {
   focusedSeconds: number;
   damageDealt: number;
   interruptionCount: number;
+  /** dia em que o Escudo de Concentração já segurou uma interrupção (a tela mostra o momento) */
+  shieldUsedDay: string | null;
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
@@ -148,6 +150,7 @@ export class CombatService {
       focusedSeconds: session.focusedSeconds,
       damageDealt: session.damageDealt,
       interruptionCount: session.interruptionCount,
+      shieldUsedDay: session.shieldUsedDay ?? null,
       focusKind: session.focusKind ?? null,
       startedAt: session.startedAt ? session.startedAt.toISOString() : null,
       interruptedAt: session.interruptedAt ? session.interruptedAt.toISOString() : null,

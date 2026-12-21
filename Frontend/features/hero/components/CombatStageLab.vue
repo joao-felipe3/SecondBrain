@@ -161,6 +161,10 @@
         <button type="button" @click="hit(false)">Golpe</button>
         <button type="button" @click="hit(true)">Crítico</button>
         <button type="button" @click="interrupt">Interrupção</button>
+        <button type="button" @click="flowMoment">Momento: Fluxo</button>
+        <button type="button" @click="shieldMoment">Momento: Escudo</button>
+        <button type="button" @click="screenArena?.showMoment('crit')">Momento: Crítico</button>
+        <button type="button" @click="screenArena?.showMoment('opening')">Momento: Abertura</button>
         <button type="button" @click="defeat">Derrota</button>
         <button type="button" @click="pick(monster, newFoe)">Reiniciar</button>
       </div>
@@ -169,7 +173,13 @@
       <PixelArena />
     </div>
     <div v-else-if="view === 'screen'" class="stage-frame is-screen">
-      <PixelArena cover focus-sprites background="/sprites/scenes/masmorra-focus.webp" />
+      <PixelArena
+        ref="screenArena"
+        cover
+        focus-sprites
+        new-art
+        background="/sprites/scenes/trilha-px.webp"
+      />
     </div>
     <div v-else-if="view === 'herbs'" class="stage-frame is-screen">
       <PixelArena
@@ -360,6 +370,19 @@ function hit(crit: boolean) {
   } else {
     combat.applyDamage({ damage, dps: 4, state: state.value, currentHp: hp.value, maxHp: MAX_HP });
   }
+}
+
+/** o aquecimento vira Flow, como no foco de verdade */
+const screenArena = ref<InstanceType<typeof PixelArena> | null>(null);
+
+function flowMoment() {
+  setState('CHARGING');
+  setState('FLOW_STATE');
+}
+
+/** o Escudo de Concentração segura a interrupção: o dia novo no snapshot é o sinal */
+function shieldMoment() {
+  combat.noteShield(`lab-${Date.now()}`);
 }
 
 function interrupt() {

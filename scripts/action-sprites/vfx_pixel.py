@@ -192,7 +192,10 @@ def main() -> None:
         "dust": {"sheet": "/sprites/vfx/dust.webp", "frames": 5, "size": 24, "fps": 14},
         "aura": {"sheet": "/sprites/vfx/aura.webp", "frames": 6, "size": 36, "fps": 12},
     }
-    (OUT / "vfx.json").write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
+    path = OUT / "vfx.json"
+    if path.exists():  # guarda os efeitos de outros scripts, como o `focus_moments.py`
+        meta = {**json.loads(path.read_text(encoding="utf-8")), **meta}
+    path.write_text(json.dumps(meta, indent=2) + "\n", encoding="utf-8")
     print(f"VFX em {OUT}")
 
 

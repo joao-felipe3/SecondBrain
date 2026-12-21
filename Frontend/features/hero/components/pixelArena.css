@@ -147,6 +147,44 @@
   background-image: url('/sprites/vfx/aura.webp');
   animation-duration: 0.65s;
 }
+.pixel-fx.is-moment {
+  animation-duration: var(--dur);
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+}
+.pixel-fx.is-fluxo {
+  background-image: url('/sprites/vfx/fluxo.webp');
+}
+.pixel-fx.is-escudo {
+  background-image: url('/sprites/vfx/escudo.webp');
+}
+.pixel-moment-line {
+  position: absolute;
+  z-index: 4;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: #f2e6c8;
+  text-shadow: 0 1px 2px #000;
+  pointer-events: none;
+  animation: px-moment-line 2s ease-out both;
+}
+@keyframes px-moment-line {
+  0% {
+    opacity: 0;
+    margin-top: 6px;
+  }
+  15%,
+  70% {
+    opacity: 0.9;
+    margin-top: 0;
+  }
+  100% {
+    opacity: 0;
+    margin-top: -4px;
+  }
+}
 .pixel-gate-lock {
   position: absolute;
   z-index: 4;
@@ -286,4 +324,10 @@
 .is-new-art .is-small .pixel-shadow {
   width: calc(var(--z) * 30);
   height: calc(var(--z) * 7);
+}
+.pixel-fx.is-critico {
+  background-image: url('/sprites/vfx/critico.webp');
+}
+.pixel-fx.is-abertura {
+  background-image: url('/sprites/vfx/abertura.webp');
 }
