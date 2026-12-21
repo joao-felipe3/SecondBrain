@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -7,6 +7,8 @@ import {
   PomodoroSessionLoggedEvent,
   TaskPostponedEvent,
 } from '../../shared/events';
+import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
+import { actionFitsTrigger, isDopamineTrigger } from '../rules/intervention-types';
 import {
   IfThenRule,
   type IfThenAction,
@@ -22,6 +24,20 @@ export interface IfThenTriggerContext {
   rating?: number;
   hhmm?: string;
   streak?: number;
+  category?: DopamineCategoryId;
+  /** % da cota do dia antes e depois do sinal: a regra só vale na passagem. */
+  quotaPercentBefore?: number;
+  quotaPercent?: number;
+}
+
+const DEFAULT_QUOTA_PERCENT = 80;
+
+function assertFits(trigger: IfThenTrigger, action: IfThenAction): void {
+  if (!actionFitsTrigger(trigger.type, action.type)) {
+    throw new BadRequestException(
+      'Mostrar a intenção e bloqueio suave só valem para fontes de dopamina e cotas.',
+    );
+  }
 }
 
 @Injectable()
@@ -46,6 +62,7 @@ export class IfThenRulesService {
       enabled?: boolean;
     },
   ) {
+    assertFits(dto.trigger, dto.action);
     const doc = await this.ruleModel.create({
       userId,
       name: dto.name.trim().slice(0, 100),
@@ -73,6 +90,9 @@ export class IfThenRulesService {
     if (!rule) return null;
     // o pedido não entra na consulta: só os campos enviados são aplicados ao documento
     const changes = Object.entries(patch).filter(([, value]) => value !== undefined);
+    if (patch.trigger || patch.action) {
+      assertFits(patch.trigger ?? rule.trigger, patch.action ?? rule.action);
+    }
     rule.set(Object.fromEntries(changes));
     await rule.save();
     return rule.toObject();
@@ -125,6 +145,13 @@ export class IfThenRulesService {
         const maxR = rule.trigger.maxRating ?? 2;
         if (typeof ctx.rating === 'number' && ctx.rating > maxR) continue;
       }
+      if (isDopamineTrigger(triggerType) && rule.trigger.category) {
+        if (rule.trigger.category !== ctx.category) continue;
+      }
+      if (triggerType === 'dopamine-quota') {
+        const limit = rule.trigger.quotaPercent ?? DEFAULT_QUOTA_PERCENT;
+        if ((ctx.quotaPercentBefore ?? 0) >= limit || (ctx.quotaPercent ?? 0) < limit) continue;
+      }
       if (triggerType === 'time-of-day' && rule.trigger.hhmm && ctx.hhmm) {
         if (rule.trigger.hhmm !== ctx.hhmm) continue;
       }
@@ -134,6 +161,7 @@ export class IfThenRulesService {
 
       const item = await this.interventions.createIntervention({
         userId,
+        origin: isDopamineTrigger(triggerType) ? 'os-guardian' : 'app',
         ruleId: String(rule._id),
         triggerType,
         actionType: rule.action.type,

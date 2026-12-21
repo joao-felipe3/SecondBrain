@@ -12,7 +12,9 @@ import {
   UpdateIfThenRuleDto,
   UpsertPrivacyRuleDto,
 } from './dto/monitoring.dto';
+import { DraftIfThenRuleDto, UpdateGuardianConfigDto } from './dto/guardian.dto';
 import { EmaService } from './services/ema.service';
+import { GuardianConfigService, type GuardianConfigView } from './services/guardian-config.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
 import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
@@ -20,6 +22,7 @@ import {
   MonitoringSignalsService,
   type RecordSignalOutcome,
 } from './services/monitoring-signals.service';
+import { RuleDraftService, type RuleDraftView } from './services/rule-draft.service';
 
 @ApiTags('monitoring')
 @Controller('monitoring')
@@ -30,6 +33,8 @@ export class MonitoringController {
     private readonly ifThen: IfThenRulesService,
     private readonly interventions: InterventionEngineService,
     private readonly ema: EmaService,
+    private readonly guardian: GuardianConfigService,
+    private readonly ruleDraft: RuleDraftService,
   ) {}
 
   @Get(':userId/status')
@@ -93,6 +98,30 @@ export class MonitoringController {
     @Body() body: SignalFeedbackDto,
   ): Promise<Record<string, unknown>> {
     return this.signals.feedbackSignal(userId, signalId, body);
+  }
+
+  @Get(':userId/guardian')
+  @ApiOperation({ summary: 'Fontes de dopamina e cotas do Guardião do OS' })
+  getGuardian(@Param('userId') userId: string): Promise<GuardianConfigView> {
+    return this.guardian.get(userId);
+  }
+
+  @Patch(':userId/guardian')
+  @ApiOperation({ summary: 'Atualizar fontes, cotas ou o opt-in de detalhes do Guardião' })
+  updateGuardian(
+    @Param('userId') userId: string,
+    @Body() body: UpdateGuardianConfigDto,
+  ): Promise<GuardianConfigView> {
+    return this.guardian.update(userId, body);
+  }
+
+  @Post(':userId/if-then-rules/draft')
+  @ApiOperation({ summary: 'Montar o rascunho de uma regra Se-Então a partir de uma frase, sem salvar' })
+  draftIfThenRule(
+    @Param('userId') userId: string,
+    @Body() body: DraftIfThenRuleDto,
+  ): Promise<RuleDraftView> {
+    return this.ruleDraft.draft(userId, body.text);
   }
 
   @Get(':userId/if-then-rules')

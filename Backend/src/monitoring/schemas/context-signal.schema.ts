@@ -2,6 +2,7 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { DOPAMINE_CATEGORY_IDS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
 import type {
   ClassificationSource,
   SignalClassification,
@@ -42,13 +43,24 @@ export class ContextSignal extends Document {
 
   @Prop({
     type: String,
-    enum: ['privacy-rule', 'ai', 'heuristic', 'user-corrected'],
+    enum: ['privacy-rule', 'ai', 'heuristic', 'user-corrected', 'guardian'],
     required: true,
   })
   classificationSource!: ClassificationSource;
 
   @Prop({ type: Boolean, default: true })
   allowAiSnapshot!: boolean;
+
+  /** Só nos sinais do Guardião (Fase 13): a categoria e quanto tempo durou. */
+  @Prop({ type: String, enum: [...DOPAMINE_CATEGORY_IDS, null], default: null })
+  dopamineCategory!: DopamineCategoryId | null;
+
+  @Prop({ type: Number, default: null, min: 1 })
+  durationSeconds!: number | null;
+
+  /** Id criado no cliente: reenviar o mesmo sinal depois de uma queda de rede não conta em dobro. */
+  @Prop({ type: String, default: null })
+  clientEventId!: string | null;
 
   @Prop({ type: String, required: true })
   dayKey!: string;
@@ -60,4 +72,8 @@ export class ContextSignal extends Document {
 export const ContextSignalSchema = SchemaFactory.createForClass(ContextSignal);
 ContextSignalSchema.index({ userId: 1, occurredAt: -1 });
 ContextSignalSchema.index({ userId: 1, dayKey: 1 });
+ContextSignalSchema.index(
+  { userId: 1, clientEventId: 1 },
+  { unique: true, partialFilterExpression: { clientEventId: { $type: 'string' } } },
+);
 ContextSignalSchema.plugin(trackChanges('monitoring'));

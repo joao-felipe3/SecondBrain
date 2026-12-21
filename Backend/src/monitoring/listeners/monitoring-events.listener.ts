@@ -6,17 +6,29 @@ import {
   type PomodoroSessionLoggedEvent,
   type TaskStatusMovedEvent,
 } from '../../shared/events';
+import { GuardianSignalsService } from '../services/guardian-signals.service';
 import { MonitoringSignalsService } from '../services/monitoring-signals.service';
 
 @Injectable()
 export class MonitoringEventsListener {
-  constructor(private readonly signals: MonitoringSignalsService) {}
+  constructor(
+    private readonly signals: MonitoringSignalsService,
+    private readonly guardian: GuardianSignalsService,
+  ) {}
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)
   async onPomodoroSessionLogged(event: PomodoroSessionLoggedEvent): Promise<void> {
     const { session, userId } = event;
     if (session.kind === 'short-break' || session.kind === 'long-break') {
       return;
+    }
+
+    if (session.kind === 'maker') {
+      await this.guardian.markInterruptionsOfSession(
+        userId,
+        new Date(session.startedAt),
+        new Date(session.endedAt),
+      );
     }
 
     await this.signals.recordSignal(userId, {

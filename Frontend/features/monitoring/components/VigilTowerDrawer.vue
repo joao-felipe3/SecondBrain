@@ -44,6 +44,14 @@
             <button
               type="button"
               class="vigil-tab"
+              :class="{ 'is-active': activeTab === 'guardian' }"
+              @click="activeTab = 'guardian'"
+            >
+              Guardião
+            </button>
+            <button
+              type="button"
+              class="vigil-tab"
               :class="{ 'is-active': activeTab === 'ema' }"
               @click="activeTab = 'ema'"
             >
@@ -53,6 +61,7 @@
 
           <div class="vigil-body">
             <IfThenRulesTab v-if="activeTab === 'ifthen'" />
+            <DopamineSourcesTab v-else-if="activeTab === 'guardian'" />
             <EmaSummaryTab v-else-if="activeTab === 'ema'" />
             <template v-else>
               <div class="vigil-toolbar">
@@ -123,6 +132,7 @@
 
 <script setup lang="ts">
 import { ref } from 'vue';
+import DopamineSourcesTab from '~/features/monitoring/components/DopamineSourcesTab.vue';
 import EmaSummaryTab from '~/features/monitoring/components/EmaSummaryTab.vue';
 import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 import {
@@ -159,6 +169,7 @@ function sourceLabel(src: ContextSignalView['classificationSource']): string {
   if (src === 'ai') return 'IA';
   if (src === 'user-corrected') return 'Corrigido por você';
   if (src === 'privacy-rule') return 'Regra local';
+  if (src === 'guardian') return 'Guardião';
   return 'Heurística';
 }
 

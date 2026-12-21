@@ -7,6 +7,9 @@ export const RULE_TRIGGER_TYPES = [
   'distraction-streak',
   'low-checkin',
   'focus-interrupted',
+  // Fase 13 (Guardião): abriu uma fonte de dopamina; cota do dia perto do limite
+  'dopamine-source',
+  'dopamine-quota',
 ] as const;
 export type IfThenTriggerType = (typeof RULE_TRIGGER_TYPES)[number];
 
@@ -19,14 +22,21 @@ export const RULE_ACTION_TYPES = [
   'suggest-upkeep',
   'suggest-small-wins',
   'custom-message',
+  // Fase 13, só com os gatilhos de dopamina
+  'show-intention',
+  'soft-block',
 ] as const;
 export type IfThenActionType = (typeof RULE_ACTION_TYPES)[number];
 
+export const isDopamineTrigger = (type: string): boolean =>
+  type === 'dopamine-source' || type === 'dopamine-quota';
+
+/** Mostrar a intenção no lugar do conteúdo só faz sentido quando há um conteúdo aberto. */
+export const actionFitsTrigger = (trigger: IfThenTriggerType, action: IfThenActionType): boolean =>
+  (action !== 'show-intention' && action !== 'soft-block') || isDopamineTrigger(trigger);
+
 export const INTERVENTION_TRIGGER_TYPES = [
   ...RULE_TRIGGER_TYPES,
-  // Fase 13 (Guardião): abriu uma fonte de dopamina; cota do dia perto do limite
-  'dopamine-source',
-  'dopamine-quota',
   // Fase 14 (vitais): um vital ficou crítico; hora da pausa ultradiana
   'vital-critical',
   'ultradian-break',
@@ -35,9 +45,7 @@ export type InterventionTriggerType = (typeof INTERVENTION_TRIGGER_TYPES)[number
 
 export const INTERVENTION_ACTION_TYPES = [
   ...RULE_ACTION_TYPES,
-  // Fase 13
-  'show-intention',
-  'soft-block',
+  // Fase 13: nunca vira ação de regra, porque o Carrasco é só opt-in (ADR-019)
   'hard-block',
   // Fase 14
   'suggest-break',

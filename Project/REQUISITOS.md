@@ -1136,12 +1136,12 @@
 
 | #   | Requisito                                                                                                                                                                                                                                  | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Extrair regras “Se-Então” via chat (gatilho + ação) e salvá-las no schema `if_then_rules` da Fase 11 (`trigger`, `action`, `cooldownMinutes`, `enabled`), sem criar um segundo formato de regra                                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 1   | Extrair regras “Se-Então” via chat (gatilho + ação) e salvá-las no schema `if_then_rules` da Fase 11 (`trigger`, `action`, `cooldownMinutes`, `enabled`), sem criar um segundo formato de regra                                            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 2   | Cliente desktop (Tauri) sincroniza as regras ativas e roda um daemon leve em background. O app continua 100% funcional sem o cliente instalado                                                                                             | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Active Window Polling (ex.: 1s): detectar processo e título e aplicar regex contra uma lista de **fontes de dopamina** configurável, agrupada por categoria (redes sociais, vídeo curto, jogos, notícias, compras)                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Active Window Polling (ex.: 1s): detectar processo e título e aplicar regex contra uma lista de **fontes de dopamina** configurável, agrupada por categoria (redes sociais, vídeo curto, jogos, notícias, compras)                         | Funcional     |    ⬜     |    🟡    |   🟡    | ⬜  |
 | 4   | Extensão de navegador (Chrome/Edge/Firefox) para detectar e agir por **domínio**, já que o título da janela não identifica bem abas como YouTube, Reels ou X                                                                               | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 5   | Enviar sinais sanitizados para `POST /monitoring/:userId/signals` com `source: 'os-guardian'` (Fase 11), registrar interrupções no fluxo da Fase 9 e disparar o `combo-breaker` da Fase 10 quando uma distração quebrar uma sessão de foco | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Privacidade por padrão: logs ficam locais. Para o backend vão só categoria, duração e horário, nunca URL completa nem título de janela, salvo opt-in explícito                                                                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | Enviar sinais sanitizados para `POST /monitoring/:userId/signals` com `source: 'os-guardian'` (Fase 11), registrar interrupções no fluxo da Fase 9 e disparar o `combo-breaker` da Fase 10 quando uma distração quebrar uma sessão de foco | Funcional     |    ⬜     |    ⬜    |   🟡    | ⬜  |
+| 6   | Privacidade por padrão: logs ficam locais. Para o backend vão só categoria, duração e horário, nunca URL completa nem título de janela, salvo opt-in explícito                                                                             | Não Funcional |    ⬜     |    🟡    |   🟡    | ⬜  |
 
 ### Modo Guardião (padrão, amigável)
 
@@ -1150,7 +1150,7 @@
 | 7   | Intervenção gentil: trazer o app ao foco e mostrar a intenção (“Ler 1 página…”) com três saídas de 1 clique: “voltar para a tarefa”, “5 minutos e volto” (adiar) e “deixar passar” (bypass)                                                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 8   | Pausar o Guardião e editar a whitelist a qualquer momento, sem atrito. Fora do horário de trabalho e da rotina (Fase 9), ele não intervém                                                                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 9   | Bloqueio suave durante sessões de foco e intervalos: fontes marcadas mostram a tela da intenção no lugar do conteúdo, mas “deixar passar” continua a 1 clique (absorve o antigo item 22 da Fase 12, “Bloquear redes sociais durante intervalos”) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 10  | Orçamento diário de dopamina **informativo**: cota opcional por categoria (ex.: 30 min de redes), com contador visível e aviso ao se aproximar do limite, sem bloquear                                                                           | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | Orçamento diário de dopamina **informativo**: cota opcional por categoria (ex.: 30 min de redes), com contador visível e aviso ao se aproximar do limite, sem bloquear                                                                           | Funcional |    ⬜     |    🟡    |   🟡    | ⬜  |
 | 11  | Relatório semanal sem culpa: tempo por categoria, horários de pico e gatilhos mais comuns, sugerindo novas regras “Se-Então” com 1 clique                                                                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Modo Carrasco (opcional, opt-in)
@@ -1171,7 +1171,7 @@
 | #   | Requisito                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
 | 20  | Painel “O que o Guardião fez”: histórico de intervenções, bloqueios, bypasses e saídas, com o motivo de cada um, reaproveitando os `intervention_logs` da Fase 11 | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | Regras, cotas, contratos e histórico do Guardião vivem no backend, não presos no cliente desktop, para o Guardião Mobile da Fase 17 só sincronizar                | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | Regras, cotas, contratos e histórico do Guardião vivem no backend, não presos no cliente desktop, para o Guardião Mobile da Fase 17 só sincronizar                | Não Funcional |    ⬜     |    🟡    |   🟡    | ⬜  |
 
 ---
 

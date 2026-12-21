@@ -28,13 +28,13 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 1: regras, cotas e sinais no backend
 
-- [ ] Fontes de dopamina por categoria e cotas opcionais, guardadas no backend (3, 10, 21).
-- [ ] Tela para cadastrar as fontes e as cotas (3, 10).
-- [ ] Aceitar `dopamine-source` e `dopamine-quota` nas regras Se-Então, com `show-intention` e `soft-block` (1).
-- [ ] Sinais com `source: 'os-guardian'`: categoria, duração e horário. O `ContextSignal` ainda não tem duração (5, 6).
-- [ ] Conferir que URL e título de janela não chegam ao backend sem opt-in (6).
-- [ ] Registrar a interrupção no fluxo da Fase 9, ainda sem `combo-breaker` (5).
-- [ ] Extrair a regra Se-Então pelo chat, com confirmação antes de salvar (1).
+- [x] Fontes de dopamina por categoria e cotas opcionais, guardadas no backend (3, 10, 21).
+- [x] Tela para cadastrar as fontes e as cotas (3, 10).
+- [x] Aceitar `dopamine-source` e `dopamine-quota` nas regras Se-Então, com `show-intention` e `soft-block` (1).
+- [x] Sinais com `source: 'os-guardian'`: categoria, duração e horário. O `ContextSignal` ainda não tem duração (5, 6).
+- [x] Conferir que URL e título de janela não chegam ao backend sem opt-in (6).
+- [x] Registrar a interrupção no fluxo da Fase 9, ainda sem `combo-breaker` (5).
+- [x] Extrair a regra Se-Então pelo chat, com confirmação antes de salvar (1).
 
 ### Fatia 2: cliente desktop
 

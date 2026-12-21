@@ -3,6 +3,7 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsISO8601,
   IsObject,
   IsOptional,
   IsString,
@@ -12,6 +13,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { DOPAMINE_CATEGORY_IDS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
 import {
   RULE_ACTION_TYPES,
   RULE_TRIGGER_TYPES,
@@ -48,9 +50,31 @@ export class UpsertPrivacyRuleDto {
 }
 
 export class RecordSignalDto {
+  /** O Guardião não manda texto: só categoria, duração e horário (Fase 13, item 6). */
+  @ValidateIf((dto: RecordSignalDto) => dto.source !== 'os-guardian')
   @IsString()
   @MaxLength(2000)
-  text!: string;
+  text?: string;
+
+  @IsOptional()
+  @IsIn(DOPAMINE_CATEGORY_IDS)
+  dopamineCategory?: DopamineCategoryId;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(86_400)
+  durationSeconds?: number;
+
+  /** Início da visita; sem ele, conta para trás a partir de agora. */
+  @IsOptional()
+  @IsISO8601()
+  occurredAt?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  clientEventId?: string;
 
   @IsOptional()
   @IsIn(['manual', 'app', 'os-guardian'])
@@ -143,6 +167,16 @@ export class IfThenTriggerDto {
   @Min(1)
   @Max(5)
   maxRating?: number;
+
+  @IsOptional()
+  @IsIn(DOPAMINE_CATEGORY_IDS)
+  category?: DopamineCategoryId;
+
+  @IsOptional()
+  @IsInt()
+  @Min(10)
+  @Max(100)
+  quotaPercent?: number;
 }
 
 export class IfThenActionDto {

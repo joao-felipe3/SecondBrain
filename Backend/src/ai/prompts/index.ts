@@ -34,4 +34,5 @@ export * from './rpg/rpg-entity.prompts';
 export * from './chronicles/bard-weekly.prompts';
 export * from './chronicles/mentor-counsel.prompts';
 export * from './monitoring/classify-signal.prompts';
+export * from './monitoring/extract-rule.prompts';
 export * from './cognitive/woop.prompts';

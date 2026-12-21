@@ -27,14 +27,56 @@ export interface ContextSignalView {
   classification: SignalClassification;
   confidence: number;
   rationale: string;
-  classificationSource: 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected';
+  classificationSource: 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected' | 'guardian';
   allowAiSnapshot: boolean;
+  /** Só nos sinais do Guardião (Fase 13). */
+  dopamineCategory?: DopamineCategoryId | null;
+  durationSeconds?: number | null;
   dayKey: string;
   occurredAt: string;
 }
 
+/** Fontes de dopamina do Guardião (Fase 13), na ordem da tela. */
+export const DOPAMINE_CATEGORY_LABELS = {
+  social: 'Redes sociais',
+  'short-video': 'Vídeo curto',
+  games: 'Jogos',
+  news: 'Notícias',
+  shopping: 'Compras',
+} as const;
+export type DopamineCategoryId = keyof typeof DOPAMINE_CATEGORY_LABELS;
+export type DopamineMatchType = 'domain' | 'app' | 'title';
+
+export interface DopamineSourceView {
+  matchType: DopamineMatchType;
+  pattern: string;
+}
+
+export interface DopamineCategoryView {
+  id: DopamineCategoryId;
+  enabled: boolean;
+  sources: DopamineSourceView[];
+  dailyQuotaMinutes: number | null;
+}
+
+export interface GuardianConfigView {
+  categories: DopamineCategoryView[];
+  shareDetails: boolean;
+}
+
+export interface GuardianConfigPatch {
+  shareDetails?: boolean;
+  categories?: Array<Pick<DopamineCategoryView, 'id'> & Partial<DopamineCategoryView>>;
+}
+
 export type IfThenTriggerType =
-  'task-postponed' | 'time-of-day' | 'distraction-streak' | 'low-checkin' | 'focus-interrupted';
+  | 'task-postponed'
+  | 'time-of-day'
+  | 'distraction-streak'
+  | 'low-checkin'
+  | 'focus-interrupted'
+  | 'dopamine-source'
+  | 'dopamine-quota';
 
 export type IfThenActionType =
   | 'suggest-5min-sprint'
@@ -44,19 +86,15 @@ export type IfThenActionType =
   | 'suggest-decompose'
   | 'suggest-upkeep'
   | 'suggest-small-wins'
-  | 'custom-message';
+  | 'custom-message'
+  | 'show-intention'
+  | 'soft-block';
 
 /** Gatilhos e ações das intervenções: os das regras e os do Guardião (Fase 13) e dos vitais (Fase 14). ADR-023. */
-export type InterventionTriggerType =
-  IfThenTriggerType | 'dopamine-source' | 'dopamine-quota' | 'vital-critical' | 'ultradian-break';
+export type InterventionTriggerType = IfThenTriggerType | 'vital-critical' | 'ultradian-break';
 
 export type InterventionActionType =
-  | IfThenActionType
-  | 'show-intention'
-  | 'soft-block'
-  | 'hard-block'
-  | 'suggest-break'
-  | 'suggest-recovery';
+  IfThenActionType | 'hard-block' | 'suggest-break' | 'suggest-recovery';
 
 export interface IfThenRuleView {
   _id: string;
@@ -67,6 +105,8 @@ export interface IfThenRuleView {
     hhmm?: string;
     minStreak?: number;
     maxRating?: number;
+    category?: DopamineCategoryId;
+    quotaPercent?: number;
   };
   action: {
     type: IfThenActionType;
@@ -75,6 +115,12 @@ export interface IfThenRuleView {
   };
   cooldownMinutes: number;
   enabled: boolean;
+}
+
+/** Rascunho montado a partir de uma frase; só vira regra quando a pessoa confirma. */
+export interface RuleDraftView extends Pick<IfThenRuleView, 'name' | 'trigger' | 'action'> {
+  warnings: string[];
+  source: 'local' | 'ai';
 }
 
 export interface InterventionLogView {
@@ -119,11 +165,12 @@ const rules = ref<MonitoringPrivacyRuleView[]>([]);
 const ifThenRules = ref<IfThenRuleView[]>([]);
 const interventions = ref<InterventionLogView[]>([]);
 const emaSummary = ref<EmaSummaryView | null>(null);
+const guardian = ref<GuardianConfigView | null>(null);
 const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
-export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'ema';
+export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'ema';
 
 const busy = ref(false);
 const drawerOpen = ref(false);
@@ -135,6 +182,7 @@ export function resetMonitoringState() {
   ifThenRules.value = [];
   interventions.value = [];
   emaSummary.value = null;
+  guardian.value = null;
   loaded.value = false;
   rulesLoaded.value = false;
   promptDue.value = false;
@@ -376,6 +424,27 @@ export function useMonitoring() {
     }
   }
 
+  async function loadGuardian() {
+    try {
+      const userId = encodeURIComponent(getUserId());
+      const res = await get<GuardianConfigView>(`/monitoring/${userId}/guardian`);
+      if (Array.isArray(res?.categories)) guardian.value = res;
+    } catch {
+      // sem servidor em testes unitários
+    }
+  }
+
+  async function updateGuardian(payload: GuardianConfigPatch) {
+    const userId = encodeURIComponent(getUserId());
+    guardian.value = await patch<GuardianConfigView>(`/monitoring/${userId}/guardian`, payload);
+  }
+
+  /** Lê uma frase e devolve a regra montada, sem salvar. */
+  function draftIfThenRule(text: string) {
+    const userId = encodeURIComponent(getUserId());
+    return post<RuleDraftView>(`/monitoring/${userId}/if-then-rules/draft`, { text });
+  }
+
   async function createIfThenRule(payload: {
     name: string;
     trigger: IfThenRuleView['trigger'];
@@ -478,6 +547,7 @@ export function useMonitoring() {
     ifThenRules,
     interventions,
     emaSummary,
+    guardian,
     loaded,
     rulesLoaded,
     promptDue,
@@ -498,6 +568,9 @@ export function useMonitoring() {
     openDrawer,
     closeDrawer,
     submitFeedback,
+    loadGuardian,
+    updateGuardian,
+    draftIfThenRule,
     loadIfThenRules,
     createIfThenRule,
     toggleIfThenRule,
