@@ -26,6 +26,7 @@ export interface TaskFilters {
   statusFilter?: string;
   difficultyFilter?: string;
   dueFilter?: string;
+  searchQuery?: string;
 }
 
 export interface TaskSort {
@@ -57,6 +58,12 @@ export function matchesTaskFilters(
   today: DayKey = dayKey(new Date()),
 ): boolean {
   if (filters.projectFilter && String(task?.project ?? '') !== filters.projectFilter) return false;
+
+  if (filters.searchQuery?.trim()) {
+    const q = filters.searchQuery.trim().toLowerCase();
+    const haystack = `${task?.name ?? ''} ${task?.description ?? ''}`.toLowerCase();
+    if (!haystack.includes(q)) return false;
+  }
 
   if (filters.typeFilter) {
     const taskType = task?.microTaskType || 'task';
@@ -107,6 +114,7 @@ export function countActiveFilters(filters: TaskFilters): number {
     filters.statusFilter,
     filters.difficultyFilter,
     filters.dueFilter,
+    filters.searchQuery?.trim(),
   ].filter(Boolean).length;
 }
 

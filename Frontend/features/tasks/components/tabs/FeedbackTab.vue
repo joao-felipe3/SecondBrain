@@ -380,9 +380,9 @@ onMounted(() => {
 }
 
 .feedback-field {
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(92, 58, 30, 0.25);
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.76);
+  background: rgba(250, 236, 198, 0.72);
   padding: 8px 10px;
 }
 

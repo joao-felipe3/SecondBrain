@@ -1,7 +1,7 @@
 <template>
   <div class="pert-tab">
     <div v-if="task" class="pert-container">
-      <h1 class="text-center py-2">Estimativas PERT</h1>
+      <h1 class="pert-title text-center py-1">Estimativas PERT</h1>
 
       <!-- Inputs -->
       <v-row dense class="pert-inputs">
@@ -87,21 +87,25 @@
         </div>
       </div>
 
-      <!-- Save Button -->
-      <v-btn color="success" variant="flat" @click="savePertEstimates" :disabled="!!validationError">
-        💾 Salvar Estimativas
-      </v-btn>
+      <div class="pert-actions">
+        <button
+          type="button"
+          class="pert-btn pert-btn-save"
+          :disabled="!!validationError"
+          @click="savePertEstimates"
+        >
+          📜 Salvar Estimativas
+        </button>
 
-      <!-- Suggest via LLM -->
-      <v-btn
-        color="info"
-        variant="outlined"
-        @click="suggestEstimates"
-        :loading="suggestLoading"
-        :disabled="suggestLoading || !(task?.name || task?.title)"
-      >
-        💡 Sugerir estimativas
-      </v-btn>
+        <button
+          type="button"
+          class="pert-btn pert-btn-ai"
+          :disabled="suggestLoading || !(task?.name || task?.title)"
+          @click="suggestEstimates"
+        >
+          {{ suggestLoading ? 'Calculando…' : '✨ Sugerir com IA' }}
+        </button>
+      </div>
 
       <!-- Suggestion Status -->
       <v-alert v-if="suggestionError" type="error" variant="tonal" density="comfortable" class="mt-2">
@@ -356,25 +360,84 @@ const suggestEstimates = async () => {
   font-size: 12px;
 }
 
+.pert-title {
+  margin: 0;
+  font-size: 1.95rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #3a1c08;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.75);
+}
+
+.pert-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0 0.75rem;
+}
+
+.pert-btn {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 9px;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    filter 0.15s ease,
+    transform 0.12s ease,
+    opacity 0.15s ease;
+}
+
+.pert-btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.pert-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pert-btn-save {
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  border: 1.5px solid #4e2204;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 150, 0.3),
+    0 2px 5px rgba(30, 12, 2, 0.35);
+}
+
+.pert-btn-ai {
+  background: linear-gradient(180deg, #f8e4a8 0%, #e6c16d 100%);
+  color: #3a1c08;
+  border: 1.5px solid rgba(110, 50, 8, 0.5);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.65),
+    0 2px 4px rgba(45, 22, 6, 0.22);
+}
+
 /* Outputs */
 .pert-outputs {
-  background: transparent;
-  border: none;
-  border-radius: 0;
-  padding: 0 1.5rem;
+  background: rgba(250, 236, 198, 0.42);
+  border: 1px solid rgba(92, 58, 30, 0.24);
+  border-radius: 10px;
+  padding: 0.75rem 1.25rem;
+  margin: 0 0.75rem;
 }
 
 .pert-outputs h4 {
-  margin: 0 0 0.75rem 0;
+  margin: 0 0 0.5rem 0;
   font-size: 14px;
-  color: #3e2723;
+  color: #3a1c08;
 }
 
 .output-row {
   display: flex;
   justify-content: space-between;
   padding: 0.5rem 0;
-  border-bottom: 1px solid #ede4d8;
+  border-bottom: 1px solid rgba(92, 58, 30, 0.18);
 }
 
 .output-row:last-child {
@@ -383,21 +446,53 @@ const suggestEstimates = async () => {
 
 .output-row.recommended {
   background: transparent;
-  padding: 0.5rem 0;
+  padding: 0.55rem 0 0.15rem;
   border-radius: 0;
   border: none;
 }
 
 .output-label {
   font-size: 13px;
-  color: #a6794a;
+  color: #6b4423;
   font-weight: 500;
 }
 
 .output-value {
   font-size: 13px;
-  color: #3e2723;
+  color: #2e1606;
   font-weight: 600;
+}
+
+/* Telas menores / notebook: aumenta levemente a fonte sem afetar telas grandes */
+@media (max-width: 1600px), (max-height: 880px) {
+  .pert-outputs h4 {
+    font-size: 16px;
+  }
+
+  .output-label,
+  .output-value {
+    font-size: 15.5px;
+  }
+
+  .pert-btn {
+    font-size: 1.05rem;
+    padding: 11px 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .pert-outputs h4 {
+    font-size: 17px;
+  }
+
+  .output-label,
+  .output-value {
+    font-size: 16px;
+  }
+
+  .pert-btn {
+    font-size: 1.1rem;
+  }
 }
 
 .empty-state {

@@ -1,5 +1,19 @@
 <template>
-  <svg :width="zoomed ? 117 : 36" :height="zoomed ? 117 : 36" viewBox="0 0 398.6 417.5" xmlns="http://www.w3.org/2000/svg" xmlns:svg="http://www.w3.org/2000/svg" data-name="Camada 1" style="position: absolute; top: -10%; z-index: 4; left: 35%; transform: rotate(80deg);">
+  <svg
+    :width="zoomed ? 117 : 36"
+    :height="zoomed ? 117 : 36"
+    viewBox="0 0 398.6 417.5"
+    xmlns="http://www.w3.org/2000/svg"
+    xmlns:svg="http://www.w3.org/2000/svg"
+    data-name="Camada 1"
+    :style="{
+      position: 'absolute',
+      top: zoomed ? '-14%' : '-10%',
+      zIndex: 4,
+      left: '35%',
+      transform: 'rotate(80deg)',
+    }"
+  >
     <g class="layer">
       <title>Layer 1</title>
       <path d="m342.6,7.7c-4.1,-1.4 -8.8,2.1 -9.4,6.4s2.1,8.5 5.8,10.8s8.2,2.8 12.5,2.7a22.1,22.1 0 0 0 9.2,-2c2.8,-1.5 5.2,-4.2 5.6,-7.3c0.6,-4.8 -3.3,-9.1 -7.8,-10.7s-9.5,-1.1 -14.2,-0.6l-1.7,0.7z" :fill="colors.main" id="svg_1"/>

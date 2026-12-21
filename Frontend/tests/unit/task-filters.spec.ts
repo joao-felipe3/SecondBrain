@@ -224,7 +224,12 @@ describe('useTaskFilterState', () => {
 
   it('começa sem filtros e sem ordenação', () => {
     const { extraFilters, sort, activeExtraCount } = useTaskFilterState();
-    expect(extraFilters.value).toEqual({ statusFilter: '', difficultyFilter: '', dueFilter: '' });
+    expect(extraFilters.value).toEqual({
+      statusFilter: '',
+      difficultyFilter: '',
+      dueFilter: '',
+      searchQuery: '',
+    });
     expect(sort.value).toEqual({ key: '', direction: 'asc' });
     expect(activeExtraCount.value).toBe(0);
   });
@@ -234,17 +239,20 @@ describe('useTaskFilterState', () => {
     const b = useTaskFilterState();
     a.state.statusFilter = 'doing';
     a.state.dueFilter = 'week';
+    a.state.searchQuery = 'louça';
     a.state.sortKey = 'deadline';
     a.state.sortDirection = 'desc';
     expect(b.extraFilters.value).toEqual({
       statusFilter: 'doing',
       difficultyFilter: '',
       dueFilter: 'week',
+      searchQuery: 'louça',
     });
-    expect(b.activeExtraCount.value).toBe(2); // a ordenação não conta
+    expect(b.activeExtraCount.value).toBe(3); // a ordenação não conta
     expect(b.sort.value).toEqual({ key: 'deadline', direction: 'desc' });
     b.reset();
     expect(a.activeExtraCount.value).toBe(0);
+    expect(a.state.searchQuery).toBe('');
     expect(a.sort.value).toEqual({ key: '', direction: 'asc' });
   });
 });

@@ -278,9 +278,10 @@ function handleCrumbClick(item: any) {
   gap: 14px;
   padding: 14px;
   border-radius: 14px;
-  border: 1px solid rgba(166, 121, 74, 0.18);
-  background: linear-gradient(180deg, rgba(255, 248, 236, 0.9), rgba(255, 245, 225, 0.72));
-  box-shadow: 0 10px 24px rgba(54, 34, 16, 0.08);
+  border: 1.5px solid rgba(107, 65, 28, 0.3);
+  background: linear-gradient(180deg, rgba(248, 234, 202, 0.72), rgba(236, 211, 158, 0.58));
+  box-shadow: 0 8px 20px rgba(45, 22, 6, 0.1);
+  font-family: 'Irish Grover', cursive;
 }
 
 .lineage-panel__header {
@@ -306,12 +307,13 @@ function handleCrumbClick(item: any) {
 }
 
 .lineage-panel__toggle {
-  border: 1px solid rgba(166, 121, 74, 0.22);
+  border: 1px solid rgba(107, 65, 28, 0.32);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(248, 234, 202, 0.78);
   padding: 8px 12px;
   font-size: 11px;
-  color: #6f4829;
+  font-family: 'Irish Grover', cursive;
+  color: #4a2810;
 }
 
 .lineage-panel__breadcrumb {
@@ -328,9 +330,10 @@ function handleCrumbClick(item: any) {
   width: 100%;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(166, 121, 74, 0.18);
-  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(107, 65, 28, 0.3);
+  background: rgba(248, 234, 202, 0.75);
   text-align: left;
+  font-family: 'Irish Grover', cursive;
   transition:
     transform 140ms ease,
     box-shadow 140ms ease,
@@ -339,8 +342,8 @@ function handleCrumbClick(item: any) {
 
 .lineage-panel__crumb:not(:disabled):hover {
   transform: translateY(-1px);
-  border-color: rgba(166, 121, 74, 0.36);
-  box-shadow: 0 8px 16px rgba(54, 34, 16, 0.08);
+  border-color: rgba(107, 65, 28, 0.5);
+  box-shadow: 0 6px 14px rgba(45, 22, 6, 0.12);
 }
 
 .lineage-panel__crumb:disabled {
@@ -349,7 +352,13 @@ function handleCrumbClick(item: any) {
 }
 
 .lineage-panel__crumb.is-current {
-  background: linear-gradient(180deg, rgba(212, 165, 116, 0.25), rgba(255, 255, 255, 0.92));
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  border-color: #4e2204;
+}
+
+.lineage-panel__crumb.is-current .lineage-panel__crumb-label,
+.lineage-panel__crumb.is-current .lineage-panel__crumb-meta {
+  color: #fdf2d8;
 }
 
 .lineage-panel__crumb-label {
@@ -368,8 +377,8 @@ function handleCrumbClick(item: any) {
 .lineage-panel__siblings {
   padding: 12px;
   border-radius: 12px;
-  border: 1px solid rgba(166, 121, 74, 0.14);
-  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(107, 65, 28, 0.26);
+  background: rgba(248, 234, 202, 0.65);
 }
 
 .lineage-panel__section-title {
@@ -404,8 +413,9 @@ function handleCrumbClick(item: any) {
   gap: 4px;
   padding: 10px 12px;
   border-radius: 12px;
-  border: 1px solid rgba(166, 121, 74, 0.18);
-  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(107, 65, 28, 0.3);
+  background: rgba(248, 234, 202, 0.85);
+  font-family: 'Irish Grover', cursive;
   text-align: left;
 }
 
