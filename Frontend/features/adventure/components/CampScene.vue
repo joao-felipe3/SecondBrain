@@ -4,7 +4,7 @@
     <div class="pixel-fighter is-camper" :style="place(HERO_SPOT)">
       <span class="pixel-shadow" />
       <ActionSpritePlayer
-        manifest-url="/sprites/hero/aprendiz-pl/manifest.json"
+        :manifest-url="heroManifest"
         action="idle"
         :zoom="zoom"
         :size="48"
@@ -28,6 +28,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
+import { useClassHero } from '~/features/hero/composables/classHero';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import StoryVisitor from '~/features/hero/components/StoryVisitor.vue';
 import type { FamiliarId, StoryPersonId } from '~/features/hero/composables/storyPeople';
@@ -52,6 +53,7 @@ const SEATS: [number, number][] = [
   [176, 142],
 ];
 
+const heroManifest = useClassHero();
 const frame = ref<HTMLElement | null>(null);
 const zoom = ref(1);
 const place = ([x, y]: [number, number]) => ({

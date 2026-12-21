@@ -205,6 +205,7 @@ import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import type { FamiliarId } from '~/features/hero/composables/storyPeople';
 import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
+import { useClassHero } from '~/features/hero/composables/classHero';
 import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
@@ -244,7 +245,6 @@ const FOCUS_MONSTER_URLS: Record<MonsterType, string> = {
   livro: '/sprites/monsters/livro-pl/manifest.json',
   escriba: '/sprites/monsters/escriba-pl/manifest.json',
 };
-const NEW_HERO_URL = '/sprites/hero/aprendiz-pl/manifest.json';
 const SCENE_URL = '/sprites/scenes/masmorra.json';
 /** as folhas do foco têm 1,6× mais pixels e são desenhadas numa grade 2× mais fina que a sala (960×540) */
 const FOCUS_DETAIL = 1.6;
@@ -377,8 +377,9 @@ const enemy = computed(() => {
   const { chest, head, emoji } = foe.value;
   return { ...actor, chest, head, emoji };
 });
+const classHero = useClassHero();
 const heroManifestUrl = computed(() => {
-  if (props.newArt) return NEW_HERO_URL;
+  if (props.newArt) return classHero.value;
   return props.focusSprites ? FOCUS_HERO_URL : HERO_URL;
 });
 const enemyManifestUrl = computed(() => {
