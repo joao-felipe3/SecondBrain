@@ -11,6 +11,8 @@ export * from './tasks/dependency.prompts';
 export * from './tasks/feedback.prompts';
 export * from './tasks/risk.prompts';
 export * from './tasks/rtm.prompts';
+export * from './tasks/task-enrich.prompts';
+export * from './tasks/task-draft.prompts';
 
 // Projects Prompts
 export * from './projects/planning.prompts';

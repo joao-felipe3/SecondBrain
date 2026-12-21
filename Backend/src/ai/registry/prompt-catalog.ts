@@ -54,6 +54,8 @@ import {
 import { buildQuickAddPrompt } from '../prompts/tasks/quick-add.prompts';
 import { buildDayPlanExplainPrompt } from '../prompts/tasks/day-plan-explain.prompts';
 import { buildSplitStepsPrompt } from '../prompts/tasks/split-steps.prompts';
+import { buildTaskEnrichPrompt } from '../prompts/tasks/task-enrich.prompts';
+import { buildTaskDraftPrompt } from '../prompts/tasks/task-draft.prompts';
 import {
   buildCatchballQuestionsPrompt,
   buildEffortEstimatePrompt,
@@ -260,6 +262,46 @@ export const PROMPT_CATALOG = {
     build: buildSplitStepsPrompt,
     output: aiTextList(300, 1, 12),
     budget: { maxPromptTokens: 2000 },
+  }),
+  'tasks.enrich': definePrompt({
+    id: 'tasks.enrich',
+    version: 1,
+    description: 'Enriquece descrição, critério de sucesso, definição de pronto e sub-passos de uma tarefa',
+    model: 'default',
+    format: 'object',
+    build: buildTaskEnrichPrompt,
+    output: aiLooseObject({
+      description: aiRequiredText(1500),
+      successCriteria: aiRequiredText(600),
+      definitionOfDone: aiRequiredText(600),
+      steps: aiTextList(200, 1, 8),
+    }),
+    budget: { maxPromptTokens: 2500 },
+  }),
+  'tasks.draft': definePrompt({
+    id: 'tasks.draft',
+    version: 1,
+    description: 'Preenche automaticamente os campos de uma tarefa nova a partir do título',
+    model: 'default',
+    format: 'object',
+    build: buildTaskDraftPrompt,
+    output: aiLooseObject({
+      description: aiText(1500).optional(),
+      successCriteria: aiText(600).optional(),
+      definitionOfDone: aiText(600).optional(),
+      deadline: aiText(40).optional(),
+      difficult: aiInt(1, 4).optional(),
+      priority: aiInt(1, 4).optional(),
+      kind: aiEnum(['quest', 'upkeep']).optional(),
+      pillar: aiEnum(['sleep', 'food', 'order']).optional(),
+      isHabit: z.boolean().optional(),
+      frequency: aiEnum(['daily', 'weekdays', 'weekly', 'biweekly', 'monthly']).optional(),
+      checklist: z.array(z.string()).max(10).optional(),
+      pertOptimisticMinutes: aiNumber.optional(),
+      pertMostLikelyMinutes: aiNumber.optional(),
+      pertPessimisticMinutes: aiNumber.optional(),
+    }),
+    budget: { maxPromptTokens: 2500 },
   }),
   'tasks.day-plan-explain': definePrompt({
     id: 'tasks.day-plan-explain',

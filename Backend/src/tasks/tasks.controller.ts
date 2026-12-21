@@ -39,9 +39,20 @@ import {
   TasksRecurringService,
   TasksWriteService,
 } from './services/workflow';
-import { ChecklistOperationsService, FeedbackService } from './services/intelligence';
+import {
+  ChecklistOperationsService,
+  FeedbackService,
+  TaskAiAssistantService,
+} from './services/intelligence';
 import { TasksPertService } from './services/analysis';
-import { TaskLineageQueryDto, CompletionFeedbackPayloadDto, CompletionFeedbackResponse } from './dto';
+import {
+  TaskLineageQueryDto,
+  CompletionFeedbackPayloadDto,
+  CompletionFeedbackResponse,
+  TaskAiChecklistDto,
+  TaskAiDraftDto,
+  TaskAiEnrichDto,
+} from './dto';
 import { envNumber } from '../config/env';
 
 @ApiTags('tasks')
@@ -56,6 +67,7 @@ export class TasksController {
     private readonly recurring: TasksRecurringService,
     private readonly completion: TasksCompletionService,
     private readonly checklists: ChecklistOperationsService,
+    private readonly taskAiAssistant: TaskAiAssistantService,
     private readonly feedback: FeedbackService,
     private readonly pert: TasksPertService,
     private readonly hierarchy: TasksHierarchyService,
@@ -247,6 +259,15 @@ export class TasksController {
 
   // ===== ROTAS ESPECÍFICAS DEVEM VIR ANTES DE :id =====
 
+  @Post('ai/draft')
+  @ApiOperation({
+    summary: 'Gerar rascunho completo da tarefa a partir do título (com fallback determinístico)',
+  })
+  @ApiResponse({ status: 200, description: 'Campos sugeridos para preencher o formulário.' })
+  generateTaskDraftWithAi(@Body() body: TaskAiDraftDto) {
+    return this.taskAiAssistant.generateDraftFromTitle(body);
+  }
+
   @Post('ai-suggestions')
   @ApiOperation({
     summary: 'Gerar sugestões de tarefas usando IA baseado nos objetivos do projeto',
@@ -274,6 +295,26 @@ export class TasksController {
   })
   updateMicroTaskChecklist(@Param('id') id: string, @Body() body: UpdateChecklistDto) {
     return this.checklists.updateMicroTaskChecklist(id, body.checklist);
+  }
+
+  @Post(':id/ai/checklist')
+  @ApiOperation({
+    summary: 'Gerar ou complementar checklist via IA (com fallback determinístico)',
+  })
+  @ApiResponse({ status: 200, description: 'Checklist sugerido (e aplicado se apply=true).' })
+  @ApiResponse({ status: 404, description: 'Tarefa não encontrada.' })
+  generateTaskChecklistWithAi(@Param('id') id: string, @Body() body: TaskAiChecklistDto = {}) {
+    return this.taskAiAssistant.generateChecklist(id, body);
+  }
+
+  @Post(':id/ai/enrich')
+  @ApiOperation({
+    summary: 'Enriquecer descrição, critério de sucesso, definição de pronto e passos via IA',
+  })
+  @ApiResponse({ status: 200, description: 'Sugestão estruturada (e aplicada se apply=true).' })
+  @ApiResponse({ status: 404, description: 'Tarefa não encontrada.' })
+  enrichTaskWithAi(@Param('id') id: string, @Body() body: TaskAiEnrichDto = {}) {
+    return this.taskAiAssistant.enrichTask(id, body);
   }
 
   @Patch(':id/checklist/:itemId')

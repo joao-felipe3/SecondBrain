@@ -1,6 +1,7 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { Types } from 'mongoose';
 import { FeedbackService } from '@src/tasks/services/intelligence/feedback.service';
+import { CompletionFeedbackPayloadDto } from '@src/tasks/dto';
 import { InMemoryTaskRepository } from '../../../helpers/repositories';
 
 describe('FeedbackService', () => {
@@ -92,10 +93,32 @@ describe('FeedbackService', () => {
       expect(mockFeedbackModel.create).toHaveBeenCalled();
     });
 
-    it('should track error when AI generation fails during completion feedback', async () => {
+    it('should return deterministic fallback and record error when AI generation fails', async () => {
       mockGeminiService.generateCompletionFeedbackStructured.mockRejectedValueOnce(new Error('AI fail'));
-      await expect(service.generateCompletionFeedback(validTaskId)).rejects.toThrow('AI fail');
-      expect(mockFeedbackModel.create).toHaveBeenCalled();
+      const feedbackStr = await service.generateCompletionFeedback(validTaskId);
+      const parsed = JSON.parse(feedbackStr);
+      expect(parsed.celebration).toContain('Parabéns por concluir');
+      expect(parsed.validation).toContain('Checklist:');
+      expect(parsed.question).toContain('impedimento');
+      expect(parsed.suggestion).toContain('Sugestão:');
+      expect(mockFeedbackModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ error: 'AI fail' }),
+      );
+      expect(mockFeedbackModel.create).toHaveBeenCalledWith(
+        expect.objectContaining({ feedback: expect.stringContaining('Parabéns por concluir') }),
+      );
+    });
+
+    it('should not treat an instantiated DTO with undefined properties as user feedback', async () => {
+      const emptyDto = Object.assign(new CompletionFeedbackPayloadDto(), {
+        celebration: undefined,
+        validation: undefined,
+        question: undefined,
+      });
+      const feedbackStr = await service.generateCompletionFeedback(validTaskId, emptyDto);
+      expect(mockGeminiService.generateCompletionFeedbackStructured).toHaveBeenCalled();
+      expect(feedbackStr).not.toBe('{}');
+      expect(JSON.parse(feedbackStr).celebration).toBe('Parabéns!');
     });
   });
 

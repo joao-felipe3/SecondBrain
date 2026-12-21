@@ -37,6 +37,7 @@ import {
   TasksAiSuggestionsService,
   ChecklistOperationsService,
   TasksAiSuggestionsLoopRunner,
+  TaskAiAssistantService,
 } from './services/intelligence';
 import { TasksHabitsService } from './services/monitoring';
 import { TasksMetricsService, TasksPertService } from './services/analysis';
@@ -85,6 +86,7 @@ const mongooseFeature = MongooseModule.forFeature([
     TasksMetricsService,
     TasksHierarchyService,
     ChecklistOperationsService,
+    TaskAiAssistantService,
     TasksPertService,
     TasksWriteService,
     PertService,
@@ -119,6 +121,7 @@ const mongooseFeature = MongooseModule.forFeature([
     TasksMetricsService,
     TasksHierarchyService,
     ChecklistOperationsService,
+    TaskAiAssistantService,
     TasksPertService,
     TasksWriteService,
     PertService,
