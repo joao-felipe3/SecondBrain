@@ -1,4 +1,7 @@
-import { TaskEnrichAiService, buildTaskEnrichFallback } from '../../../../../src/ai/services/tasks/task-enrich-ai.service';
+import {
+  TaskEnrichAiService,
+  buildTaskEnrichFallback,
+} from '../../../../../src/ai/services/tasks/task-enrich-ai.service';
 import type { GeminiExecutorService } from '../../../../../src/ai/services/core/gemini-executor.service';
 
 describe('TaskEnrichAiService', () => {

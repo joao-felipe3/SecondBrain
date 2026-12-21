@@ -266,7 +266,8 @@ export const PROMPT_CATALOG = {
   'tasks.enrich': definePrompt({
     id: 'tasks.enrich',
     version: 1,
-    description: 'Enriquece descrição, critério de sucesso, definição de pronto e sub-passos de uma tarefa',
+    description:
+      'Enriquece descrição, critério de sucesso, definição de pronto e sub-passos de uma tarefa',
     model: 'default',
     format: 'object',
     build: buildTaskEnrichPrompt,

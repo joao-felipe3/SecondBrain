@@ -1,3 +1,4 @@
+import { TaskAiAssistantService } from '../../../../src/tasks/services/intelligence/task-ai-assistant.service';
 import {
   TaskQueryService,
   TasksCompletionService,
@@ -87,6 +88,7 @@ describe('TasksController', () => {
           TasksRecurringService,
           TasksCompletionService,
           ChecklistOperationsService,
+          TaskAiAssistantService,
           FeedbackService,
           TasksPertService,
           TasksHierarchyService,
