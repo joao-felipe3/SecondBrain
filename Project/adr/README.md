@@ -24,6 +24,7 @@
 | **ADR-018** | Monitoramento assistido, privacidade, regras Se-Então e EMA (Fase 11)                   | Backend e Frontend                  |  ✅ Aceito  | [018-phase-11-assisted-monitoring-and-ema.md](018-phase-11-assisted-monitoring-and-ema.md)                               |
 | **ADR-019** | Guardião do OS amigável por padrão e Modo Carrasco só por opt-in (Fase 13)              | Cliente desktop, Backend e Frontend | 📝 Proposto | [019-os-guardian-friendly-default-and-opt-in-executioner.md](019-os-guardian-friendly-default-and-opt-in-executioner.md) |
 | **ADR-020** | Direção de arte em pixel art da Fase 10 (PixelLab, paleta única e gasto controlado)     | Frontend e arte                     |  ✅ Aceito  | [020-phase-10-pixel-art-direction.md](020-phase-10-pixel-art-direction.md)                                               |
+| **ADR-021** | Equilíbrio das classes e segundo grau da árvore de habilidades                          | Backend e jogo                      | 📝 Proposto | [021-classes-and-skill-tree-progression.md](021-classes-and-skill-tree-progression.md)                                   |
 
 ---
 
