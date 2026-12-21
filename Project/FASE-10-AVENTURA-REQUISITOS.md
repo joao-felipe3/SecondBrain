@@ -114,7 +114,7 @@ emboscada, e no epílogo a vila conta outra história.
 | ---- | ---------------------------------------------------------------------------------------------- |
 | AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         |
 | AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        |
-| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        |
+| AV12 | No herói aparecem a classe, a roupa do nível (Aventureiro) e o familiar equipado               |
 | AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  |
 | AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) |
 | AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      |

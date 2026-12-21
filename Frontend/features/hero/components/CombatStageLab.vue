@@ -277,6 +277,9 @@ const labScene = ref<keyof typeof LAB_SCENES>('trilha-px');
 const LAB_HEROES = {
   'aprendiz-pl': 'Herói novo',
   'escudeiro-pl': 'Escudeiro',
+  'aventureiro-pl': 'Aventureiro',
+  'veterano-pl': 'Veterano',
+  'lendario-pl': 'Lendário',
   'mago-pl': 'Mago (teste)',
   'ladino-pl': 'Ladino (teste)',
   'guardiao-pl': 'Guardião (teste)',

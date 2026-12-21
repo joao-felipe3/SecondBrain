@@ -948,7 +948,7 @@
 | ---- | ---------------------------------------------------------------------------------------------- | ---------------------- |
 | AV10 | Mobs e regiões liberados pelo nível do herói, do slime ao mais difícil                         | 🟡 no código, falta QA |
 | AV11 | Mapa da campanha: onde você está, por onde passou e os caminhos abertos                        | 🟡 no código, falta QA |
-| AV12 | Equipamento conquistado aparece no herói (inclui o item 51: tiers, capa e espada curta)        | ⬜ adiado (herói)      |
+| AV12 | Classe, roupa do nível (Aventureiro) e familiar equipado no herói; capa e espada curta saíram  | 🟡 no código, falta QA |
 | AV13 | Decisões implícitas: constância e interrupções influenciam eventos, sem tirar o que foi ganho  | 🟡 no código, falta QA |
 | AV14 | Uma escolha de uma região volta a ter efeito em outra (personagem que reaparece, porta aberta) | 🟡 no código, falta QA |
 | AV22 | Cada região traz um companheiro ao Saguão, que reflete quem voltou e quem ficou para trás      | 🟡 no código, falta QA |

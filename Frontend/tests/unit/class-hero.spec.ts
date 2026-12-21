@@ -15,3 +15,21 @@ describe('visual do herói por classe', () => {
     expect(heroManifestOf()).toBe('/sprites/hero/aprendiz-pl/manifest.json');
   });
 });
+
+describe('roupa por nível', () => {
+  it('o Aventureiro vira Escudeiro no nível 5 e as outras classes não mudam', () => {
+    expect(heroManifestOf('adventurer', 4)).toContain('aprendiz-pl');
+    expect(heroManifestOf('adventurer', 5)).toContain('escudeiro-pl');
+    for (const [level, hero] of [
+      [10, 'aventureiro-pl'],
+      [20, 'veterano-pl'],
+      [35, 'lendario-pl'],
+    ] as const) {
+      expect(heroManifestOf('adventurer', level)).toContain(hero);
+      expect(existsSync(resolve(__dirname, `../../public${heroManifestOf('adventurer', level)}`))).toBe(
+        true,
+      );
+    }
+    expect(heroManifestOf('mage', 30)).toContain('mago-pl');
+  });
+});

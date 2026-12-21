@@ -21,19 +21,19 @@
       :zoom="zoom"
       :quiet="person !== speaker"
     />
-    <SceneFamiliar :key="familiar" :familiar="familiar" :spot="FAMILIAR_SPOT" :zoom="zoom" />
+    <SceneFamiliar :key="shownFamiliar" :familiar="shownFamiliar!" :spot="FAMILIAR_SPOT" :zoom="zoom" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import ActionSpritePlayer from '~/features/hero/components/ActionSpritePlayer.vue';
-import { useClassHero } from '~/features/hero/composables/classHero';
+import { useClassHero, useHeroFamiliar } from '~/features/hero/composables/classHero';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import StoryVisitor from '~/features/hero/components/StoryVisitor.vue';
 import type { FamiliarId, StoryPersonId } from '~/features/hero/composables/storyPeople';
 
-defineProps<{
+const props = defineProps<{
   cast: StoryPersonId[];
   speaker?: StoryPersonId | null;
   familiar: FamiliarId;
@@ -54,6 +54,7 @@ const SEATS: [number, number][] = [
 ];
 
 const heroManifest = useClassHero();
+const shownFamiliar = useHeroFamiliar(computed(() => props.familiar));
 const frame = ref<HTMLElement | null>(null);
 const zoom = ref(1);
 const place = ([x, y]: [number, number]) => ({

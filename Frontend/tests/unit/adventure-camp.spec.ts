@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
 import {
@@ -75,6 +76,7 @@ const button = (wrapper: Awaited<ReturnType<typeof open>>, text: string) =>
   wrapper.findAll('button').find((b) => b.text().startsWith(text))!;
 
 beforeEach(() => {
+  setActivePinia(createPinia()); // o acampamento lê o familiar equipado
   resetAdventureState();
   resetCharacterState();
   http.get.mockReset();

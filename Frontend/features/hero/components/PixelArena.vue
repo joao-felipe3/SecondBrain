@@ -92,9 +92,9 @@
 
         <!-- o familiar é da arte nova: a antiga tem outra grade -->
         <SceneFamiliar
-          v-if="newArt && familiar"
-          :key="familiar"
-          :familiar="familiar"
+          v-if="newArt && shownFamiliar"
+          :key="shownFamiliar"
+          :familiar="shownFamiliar"
           :spot="familiarSpot"
           :zoom="zoom"
           :moving="gathering && heroAction === 'run'"
@@ -205,7 +205,7 @@ import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import SceneFamiliar from '~/features/hero/components/SceneFamiliar.vue';
 import type { FamiliarId } from '~/features/hero/composables/storyPeople';
 import { SCRIPTS, useCombatChoreography } from '~/features/hero/composables/useCombatChoreography';
-import { useClassHero } from '~/features/hero/composables/classHero';
+import { useClassHero, useHeroFamiliar } from '~/features/hero/composables/classHero';
 import { FOES, scriptsFor } from '~/features/hero/composables/pixellabFoes';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import { useCombatHitFx } from '~/features/hero/composables/useCombatHitFx';
@@ -378,6 +378,7 @@ const enemy = computed(() => {
   return { ...actor, chest, head, emoji };
 });
 const classHero = useClassHero();
+const shownFamiliar = useHeroFamiliar(computed(() => props.familiar));
 const heroManifestUrl = computed(() => {
   if (props.newArt) return classHero.value;
   return props.focusSprites ? FOCUS_HERO_URL : HERO_URL;
