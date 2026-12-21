@@ -79,6 +79,7 @@ describe('filtros e visões', () => {
       statusFilter: '',
       difficultyFilter: '',
       dueFilter: 'today',
+      searchQuery: '',
     });
   });
 
