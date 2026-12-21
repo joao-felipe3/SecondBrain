@@ -1,6 +1,6 @@
 {
   "actor": "hero/mago-pl",
-  "source": "assets-raw/pixellab/mago/original/Mago/animations",
+  "source": "assets-raw/pixellab/mago-2/original/Mago_roupa_original/animations",
   "direction": "south-east",
   "palette": "palette.json",
   "exclude": [
@@ -41,24 +41,34 @@
   "loops": ["run", "defend", "gather", "flee"],
   "actions": {
     "idle": {
-      "fps": 6,
-      "order": [0, 1, 2, 3]
+      "fps": 3,
+      "order": ["cast:0", "cast:0", "cast:1", "cast:1"]
     },
     "run": {
       "fps": 12,
-      "order": ["idle:0", "idle:1", "idle:2", "idle:3"]
+      "order": ["run:1", "run:2", "run:3", "run:4", "run:5", "run:6", "run:7", "run:8"]
     },
     "attack": {
       "fps": 12,
-      "order": [0, 1, 2, 3, 4, 5, 6, 7, 8]
+      "order": [
+        "attack2:0",
+        "attack2:1",
+        "attack2:2",
+        "attack2:3",
+        "attack2:4",
+        "attack2:5",
+        "attack2:6",
+        "attack2:7",
+        "attack2:8"
+      ]
     },
     "defend": {
       "fps": 8,
-      "order": ["idle:0", "idle:0", "idle:0", "idle:0"]
+      "order": ["defend:4", "defend:5", "defend:6", "defend:7", "defend:8"]
     },
     "hit": {
       "fps": 12,
-      "order": ["idle:0", "idle:0", "idle:0", "idle:0"]
+      "order": ["hit:0", "hit:1", "hit:2", "hit:3", "hit:4", "hit:5", "hit:6", "hit:7", "hit:8"]
     },
     "victory": {
       "fps": 9,
@@ -71,23 +81,38 @@
         "cast:4",
         "cast:5",
         "cast:6",
-        "cast:6",
-        "cast:7",
-        "cast:8",
-        "cast:8"
+        "cast:5",
+        "cast:5",
+        "cast:5",
+        "cast:5"
       ]
     },
     "gather": {
       "fps": 6,
-      "order": ["idle:0", "idle:0", "idle:0", "idle:0"]
+      "order": [
+        "gather:0",
+        "gather:1",
+        "gather:2",
+        "gather:3",
+        "gather:4",
+        "gather:4",
+        "gather:4",
+        "gather:5",
+        "gather:6",
+        "gather:7",
+        "gather:8"
+      ]
     },
     "flee": {
       "fps": 12,
-      "order": ["idle:0", "idle:0", "idle:0", "idle:0"]
+      "order": ["flee:1", "flee:2", "flee:3", "flee:4", "flee:5", "flee:6", "flee:7", "flee:8"]
     },
     "hide": {
-      "fps": 6,
-      "order": ["idle:0", "idle:1", "idle:2", "idle:3"]
+      "fps": 3,
+      "order": ["hide:7", "hide:7", "hide:7", "hide:8"]
     }
+  },
+  "directions": {
+    "flee": "south-west"
   }
 }
