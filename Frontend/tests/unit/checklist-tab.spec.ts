@@ -5,7 +5,11 @@ import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import { useTaskStore } from '~/stores/task';
 
 const stubs = {
-  'v-btn': { template: '<button class="add"><slot /></button>' },
+  'v-progress-linear': true,
+  'v-checkbox': true,
+  'v-col': true,
+  'v-text-field': true,
+  'v-row': true,
 };
 
 describe('ChecklistTab: adicionar item', () => {
@@ -16,7 +20,7 @@ describe('ChecklistTab: adicionar item', () => {
     const spy = vi.spyOn(store, 'updateTask').mockResolvedValue(null as any);
     const task = { title: 'nova' } as any;
     const w = mount(ChecklistTab, { props: { task }, global: { stubs } });
-    await w.find('button.add').trigger('click');
+    await w.find('.quick-add-row button').trigger('click');
     expect(task.checklist).toEqual([{ item: 'Novo item', completed: false }]);
     expect(spy).not.toHaveBeenCalled();
   });
@@ -26,7 +30,7 @@ describe('ChecklistTab: adicionar item', () => {
     const spy = vi.spyOn(store, 'updateTask').mockResolvedValue(null as any);
     const task = { _id: 't1', checklist: [] } as any;
     const w = mount(ChecklistTab, { props: { task }, global: { stubs } });
-    await w.find('button.add').trigger('click');
+    await w.find('.quick-add-row button').trigger('click');
     expect(spy).toHaveBeenCalledWith('t1', { checklist: [{ item: 'Novo item', completed: false }] });
   });
 });

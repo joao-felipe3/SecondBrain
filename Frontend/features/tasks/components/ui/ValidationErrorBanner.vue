@@ -1,6 +1,6 @@
 <template>
   <v-alert v-if="errors.length > 0" type="warning" variant="tonal" class="validation-banner">
-    <div class="validation-title">Resolve before completing</div>
+    <div class="validation-title">Antes de concluir</div>
     <ul class="validation-list">
       <li v-for="(error, idx) in errors" :key="idx">{{ error }}</li>
     </ul>

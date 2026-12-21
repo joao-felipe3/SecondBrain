@@ -488,12 +488,91 @@
   justify-content: flex-end;
 }
 
-/* a gaveta é o rolo de pergaminho (ScrollPanel) colado na direita, sem moldura própria */
+/* gaveta em madeira escura e latão envelhecido colada na direita */
 .filter-drawer {
-  width: min(700px, 96vw);
+  width: min(440px, 94vw);
   height: 100%;
   box-sizing: border-box;
-  padding: calc(10px + env(safe-area-inset-top, 0px)) 4px calc(10px + env(safe-area-inset-bottom, 0px));
+  padding: 0;
+}
+
+.guild-filter-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: linear-gradient(180deg, #331908 0%, #1d0f05 100%);
+  border-left: 2.5px solid #b8893a;
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.65);
+  color: #fdf2d8;
+  font-family: 'Irish Grover', cursive;
+}
+
+.guild-filter-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 1rem 1.2rem;
+  background: linear-gradient(180deg, #4b240d 0%, #2f1607 100%);
+  border-bottom: 1.5px solid rgba(184, 137, 58, 0.45);
+}
+
+.guild-filter-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.guild-filter-icon {
+  font-size: 1.45rem;
+  line-height: 1;
+}
+
+.guild-filter-title {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: #fde68a;
+  line-height: 1.1;
+}
+
+.guild-filter-sub {
+  margin: 2px 0 0;
+  font-size: 0.78rem;
+  color: #ebd3a7;
+  opacity: 0.85;
+}
+
+.guild-filter-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(184, 137, 58, 0.5);
+  background: rgba(253, 242, 216, 0.1);
+  color: #fdf2d8;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.guild-filter-close:hover {
+  background: rgba(184, 137, 58, 0.35);
+}
+
+.guild-filter-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.2rem 1.4rem;
+}
+
+.guild-filter-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.guild-filter-body::-webkit-scrollbar-thumb {
+  background: rgba(184, 137, 58, 0.45);
+  border-radius: 999px;
 }
 
 .drawer-enter-active,

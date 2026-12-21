@@ -1,65 +1,133 @@
 <template>
-  <div key="habit-view-content" class="pt-3 px-5 card-content">
-    <div class="title" ref="titleRef" :title="isTruncated ? habit.name : ''">
+  <div key="habit-view-content" class="card-content">
+    <div ref="titleRef" class="title" :title="isTruncated ? habit.name : ''">
       <strong>{{ habit.name }}</strong>
     </div>
-    <em class="description" ref="descriptionRef">{{ habit.description }}</em
-    ><br />
 
-    <!-- Próxima data do hábito -->
-    <div v-if="habit.deadline" class="habit-next-date">
-      📅 Próximo: {{ formatDeadline(habit.deadline) }}
+    <div class="meta-line">
+      <span class="deadline-text" :class="{ 'is-late': isLate && !isDone }">
+        {{ displayDeadline }}
+      </span>
+      <span class="meta-sep">·</span>
+      <span>{{ recurrenceLabel }}</span>
+      <template v-if="habit.pertExpectedMinutes">
+        <span class="meta-sep">·</span>
+        <span>{{ habit.pertExpectedMinutes }}min</span>
+      </template>
     </div>
 
-    <!-- Streak visual em destaque -->
-    <div class="streak-display">
-      <span class="streak-emoji">🔥</span>
-      <span class="streak-count">{{ streakData?.currentStreak || 0 }} dias</span>
+    <div class="center-zone">
+      <div class="crest-wrapper" title="Hábito recorrente">
+        <span class="crest-wing" aria-hidden="true" />
+        <div class="crest-frame">
+          <CrestIcon kind="habit" />
+        </div>
+        <span class="crest-wing" aria-hidden="true" />
+      </div>
     </div>
 
-    <!-- PERT summary (se houver) -->
-    <div v-if="habit.pertExpectedMinutes" class="pert-summary">
-      ⏱️
-      <strong>{{ habit.pertExpectedMinutes }}min 📍 {{ formatRecurrence(habit.recurringRule) }}</strong>
-    </div>
+    <div class="card-footer">
+      <div class="habit-stats-row">
+        <span class="streak-pill" :class="{ 'is-hot': currentStreak > 0 }">
+          🔥 {{ currentStreak }}d<template v-if="adherencePercent > 0"> · {{ adherencePercent }}%</template>
+        </span>
+        <span v-if="checklistTotal > 0" class="checklist-pill">
+          ✓ {{ checklistCompleted }}/{{ checklistTotal }}
+        </span>
+      </div>
 
-    <!-- Mini-stats: aderência % -->
-    <div class="adherence-stats">
-      ✓ Aderência: <strong>{{ streakData?.aderencePercent || 0 }}%</strong>
-    </div>
-
-    <!-- Ações rápidas: Completar e Pular -->
-    <div class="habit-actions">
-      <button class="habit-action-btn complete" @click.stop="handleComplete" :disabled="isLoading">
-        ✅
-      </button>
-      <button class="habit-action-btn skip" @click.stop="handleSkip" :disabled="isLoading">⏭️</button>
+      <div class="habit-actions">
+        <button
+          type="button"
+          class="habit-btn is-complete"
+          :disabled="isLoading"
+          title="Concluir hoje"
+          @click.stop="handleComplete"
+        >
+          ✓ Feito
+        </button>
+        <button
+          type="button"
+          class="habit-btn is-skip"
+          :disabled="isLoading"
+          title="Pular hoje"
+          @click.stop="handleSkip"
+        >
+          Pular
+        </button>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue';
+import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
 import { useTaskStore } from '~/stores/task';
 
-const { habit } = defineProps(['habit']);
+const { habit } = defineProps({
+  habit: {
+    type: Object,
+    required: true,
+  },
+});
 const emit = defineEmits(['complete-habit', 'skip-habit']);
 
 const taskStore = useTaskStore();
 const titleRef = ref(null);
-const descriptionRef = ref(null);
 const isTruncated = ref(false);
-const isDescriptionTruncated = ref(false);
 const isLoading = ref(false);
 let resizeObserver = null;
 
-// Streak data (buscar do store ou calcular localmente)
-const streakData = computed(() => {
-  if (!habit?.parentRecurringId && !habit?._id) return null;
-  const recurringId = habit?.parentRecurringId || habit?._id;
-  // TODO: buscar do store via getter `getStreakForHabit(recurringId)`
-  // Por enquanto, usar dados do hábito diretamente se disponíveis
-  return habit?.streakData || { currentStreak: 0, aderencePercent: 0 };
+const isDone = computed(() => Boolean(habit?.isConcluded) || habit?.status === 'done');
+
+const streakData = computed(() => habit?.streakData || { currentStreak: 0, aderencePercent: 0 });
+const currentStreak = computed(() => Number(streakData.value?.currentStreak) || 0);
+const adherencePercent = computed(() => Number(streakData.value?.aderencePercent) || 0);
+
+const checklistTotal = computed(() => (Array.isArray(habit?.checklist) ? habit.checklist.length : 0));
+const checklistCompleted = computed(() => {
+  if (!Array.isArray(habit?.checklist)) return 0;
+  return habit.checklist.filter((it) => (typeof it === 'object' ? Boolean(it?.completed) : false)).length;
+});
+
+const deadlineDayDiff = computed(() => {
+  if (!habit?.deadline) return null;
+  const now = new Date();
+  const d = new Date(habit.deadline);
+  if (Number.isNaN(d.getTime())) return null;
+  d.setHours(0, 0, 0, 0);
+  now.setHours(0, 0, 0, 0);
+  return Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+});
+
+const isLate = computed(() => deadlineDayDiff.value !== null && deadlineDayDiff.value < 0);
+
+const displayDeadline = computed(() => {
+  if (!habit?.deadline) return 'Sem data';
+  const diff = deadlineDayDiff.value;
+  if (diff === null) return '—';
+  if (isDone.value) {
+    const d = new Date(habit.deadline);
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+  }
+  if (diff < 0) return 'Atrasado';
+  if (diff === 0) return 'Hoje';
+  if (diff === 1) return 'Amanhã';
+  const d = new Date(habit.deadline);
+  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+});
+
+const recurrenceLabel = computed(() => {
+  const freq = String(habit?.recurringRule?.frequency || 'daily').toLowerCase();
+  const map = {
+    daily: 'Diário',
+    weekdays: 'Dias úteis',
+    weekly: 'Semanal',
+    biweekly: 'Quinzenal',
+    monthly: 'Mensal',
+  };
+  return map[freq] || 'Recorrente';
 });
 
 function checkTruncated() {
@@ -71,33 +139,17 @@ function checkTruncated() {
   isTruncated.value = el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
 }
 
-function checkDescriptionTruncated() {
-  const el = descriptionRef.value;
-  if (!el) {
-    isDescriptionTruncated.value = false;
-    return;
-  }
-  isDescriptionTruncated.value = el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth;
-}
-
 onMounted(() => {
   nextTick(checkTruncated);
-  nextTick(checkDescriptionTruncated);
   window.addEventListener('resize', checkTruncated);
-  window.addEventListener('resize', checkDescriptionTruncated);
   if (typeof ResizeObserver !== 'undefined') {
-    resizeObserver = new ResizeObserver(() => {
-      checkTruncated();
-      checkDescriptionTruncated();
-    });
+    resizeObserver = new ResizeObserver(checkTruncated);
     if (titleRef.value) resizeObserver.observe(titleRef.value);
-    if (descriptionRef.value) resizeObserver.observe(descriptionRef.value);
   }
 });
 
 onBeforeUnmount(() => {
   window.removeEventListener('resize', checkTruncated);
-  window.removeEventListener('resize', checkDescriptionTruncated);
   if (resizeObserver) resizeObserver.disconnect();
 });
 
@@ -105,65 +157,28 @@ watch(
   () => habit.name,
   () => nextTick(checkTruncated),
 );
-watch(
-  () => habit.description,
-  () => nextTick(checkDescriptionTruncated),
-);
-
-function formatDeadline(date) {
-  const now = new Date();
-  const d = new Date(date);
-  d.setHours(0, 0, 0, 0);
-  now.setHours(0, 0, 0, 0);
-  const diff = d.getTime() - now.getTime();
-  if (diff === 0) return 'Today';
-  if (diff < 0) return 'OVERDUE!';
-  return d
-    .toLocaleDateString('en-US', { weekday: 'short', day: '2-digit', month: 'short' })
-    .toLowerCase();
-}
-
-/**
- * Formata a regra de recorrência para exibição compacta
- * Ex: "Daily", "Weekly (Mon, Wed, Fri)", "Biweekly", "Monthly"
- */
-function formatRecurrence(rule) {
-  if (!rule) return '—';
-  const { frequency, interval, daysOfWeek } = rule;
-
-  const freqLabel =
-    {
-      daily: 'Daily',
-      weekly: 'Weekly',
-      biweekly: 'Biweekly',
-      monthly: 'Monthly',
-      custom: 'Custom',
-    }[frequency] || frequency;
-
-  if (frequency === 'weekly' && daysOfWeek && daysOfWeek.length > 0) {
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const days = daysOfWeek.map((d) => dayNames[d]).join(', ');
-    return `${freqLabel} (${days})`;
-  }
-
-  if (interval && interval > 1) {
-    return `Every ${interval} ${freqLabel.toLowerCase()}`;
-  }
-
-  return freqLabel;
-}
 
 async function handleComplete() {
-  const result = await taskStore.handleRecurringCompletion(habit._id);
-  if (result.success) {
-    emit('complete-habit', habit._id);
+  isLoading.value = true;
+  try {
+    const result = await taskStore.handleRecurringCompletion(habit._id);
+    if (result.success) {
+      emit('complete-habit', habit._id);
+    }
+  } finally {
+    isLoading.value = false;
   }
 }
 
 async function handleSkip() {
-  const result = await taskStore.skipRecurringTask(habit._id);
-  if (result.success) {
-    emit('skip-habit', habit._id);
+  isLoading.value = true;
+  try {
+    const result = await taskStore.skipRecurringTask(habit._id);
+    if (result.success) {
+      emit('skip-habit', habit._id);
+    }
+  } finally {
+    isLoading.value = false;
   }
 }
 </script>
@@ -171,25 +186,27 @@ async function handleSkip() {
 <style scoped>
 .card-content {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   z-index: 4;
+  display: flex;
+  flex-direction: column;
+  padding: 1.3rem 1rem 0.78rem;
+  box-sizing: border-box;
   color: #3e2723;
   font-family: 'Irish Grover', cursive;
   overflow: hidden;
-  font-size: 12px;
-  line-height: 1.5;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+  font-size: 11px;
+  line-height: 1.25;
+  gap: 0.18rem;
 }
 
 .title {
+  flex-shrink: 0;
   text-align: center;
   font-size: 14px;
-  margin-top: -3px;
+  line-height: 1.18;
+  color: #2e1606;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.7);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
@@ -199,106 +216,136 @@ async function handleSkip() {
   word-break: break-word;
 }
 
-.description {
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  word-break: break-word;
-  margin-bottom: -1rem;
-  font-size: 11px;
-}
-
-/* Próxima data do hábito */
-.habit-next-date {
-  font-size: 11px;
-  color: #5d4037;
-  margin: 2px 0;
-  font-weight: 500;
-}
-
-/* Streak em destaque */
-.streak-display {
+.meta-line {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  margin: 2px 0;
-  padding: 1px 2px;
-  background: rgba(255, 152, 0, 0.15);
-  border-radius: 6px;
-  border: 1px solid rgba(255, 152, 0, 0.3);
-}
-
-.streak-emoji {
-  font-size: 13px;
-}
-
-.streak-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: #e65100;
-}
-
-/* PERT summary */
-.pert-summary {
-  font-size: 11px;
-  padding: 2px 4px;
-  font-weight: 500;
+  flex-wrap: wrap;
+  gap: 0.22rem;
+  font-size: 9.8px;
   color: #5d4037;
-  margin: 2px 0;
 }
 
-/* Recurrence info */
-.recurrence-info {
-  font-size: 10px;
-  color: #6d4c41;
-  margin: 2px 0;
-  padding: 2px 4px;
-  background: rgba(109, 76, 65, 0.08);
-  border-radius: 3px;
+.deadline-text.is-late {
+  color: #a61c1c;
+  font-weight: 700;
 }
 
-/* Aderência stats */
-.adherence-stats {
-  font-size: 11px;
-  color: #5d4037;
-  margin-top: 4px;
-  font-weight: 500;
+.meta-sep {
+  opacity: 0.6;
 }
 
-/* Ações rápidas */
+.center-zone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
+.crest-wrapper {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  gap: 4px;
+}
+
+.crest-wing {
+  flex: 1;
+  height: 1.5px;
+  max-width: 22px;
+  background: linear-gradient(90deg, transparent, rgba(139, 90, 25, 0.55), transparent);
+}
+
+.crest-frame {
+  flex: 0 0 auto;
+  width: 56px;
+  height: 56px;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.habit-stats-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.streak-pill,
+.checklist-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 9.2px;
+  line-height: 1.2;
+  color: #5c3415;
+  background: rgba(92, 58, 30, 0.12);
+  border: 1px solid rgba(92, 58, 30, 0.24);
+  white-space: nowrap;
+}
+
+.streak-pill.is-hot {
+  color: #7c2d12;
+  background: rgba(245, 158, 11, 0.25);
+  border-color: rgba(180, 83, 9, 0.45);
+}
+
+.card-footer {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.22rem;
+}
+
 .habit-actions {
   display: flex;
-  gap: 6px;
+  gap: 5px;
   justify-content: center;
-  margin-top: 6px;
-  padding-top: 4px;
-  border-top: 1px solid rgba(93, 64, 55, 0.2);
 }
 
-.habit-action-btn {
+.habit-btn {
   flex: 1;
-  min-height: 28px;
-  border: 1px solid rgba(93, 64, 55, 0.3);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.7);
+  padding: 4px 6px;
+  border-radius: 7px;
+  font-family: 'Irish Grover', cursive;
+  font-size: 10px;
+  line-height: 1.1;
   cursor: pointer;
-  font-size: 16px;
-  transition: all 0.2s ease;
-  font-weight: 600;
+  transition: filter 0.15s ease, transform 0.12s ease;
 }
 
-.habit-action-btn:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.95);
-  border-color: rgba(93, 64, 55, 0.6);
-  transform: scale(1.05);
+.habit-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
 }
 
-.habit-action-btn:disabled {
+.habit-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.habit-btn.is-complete {
+  background: linear-gradient(180deg, #3f7d36 0%, #2b5924 100%);
+  color: #f6f0dc;
+  border: 1px solid #1e4019;
+}
+
+.habit-btn.is-skip {
+  background: rgba(248, 234, 202, 0.72);
+  color: #4a2810;
+  border: 1px solid rgba(92, 58, 30, 0.38);
 }
 </style>

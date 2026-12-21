@@ -18,7 +18,7 @@ const props = defineProps<{
 }>();
 
 const threat = computed(() => {
-  if (!props.dueDate || props.status === 'completed' || props.kind === 'upkeep') {
+  if (!props.dueDate || props.status === 'completed' || props.status === 'done' || props.kind === 'upkeep') {
     return { inFury: false, threatLevel: 0 };
   }
   const dueMs = new Date(props.dueDate).getTime();

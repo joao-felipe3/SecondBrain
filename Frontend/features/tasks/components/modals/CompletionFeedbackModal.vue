@@ -1,20 +1,28 @@
 <template>
   <v-dialog
     :model-value="isOpen"
-    @update:model-value="handleDialogUpdate"
     max-width="600px"
-    persistent
+    :persistent="saving"
     :class="{ 'loot-drop-active': showLootDrop }"
+    @update:model-value="handleDialogUpdate"
   >
     <v-card class="completion-feedback-modal" elevation="12">
-      <!-- Celebration Message Section -->
+      <!-- Loading State with Skip always visible -->
       <div v-if="loading.feedback" class="loading-section">
-        <v-progress-circular indeterminate color="primary" size="48" />
-        <p class="text-center mt-4">Gerando seu feedback...</p>
+        <v-progress-circular indeterminate color="#6e3208" size="48" />
+        <p class="loading-text mt-4">Consultando o escriba...</p>
+        <button
+          type="button"
+          class="skip-btn skip-btn--loading"
+          data-testid="skip-feedback-btn"
+          @click="handleClose"
+        >
+          Pular agora
+        </button>
       </div>
 
       <template v-else-if="feedback">
-        <!-- Header with Task Title -->
+        <!-- Header -->
         <v-card-title class="modal-header">
           <div class="header-content">
             <span class="task-emoji">🎉</span>
@@ -22,10 +30,23 @@
               <h2>{{ feedback.celebration || 'Tarefa Concluída!' }}</h2>
               <p class="subtitle">{{ task?.name }}</p>
             </div>
+            <button
+              type="button"
+              class="skip-btn skip-btn--header"
+              data-testid="skip-feedback-btn"
+              :disabled="saving"
+              @click="handleClose"
+            >
+              Pular agora
+            </button>
           </div>
         </v-card-title>
 
         <v-card-text class="modal-content">
+          <p v-if="isLocalFallback" class="fallback-notice">
+            Resumo local — escriba de IA indisponível no momento.
+          </p>
+
           <!-- Validation Summary Section -->
           <section v-if="feedback.validation" class="section validation-summary">
             <div class="section-header">
@@ -39,9 +60,11 @@
                   <span class="metric-label">Checklist</span>
                   <span class="metric-value">{{ validationMetrics.checklistPercent }}%</span>
                   <v-progress-linear
-                    :value="validationMetrics.checklistPercent"
-                    color="success"
-                    height="4"
+                    :model-value="validationMetrics.checklistPercent"
+                    color="#7c3f09"
+                    bg-color="rgba(92, 58, 30, 0.16)"
+                    height="5"
+                    rounded
                     class="mt-1"
                   />
                 </div>
@@ -63,35 +86,16 @@
             </div>
           </section>
 
-          <!-- Impediments Question Section -->
-          <section v-if="feedback.question" class="section impediments-section">
+          <!-- Text Suggestion Callout -->
+          <section v-if="suggestionText" class="section suggestion-callout">
             <div class="section-header">
-              <span class="section-icon">❓</span>
-              <h3>Impedimentos</h3>
+              <span class="section-icon">🧭</span>
+              <h3>Próximo Passo Sugerido</h3>
             </div>
-            <p class="question-text">{{ feedback.question }}</p>
-            <div class="impediment-options">
-              <div
-                v-for="(opt, i) in impedimentOptions"
-                :key="opt.key"
-                class="impediment-pill"
-                :class="{ selected: selectedImpedimentIndex === i }"
-                @click="selectImpediment(i)"
-              >
-                {{ opt.label }}
-              </div>
-            </div>
-            <v-textarea
-              v-model="impedimentsAnswer"
-              placeholder="Escreva aqui qualquer impedimento encontrado..."
-              rows="3"
-              variant="outlined"
-              density="compact"
-              hide-details
-            />
+            <p class="suggestion-callout__text">{{ suggestionText }}</p>
           </section>
 
-          <!-- Next Steps Suggestions Section -->
+          <!-- Structured Next Steps Suggestions Section -->
           <section v-if="suggestedSteps.length > 0" class="section next-steps-section">
             <div class="section-header">
               <span class="section-icon">📋</span>
@@ -111,7 +115,34 @@
             </div>
           </section>
 
-          <!-- Loot Drop: a animação de celebração (Fase 6, item 16 religou a opção) -->
+          <!-- Impediments Question Section -->
+          <section v-if="feedback.question" class="section impediments-section">
+            <div class="section-header">
+              <span class="section-icon">❓</span>
+              <h3>Impedimentos</h3>
+            </div>
+            <p class="question-text">{{ feedback.question }}</p>
+            <div class="impediment-options">
+              <button
+                v-for="(opt, i) in impedimentOptions"
+                :key="opt.key"
+                type="button"
+                class="impediment-pill"
+                :class="{ selected: selectedImpedimentIndex === i }"
+                @click="selectImpediment(i)"
+              >
+                {{ opt.label }}
+              </button>
+            </div>
+            <textarea
+              v-model="impedimentsAnswer"
+              class="impediment-textarea"
+              placeholder="Escreva aqui qualquer impedimento encontrado..."
+              rows="3"
+            />
+          </section>
+
+          <!-- Loot Drop Option -->
           <section v-if="!showLootDrop" class="section loot-option">
             <label class="loot-checkbox">
               <input v-model="includeLootDrop" type="checkbox" />
@@ -127,22 +158,26 @@
 
         <!-- Action Buttons -->
         <v-card-actions class="modal-actions">
-          <v-btn variant="text" @click="handleClose" :disabled="saving"> Fechar </v-btn>
+          <p v-if="error" class="inline-save-error">{{ error }}</p>
+          <button
+            type="button"
+            class="action-btn action-btn--ghost"
+            :disabled="saving"
+            @click="handleClose"
+          >
+            Pular agora
+          </button>
           <v-spacer />
-          <v-btn variant="elevated" color="primary" @click="handleConfirm" :loading="saving">
-            Confirmar conclusão + feedback
-          </v-btn>
+          <button
+            type="button"
+            class="action-btn action-btn--primary"
+            :disabled="saving"
+            @click="handleConfirm"
+          >
+            {{ saving ? 'Salvando...' : '📜 Registrar & Concluir' }}
+          </button>
         </v-card-actions>
       </template>
-
-      <!-- Error State -->
-      <div v-else-if="error" class="error-section">
-        <v-alert type="error" class="mb-4">{{ error }}</v-alert>
-        <v-card-actions>
-          <v-spacer />
-          <v-btn @click="handleClose">Fechar</v-btn>
-        </v-card-actions>
-      </div>
     </v-card>
   </v-dialog>
 </template>
@@ -172,7 +207,9 @@ const props = defineProps<Props>();
 const emit = defineEmits(['close', 'confirmed']);
 
 const feedback = ref<Feedback | null>(null);
+const suggestionText = ref('');
 const suggestedSteps = ref<SuggestedStep[]>([]);
+const isLocalFallback = ref(false);
 const impedimentsAnswer = ref('');
 const impedimentOptions = ref([
   { key: 'none', label: 'Nenhum', text: 'Nenhum impedimento', action: null },
@@ -204,30 +241,65 @@ const error = ref('');
 
 const api = useApiFetch();
 
+function computeChecklistPercent(task: any): { percent: number; completed: number; total: number } {
+  const checklist = Array.isArray(task?.checklist) ? task.checklist : [];
+  if (checklist.length === 0) return { percent: 100, completed: 0, total: 0 };
+  const completed = checklist.filter((item: any) =>
+    typeof item === 'object' && item !== null ? Boolean(item.completed) : false,
+  ).length;
+  return {
+    percent: Math.round((completed / checklist.length) * 100),
+    completed,
+    total: checklist.length,
+  };
+}
+
+function buildLocalFallbackFeedback(): Feedback {
+  const taskName = String(props.task?.name || 'Tarefa').trim() || 'Tarefa';
+  const isUpkeep = props.task?.kind === 'upkeep';
+  const { percent, completed, total } = computeChecklistPercent(props.task);
+  const actualMinutes =
+    Number(props.task?.actualTimeSpent) ||
+    (Number(props.task?.pomodorosDid) > 0 ? Number(props.task.pomodorosDid) * 25 : 0);
+  const timeNote = actualMinutes > 0 ? ` Tempo dedicado: ${Math.round(actualMinutes)} min.` : '';
+
+  return {
+    celebration: isUpkeep
+      ? `Manutenção "${taskName}" concluída — ordem e ritmo preservados!`
+      : `Parabéns por concluir "${taskName}"!`,
+    validation:
+      total > 0
+        ? `Checklist: ${percent}% completo (${completed}/${total} passos).${timeNote}`
+        : `Checklist: 100% completo — entrega registrada.${timeNote}`,
+    question: 'Houve algum impedimento durante a execução? (resuma em 1 frase)',
+    suggestion:
+      percent < 100
+        ? 'Sugestão: revisar os pontos não concluídos e planejar o próximo passo (PDCA).'
+        : isUpkeep
+          ? 'Sugestão: aproveitar o ambiente em ordem para seguir seu próximo bloco com leveza.'
+          : 'Sugestão: revisar o resultado entregue e planejar o próximo passo concreto (PDCA).',
+  };
+}
+
 function toFeedbackResponse(payload: unknown): Feedback | null {
   if (!payload) return null;
 
-  // Unwrap possible wrapper { feedback: '...string or object...' }
   let rawAny: unknown = payload;
   if (typeof payload === 'object' && 'feedback' in (payload as Record<string, unknown>)) {
-    // @ts-ignore
     rawAny = (payload as Record<string, unknown>).feedback;
   }
 
-  // If backend returned a JSON string (maybe double-encoded), try parsing up to 3 times
   if (typeof rawAny === 'string') {
     let p: unknown = rawAny;
     for (let i = 0; i < 3; i++) {
       try {
         const parsed = JSON.parse(p as string);
         if (typeof parsed === 'string') {
-          // still a string -> try again
           p = parsed;
           continue;
         }
         return toFeedbackResponse(parsed);
       } catch {
-        // if parse fails on first attempt, try to unescape common patterns
         try {
           const unescaped = (p as string).replace(/\\"/g, '"');
           const parsed2 = JSON.parse(unescaped);
@@ -237,7 +309,7 @@ function toFeedbackResponse(payload: unknown): Feedback | null {
           }
           return toFeedbackResponse(parsed2);
         } catch {
-          // give up after attempts
+          // ignore
         }
         return null;
       }
@@ -248,72 +320,69 @@ function toFeedbackResponse(payload: unknown): Feedback | null {
   if (!rawAny || typeof rawAny !== 'object') return null;
 
   const raw = rawAny as Record<string, unknown>;
-  const celebration = typeof raw.celebration === 'string' ? raw.celebration : '';
-  const validation = typeof raw.validation === 'string' ? raw.validation : '';
-  const question = typeof raw.question === 'string' ? raw.question : '';
+  const celebration = typeof raw.celebration === 'string' ? raw.celebration.trim() : '';
+  const validation = typeof raw.validation === 'string' ? raw.validation.trim() : '';
+  const question = typeof raw.question === 'string' ? raw.question.trim() : '';
 
   if (!celebration && !validation && !question) return null;
 
-  const normalized: Feedback = {
-    celebration,
-    validation,
-    question,
-  };
-
+  const normalized: Feedback = { celebration, validation, question };
   if (typeof raw.suggestion === 'string') {
-    normalized.suggestion = raw.suggestion;
+    normalized.suggestion = raw.suggestion.trim();
   } else if (Array.isArray(raw.suggestion)) {
     normalized.suggestion = raw.suggestion as SuggestedStep[];
-  }
-
-  // Some responses may serialize inner JSON as a string in a single field (legacy). Try parse for main fields.
-  if (!normalized.celebration && typeof raw === 'object') {
-    const combined = Object.values(raw).find(
-      (v) => typeof v === 'string' && /\{\s*"celebration"/.test(v),
-    );
-    if (combined && typeof combined === 'string') {
-      try {
-        const parsedInner = JSON.parse(combined);
-        return toFeedbackResponse(parsedInner);
-      } catch {
-        // ignore
-      }
-    }
   }
 
   return normalized;
 }
 
-// Calculate validation metrics
+function applySuggestion(suggestion: Feedback['suggestion']) {
+  suggestionText.value = '';
+  suggestedSteps.value = [];
+
+  if (!suggestion) return;
+  if (Array.isArray(suggestion)) {
+    suggestedSteps.value = suggestion.filter((s) => s && typeof s.title === 'string');
+    return;
+  }
+
+  const trimmed = suggestion.trim();
+  if (!trimmed) return;
+  if (trimmed.startsWith('[')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) {
+        suggestedSteps.value = parsed.filter((s) => s && typeof s.title === 'string');
+        return;
+      }
+    } catch {
+      // fall through to plain text suggestion
+    }
+  }
+  suggestionText.value = trimmed;
+}
+
 const validationMetrics = computed(() => {
   if (!props.task) return null;
 
-  const checklist = props.task.checklist || [];
-  const checklistPercent = Array.isArray(checklist)
-    ? Math.round(
-        (checklist.filter((item: any) => (typeof item === 'object' ? item.completed : false)).length /
-          checklist.length) *
-          100,
-      ) || 0
-    : 0;
+  const { percent: checklistPercent } = computeChecklistPercent(props.task);
+  const actualTime =
+    Number(props.task.actualTimeSpent) ||
+    (Number(props.task.pomodorosDid) > 0 ? Number(props.task.pomodorosDid) * 25 : 0);
+  const expectedTime = Number(props.task.pertExpectedMinutes || props.task.timeExpectedMinutes || 0);
 
-  // Get actual time spent (from task tracking) - fallback to 0 if not available
-  const actualTime = props.task.actualTimeSpent || 0;
-  const expectedTime = props.task.pertExpectedMinutes || props.task.timeExpectedMinutes || 0;
-
-  // Format times
   const formatMinutes = (minutes: number) => {
+    if (minutes <= 0) return '—';
     if (minutes < 60) return `${Math.round(minutes)}min`;
     const hours = Math.floor(minutes / 60);
     const mins = Math.round(minutes % 60);
     return mins > 0 ? `${hours}h ${mins}min` : `${hours}h`;
   };
 
-  // Determine performance
   let performance = 'Excelente';
   let performanceClass = 'performance-excellent';
 
-  if (expectedTime > 0) {
+  if (expectedTime > 0 && actualTime > 0) {
     const ratio = actualTime / expectedTime;
     if (ratio > 1.5) {
       performance = 'Acima do esperado';
@@ -336,14 +405,12 @@ const validationMetrics = computed(() => {
   };
 });
 
-// Handle dialog open/close
 function handleDialogUpdate(value: boolean) {
-  if (!value) {
-    emit('close');
+  if (!value && !saving.value) {
+    handleClose();
   }
 }
 
-// Generate loot drop styles
 function getLootDropStyle(index: number) {
   const angle = (index / 15) * Math.PI * 2;
   const distance = 100 + Math.random() * 150;
@@ -357,59 +424,49 @@ function getLootDropStyle(index: number) {
     '--y': `${y}px`,
     '--duration': `${duration}s`,
     '--delay': `${delay}s`,
-  } as any;
+  } as Record<string, string>;
 }
 
-// Load feedback data
 async function loadFeedback() {
-  if (!props.task?._id) return;
+  if (!props.task?._id) {
+    const local = buildLocalFallbackFeedback();
+    feedback.value = local;
+    applySuggestion(local.suggestion);
+    isLocalFallback.value = true;
+    return;
+  }
 
   try {
     loading.value.feedback = true;
     error.value = '';
+    isLocalFallback.value = false;
 
-    // Call backend to generate feedback
     const response = await api.fetch<unknown>(`/tasks/${props.task._id}/completion-feedback`, {
       method: 'POST',
-      body: {
-        checklistCompletion: validationMetrics.value?.checklistPercent || 0,
-        timeSpent: props.task.actualTimeSpent || 0,
-      },
+      body: {},
     });
 
-    // Debug raw response for troubleshooting formats
-    // eslint-disable-next-line no-console
-    console.debug('[CompletionFeedbackModal] raw completion-feedback response:', response);
-
     const normalizedFeedback = toFeedbackResponse(response);
-
     if (normalizedFeedback) {
       feedback.value = normalizedFeedback;
-
-      // If suggestion is a string, parse it or use as is
-      if (normalizedFeedback.suggestion) {
-        try {
-          suggestedSteps.value = Array.isArray(normalizedFeedback.suggestion)
-            ? normalizedFeedback.suggestion
-            : typeof normalizedFeedback.suggestion === 'string'
-              ? JSON.parse(normalizedFeedback.suggestion)
-              : [];
-        } catch {
-          suggestedSteps.value = [];
-        }
-      }
+      applySuggestion(normalizedFeedback.suggestion);
     } else {
-      error.value = 'Resposta de feedback em formato inválido.';
+      const local = buildLocalFallbackFeedback();
+      feedback.value = local;
+      applySuggestion(local.suggestion);
+      isLocalFallback.value = true;
     }
   } catch (err) {
-    error.value = 'Erro ao gerar feedback. Tente novamente.';
-    console.error('[CompletionFeedbackModal] Error loading feedback:', err);
+    console.warn('[CompletionFeedbackModal] Using local fallback:', err);
+    const local = buildLocalFallbackFeedback();
+    feedback.value = local;
+    applySuggestion(local.suggestion);
+    isLocalFallback.value = true;
   } finally {
     loading.value.feedback = false;
   }
 }
 
-// Toggle step selection
 function toggleStep(index: number) {
   const idx = selectedSteps.value.indexOf(index);
   if (idx > -1) {
@@ -423,24 +480,24 @@ function selectImpediment(index: number) {
   selectedImpedimentIndex.value = index;
   const opt = impedimentOptions.value[index];
   if (!opt) return;
-  // If option has a predefined text, fill textarea; otherwise clear
   impedimentsAnswer.value = opt.text || '';
 }
 
-// Handle close
 function handleClose() {
   resetModal();
   emit('close');
 }
 
-// Handle confirm
 async function handleConfirm() {
-  if (!props.task?._id) return;
+  if (!props.task?._id) {
+    handleClose();
+    return;
+  }
 
   try {
     saving.value = true;
+    error.value = '';
 
-    // Persist feedback
     const feedbackPayload = {
       celebration: feedback.value?.celebration,
       validation: feedback.value?.validation,
@@ -462,7 +519,6 @@ async function handleConfirm() {
       body: feedbackPayload,
     });
 
-    // Show loot drop if enabled
     if (includeLootDrop.value) {
       showLootDrop.value = true;
       await new Promise((resolve) => setTimeout(resolve, 2000));
@@ -471,18 +527,20 @@ async function handleConfirm() {
     emit('confirmed', feedbackPayload);
     resetModal();
   } catch (err) {
-    error.value = 'Erro ao salvar feedback.';
+    error.value = 'Não foi possível salvar agora — use "Pular agora" para concluir.';
     console.error('[CompletionFeedbackModal] Error saving feedback:', err);
   } finally {
     saving.value = false;
   }
 }
 
-// Reset modal state
 function resetModal() {
   feedback.value = null;
+  suggestionText.value = '';
   suggestedSteps.value = [];
+  isLocalFallback.value = false;
   impedimentsAnswer.value = '';
+  selectedImpedimentIndex.value = null;
   selectedSteps.value = [];
   includeLootDrop.value = false;
   showLootDrop.value = false;
@@ -490,7 +548,6 @@ function resetModal() {
   loading.value.feedback = false;
 }
 
-// Watch for modal open
 watch(
   () => props.isOpen,
   async (newVal) => {
@@ -502,10 +559,9 @@ watch(
   },
 );
 
-// Initial load
 onMounted(() => {
   if (props.isOpen) {
-    loadFeedback();
+    void loadFeedback();
   }
 });
 </script>

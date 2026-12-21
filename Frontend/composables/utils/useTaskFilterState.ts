@@ -16,6 +16,7 @@ interface ExtraFilterState {
   statusFilter: StatusFilter;
   difficultyFilter: DifficultyFilter;
   dueFilter: DueFilter;
+  searchQuery: string;
   sortKey: TaskSortKey;
   sortDirection: SortDirection;
 }
@@ -24,6 +25,7 @@ const initial = (): ExtraFilterState => ({
   statusFilter: '',
   difficultyFilter: '',
   dueFilter: '',
+  searchQuery: '',
   sortKey: '',
   sortDirection: 'asc',
 });
@@ -40,11 +42,15 @@ export function useTaskFilterState() {
     statusFilter: state.statusFilter,
     difficultyFilter: state.difficultyFilter,
     dueFilter: state.dueFilter,
+    searchQuery: state.searchQuery,
   }));
   const sort = computed<TaskSort>(() => ({ key: state.sortKey, direction: state.sortDirection }));
   /** Filtros novos ligados (a ordenação não conta como filtro). */
   const activeExtraCount = computed(
-    () => [state.statusFilter, state.difficultyFilter, state.dueFilter].filter(Boolean).length,
+    () =>
+      [state.statusFilter, state.difficultyFilter, state.dueFilter, state.searchQuery.trim()].filter(
+        Boolean,
+      ).length,
   );
 
   return { state, extraFilters, sort, activeExtraCount, reset: resetExtraTaskFilters };

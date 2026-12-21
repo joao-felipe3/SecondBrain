@@ -3,18 +3,45 @@
     <div v-if="task" class="checklist-container">
       <!-- Progress Bar -->
       <div class="checklist-header">
-        <h1 class="text-center py-2">✓ Checklist</h1>
+        <div class="checklist-title-row">
+          <h1 class="checklist-title text-center py-1">✓ Checklist</h1>
+          <button
+            v-if="taskId"
+            type="button"
+            class="ai-gen-btn"
+            :disabled="generatingAi"
+            @click="generateChecklistWithAi"
+          >
+            {{ generatingAi ? 'Gerando…' : '✨ Gerar com IA' }}
+          </button>
+        </div>
         <div class="progress-wrapper">
           <v-progress-linear
             :model-value="completionPercentage"
             height="10"
             rounded
             :color="progressColor"
+            bg-color="#d8be90"
             class="progress-bar"
           />
           <span class="progress-text">{{ completionPercentage }}%</span>
         </div>
       </div>
+
+      <!-- AI Preview -->
+      <div v-if="aiPreview.length > 0" class="ai-preview-box">
+        <div class="ai-preview-title">Sugestões da IA</div>
+        <ul class="ai-preview-list">
+          <li v-for="(suggestion, sIdx) in aiPreview" :key="`ai-${sIdx}`">{{ suggestion }}</li>
+        </ul>
+        <div class="ai-preview-actions">
+          <button type="button" class="ai-action-primary" @click="applyAiPreview">
+            Adicionar {{ aiPreview.length }} item(ns)
+          </button>
+          <button type="button" class="ai-action-ghost" @click="aiPreview = []">Descartar</button>
+        </div>
+      </div>
+      <p v-if="aiError" class="ai-error-text">{{ aiError }}</p>
 
       <!-- Checklist Items -->
       <div v-if="checklistItems.length > 0" class="checklist-items">
@@ -56,8 +83,17 @@
         <p>Nenhum checklist para esta tarefa</p>
       </div>
 
-      <!-- Add new item button -->
-      <v-btn variant="text" prepend-icon="mdi-plus" @click="addNewChecklistItem"> Adicionar item </v-btn>
+      <!-- Quick add with Enter -->
+      <div class="quick-add-row">
+        <input
+          v-model="newItemText"
+          type="text"
+          class="quick-add-input"
+          placeholder="Adicionar passo e pressionar Enter…"
+          @keydown.enter.prevent="submitNewChecklistItem"
+        />
+        <button type="button" class="ai-action-primary" @click="submitNewChecklistItem">+ Adicionar</button>
+      </div>
     </div>
     <div v-else class="empty-state">
       <p>Nenhum checklist para esta tarefa</p>
@@ -66,8 +102,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useTaskStore } from '~/stores/task';
+import { useApi } from '~/composables/api/useApi';
 
 interface Props {
   task?: any;
@@ -80,6 +117,10 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const taskStore = useTaskStore();
+const newItemText = ref('');
+const generatingAi = ref(false);
+const aiPreview = ref<string[]>([]);
+const aiError = ref('');
 
 const taskId = computed(() => props.task?._id ?? props.task?.id);
 
@@ -190,13 +231,56 @@ const setChecklistItemText = (idx: number, text: string) => {
   else item.item = text;
 };
 
-const addNewChecklistItem = async () => {
+const submitNewChecklistItem = async () => {
+  const clean = newItemText.value.trim();
   if (!props.task) return;
   if (!Array.isArray(props.task.checklist)) {
     props.task.checklist = [];
   }
+  props.task.checklist.push({ item: clean || 'Novo item', completed: false });
+  newItemText.value = '';
+  await persistChecklist();
+};
 
-  props.task.checklist.push({ item: 'Novo item', completed: false });
+const generateChecklistWithAi = async () => {
+  const id = taskId.value;
+  if (!id || generatingAi.value) return;
+  generatingAi.value = true;
+  aiError.value = '';
+  try {
+    const { data, error } = await useApi(`/tasks/${id}/ai/checklist`).post({
+      mode: 'append',
+      apply: false,
+    });
+    if (error || !data) {
+      aiError.value = 'Não foi possível gerar sugestões agora.';
+      return;
+    }
+    const existing = new Set(
+      checklistItems.value.map((entry: unknown) => getItemText(entry).trim().toLowerCase()),
+    );
+    const fresh = (Array.isArray(data.items) ? data.items : [])
+      .map((item: unknown) => String(item ?? '').trim())
+      .filter((item: string) => item && !existing.has(item.toLowerCase()));
+    if (fresh.length === 0) {
+      aiError.value = 'Todos os itens sugeridos já estão no checklist.';
+      return;
+    }
+    aiPreview.value = fresh;
+  } finally {
+    generatingAi.value = false;
+  }
+};
+
+const applyAiPreview = async () => {
+  if (!props.task || aiPreview.value.length === 0) return;
+  if (!Array.isArray(props.task.checklist)) {
+    props.task.checklist = [];
+  }
+  for (const text of aiPreview.value) {
+    props.task.checklist.push({ item: text, completed: false });
+  }
+  aiPreview.value = [];
   await persistChecklist();
 };
 </script>
@@ -224,7 +308,119 @@ const addNewChecklistItem = async () => {
 .checklist-header {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.6rem;
+}
+
+.checklist-title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.checklist-title {
+  margin: 0;
+  font-size: 1.95rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #3a1c08;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.75);
+}
+
+.ai-gen-btn {
+  position: absolute;
+  right: 0;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(110, 50, 8, 0.45);
+  background: linear-gradient(180deg, #f8e4a8 0%, #e6c16d 100%);
+  color: #3a1c08;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(45, 22, 6, 0.25);
+}
+
+.ai-gen-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ai-preview-box {
+  background: rgba(250, 236, 198, 0.75);
+  border: 1.5px dashed #8b5a2b;
+  border-radius: 10px;
+  padding: 0.65rem 0.85rem;
+}
+
+.ai-preview-title {
+  font-size: 0.85rem;
+  color: #4a2810;
+  margin-bottom: 0.35rem;
+}
+
+.ai-preview-list {
+  margin: 0 0 0.55rem 1.1rem;
+  padding: 0;
+  font-size: 0.82rem;
+  color: #3e2723;
+}
+
+.ai-preview-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ai-action-primary {
+  padding: 5px 12px;
+  border-radius: 7px;
+  border: 1px solid #5a2806;
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ai-action-ghost {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid rgba(92, 58, 30, 0.38);
+  background: transparent;
+  color: #4a2810;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.ai-error-text {
+  margin: -0.75rem 0 0;
+  font-size: 0.78rem;
+  color: #7f2414;
+  font-style: italic;
+}
+
+.quick-add-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.quick-add-input {
+  flex: 1;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(92, 58, 30, 0.38);
+  background: rgba(255, 248, 226, 0.72);
+  color: #3e2723;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.quick-add-input:focus {
+  border-color: #8b5a2b;
 }
 
 /* Progress Bar */

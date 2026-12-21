@@ -1,50 +1,82 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with default habit data 1`] = `
-"<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Morning Exercise</strong></div><em data-v-3afa931a="" class="description">Daily 30-minute workout</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
-  <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
-  <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">7 dias</span></div><!-- PERT summary (se houver) -->
-  <!--v-if-->
-  <!-- Mini-stats: aderência % -->
-  <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">85%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
+"<div data-v-3afa931a="" class="card-content">
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Morning Exercise</strong></div>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Diário</span>
+    <!--v-if-->
+  </div>
+  <div data-v-3afa931a="" class="center-zone">
+    <div data-v-3afa931a="" class="crest-wrapper" title="Hábito recorrente"><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+      <div data-v-3afa931a="" class="crest-frame"><img data-v-9f5e2c86="" data-v-3afa931a="" src="/imagens/mural/crest-habit.png" alt="Brasão de Hábito" class="crest-img" loading="lazy" decoding="async" draggable="false"></div><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div data-v-3afa931a="" class="card-footer">
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 7d · 85%</span>
+      <!--v-if-->
+    </div>
+    <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
+  </div>
 </div>"
 `;
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with high streak 1`] = `
-"<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Meditation</strong></div><em data-v-3afa931a="" class="description">Daily meditation practice</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
-  <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
-  <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">45 dias</span></div><!-- PERT summary (se houver) -->
-  <!--v-if-->
-  <!-- Mini-stats: aderência % -->
-  <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">100%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
+"<div data-v-3afa931a="" class="card-content">
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Meditation</strong></div>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Diário</span>
+    <!--v-if-->
+  </div>
+  <div data-v-3afa931a="" class="center-zone">
+    <div data-v-3afa931a="" class="crest-wrapper" title="Hábito recorrente"><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+      <div data-v-3afa931a="" class="crest-frame"><img data-v-9f5e2c86="" data-v-3afa931a="" src="/imagens/mural/crest-habit.png" alt="Brasão de Hábito" class="crest-img" loading="lazy" decoding="async" draggable="false"></div><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div data-v-3afa931a="" class="card-footer">
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 45d · 100%</span>
+      <!--v-if-->
+    </div>
+    <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
+  </div>
 </div>"
 `;
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with no streak data 1`] = `
-"<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">New Habit</strong></div><em data-v-3afa931a="" class="description">Just started</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
-  <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
-  <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">0 dias</span></div><!-- PERT summary (se houver) -->
-  <!--v-if-->
-  <!-- Mini-stats: aderência % -->
-  <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">0%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
+"<div data-v-3afa931a="" class="card-content">
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">New Habit</strong></div>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Semanal</span>
+    <!--v-if-->
+  </div>
+  <div data-v-3afa931a="" class="center-zone">
+    <div data-v-3afa931a="" class="crest-wrapper" title="Hábito recorrente"><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+      <div data-v-3afa931a="" class="crest-frame"><img data-v-9f5e2c86="" data-v-3afa931a="" src="/imagens/mural/crest-habit.png" alt="Brasão de Hábito" class="crest-img" loading="lazy" decoding="async" draggable="false"></div><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div data-v-3afa931a="" class="card-footer">
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill"> 🔥 0d<!--v-if--></span>
+      <!--v-if-->
+    </div>
+    <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
+  </div>
 </div>"
 `;
 
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with weekly schedule 1`] = `
-"<div data-v-3afa931a="" class="pt-3 px-5 card-content">
-  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Gym Days</strong></div><em data-v-3afa931a="" class="description">Mon, Wed, Fri</em><br data-v-3afa931a=""><!-- Próxima data do hábito -->
-  <div data-v-3afa931a="" class="habit-next-date"> 📅 Próximo: OVERDUE!</div><!-- Streak visual em destaque -->
-  <div data-v-3afa931a="" class="streak-display"><span data-v-3afa931a="" class="streak-emoji">🔥</span><span data-v-3afa931a="" class="streak-count">5 dias</span></div><!-- PERT summary (se houver) -->
-  <!--v-if-->
-  <!-- Mini-stats: aderência % -->
-  <div data-v-3afa931a="" class="adherence-stats"> ✓ Aderência: <strong data-v-3afa931a="">78%</strong></div><!-- Ações rápidas: Completar e Pular -->
-  <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" class="habit-action-btn complete"> ✅ </button><button data-v-3afa931a="" class="habit-action-btn skip">⏭️</button></div>
+"<div data-v-3afa931a="" class="card-content">
+  <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Gym Days</strong></div>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Semanal</span>
+    <!--v-if-->
+  </div>
+  <div data-v-3afa931a="" class="center-zone">
+    <div data-v-3afa931a="" class="crest-wrapper" title="Hábito recorrente"><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+      <div data-v-3afa931a="" class="crest-frame"><img data-v-9f5e2c86="" data-v-3afa931a="" src="/imagens/mural/crest-habit.png" alt="Brasão de Hábito" class="crest-img" loading="lazy" decoding="async" draggable="false"></div><span data-v-3afa931a="" class="crest-wing" aria-hidden="true"></span>
+    </div>
+  </div>
+  <div data-v-3afa931a="" class="card-footer">
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 5d · 78%</span>
+      <!--v-if-->
+    </div>
+    <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
+  </div>
 </div>"
 `;
 

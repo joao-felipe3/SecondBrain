@@ -8,7 +8,6 @@
       <NoticeHost />
       <ConfirmHost />
       <SearchPalette />
-      <QuickAddDialog />
       <PomodoroWidget />
       <DayPlanDialog />
       <WellbeingLogDialog />
@@ -33,7 +32,6 @@ import { onMounted } from 'vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
-import QuickAddDialog from '~/features/planning/components/QuickAddDialog.vue';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import DayPlanDialog from '~/features/planning/components/DayPlanDialog.vue';
 import WellbeingLogDialog from '~/features/hero/components/WellbeingLogDialog.vue';
