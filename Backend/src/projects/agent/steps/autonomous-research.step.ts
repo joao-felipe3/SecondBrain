@@ -20,6 +20,7 @@ export interface AutonomousResearchOutput {
   summary: string;
   sources: AutonomousResearchSource[];
   cached: boolean;
+  deep?: boolean;
 }
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -34,14 +35,16 @@ export class AutonomousResearchStep implements AgentStep {
   constructor(private readonly research: MethodResearchService) {}
 
   enabled(ctx: AgentStepContext): boolean {
-    return ctx.input.useAutonomousResearch === true;
+    return ctx.input.useAutonomousResearch === true || ctx.input.useDeepResearch === true;
   }
 
   async run(ctx: AgentStepContext): Promise<AutonomousResearchOutput> {
     const smart = ctx.draft[SMART_STEP_ID] as { summary?: string } | undefined;
+    const deep = ctx.input.useDeepResearch === true;
     const result = await this.research.research(ctx.projectId, {
       kind: 'curriculum',
       objective: smart?.summary,
+      ...(deep ? { deep: true } : {}),
     });
     const cachedPages = new Map((result.webContent ?? []).map((page) => [page.url, page]));
     const newPages: Array<{ title: string; url: string; text: string }> = [];
@@ -91,6 +94,6 @@ export class AutonomousResearchStep implements AgentStep {
       sources.push(...batch);
     }
     if (newPages.length) await this.research.cacheWebContent(ctx.projectId, 'curriculum', newPages);
-    return { summary: result.method, sources, cached: result.cached };
+    return { summary: result.method, sources, cached: result.cached, ...(deep ? { deep: true } : {}) };
   }
 }

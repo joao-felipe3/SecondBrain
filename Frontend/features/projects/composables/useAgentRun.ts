@@ -141,7 +141,12 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const run = ref<AgentRun | null>(null);
   const busy = ref(false);
   const error = ref('');
-  const options = ref({ useResearch: false, useAutonomousResearch: false, calibrate: false });
+  const options = ref({
+    useResearch: false,
+    useAutonomousResearch: false,
+    useDeepResearch: false,
+    calibrate: false,
+  });
 
   // revisão: o que o usuário decide antes de aprovar
   const wbsNodes = ref<WBSNodeUI[]>([]);
@@ -283,6 +288,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
           ...(answers?.length ? { answers } : {}),
           useResearch: options.value.useResearch,
           useAutonomousResearch: options.value.useAutonomousResearch,
+          useDeepResearch: options.value.useAutonomousResearch && options.value.useDeepResearch,
           calibrate: options.value.calibrate,
         }),
       );

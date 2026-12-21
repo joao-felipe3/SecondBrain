@@ -95,6 +95,14 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     kind: 'number',
     description: 'Limite diário do modelo forte',
   },
+  GEMINI_DEEP_RESEARCH_MODEL: {
+    kind: 'string',
+    description: 'Modelo opcional de pesquisa profunda (ex.: deep-research-pro-preview)',
+  },
+  GEMINI_DEEP_RESEARCH_MAX_CALLS_PER_DAY: {
+    kind: 'number',
+    description: 'Limite diário de chamadas de pesquisa profunda (padrão 2)',
+  },
   GEMINI_EMBEDDING_MODEL: { kind: 'string', description: 'Modelo de embeddings (off desliga)' },
   GEMINI_JSON_MODE: { kind: 'string', description: 'Força o modo JSON' },
   GEMINI_THINKING_LEVEL: { kind: 'string', description: 'Nível de raciocínio (low)' },
