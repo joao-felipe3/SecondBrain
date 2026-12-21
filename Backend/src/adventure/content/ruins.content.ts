@@ -317,6 +317,7 @@ const decisions: RegionContent['decisions'] = {
       {
         id: 'read',
         label: 'Ler a partitura em voz alta',
+        stock: 1,
         mark: 'partitura-achada',
         text: 'Você lê a pauta vazia como se cantasse, e os Livros Famintos se aquietam.',
       },

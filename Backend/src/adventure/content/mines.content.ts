@@ -87,6 +87,7 @@ const decisions: RegionContent['decisions'] = {
       },
       {
         id: 'force',
+        stock: 2,
         label: 'Tomar à força',
         mark: 'badalo-devolvido',
         markNeedsSuccess: true,
@@ -189,6 +190,9 @@ const decisions: RegionContent['decisions'] = {
   },
   ledger: {
     id: 'ledger',
+    omen: {
+      lit: 'A pena hesita sobre a última linha. A primeira página tem dono, e o fogo também.',
+    },
     options: [
       {
         id: 'read',

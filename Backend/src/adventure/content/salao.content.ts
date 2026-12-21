@@ -62,6 +62,9 @@ const decisions: RegionContent['decisions'] = {
   chair: {
     id: 'chair',
     weighty: true,
+    omen: {
+      lit: 'Ela olha para a frente. Uma palavra pode alcançá-la, o silêncio também. Ir embora é outra forma de respeito.',
+    },
     options: [
       {
         id: 'talk',

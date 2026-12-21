@@ -217,6 +217,7 @@ const decisions: RegionContent['decisions'] = {
       },
       {
         id: 'row',
+        herbs: -1,
         label: 'Pedir que venha, e remar',
         bonds: { pip: 2 },
         remembers: 'Pip vai se lembrar disso.',
@@ -271,6 +272,7 @@ const decisions: RegionContent['decisions'] = {
     options: [
       {
         id: 'take',
+        memory: 1,
         label: 'Levar a fita',
         mark: 'fita-de-lio',
         text: 'Você a guarda no bolso, sem contar a ninguém.',
@@ -315,6 +317,9 @@ const decisions: RegionContent['decisions'] = {
   ribbons: {
     id: 'ribbons',
     weighty: true,
+    omen: {
+      lit: 'Cada fita tem um nome. Soltas, voltam a quem as deu. Guardadas, continuam presas e seguras.',
+    },
     options: [
       {
         id: 'release',
