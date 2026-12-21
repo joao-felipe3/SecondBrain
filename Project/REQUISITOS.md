@@ -688,7 +688,7 @@
 
 > **Objetivo:** Transformar o LLM num Cientista Autônomo e Mentor que não apenas divide tarefas, mas executa uma pesquisa estruturada e ativa de mercado (potencializada por Deep Research Pro), oferecendo trilhas de conhecimento e dados reais (benchmarking) antes do início da jornada no Second Brain.
 
-> **Estado (08/12/2026):** a fase foi dividida em fatias, com checklist em [`FASE-8-CHECKLIST.md`](FASE-8-CHECKLIST.md).
+> **Estado (08/12/2026):** a fase foi dividida em fatias, com o checklist no histórico do git.
 >
 > - **Feitos (3, 5, 6, 7 e 8):** "Calibrar horas" compara o plano com o que executores reais levam; painel "Riscos
 >   reais"; a mitigação de um risco vira tarefa, que ao ser concluída rende o butim de prevenção; botão "Requisitos
@@ -807,7 +807,7 @@
 | 30  | **Warm-up e Cooldown**: antes do Bloco Maker, 30–90s de intenção/material/“primeiro toque”; após, 30–60s de próximo passo + descarregar intrusões                                | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 | 31  | **Kit de treino pronto (preparação de material)**: Quests profundas podem ter “equipamento” obrigatório (links, arquivos, ambiente); sem kit, sugerir preparar antes de iniciar  | Funcional |    ✅     |    ✅    |   ✅    | ✅  |
 
-> **Decisões de projeto (09/12/2026), detalhes em `FASE-9-CHECKLIST.md`.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
+> **Decisões de projeto (09/12/2026), detalhes no histórico do git.** A Rotina Invisível é uma entidade própria (`RoutineBlock`), não tarefa recorrente. A capacidade do dia passa a descontar a rotina e alimenta o `day-plan` e a carga semanal do WBS (Fase 8). O dia ganha uma tela própria, `/day` (o Gabinete do Estrategista), com linha do tempo horizontal, janelas livres e missões alocadas por janela, não por horário. A Durabilidade tem 3 pilares (Sono, Alimentação, Ordem), cada um a média dos últimos 7 dias de sinais com origem (`manual`, `upkeep`, `health` na Fase 14). O ritual de encerramento deixou o nome "Taverna", que é a loja (`/shop`), e virou o painel "Encerrar o dia" do `/day`. Energia entra só como campo opcional sem efeito até a Fase 14.
 
 ---
 
@@ -899,7 +899,7 @@
 
 ### 6) Herói em ação: arte e animação
 
-> Pipeline, programas e decisões em [`FASE-10-PIPELINE-ARTE.md`](FASE-10-PIPELINE-ARTE.md).
+> Pipeline, programas e decisões em [`adr/020-phase-10-pixel-art-direction.md`](adr/020-phase-10-pixel-art-direction.md).
 
 | #   | Requisito                                                                                                                                                                                                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
@@ -920,7 +920,7 @@
 
 ## 🗺️ Fase 10 (extensão) - Aventura: a Guilda Caída
 
-> **Objetivo:** Transformar o trabalho real numa campanha de fantasia: no foco você assiste, na pausa você decide, e as decisões mudam a história. A referência de design está em [FASE-10-AVENTURA-REQUISITOS](FASE-10-AVENTURA-REQUISITOS.md), [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md) e [FASE-10-AVENTURA-ROTEIRO-FLORESTA](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
+> **Objetivo:** Transformar o trabalho real numa campanha de fantasia: no foco você assiste, na pausa você decide, e as decisões mudam a história. A referência de design está em [FASE-10-AVENTURA-REQUISITOS](FASE-10-AVENTURA-REQUISITOS.md), [FASE-10-AVENTURA-CAMPANHA](FASE-10-AVENTURA-CAMPANHA.md) e [FASE-10-AVENTURA-ROTEIRO-FLORESTA](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
 >
 > **Andamento (20/12/2026):** as cinco regiões estão no código, no branch `feat/adventure-regions` (a `main` tem só a Floresta v1, PR #67). Os estados abaixo vêm de leitura do código, não de QA no app.
 

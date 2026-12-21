@@ -23,6 +23,7 @@
 | **ADR-017** | Narrativa, motor RPG, combate em tempo real e Crônicas (Fase 10)                        | Backend e Frontend                  |  ✅ Aceito  | [017-phase-10-rpg-combat-and-chronicles.md](017-phase-10-rpg-combat-and-chronicles.md)                                   |
 | **ADR-018** | Monitoramento assistido, privacidade, regras Se-Então e EMA (Fase 11)                   | Backend e Frontend                  |  ✅ Aceito  | [018-phase-11-assisted-monitoring-and-ema.md](018-phase-11-assisted-monitoring-and-ema.md)                               |
 | **ADR-019** | Guardião do OS amigável por padrão e Modo Carrasco só por opt-in (Fase 13)              | Cliente desktop, Backend e Frontend | 📝 Proposto | [019-os-guardian-friendly-default-and-opt-in-executioner.md](019-os-guardian-friendly-default-and-opt-in-executioner.md) |
+| **ADR-020** | Direção de arte em pixel art da Fase 10 (PixelLab, paleta única e gasto controlado)     | Frontend e arte                     |  ✅ Aceito  | [020-phase-10-pixel-art-direction.md](020-phase-10-pixel-art-direction.md)                                               |
 
 ---
 

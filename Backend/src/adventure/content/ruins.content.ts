@@ -1,6 +1,6 @@
 import type { DialogueLine, MarkRule, RegionContent, Speaker, Storylet } from '../adventure.types';
 
-// Região 4, as Ruínas do Coro Mudo. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-RUINAS.md (rascunho v1).
+// Região 4, as Ruínas do Coro Mudo. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-RUINAS.md (rascunho v1).
 // O ganho de páginas saiu de simulação (20/12/2026); dados e custos são os de partida.
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });

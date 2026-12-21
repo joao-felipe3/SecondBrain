@@ -7,7 +7,7 @@ import type {
   Speaker,
 } from '../adventure.types';
 
-// Região 3, o Pântano das Promessas. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-PANTANO.md (rascunho v1).
+// Região 3, o Pântano das Promessas. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-PANTANO.md (rascunho v1).
 // Os números (junco, dados, custos) são de partida; o ganho do recurso saiu de simulação (20/12/2026).
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });

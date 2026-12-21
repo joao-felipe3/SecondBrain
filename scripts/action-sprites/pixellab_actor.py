@@ -1,5 +1,5 @@
 """
-Folhas de um ator animado no PixelLab (prova de 12/2026, `Project/FASE-10-PROVA-PIXELLAB.md`), no mesmo formato dos
+Folhas de um ator animado no PixelLab (prova de 12/2026, `Project/adr/020-phase-10-pixel-art-direction.md`), no mesmo formato dos
 atores que vêm do 3D (`build.py`): leva os quadros para a paleta do jogo, troca o contorno preto pelo contorno colorido
 do `pixelate.py`, monta os tempos e chama `pack_sprites.py` e `bounds.py`.
 

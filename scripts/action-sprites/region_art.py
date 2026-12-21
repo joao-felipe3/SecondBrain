@@ -1,5 +1,5 @@
 """
-Arte das Minas, do Pântano e das Ruínas (Project/FASE-10-PIXELLAB-PLANO.md, seção 10), para a prova no /hero-lab.
+Arte das Minas, do Pântano e das Ruínas (Project/adr/020-phase-10-pixel-art-direction.md, seção 10), para a prova no /hero-lab.
 
     python scripts/action-sprites/region_art.py
     python scripts/action-sprites/story_people.py

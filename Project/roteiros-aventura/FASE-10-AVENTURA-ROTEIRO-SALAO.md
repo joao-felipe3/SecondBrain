@@ -1,6 +1,6 @@
 # Aventura, região 5: o Salão Vazio (rascunho v1)
 
-Escrito em 19/12/2026, depois das Ruínas. É a última região do [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e fecha as marcas
+Escrito em 19/12/2026, depois das Ruínas. É a última região do [arco da campanha](../FASE-10-AVENTURA-CAMPANHA.md) e fecha as marcas
 da [Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md), das [Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md), do
 [Pântano](FASE-10-AVENTURA-ROTEIRO-PANTANO.md) e das [Ruínas](FASE-10-AVENTURA-ROTEIRO-RUINAS.md). É um rascunho para você
 aprovar: nada daqui está no código, e os limites do Eco precisam ser calibrados por simulação.

@@ -1,6 +1,6 @@
 /**
  * Arte das Minas, do Pântano e das Ruínas à espera de aprovação, só na bancada do /hero-lab
- * (Project/FASE-10-PIXELLAB-PLANO.md, seção 10). Os arquivos saem do `region_art.py`.
+ * (Project/adr/020-phase-10-pixel-art-direction.md, seção 10). Os arquivos saem do `region_art.py`.
  */
 export interface RegionArt {
   id: 'minas' | 'pantano' | 'ruinas';

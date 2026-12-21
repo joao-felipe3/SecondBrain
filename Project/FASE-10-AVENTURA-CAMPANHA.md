@@ -2,7 +2,7 @@
 
 Escrito em 19/12/2026, a partir da pesquisa sobre decisões em jogos de escolha (Detroit: Become Human, Until Dawn,
 Telltale, Reigns, Hades, Fallen London) e da tese de Palomino. Complementa os [requisitos](FASE-10-AVENTURA-REQUISITOS.md)
-o [roteiro da Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e o [roteiro das Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md) o [roteiro do Pântano](FASE-10-AVENTURA-ROTEIRO-PANTANO.md) o [roteiro das Ruínas](FASE-10-AVENTURA-ROTEIRO-RUINAS.md) e o [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md). Nada daqui além da Floresta v1 está no código. As Minas, o Pântano, as Ruínas e o Salão Vazio estão em rascunho, esperando a sua aprovação.
+o [roteiro da Floresta](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e o [roteiro das Minas](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-MINAS.md) o [roteiro do Pântano](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-PANTANO.md) o [roteiro das Ruínas](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-RUINAS.md) e o [roteiro do Salão Vazio](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-SALAO.md). Nada daqui além da Floresta v1 está no código. As Minas, o Pântano, as Ruínas e o Salão Vazio estão em rascunho, esperando a sua aprovação.
 
 ## A ideia em uma frase
 
@@ -27,7 +27,7 @@ ausência (o erro documentado do Habitica).
 A campanha atual tem só a Floresta, com 8 focos. A meta passa a ser uma **temporada de 8 a 10 semanas**, para a aventura
 durar o tempo de um hábito se firmar e não acabar na primeira semana.
 
-Os nomes, os temas, os níveis e os chefes são os aprovados em 18/12/2026 no [plano do PixelLab](FASE-10-PIXELLAB-PLANO.md).
+Os nomes, os temas, os níveis e os chefes são os aprovados em 18/12/2026 no [plano do PixelLab](adr/020-phase-10-pixel-art-direction.md).
 Uma região abre pelo nível **ou** ao terminar a anterior, para ninguém ficar parado esperando o nível.
 
 | #   | Região                  | Nível | Representa                  |   Focos | Achados (focos) | Quem volta                       | Chefe                     |
@@ -82,7 +82,7 @@ Qualidade oculta, que sobe com tudo o que mostra que dá para voltar ao que fico
 - retomar depois de uma interrupção ou de dias parado (decisão implícita, sempre positiva);
 - terminar uma região sem abandonar ninguém pelo caminho.
 
-A conta de pontos e os limites de cada final estão no [roteiro do Salão Vazio](FASE-10-AVENTURA-ROTEIRO-SALAO.md#como-o-eco-de-aldren-é-contado).
+A conta de pontos e os limites de cada final estão no [roteiro do Salão Vazio](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-SALAO.md#como-o-eco-de-aldren-é-contado).
 
 ### Os três finais
 

@@ -1,5 +1,5 @@
 """
-Cenas da floresta (a trilha e o acampamento do Grolm) montadas com o tileset do PixelLab (prova de 12/2026, `Project/FASE-10-PROVA-PIXELLAB.md`), na mesma
+Cenas da floresta (a trilha e o acampamento do Grolm) montadas com o tileset do PixelLab (prova de 12/2026, `Project/adr/020-phase-10-pixel-art-direction.md`), na mesma
 grade e no mesmo esquema da sala do `scene_tiles.py`: 240×135 em peças de 16, ampliada 2× para 480×270.
 
     python scripts/action-sprites/scene_forest.py

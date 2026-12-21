@@ -1,4 +1,4 @@
-// Os monstros desenhados no PixelLab (`Project/FASE-10-PIXELLAB-PLANO.md`), usados na tela de foco e na prova.
+// Os monstros desenhados no PixelLab (`Project/adr/020-phase-10-pixel-art-direction.md`), usados na tela de foco e na prova.
 import type { MonsterType } from './monsterActors';
 import { SCRIPTS } from './useCombatChoreography';
 

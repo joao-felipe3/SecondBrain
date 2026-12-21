@@ -1,6 +1,6 @@
 # Aventura, região 3: o Pântano das Promessas (rascunho v1)
 
-Escrito em 19/12/2026, depois das Minas. Segue o [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e usa as marcas plantadas
+Escrito em 19/12/2026, depois das Minas. Segue o [arco da campanha](../FASE-10-AVENTURA-CAMPANHA.md) e usa as marcas plantadas
 na [Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) e nas [Minas](FASE-10-AVENTURA-ROTEIRO-MINAS.md). É um rascunho para
 você aprovar: nada daqui está no código, e os números (junco, dados, custos) precisam ser calibrados por simulação.
 

@@ -2,7 +2,7 @@
 
 A v1 foi escrita e aprovada em 14/12/2026 e já está no código (`Backend/src/adventure/content/forest.content.ts`). Esta v2,
 de 19/12/2026, reescreve as decisões a partir da pesquisa sobre jogos de escolha e do
-[arco da campanha](FASE-10-AVENTURA-CAMPANHA.md). Ela só entra no código depois da sua aprovação. A v1 continua no git.
+[arco da campanha](../FASE-10-AVENTURA-CAMPANHA.md). Ela só entra no código depois da sua aprovação. A v1 continua no git.
 
 ## O que mudou da v1 para a v2
 
@@ -123,7 +123,7 @@ Sem decisão.
 
 Se a lamparina estiver acesa nesta pausa, Brasa acha um acampamento antigo da guilda, coberto de musgo. Numa árvore, os
 nomes estão gravados à faca, e um deles foi riscado. O Achado corre em paralelo aos focos 9 e 10 e termina com uma escolha:
-mostrar a árvore a Bram ou guardar o segredo. Detalhes no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md#achados-da-névoa-side-quests).
+mostrar a árvore a Bram ou guardar o segredo. Detalhes no [arco da campanha](../FASE-10-AVENTURA-CAMPANHA.md#achados-da-névoa-side-quests).
 
 ## Ato 3: Transformação
 

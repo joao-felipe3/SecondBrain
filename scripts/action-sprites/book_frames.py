@@ -1,5 +1,5 @@
 """
-Quadros do Livro Faminto do PixelLab (Project/FASE-10-PIXELLAB-PEDIDOS.md), animado a partir da imagem solta. Tira os
+Quadros do Livro Faminto do PixelLab (Project/adr/020-phase-10-pixel-art-direction.md), animado a partir da imagem solta. Tira os
 riscos e a fumaça que vieram desenhados, monta o "parado" e o dano com os quadros limpos e dá à mordida o salto para a frente.
 
     python scripts/action-sprites/book_frames.py

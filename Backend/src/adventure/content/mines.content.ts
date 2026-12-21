@@ -1,6 +1,6 @@
 import type { DialogueLine, RegionContent, Speaker, Storylet } from '../adventure.types';
 
-// Região 2, as Minas da Veia Partida. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-MINAS.md (rascunho v1).
+// Região 2, as Minas da Veia Partida. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-MINAS.md (rascunho v1).
 // Os números (minério, dados, custos) são de partida; o ganho do recurso saiu de simulação (20/12/2026).
 // A numeração dos focos aqui é corrida: os dois achados ficam fora dela, como focos a mais.
 

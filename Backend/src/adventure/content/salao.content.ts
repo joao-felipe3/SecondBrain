@@ -1,6 +1,6 @@
 import type { DialogueLine, MarkRule, RegionContent, Speaker, Storylet } from '../adventure.types';
 
-// Região 5, o Salão Vazio. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-SALAO.md.
+// Região 5, o Salão Vazio. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-SALAO.md.
 // Os limites do Eco (6 e 12) e o laço Leal (degrau 3) vêm do roteiro.
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });

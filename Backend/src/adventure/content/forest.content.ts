@@ -1,6 +1,6 @@
 import type { Check, DialogueLine, RegionContent, SceneExtra, Speaker } from '../adventure.types';
 
-// Região 1, a Floresta do Sino Calado. O roteiro está em Project/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md (versão 2).
+// Região 1, a Floresta do Sino Calado. O roteiro está em Project/roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md (versão 2).
 // Marca gravada aqui precisa mudar alguma cena: o teste `forest-rules.spec.ts` confere.
 
 const say = (who: Speaker, text: string): DialogueLine => ({ who, text });

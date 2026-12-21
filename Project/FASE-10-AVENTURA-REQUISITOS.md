@@ -165,7 +165,7 @@ Histórias de lugar, únicas e escritas à mão. Detalhes no [arco da campanha](
 
 Princípios tirados de Detroit: Become Human, Until Dawn, Telltale, Reigns, Hades e Fallen London, adaptados para pausas de
 menos de um minuto. Detalhes e exemplos no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e no
-[roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
+[roteiro da Floresta v2](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md).
 
 | #    | Requisito                                                                                                                                                                          |
 | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -198,9 +198,9 @@ conteúdo da sessão, e a aventura, do palco.
 
 ## Em aberto
 
-- Aprovar o [roteiro da Floresta v2](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) antes de mexer no código.
+- Aprovar o [roteiro da Floresta v2](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) antes de mexer no código.
 - Quest ligada a uma tarefa específica ou sorteada entre as do dia.
 - Os cenários das próximas regiões: quem produz e com qual ferramenta (a prova do PixelLab responde).
 
 Resolvido em 19/12/2026: a ferida e o dilema de cada companheiro estão no [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md), e
-as ervas da Floresta foram calibradas por simulação no [roteiro](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) (bolsa de 6, busca com luz a 5).
+as ervas da Floresta foram calibradas por simulação no [roteiro](roteiros-aventura/FASE-10-AVENTURA-ROTEIRO-FLORESTA.md) (bolsa de 6, busca com luz a 5).

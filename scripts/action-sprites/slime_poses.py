@@ -1,5 +1,5 @@
 """
-Quadros do slime do PixelLab (Project/FASE-10-PIXELLAB-PEDIDOS.md). Sem braços nem pernas, ele não anima por esqueleto:
+Quadros do slime do PixelLab (Project/adr/020-phase-10-pixel-art-direction.md). Sem braços nem pernas, ele não anima por esqueleto:
 parado, andar, dano e o achatar saem do desenho parado, achatado, esticado e inclinado aqui; o bote (`lunge`) e a derrota
 (`melt`) vêm do PixelLab. Tudo é feito no tamanho original e reduzido no fim, para o slime ficar na metade do herói.
 

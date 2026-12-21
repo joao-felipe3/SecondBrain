@@ -1,5 +1,5 @@
 <template>
-  <!-- Prova do PixelLab (só no /hero-lab, Project/FASE-10-PROVA-PIXELLAB.md): o herói contra os monstros novos na floresta.
+  <!-- Prova do PixelLab (só no /hero-lab, Project/adr/020-phase-10-pixel-art-direction.md): o herói contra os monstros novos na floresta.
        Usa a mesma coreografia, os mesmos efeitos e o mesmo estilo do PixelArena, que fica como está. -->
   <div ref="frameEl" class="pixel-arena-frame">
     <div class="pixel-viewport" :style="sizeStyle">

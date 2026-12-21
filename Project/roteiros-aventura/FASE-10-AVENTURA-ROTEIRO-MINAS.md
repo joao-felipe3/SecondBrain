@@ -1,6 +1,6 @@
 # Aventura, região 2: as Minas da Veia Partida (rascunho v1)
 
-Escrito em 19/12/2026, depois da Floresta v2. Segue o [arco da campanha](FASE-10-AVENTURA-CAMPANHA.md) e usa as marcas
+Escrito em 19/12/2026, depois da Floresta v2. Segue o [arco da campanha](../FASE-10-AVENTURA-CAMPANHA.md) e usa as marcas
 plantadas no [roteiro da Floresta](FASE-10-AVENTURA-ROTEIRO-FLORESTA.md). É um rascunho para você aprovar: nada daqui está
 no código, e os números (minério, dados, custos) precisam ser calibrados por simulação, como foi feito com as ervas.
 
