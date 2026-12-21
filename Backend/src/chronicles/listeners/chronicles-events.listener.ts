@@ -4,6 +4,7 @@ import {
   OnDomainEvent,
   idText,
   type AdventureRegionFinishedEvent,
+  type GameLevelUpEvent,
   type TaskCompletedEvent,
 } from '../../shared/events';
 import { ChroniclesService } from '../chronicles.service';
@@ -15,6 +16,11 @@ export class ChroniclesEventsListener {
   @OnDomainEvent(DomainEvents.AdventureRegionFinished)
   async onAdventureRegionFinished(event: AdventureRegionFinishedEvent): Promise<void> {
     await this.chronicles.recordRegionEnding(event.userId, event.ending);
+  }
+
+  @OnDomainEvent(DomainEvents.GameLevelUp)
+  async onLevelUp(event: GameLevelUpEvent): Promise<void> {
+    await this.chronicles.recordMilestone(event.userId, event.fromLevel, event.toLevel);
   }
 
   @OnDomainEvent(DomainEvents.TaskCompleted)

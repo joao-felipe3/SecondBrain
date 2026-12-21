@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
+import { PomodoroSession } from '../pomodoro/pomodoro-session.schema';
 import { Model } from 'mongoose';
 import { PROMPT_CATALOG } from '../ai/registry/prompt-catalog';
 import { GeminiExecutorService } from '../ai/services/core/gemini-executor.service';
@@ -14,6 +15,7 @@ import { TaskRepository } from '../tasks/repositories/task.repository';
 import { ProjectRepository } from '../projects/repositories/project.repository';
 import { evenLines, localBardLyrics, usableLyrics } from './bard-song';
 import { BardSongService } from './bard-song.service';
+import { memoryText, milestoneReached } from './milestone-memory';
 import { BardSong } from './schemas/bard-song.schema';
 import { ChronicleEntry } from './schemas/chronicle-entry.schema';
 
@@ -54,6 +56,9 @@ export class ChroniclesService {
     @Optional() @InjectModel(BardSong.name) private readonly songModel?: Model<BardSong>,
     @Optional() private readonly taskRepository?: TaskRepository,
     @Optional() private readonly projectRepository?: ProjectRepository,
+    @Optional()
+    @InjectModel(PomodoroSession.name)
+    private readonly sessionModel?: Model<PomodoroSession>,
   ) {}
 
   async listEntries(
@@ -315,9 +320,87 @@ export class ChroniclesService {
       generationSource: 'local',
       metadata: {
         taskId: input.taskId,
+        taskName: input.taskName,
         entityKind: entity?.kind ?? null,
         monsterType: entity?.monsterType ?? null,
       },
+    });
+  }
+
+  /** A cada 5 níveis, uma memória do que foi feito desde a anterior, contada dos dados (sem IA). */
+  async recordMilestone(
+    userId: string,
+    fromLevel: number,
+    toLevel: number,
+    now: Date = new Date(),
+  ): Promise<ChronicleEntry | null> {
+    const level = milestoneReached(fromLevel, toLevel);
+    if (!level) return null;
+    const told = await this.entryModel
+      .findOne({ userId, kind: 'milestone', 'metadata.level': level })
+      .lean()
+      .exec();
+    if (told) return null;
+
+    const previous = await this.entryModel
+      .findOne({ userId, kind: 'milestone' })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+    const since = previous?.createdAt ? new Date(previous.createdAt) : new Date(0);
+    const [victories, sessions, projects] = await Promise.all([
+      this.entryModel
+        .find({ userId, kind: 'victory', createdAt: { $gt: since } })
+        .sort({ createdAt: -1 })
+        .lean()
+        .exec(),
+      this.sessionModel
+        ? this.sessionModel
+            .find({ userId, kind: { $in: ['focus', 'sprint', 'maker'] }, startedAt: { $gt: since } })
+            .select('actualSeconds')
+            .lean()
+            .exec()
+        : Promise.resolve([]),
+      this.projectRepository ? this.projectRepository.find({}) : Promise.resolve([]),
+    ]);
+
+    const names = new Map(
+      (projects as unknown as Array<{ _id?: unknown; id?: string; name?: string }>).map((p) => [
+        String(p.id ?? p._id),
+        p.name,
+      ]),
+    );
+    const counts = new Map<string, number>();
+    for (const v of victories) {
+      const name = v.projectId ? names.get(String(v.projectId)) : undefined;
+      if (name) counts.set(name, (counts.get(name) ?? 0) + 1);
+    }
+    const seconds = sessions.reduce((sum, s) => sum + Math.max(0, Number(s.actualSeconds) || 0), 0);
+    const facts = {
+      level,
+      previousLevel: previous ? Number(previous.metadata?.level) : null,
+      days: previous
+        ? Math.max(1, Math.round((now.getTime() - since.getTime()) / (24 * 60 * 60 * 1000)))
+        : null,
+      missions: victories.length,
+      focusMinutes: Math.round(seconds / 60),
+      projects: [...counts]
+        .map(([name, count]) => ({ name, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 3),
+      highlights: victories.slice(0, 3).map((v) => {
+        const name = v.metadata?.taskName;
+        return typeof name === 'string' ? name : v.title.replace(/^Vitória: /, '');
+      }),
+    };
+
+    return this.entryModel.create({
+      userId,
+      kind: 'milestone',
+      title: `Memória do nível ${level}`,
+      body: memoryText(facts),
+      generationSource: 'local',
+      metadata: facts,
     });
   }
 
