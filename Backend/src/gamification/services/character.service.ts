@@ -13,6 +13,8 @@ import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
 import { DurabilityService } from './durability.service';
 import { EnergyReaderService } from './energy-reader.service';
+import { VitalLogService } from './vital-log.service';
+import type { VitalOrigin } from '../rules/vitals';
 import {
   DEFAULT_CHARACTER_CLASS,
   isCharacterClassId,
@@ -64,6 +66,7 @@ export class CharacterService {
     private readonly consistency: ConsistencyService,
     private readonly durability: DurabilityService,
     private readonly energy: EnergyReaderService,
+    private readonly vitals: VitalLogService,
   ) {}
 
   /** Estado que liga modificadores com janela (vitórias pequenas, Durabilidade e Classe). */
@@ -106,8 +109,10 @@ export class CharacterService {
     await this.ledger.setExtra(userId, { combatActive: active });
   }
 
-  /** Perda de Sanidade (respeita Modo Gentil e penalidades). Devolve quanto saiu de fato. */
-  async drainSanity(userId: string, amount: number): Promise<number> {
+  /**
+   * Perda de Sanidade (respeita Modo Gentil e penalidades). Devolve quanto saiu de fato: 0 se a mesma causa já cobrou.
+   */
+  async drainSanity(userId: string, amount: number, origin: VitalOrigin): Promise<number> {
     const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
     if (gameStatus(settings) !== 'active') return 0;
     const current = clampSanity(state.extra?.sanity);
@@ -115,12 +120,11 @@ export class CharacterService {
       penaltiesEnabled: settings.penaltiesEnabled,
       gentleMode: settings.gentleMode,
     });
-    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
-    return current - next;
+    return Math.abs(await this.changeSanity(userId, current, next, origin));
   }
 
   /** Recuperação de Sanidade após sessões de foco e missões concluídas. */
-  async restoreSanity(userId: string, amount: number): Promise<number> {
+  async restoreSanity(userId: string, amount: number, origin: VitalOrigin): Promise<number> {
     const [state, settings] = await Promise.all([this.ledger.getState(userId), this.settingsOf(userId)]);
     if (gameStatus(settings) !== 'active') return 0;
     const current = clampSanity(state.extra?.sanity);
@@ -128,8 +132,22 @@ export class CharacterService {
       penaltiesEnabled: settings.penaltiesEnabled,
       gentleMode: settings.gentleMode,
     });
-    if (next !== current) await this.ledger.setExtra(userId, { sanity: next });
-    return next - current;
+    return this.changeSanity(userId, current, next, origin);
+  }
+
+  /** Registra a origem antes de gravar: causa repetida não mexe de novo. Devolve quanto mudou. */
+  private async changeSanity(
+    userId: string,
+    current: number,
+    next: number,
+    origin: VitalOrigin,
+  ): Promise<number> {
+    const delta = next - current;
+    if (!delta) return 0;
+    const fresh = await this.vitals.record({ userId, vital: 'sanity', delta, value: next, ...origin });
+    if (!fresh) return 0;
+    await this.ledger.setExtra(userId, { sanity: next });
+    return delta;
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -250,7 +268,6 @@ export class CharacterService {
       : DEFAULT_CHARACTER_CLASS;
     const cls = resolveCharacterClass(characterClassId);
     const sanity = clampSanity(extra.sanity);
-    const mana = Math.round((energyReading.level + sanity) / 2);
     const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;
     const activeIds = activeModifiers(settings, {
       smallWinsUntil,
@@ -268,7 +285,6 @@ export class CharacterService {
       modifiers: activeIds,
       buffs: activeIds,
       energy: energyReading.level,
-      mana,
       sanity,
       retreatAt: typeof extra.lastRetreatAt === 'string' ? extra.lastRetreatAt : null,
       class: {

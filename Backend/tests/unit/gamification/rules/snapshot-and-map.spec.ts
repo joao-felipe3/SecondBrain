@@ -60,6 +60,11 @@ describe('buildSnapshot', () => {
     });
   });
 
+  it('versão 2: `mana` só repete a Energia durante a compatibilidade', () => {
+    const snap = buildSnapshot('ana', null, null, { energy: 70, sanity: 20 });
+    expect(snap).toMatchObject({ schemaVersion: 2, energy: 70, mana: 70, sanity: 20 });
+  });
+
   it('should start a missing state at level 1 with full HP', () => {
     const snap = buildSnapshot('ana', null, null);
     expect(snap).toMatchObject({ level: 1, xp: 0, coins: 0, hp: 100, maxHp: 100, status: 'active' });

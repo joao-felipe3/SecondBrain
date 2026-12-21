@@ -8,6 +8,7 @@ import {
   type CharacterClass,
 } from '../../gamification/rules/character-classes';
 import { CharacterService } from '../../gamification/services/character.service';
+import { interruptionCauseKey } from '../../gamification/rules/vitals';
 import { EnergyReaderService } from '../../gamification/services/energy-reader.service';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
 import { BossGateService } from '../../rpg/services/boss-gate.service';
@@ -338,6 +339,7 @@ export class CombatService {
       return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
     }
 
+    const causeKey = interruptionCauseKey(session);
     session.state = 'INTERRUPTED';
     session.interruptedAt = session.interruptedAt ?? now;
     session.lastTickAt = now;
@@ -347,7 +349,12 @@ export class CombatService {
 
     let current = entity;
     if (penalizing) {
-      await this.characterService.drainSanity(userId, ctx.characterClass.interruptionSanityDrain);
+      // único lugar que cobra Sanidade por interrupção, venha ela do app ou do Guardião (ADR-023)
+      await this.characterService.drainSanity(userId, ctx.characterClass.interruptionSanityDrain, {
+        source: 'app',
+        cause: 'interruption',
+        causeKey,
+      });
       const retreat = await this.roguelite.evaluateAndRetreat(userId, now);
       if (retreat.triggered) current = await this.findEntityForSession(session);
     }

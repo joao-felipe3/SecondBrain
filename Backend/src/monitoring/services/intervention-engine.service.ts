@@ -10,17 +10,22 @@ import { TaskRepository } from '../../tasks/repositories/task.repository';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import { ContextSignal } from '../schemas/context-signal.schema';
 import {
-  IfThenRule,
-  type IfThenActionType,
-  type IfThenTriggerType,
-} from '../schemas/if-then-rule.schema';
+  blockingTriggers,
+  byPriority,
+  type InterventionActionType,
+  type InterventionOrigin,
+  type InterventionTriggerType,
+} from '../rules/intervention-types';
+import { IfThenRule } from '../schemas/if-then-rule.schema';
 import { InterventionLog, type InterventionStatus } from '../schemas/intervention-log.schema';
 
 export interface CreateInterventionInput {
   userId: string;
   ruleId?: string | null;
-  triggerType: IfThenTriggerType;
-  actionType: IfThenActionType;
+  /** Padrão: `app`. */
+  origin?: InterventionOrigin;
+  triggerType: InterventionTriggerType;
+  actionType: InterventionActionType;
   title: string;
   message: string;
   suggestedTaskId?: string | null;
@@ -93,7 +98,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
 
   private async pickSuggestedTaskForAction(
     userId: string,
-    actionType: IfThenActionType,
+    actionType: InterventionActionType,
   ): Promise<TaskRecord | null> {
     if (actionType === 'suggest-5min-sprint' || actionType === 'suggest-decompose') {
       return this.pickHardOpenTask(userId);
@@ -122,13 +127,14 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
   }
 
   /**
-   * Cria intervenção leve e não punitiva. Nunca aplica dano nem dispara combo-breaker.
+   * Cria intervenção leve e não punitiva. Nunca aplica dano nem dispara combo-breaker: quando o Guardião quebra um
+   * foco (Fase 13), quem interrompe e cobra a Sanidade é o `CombatService` (ADR-023).
    */
   async createIntervention(input: CreateInterventionInput) {
     const recentSame = await this.logModel
       .findOne({
         userId: input.userId,
-        triggerType: input.triggerType,
+        triggerType: { $in: blockingTriggers(input.triggerType) },
         status: { $in: ['pending', 'snoozed'] },
       })
       .lean()
@@ -152,6 +158,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     const activeCombatWarning = await this.hasActiveFocus(input.userId);
     const created = await this.logModel.create({
       userId: input.userId,
+      origin: input.origin ?? 'app',
       ruleId: input.ruleId ?? null,
       triggerType: input.triggerType,
       actionType: input.actionType,
@@ -286,15 +293,17 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
   async listPending(userId: string) {
     await this.evaluateTimeOfDay(userId).catch(() => undefined);
     const now = new Date();
-    return this.logModel
+    const open = await this.logModel
       .find({
         userId,
         $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $lte: now } }],
       })
       .sort({ occurredAt: -1 })
-      .limit(10)
+      .limit(50)
       .lean()
       .exec();
+    // a tela mostra o primeiro: com vários abertos, vale a prioridade e não só o mais novo
+    return byPriority(open).slice(0, 10);
   }
 
   async snooze(userId: string, interventionId: string, minutes = 60) {

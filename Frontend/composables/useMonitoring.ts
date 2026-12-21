@@ -46,6 +46,18 @@ export type IfThenActionType =
   | 'suggest-small-wins'
   | 'custom-message';
 
+/** Gatilhos e ações das intervenções: os das regras e os do Guardião (Fase 13) e dos vitais (Fase 14). ADR-023. */
+export type InterventionTriggerType =
+  IfThenTriggerType | 'dopamine-source' | 'dopamine-quota' | 'vital-critical' | 'ultradian-break';
+
+export type InterventionActionType =
+  | IfThenActionType
+  | 'show-intention'
+  | 'soft-block'
+  | 'hard-block'
+  | 'suggest-break'
+  | 'suggest-recovery';
+
 export interface IfThenRuleView {
   _id: string;
   name: string;
@@ -67,14 +79,16 @@ export interface IfThenRuleView {
 
 export interface InterventionLogView {
   _id: string;
-  triggerType: IfThenTriggerType;
-  actionType: IfThenActionType;
+  /** Ausente nas intervenções gravadas antes da ADR-023. */
+  origin?: 'app' | 'os-guardian' | 'vitals';
+  triggerType: InterventionTriggerType;
+  actionType: InterventionActionType;
   title: string;
   message: string;
   suggestedTaskId: string | null;
   suggestedTaskName: string | null;
   sprintMinutes: number;
-  status: 'pending' | 'snoozed' | 'dismissed' | 'accepted';
+  status: 'pending' | 'snoozed' | 'dismissed' | 'accepted' | 'bypassed';
   activeCombatWarning: boolean;
   occurredAt: string;
 }

@@ -205,7 +205,10 @@ export class AdventureService {
     const doc = await this.load(userId);
     if (doc.potions < 1) throw new BadRequestException('Você não tem poção.');
     const { potionSanity } = contentOf(campaignOf(doc)).tuning;
-    const restored = await this.character.restoreSanity(userId, potionSanity);
+    const restored = await this.character.restoreSanity(userId, potionSanity, {
+      source: 'app',
+      cause: 'potion',
+    });
     if (restored <= 0) throw new BadRequestException('A sua Sanidade não precisa de poção agora.');
     return { ...(await this.save(userId, { potions: doc.potions - 1 })), restored };
   }

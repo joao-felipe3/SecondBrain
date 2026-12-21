@@ -12,6 +12,8 @@ import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
 import { DurabilityService } from '@src/gamification/services/durability.service';
 import { EnergyReaderService } from '@src/gamification/services/energy-reader.service';
+import { VitalLogService } from '@src/gamification/services/vital-log.service';
+import { VitalEvent, VitalEventSchema } from '@src/gamification/schemas/vital-event.schema';
 import {
   DurabilitySignal,
   DurabilitySignalSchema,
@@ -90,6 +92,8 @@ export async function startGameHarness(): Promise<GameHarness> {
     DurabilitySignal.name,
     DurabilitySignalSchema,
   );
+  const vitalEventModel = conn.model<VitalEvent>(VitalEvent.name, VitalEventSchema);
+  await vitalEventModel.syncIndexes();
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
   await durabilitySignalModel.syncIndexes();
@@ -138,7 +142,8 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
-  harness.energy = new EnergyReaderService(harness.ledger);
+  const vitals = new VitalLogService(vitalEventModel);
+  harness.energy = new EnergyReaderService(harness.ledger, vitals);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
@@ -148,6 +153,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.consistency,
     harness.durability,
     harness.energy,
+    vitals,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
@@ -187,6 +193,7 @@ export async function startGameHarness(): Promise<GameHarness> {
       oldXpModel.deleteMany({}),
       oldCheckinModel.deleteMany({}),
       durabilitySignalModel.deleteMany({}),
+      vitalEventModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
     emitter.emitAsync.mockClear();

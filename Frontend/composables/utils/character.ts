@@ -78,7 +78,8 @@ export interface CharacterSnapshot {
     at: string;
   } | null;
   energy: number | null;
-  mana: number | null;
+  /** @deprecated Cópia de `energy` (ADR-023). Sai no fim da Fase 14. */
+  mana?: number | null;
   sanity: number | null;
   /** Último Recuo ao Acampamento (Roguelite). */
   retreatAt?: string | null;

@@ -1,0 +1,77 @@
+# Fase 14: checklist dos Vitais do Herói
+
+Branch `feat/phase-14-vitals`, em paralelo com a [Fase 13](FASE-13-CHECKLIST.md). Os números entre parênteses são os
+itens da Fase 14 em [REQUISITOS.md](REQUISITOS.md), que tem o texto completo de cada um.
+
+## 0. Base comum (feita em 21/12/2026)
+
+Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas branches saem do commit desta base.
+
+- [x] Modelo dos vitais, origem das mudanças e `vital_events`.
+- [x] Snapshot versão 2, com `mana` só por compatibilidade.
+- [x] Tipos, prioridade e repetição das intervenções das duas fases.
+- [x] Uma interrupção cobra Sanidade uma vez, venha do app ou do Guardião.
+- [x] Rodar `npm run test` no `Backend` com o MongoDB dos testes (267 suítes, 21/12/2026).
+- [x] Commit da base na `main`.
+
+## Combinado com a outra branch
+
+- **Desta fase:** `Backend/src/gamification/`, `Backend/src/combat/`, ficha do herói e HUD.
+- **Não mexer:** `Backend/src/monitoring/` e `Frontend/features/monitoring/`. São da Fase 13; para criar um aviso, chamar
+  `InterventionEngineService.createIntervention` com `origin: 'vitals'`.
+- **Nos arquivos dos dois** (`settings.schema.ts`, `settings.defaults.ts`, `update-settings.dto.ts`): um bloco próprio
+  "Fase 14", sem reordenar o resto. `schema.d.ts` é gerado: no conflito, gerar de novo.
+- Em `REQUISITOS.md`, só a seção da Fase 14.
+- Trazer a `main` para a branch ao fim de cada fatia.
+
+**Antes de começar:** fechar o QA da Aventura ([FASE-10-PENDENCIAS.md](FASE-10-PENDENCIAS.md)), que passa por combate e
+personagem, para não confundir a origem dos bugs.
+
+## 1. Em paralelo com a Fase 13
+
+### Fatia 1: painel dos vitais
+
+- [ ] Leitura única dos quatro vitais, com tendência de 7 dias (5).
+- [ ] "Por que mudou": juntar `vital_events`, livro-razão (HP) e sinais de Durabilidade (4, 5).
+- [ ] Painel na ficha do herói (tecla C) e no HUD (5).
+- [ ] HP com as regras que já existem e Durabilidade com os três pilares (14, 15).
+- [ ] Barra de Energia com buffs e debuffs, e reação visual do herói (6).
+
+### Fatia 2: Energia do dia
+
+- [ ] Orçamento a partir do check-in de sono e disposição, com o slider manual como atalho (8).
+- [ ] Modos "Berserk" (120%) e "Survival" (60%), com limiares configuráveis (9).
+- [ ] Rested XP: dormir bem dá bônus; dormir mal não tira XP (10).
+- [ ] Interações entre vitais: teto de Energia pela Durabilidade e regen de HP pela Sanidade (3).
+
+### Fatia 3: Sanidade
+
+- [ ] Drenar por sessão longa sem pausa e por check-in opcional de estresse, com `causeKey` (13).
+- [ ] Contar prazos e interrupções lendo `vital_events`, **sem cobrar de novo**: as duas causas já drenam (13).
+- [ ] Avisos leves de vital crítico (`vital-critical`), respeitando o Modo Gentil (7).
+
+### Fatia 4: RPE e custo
+
+- [ ] Perguntar o RPE (1 a 10) depois da tarefa (16).
+- [ ] Estimar o custo por tipo, tag, horário e duração, e corrigir com o feedback da pessoa (17, 18, 19).
+- [ ] Reservar Energia ao agendar, somando o custo da rotina, e mostrar se o dia "cabe" (11).
+- [ ] Em "Survival" ou Sanidade crítica, sugerir manutenção no lugar de missões pesadas (12).
+
+### Fatia 5: recuperação e ritmo ultradiano
+
+- [ ] Quests de Recuperação guiadas: caminhada e suspiro fisiológico de 2 min (20, 21).
+- [ ] Recompensas que restauram Energia e Sanidade ou dão poções (22).
+- [ ] Aprender o ritmo pelas sessões e sugerir pausa por volta de 80 min (`ultradian-break`) (23, 24).
+- [ ] Mensagem narrativa com adiar e deixar passar; bônus por respeitar a pausa (25, 26).
+
+## 2. Depois do merge das duas fases
+
+- [ ] Uma distração real pega pelo Guardião no meio do foco: a Sanidade cai uma vez, e o painel mostra o motivo (13).
+- [ ] Guardião e pausa ultradiana ao mesmo tempo: aparece a pausa primeiro (24).
+- [ ] Expor "Energia ou Sanidade críticas" para a salvaguarda do Carrasco (item 19 da Fase 13).
+
+## 3. Fechamento
+
+- [ ] Remover `mana` do snapshot e dos tipos do Frontend (2).
+- [ ] QA: dia bom, dia ruim, dia sem check-in, Modo Gentil, gamificação pausada e desligada.
+- [ ] Tabela da Fase 14 atualizada em `REQUISITOS.md`.

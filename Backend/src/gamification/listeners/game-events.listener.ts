@@ -178,7 +178,9 @@ export class GameEventsListener {
       session.completed &&
       (session.kind === 'focus' || session.kind === 'maker' || session.kind === 'sprint')
     ) {
-      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnFocus).catch(() => undefined);
+      await this.character
+        .restoreSanity(userId, SANITY_TUNING.recoveryOnFocus, { source: 'app', cause: 'focus' })
+        .catch(() => undefined);
     }
   }
 
@@ -255,7 +257,9 @@ export class GameEventsListener {
     });
     if (result !== null && !options.backfill) {
       await this.grantLoot(userId, task, taskId, completedAt, dayKey);
-      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnQuest).catch(() => undefined);
+      await this.character
+        .restoreSanity(userId, SANITY_TUNING.recoveryOnQuest, { source: 'app', cause: 'quest' })
+        .catch(() => undefined);
     }
     return result !== null;
   }

@@ -4,6 +4,7 @@ import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-da
 import { resolveCharacterClass } from '../../gamification/rules/character-classes';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { VitalLogService } from '../../gamification/services/vital-log.service';
 import { PushService } from '../../notifications-push/push.service';
 import { SettingsService } from '../../settings/settings.service';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
@@ -31,6 +32,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     private readonly settingsService: SettingsService,
     private readonly push: PushService,
     private readonly roguelite?: RogueliteService,
+    private readonly vitals?: VitalLogService,
   ) {}
 
   onModuleInit(): void {
@@ -107,9 +109,20 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
         if (res) {
           const latest = await this.ledger.getState(userId);
           const currentSanity = clampSanity(latest.extra?.sanity);
-          await this.ledger.setExtra(userId, {
-            sanity: clampSanity(currentSanity - effectiveDrain),
-          });
+          const nextSanity = clampSanity(currentSanity - effectiveDrain);
+          await this.ledger.setExtra(userId, { sanity: nextSanity });
+          if (nextSanity !== currentSanity) {
+            await this.vitals?.record({
+              userId,
+              vital: 'sanity',
+              delta: nextSanity - currentSanity,
+              value: nextSanity,
+              source: 'app',
+              cause: 'deadline',
+              causeKey: idempotencyKey,
+              occurredAt: now,
+            });
+          }
           drainedSanity += effectiveDrain;
         }
 

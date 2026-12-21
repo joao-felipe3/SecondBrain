@@ -26,6 +26,7 @@
 | **ADR-020** | Direção de arte em pixel art da Fase 10 (PixelLab, paleta única e gasto controlado)     | Frontend e arte                     |  ✅ Aceito  | [020-phase-10-pixel-art-direction.md](020-phase-10-pixel-art-direction.md)                                               |
 | **ADR-022** | Memórias de marco no Salão de Crônicas                                                  | Backend e jogo                      |  ✅ Aceito  | [022-milestone-memories.md](022-milestone-memories.md)                                                                   |
 | **ADR-021** | Equilíbrio das classes e segundo grau da árvore de habilidades                          | Backend e jogo                      |  ✅ Aceito  | [021-classes-and-skill-tree-progression.md](021-classes-and-skill-tree-progression.md)                                   |
+| **ADR-023** | Modelo único dos vitais e contratos comuns das Fases 13 e 14                            | Backend e Frontend                  |  ✅ Aceito  | [023-hero-vitals-and-shared-contracts.md](023-hero-vitals-and-shared-contracts.md)                                       |
 
 ---
 

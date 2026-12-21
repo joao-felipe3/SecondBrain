@@ -1,9 +1,9 @@
 // Snapshot versionado do personagem: o contrato que o Frontend lê agora e a Fase 10 consome (item 21). Nunca devolve
-// dados brutos do razão. Campos reservados (`energy`, `mana`, `sanity`) ficam nulos até a Fase 14.
+// dados brutos do razão. Energia e Mana são uma barra só (ADR-023).
 import { RULES_VERSION, levelProgress } from './reward-rules.util';
 
 /** Sobe quando o formato do snapshot muda de um jeito que quebra quem lê. */
-export const SNAPSHOT_SCHEMA_VERSION = 1;
+export const SNAPSHOT_SCHEMA_VERSION = 2;
 
 export type GameStatus = 'active' | 'paused' | 'disabled';
 
@@ -34,7 +34,6 @@ export interface SnapshotExtras {
   achievements?: unknown[];
   modifiers?: string[];
   energy?: number | null;
-  mana?: number | null;
   sanity?: number | null;
   retreatAt?: string | null;
   buffs?: string[];
@@ -59,6 +58,7 @@ export interface CharacterSnapshot {
   achievements: unknown[];
   modifiers: string[];
   energy: number | null;
+  /** @deprecated Cópia de `energy` para quem ainda lê a versão 1. Sai no fim da Fase 14. */
   mana: number | null;
   sanity: number | null;
   /** Último Recuo ao Acampamento (Roguelite), para a tela avisar uma vez. */
@@ -82,7 +82,6 @@ export function buildSnapshot(
     achievements = [],
     modifiers = [],
     energy = null,
-    mana = null,
     sanity = null,
     retreatAt = null,
     buffs = [],
@@ -104,7 +103,7 @@ export function buildSnapshot(
     achievements,
     modifiers,
     energy,
-    mana,
+    mana: energy,
     sanity,
     retreatAt,
     buffs,

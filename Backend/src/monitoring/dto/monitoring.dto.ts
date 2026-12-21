@@ -12,7 +12,12 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
-import type { IfThenActionType, IfThenTriggerType } from '../schemas/if-then-rule.schema';
+import {
+  RULE_ACTION_TYPES,
+  RULE_TRIGGER_TYPES,
+  type IfThenActionType,
+  type IfThenTriggerType,
+} from '../rules/intervention-types';
 import type {
   PrivacyMatchType,
   SignalClassification,
@@ -113,7 +118,7 @@ export class SignalFeedbackDto {
 }
 
 export class IfThenTriggerDto {
-  @IsIn(['task-postponed', 'time-of-day', 'distraction-streak', 'low-checkin', 'focus-interrupted'])
+  @IsIn(RULE_TRIGGER_TYPES)
   type!: IfThenTriggerType;
 
   @IsOptional()
@@ -141,16 +146,7 @@ export class IfThenTriggerDto {
 }
 
 export class IfThenActionDto {
-  @IsIn([
-    'suggest-5min-sprint',
-    'gentle-nudge',
-    'quick-checkin',
-    'resume-mission',
-    'suggest-decompose',
-    'suggest-upkeep',
-    'suggest-small-wins',
-    'custom-message',
-  ])
+  @IsIn(RULE_ACTION_TYPES)
   type!: IfThenActionType;
 
   @IsString()

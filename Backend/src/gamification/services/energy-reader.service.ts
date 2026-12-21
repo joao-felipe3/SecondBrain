@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import type { VitalSource } from '../rules/vitals';
 import { GameLedgerService } from './game-ledger.service';
+import { VitalLogService } from './vital-log.service';
 
-export type EnergySource = 'manual' | 'health';
+export type EnergySource = Extract<VitalSource, 'manual' | 'health'>;
 
 export interface EnergyReading {
   level: number;
@@ -20,7 +22,10 @@ export const NEUTRAL_ENERGY_FALLBACK = 60;
  */
 @Injectable()
 export class EnergyReaderService {
-  constructor(private readonly ledger: GameLedgerService) {}
+  constructor(
+    private readonly ledger: GameLedgerService,
+    private readonly vitals: VitalLogService,
+  ) {}
 
   async read(userId: string): Promise<EnergyReading> {
     const state = await this.ledger.getState(userId);
@@ -43,6 +48,7 @@ export class EnergyReaderService {
   }
 
   async recordManual(userId: string, level: number, now: Date = new Date()): Promise<EnergyReading> {
+    const before = await this.read(userId);
     const clamped = Math.min(100, Math.max(0, Math.round(Number(level))));
     const reading: EnergyReading = {
       level: clamped,
@@ -51,6 +57,15 @@ export class EnergyReaderService {
       fallback: false,
     };
     await this.ledger.setExtra(userId, { energy: reading });
+    await this.vitals.record({
+      userId,
+      vital: 'energy',
+      delta: clamped - before.level,
+      value: clamped,
+      source: 'manual',
+      cause: 'checkin',
+      occurredAt: now,
+    });
     return reading;
   }
 }

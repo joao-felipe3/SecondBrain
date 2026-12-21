@@ -32,6 +32,8 @@ import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-s
 import { DurabilityService } from './services/durability.service';
 import { DurabilityController } from './controllers/durability.controller';
 import { EnergyReaderService } from './services/energy-reader.service';
+import { VitalEvent, VitalEventSchema } from './schemas/vital-event.schema';
+import { VitalLogService } from './services/vital-log.service';
 import { SkillTreeService } from './services/skill-tree.service';
 
 const gameMongooseFeature = MongooseModule.forFeature([
@@ -43,6 +45,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: XpEntry.name, schema: XpEntrySchema },
   { name: Checkin.name, schema: CheckinSchema },
   { name: DurabilitySignal.name, schema: DurabilitySignalSchema },
+  { name: VitalEvent.name, schema: VitalEventSchema },
 ]);
 
 @Module({
@@ -72,6 +75,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     ConsistencyService,
     DurabilityService,
     EnergyReaderService,
+    VitalLogService,
     SkillTreeService,
     RewardsService,
     CyclesService,
@@ -86,6 +90,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     ConsistencyService,
     DurabilityService,
     EnergyReaderService,
+    VitalLogService,
     SkillTreeService,
   ],
 })
