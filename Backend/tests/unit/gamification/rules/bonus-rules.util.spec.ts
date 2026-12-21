@@ -159,10 +159,15 @@ describe('activeModifiers order', () => {
       activeModifiers({ deepFocusBonus: 50, variableRewardsTier: 'medium', gentleMode: true }).map(
         (m) => m.id,
       ),
-    ).toEqual(['deep-focus', 'anchor-combo', 'variable-reward:medium', 'gentle']);
+    ).toEqual(['deep-focus', 'anchor-combo', 'class-adventurer', 'variable-reward:medium', 'gentle']);
     expect(activeModifiers({ variableRewardsTier: 'off', deepFocusBonus: 0 }).map((m) => m.id)).toEqual([
       'anchor-combo',
+      'class-adventurer',
     ]);
-    expect(activeModifiers({}).map((m) => m.id)).toEqual(['deep-focus', 'anchor-combo']);
+    expect(activeModifiers({}).map((m) => m.id)).toEqual([
+      'deep-focus',
+      'anchor-combo',
+      'class-adventurer',
+    ]);
   });
 });

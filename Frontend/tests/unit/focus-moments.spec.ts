@@ -51,6 +51,13 @@ describe('momentos do foco', () => {
     expect(combat.shieldHolds).toBe(1);
   });
 
+  it('o segundo uso no mesmo dia também aparece', () => {
+    const combat = useCombatStore();
+    combat.applySnapshot(snapshot({ shieldUsedDay: '2026-12-21', shieldUses: 1 }));
+    combat.applySnapshot(snapshot({ shieldUsedDay: '2026-12-21', shieldUses: 2 }));
+    expect(combat.shieldHolds).toBe(1);
+  });
+
   it('o primeiro uso do dia, depois de uma leitura sem escudo, conta', () => {
     const combat = useCombatStore();
     combat.applySnapshot(snapshot());

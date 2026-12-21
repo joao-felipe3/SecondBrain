@@ -144,6 +144,21 @@ describe('Combate ligado de ponta a ponta (Fase 10)', () => {
     expect((await state())?.extra.sanity).toBe(95);
   });
 
+  it('o Segundo Fôlego deixa o Escudo absorver duas interrupções no dia', async () => {
+    await start(await seedEnemy());
+    await setState({
+      'extra.unlockedSkillIds': ['focus_interruption_shield', 'focus_second_wind'],
+    });
+    for (const uses of [1, 2]) {
+      const shielded = await act('interrupt', { reason: 'social' });
+      expect(shielded.body.state).not.toBe('INTERRUPTED');
+      expect(shielded.body.shieldUses).toBe(uses);
+      await act('resume');
+    }
+    const third = await act('interrupt', { reason: 'social' });
+    expect(third.body.state).toBe('INTERRUPTED');
+  });
+
   it('o Boss Gate fechado trava o dano do chefe', async () => {
     const taskId = await seedEnemy({
       kind: 'boss',

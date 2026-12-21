@@ -27,18 +27,29 @@ export interface CharacterClass {
   rewardModifiers(): RewardModifier[];
 }
 
+const adventurerModifier: RewardModifier = {
+  id: 'class-adventurer',
+  applies: (ctx) => ctx.source === 'task-completed' && ctx.facts?.taskKind !== 'upkeep',
+  apply: (reward) => ({
+    ...reward,
+    xp: Math.round(reward.xp * 1.05),
+    explanation: [...reward.explanation, 'Aventureiro (Versátil): +5% XP'],
+  }),
+};
+
 export const ADVENTURER_CLASS: CharacterClass = {
   id: 'adventurer',
   name: 'Aventureiro',
   title: 'Versátil da Guilda',
-  description: 'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras.',
+  description:
+    'Equilíbrio entre foco, agilidade e consistência, sem penalidades extras, com +5% de XP em toda tarefa que não seja de manutenção.',
   flowThresholdMinutes: 16,
   chargingDpsMultiplier: 1,
   flowDpsMultiplier: 1,
   interruptionSanityDrain: 5,
   regenResistance: 0,
   anchorComboWindowMinutes: 30,
-  rewardModifiers: () => [],
+  rewardModifiers: () => [adventurerModifier],
 };
 
 const mageModifier: RewardModifier = {

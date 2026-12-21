@@ -1,4 +1,4 @@
-export const SKILL_TREE_VERSION = 1;
+export const SKILL_TREE_VERSION = 2;
 
 export type SkillBranch = 'focus' | 'execution' | 'consistency';
 
@@ -52,6 +52,15 @@ export const SKILL_TREE_CATALOG: readonly SkillNodeDefinition[] = [
     requires: 'focus_interruption_shield',
     evidence: { minDeepQuests: 8, minMakerBlocks: 5 },
   },
+  {
+    id: 'focus_second_wind',
+    branch: 'focus',
+    branchLabel: 'Foco',
+    name: 'Segundo Fôlego',
+    description: 'O Escudo de Concentração absorve 2 interrupções por dia.',
+    requires: 'focus_deep_mastery',
+    evidence: { minDeepQuests: 30, minMakerBlocks: 20 },
+  },
 
   // Ramo: Execução
   {
@@ -80,6 +89,15 @@ export const SKILL_TREE_CATALOG: readonly SkillNodeDefinition[] = [
     requires: 'exec_tactical_break',
     evidence: { minDeepQuests: 10 },
   },
+  {
+    id: 'exec_long_anchor',
+    branch: 'execution',
+    branchLabel: 'Execução',
+    name: 'Âncora Longa',
+    description: 'A janela do Combo de Âncora ganha 10 minutos.',
+    requires: 'exec_blitz_opener',
+    evidence: { minDeepQuests: 40 },
+  },
 
   // Ramo: Consistência
   {
@@ -107,6 +125,15 @@ export const SKILL_TREE_CATALOG: readonly SkillNodeDefinition[] = [
     description: '+10% de XP quando o streak atual for de 7 ou mais dias.',
     requires: 'cons_threat_radar',
     evidence: { minActiveDays: 21 },
+  },
+  {
+    id: 'cons_deep_roots',
+    branch: 'consistency',
+    branchLabel: 'Consistência',
+    name: 'Raízes Fundas',
+    description: 'Concede +1 congelamento de streak por mês, somado ao da Reserva de Inverno.',
+    requires: 'cons_steady_aura',
+    evidence: { minActiveDays: 90 },
   },
 ] as const;
 

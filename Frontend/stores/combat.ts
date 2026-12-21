@@ -28,6 +28,7 @@ export interface CombatSnapshot {
   damageDealt: number;
   interruptionCount: number;
   shieldUsedDay?: string | null;
+  shieldUses?: number;
   focusKind: 'focus' | 'maker' | 'sprint' | null;
   startedAt: string | null;
   interruptedAt: string | null;
@@ -72,6 +73,7 @@ export const useCombatStore = defineStore('combat', () => {
   /** quantas vezes o Escudo segurou nesta tela; o palco mostra o momento a cada uma */
   const shieldHolds = ref(0);
   let shieldLoaded = false;
+  let shieldUses = 0;
   const gateReasons = ref<string[]>([]);
   const lastCriticalStrike = ref<CriticalStrikeEvent | null>(null);
   const lastInterrupted = ref<CombatInterruptedEvent | null>(null);
@@ -82,8 +84,10 @@ export const useCombatStore = defineStore('combat', () => {
   });
 
   /** O Escudo segurou uma interrupção: o dia mudou depois da primeira leitura (ela só marca o que já existia). */
-  function noteShield(day: string | null) {
-    if (shieldLoaded && day && day !== shieldUsedDay.value) shieldHolds.value += 1;
+  function noteShield(day: string | null, uses = 0) {
+    const again = day !== shieldUsedDay.value || uses > shieldUses;
+    if (shieldLoaded && day && again) shieldHolds.value += 1;
+    shieldUses = uses;
     shieldUsedDay.value = day;
     shieldLoaded = true;
   }
@@ -102,7 +106,7 @@ export const useCombatStore = defineStore('combat', () => {
     focusedSeconds.value = snapshot.focusedSeconds;
     damageDealt.value = snapshot.damageDealt;
     interruptionCount.value = snapshot.interruptionCount;
-    noteShield(snapshot.shieldUsedDay ?? null);
+    noteShield(snapshot.shieldUsedDay ?? null, snapshot.shieldUses ?? 0);
     gateReasons.value = snapshot.gate?.locked ? snapshot.gate.reasons : [];
   }
 

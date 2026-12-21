@@ -165,6 +165,9 @@ const SKILL_LABELS: Record<string, string> = {
   cons_extra_freeze: 'Reserva de Inverno',
   cons_threat_radar: 'Radar de Ameaça',
   cons_steady_aura: 'Aura Inabalável',
+  focus_second_wind: 'Segundo Fôlego',
+  exec_long_anchor: 'Âncora Longa',
+  cons_deep_roots: 'Raízes Fundas',
 };
 
 const unlockedSkills = computed<string[]>(

@@ -174,7 +174,9 @@ export class ConsistencyService {
     const unlockedSkills = Array.isArray(extra.unlockedSkillIds)
       ? (extra.unlockedSkillIds as string[])
       : [];
-    const extraFreeze = unlockedSkills.includes('cons_extra_freeze') ? 1 : 0;
+    const extraFreeze = ['cons_extra_freeze', 'cons_deep_roots'].filter((id) =>
+      unlockedSkills.includes(id),
+    ).length;
     const perMonth = Math.max(0, Number(settings.streakFreezesPerMonth ?? 2)) + extraFreeze;
 
     if (!settled) {

@@ -76,10 +76,12 @@ describe('gentle mode modifier', () => {
   it('should be active only when the setting is on', () => {
     expect(activeModifiers({ gentleMode: true, deepFocusBonus: 0 }).map((m) => m.id)).toEqual([
       'anchor-combo',
+      'class-adventurer',
       'gentle',
     ]);
     expect(activeModifiers({ gentleMode: false, deepFocusBonus: 0 }).map((m) => m.id)).toEqual([
       'anchor-combo',
+      'class-adventurer',
     ]);
   });
 });
