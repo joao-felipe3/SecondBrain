@@ -13,6 +13,7 @@ import { ConsistencyService } from '@src/gamification/services/consistency.servi
 import { DurabilityService } from '@src/gamification/services/durability.service';
 import { EnergyReaderService } from '@src/gamification/services/energy-reader.service';
 import { VitalLogService } from '@src/gamification/services/vital-log.service';
+import { VitalsService } from '@src/gamification/services/vitals.service';
 import { VitalEvent, VitalEventSchema } from '@src/gamification/schemas/vital-event.schema';
 import {
   DurabilitySignal,
@@ -63,6 +64,8 @@ export interface GameHarness {
   durabilitySignalModel: Model<DurabilitySignal>;
   energy: EnergyReaderService;
   character: CharacterService;
+  vitalLog: VitalLogService;
+  vitalsView: VitalsService;
   /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
   anchors: {
     touch: (blockId: string, day: string, at: Date) => void;
@@ -155,6 +158,8 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.energy,
     vitals,
   );
+  harness.vitalLog = vitals;
+  harness.vitalsView = new VitalsService(harness.character, harness.ledger, harness.durability, vitals);
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
     cycleModel,
