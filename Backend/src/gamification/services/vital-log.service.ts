@@ -31,4 +31,20 @@ export class VitalLogService {
       throw error;
     }
   }
+
+  /** Mudanças de um vital desde `from`, da mais antiga para a mais nova, e o valor que ele tinha antes disso. */
+  async history(userId: string, vital: Vital, from: Date) {
+    const base = { userId: String(userId), vital };
+    const [events, before] = await Promise.all([
+      this.events
+        .find({ ...base, occurredAt: { $gte: from } })
+        .sort({ occurredAt: 1, _id: 1 })
+        .lean(),
+      this.events
+        .findOne({ ...base, occurredAt: { $lt: from } })
+        .sort({ occurredAt: -1, _id: -1 })
+        .lean(),
+    ]);
+    return { events, previous: before?.value ?? null };
+  }
 }

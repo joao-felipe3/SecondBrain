@@ -34,6 +34,7 @@ import { DurabilityController } from './controllers/durability.controller';
 import { EnergyReaderService } from './services/energy-reader.service';
 import { VitalEvent, VitalEventSchema } from './schemas/vital-event.schema';
 import { VitalLogService } from './services/vital-log.service';
+import { VitalsService } from './services/vitals.service';
 import { SkillTreeService } from './services/skill-tree.service';
 
 const gameMongooseFeature = MongooseModule.forFeature([
@@ -77,6 +78,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     EnergyReaderService,
     VitalLogService,
     SkillTreeService,
+    VitalsService,
     RewardsService,
     CyclesService,
     LootService,

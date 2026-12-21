@@ -172,6 +172,24 @@ export class DurabilityService {
     };
   }
 
+  /** Durabilidade no fim de cada dia pedido e os sinais desse período, do mais novo para o mais antigo. */
+  async history(userId: string, days: readonly string[]) {
+    const state = await this.ledger.getState(userId);
+    const forgiven = state.extra?.durabilityForgivenFrom;
+    const forgivenFrom = typeof forgiven === 'string' ? forgiven : null;
+    const [first, last] = [days[0], days[days.length - 1]];
+    // o primeiro dia também precisa da sua própria janela de sinais
+    const since = addDays(first, 1 - DURABILITY_TUNING.windowDays);
+    const rows = (await this.signals
+      .find({ userId: String(userId), day: { $gte: since, $lte: last } })
+      .sort({ day: -1, updatedAt: -1 })
+      .lean()) as unknown as DurabilitySignalPoint[];
+    return {
+      trend: days.map((day) => ({ day, value: durabilityOn(rows, day, forgivenFrom).value })),
+      recent: rows.filter((r) => r.day >= first && (!forgivenFrom || r.day >= forgivenFrom)),
+    };
+  }
+
   private async debtSuggestions(weakestPillars: Pillar[]): Promise<DebtSuggestion[]> {
     const rows = (await this.tasks.find(
       { concluded: false, done: false },

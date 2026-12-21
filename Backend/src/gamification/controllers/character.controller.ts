@@ -15,6 +15,7 @@ import { listCharacterClasses } from '../rules/character-classes';
 import { ConsistencyService } from '../services/consistency.service';
 import { PlayerXpImportService } from '../services/player-xp-import.service';
 import { SkillTreeService } from '../services/skill-tree.service';
+import { VitalsService } from '../services/vitals.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -26,6 +27,7 @@ export class CharacterController {
     private readonly consistency: ConsistencyService,
     private readonly playerXpImport: PlayerXpImportService,
     private readonly skillTree: SkillTreeService,
+    private readonly vitals: VitalsService,
   ) {}
 
   @Post(':userId/import-player-xp')
@@ -41,6 +43,14 @@ export class CharacterController {
   @ApiOperation({ summary: 'Snapshot versionado do personagem (nível, XP, moedas, HP, estado do jogo)' })
   snapshot(@Param('userId') userId: string, @Query() query: CharacterQueryDto) {
     return this.character.snapshot(userId, { tzOffsetMinutes: query.tzOffsetMinutes });
+  }
+
+  @Get(':userId/vitals')
+  @ApiOperation({
+    summary: 'HP, Energia, Sanidade e Durabilidade, com tendência de 7 dias e o que mexeu em cada um',
+  })
+  vitalsView(@Param('userId') userId: string, @Query() query: CharacterQueryDto) {
+    return this.vitals.view(userId, { tzOffsetMinutes: query.tzOffsetMinutes });
   }
 
   @Post(':userId/check-in')

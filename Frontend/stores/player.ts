@@ -85,6 +85,8 @@ export const usePlayerStore = defineStore('player', {
     /** já leu o servidor ao menos uma vez: a partir daí as mudanças são salvas lá */
     synced: false,
     isSheetOpen: false,
+    /** aba em que a ficha abre */
+    sheetTab: 'hoje' as 'hoje' | 'vitais',
     /** nível do último level up, para a animação tocar uma vez */
     leveledUpTo: null as number | null,
   }),
@@ -231,7 +233,8 @@ export const usePlayerStore = defineStore('player', {
       }
     },
 
-    openSheet() {
+    openSheet(tab: 'hoje' | 'vitais' = 'hoje') {
+      this.sheetTab = tab;
       this.isSheetOpen = true;
     },
 

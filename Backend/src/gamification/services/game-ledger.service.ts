@@ -184,6 +184,15 @@ export class GameLedgerService {
     return this.ledger.find({ userId }).sort({ createdAt: -1, _id: -1 }).limit(safe).lean();
   }
 
+  /** Lançamentos que mexeram no HP desde o dia `from`, do mais antigo para o mais novo. */
+  hpChanges(userId: string, from: string) {
+    return this.ledger
+      .find({ userId: String(userId), dayKey: { $gte: from }, 'deltas.hp': { $ne: 0 } })
+      .sort({ occurredAt: 1, _id: 1 })
+      .select({ dayKey: 1, deltas: 1, explanation: 1, occurredAt: 1 })
+      .lean();
+  }
+
   /** Lançamentos usados na verificação de evidência real da Skill Tree. */
   evidenceEntries(userId: string) {
     return this.ledger

@@ -31,11 +31,14 @@ personagem, para não confundir a origem dos bugs.
 
 ### Fatia 1: painel dos vitais
 
-- [ ] Leitura única dos quatro vitais, com tendência de 7 dias (5).
-- [ ] "Por que mudou": juntar `vital_events`, livro-razão (HP) e sinais de Durabilidade (4, 5).
-- [ ] Painel na ficha do herói (tecla C) e no HUD (5).
-- [ ] HP com as regras que já existem e Durabilidade com os três pilares (14, 15).
-- [ ] Barra de Energia com buffs e debuffs, e reação visual do herói (6).
+- [x] Leitura única dos quatro vitais, com tendência de 7 dias: `GET /character/:userId/vitals` (5).
+- [x] "Por que mudou": juntar `vital_events`, livro-razão (HP) e sinais de Durabilidade (4, 5).
+- [x] Painel na ficha do herói (tecla C, aba Vitais) e barras no cabeçalho do salão (5).
+- [x] HP com as regras que já existem e Durabilidade com os três pilares (14, 15). O efeito deles no regen e no teto de
+      Energia é a Fatia 2 (3).
+- [x] "Mente Límpida" e "Névoa Mental" na barra de Energia: dão nome ao efeito que o combate já aplica (6).
+- [ ] Reação visual do herói ferido (6). Cansado e armadura amassada já existem; ferido precisa de arte.
+- [ ] QA da Fatia 1 com dados reais. O histórico de Energia e Sanidade começa com a base comum.
 
 ### Fatia 2: Energia do dia
 

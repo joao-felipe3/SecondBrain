@@ -24,7 +24,7 @@
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
-| Fase 14 - Vitais do Herói                         | 26    | 2/26        | 2/26       | 2/26       | 0/26       | 🟡 Base     |
+| Fase 14 - Vitais do Herói                         | 26    | 4/26        | 4/26       | 5/26       | 0/26       | 🟡 Fatia 1  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
 | Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
@@ -1188,14 +1188,14 @@
 | 1   | Documentar numa ADR o modelo único dos quatro vitais (0–100): **HP** (resistência no jogo: prazos e combate), **Energia** (combustível do dia, corpo e mente), **Sanidade** (pressão e estresse) e **Durabilidade** (manutenção da base, Fase 9). Para cada um: o que mede, o que drena, o que recupera e com quais outros conversa | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 2   | **Energia e Mana viram uma barra só, chamada Energia.** O `CharacterSnapshot` da Fase 10, que hoje expõe `energy` e `mana` separados, passa a ter só `energy`, com uma versão nova do snapshot e período de compatibilidade para o Frontend                                                                                         | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 3   | Interações explícitas e poucas, configuráveis: Durabilidade alta aumenta o teto de Energia do dia; Sanidade crítica reduz o regen de HP; Energia baixa já afeta o combate (Fase 10, item 19). Uma mesma causa nunca penaliza duas vezes: vale o pipeline de penalidade única da Fase 9 (pior penalidade, piso ×0,5)                 | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Todo sinal que mexe num vital grava a sua origem (`manual`, `app`, `upkeep`, `health`), como a Durabilidade já faz. Nesta fase só existem as origens sem biometria; a Fase 17 acrescenta `health`                                                                                                                                   | Não Funcional |    ⬜     |    ⬜    |   🟡    | ⬜  |
+| 4   | Todo sinal que mexe num vital grava a sua origem (`manual`, `app`, `upkeep`, `health`), como a Durabilidade já faz. Nesta fase só existem as origens sem biometria; a Fase 17 acrescenta `health`                                                                                                                                   | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Painel “Vitais do Herói”
 
 | #   | Requisito                                                                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
-| 5   | Painel com as quatro barras na ficha do herói (tecla C) e no HUD, com tendência de 7 dias e “por que mudou”: os últimos eventos que mexeram em cada barra                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 6   | Renderizar “Energia” como barra gamificada e aplicar buffs/debuffs (ex.: “Mente Límpida”, “Névoa Mental”). O herói reage visualmente aos vitais (cansado, ferido, armadura amassada como já acontece com a Durabilidade) | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | Painel com as quatro barras na ficha do herói (tecla C) e no HUD, com tendência de 7 dias e “por que mudou”: os últimos eventos que mexeram em cada barra                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 6   | Renderizar “Energia” como barra gamificada e aplicar buffs/debuffs (ex.: “Mente Límpida”, “Névoa Mental”). O herói reage visualmente aos vitais (cansado, ferido, armadura amassada como já acontece com a Durabilidade) | Funcional |    🟡     |    🟡    |   ✅    | ⬜  |
 | 7   | Avisos leves quando um vital cruza um limiar crítico, com uma sugestão de recuperação. Respeita o Modo Gentil e não usa notificação agressiva                                                                            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Energia do dia (manual-first)
