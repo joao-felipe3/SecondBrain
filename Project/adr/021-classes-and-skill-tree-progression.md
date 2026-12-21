@@ -1,6 +1,6 @@
 # ADR-021: Equilíbrio das classes e segundo grau da árvore de habilidades
 
-**Status:** 📝 Proposto (21/12/2026), aguardando decisão
+**Status:** ✅ Aceito (21/12/2026); ainda não implementado
 
 ## Contexto
 
