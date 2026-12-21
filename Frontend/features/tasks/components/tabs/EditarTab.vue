@@ -5,7 +5,7 @@
       :task="props.task"
       :projects="props.projects"
       :is-habit="isHabit"
-      create-or-edit="Edit"
+      :create-or-edit="props.createOrEdit || 'Edit'"
       class="editar-form"
       @update:is-valid="(v) => emit('form-valid', v)"
     />
@@ -22,11 +22,13 @@ import TaskForm from '~/features/tasks/components/forms/TaskForm.vue';
 interface Props {
   task?: any;
   projects?: any[];
+  createOrEdit?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   task: () => null,
   projects: () => [],
+  createOrEdit: 'Edit',
 });
 
 const emit = defineEmits(['form-valid']);
@@ -63,17 +65,21 @@ const isHabit = computed(() => {
 }
 
 .editar-form :deep(.grow-field) {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
+  flex: 0 0 auto;
+  width: 100%;
 }
 
 .editar-form :deep(.grow-field .v-field) {
-  flex: 1 0 auto;
+  width: 100%;
 }
 
 .editar-form :deep(.grow-field textarea) {
-  min-height: 140px;
+  min-height: 60px;
+  max-height: 140px;
+}
+
+.editar-form :deep(.v-row) {
+  flex: 0 0 auto;
 }
 
 .empty-state {

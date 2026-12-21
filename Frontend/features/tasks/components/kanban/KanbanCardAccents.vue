@@ -75,18 +75,20 @@ const flowHint = computed(() => (props.column === 'done' ? null : classifyTaskFl
 }
 
 .accent-flow {
-  left: 50%;
-  bottom: 18px;
-  transform: translateX(-50%);
-  padding: 2px 9px;
+  top: 2px;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  transform: rotate(5deg);
+  padding: 2px 7px;
   border-radius: 999px;
-  font-size: 9.5px;
+  font-size: 8.5px;
   font-weight: 800;
-  letter-spacing: 0.06em;
-  line-height: 1.25;
+  letter-spacing: 0.05em;
+  line-height: 1.2;
   text-transform: uppercase;
   white-space: nowrap;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 .accent-flow.is-anxious {

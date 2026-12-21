@@ -40,8 +40,8 @@ export class FeedbackService {
       return this.saveUserFeedback(task, inputSnapshot, payload!);
     }
 
+    const timeSpentMinutes = task.pomodorosDid ? task.pomodorosDid * 25 : undefined;
     try {
-      const timeSpentMinutes = task.pomodorosDid ? task.pomodorosDid * 25 : undefined;
       const structured = await this.generateFeedbackOnCompletion({
         task,
         checklist: task.checklist,
@@ -49,8 +49,20 @@ export class FeedbackService {
       });
       return JSON.stringify(structured);
     } catch (err: unknown) {
-      await this.saveErrorFeedback(task, inputSnapshot, err as Error);
-      throw err;
+      try {
+        await this.saveErrorFeedback(task, inputSnapshot, err as Error);
+      } catch {
+        // Ignore database creation errors when tracking errors
+      }
+      const checklistSummary = this.buildChecklistSummary(task.checklist);
+      const percent = this.calculateChecklistCompletionPercent(checklistSummary);
+      const fallback = this.buildDeterministicFeedback({
+        task,
+        checklistSummary,
+        percent,
+        timeSpentMinutes,
+      });
+      return JSON.stringify(fallback);
     }
   }
 
@@ -83,6 +95,12 @@ export class FeedbackService {
 
     const checklistSummary = this.buildChecklistSummary(checklist);
     const percent = this.calculateChecklistCompletionPercent(checklistSummary);
+    const fallback = this.buildDeterministicFeedback({
+      task,
+      checklistSummary,
+      percent,
+      timeSpentMinutes,
+    });
     const prompt = buildFeedbackPrompt({
       taskName: String(task.name || ''),
       taskDescription: task.description ? String(task.description) : undefined,
@@ -94,18 +112,16 @@ export class FeedbackService {
     try {
       const feedbackObj = await this.suggestionsAiService.generateCompletionFeedbackStructured(prompt);
 
-      if (!feedbackObj.celebration)
-        feedbackObj.celebration = `Parabéns por concluir "${String(task.name || '')}".`;
-      if (!feedbackObj.validation) feedbackObj.validation = `Checklist: ${percent}% completo.`;
-      if (!feedbackObj.question)
-        feedbackObj.question = 'Houve algum impedimento durante a execução? (resuma em 1 frase)';
-      if (!feedbackObj.suggestion)
-        feedbackObj.suggestion =
-          'Sugestão: revisar os pontos não concluídos e planejar próximo passo (PDCA).';
+      const normalized: CompletionFeedbackResult = {
+        celebration: feedbackObj?.celebration || fallback.celebration,
+        validation: feedbackObj?.validation || fallback.validation,
+        question: feedbackObj?.question || fallback.question,
+        suggestion: feedbackObj?.suggestion || fallback.suggestion,
+      };
 
-      await this.saveSuccessFeedback({ task, checklistSummary, timeSpentMinutes, feedbackObj });
+      await this.saveSuccessFeedback({ task, checklistSummary, timeSpentMinutes, feedbackObj: normalized });
 
-      return feedbackObj;
+      return normalized;
     } catch (err: unknown) {
       await this.saveErrorFeedbackOnCompletion({
         task,
@@ -113,7 +129,12 @@ export class FeedbackService {
         timeSpentMinutes,
         error: err as Error,
       });
-      throw err;
+      try {
+        await this.saveSuccessFeedback({ task, checklistSummary, timeSpentMinutes, feedbackObj: fallback });
+      } catch {
+        // Ignore database creation errors when persisting fallback feedback
+      }
+      return fallback;
     }
   }
 
@@ -161,14 +182,55 @@ export class FeedbackService {
     if (!payload || typeof payload !== 'object') {
       return false;
     }
+    const hasText = (v: unknown): boolean => typeof v === 'string' && v.trim().length > 0;
     return (
-      'celebration' in payload ||
-      'validation' in payload ||
-      'question' in payload ||
-      'impediments' in payload ||
-      'selectedSteps' in payload ||
-      'action' in payload
+      hasText(payload.celebration) ||
+      hasText(payload.validation) ||
+      hasText(payload.question) ||
+      hasText(payload.action) ||
+      hasText(payload.impedimentType) ||
+      hasText(payload.impediments) ||
+      (Array.isArray(payload.impediments) && payload.impediments.length > 0) ||
+      (Array.isArray(payload.selectedSteps) && payload.selectedSteps.length > 0)
     );
+  }
+
+  private buildDeterministicFeedback(params: {
+    task: TaskRecord;
+    checklistSummary: Array<{ item: string; completed: boolean }>;
+    percent: number;
+    timeSpentMinutes?: number;
+  }): CompletionFeedbackResult {
+    const taskName = String(params.task.name || 'Tarefa').trim() || 'Tarefa';
+    const isUpkeep = params.task.kind === 'upkeep';
+    const completedCount = params.checklistSummary.filter((c) => c.completed).length;
+    const timeNote =
+      params.timeSpentMinutes && params.timeSpentMinutes > 0
+        ? ` Tempo dedicado: ${params.timeSpentMinutes} min.`
+        : '';
+
+    const celebration = isUpkeep
+      ? `Manutenção "${taskName}" concluída — ordem e ritmo preservados!`
+      : `Parabéns por concluir "${taskName}"!`;
+
+    const validation =
+      params.checklistSummary.length > 0
+        ? `Checklist: ${params.percent}% completo (${completedCount}/${params.checklistSummary.length} passos).${timeNote}`
+        : `Checklist: 100% completo — entrega registrada.${timeNote}`;
+
+    const suggestion =
+      params.percent < 100
+        ? 'Sugestão: revisar os pontos não concluídos e planejar próximo passo (PDCA).'
+        : isUpkeep
+          ? 'Sugestão: aproveitar o ambiente em ordem para seguir seu próximo bloco com leveza.'
+          : 'Sugestão: revisar o resultado entregue e planejar o próximo passo concreto (PDCA).';
+
+    return {
+      celebration,
+      validation,
+      question: 'Houve algum impedimento durante a execução? (resuma em 1 frase)',
+      suggestion,
+    };
   }
 
   // ===========================================================================

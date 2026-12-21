@@ -1,23 +1,67 @@
 <template>
   <div class="task-form" v-bind="$attrs">
-    <h1 class="text-center py-2">{{ createOrEdit }} Task</h1>
+    <div class="title-row">
+      <h1 class="form-title text-center">{{ createOrEdit }} Task</h1>
+      <button
+        v-if="canEnrichWithAi"
+        type="button"
+        class="ai-enrich-btn"
+        :disabled="enriching"
+        title="Gerar descrição, critério, prazo, dificuldade, prioridade, tipo, hábito, checklist, PERT e esforço com IA"
+        @click="enrichWithAi"
+      >
+        {{ enriching ? 'Refinando…' : '✨ IA' }}
+      </button>
+    </div>
 
     <CommonTextField v-model="task.name" label="Quest Title" :required="true" />
-    <CommonDescriptionField v-model="task.description" class="grow-field" />
+    <CommonDescriptionField v-model="task.description" class="grow-field mb-3" />
+    <CommonTextField
+      v-model="task.successCriteria"
+      label="Critério de sucesso"
+      class="mt-1"
+      placeholder="Como saber que deu certo?"
+    />
+    <p v-if="enrichNotice" class="ai-notice">{{ enrichNotice }}</p>
 
-    <v-row dense class="mb-1">
-      <v-col :cols="taskKind === 'upkeep' ? 6 : 12">
-        <v-btn-toggle v-model="taskKind" mandatory density="compact" color="amber-darken-2">
-          <v-btn value="quest" size="small">⚔️ Quest</v-btn>
-          <v-btn value="upkeep" size="small">🔨 Upkeep</v-btn>
-        </v-btn-toggle>
-      </v-col>
-      <v-col v-if="taskKind === 'upkeep'" cols="6">
+    <div class="kind-row">
+      <div class="kind-toggle" role="group" aria-label="Tipo de missão">
+        <button
+          type="button"
+          class="kind-pill"
+          :class="{ 'is-active': taskKind === 'quest' }"
+          @click="taskKind = 'quest'"
+        >
+          ⚔️ Quest
+        </button>
+        <button
+          type="button"
+          class="kind-pill"
+          :class="{ 'is-active': taskKind === 'upkeep' }"
+          @click="taskKind = 'upkeep'"
+        >
+          🔨 Upkeep
+        </button>
+      </div>
+
+      <button
+        type="button"
+        class="habit-toggle-pill"
+        :class="{ 'is-active': isHabitLocal }"
+        :aria-pressed="isHabitLocal"
+        @click="toggleHabit"
+      >
+        <span>{{ isHabitLocal ? '🔄 Hábito ativo' : '🔄 Hábito' }}</span>
+      </button>
+    </div>
+
+    <v-row v-if="taskKind === 'upkeep'" dense class="mt-2 mb-n2">
+      <v-col cols="12">
         <CommonSelect v-model="taskPillar" label="Pilar da Durabilidade" :items="pillarOptions" />
       </v-col>
     </v-row>
 
-    <v-row>
+    <v-row dense class="mt-n2">
       <v-col cols="6"><CommonSlider v-model="task.difficult" label="Difficulty" /></v-col>
       <v-col cols="6"><CommonSlider v-model="task.priority" label="Priority" /></v-col>
     </v-row>
@@ -42,54 +86,19 @@
     </v-row>
 
     <v-row dense class="mt-n3 mb-n4">
-      <v-col cols="6"
-        ><CommonSelect v-model="task.project" label="Project" :items="projectNames" :required="true"
-      /></v-col>
-      <v-col cols="6"
-        ><CommonSelect v-model="microTaskTypeUi" label="Task Type" :items="microTaskTypeOptions"
-      /></v-col>
+      <v-col :cols="isHabitLocal ? 6 : 12">
+        <CommonSelect v-model="task.project" label="Project" :items="projectNames" :required="true" />
+      </v-col>
+      <v-col v-if="isHabitLocal" cols="6">
+        <CommonSelect
+          v-model="task.recurringRule.frequency"
+          label="Frequência"
+          :items="frequencyOptions"
+        />
+      </v-col>
     </v-row>
 
-    <!-- Campos específicos para hábitos - aparece dinamicamente -->
-    <div v-if="isHabitLocal" class="habit-section">
-      <v-row dense>
-        <v-col cols="6">
-          <CommonSelect
-            v-model="task.recurringRule.frequency"
-            label="Frequency"
-            :items="['daily', 'weekdays', 'weekly', 'biweekly', 'monthly']"
-          />
-        </v-col>
-        <v-col cols="6">
-          <CommonTextField
-            v-model.number="task.recurringRule.interval"
-            label="Interval"
-            type="number"
-            min="1"
-          />
-        </v-col>
-      </v-row>
-      <v-row dense class="mt-n3">
-        <v-col cols="6">
-          <CommonTextField
-            v-model.number="task.target"
-            label="Weekly Target (days)"
-            type="number"
-            min="1"
-            max="7"
-          />
-        </v-col>
-        <v-col cols="6">
-          <CommonSelect
-            v-model="task.category"
-            label="Category"
-            :items="['health', 'productivity', 'learning', 'fitness', 'mindfulness', 'other']"
-          />
-        </v-col>
-      </v-row>
-    </div>
-
-    <CommonEffortSelect class="mt-n4" v-model="task.pomodorosPlanned" />
+    <CommonEffortSelect class="mt-n1" v-model="task.pomodorosPlanned" />
 
     <TaskFormKit v-model="task.kit" :visible="isDeepQuest" />
 
@@ -108,6 +117,7 @@ import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import { useSettings } from '~/composables/useSettings';
+import { useApi } from '~/composables/api/useApi';
 
 const props = defineProps({
   task: {
@@ -176,8 +186,126 @@ function formatDateToDDMMYYYY(date) {
   return `${day}/${month}/${year}`;
 }
 
-const microTaskTypeOptions = ['None', 'subtask', 'habit', 'quick', 'complex'];
-const microTaskTypeUi = ref(props.task.microTaskType || 'None');
+const canEnrichWithAi = computed(() => Boolean(props.task?.name?.trim()));
+const enriching = ref(false);
+const enrichNotice = ref('');
+
+function parseLocalIsoDate(iso) {
+  if (typeof iso !== 'string') return null;
+  const match = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!match) return null;
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d), 12, 0, 0);
+}
+
+async function enrichWithAi() {
+  if (!canEnrichWithAi.value || enriching.value) return;
+  enriching.value = true;
+  enrichNotice.value = '';
+  try {
+    const { data, error } = await useApi('/tasks/ai/draft').post({
+      title: props.task.name.trim(),
+      project: typeof props.task.project === 'string' ? props.task.project : undefined,
+      existingDescription: props.task.description?.trim() || undefined,
+    });
+    if (error || !data) {
+      enrichNotice.value = 'Não foi possível gerar os campos agora. Tente novamente em instantes.';
+      return;
+    }
+
+    if (data.description) props.task.description = data.description;
+    if (data.successCriteria) props.task.successCriteria = data.successCriteria;
+    if (data.definitionOfDone) props.task.definitionOfDone = data.definitionOfDone;
+    if (Number.isFinite(Number(data.difficult))) props.task.difficult = Number(data.difficult);
+    if (Number.isFinite(Number(data.priority))) props.task.priority = Number(data.priority);
+
+    if (data.kind === 'upkeep' || data.kind === 'quest') {
+      taskKind.value = data.kind;
+      if (data.kind === 'upkeep' && data.pillar) {
+        props.task.pillar = data.pillar;
+      }
+    }
+
+    if (data.isHabit) {
+      microTaskTypeUi.value = 'habit';
+      props.task.microTaskType = 'habit';
+      props.task.recurringRule = {
+        frequency: data.frequency || 'daily',
+        interval: 1,
+      };
+    } else {
+      microTaskTypeUi.value = 'None';
+      props.task.microTaskType = undefined;
+      props.task.recurringRule = undefined;
+    }
+
+    const parsedDeadline = parseLocalIsoDate(data.deadline);
+    if (parsedDeadline) {
+      localDeadline.value = parsedDeadline;
+      props.task.deadline = parsedDeadline.toISOString();
+    }
+
+    if (Number.isFinite(Number(data.pertOptimisticMinutes))) {
+      props.task.pertOptimisticMinutes = Number(data.pertOptimisticMinutes);
+    }
+    if (Number.isFinite(Number(data.pertMostLikelyMinutes))) {
+      props.task.pertMostLikelyMinutes = Number(data.pertMostLikelyMinutes);
+    }
+    if (Number.isFinite(Number(data.pertPessimisticMinutes))) {
+      props.task.pertPessimisticMinutes = Number(data.pertPessimisticMinutes);
+    }
+    if (Number.isFinite(Number(data.pertExpectedMinutes))) {
+      props.task.pertExpectedMinutes = Number(data.pertExpectedMinutes);
+    }
+    if (Number.isFinite(Number(data.pomodorosPlanned))) {
+      props.task.pomodorosPlanned = Number(data.pomodorosPlanned);
+    }
+
+    if (Array.isArray(data.checklist) && data.checklist.length > 0) {
+      props.task.checklist = data.checklist.map((item) => ({
+        item: String(item),
+        completed: false,
+      }));
+    }
+
+    const saveLabel = props.createOrEdit === 'Create' ? 'Create' : 'Edit';
+    const pertSummary = data.pertExpectedMinutes ? ` PERT ~${data.pertExpectedMinutes}min` : '';
+    enrichNotice.value =
+      data.source === 'ai'
+        ? `Campos preenchidos pela IA (${pertSummary.trim()}, ${props.task.pomodorosPlanned}p). Revise e clique em ${saveLabel}.`
+        : `Preenchimento local aplicado (IA indisponível; ${pertSummary.trim()}, ${props.task.pomodorosPlanned}p). Revise e clique em ${saveLabel}.`;
+  } finally {
+    enriching.value = false;
+  }
+}
+
+const frequencyOptions = [
+  { title: 'Diário', value: 'daily' },
+  { title: 'Dias úteis (seg–sex)', value: 'weekdays' },
+  { title: 'Semanal', value: 'weekly' },
+  { title: 'Quinzenal', value: 'biweekly' },
+  { title: 'Mensal', value: 'monthly' },
+];
+
+const microTaskTypeUi = ref(
+  props.task.microTaskType === 'habit' || props.isHabit ? 'habit' : props.task.microTaskType || 'None',
+);
+
+function toggleHabit() {
+  if (isHabitLocal.value) {
+    microTaskTypeUi.value = 'None';
+    props.task.microTaskType = undefined;
+    props.task.recurringRule = undefined;
+  } else {
+    microTaskTypeUi.value = 'habit';
+    props.task.microTaskType = 'habit';
+    if (!props.task.recurringRule) {
+      props.task.recurringRule = { frequency: 'daily', interval: 1 };
+    } else if (!props.task.recurringRule.interval) {
+      props.task.recurringRule.interval = 1;
+    }
+  }
+}
 
 // Quest (padrão) vs Upkeep (manutenção de pilar, sem XP nem moedas)
 const pillarOptions = [
@@ -218,10 +346,8 @@ if (props.task && (props.task.pomodorosPlanned === null || props.task.pomodorosP
   props.task.pomodorosPlanned = 1;
 }
 
-// Computed property para detectar se é hábito baseado no microTaskType OU no prop
-const isHabitLocal = computed(() => {
-  return microTaskTypeUi.value === 'habit' || props.isHabit;
-});
+// Computed property controlado exclusivamente pelo toggle local para permitir ativar e desativar livremente
+const isHabitLocal = computed(() => microTaskTypeUi.value === 'habit');
 
 // um modelo aplicado de fora (Usar modelo) muda o tipo da tarefa: o seletor acompanha
 watch(
@@ -235,15 +361,14 @@ watch(
 watch(microTaskTypeUi, (value) => {
   props.task.microTaskType = value === 'None' ? undefined : value;
 
-  // Inicializar campos de hábito quando selecionado
   if (value === 'habit') {
     if (!props.task.recurringRule) {
       props.task.recurringRule = { frequency: 'daily', interval: 1 };
+    } else if (!props.task.recurringRule.interval) {
+      props.task.recurringRule.interval = 1;
     }
-    if (!props.task.target) props.task.target = 5;
-    if (!props.task.category) props.task.category = 'health';
   } else {
-    // Limpar campos de hábito quando não é mais hábito
+    props.task.recurringRule = undefined;
     if (props.task.checklist === undefined) {
       props.task.autoGenerateChecklist = true;
     }
@@ -266,27 +391,10 @@ watch(localNotification, (val) => {
   }
 });
 
-// Inicializa campos específicos de hábito se já é hábito (editando existente)
-if (props.isHabit) {
-  if (!props.task.recurringRule) {
-    props.task.recurringRule = { frequency: 'daily', interval: 1 };
-  }
-  if (!props.task.target) props.task.target = 5;
-  if (!props.task.category) props.task.category = 'health';
-  // force microTaskType to habit when isHabit
-  microTaskTypeUi.value = 'habit';
-  props.task.microTaskType = 'habit';
+// Inicializa regra padrão se já é hábito (editando existente)
+if (isHabitLocal.value && !props.task.recurringRule) {
+  props.task.recurringRule = { frequency: 'daily', interval: 1 };
 }
-
-watch(
-  () => props.isHabit,
-  (v) => {
-    if (v) {
-      microTaskTypeUi.value = 'habit';
-      props.task.microTaskType = 'habit';
-    }
-  },
-);
 
 function normalizeTaskProject() {
   const names = projectNames.value || [];
@@ -350,13 +458,144 @@ watch(
 
 <style scoped>
 .task-form {
-  padding: 1rem;
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.title-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.55rem;
+}
+
+.form-title {
+  margin: 0;
+  font-size: 1.95rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #3a1c08;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.75);
+}
+
+.ai-enrich-btn {
+  position: absolute;
+  right: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(110, 50, 8, 0.45);
+  background: linear-gradient(180deg, #f8e4a8 0%, #e6c16d 100%);
+  color: #3a1c08;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.78rem;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(45, 22, 6, 0.25);
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.ai-enrich-btn:hover:not(:disabled) {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+.ai-enrich-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.ai-notice {
+  margin: -6px 0 4px;
+  font-size: 0.75rem;
+  color: #5c3a1e;
+  font-style: italic;
+}
+
+.habit-toggle-pill {
+  flex: 1;
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(92, 58, 30, 0.38);
+  background: rgba(92, 58, 30, 0.12);
+  color: #4a2810;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.habit-toggle-pill:hover:not(.is-active) {
+  background: rgba(92, 58, 30, 0.2);
+}
+
+.habit-toggle-pill.is-active {
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  border-color: #5a2806;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 150, 0.32),
+    0 1px 3px rgba(30, 12, 2, 0.35);
+}
+
+.kind-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.kind-toggle {
+  flex: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(92, 58, 30, 0.38);
+  background: rgba(92, 58, 30, 0.12);
+  box-shadow: inset 0 1px 2px rgba(45, 22, 6, 0.16);
+}
+
+.kind-pill {
+  flex: 1;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4a2810;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.85rem;
+  letter-spacing: 0.03em;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.kind-pill:hover:not(.is-active) {
+  background: rgba(92, 58, 30, 0.12);
+}
+
+.kind-pill.is-active {
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 150, 0.32),
+    0 1px 3px rgba(30, 12, 2, 0.35);
 }
 
 .habit-section {
-  background: linear-gradient(135deg, rgba(255, 241, 118, 0.1) 0%, rgba(255, 193, 7, 0.08) 100%);
-  animation: slideIn 0.3s ease-out;
-  margin-top: 1rem;
+  animation: slideIn 0.2s ease-out;
+  margin-top: 0.4rem;
 }
 
 @keyframes slideIn {

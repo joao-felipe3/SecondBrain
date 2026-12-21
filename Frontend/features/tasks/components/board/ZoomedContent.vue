@@ -33,6 +33,7 @@
               :task="props.task"
               :tasks="props.tasks"
               :projects="props.projects"
+              :create-or-edit="props.createOrEdit"
               :key="`${tab.id}-${props.task?._id ?? props.task?.id ?? ''}`"
               @navigate-task="$emit('navigate-task', $event)"
               @navigate-context="$emit('navigate-context', $event)"
@@ -69,11 +70,8 @@ import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import EditarTab from '~/features/tasks/components/tabs/EditarTab.vue';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import PertTab from '~/features/tasks/components/tabs/PertTab.vue';
-import HistoryTab from '~/features/tasks/components/tabs/HistoryTab.vue';
-import FeedbackTab from '~/features/tasks/components/tabs/FeedbackTab.vue';
-import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
-import ValueTab from '~/features/tasks/components/tabs/ValueTab.vue';
-import WoopTab from '~/features/tasks/components/tabs/WoopTab.vue';
+import ContextTab from '~/features/tasks/components/tabs/ContextTab.vue';
+import HistoryFocusTab from '~/features/tasks/components/tabs/HistoryFocusTab.vue';
 import Button from '~/components/ui/svg/Button.vue';
 import HabitTimelineTab from '~/features/tasks/components/tabs/HabitTimelineTab.vue';
 import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
@@ -107,26 +105,23 @@ const isHabit = computed(() => {
   return t?.microTaskType === 'habit' || t?.parentRecurringId || t?.recurringRule;
 });
 
-// Configuração das abas para tasks
+// Configuração das abas para tasks (5 abas focadas)
 const taskTabs: TabConfig[] = [
-  { id: 'editar', label: 'Editar', icon: '✏️', component: EditarTab },
+  { id: 'editar', label: 'Geral', icon: '✏️', component: EditarTab },
   { id: 'checklist', label: 'Checklist', icon: '✓', component: ChecklistTab },
-  { id: 'pert', label: 'PERT', icon: '⏱️', component: PertTab },
-  { id: 'valor', label: 'Valor', icon: '🎯', component: ValueTab },
-  { id: 'lineage', label: 'Lineage', icon: '🧭', component: LineageTab },
-  { id: 'historico', label: 'Histórico', icon: '🕐', component: HistoryTab },
-  { id: 'feedback', label: 'Feedback', icon: '💬', component: FeedbackTab },
-  { id: 'woop', label: 'WOOP', icon: '🧭', component: WoopTab },
+  { id: 'pert', label: 'Tempo & PERT', icon: '⏱️', component: PertTab },
+  { id: 'contexto', label: 'Contexto', icon: '🧭', component: ContextTab },
+  { id: 'historico-foco', label: 'Histórico & Foco', icon: '🕐', component: HistoryFocusTab },
 ];
 
 // Configuração das abas para habits
 const habitTabs: TabConfig[] = [
-  { id: 'editar', label: 'Editar', icon: '✏️', component: EditarTab },
+  { id: 'editar', label: 'Geral', icon: '✏️', component: EditarTab },
+  { id: 'checklist', label: 'Checklist', icon: '✓', component: ChecklistTab },
+  { id: 'pert', label: 'Tempo & PERT', icon: '⏱️', component: PertTab },
   { id: 'timeline', label: 'Timeline', icon: '📅', component: HabitTimelineTab },
   { id: 'stats', label: 'Estatísticas', icon: '📊', component: HabitStatsTab },
-  { id: 'historico', label: 'Histórico', icon: '🕐', component: HistoryTab },
-  { id: 'feedback', label: 'Feedback', icon: '💬', component: FeedbackTab },
-  { id: 'woop', label: 'WOOP', icon: '🧭', component: WoopTab },
+  { id: 'historico-foco', label: 'Histórico & Foco', icon: '🕐', component: HistoryFocusTab },
 ];
 
 // Tabs dinâmicas baseado no tipo
@@ -138,17 +133,15 @@ const getCurrentTabs = () => (isHabit.value ? habitTabs : taskTabs);
 const nav = useTabNavigation(getCurrentTabs());
 const { activeTab, setActiveTab, nextTab, prevTab, initializeFromStorage, tabs: navTabs } = nav;
 
-// Watch para resetar tab se tipo mudar
+// Watch para resetar tab se tipo mudar (ou se a aba ativa não existir mais)
 watch(
   () => isHabit.value,
   (newIsHabit) => {
     const newTabs = newIsHabit ? habitTabs : taskTabs;
-    // Se a aba atual não existe nas novas tabs, vai para a primeira
+    navTabs.value = newTabs;
     if (!newTabs.find((t) => t.id === activeTab.value)) {
       setActiveTab(newTabs[0]!.id);
     }
-    // Atualiza a lista de tabs exposta pelo composable para manter UI em sincronia
-    navTabs.value = newTabs;
   },
 );
 
@@ -215,7 +208,11 @@ const handleKeydown = (e: KeyboardEvent) => {
 };
 
 onMounted(() => {
-  initializeFromStorage();
+  if (props.createOrEdit === 'Create') {
+    setActiveTab(getCurrentTabs()[0]!.id);
+  } else {
+    initializeFromStorage();
+  }
   window.addEventListener('keydown', handleKeydown);
 });
 
@@ -227,17 +224,138 @@ onBeforeUnmount(() => {
 <style scoped>
 .alerts-container {
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: 4.75rem;
+  left: 1.25rem;
+  right: auto;
   z-index: 1000;
   pointer-events: none;
-  padding: 2rem;
-  width: 32%;
+  padding: 0;
+  width: min(310px, 26vw);
+  max-height: calc(100vh - 8.2rem);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-family: 'Irish Grover', cursive;
 }
 
 .alerts-container > * {
   pointer-events: auto;
+  margin: 0 !important;
+}
+
+.alerts-container :deep(.rpg-badge) {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  border: 1.5px solid rgba(184, 137, 58, 0.48);
+  background: linear-gradient(180deg, rgba(46, 26, 12, 0.93) 0%, rgba(30, 16, 6, 0.95) 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  color: #f6e7c6;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.alerts-container :deep(.rpg-title) {
+  color: #fde68a;
+  font-size: 0.96rem;
+  letter-spacing: 0.02em;
+}
+
+.alerts-container :deep(.boss-pill) {
+  background: rgba(185, 28, 28, 0.48);
+  color: #fecaca;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  padding: 2px 8px;
+  font-size: 0.72rem;
+}
+
+.alerts-container :deep(.rpg-flavor) {
+  margin: 0.35rem 0 0.5rem;
+  color: #ebd3a7;
+  opacity: 0.95;
+  font-size: 0.8rem;
+}
+
+.alerts-container :deep(.gate-box) {
+  margin-top: 0.45rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 8px;
+  border-left: 3px solid #f59e0b;
+  background: rgba(180, 83, 9, 0.28);
+  color: #fef3c7;
+  font-size: 0.78rem;
+}
+
+.alerts-container :deep(.gate-title) {
+  color: #fde68a;
+  margin-bottom: 0.2rem;
+}
+
+.alerts-container :deep(.conjure-btn) {
+  margin-top: 0.5rem;
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(253, 230, 138, 0.5);
+  background: rgba(184, 137, 58, 0.25);
+  color: #fef3c7;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.78rem;
+}
+
+.alerts-container :deep(.task-threat-badge) {
+  align-self: flex-start;
+  padding: 0.35rem 0.75rem;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  background: linear-gradient(180deg, rgba(153, 27, 27, 0.78) 0%, rgba(110, 18, 18, 0.86) 100%);
+  color: #fecaca;
+  border: 1.5px solid rgba(248, 113, 113, 0.6);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.38);
+}
+
+.alerts-container :deep(.validation-banner),
+.alerts-container :deep(.deviation-alert) {
+  margin: 0 !important;
+  padding: 0.75rem 0.9rem !important;
+  border-radius: 12px !important;
+  border: 1.5px solid rgba(245, 158, 11, 0.45) !important;
+  border-left: 4px solid #f59e0b !important;
+  background: linear-gradient(180deg, rgba(58, 30, 10, 0.93) 0%, rgba(40, 20, 6, 0.95) 100%) !important;
+  color: #fef3c7 !important;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45) !important;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.82rem;
+}
+
+.alerts-container :deep(.validation-banner .v-alert__underlay),
+.alerts-container :deep(.deviation-alert .v-alert__underlay) {
+  opacity: 0 !important;
+}
+
+.alerts-container :deep(.validation-title) {
+  color: #fde68a;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.alerts-container :deep(.validation-list) {
+  color: #f6e7c6;
+  line-height: 1.4;
+}
+
+.alerts-container :deep(.deviation-message),
+.alerts-container :deep(.time-item .label) {
+  color: #ebd3a7;
+}
+
+.alerts-container::-webkit-scrollbar {
+  width: 5px;
+}
+
+.alerts-container::-webkit-scrollbar-thumb {
+  background: rgba(184, 137, 58, 0.5);
+  border-radius: 999px;
 }
 
 .zoomed-content-wrapper {
@@ -332,7 +450,7 @@ onBeforeUnmount(() => {
 .sheet-content {
   height: 100%;
   box-sizing: border-box;
-  padding: 1.25rem clamp(0.1rem, 4vw, 2.5rem) 5rem;
+  padding: 1.5rem clamp(0.1rem, 4vw, 2.5rem) 3.4rem;
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -340,8 +458,8 @@ onBeforeUnmount(() => {
 /* Desktop: reserve espaço interno sem ampliar fontes e controles. */
 @media (min-width: 769px) {
   .sheet-content {
-    width: 80%;
-    margin-left: 10%;
+    width: 82%;
+    margin-left: 9%;
     height: 100%;
     padding-left: 0;
     padding-right: 0;
@@ -350,11 +468,37 @@ onBeforeUnmount(() => {
   .sheet-content > * {
     min-height: 100%;
     box-sizing: border-box;
+    zoom: var(--form-zoom, 1);
+  }
+}
+
+/* Notebooks / telas menores: reduz o zoom interno para caber mais conteúdo no papel sem cobrir o selo nem os botões. */
+@media (min-width: 769px) and (max-height: 880px),
+  (min-width: 769px) and (max-width: 1600px) {
+  .pergaminho-folha {
+    --form-zoom: 0.88;
+  }
+
+  .sheet-content {
+    padding-top: 1.5rem;
+    padding-bottom: 3.3rem;
+  }
+}
+
+@media (min-width: 769px) and (max-height: 760px),
+  (min-width: 769px) and (max-width: 1366px) {
+  .pergaminho-folha {
+    --form-zoom: 0.8;
+  }
+
+  .sheet-content {
+    padding-top: 1.65rem;
+    padding-bottom: 3.1rem;
   }
 }
 
 /* Telas grandes: o conteúdo da folha cresce (fonte e campos) para usar o espaço, sem mudar o papel. */
-@media (min-width: 1400px) and (min-height: 800px) {
+@media (min-width: 1601px) and (min-height: 881px) {
   .pergaminho-folha {
     --form-zoom: 1.15;
   }
@@ -367,12 +511,6 @@ onBeforeUnmount(() => {
 @media (min-width: 2200px) and (min-height: 1000px) {
   .pergaminho-folha {
     --form-zoom: 1.45;
-  }
-}
-@media (min-width: 1400px) and (min-height: 800px) {
-  .sheet-content > * {
-    /* o zoom já converte as porcentagens: largura e altura continuam 100% do espaço da folha */
-    zoom: var(--form-zoom, 1);
   }
 }
 
@@ -401,7 +539,7 @@ onBeforeUnmount(() => {
 .sticky-actions {
   position: absolute;
   left: 50%;
-  bottom: 1.2rem;
+  bottom: 0.15rem;
   transform: translateX(-50%);
   width: min(520px, calc(100% - 3rem));
   z-index: 300;
@@ -413,6 +551,12 @@ onBeforeUnmount(() => {
   top: 1.2rem;
   right: 1.2rem;
   z-index: 400;
+}
+
+@media (max-width: 900px) {
+  .alerts-container {
+    display: none;
+  }
 }
 
 /* Mobile Responsiveness */

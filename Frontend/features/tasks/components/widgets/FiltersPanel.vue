@@ -2,21 +2,45 @@
   <!-- `wood`: painel de madeira da Sidebar antiga; `plain`: só os campos, para a prancha/gaveta do mural -->
   <component :is="variant === 'plain' ? 'div' : WoodPanel" v-bind="wrapperAttrs">
     <div class="filters-container" :class="{ 'is-plain': variant === 'plain' }">
+      <div class="filter-group search-group">
+        <label class="filter-label" for="mural-filter-search">Buscar</label>
+        <div class="search-input-wrap">
+          <span class="search-ico" aria-hidden="true">🔎</span>
+          <input
+            id="mural-filter-search"
+            v-model="extra.searchQuery"
+            type="text"
+            class="search-input"
+            placeholder="Título ou descrição..."
+            aria-label="Buscar tarefa por título ou descrição"
+          />
+          <button
+            v-if="extra.searchQuery"
+            type="button"
+            class="search-clear"
+            aria-label="Limpar busca"
+            @click="extra.searchQuery = ''"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
       <div class="filter-group views-group">
         <label class="filter-label">Visões</label>
-        <v-select
-          v-model="selectedViewId"
-          :items="viewItems"
-          item-title="title"
-          item-value="value"
-          density="comfortable"
-          variant="outlined"
-          hide-details
-          color="primary"
-          class="filter-select"
-          @update:model-value="applySelectedView"
-        />
-        <div class="view-row">
+        <div class="views-inline-row">
+          <v-select
+            v-model="selectedViewId"
+            :items="viewItems"
+            item-title="title"
+            item-value="value"
+            density="comfortable"
+            variant="outlined"
+            hide-details
+            color="primary"
+            class="filter-select"
+            @update:model-value="applySelectedView"
+          />
           <input
             v-model="viewName"
             class="view-name"
@@ -552,71 +576,128 @@ function clearFilters() {
   letter-spacing: 0.5px;
 }
 
-/* ---- no rolo de pergaminho: campos escritos à tinta, como na Lista de Tomos ---- */
+/* ---- gaveta lateral em madeira escura e latão envelhecido ---- */
 .filters-container.is-plain {
-  --ink: #241002;
-  --ink-soft: #3f220a;
-  --seal-red: #8e1408;
-  --field-bg: rgba(255, 247, 222, 0.62);
-  --field-border: rgba(36, 16, 2, 0.4);
-  gap: 0.8rem;
-  font-family: 'IM Fell English', Georgia, serif;
+  --ink: #fdf2d8;
+  --ink-soft: #ebd3a7;
+  --gold: #d9a441;
+  --field-bg: rgba(20, 10, 4, 0.56);
+  --field-border: rgba(184, 137, 58, 0.42);
+  gap: 0.9rem;
+  font-family: 'Irish Grover', cursive;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-ico {
+  position: absolute;
+  left: 0.7rem;
+  font-size: 0.9rem;
+  opacity: 0.8;
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 0 2.1rem 0 2.2rem;
+  border-radius: 10px;
+  border: 1.5px solid rgba(184, 137, 58, 0.45);
+  background: rgba(20, 10, 4, 0.58);
+  color: #fdf2d8;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.search-input::placeholder {
+  color: rgba(235, 211, 167, 0.55);
+  font-style: italic;
+}
+
+.search-input:focus {
+  border-color: #fde68a;
+  box-shadow: 0 0 0 2px rgba(217, 164, 65, 0.25);
+}
+
+.search-clear {
+  position: absolute;
+  right: 0.5rem;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(184, 137, 58, 0.25);
+  color: #fdf2d8;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.search-clear:hover {
+  background: rgba(184, 137, 58, 0.45);
 }
 
 .filter-section {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin: 0.2rem 0 0;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.5rem;
+  margin: 0.25rem 0 0;
+  font-family: 'Irish Grover', cursive;
+  font-size: 1.05rem;
   font-weight: 400;
-  color: var(--ink-soft);
+  letter-spacing: 0.04em;
+  color: #fde68a;
 }
 
 .filter-section::after {
   content: '';
   flex: 1;
-  height: 2px;
-  background: linear-gradient(90deg, var(--ink-soft), transparent);
+  height: 1px;
+  background: linear-gradient(90deg, rgba(217, 164, 65, 0.55), transparent);
 }
 
 .filter-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.7rem 0.9rem;
+  gap: 0.65rem 0.75rem;
 }
 
 .filters-container.is-plain .filter-label {
-  margin-bottom: 0.15rem;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.25rem;
+  margin-bottom: 0.2rem;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.8rem;
   font-weight: 400;
-  letter-spacing: 0.03em;
-  text-transform: none;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--ink-soft);
 }
 
 .filters-container.is-plain :deep(.filter-select .v-field) {
-  border-radius: 7px 11px 8px 10px;
+  border-radius: 10px;
   background: var(--field-bg);
-  box-shadow: none;
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
 .filters-container.is-plain :deep(.filter-select .v-field__outline) {
   color: var(--field-border);
-  --v-field-border-width: 2px;
+  --v-field-border-width: 1.5px;
 }
 
 .filters-container.is-plain :deep(.filter-select .v-field:hover .v-field__outline),
 .filters-container.is-plain :deep(.filter-select .v-field--focused .v-field__outline) {
-  color: var(--seal-red);
+  color: #fde68a;
 }
 
 .filters-container.is-plain :deep(.filter-select .v-select__selection-text),
 .filters-container.is-plain :deep(.filter-select input) {
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.88rem;
   color: var(--ink);
 }
 
@@ -626,76 +707,92 @@ function clearFilters() {
 
 .filters-container.is-plain .view-name,
 .filters-container.is-plain .sort-direction {
-  border: 2px solid var(--field-border);
-  border-radius: 7px 11px 8px 10px;
+  border: 1.5px solid var(--field-border);
+  border-radius: 10px;
   background: var(--field-bg);
   color: var(--ink);
-  font-family: 'IM Fell English', Georgia, serif;
-  font-size: 1.3rem;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.88rem;
 }
 
 .filters-container.is-plain .view-name::placeholder {
   font-style: italic;
-  color: var(--ink-soft);
+  color: rgba(235, 211, 167, 0.55);
 }
 
 .filters-container.is-plain .view-name:focus,
 .filters-container.is-plain .sort-direction:not(:disabled):hover {
-  border-color: var(--seal-red);
+  border-color: #fde68a;
   outline: none;
 }
 
-/* botões pequenos: selo de cera vermelho-escuro, como as faixas da Lista de Tomos */
+.views-inline-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.views-inline-row .view-name {
+  width: 100%;
+  min-width: 0;
+  padding: 0 0.65rem;
+}
+
 .filters-container.is-plain .view-btn {
   min-width: 4.5rem;
-  border: 2px solid rgba(36, 16, 2, 0.55);
-  border-radius: 7px 11px 8px 10px;
+  border: 1.5px solid rgba(184, 137, 58, 0.55);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.85rem;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
+.filters-container.is-plain .view-btn.is-danger {
   background: linear-gradient(180deg, #8f2a1b, #5a130b);
-  color: #f8e3b4;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.25rem;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  border-color: rgba(248, 113, 113, 0.45);
 }
 
 .filters-container.is-plain .view-btn:hover {
-  filter: brightness(1.15);
+  filter: brightness(1.12);
 }
 
 .filters-container.is-plain .view-message {
-  color: var(--ink-soft);
+  color: #fde68a;
   font-style: italic;
 }
 
 .filters-container.is-plain .buttons-row {
   justify-content: center;
   margin-left: 0;
-  border-top: 0;
+  padding-top: 0.85rem;
+  border-top: 1px solid rgba(184, 137, 58, 0.25);
 }
 
-/* faixa vermelha com pontas recortadas, igual ao "Novo projeto" */
 .clear-ribbon {
-  padding: 0.6rem 1.6rem;
-  border: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
-    linear-gradient(180deg, #8f2a1b, #5a130b);
-  clip-path: polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%);
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 1.45rem;
-  color: #f8e3b4;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  width: 100%;
+  padding: 0.6rem 1.2rem;
+  border: 1.5px solid rgba(184, 137, 58, 0.5);
+  border-radius: 10px;
+  background: rgba(143, 42, 27, 0.45);
+  font-family: 'Irish Grover', cursive;
+  font-size: 0.92rem;
+  color: #fdf2d8;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   cursor: pointer;
+  transition: background 0.15s ease, filter 0.15s ease;
 }
 
 .clear-ribbon:hover {
-  filter: brightness(1.15);
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  filter: brightness(1.08);
 }
 
 .clear-ribbon:focus-visible {
-  filter: brightness(1.2);
-  outline: none;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  outline: 2px solid #fde68a;
+  outline-offset: 2px;
 }
 
 /* celular estreito: um filtro por linha */

@@ -1,18 +1,29 @@
 <template>
   <div class="habit-timeline-tab">
-    <h3 class="tab-title">📅 Timeline - Últimas 4 Semanas</h3>
+    <h1 class="tab-title text-center py-1">📅 Timeline</h1>
 
     <div class="timeline-header">
-      <button @click="goToPreviousPeriod" class="btn-period">← Anterior</button>
+      <button type="button" class="btn-period" @click="goToPreviousPeriod">← Anterior</button>
       <span class="period-label">{{ periodLabel }}</span>
-      <button @click="goToNextPeriod" class="btn-period">Próximo →</button>
+      <button
+        type="button"
+        class="btn-period"
+        :disabled="currentPeriodOffset === 0"
+        @click="goToNextPeriod"
+      >
+        Próximo →
+      </button>
+    </div>
+
+    <div v-if="!hasRealHistory" class="empty-history-banner">
+      Hábito novo — o histórico real será preenchido conforme você concluir os dias.
     </div>
 
     <div class="weeks-grid">
       <div v-for="week in weeks" :key="week.id" class="week-card">
         <div class="week-header">
           <span class="week-label">{{ week.label }}</span>
-          <span class="week-completion">{{ week.completions }}/{{ week.target }}</span>
+          <span class="week-completion">{{ week.completions }}/{{ week.trackedDays || 0 }}</span>
         </div>
 
         <div class="days-row">
@@ -20,12 +31,11 @@
             v-for="day in week.days"
             :key="day.id"
             class="day-cell"
-            :class="getDayStatus(day)"
-            :title="getDayTooltip(day)"
+            :class="[day.status, { 'is-today': day.isToday }]"
+            :title="day.tooltip"
           >
             <span class="day-label">{{ day.label }}</span>
-            <span v-if="isDayCompleted(day)" class="completion-marker">✓</span>
-            <span v-else-if="isDaySkipped(day)" class="skip-marker">⊘</span>
+            <span class="day-marker">{{ day.marker }}</span>
           </div>
         </div>
       </div>
@@ -33,27 +43,27 @@
 
     <div class="timeline-legend">
       <div class="legend-item">
-        <span class="legend-color completed"></span>
-        <span>Completado</span>
+        <span class="legend-color completed" />
+        <span>Feito</span>
       </div>
       <div class="legend-item">
-        <span class="legend-color skipped"></span>
+        <span class="legend-color skipped" />
         <span>Pulado</span>
       </div>
       <div class="legend-item">
-        <span class="legend-color missed"></span>
+        <span class="legend-color missed" />
         <span>Não feito</span>
       </div>
       <div class="legend-item">
-        <span class="legend-color future"></span>
-        <span>Futuro</span>
+        <span class="legend-color before" />
+        <span>Sem registro</span>
       </div>
     </div>
 
     <div class="timeline-stats">
       <div class="stat">
         <span class="stat-label">Sequência Atual</span>
-        <span class="stat-value">{{ currentStreak }} dias 🔥</span>
+        <span class="stat-value">{{ currentStreak }} dias</span>
       </div>
       <div class="stat">
         <span class="stat-label">Melhor Sequência</span>
@@ -72,60 +82,171 @@ import { ref, computed } from 'vue';
 
 interface Props {
   task?: any;
+  tasks?: any[];
 }
 
-const props = defineProps<Props>();
+type DayStatus = 'completed' | 'skipped' | 'missed' | 'future' | 'before' | 'pending';
+
+const props = withDefaults(defineProps<Props>(), {
+  task: null,
+  tasks: () => [],
+});
 
 const currentPeriodOffset = ref(0);
 
-const periodLabel = computed(() => {
-  const today = new Date();
-  const period = new Date(today);
-  period.setDate(period.getDate() - currentPeriodOffset.value * 28);
-  const endDate = new Date(period);
-  const startDate = new Date(period);
-  startDate.setDate(startDate.getDate() - 27);
+function toDayKey(input: Date | string | undefined): string {
+  if (!input) return '';
+  const d = new Date(input);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
-  return `${startDate.toLocaleDateString('pt-BR')} - ${endDate.toLocaleDateString('pt-BR')}`;
+function startOfDay(date: Date): Date {
+  const d = new Date(date);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+const todayKey = computed(() => toDayKey(new Date()));
+
+const relatedOccurrences = computed(() => {
+  const t = props.task;
+  if (!t) return [];
+  const rootId = String(t.parentRecurringId || t._id || t.id || '');
+  if (!rootId) return [];
+
+  const all = Array.isArray(props.tasks) ? props.tasks : [];
+  const matched = all.filter((item) => {
+    const id = String(item?._id || item?.id || '');
+    const parentId = String(item?.parentRecurringId || '');
+    return id === rootId || parentId === rootId;
+  });
+
+  if (matched.length === 0 && (t._id || t.id)) {
+    return [t];
+  }
+  return matched;
 });
 
+const statusByDay = computed(() => {
+  const map = new Map<string, DayStatus>();
+  const today = startOfDay(new Date());
+
+  for (const occ of relatedOccurrences.value) {
+    const key = toDayKey(occ?.deadline || occ?.dueDate || occ?.createdAt);
+    if (!key) continue;
+    const isDone =
+      occ?.recurringState === 'completed' || Boolean(occ?.isConcluded) || occ?.status === 'done';
+    const isSkipped = occ?.recurringState === 'skipped';
+
+    if (isDone) {
+      map.set(key, 'completed');
+    } else if (isSkipped && map.get(key) !== 'completed') {
+      map.set(key, 'skipped');
+    } else if (!map.has(key)) {
+      const occDate = startOfDay(new Date(occ?.deadline || occ?.dueDate || occ?.createdAt));
+      map.set(key, occDate < today ? 'missed' : 'pending');
+    }
+  }
+  return map;
+});
+
+const hasRealHistory = computed(() => {
+  for (const status of statusByDay.value.values()) {
+    if (status === 'completed' || status === 'skipped' || status === 'missed') {
+      return true;
+    }
+  }
+  return false;
+});
+
+const periodLabel = computed(() => {
+  const endDate = startOfDay(new Date());
+  endDate.setDate(endDate.getDate() - currentPeriodOffset.value * 28);
+  const startDate = new Date(endDate);
+  startDate.setDate(startDate.getDate() - 27);
+  return `${startDate.toLocaleDateString('pt-BR')} – ${endDate.toLocaleDateString('pt-BR')}`;
+});
+
+const STATUS_META: Record<DayStatus, { text: string; marker: string }> = {
+  completed: { text: 'Completado', marker: '✓' },
+  skipped: { text: 'Pulado', marker: '⊘' },
+  missed: { text: 'Não feito', marker: '×' },
+  future: { text: 'Futuro', marker: '·' },
+  pending: { text: 'Pendente hoje', marker: '○' },
+  before: { text: 'Sem registro', marker: '—' },
+};
+
 const weeks = computed(() => {
-  const today = new Date();
+  const today = startOfDay(new Date());
   const baseDate = new Date(today);
   baseDate.setDate(baseDate.getDate() - currentPeriodOffset.value * 28);
 
-  const weeks = [];
+  const list = [];
   for (let w = 0; w < 4; w++) {
     const weekStart = new Date(baseDate);
     weekStart.setDate(weekStart.getDate() - 27 + w * 7);
 
     const days = [];
+    let completions = 0;
+    let trackedDays = 0;
+
     for (let d = 0; d < 7; d++) {
       const date = new Date(weekStart);
       date.setDate(date.getDate() + d);
+      const id = toDayKey(date);
+      const isToday = id === todayKey.value;
+
+      let status: DayStatus;
+      if (date > today) {
+        status = 'future';
+      } else if (statusByDay.value.has(id)) {
+        status = statusByDay.value.get(id)!;
+      } else {
+        status = 'before';
+      }
+
+      if (status === 'completed') completions++;
+      if (status === 'completed' || status === 'missed' || status === 'skipped') trackedDays++;
+
+      const label = date.toLocaleDateString('pt-BR', { weekday: 'short' }).replace('.', '').slice(0, 2);
+      const meta = STATUS_META[status];
       days.push({
-        id: date.toISOString().split('T')[0],
-        label: date.toLocaleDateString('pt-BR', { weekday: 'short' }).slice(0, 2),
-        date: date,
+        id,
+        label,
+        date,
+        isToday,
+        status,
+        marker: meta.marker,
+        tooltip: `${date.toLocaleDateString('pt-BR')} — ${meta.text}`,
       });
     }
 
-    weeks.push({
+    list.push({
       id: `week-${w}`,
       label: `Semana ${w + 1}`,
       days,
-      completions: Math.floor(Math.random() * 7),
-      target: 5,
+      completions,
+      trackedDays,
     });
   }
-  return weeks;
+  return list;
 });
 
-const currentStreak = computed(() => props.task?.currentStreak || 0);
-const longestStreak = computed(() => props.task?.longestStreak || 0);
+const currentStreak = computed(() => Number(props.task?.currentStreak) || 0);
+const longestStreak = computed(() => Number(props.task?.longestStreak) || 0);
 const adherenceRate = computed(() => {
-  if (!props.task) return 0;
-  return Math.round(((props.task.completedDays || 0) / (props.task.totalDays || 1)) * 100);
+  let done = 0;
+  let total = 0;
+  for (const status of statusByDay.value.values()) {
+    if (status === 'completed') {
+      done++;
+      total++;
+    } else if (status === 'missed') {
+      total++;
+    }
+  }
+  return total > 0 ? Math.round((done / total) * 100) : 0;
 });
 
 const goToPreviousPeriod = () => {
@@ -137,34 +258,6 @@ const goToNextPeriod = () => {
     currentPeriodOffset.value--;
   }
 };
-
-const isDayCompleted = (day: any) => {
-  return Math.random() > 0.6; // Mock data
-};
-
-const isDaySkipped = (day: any) => {
-  return !isDayCompleted(day) && Math.random() > 0.7; // Mock data
-};
-
-const getDayStatus = (day: any) => {
-  const now = new Date();
-  if (day.date > now) return 'future';
-  if (isDayCompleted(day)) return 'completed';
-  if (isDaySkipped(day)) return 'skipped';
-  return 'missed';
-};
-
-const getDayTooltip = (day: any) => {
-  const dateStr = day.date.toLocaleDateString('pt-BR');
-  const status = getDayStatus(day);
-  const statusText = {
-    completed: 'Completado',
-    skipped: 'Pulado',
-    missed: 'Não feito',
-    future: 'Futuro',
-  };
-  return `${dateStr} - ${statusText[status]}`;
-};
 </script>
 
 <style scoped>
@@ -173,7 +266,9 @@ const getDayTooltip = (day: any) => {
   height: 100%;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.75rem;
+  padding: 0 4% 0.5rem;
+  box-sizing: border-box;
   font-family: 'Irish Grover', cursive;
   color: #3e2723;
   overflow-y: auto;
@@ -181,226 +276,239 @@ const getDayTooltip = (day: any) => {
 }
 
 .tab-title {
-  font-size: 1.3rem;
-  font-weight: 600;
-  color: #2c1810;
   margin: 0;
-  font-family: 'Irish Grover', cursive;
+  font-size: 1.95rem;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  color: #3a1c08;
+  text-shadow: 0 1px 0 rgba(255, 244, 214, 0.75);
 }
 
 .timeline-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.5rem;
 }
 
 .btn-period {
-  padding: 0.35rem 0.7rem;
-  border: 2px solid #b8934a;
-  background-color: #fdfaf3;
-  color: #2c1810;
-  border-radius: 4px;
+  padding: 0.32rem 0.68rem;
+  border: 1.5px solid rgba(92, 58, 30, 0.38);
+  background: rgba(250, 236, 198, 0.72);
+  color: #3a1c08;
+  border-radius: 8px;
   font-family: 'Irish Grover', cursive;
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.78rem;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, opacity 0.15s ease;
 }
 
-.btn-period:hover {
-  background-color: #b8934a;
-  color: #fdfaf3;
+.btn-period:hover:not(:disabled) {
+  background: linear-gradient(180deg, #914712 0%, #6e3208 100%);
+  color: #fdf2d8;
+  border-color: #4e2204;
+}
+
+.btn-period:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .period-label {
-  font-family: 'Irish Grover', cursive;
-  font-size: 0.9rem;
-  color: #3d2817;
-  font-weight: 500;
+  font-size: 0.86rem;
+  color: #4a2810;
+  text-align: center;
+}
+
+.empty-history-banner {
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px dashed rgba(92, 58, 30, 0.35);
+  background: rgba(92, 58, 30, 0.07);
+  color: #5c3a1e;
+  font-size: 0.8rem;
+  font-style: italic;
+  text-align: center;
 }
 
 .weeks-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 1rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
 }
 
 .week-card {
-  background-color: #fdfaf3;
-  border: 2px solid #d4a574;
-  border-radius: 6px;
-  padding: 0.9rem;
+  background: linear-gradient(180deg, rgba(250, 236, 198, 0.68) 0%, rgba(236, 211, 158, 0.48) 100%);
+  border: 1.5px solid rgba(107, 65, 28, 0.3);
+  border-radius: 10px;
+  padding: 0.6rem 0.65rem;
 }
 
 .week-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 0.7rem;
-  padding-bottom: 0.45rem;
-  border-bottom: 1px solid #d4a574;
+  margin-bottom: 0.45rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(92, 58, 30, 0.18);
 }
 
 .week-label {
-  font-family: 'Irish Grover', cursive;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: #2c1810;
+  font-size: 0.84rem;
+  color: #2e1606;
 }
 
 .week-completion {
-  font-size: 0.8rem;
-  color: #b8934a;
-  font-weight: 600;
+  font-size: 0.78rem;
+  color: #6b4423;
 }
 
 .days-row {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 0.2rem;
+  gap: 0.22rem;
 }
 
 .day-cell {
-  aspect-ratio: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 1px solid #d4a574;
-  border-radius: 4px;
-  padding: 0.1rem;
-  font-size: 0.6rem;
-  font-family: 'Irish Grover', cursive;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  position: relative;
+  gap: 1px;
+  padding: 0.24rem 0.05rem;
+  border: 1px solid rgba(92, 58, 30, 0.22);
+  border-radius: 5px;
+  font-size: 0.62rem;
+  line-height: 1.1;
+}
+
+.day-cell.is-today {
+  border: 2px solid #914712;
 }
 
 .day-cell.completed {
-  background-color: #c8e6c9;
-  border-color: #81c784;
-}
-
-.day-cell.completed:hover {
-  background-color: #a5d6a7;
+  background: rgba(46, 125, 50, 0.25);
+  border-color: #2e7d32;
+  color: #1b5e20;
 }
 
 .day-cell.skipped {
-  background-color: #fff9c4;
-  border-color: #fbc02d;
+  background: rgba(217, 119, 6, 0.24);
+  border-color: #b45309;
+  color: #78350f;
 }
 
 .day-cell.missed {
-  background-color: #ffccbc;
-  border-color: #ff7043;
+  background: rgba(166, 28, 28, 0.2);
+  border-color: #a61c1c;
+  color: #7f1d1d;
+}
+
+.day-cell.pending {
+  background: rgba(248, 228, 168, 0.65);
+  border-color: #9c6f28;
+  color: #4a2810;
+}
+
+.day-cell.before {
+  background: rgba(92, 58, 30, 0.06);
+  border-style: dashed;
+  color: #6b4423;
+  opacity: 0.65;
 }
 
 .day-cell.future {
-  background-color: #f0f0f0;
-  border-color: #bdbdbd;
-  cursor: default;
+  background: rgba(255, 248, 226, 0.35);
+  border-color: rgba(92, 58, 30, 0.16);
+  color: #8b6a48;
 }
 
 .day-label {
-  font-weight: 600;
-  color: #2c1810;
+  text-transform: capitalize;
 }
 
-.completion-marker,
-.skip-marker {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 0.8rem;
+.day-marker {
+  font-size: 0.68rem;
+  line-height: 1;
 }
 
 .timeline-legend {
   display: flex;
-  gap: 1rem;
+  justify-content: center;
+  gap: 0.85rem;
   flex-wrap: wrap;
-  padding: 0.7rem;
-  background-color: #fdfaf3;
-  border-radius: 6px;
+  padding: 0.5rem 0.65rem;
+  background: rgba(250, 236, 198, 0.45);
+  border: 1px solid rgba(107, 65, 28, 0.24);
+  border-radius: 9px;
 }
 
 .legend-item {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: 'Irish Grover', cursive;
-  font-size: 0.8rem;
-  color: #3d2817;
+  gap: 0.35rem;
+  font-size: 0.78rem;
+  color: #3a1c08;
 }
 
 .legend-color {
-  width: 14px;
-  height: 14px;
-  border-radius: 2px;
-  border: 1px solid #b8934a;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(92, 58, 30, 0.35);
 }
 
 .legend-color.completed {
-  background-color: #c8e6c9;
+  background: rgba(46, 125, 50, 0.35);
+  border-color: #2e7d32;
 }
 
 .legend-color.skipped {
-  background-color: #fff9c4;
+  background: rgba(217, 119, 6, 0.32);
+  border-color: #b45309;
 }
 
 .legend-color.missed {
-  background-color: #ffccbc;
+  background: rgba(166, 28, 28, 0.28);
+  border-color: #a61c1c;
 }
 
-.legend-color.future {
-  background-color: #f0f0f0;
+.legend-color.before {
+  background: rgba(92, 58, 30, 0.08);
+  border-style: dashed;
 }
 
 .timeline-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 0.75rem;
-  padding: 0.7rem;
-  background-color: #fdfaf3;
-  border-radius: 6px;
+  gap: 0.5rem;
+  padding: 0.65rem 0.7rem;
+  background: linear-gradient(180deg, rgba(250, 236, 198, 0.65) 0%, rgba(236, 211, 158, 0.45) 100%);
+  border: 1.5px solid rgba(107, 65, 28, 0.28);
+  border-radius: 10px;
 }
 
 .stat {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.3rem;
+  gap: 0.2rem;
 }
 
 .stat-label {
-  font-size: 0.75rem;
-  color: #7d6b5a;
-  font-family: 'Irish Grover', cursive;
+  font-size: 0.72rem;
+  color: #6b4423;
+  text-align: center;
 }
 
 .stat-value {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #b8934a;
-  font-family: 'Irish Grover', cursive;
+  font-size: 0.96rem;
+  color: #2e1606;
 }
 
-/* Custom scrollbar to match EditarTab */
-.habit-timeline-tab::-webkit-scrollbar {
-  width: 6px;
-}
-
-.habit-timeline-tab::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.habit-timeline-tab::-webkit-scrollbar-thumb {
-  background-color: #d4a574;
-  border-radius: 3px;
-}
-
-.habit-timeline-tab::-webkit-scrollbar-thumb:hover {
-  background-color: #b8934a;
+@media (max-width: 480px) {
+  .weeks-grid {
+    grid-template-columns: 1fr;
+  }
 }
 </style>

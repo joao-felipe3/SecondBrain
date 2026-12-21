@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsString, IsArray, IsOptional, IsNotEmpty } from 'class-validator';
+import { Allow, IsString, IsArray, IsOptional, IsNotEmpty, IsNumber } from 'class-validator';
 import { ChecklistItemDto } from '../task/create-task.dto';
 import { TaskRecord } from '../../domain/task.types';
 
@@ -29,24 +29,28 @@ export class CompletionFeedbackPayloadDto {
   question?: string;
 
   @ApiPropertyOptional({
-    description: 'Lista de impedimentos encontrados durante a tarefa',
-    example: ['Falta de internet', 'Complexidade imprevista'],
-    type: [String],
+    description: 'Impedimento(s) encontrado(s) durante a tarefa (texto ou lista)',
+    example: 'Falta de internet',
   })
-  @IsArray()
-  @IsString({ each: true })
+  @Allow()
   @IsOptional()
-  impediments?: string[];
+  impediments?: string | string[];
+
+  @ApiPropertyOptional({
+    description: 'Tipo de impedimento selecionado',
+    example: 'none',
+  })
+  @IsString()
+  @IsOptional()
+  impedimentType?: string;
 
   @ApiPropertyOptional({
     description: 'Passos selecionados para as próximas ações',
     example: ['Revisar documentação', 'Escrever testes unitários'],
-    type: [String],
   })
   @IsArray()
-  @IsString({ each: true })
   @IsOptional()
-  selectedSteps?: string[];
+  selectedSteps?: Array<string | { title: string; description?: string }>;
 
   @ApiPropertyOptional({
     description: 'Ação executada',
@@ -54,7 +58,23 @@ export class CompletionFeedbackPayloadDto {
   })
   @IsString()
   @IsOptional()
-  action?: string;
+  action?: string | null;
+
+  @ApiPropertyOptional({
+    description: 'Percentual do checklist concluído (retrocompatibilidade)',
+    example: 100,
+  })
+  @IsNumber()
+  @IsOptional()
+  checklistCompletion?: number;
+
+  @ApiPropertyOptional({
+    description: 'Tempo gasto em minutos (retrocompatibilidade)',
+    example: 25,
+  })
+  @IsNumber()
+  @IsOptional()
+  timeSpent?: number;
 }
 
 export class GenerateFeedbackOnCompletionDto {

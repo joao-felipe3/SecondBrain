@@ -4,8 +4,10 @@
     v-model="localValue"
     variant="solo-filled"
     class="custom-input"
-    density="comfortable"
-    rows="3"
+    density="compact"
+    rows="2"
+    max-rows="5"
+    hide-details="auto"
     auto-grow
   />
 </template>

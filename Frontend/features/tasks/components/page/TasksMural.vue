@@ -92,17 +92,9 @@
             :class="{ 'has-active': activeFilterCount > 0 }"
             @click="filtersOpen = true"
           >
-            <span class="tool-ico" aria-hidden="true">🎚️</span>
-            <span class="tool-label">Filtros</span>
-            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
-          </button>
-          <button type="button" class="tool-btn tool-search" @click="openSearch">
             <span class="tool-ico" aria-hidden="true">🔎</span>
-            <span class="tool-label">Buscar <kbd class="search-kbd">/</kbd></span>
-          </button>
-          <button type="button" class="tool-btn tool-quick" @click="openQuickAdd">
-            <span class="tool-ico" aria-hidden="true">✒️</span>
-            <span class="tool-label">Rápida <kbd class="search-kbd">n</kbd></span>
+            <span class="tool-label">Buscar &amp; Filtros</span>
+            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
           </button>
           <button type="button" class="tool-btn tool-plan" @click="openDayPlan">
             <span class="tool-ico" aria-hidden="true">📜</span>
@@ -164,14 +156,11 @@
 
         <!-- prancha inferior: novo contrato + filtros/lembretes -->
         <nav v-if="!zoomed" class="journal-plank" aria-label="Ações do mural">
-          <button type="button" class="plank-btn plank-create" @click="handleTaskCreated">
+          <button type="button" class="plank-btn plank-create" @click="handleTaskCreated()">
             <span aria-hidden="true">✒️</span> Novo Contrato
           </button>
           <button type="button" class="plank-btn plank-plan" @click="openDayPlan">
             <span aria-hidden="true">📜</span> Hoje
-          </button>
-          <button type="button" class="plank-btn plank-quick" @click="openQuickAdd">
-            <span aria-hidden="true">✒️</span> Rápida
           </button>
           <AlertsMenu>
             <template #activator="{ props: menuProps, unreadCount }">
@@ -181,16 +170,13 @@
               </button>
             </template>
           </AlertsMenu>
-          <button type="button" class="plank-btn plank-search" @click="openSearch">
-            <span aria-hidden="true">🔎</span> Buscar
-          </button>
           <button
             type="button"
             class="plank-btn plank-filters"
             :class="{ 'has-active': activeFilterCount > 0 }"
             @click="filtersOpen = true"
           >
-            <span aria-hidden="true">🎚️</span> Filtros
+            <span aria-hidden="true">🔎</span> Buscar &amp; Filtros
             <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
           </button>
         </nav>
@@ -199,19 +185,38 @@
       <!-- gaveta de filtros -->
       <transition name="drawer">
         <div v-if="filtersOpen" class="filter-drawer-scrim" @click.self="filtersOpen = false">
-          <aside class="filter-drawer" aria-label="Filtros">
-            <ScrollPanel title="Filtros" subtitle="do mural de contratos" @close="filtersOpen = false">
-              <TaskSidebar
-                variant="board"
-                :projects="projects"
-                :project-filter="selectedProjectFilter"
-                :type-filter="selectedTypeFilter"
-                :priority-filter="selectedPriorityFilter"
-                @update:projectFilter="selectedProjectFilter = $event"
-                @update:typeFilter="selectedTypeFilter = $event"
-                @update:priorityFilter="selectedPriorityFilter = $event"
-              />
-            </ScrollPanel>
+          <aside class="filter-drawer" aria-label="Filtros e busca">
+            <div class="guild-filter-panel">
+              <header class="guild-filter-header">
+                <div class="guild-filter-title-group">
+                  <span class="guild-filter-icon" aria-hidden="true">🔎</span>
+                  <div>
+                    <h2 class="guild-filter-title">Filtros &amp; Busca</h2>
+                    <p class="guild-filter-sub">Mural de Contratos</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  class="guild-filter-close"
+                  aria-label="Fechar filtros"
+                  @click="filtersOpen = false"
+                >
+                  ✕
+                </button>
+              </header>
+              <div class="guild-filter-body">
+                <TaskSidebar
+                  variant="board"
+                  :projects="projects"
+                  :project-filter="selectedProjectFilter"
+                  :type-filter="selectedTypeFilter"
+                  :priority-filter="selectedPriorityFilter"
+                  @update:projectFilter="selectedProjectFilter = $event"
+                  @update:typeFilter="selectedTypeFilter = $event"
+                  @update:priorityFilter="selectedPriorityFilter = $event"
+                />
+              </div>
+            </div>
           </aside>
         </div>
       </transition>
@@ -227,7 +232,6 @@ import { useProjectStore } from '~/stores/project';
 import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
 import AlertsMenu from '~/features/tasks/components/page/AlertsMenu.vue';
-import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
@@ -238,8 +242,6 @@ import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/c
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
-import { openSearch } from '~/composables/ui/useSearchPalette';
-import { openQuickAdd, setQuickAddDefaultProject } from '~/composables/ui/useQuickAddDialog';
 import { openDayPlan } from '~/composables/ui/useDayPlanDialog';
 import { createDailyLog } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
@@ -513,13 +515,6 @@ watch(
       newlyCreatedTask.value = null;
     }
   },
-);
-
-// A tarefa rápida cai no projeto filtrado quando a frase não cita um
-watch(
-  () => selectedProjectFilter.value || projectStore.routineProject?._id,
-  (id) => setQuickAddDefaultProject(id),
-  { immediate: true },
 );
 
 watch(selectedProjectFilter, () => {
