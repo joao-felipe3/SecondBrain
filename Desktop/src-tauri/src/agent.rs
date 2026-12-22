@@ -10,12 +10,13 @@ use serde::Serialize;
 
 use crate::{
     backend::{Backend, Delivery},
+    block::{reminder, site_block, source_of, Allowed, SiteChoice},
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     matcher::{classify, Front},
-    model::{Decision, Outgoing, Rule, SyncData},
+    model::{Decision, FocusPhase, Outgoing, Rule, SyncData},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
 };
@@ -26,6 +27,8 @@ const QUEUE: &str = "queue.json";
 const QUIET: &str = "quiet.json";
 /// Quanto tempo o pedido de sair do site espera a extensão.
 const LEAVE_MS: u64 = 10_000;
+/// Até esta idade, a sincronização ainda diz se há uma sessão rodando.
+const FRESH_SYNC_MS: u64 = 5_000;
 /// Sem o backend por muito tempo, os sinais mais velhos saem primeiro.
 const MAX_QUEUE: usize = 500;
 const MAX_RECENT: usize = 20;
@@ -49,6 +52,9 @@ struct State {
     checked_visit: Option<u64>,
     /// Depois de "5 minutos e volto", quando perguntar de novo na mesma visita.
     recheck_ms: Option<u64>,
+    /// A última visita que já pediu uma sincronização.
+    refreshed_visit: Option<u64>,
+    allowed: Allowed,
     leave: Option<Leave>,
 }
 
@@ -84,6 +90,8 @@ pub struct Status {
     paused_until_ms: Option<u64>,
     /// Fora do horário de intervir.
     quiet_hours: bool,
+    /// `focus` ou `break` enquanto o bloqueio suave vale.
+    soft_phase: Option<String>,
     active_in_app: bool,
     connected: bool,
     error: Option<String>,
@@ -157,10 +165,19 @@ impl Guardian {
         let in_front = seen.is_some();
         let parts = state.tracker.observe(now, seen);
         if in_front {
-            state.prompt = next_prompt(state, now).map(|(rule, seen)| Prompt {
-                rule,
-                category: seen.category,
-                place: seen.app,
+            let visit = state.tracker.visit_id();
+            if visit != state.refreshed_visit {
+                // o cronômetro pode ter começado depois da última sincronização
+                state.refreshed_visit = visit;
+                self.wake();
+            }
+            let covered = browser.is_some_and(|b| state.tabs.covers_tab(b, now));
+            state.prompt = next_prompt(state, now, covered).map(|ask| Prompt {
+                rule: ask.rule,
+                phase: ask.phase,
+                message: ask.message,
+                category: ask.seen.category,
+                place: ask.seen.app,
                 opened_ms: now,
                 window,
                 browser,
@@ -172,7 +189,8 @@ impl Guardian {
 
     pub fn prompt(&self) -> Option<PromptView> {
         lock(&self.state).prompt.as_ref().map(|prompt| PromptView {
-            message: message(&prompt.rule),
+            message: prompt.message.clone(),
+            phase: prompt.phase.as_ref().map(|phase| phase.phase.clone()),
             category: prompt.category.clone(),
             place: prompt.place.clone(),
         })
@@ -185,9 +203,14 @@ impl Guardian {
 
     fn decide(&self, state: &mut State, choice: Choice, now: u64) -> Option<HandBack> {
         let prompt = state.prompt.take()?;
-        state.quiet.after(&prompt.rule, choice, now);
-        self.store.save(QUIET, &state.quiet);
-        state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
+        if let Some(rule) = &prompt.rule {
+            state.quiet.after(rule, choice, now);
+            self.store.save(QUIET, &state.quiet);
+            state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
+        }
+        if let Some(phase) = &prompt.phase {
+            state.allowed.after(&prompt.place, choice, phase.ends_at, now);
+        }
 
         let mut minimize = false;
         if choice == Choice::Back {
@@ -205,14 +228,39 @@ impl Guardian {
         }
 
         self.store.log(&format!("{} {} {} escolha: {choice:?}", iso_utc(now), prompt.category, prompt.place));
+        let rule_id = prompt.rule.map(|rule| rule.id);
         state.queue.push(Outgoing::Decision(Decision {
-            client_event_id: format!("escolha-{}-{}", prompt.opened_ms, prompt.rule.id),
-            rule_id: prompt.rule.id,
+            client_event_id: format!(
+                "escolha-{}-{}",
+                prompt.opened_ms,
+                rule_id.as_deref().unwrap_or("sessao")
+            ),
+            rule_id,
+            phase: prompt.phase.map(|phase| phase.phase),
+            category: Some(prompt.category),
             choice,
             occurred_at: iso_utc(now),
         }));
         self.save_queue(state);
         Some(HandBack { window: prompt.window, minimize })
+    }
+
+    /// A escolha na página que a extensão pôs no lugar do site. Devolve para onde ir, em "voltar para a tarefa".
+    pub fn choose_site(&self, site: SiteChoice, now: u64) -> Option<String> {
+        let mut state = lock(&self.state);
+        state.allowed.after(&site.place, site.choice, site.ends_at, now);
+        let category = site.category.as_deref().unwrap_or("pausa");
+        self.store.log(&format!("{} {category} {} escolha: {:?}", iso_utc(now), site.place, site.choice));
+        state.queue.push(Outgoing::Decision(Decision {
+            client_event_id: format!("site-{now}"),
+            rule_id: None,
+            phase: Some(site.phase),
+            category: site.category,
+            choice: site.choice,
+            occurred_at: iso_utc(now),
+        }));
+        self.save_queue(&mut state);
+        (site.choice == Choice::Back).then(|| state.settings.app_url.clone())
     }
 
     /// Aviso da extensão. Pausado, o domínio é jogado fora; a resposta diz a ela o que mostrar.
@@ -224,6 +272,8 @@ impl Guardian {
                 && report.browser == leave.browser
                 && report.host.as_deref().map(str::to_lowercase) == leave.host
         });
+        let (browser, can_block) = (report.browser, report.focused && report.can_block);
+        let host = report.host.clone().filter(|_| can_block && !leaving);
         state.tabs.report(report, now);
         let reply = if state.settings.paused {
             "paused"
@@ -240,7 +290,24 @@ impl Guardian {
         if leaving {
             state.leave = None;
         }
-        Reply { state: reply, leave: leaving.then(|| state.settings.app_url.clone()) }
+        let mut answer = Reply {
+            state: reply,
+            leave: leaving.then(|| state.settings.app_url.clone()),
+            ..Default::default()
+        };
+        if let Some(host) = host.filter(|_| reply == "watching") {
+            answer.block = site_block(&state.sync, &state.allowed, browser.exe(), &host, now);
+            let stale = state.last_sync_ms.is_none_or(|at| now.saturating_sub(at) > FRESH_SYNC_MS);
+            if stale
+                // também com sessão conhecida: ela pode ter passado do foco para a pausa
+                && answer.block.is_none()
+                && source_of(&state.sync, browser.exe(), &host, true).is_some()
+            {
+                answer.again = true;
+                self.wake();
+            }
+        }
+        answer
     }
 
     pub fn set_bridge_error(&self, error: String) {
@@ -383,6 +450,7 @@ impl Guardian {
             user_id: state.settings.user_id.clone(),
             paused: state.settings.paused,
             paused_until_ms: state.settings.paused_until_ms,
+            soft_phase: state.sync.soft_phase(now_ms()).map(|phase| phase.phase.clone()),
             quiet_hours: !state.sync.may_intervene(now_ms()),
             active_in_app: state.sync.active,
             connected: state.last_sync_ms.is_some() && state.error.is_none(),
@@ -417,10 +485,31 @@ impl Guardian {
     }
 }
 
-/// Uma pergunta por visita, assim que ela deixa de ser só uma passagem, e outra depois dos 5 minutos pedidos.
-fn next_prompt(state: &mut State, now: u64) -> Option<(Rule, Seen)> {
+struct Ask {
+    rule: Option<Rule>,
+    phase: Option<FocusPhase>,
+    message: String,
+    seen: Seen,
+}
+
+/// Numa sessão do cronômetro, cobre a fonte até a pessoa liberar. Fora dela, uma pergunta por visita, assim que ela
+/// deixa de ser só uma passagem, e outra depois dos 5 minutos pedidos.
+fn next_prompt(state: &mut State, now: u64, covered_by_extension: bool) -> Option<Ask> {
     let (visit, seen) = state.tracker.settled()?;
     let is_new = state.checked_visit != Some(visit);
+    if let Some(phase) = state.sync.soft_phase(now) {
+        // a mesma visita não ganha a pergunta da regra logo em seguida
+        state.checked_visit = Some(visit);
+        if covered_by_extension || state.allowed.has(&seen.app, now) {
+            return None;
+        }
+        return Some(Ask {
+            rule: None,
+            message: reminder(&state.sync, phase, Some(&seen.category)),
+            phase: Some(phase.clone()),
+            seen: seen.clone(),
+        });
+    }
     if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
         return None;
     }
@@ -431,7 +520,7 @@ fn next_prompt(state: &mut State, now: u64) -> Option<(Rule, Seen)> {
     state.checked_visit = Some(visit);
     state.recheck_ms = None;
     let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
-    Some((rule.clone(), seen.clone()))
+    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen: seen.clone() })
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {
@@ -442,11 +531,12 @@ fn same_connection(a: &Settings, b: &Settings) -> bool {
 mod tests {
     use super::*;
     use crate::{
+        block::tests::session,
         intention::tests::rule,
         model::{Category, Pattern, Window},
     };
 
-    const WATCHING: Reply = Reply { state: "watching", leave: None };
+    const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, again: false };
 
     fn guardian(name: &str, active: bool) -> (Guardian, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("guardian-{name}-{}", std::process::id()));
@@ -489,8 +579,12 @@ mod tests {
         let (g, dir) = guardian("aba", true);
         lock(&g.state).sync.categories[0].sources =
             vec![Pattern { match_type: "domain".into(), pattern: "jogo.com".into() }];
-        let report =
-            |host: &str| TabReport { browser: Browser::Chrome, host: Some(host.into()), focused: true };
+        let report = |host: &str| TabReport {
+            browser: Browser::Chrome,
+            host: Some(host.into()),
+            focused: true,
+            can_block: false,
+        };
         let front = |exe: &str| Some(Foreground { window: 7, exe: exe.into(), title: String::new() });
         assert_eq!(g.report_tab(report("www2.jogo.com"), 0), WATCHING);
         (0..=20).for_each(|s| g.tick(s * 1000, || front("chrome.exe")));
@@ -577,6 +671,93 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    fn in_session(name: &str, phase: &str) -> (Guardian, std::path::PathBuf) {
+        let (g, dir) = guardian(name, true);
+        lock(&g.state).sync = session(phase, 1_500_000);
+        (g, dir)
+    }
+
+    #[test]
+    fn no_foco_cobre_o_app_ate_a_pessoa_liberar() {
+        let (g, dir) = in_session("foco", "focus");
+        // o bloqueio suave foi pedido com a sessão: vale fora do horário e sem regra nenhuma
+        lock(&g.state).sync.active_windows = Some(vec![]);
+        let app = || Some(Foreground { window: 7, exe: "Rede.exe".into(), title: String::new() });
+        let look = |from: u64, to: u64| (from..=to).for_each(|s| g.tick(s * 1000, app));
+        look(0, 3);
+        let view = g.prompt().unwrap();
+        assert_eq!((view.message.as_str(), view.phase.as_deref()), ("Capítulo 3", Some("focus")));
+        assert!(g.choose(Choice::Back, 4_000).unwrap().minimize);
+        look(20, 23);
+        assert!(g.prompt().is_some(), "voltou ao app: cobre de novo");
+        g.choose(Choice::Pass, 24_000);
+        look(25, 40);
+        look(60, 70);
+        assert!(g.prompt().is_none());
+
+        let sent = std::fs::read_to_string(dir.join(QUEUE)).unwrap();
+        assert!(sent.contains(r#""phase": "focus""#) && !sent.contains("ruleId"), "{sent}");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn no_foco_a_extensao_cobre_o_site_e_a_janela_nao_repete() {
+        let (g, dir) = in_session("cobre", "focus");
+        let report = |can_block| TabReport {
+            browser: Browser::Chrome,
+            host: Some("m.x.com".into()),
+            focused: true,
+            can_block,
+        };
+        let front = || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new() });
+        let block = g.report_tab(report(true), 0).block.unwrap();
+        assert_eq!(block.place, "x.com");
+        (0..=5).for_each(|s| g.tick(s * 1000, front));
+        assert!(g.prompt().is_none());
+
+        let choice = |choice| SiteChoice {
+            place: block.place.clone(),
+            category: block.category.clone(),
+            phase: block.phase.clone(),
+            ends_at: block.ends_at,
+            choice,
+        };
+        assert_eq!(g.choose_site(choice(Choice::Back), 6_000).as_deref(), Some("http://localhost:8080"));
+        assert!(g.report_tab(report(true), 7_000).block.is_some());
+        assert_eq!(g.choose_site(choice(Choice::Pass), 8_000), None);
+        assert!(g.report_tab(report(true), 9_000).block.is_none());
+        assert_eq!(choices(&g), [Choice::Back, Choice::Pass]);
+        std::fs::remove_dir_all(dir).unwrap();
+
+        // extensão antiga: quem cobre é a janela
+        let (g, dir) = in_session("antiga", "focus");
+        assert_eq!(g.report_tab(report(false), 0), WATCHING);
+        (0..=3).for_each(|s| g.tick(s * 1000, front));
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn site_da_lista_sem_sessao_conhecida_pede_para_perguntar_de_novo() {
+        let (g, dir) = in_session("denovo", "focus");
+        lock(&g.state).sync.focus = None;
+        let report = |host: &str| TabReport {
+            browser: Browser::Chrome,
+            host: Some(host.into()),
+            focused: true,
+            can_block: true,
+        };
+        assert!(g.report_tab(report("youtube.com"), 10_000).again);
+        assert!(!g.report_tab(report("estudo.com"), 10_000).again);
+        lock(&g.state).last_sync_ms = Some(9_000);
+        assert!(!g.report_tab(report("x.com"), 10_000).again);
+        // sessão de foco já conhecida, mas velha: pode ter virado pausa
+        lock(&g.state).sync = session("focus", 1_500_000);
+        assert!(!g.report_tab(report("youtube.com"), 10_000).again);
+        assert!(g.report_tab(report("youtube.com"), 20_000).again);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn cinco_minutos_e_volto_pergunta_de_novo_na_mesma_visita() {
         let (g, dir) = with_rule("cinco");
@@ -610,8 +791,12 @@ mod tests {
         let (g, dir) = with_rule("site");
         lock(&g.state).sync.categories[0].sources =
             vec![Pattern { match_type: "domain".into(), pattern: "jogo.com".into() }];
-        let report =
-            |host: &str, focused| TabReport { browser: Browser::Chrome, host: Some(host.into()), focused };
+        let report = |host: &str, focused| TabReport {
+            browser: Browser::Chrome,
+            host: Some(host.into()),
+            focused,
+            can_block: false,
+        };
         let front = || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new() });
         g.report_tab(report("jogo.com", true), 0);
         (0..=3).for_each(|s| g.tick(s * 1000, front));

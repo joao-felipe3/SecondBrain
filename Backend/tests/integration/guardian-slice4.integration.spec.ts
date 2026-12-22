@@ -176,4 +176,72 @@ describe('Guardião do OS, Fatia 4 (Fase 13)', () => {
       await setSchedule({ mode: 'nunca' }).expect(400);
     });
   });
+
+  describe('bloqueio suave no foco e nas pausas', () => {
+    const announce = (body: Record<string, unknown>) =>
+      http.post(`/monitoring/${USER}/guardian/focus`).send(body);
+    const sync = async () =>
+      (await http.get(`/monitoring/${USER}/guardian/sync`).expect(200)).body as {
+        focus: { phase: string; endsAt: number; taskName: string | null } | null;
+        softBlock: Record<string, boolean>;
+        breakDomains: string[];
+      };
+    const inMinutes = (n: number) => new Date(Date.now() + n * 60_000);
+
+    it('a sessão do cronômetro chega ao cliente e some quando acaba', async () => {
+      const endsAt = inMinutes(25);
+      const body = { phase: 'focus', endsAt: endsAt.toISOString(), taskName: ' Ler o capítulo 3 ' };
+      await announce(body).expect(201);
+      const running = await sync();
+      expect(running.focus).toEqual({
+        phase: 'focus',
+        endsAt: endsAt.getTime(),
+        taskName: 'Ler o capítulo 3',
+      });
+      expect(running.softBlock).toEqual({ focus: true, breaks: true });
+      expect(running.breakDomains).toContain('instagram.com');
+
+      await announce({}).expect(201);
+      expect((await sync()).focus).toBeNull();
+    });
+
+    it('uma sessão vencida não vale, e nenhuma passa de 3 horas', async () => {
+      await announce({ phase: 'focus', endsAt: inMinutes(-1).toISOString() }).expect(201);
+      expect((await sync()).focus).toBeNull();
+      await announce({ phase: 'break', endsAt: inMinutes(60 * 24).toISOString() }).expect(201);
+      expect((await sync()).focus!.endsAt).toBeLessThanOrEqual(inMinutes(180).getTime());
+      await conn.collection('guardian_focus').updateMany({}, { $set: { endsAt: inMinutes(-1) } });
+      expect((await sync()).focus).toBeNull();
+      await announce({ phase: 'focus' }).expect(400);
+      await announce({ phase: 'soneca', endsAt: inMinutes(5).toISOString() }).expect(400);
+    });
+
+    it('liga e desliga cada parte sem mexer na outra', async () => {
+      await http
+        .patch(`/monitoring/${USER}/guardian`)
+        .send({ softBlock: { breaks: false } })
+        .expect(200);
+      expect((await sync()).softBlock).toEqual({ focus: true, breaks: false });
+    });
+
+    it('registra a escolha sem regra, com a sessão e a fonte', async () => {
+      await choose({ phase: 'focus', category: 'social', choice: 'pass' }).expect(201);
+      await choose({ phase: 'break', choice: 'back', clientEventId: 'e2' }).expect(201);
+      const stored = await logs();
+      expect(
+        stored.map(({ title, message, status, actionType, ruleId }) => [
+          title,
+          message,
+          status,
+          actionType,
+          ruleId,
+        ]),
+      ).toEqual([
+        ['Bloqueio suave no foco', 'Fonte: Redes sociais', 'bypassed', 'soft-block', null],
+        ['Bloqueio suave na pausa', 'Fonte: Pausa Limpa', 'accepted', 'soft-block', null],
+      ]);
+      expect(await pending()).toHaveLength(0);
+      await choose({ choice: 'pass' }).expect(400);
+    });
+  });
 });

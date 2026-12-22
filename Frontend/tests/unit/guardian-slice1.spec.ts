@@ -10,6 +10,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), re
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 const config = (): GuardianConfigView => ({
+  softBlock: { focus: true, breaks: true },
   schedule: { mode: 'routine', daysOfWeek: [1, 2, 3, 4, 5], startMinute: 540, endMinute: 1080 },
   shareDetails: false,
   categories: [

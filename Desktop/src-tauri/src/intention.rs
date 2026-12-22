@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     bridge::Browser,
-    model::{Rule, SyncData},
+    model::{FocusPhase, Rule, SyncData},
 };
 
 pub const SNOOZE_MS: u64 = 5 * 60_000;
@@ -28,7 +28,10 @@ pub enum Choice {
 
 #[derive(Debug, Clone)]
 pub struct Prompt {
-    pub rule: Rule,
+    /// `None`: é o bloqueio suave de `phase`.
+    pub rule: Option<Rule>,
+    pub phase: Option<FocusPhase>,
+    pub message: String,
     pub category: String,
     pub place: String,
     pub opened_ms: u64,
@@ -43,6 +46,8 @@ pub struct PromptView {
     pub message: String,
     pub category: String,
     pub place: String,
+    /// `focus` ou `break` no bloqueio suave, que cobre a tela.
+    pub phase: Option<String>,
 }
 
 /// Até quando cada regra fica quieta. Vai para o disco: reabrir o Guardião não reinicia o intervalo.

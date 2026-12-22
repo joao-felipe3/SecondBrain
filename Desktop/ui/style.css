@@ -126,6 +126,11 @@ input {
   align-content: safe center;
   overflow: auto;
 }
+.intention > * {
+  box-sizing: border-box;
+  width: min(100%, 560px);
+  margin-inline: auto;
+}
 .intention h1 {
   margin-top: 8px;
   font-size: 26px;
@@ -148,4 +153,15 @@ input {
 }
 .primary:hover {
   background: #eec078;
+}
+/* no bloqueio suave a janela ocupa a tela: o texto e os botões ficam juntos no centro */
+@media (min-height: 500px) {
+  .intention {
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 28px;
+  }
+  .intention main {
+    overflow: visible;
+  }
 }

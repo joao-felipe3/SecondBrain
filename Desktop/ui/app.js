@@ -30,6 +30,10 @@ function describe(s) {
       'Ative o monitoramento em Configurações, na parte de Vigília, para eu começar.',
     ];
   }
+  if (s.softPhase) {
+    const what = s.softPhase === 'break' ? 'a sua pausa' : 'o seu foco';
+    return ['on', `Protegendo ${what}`, 'As fontes da lista ficam cobertas até a sessão acabar.'];
+  }
   if (s.quietHours) {
     return [
       'on',

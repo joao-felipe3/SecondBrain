@@ -43,6 +43,29 @@ pub struct Window {
     pub ends_at: u64,
 }
 
+/// A sessão do cronômetro que está rodando no app.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusPhase {
+    /// `focus` ou `break`.
+    pub phase: String,
+    pub ends_at: u64,
+    #[serde(default)]
+    pub task_name: Option<String>,
+}
+
+impl FocusPhase {
+    pub fn is_break(&self) -> bool {
+        self.phase == "break"
+    }
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SoftBlock {
+    pub focus: bool,
+    pub breaks: bool,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncData {
@@ -50,6 +73,13 @@ pub struct SyncData {
     /// `None`: a qualquer hora.
     #[serde(default)]
     pub active_windows: Option<Vec<Window>>,
+    #[serde(default)]
+    pub focus: Option<FocusPhase>,
+    #[serde(default)]
+    pub soft_block: SoftBlock,
+    /// Sites da Pausa Limpa, cobertos só nas pausas.
+    #[serde(default)]
+    pub break_domains: Vec<String>,
     #[serde(default)]
     pub share_details: bool,
     #[serde(default)]
@@ -61,6 +91,13 @@ pub struct SyncData {
 }
 
 impl SyncData {
+    /// A sessão em que o bloqueio suave vale agora. Ela foi pedida pela pessoa, então não depende do horário.
+    pub fn soft_phase(&self, now_ms: u64) -> Option<&FocusPhase> {
+        let phase = self.focus.as_ref().filter(|phase| now_ms < phase.ends_at)?;
+        let on = if phase.is_break() { self.soft_block.breaks } else { self.soft_block.focus };
+        on.then_some(phase)
+    }
+
     /// Fora do trabalho e da rotina, o tempo conta, mas nada aparece.
     pub fn may_intervene(&self, now_ms: u64) -> bool {
         let Some(windows) = &self.active_windows else { return true };
@@ -90,7 +127,13 @@ pub struct Signal {
 #[serde(rename_all = "camelCase")]
 pub struct Decision {
     pub client_event_id: String,
-    pub rule_id: String,
+    /// Sem regra: foi o bloqueio suave de uma sessão, e `phase` diz qual.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
     pub choice: Choice,
     pub occurred_at: String,
 }

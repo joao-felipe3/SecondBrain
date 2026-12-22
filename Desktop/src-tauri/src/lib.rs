@@ -2,6 +2,7 @@
 
 mod agent;
 mod backend;
+mod block;
 mod bridge;
 mod clock;
 mod foreground;
@@ -28,8 +29,14 @@ const MAIN: &str = "main";
 const INTENTION: &str = "intention";
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 const SYNC_EVERY: Duration = Duration::from_secs(30);
-/// Pasta de dados alternativa, para testar sem tocar nos dados de uso.
+/// Pasta de dados alternativa, para testar sem tocar nos dados de uso nem no Guardião que já está aberto.
 const DIR_ENV: &str = "SECONDBRAIN_GUARDIAN_DIR";
+/// Só vale junto com a pasta de teste.
+const PORT_ENV: &str = "SECONDBRAIN_GUARDIAN_PORT";
+
+fn test_dir() -> Option<PathBuf> {
+    std::env::var_os(DIR_ENV).map(PathBuf::from)
+}
 
 struct PauseItem(CheckMenuItem<Wry>);
 
@@ -84,9 +91,10 @@ fn close(app: &AppHandle, label: &str) {
 }
 
 /// Abre ou fecha a tela da intenção conforme o que o Guardião decidiu.
-fn follow_prompt(app: &AppHandle, wanted: bool) {
-    match (wanted, app.get_webview_window(INTENTION).is_some()) {
-        (true, false) => show(app, INTENTION),
+fn follow_prompt(app: &AppHandle, prompt: Option<PromptView>) {
+    let cover = prompt.as_ref().is_some_and(|p| p.phase.is_some());
+    match (prompt.is_some(), app.get_webview_window(INTENTION).is_some()) {
+        (true, false) => open(app, INTENTION, cover),
         (false, true) => close(app, INTENTION),
         _ => {}
     }
@@ -94,6 +102,11 @@ fn follow_prompt(app: &AppHandle, wanted: bool) {
 
 /// A janela só existe enquanto está aberta: escondida, ela tomaria o foco ao iniciar e gastaria memória.
 fn show(app: &AppHandle, label: &'static str) {
+    open(app, label, false);
+}
+
+/// `cover` ocupa a tela toda: é o bloqueio suave, no lugar do conteúdo.
+fn open(app: &AppHandle, label: &'static str, cover: bool) {
     let app = app.clone();
     // criar janela dentro de um evento trava no Windows, por isso a thread
     thread::spawn(move || {
@@ -101,7 +114,8 @@ fn show(app: &AppHandle, label: &'static str) {
             let _ = window.unminimize();
             let _ = window.set_focus();
         } else if let Some(config) = app.config().app.windows.iter().find(|w| w.label == label) {
-            let built = WebviewWindowBuilder::from_config(&app, config).and_then(|b| b.build());
+            let built =
+                WebviewWindowBuilder::from_config(&app, config).and_then(|b| b.maximized(cover).build());
             if let Err(error) = built {
                 eprintln!("não abriu a janela: {error}");
             }
@@ -163,8 +177,11 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
 }
 
 pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app, MAIN)))
+    let mut builder = tauri::Builder::default();
+    if test_dir().is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| show(app, MAIN)));
+    }
+    builder
         .invoke_handler(tauri::generate_handler![
             status,
             set_paused,
@@ -174,8 +191,8 @@ pub fn run() {
             choose
         ])
         .setup(|app| {
-            let dir = match std::env::var_os(DIR_ENV) {
-                Some(dir) => PathBuf::from(dir),
+            let dir = match test_dir() {
+                Some(dir) => dir,
                 None => app.path().app_data_dir()?,
             };
             let first_run = !dir.join("settings.json").exists();
@@ -186,9 +203,11 @@ pub fn run() {
                 show(app.handle(), MAIN);
             }
 
+            let port =
+                test_dir().and_then(|_| std::env::var(PORT_ENV).ok()?.parse().ok()).unwrap_or(bridge::PORT);
             let bridge = guardian.clone();
             thread::spawn(move || {
-                if let Err(error) = bridge::serve(bridge.clone()) {
+                if let Err(error) = bridge::serve(bridge.clone(), port) {
                     bridge.set_bridge_error(error);
                 }
             });
@@ -201,7 +220,7 @@ pub fn run() {
                     // a pausa de 1 hora acabou
                     let _ = item.set_checked(false);
                 }
-                follow_prompt(&handle, watcher.prompt().is_some());
+                follow_prompt(&handle, watcher.prompt());
                 thread::sleep(LOOK_EVERY);
             });
             thread::spawn(move || loop {

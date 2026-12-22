@@ -7,7 +7,7 @@ import {
   PomodoroSessionLoggedEvent,
   TaskPostponedEvent,
 } from '../../shared/events';
-import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
+import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
 import { actionFitsTrigger, isDopamineTrigger, isShownByGuardian } from '../rules/intervention-types';
 import type { GuardianChoiceDto } from '../dto/guardian.dto';
 import {
@@ -69,13 +69,26 @@ export class IfThenRulesService {
 
   /** Registra a escolha da tela da intenção e conta o intervalo da regra a partir dela. */
   async recordGuardianChoice(userId: string, dto: GuardianChoiceDto) {
+    const now = new Date();
+    const chosen = new Date(dto.occurredAt);
+    const occurredAt = chosen > now ? now : chosen;
+    if (!dto.ruleId) {
+      const source = dto.category ? DOPAMINE_CATEGORY_LABELS[dto.category] : 'Pausa Limpa';
+      return this.interventions.recordGuardianChoice({
+        userId,
+        clientEventId: dto.clientEventId,
+        ruleId: null,
+        title: dto.phase === 'break' ? 'Bloqueio suave na pausa' : 'Bloqueio suave no foco',
+        message: `Fonte: ${source}`,
+        actionType: 'soft-block',
+        choice: dto.choice,
+        occurredAt,
+      });
+    }
     const rule = await this.ruleModel
       .findOne({ _id: String(dto.ruleId), userId: String(userId) })
       .exec();
     if (!rule) throw new NotFoundException('Regra não encontrada.');
-    const now = new Date();
-    const chosen = new Date(dto.occurredAt);
-    const occurredAt = chosen > now ? now : chosen;
     const saved = await this.interventions.recordGuardianChoice({
       userId,
       clientEventId: dto.clientEventId,

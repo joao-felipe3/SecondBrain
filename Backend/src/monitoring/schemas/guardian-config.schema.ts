@@ -4,6 +4,14 @@ import { trackChanges } from '../../shared/live/change-feed';
 import type { DopamineCategoryConfig } from '../rules/dopamine-sources.util';
 import type { GuardianSchedule } from '../rules/guardian-schedule.util';
 
+/** Bloqueio suave (Fase 13, item 9): "deixar passar" fica sempre a um clique. */
+export interface GuardianSoftBlock {
+  focus: boolean;
+  breaks: boolean;
+}
+
+export const DEFAULT_SOFT_BLOCK: GuardianSoftBlock = { focus: true, breaks: true };
+
 /**
  * Configuração do Guardião do OS (Fase 13). Fica no backend, e não no cliente desktop, para o Guardião Mobile da
  * Fase 17 só sincronizar (item 21).
@@ -23,6 +31,10 @@ export class GuardianConfig extends Document {
   /** Quando ele pode intervir; `null` = padrão, pela rotina. */
   @Prop({ type: Object, default: null })
   schedule!: GuardianSchedule | null;
+
+  /** Cobrir as fontes durante o foco e as pausas do cronômetro; `null` = padrão, os dois. */
+  @Prop({ type: Object, default: null })
+  softBlock!: GuardianSoftBlock | null;
 }
 
 export const GuardianConfigSchema = SchemaFactory.createForClass(GuardianConfig);

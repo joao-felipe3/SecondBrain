@@ -16,9 +16,15 @@ import {
   type ActiveWindow,
   type GuardianSchedule,
 } from '../rules/guardian-schedule.util';
-import { GuardianConfig } from '../schemas/guardian-config.schema';
+import {
+  DEFAULT_SOFT_BLOCK,
+  GuardianConfig,
+  type GuardianSoftBlock,
+} from '../schemas/guardian-config.schema';
+import type { GuardianFocusView } from './guardian-focus.service';
 
 export interface GuardianConfigView {
+  softBlock: GuardianSoftBlock;
   schedule: GuardianSchedule;
   categories: DopamineCategoryConfig[];
   shareDetails: boolean;
@@ -27,6 +33,10 @@ export interface GuardianConfigView {
 /** O que o cliente do computador lê a cada sincronização. Com `active: false`, ele não observa nada. */
 export interface GuardianSyncView extends GuardianConfigView {
   active: boolean;
+  /** A sessão do cronômetro que está rodando, ou `null`. */
+  focus: GuardianFocusView | null;
+  /** Sites da Pausa Limpa, cobertos só nas pausas. */
+  breakDomains: string[];
   /** Quando ele pode intervir, de ontem a amanhã; `null` = a qualquer hora. */
   activeWindows: ActiveWindow[] | null;
   /** Whitelist: o que as regras de privacidade mandam não gravar ou marcam como produtivo. */
@@ -69,6 +79,7 @@ export class GuardianConfigService {
       categories: defaultDopamineCategories().map((base) => ({ ...base, ...byId.get(base.id) })),
       shareDetails: saved?.shareDetails === true,
       schedule: { ...DEFAULT_SCHEDULE, ...saved?.schedule },
+      softBlock: { ...DEFAULT_SOFT_BLOCK, ...saved?.softBlock },
     };
   }
 
@@ -78,6 +89,10 @@ export class GuardianConfigService {
     const changes = new Map((patch.categories ?? []).map((c) => [c.id, c]));
     const next: GuardianConfigView = {
       shareDetails: patch.shareDetails ?? current.shareDetails,
+      softBlock: {
+        focus: patch.softBlock?.focus ?? current.softBlock.focus,
+        breaks: patch.softBlock?.breaks ?? current.softBlock.breaks,
+      },
       schedule: patch.schedule
         ? {
             mode: patch.schedule.mode,

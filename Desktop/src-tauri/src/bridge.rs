@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tiny_http::{Header, Method, Request, Response, Server};
 
-use crate::{agent::Guardian, clock::now_ms};
+use crate::{agent::Guardian, block::SiteBlock, clock::now_ms};
 
 /// O mesmo número está em `Extension/lib.js`.
 pub const PORT: u16 = 47_615;
@@ -35,6 +35,13 @@ impl Browser {
         }
     }
 
+    pub fn exe(self) -> &'static str {
+        match self {
+            Self::Chrome => "chrome.exe",
+            Self::Edge => "msedge.exe",
+        }
+    }
+
     pub fn label(self) -> &'static str {
         match self {
             Self::Chrome => "Chrome",
@@ -44,26 +51,37 @@ impl Browser {
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TabReport {
     pub browser: Browser,
     /// `None`: página sem domínio, como uma aba nova.
     pub host: Option<String>,
     /// Com outro perfil ou outro app na frente, o aviso só diz que a extensão está viva.
     pub focused: bool,
+    /// Extensão antiga não sabe cobrir o site; aí quem mostra é a janela do Guardião.
+    #[serde(default)]
+    pub can_block: bool,
 }
 
 /// O que a extensão deve mostrar e, depois de "voltar para a tarefa", para onde ela deve ir.
-#[derive(Debug, PartialEq, Serialize)]
+#[derive(Debug, Default, PartialEq, Serialize)]
 pub struct Reply {
     pub state: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub leave: Option<String>,
+    /// Cobrir a aba com a tela da intenção.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub block: Option<SiteBlock>,
+    /// A sessão pode ter começado agora: pergunte de novo em instantes.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub again: bool,
 }
 
 #[derive(Debug, Default)]
 struct Tab {
     host: Option<String>,
     seen_ms: u64,
+    can_block: bool,
 }
 
 /// A última aba de cada navegador. Vive só na memória.
@@ -74,6 +92,7 @@ impl Tabs {
     pub fn report(&mut self, report: TabReport, now: u64) {
         let tab = self.0.entry(report.browser).or_default();
         tab.seen_ms = now;
+        tab.can_block = report.can_block;
         if report.focused {
             tab.host = report.host.map(|h| h.to_lowercase());
         }
@@ -92,6 +111,11 @@ impl Tabs {
         self.alive(browser, now).is_some()
     }
 
+    /// A extensão cuida sozinha de cobrir a aba atual.
+    pub fn covers_tab(&self, browser: Browser, now: u64) -> bool {
+        self.alive(browser, now).is_some_and(|tab| tab.can_block && tab.host.is_some())
+    }
+
     pub fn host(&self, browser: Browser, now: u64) -> Option<&str> {
         self.alive(browser, now)?.host.as_deref()
     }
@@ -108,11 +132,16 @@ fn answer(
     if origin != Some(EXTENSION_ORIGIN) {
         return (403, String::new());
     }
-    if *method != Method::Post || url != "/tab" {
-        return (404, String::new());
-    }
-    match serde_json::from_slice::<TabReport>(body) {
-        Ok(report) => (200, json!(guardian.report_tab(report, now_ms())).to_string()),
+    let reply = match (method, url) {
+        (Method::Post, "/tab") => {
+            serde_json::from_slice(body).map(|report| json!(guardian.report_tab(report, now_ms())))
+        }
+        (Method::Post, "/choose") => serde_json::from_slice(body)
+            .map(|choice| json!({ "home": guardian.choose_site(choice, now_ms()) })),
+        _ => return (404, String::new()),
+    };
+    match reply {
+        Ok(reply) => (200, reply.to_string()),
         Err(_) => (400, String::new()),
     }
 }
@@ -135,8 +164,8 @@ fn handle(guardian: &Guardian, mut request: Request) {
 }
 
 /// Atende até o programa acabar. Devolve erro se a porta já estiver em uso.
-pub fn serve(guardian: Arc<Guardian>) -> Result<(), String> {
-    let server = Server::http((Ipv4Addr::LOCALHOST, PORT)).map_err(|e| e.to_string())?;
+pub fn serve(guardian: Arc<Guardian>, port: u16) -> Result<(), String> {
+    let server = Server::http((Ipv4Addr::LOCALHOST, port)).map_err(|e| e.to_string())?;
     for request in server.incoming_requests() {
         handle(&guardian, request);
     }
@@ -149,7 +178,7 @@ mod tests {
     use crate::store::Store;
 
     fn report(host: &str, focused: bool) -> TabReport {
-        TabReport { browser: Browser::Chrome, host: Some(host.into()), focused }
+        TabReport { browser: Browser::Chrome, host: Some(host.into()), focused, can_block: true }
     }
 
     #[test]
@@ -185,6 +214,10 @@ mod tests {
         assert_eq!(ask(ours, Method::Post, "/tab", body), (200, r#"{"state":"disconnected"}"#.into()));
         assert_eq!(ask(ours, Method::Get, "/tab", body).0, 404);
         assert_eq!(ask(ours, Method::Post, "/tab", b"{}").0, 400);
+        let choice = br#"{"place":"x.com","category":null,"phase":"break","endsAt":9,"choice":"back"}"#;
+        let home = r#"{"home":"http://localhost:8080"}"#;
+        assert_eq!(ask(ours, Method::Post, "/choose", choice), (200, home.into()));
+        assert_eq!(ask(Some("https://x.com"), Method::Post, "/choose", choice).0, 403);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

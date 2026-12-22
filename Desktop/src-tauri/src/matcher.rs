@@ -49,12 +49,25 @@ fn is_ignored(rule: &Pattern, exe: &str, title: &str, host: &str) -> bool {
     }
 }
 
+fn is_whitelisted(sync: &SyncData, exe: &str, title: &str, host: &str) -> bool {
+    sync.ignored.iter().any(|rule| is_ignored(rule, exe, title, host))
+}
+
+/// O domínio de uma lista solta que casa com a aba, respeitando a whitelist.
+pub fn listed_domain(sync: &SyncData, front: &Front, domains: &[String]) -> Option<String> {
+    let host = front.host?.to_lowercase();
+    if is_whitelisted(sync, &front.exe.to_lowercase(), &front.title.to_lowercase(), &host) {
+        return None;
+    }
+    domains.iter().find(|domain| !domain.is_empty() && same_domain(&host, domain)).cloned()
+}
+
 /// Devolve a fonte de dopamina que está na frente, ou `None`.
 pub fn classify(sync: &SyncData, front: &Front) -> Option<Match> {
     let exe = front.exe.to_lowercase();
     let title = front.title.to_lowercase();
     let host = front.host.unwrap_or_default().to_lowercase();
-    if sync.ignored.iter().any(|rule| is_ignored(rule, &exe, &title, &host)) {
+    if is_whitelisted(sync, &exe, &title, &host) {
         return None;
     }
     sync.categories.iter().filter(|category| category.enabled).find_map(|category| {

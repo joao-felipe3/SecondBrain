@@ -12,6 +12,12 @@
       @change="run({ schedule: $event })"
     />
 
+    <GuardianSoftBlockCard
+      v-if="guardian"
+      :soft-block="guardian.softBlock"
+      @change="run({ softBlock: $event })"
+    />
+
     <section
       v-for="category in guardian?.categories ?? []"
       :key="`${category.id}-${revision}`"
@@ -88,6 +94,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
 import GuardianControls from '~/features/monitoring/components/GuardianControls.vue';
+import GuardianSoftBlockCard from '~/features/monitoring/components/GuardianSoftBlockCard.vue';
 import {
   DOPAMINE_CATEGORY_LABELS as LABELS,
   useMonitoring,

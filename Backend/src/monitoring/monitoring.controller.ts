@@ -15,6 +15,7 @@ import {
 import {
   DraftIfThenRuleDto,
   GuardianChoiceDto,
+  GuardianFocusDto,
   GuardianSyncQueryDto,
   UpdateGuardianConfigDto,
 } from './dto/guardian.dto';
@@ -24,6 +25,8 @@ import {
   type GuardianConfigView,
   type GuardianSyncView,
 } from './services/guardian-config.service';
+import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
+import { SettingsService } from '../settings/settings.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
 import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
@@ -44,6 +47,8 @@ export class MonitoringController {
     private readonly ema: EmaService,
     private readonly guardian: GuardianConfigService,
     private readonly ruleDraft: RuleDraftService,
+    private readonly focus: GuardianFocusService,
+    private readonly settings: SettingsService,
   ) {}
 
   @Get(':userId/status')
@@ -121,15 +126,19 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored] = await Promise.all([
+    const [status, config, rules, ignored, focus, settings] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
       this.ifThen.listForGuardian(userId),
       this.privacy.listIgnoredByGuardian(userId),
+      this.focus.current(userId),
+      this.settings.getSettings(userId),
     ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
+      focus,
+      breakDomains: settings.breakBlockedDomains ?? [],
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
       ignored,
       rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
@@ -140,6 +149,15 @@ export class MonitoringController {
         cooldownMinutes,
       })),
     };
+  }
+
+  @Post(':userId/guardian/focus')
+  @ApiOperation({ summary: 'Avisar que uma sessão do cronômetro começou, pausou ou acabou' })
+  async announceFocus(
+    @Param('userId') userId: string,
+    @Body() body: GuardianFocusDto,
+  ): Promise<{ focus: GuardianFocusView | null }> {
+    return { focus: await this.focus.announce(userId, body) };
   }
 
   @Post(':userId/guardian/interventions')

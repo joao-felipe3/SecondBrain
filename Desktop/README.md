@@ -15,7 +15,8 @@ cargo build --release --features tauri/custom-protocol   # target/release/second
 ```
 
 Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para outra pasta e grave nela um
-`settings.json` com o endereço do backend de teste.
+`settings.json` com o endereço do backend de teste. Assim ele abre ao lado do Guardião de uso; para testar a extensão ao
+mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Extension/lib.js`.
 
 ## O que ele guarda e o que ele envia
 
@@ -41,6 +42,17 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 - **Deixar passar:** só volta a perguntar depois do intervalo da regra. Fechar no X ou não responder por 2 minutos também
   libera, mas fica registrado como dispensa.
 - O tempo com a tela aberta não conta na visita. A escolha vai para `POST /monitoring/:userId/guardian/interventions`.
+
+## Bloqueio suave
+
+- Enquanto o cronômetro do SecondBrain roda, a tela da intenção cobre as fontes das listas. Nas pausas, também os sites da
+  Pausa Limpa. Cada parte se desliga na aba Guardião.
+- Num app, a janela ocupa a tela toda. Num site, a [extensão](../Extension/README.md) troca a página da aba.
+- **Deixar passar** libera aquela fonte até o fim da sessão. **5 minutos e volto** libera por 5 minutos.
+- Vale em qualquer horário, porque foi a pessoa que começou a sessão, e não precisa de regra. A frase é a da regra da
+  categoria, se houver, ou o nome da tarefa.
+- O app avisa o começo e o fim por `POST /monitoring/:userId/guardian/focus`. O aviso tem hora para acabar, então fechar a
+  aba no meio não deixa um bloqueio esquecido.
 
 ## Pausa e silêncio
 

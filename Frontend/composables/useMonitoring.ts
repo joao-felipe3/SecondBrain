@@ -67,13 +67,21 @@ export interface GuardianSchedule {
   endMinute: number;
 }
 
+/** Cobrir as fontes enquanto o cronômetro roda. */
+export interface GuardianSoftBlock {
+  focus: boolean;
+  breaks: boolean;
+}
+
 export interface GuardianConfigView {
+  softBlock: GuardianSoftBlock;
   schedule: GuardianSchedule;
   categories: DopamineCategoryView[];
   shareDetails: boolean;
 }
 
 export interface GuardianConfigPatch {
+  softBlock?: Partial<GuardianSoftBlock>;
   schedule?: Pick<GuardianSchedule, 'mode'> & Partial<GuardianSchedule>;
   shareDetails?: boolean;
   categories?: Array<Pick<DopamineCategoryView, 'id'> & Partial<DopamineCategoryView>>;

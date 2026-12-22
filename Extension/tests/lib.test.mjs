@@ -2,7 +2,18 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { browserOf, ENDPOINT, hostOf, latestOnly, originOf, send, STATES } from '../lib.js';
+import {
+  browserOf,
+  choose,
+  ENDPOINT,
+  hostOf,
+  latestOnly,
+  originOf,
+  packBlock,
+  send,
+  STATES,
+  unpackBlock,
+} from '../lib.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const bridge = read('../../Desktop/src-tauri/src/bridge.rs');
@@ -31,11 +42,11 @@ test('o endereço e o id são os que o cliente espera', () => {
 
 test('cada resposta do cliente tem um texto, e o resto é "fechado"', async () => {
   const agent = read('../../Desktop/src-tauri/src/agent.rs');
+  const closed = { state: 'unreachable', leave: null, block: null, again: false };
   for (const state of Object.keys(STATES)) {
     if (state !== 'unreachable') assert.ok(agent.includes(`"${state}"`), state);
-    assert.deepEqual(await send({}, async () => Response.json({ state })), { state, leave: null });
+    assert.deepEqual(await send({}, async () => Response.json({ state })), { ...closed, state });
   }
-  const closed = { state: 'unreachable', leave: null };
   assert.deepEqual(await send({}, async () => new Response('', { status: 403 })), closed);
   assert.deepEqual(await send({}, async () => Response.json({ state: 'toString' })), closed);
   assert.deepEqual(await send({}, () => Promise.reject(new TypeError('fetch'))), closed);
@@ -48,6 +59,39 @@ test('só sai do site para um endereço http', async () => {
   assert.equal(await leave('javascript:alert(1)'), null);
   assert.equal(originOf('http://localhost:8080/day?x=1'), 'http://localhost:8080');
   assert.equal(originOf(undefined), null);
+});
+
+test('o bloqueio vai e volta pelo endereço da página, e só libera http', () => {
+  const block = { place: 'x.com', message: 'Ler "1 página" & anotar', phase: 'focus', endsAt: 9 };
+  const url = 'https://x.com/a?b=1&c=á#d';
+  assert.deepEqual(unpackBlock(`#${packBlock(block, url)}`), { ...block, url });
+  assert.equal(unpackBlock(`#${packBlock(block, 'javascript:alert(1)')}`), null);
+  for (const hash of ['', '#', '#%', '#null']) assert.equal(unpackBlock(hash), null);
+});
+
+test('a escolha manda só o que o Guardião precisa, sem o endereço da página', async () => {
+  let sent;
+  const fetcher = async (url, init) => {
+    sent = [url, JSON.parse(init.body)];
+    return Response.json({ home: 'http://localhost:8080' });
+  };
+  const block = {
+    place: 'x.com',
+    category: 'social',
+    phase: 'focus',
+    endsAt: 9,
+    url: 'https://x.com/a',
+  };
+  assert.equal(await choose(block, 'back', fetcher), 'http://localhost:8080');
+  assert.equal(sent[0], `${ENDPOINT}/choose`);
+  assert.deepEqual(sent[1], {
+    place: 'x.com',
+    category: 'social',
+    phase: 'focus',
+    endsAt: 9,
+    choice: 'back',
+  });
+  assert.equal(await choose(block, 'pass', () => Promise.reject(new TypeError('fetch'))), null);
 });
 
 test('trocas rápidas de aba viram uma execução a mais, com o dado mais novo', async () => {

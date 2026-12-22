@@ -114,6 +114,10 @@ impl Tracker {
         }
     }
 
+    pub fn visit_id(&self) -> Option<u64> {
+        self.visit.as_ref().map(|visit| visit.id)
+    }
+
     /// O número da visita aberta, depois que ela deixou de ser só uma passagem.
     pub fn settled(&self) -> Option<(u64, &Seen)> {
         let visit = self.visit.as_ref()?;

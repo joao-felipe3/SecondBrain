@@ -1,5 +1,5 @@
 /** O mesmo número está em `Desktop/src-tauri/src/bridge.rs`. */
-export const ENDPOINT = 'http://127.0.0.1:47615/tab';
+export const ENDPOINT = 'http://127.0.0.1:47615';
 
 /** Só o domínio: caminho, busca e título da página nunca saem do navegador. */
 export function hostOf(url) {
@@ -48,20 +48,54 @@ export const STATES = {
   },
 };
 
-/** Conta ao cliente a aba atual. Volta o estado dele e, se for hora de sair do site, o endereço para onde ir. */
-export async function send(report, fetcher = fetch) {
+/** Um pedido ao cliente; `null` se ele não respondeu direito. */
+async function ask(path, body, fetcher) {
   try {
-    const response = await fetcher(ENDPOINT, {
+    const response = await fetcher(ENDPOINT + path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(report),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(3000),
     });
-    const { state, leave } = response.ok ? await response.json() : {};
-    if (!Object.hasOwn(STATES, state ?? '')) return { state: 'unreachable', leave: null };
-    return { state, leave: originOf(leave) ? leave : null };
+    return response.ok ? await response.json() : null;
   } catch {
-    return { state: 'unreachable', leave: null };
+    return null;
+  }
+}
+
+/**
+ * Conta ao cliente a aba atual. Volta o estado dele e, conforme o caso, o endereço para onde sair (`leave`), o que pôr
+ * no lugar do site (`block`) ou o pedido de perguntar de novo (`again`).
+ */
+export async function send(report, fetcher = fetch) {
+  const reply = await ask('/tab', report, fetcher);
+  if (!Object.hasOwn(STATES, reply?.state ?? '')) {
+    return { state: 'unreachable', leave: null, block: null, again: false };
+  }
+  return {
+    state: reply.state,
+    leave: originOf(reply.leave) ? reply.leave : null,
+    block: reply.block ?? null,
+    again: reply.again === true,
+  };
+}
+
+/** Registra a escolha na tela da intenção. Volta para onde ir, quando for "voltar para a tarefa". */
+export async function choose(block, choice, fetcher = fetch) {
+  const { place, category, phase, endsAt } = block;
+  const reply = await ask('/choose', { place, category, phase, endsAt, choice }, fetcher);
+  return originOf(reply?.home) ? reply.home : null;
+}
+
+/** O bloqueio e o endereço original viajam no `#` da página, que não sai do navegador. */
+export const packBlock = (block, url) => encodeURIComponent(JSON.stringify({ ...block, url }));
+
+export function unpackBlock(hash) {
+  try {
+    const data = JSON.parse(decodeURIComponent(hash.replace(/^#/, '')));
+    return originOf(data?.url) ? data : null;
+  } catch {
+    return null;
   }
 }
 

@@ -1,30 +1,39 @@
-import { browserOf, hostOf, latestOnly, originOf, send, STATES } from './lib.js';
+import { goHome } from './home.js';
+import { browserOf, hostOf, latestOnly, packBlock, send, STATES } from './lib.js';
 
 async function currentTab() {
   const window = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
-  if (!window) return { host: null, focused: false };
+  if (!window) return { tab: null, focused: false };
   const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
-  return { host: hostOf(tab?.url), focused: window.focused };
+  return { tab: tab ?? null, focused: window.focused };
 }
 
-/** "Voltar para a tarefa": vai à aba do SecondBrain, ou abre uma. A aba do site continua onde estava. */
-async function goHome(url) {
-  const tabs = await chrome.tabs.query({});
-  const home = tabs.find((tab) => originOf(tab.url) === originOf(url));
-  if (!home) return chrome.tabs.create({ url });
-  await chrome.tabs.update(home.id, { active: true });
-  return chrome.windows.update(home.windowId, { focused: true });
+/** Põe a tela da intenção no lugar do site, se a aba ainda estiver nele. */
+async function cover(tab, block) {
+  const now = await chrome.tabs.get(tab.id);
+  if (hostOf(now.url) !== hostOf(tab.url)) return;
+  const page = chrome.runtime.getURL('blocked.html');
+  await chrome.tabs.update(tab.id, { url: `${page}#${packBlock(block, now.url)}` });
 }
+
+let asked = false;
 
 const report = latestOnly(async () => {
-  const { state, leave } = await send({
+  const { tab, focused } = await currentTab();
+  const reply = await send({
     browser: browserOf(navigator.userAgent),
-    ...(await currentTab()),
+    host: hostOf(tab?.url),
+    focused,
+    canBlock: true,
   });
-  await chrome.action.setBadgeText({ text: STATES[state].badge });
-  await chrome.action.setTitle({ title: `Guardião: ${STATES[state].title}` });
-  if (leave) await goHome(leave).catch(() => null);
-  return state;
+  await chrome.action.setBadgeText({ text: STATES[reply.state].badge });
+  await chrome.action.setTitle({ title: `Guardião: ${STATES[reply.state].title}` });
+  if (reply.leave) await goHome(reply.leave).catch(() => null);
+  if (reply.block) await cover(tab, reply.block).catch(() => null);
+  // uma vez só: a sessão pode ter começado agora, e o Guardião está conferindo
+  if (reply.again && !asked) setTimeout(() => void report(), 1500);
+  asked = reply.again && !asked;
+  return reply.state;
 });
 
 chrome.action.setBadgeBackgroundColor({ color: '#8a5a1c' });

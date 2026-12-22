@@ -182,7 +182,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
   async recordGuardianChoice(input: {
     userId: string;
     clientEventId: string;
-    ruleId: string;
+    ruleId: string | null;
     title: string;
     message: string;
     actionType: InterventionActionType;
