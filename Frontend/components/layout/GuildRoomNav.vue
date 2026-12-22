@@ -105,13 +105,8 @@ function onGo(room: GuildRoomLink) {
 
 // Alt+1..6 vão direto a cada sala; não interfere em campos de texto (Alt sozinho não digita nada)
 function onKeydown(event: KeyboardEvent) {
-  // H abre o dia, de qualquer sala (menos o saguão e o próprio dia)
-  if (
-    current.value &&
-    current.value.id !== 'hall' &&
-    current.value.id !== 'day' &&
-    isDayShortcut(event)
-  ) {
+  // H abre o dia, de qualquer sala
+  if (current.value && current.value.id !== 'day' && isDayShortcut(event)) {
     event.preventDefault();
     void router.push('/day');
     return;

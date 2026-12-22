@@ -116,6 +116,12 @@ describe('GuildRoomNav', () => {
     expect(push).toHaveBeenCalledWith('/day');
 
     push.mockClear();
+    route.path = '/'; // o saguão não mostra a barra, mas o atalho vale
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'H', cancelable: true }));
+    expect(push).toHaveBeenCalledWith('/day');
+    route.path = '/calendar';
+
+    push.mockClear();
     const input = document.createElement('input');
     document.body.appendChild(input);
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'h', bubbles: true }));

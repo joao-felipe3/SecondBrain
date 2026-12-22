@@ -12,6 +12,7 @@ import CalendarWeek from '~/features/calendar/components/CalendarWeek.vue';
 import CalendarAgenda from '~/features/calendar/components/CalendarAgenda.vue';
 import CalendarTaskCard from '~/features/calendar/components/CalendarTaskCard.vue';
 import CalendarRoom from '~/features/calendar/components/CalendarRoom.vue';
+import { useWeeklyReviewDialog } from '~/composables/ui/useWeeklyReviewDialog';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
 /** preenchido logo abaixo: os mocks de módulo sobem para o topo e só leem isto quando são chamados */
@@ -329,7 +330,12 @@ describe('CalendarRoom', () => {
     expect(wrapper.find('.sign-title').text()).toBe('Dezembro 2026');
     expect(wrapper.findAll('.day')).toHaveLength(42);
     expect(wrapper.find('.agenda').exists()).toBe(true);
-    expect(wrapper.findAll('.plaque').map((p) => p.text())).toEqual(['Hoje', 'Mês', 'Semana']);
+    expect(wrapper.findAll('.plaque').map((p) => p.text())).toEqual([
+      'Hoje',
+      'Mês',
+      'Semana',
+      'Revisão',
+    ]);
     expect(wrapper.find('.plaque.is-pressed').text()).toBe('Mês');
   });
 
@@ -345,6 +351,23 @@ describe('CalendarRoom', () => {
 
     await wrapper.findAll('.plaque')[0]!.trigger('click');
     expect(wrapper.find('.sign-title').text()).toMatch(/dezembro 2026/);
+  });
+
+  it('a revisão da semana abre da sala, na cena e no celular', async () => {
+    const review = useWeeklyReviewDialog();
+    review.close();
+    const scene = await mountRoom();
+    await scene.findAll('.plaque')[3]!.trigger('click');
+    expect(review.isOpen.value).toBe(true);
+
+    review.close();
+    const mobile = await mountRoom(390, 844);
+    await mobile
+      .findAll('button')
+      .find((b) => b.text() === 'Revisão da semana')!
+      .trigger('click');
+    expect(review.isOpen.value).toBe(true);
+    review.close();
   });
 
   it('um selo abre o cartão; Esc fecha; "Abrir no mural" vai para a tela de tarefas', async () => {

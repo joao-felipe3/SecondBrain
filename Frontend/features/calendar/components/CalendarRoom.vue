@@ -75,6 +75,14 @@
         >
           <span class="plaque-text">{{ option.label }}</span>
         </button>
+        <button
+          type="button"
+          class="plaque"
+          title="Revisão da semana (tecla R)"
+          @click="openWeeklyReview()"
+        >
+          <span class="plaque-text">Revisão</span>
+        </button>
       </nav>
 
       <!-- rolo da direita: agenda do dia e dos próximos dias -->
@@ -116,6 +124,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
+import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
 import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
@@ -408,7 +417,7 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 31%;
+  width: 24%;
   aspect-ratio: 150 / 41;
   padding: 0;
   border: 0;
