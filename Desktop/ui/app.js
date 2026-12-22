@@ -29,18 +29,22 @@ function describe(s) {
     return ['', 'Desligado no SecondBrain', 'Ligue o monitoramento na Torre de Vigia para eu começar.'];
   }
   if (s.currentCategory) return ['on', 'De olho', `Agora: ${label(s.currentCategory)}.`];
-  if (!s.sources) {
-    return [
-      'warn',
-      'De olho',
-      'Nenhum app ou título cadastrado. Sites dependem da extensão, que ainda não existe.',
-    ];
+  const listed = [
+    s.sources && count(s.sources, 'app ou título', 'apps e títulos'),
+    s.domains && count(s.domains, 'site', 'sites'),
+  ].filter(Boolean);
+  if (!listed.length) return ['warn', 'De olho', 'Nenhuma fonte ligada. Cadastre na Torre de Vigia.'];
+  return ['on', 'De olho', `${listed.join(' e ')} na lista, ${count(s.rules, 'regra', 'regras')}.`];
+}
+
+function warnExtension(s) {
+  if (s.paused || !s.activeInApp || !s.domains) return '';
+  if (s.bridgeError)
+    return 'A porta usada pela extensão está ocupada, então não vejo sites. Reinicie o Guardião.';
+  if (s.missingExtension) {
+    return `O ${s.missingExtension} está sem a extensão do Guardião ativa, então não vejo os sites dele.`;
   }
-  return [
-    'on',
-    'De olho',
-    `${count(s.sources, 'app ou título', 'apps e títulos')} na lista, ${count(s.rules, 'regra', 'regras')}.`,
-  ];
+  return '';
 }
 
 let current = null;
@@ -51,6 +55,9 @@ function render(s) {
   $('headline').textContent = headline;
   $('detail').textContent =
     detail + (s.pending ? ` ${count(s.pending, 'aviso espera', 'avisos esperam')} envio.` : '');
+  const warning = warnExtension(s);
+  $('extension').hidden = !warning;
+  $('extension').textContent = warning;
   $('pause').textContent = s.paused ? 'Voltar a observar' : 'Pausar neste computador';
   $('empty').hidden = s.recent.length > 0;
   $('recent').replaceChildren(

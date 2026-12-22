@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { test } from 'node:test';
+import { browserOf, ENDPOINT, hostOf, latestOnly, send, STATES } from '../lib.js';
+
+const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
+const bridge = read('../../Desktop/src-tauri/src/bridge.rs');
+
+test('só o domínio sai da URL', () => {
+  assert.equal(hostOf('https://www.instagram.com/direct/ana?t=1#x'), 'instagram.com');
+  assert.equal(hostOf('https://ana:senha@m.x.com:8443/a'), 'm.x.com');
+  for (const url of [undefined, '', 'chrome://newtab', 'file:///C:/x.html', 'about:blank', 'http://']) {
+    assert.equal(hostOf(url), null);
+  }
+});
+
+test('reconhece o Edge, que também se diz Chrome', () => {
+  assert.equal(browserOf('Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0'), 'edge');
+  assert.equal(browserOf('Mozilla/5.0 Chrome/143.0.0.0 Safari/537.36'), 'chrome');
+});
+
+test('o endereço e o id são os que o cliente espera', () => {
+  const port = bridge.match(/PORT: u16 = ([\d_]+)/)[1].replaceAll('_', '');
+  assert.equal(new URL(ENDPOINT).port, port);
+  const key = Buffer.from(JSON.parse(read('../manifest.json')).key, 'base64');
+  const hash = createHash('sha256').update(key).digest('hex').slice(0, 32);
+  const id = hash.replace(/./g, (x) => String.fromCharCode(97 + parseInt(x, 16)));
+  assert.ok(bridge.includes(`"chrome-extension://${id}"`));
+});
+
+test('cada resposta do cliente tem um texto, e o resto é "fechado"', async () => {
+  const agent = read('../../Desktop/src-tauri/src/agent.rs');
+  for (const state of Object.keys(STATES)) {
+    if (state !== 'unreachable') assert.ok(agent.includes(`"${state}"`), state);
+    assert.equal(await send({}, async () => Response.json({ state })), state);
+  }
+  assert.equal(await send({}, async () => new Response('', { status: 403 })), 'unreachable');
+  assert.equal(await send({}, async () => Response.json({ state: 'toString' })), 'unreachable');
+  assert.equal(await send({}, () => Promise.reject(new TypeError('fetch'))), 'unreachable');
+});
+
+test('trocas rápidas de aba viram uma execução a mais, com o dado mais novo', async () => {
+  let runs = 0;
+  let tab = 'a';
+  const seen = [];
+  const report = latestOnly(async () => {
+    runs += 1;
+    const read = tab;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    seen.push(read);
+  });
+  const first = report();
+  tab = 'b';
+  report();
+  tab = 'c';
+  await report();
+  await first;
+  assert.deepEqual([runs, seen], [2, ['a', 'c']]);
+  await report();
+  assert.equal(runs, 3);
+});

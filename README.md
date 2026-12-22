@@ -10,15 +10,16 @@ perguntas, a WBS, as missões e a auditar o desvio entre o planejado e o gerado.
 
 ## Estrutura do repositório
 
-| Pasta       | O que tem                                                                                                      |
-| ----------- | -------------------------------------------------------------------------------------------------------------- |
-| `Frontend/` | Nuxt 4 (Vue 3, Vuetify, Pinia). Veja [`Frontend/README.md`](Frontend/README.md).                               |
-| `Backend/`  | NestJS + MongoDB (Mongoose) + Gemini. Veja [`Backend/README.md`](Backend/README.md).                           |
-| `Desktop/`  | Guardião do OS em Tauri (Rust). Veja [`Desktop/README.md`](Desktop/README.md).                                 |
-| `Project/`  | Documentação: requisitos, decisões (`adr/`), arquitetura (`architecture/`), performance e o plano do Frontend. |
-| `scripts/`  | Ferramentas soltas do repositório (hoje, a visualização do grafo do código).                                   |
-| `.github/`  | Pipelines de CI (lint, testes, build, segurança, indexação da documentação) e Dependabot.                      |
-| `.husky/`   | Hooks do Git: valida a mensagem do commit, formata, roda testes e build antes do push.                         |
+| Pasta        | O que tem                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------------------------------- |
+| `Frontend/`  | Nuxt 4 (Vue 3, Vuetify, Pinia). Veja [`Frontend/README.md`](Frontend/README.md).                               |
+| `Backend/`   | NestJS + MongoDB (Mongoose) + Gemini. Veja [`Backend/README.md`](Backend/README.md).                           |
+| `Desktop/`   | Guardião do OS em Tauri (Rust). Veja [`Desktop/README.md`](Desktop/README.md).                                 |
+| `Extension/` | Extensão do Guardião para Chrome e Edge. Veja [`Extension/README.md`](Extension/README.md).                    |
+| `Project/`   | Documentação: requisitos, decisões (`adr/`), arquitetura (`architecture/`), performance e o plano do Frontend. |
+| `scripts/`   | Ferramentas soltas do repositório (hoje, a visualização do grafo do código).                                   |
+| `.github/`   | Pipelines de CI (lint, testes, build, segurança, indexação da documentação) e Dependabot.                      |
+| `.husky/`    | Hooks do Git: valida a mensagem do commit, formata, roda testes e build antes do push.                         |
 
 Na raiz ficam só as ferramentas de commit (`package.json`, `commitlint.config.js`, `.prettierrc`); o Backend e o
 Frontend têm cada um o seu `package.json`.

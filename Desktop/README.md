@@ -20,8 +20,8 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 ## O que ele guarda e o que ele envia
 
 - **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
-  `guardian.log`, com horário, categoria, nome do app e duração.
-- **Ao backend:** categoria, duração, horário e fuso. O nome do app só com a opção ligada na Torre de Vigia.
+  `guardian.log`, com horário, categoria, app ou domínio da lista e duração.
+- **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigia.
 - **Nunca:** título de janela, nem em arquivo nem na rede.
 - Pausado, na bandeja ou no SecondBrain, ele nem consulta a janela ativa. A pausa feita no app chega em até 30 s.
 
@@ -34,7 +34,7 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 
 ## Limites de hoje
 
-- Sites dependem da extensão de navegador (Fatia 3). Até lá, só fontes de app e de título funcionam aqui.
+- Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
 - Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
 - As regras são sincronizadas, mas ainda não agem no computador (Fatia 4).
 - Não inicia junto com o Windows.

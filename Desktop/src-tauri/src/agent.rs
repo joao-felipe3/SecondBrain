@@ -10,9 +10,10 @@ use serde::Serialize;
 
 use crate::{
     backend::{Backend, Delivery},
+    bridge::{Browser, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     foreground::Foreground,
-    matcher::classify,
+    matcher::{classify, Front},
     model::{Signal, SyncData},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
@@ -34,6 +35,10 @@ struct State {
     last_sync_ms: Option<u64>,
     error: Option<String>,
     recent: VecDeque<Recent>,
+    tabs: Tabs,
+    /// O último navegador visto na frente, para avisar se falta a extensão nele.
+    browser: Option<Browser>,
+    bridge_error: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -58,6 +63,10 @@ pub struct Status {
     current_category: Option<String>,
     rules: usize,
     sources: usize,
+    domains: usize,
+    /// Navegador em uso sem a extensão ativa.
+    missing_extension: Option<&'static str>,
+    bridge_error: Option<String>,
     pending: usize,
     recent: Vec<Recent>,
 }
@@ -93,12 +102,39 @@ impl Guardian {
             state.tracker.close().into_iter().collect()
         } else {
             let seen = read().and_then(|window| {
-                classify(&state.sync, &window.exe, &window.title)
-                    .map(|category| Seen { category, app: window.exe })
+                let browser = Browser::from_exe(&window.exe);
+                state.browser = browser.or(state.browser);
+                let host = browser.and_then(|b| state.tabs.host(b, now));
+                classify(&state.sync, &Front { exe: &window.exe, title: &window.title, host })
+                    .map(|found| Seen { category: found.category, app: found.place })
             });
             state.tracker.observe(now, seen)
         };
         self.enqueue(state, parts);
+    }
+
+    /// Aviso da extensão. Pausado, o domínio é jogado fora; a resposta diz a ela o que mostrar.
+    pub fn report_tab(&self, report: TabReport, now: u64) -> &'static str {
+        let mut state = lock(&self.state);
+        state.tabs.report(report, now);
+        let reply = if state.settings.paused {
+            "paused"
+        } else if state.sync.active {
+            "watching"
+        } else if state.last_sync_ms.is_none() {
+            "disconnected"
+        } else {
+            "off"
+        };
+        if reply != "watching" {
+            state.tabs.forget_hosts();
+        }
+        reply
+    }
+
+    pub fn set_bridge_error(&self, error: String) {
+        self.store.log(&format!("{} a ponte com a extensão não abriu: {error}", iso_utc(now_ms())));
+        lock(&self.state).bridge_error = Some(error);
     }
 
     fn enqueue(&self, state: &mut State, parts: Vec<Part>) {
@@ -220,6 +256,10 @@ impl Guardian {
 
     pub fn status(&self) -> Status {
         let state = lock(&self.state);
+        let sources = |domain: bool| {
+            let on = state.sync.categories.iter().filter(|c| c.enabled);
+            on.flat_map(|c| &c.sources).filter(|s| (s.match_type == "domain") == domain).count()
+        };
         Status {
             backend_url: state.settings.backend_url.clone(),
             user_id: state.settings.user_id.clone(),
@@ -230,14 +270,13 @@ impl Guardian {
             last_sync_ms: state.last_sync_ms,
             current_category: state.tracker.current().map(|seen| seen.category.clone()),
             rules: state.sync.rules.len(),
-            sources: state
-                .sync
-                .categories
-                .iter()
-                .filter(|c| c.enabled)
-                .flat_map(|c| &c.sources)
-                .filter(|s| s.match_type != "domain")
-                .count(),
+            sources: sources(false),
+            domains: sources(true),
+            missing_extension: state
+                .browser
+                .filter(|&browser| !state.tabs.is_alive(browser, now_ms()))
+                .map(Browser::label),
+            bridge_error: state.bridge_error.clone(),
             pending: state.queue.len(),
             recent: state.recent.iter().cloned().collect(),
         }
@@ -300,6 +339,27 @@ mod tests {
             assert!(text.contains("games") && !text.contains("secreto"), "{file}: {text}");
         }
         assert_eq!(Guardian::new(Store::new(&dir).unwrap()).status().pending, 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_aba_da_extensao_conta_so_com_o_navegador_dela_na_frente() {
+        let (g, dir) = guardian("aba", true);
+        lock(&g.state).sync.categories[0].sources =
+            vec![Pattern { match_type: "domain".into(), pattern: "jogo.com".into() }];
+        let report =
+            |host: &str| TabReport { browser: Browser::Chrome, host: Some(host.into()), focused: true };
+        let front = |exe: &str| Some(Foreground { exe: exe.into(), title: String::new() });
+        assert_eq!(g.report_tab(report("www2.jogo.com"), 0), "watching");
+        (0..=20).for_each(|s| g.tick(s * 1000, || front("chrome.exe")));
+        (21..=40).for_each(|s| g.tick(s * 1000, || front("msedge.exe")));
+        let status = g.status();
+        assert_eq!((status.recent[0].app.as_str(), status.recent[0].seconds), ("jogo.com", 20));
+        assert_eq!(status.missing_extension, Some("Edge"));
+
+        g.set_paused(true);
+        assert_eq!(g.report_tab(report("jogo.com"), 41_000), "paused");
+        assert_eq!(lock(&g.state).tabs.host(Browser::Chrome, 41_000), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

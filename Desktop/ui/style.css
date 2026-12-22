@@ -38,6 +38,11 @@ time {
   margin-top: 10px;
   font-size: 13px;
 }
+.warning {
+  padding: 10px 12px;
+  border: 1px solid #e0a84e;
+  border-radius: 8px;
+}
 .dot {
   flex: none;
   width: 12px;

@@ -2,6 +2,7 @@
 
 mod agent;
 mod backend;
+mod bridge;
 mod clock;
 mod foreground;
 mod matcher;
@@ -131,6 +132,12 @@ pub fn run() {
                 show(app.handle());
             }
 
+            let bridge = guardian.clone();
+            thread::spawn(move || {
+                if let Err(error) = bridge::serve(bridge.clone()) {
+                    bridge.set_bridge_error(error);
+                }
+            });
             let watcher = guardian.clone();
             thread::spawn(move || loop {
                 watcher.tick(now_ms(), foreground::read);

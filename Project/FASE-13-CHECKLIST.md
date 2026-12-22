@@ -47,8 +47,9 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 3: extensão de navegador
 
-- [ ] Detectar o domínio em Chrome e Edge; depois Firefox (4).
-- [ ] Conversa entre extensão e cliente, com aviso quando um dos dois não estiver ativo (4).
+- [x] Detectar o domínio em Chrome e Edge (4).
+- [ ] Firefox: o id da extensão muda a cada instalação, então falta outro jeito de conferir a origem (4).
+- [x] Conversa entre extensão e cliente, com aviso quando um dos dois não estiver ativo (4).
 
 ### Fatia 4: modo Guardião
 

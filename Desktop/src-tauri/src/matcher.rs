@@ -17,41 +17,62 @@ fn has_words(text: &str, words: &str) -> bool {
     })
 }
 
-fn is_ignored(rule: &Pattern, exe: &str, title: &str) -> bool {
+/// `x.com` vale para `m.x.com`, mas não para `netflix.com`.
+fn same_domain(host: &str, pattern: &str) -> bool {
+    host.strip_suffix(pattern).is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
+}
+
+/// O que está na frente agora. `host` só existe quando é um navegador com a extensão.
+#[derive(Debug, Default)]
+pub struct Front<'a> {
+    pub exe: &'a str,
+    pub title: &'a str,
+    pub host: Option<&'a str>,
+}
+
+/// Fonte encontrada: a categoria e o app ou domínio, nunca o título.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Match {
+    pub category: String,
+    pub place: String,
+}
+
+fn is_ignored(rule: &Pattern, exe: &str, title: &str, host: &str) -> bool {
     let pattern = rule.pattern.trim().to_lowercase();
     if pattern.is_empty() {
         return false;
     }
     match rule.match_type.as_str() {
-        // domínio é com a extensão do navegador (Fatia 3)
-        "domain" => false,
+        "domain" => same_domain(host, &pattern),
         "app" => same_app(exe, &pattern),
-        _ => title.contains(&pattern) || exe.contains(&pattern),
+        _ => [title, exe, host].iter().any(|text| text.contains(&pattern)),
     }
 }
 
-/// Devolve o id da categoria da janela ativa, ou `None` se ela não for uma fonte.
-pub fn classify(sync: &SyncData, exe: &str, title: &str) -> Option<String> {
-    let exe = exe.to_lowercase();
-    let title = title.to_lowercase();
-    if sync.ignored.iter().any(|rule| is_ignored(rule, &exe, &title)) {
+/// Devolve a fonte de dopamina que está na frente, ou `None`.
+pub fn classify(sync: &SyncData, front: &Front) -> Option<Match> {
+    let exe = front.exe.to_lowercase();
+    let title = front.title.to_lowercase();
+    let host = front.host.unwrap_or_default().to_lowercase();
+    if sync.ignored.iter().any(|rule| is_ignored(rule, &exe, &title, &host)) {
         return None;
     }
-    sync.categories
-        .iter()
-        .filter(|category| category.enabled)
-        .find(|category| {
-            category.sources.iter().any(|source| {
-                let pattern = source.pattern.trim().to_lowercase();
-                !pattern.is_empty()
-                    && match source.match_type.as_str() {
-                        "app" => same_app(&exe, &pattern),
-                        "title" => has_words(&title, &pattern),
-                        _ => false,
-                    }
-            })
+    sync.categories.iter().filter(|category| category.enabled).find_map(|category| {
+        category.sources.iter().find_map(|source| {
+            let pattern = source.pattern.trim().to_lowercase();
+            if pattern.is_empty() {
+                return None;
+            }
+            let place = match source.match_type.as_str() {
+                "app" => same_app(&exe, &pattern).then(|| front.exe.to_string()),
+                "title" => has_words(&title, &pattern).then(|| front.exe.to_string()),
+                // guarda o domínio da lista, e não o subdomínio visitado
+                "domain" => same_domain(&host, &pattern).then_some(pattern),
+                _ => None,
+            }?;
+            Some(Match { category: category.id.clone(), place })
         })
-        .map(|category| category.id.clone())
+    })
 }
 
 #[cfg(test)]
@@ -81,33 +102,59 @@ mod tests {
         }
     }
 
+    fn category(data: &SyncData, exe: &str, title: &str) -> Option<String> {
+        classify(data, &Front { exe, title, host: None }).map(|m| m.category)
+    }
+
+    fn site(data: &SyncData, host: &str) -> Option<Match> {
+        classify(data, &Front { exe: "chrome.exe", title: "", host: Some(host) })
+    }
+
+    #[test]
+    fn dominio_vale_para_subdominios_e_guarda_o_da_lista() {
+        let found = site(&sync(), "M.X.com").unwrap();
+        assert_eq!((found.category.as_str(), found.place.as_str()), ("social", "x.com"));
+        assert_eq!(site(&sync(), "netflix.com"), None);
+        assert_eq!(site(&sync(), "x.com.br"), None);
+    }
+
+    #[test]
+    fn whitelist_vale_para_sites() {
+        let mut data = sync();
+        data.ignored = vec![pattern("domain", "pro.x.com")];
+        assert_eq!(site(&data, "pro.x.com"), None);
+        assert!(site(&data, "x.com").is_some());
+        data.ignored = vec![pattern("domain", "empresa.com")];
+        assert_eq!(category(&data, "steam.exe", "").as_deref(), Some("games"));
+    }
+
     #[test]
     fn app_compara_o_nome_inteiro_sem_ligar_para_maiusculas() {
-        assert_eq!(classify(&sync(), "Steam.exe", "").as_deref(), Some("games"));
-        assert_eq!(classify(&sync(), "steamwebhelper.exe", ""), None);
+        assert_eq!(category(&sync(), "Steam.exe", "").as_deref(), Some("games"));
+        assert_eq!(category(&sync(), "steamwebhelper.exe", ""), None);
     }
 
     #[test]
     fn titulo_so_casa_palavra_inteira() {
-        assert_eq!(classify(&sync(), "a.exe", "Jogando GTA - vídeo").as_deref(), Some("games"));
-        assert_eq!(classify(&sync(), "a.exe", "vegtables"), None);
-        assert_eq!(classify(&sync(), "a.exe", "égtaé"), None);
+        assert_eq!(category(&sync(), "a.exe", "Jogando GTA - vídeo").as_deref(), Some("games"));
+        assert_eq!(category(&sync(), "a.exe", "vegtables"), None);
+        assert_eq!(category(&sync(), "a.exe", "égtaé"), None);
     }
 
     #[test]
-    fn dominio_fica_para_a_extensao_e_categoria_desligada_nao_conta() {
-        assert_eq!(classify(&sync(), "chrome.exe", "x.com"), None);
-        assert_eq!(classify(&sync(), "jornal.exe", ""), None);
+    fn sem_a_extensao_o_titulo_nao_vira_dominio_e_categoria_desligada_nao_conta() {
+        assert_eq!(category(&sync(), "chrome.exe", "x.com"), None);
+        assert_eq!(category(&sync(), "jornal.exe", ""), None);
     }
 
     #[test]
     fn whitelist_vence_a_fonte() {
         let mut data = sync();
         data.ignored = vec![pattern("app", "steam")];
-        assert_eq!(classify(&data, "steam.exe", ""), None);
+        assert_eq!(category(&data, "steam.exe", ""), None);
         data.ignored = vec![pattern("keyword", "aula")];
-        assert_eq!(classify(&data, "a.exe", "Aula sobre GTA"), None);
+        assert_eq!(category(&data, "a.exe", "Aula sobre GTA"), None);
         data.ignored = vec![pattern("keyword", " ")];
-        assert!(classify(&data, "steam.exe", "").is_some());
+        assert!(category(&data, "steam.exe", "").is_some());
     }
 }
