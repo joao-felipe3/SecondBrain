@@ -69,11 +69,11 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ## 2. Depois do merge das duas fases
 
-- [ ] `combo-breaker` quando a distração quebra um foco: chamar `CombatService.interruptCombat`, nunca `drainSanity` (5).
-- [ ] Antes do item acima: uma distração absorvida pelo Escudo não pode ser cobrada de novo pelo `combo-breaker` do
-      Guardião, que hoje ignora o Escudo.
+- [x] `combo-breaker` quando a distração quebra um foco: chamar `CombatService.interruptCombat`, nunca `drainSanity` (5).
+- [x] Uma distração absorvida pelo Escudo não é cobrada de novo: a do Guardião usa o motivo `guardian`, que respeita o
+      Escudo, e a mesma distração registrada à mão até 2 min depois também não cobra.
 - [ ] Bônus por contrato cumprido e debuff temporário por saída, no pipeline de modificadores, sem perda permanente (16).
-- [ ] Sugerir voltar ao modo Guardião com Energia ou Sanidade críticas (19).
+- [x] Sugerir voltar ao modo Guardião com Energia ou Sanidade críticas (19).
 
 **Só depois de alguns dias de uso real do modo Guardião:**
 

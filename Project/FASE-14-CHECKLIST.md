@@ -132,12 +132,13 @@ Escolhas de implementação, a confirmar no QA:
 
 ## 2. Depois do merge das duas fases
 
-- [ ] Uma distração real pega pelo Guardião no meio do foco: a Sanidade cai uma vez, e o painel mostra o motivo (13).
-- [ ] Guardião e pausa ultradiana ao mesmo tempo: aparece a pausa primeiro (24).
-- [ ] Expor "Energia ou Sanidade críticas" para a salvaguarda do Carrasco (item 19 da Fase 13).
+- [x] Uma distração pega pelo Guardião no meio do foco: a Sanidade cai uma vez, e o painel mostra o motivo (13).
+- [x] Guardião e pausa ultradiana ao mesmo tempo: aparece a pausa primeiro (24).
+- [x] Expor "Energia ou Sanidade críticas" para a salvaguarda do Carrasco (item 19 da Fase 13).
 
 ## 3. Fechamento
 
 - [x] Remover `mana` do snapshot (versão 3) e dos tipos do Frontend (2).
 - [ ] QA: dia bom, dia ruim, dia sem check-in, Modo Gentil, gamificação pausada e desligada.
+- [ ] QA com o Guardião aberto no Windows: distração real de 1 min ou mais no foco, e contrato com Energia crítica.
 - [ ] Tabela da Fase 14 atualizada em `REQUISITOS.md`.

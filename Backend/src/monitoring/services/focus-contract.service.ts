@@ -98,6 +98,15 @@ export class FocusContractService {
     };
   }
 
+  /** Há um contrato valendo neste momento? A salvaguarda de bem-estar pergunta isto (item 19). */
+  async isActive(userId: string, now: Date = new Date()): Promise<boolean> {
+    const found = await this.model.exists({
+      ...this.openAt(String(userId), now),
+      startsAt: { $lte: now },
+    });
+    return Boolean(found);
+  }
+
   /** O contrato que vale agora ou o próximo: assim o cliente começa na hora mesmo sem rede. */
   async forGuardian(userId: string, now: Date = new Date()): Promise<ContractSyncView | null> {
     const found = await this.model

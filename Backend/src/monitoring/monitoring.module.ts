@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { AIModule } from '../ai/ai.module';
+import { CombatModule } from '../combat/combat.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
@@ -37,6 +38,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
 @Module({
   imports: [
     AIModule,
+    CombatModule,
     SettingsModule,
     GamificationModule,
     PomodoroModule,
@@ -77,6 +79,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
     IfThenRulesService,
     MonitoringSignalsService,
     EmaService,
+    FocusContractService,
   ],
 })
 export class MonitoringModule {}

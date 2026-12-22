@@ -60,6 +60,14 @@ export class CombatSession extends Document {
   @Prop({ type: String, default: null })
   shieldUsedDay!: string | null;
 
+  /** Distração que começou até aqui já foi cobrada, absorvida pelo Escudo ou caiu numa pausa. */
+  @Prop({ type: Date, default: null })
+  distractionsSettledAt!: Date | null;
+
+  /** Quando o Guardião quebrou o foco por último: o registro manual da mesma distração não cobra de novo. */
+  @Prop({ type: Date, default: null })
+  guardianBrokeAt!: Date | null;
+
   /** Quantas interrupções o Escudo absorveu em `shieldUsedDay`. */
   @Prop({ type: Number, default: 0 })
   shieldUses!: number;

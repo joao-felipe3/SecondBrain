@@ -22,6 +22,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }))
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 // o combate é testado em combat-socket.spec; aqui só importa o que o Pomodoro manda para ele
 const combat = vi.hoisted(() => ({
+  store: { state: 'IDLE' },
   connect: vi.fn(),
   refreshState: vi.fn(async () => null),
   syncFocusEvent: vi.fn(async () => undefined),
@@ -61,6 +62,7 @@ beforeEach(() => {
   window.localStorage.clear();
   http.post.mockReset().mockResolvedValue({});
   combat.syncFocusEvent.mockClear();
+  combat.store.state = 'IDLE';
   clearNotices();
   Object.values(sounds).forEach((fn) => fn.mockReset());
 });
@@ -131,6 +133,28 @@ describe('usePomodoro: foco', () => {
     ]);
     expect(events.at(-1)).toBe('combat:finish');
     expect(combat.syncFocusEvent).toHaveBeenCalledWith('combat:interrupt', { reason: 'pause' });
+  });
+
+  it('quando o Guardião quebra o combate, ele volta sozinho uma vez; numa pausa, não', async () => {
+    const resumes = () =>
+      combat.syncFocusEvent.mock.calls.filter((call: unknown[]) => call[0] === 'combat:resume').length;
+    const p = usePomodoro();
+    p.startFocus('t1');
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(resumes()).toBe(0);
+    combat.store.state = 'INTERRUPTED';
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(resumes()).toBe(0);
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(resumes()).toBe(1);
+    combat.store.state = 'CHARGING';
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(resumes()).toBe(1);
+
+    p.pause();
+    combat.store.state = 'INTERRUPTED';
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(resumes()).toBe(1);
   });
 
   it('ao chegar a zero, completa: registra a sessão, soma um pomodoro, avisa e já começa a pausa', async () => {
