@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -7,6 +7,9 @@ import {
   PomodoroSessionLoggedEvent,
   TaskPostponedEvent,
 } from '../../shared/events';
+import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
+import { actionFitsTrigger, isDopamineTrigger, isShownByGuardian } from '../rules/intervention-types';
+import type { GuardianChoiceDto } from '../dto/guardian.dto';
 import {
   IfThenRule,
   type IfThenAction,
@@ -22,6 +25,20 @@ export interface IfThenTriggerContext {
   rating?: number;
   hhmm?: string;
   streak?: number;
+  category?: DopamineCategoryId;
+  /** % da cota do dia antes e depois do sinal: a regra só vale na passagem. */
+  quotaPercentBefore?: number;
+  quotaPercent?: number;
+}
+
+export const DEFAULT_QUOTA_PERCENT = 80;
+
+function assertFits(trigger: IfThenTrigger, action: IfThenAction): void {
+  if (!actionFitsTrigger(trigger.type, action.type)) {
+    throw new BadRequestException(
+      'Mostrar a intenção e bloqueio suave só valem para fontes de dopamina e cotas.',
+    );
+  }
 }
 
 @Injectable()
@@ -36,6 +53,59 @@ export class IfThenRulesService {
     return this.ruleModel.find({ userId }).sort({ createdAt: -1 }).lean().exec();
   }
 
+  /** As regras que o cliente do Guardião executa. */
+  async listForGuardian(userId: string) {
+    return this.ruleModel
+      .find({
+        userId: String(userId),
+        enabled: true,
+        'trigger.type': { $in: ['dopamine-source', 'dopamine-quota'] },
+      })
+      .select({ name: 1, trigger: 1, action: 1, cooldownMinutes: 1 })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
+  /** Registra a escolha da tela da intenção e conta o intervalo da regra a partir dela. */
+  async recordGuardianChoice(userId: string, dto: GuardianChoiceDto) {
+    const now = new Date();
+    const chosen = new Date(dto.occurredAt);
+    const occurredAt = chosen > now ? now : chosen;
+    if (!dto.ruleId) {
+      const source = dto.category ? DOPAMINE_CATEGORY_LABELS[dto.category] : 'Pausa Limpa';
+      return this.interventions.recordGuardianChoice({
+        userId,
+        clientEventId: dto.clientEventId,
+        ruleId: null,
+        title: dto.phase === 'break' ? 'Bloqueio suave na pausa' : 'Bloqueio suave no foco',
+        message: `Fonte: ${source}`,
+        actionType: 'soft-block',
+        choice: dto.choice,
+        occurredAt,
+      });
+    }
+    const rule = await this.ruleModel
+      .findOne({ _id: String(dto.ruleId), userId: String(userId) })
+      .exec();
+    if (!rule) throw new NotFoundException('Regra não encontrada.');
+    const saved = await this.interventions.recordGuardianChoice({
+      userId,
+      clientEventId: dto.clientEventId,
+      ruleId: String(rule._id),
+      title: rule.name,
+      message: rule.action.message,
+      actionType: rule.action.type,
+      choice: dto.choice,
+      occurredAt,
+    });
+    if (!rule.lastTriggeredAt || rule.lastTriggeredAt < occurredAt) {
+      rule.lastTriggeredAt = occurredAt;
+      await rule.save();
+    }
+    return saved;
+  }
+
   async create(
     userId: string,
     dto: {
@@ -46,6 +116,7 @@ export class IfThenRulesService {
       enabled?: boolean;
     },
   ) {
+    assertFits(dto.trigger, dto.action);
     const doc = await this.ruleModel.create({
       userId,
       name: dto.name.trim().slice(0, 100),
@@ -73,6 +144,9 @@ export class IfThenRulesService {
     if (!rule) return null;
     // o pedido não entra na consulta: só os campos enviados são aplicados ao documento
     const changes = Object.entries(patch).filter(([, value]) => value !== undefined);
+    if (patch.trigger || patch.action) {
+      assertFits(patch.trigger ?? rule.trigger, patch.action ?? rule.action);
+    }
     rule.set(Object.fromEntries(changes));
     await rule.save();
     return rule.toObject();
@@ -102,14 +176,53 @@ export class IfThenRulesService {
     });
   }
 
+  /**
+   * A passagem do limite da cota: as regras da pessoa ou, sem nenhuma para a categoria, um aviso padrão nos 80%.
+   * Só informa, nunca bloqueia.
+   */
+  async evaluateQuota(
+    userId: string,
+    ctx: { category: DopamineCategoryId; usedBefore: number; used: number; quota: number },
+  ) {
+    const { category, usedBefore, used, quota } = ctx;
+    const quotaPercentBefore = (usedBefore / quota) * 100;
+    const quotaPercent = (used / quota) * 100;
+    const hasRule = await this.ruleModel.exists({
+      userId: String(userId),
+      enabled: true,
+      'trigger.type': 'dopamine-quota',
+      'trigger.category': { $in: [category, null] },
+    });
+    if (hasRule) {
+      return this.evaluateTrigger(userId, 'dopamine-quota', {
+        category,
+        quotaPercentBefore,
+        quotaPercent,
+      });
+    }
+    if (quotaPercentBefore >= DEFAULT_QUOTA_PERCENT || quotaPercent < DEFAULT_QUOTA_PERCENT) return [];
+    return [
+      await this.interventions.createIntervention({
+        userId,
+        origin: 'os-guardian',
+        triggerType: 'dopamine-quota',
+        actionType: 'gentle-nudge',
+        title: `${DOPAMINE_CATEGORY_LABELS[category]}: perto da cota de hoje`,
+        message: 'É só para você saber: a escolha é sua.',
+        shownByGuardian: true,
+      }),
+    ];
+  }
+
   async evaluateTrigger(userId: string, triggerType: IfThenTriggerType, ctx: IfThenTriggerContext = {}) {
     const rules = await this.ruleModel
       .find({ userId, enabled: true, 'trigger.type': triggerType })
       .exec();
     const nowMs = Date.now();
-    const created: unknown[] = [];
+    const created: Array<{ title: string; message: string }> = [];
 
     for (const rule of rules) {
+      if (isShownByGuardian(triggerType, rule.action.type)) continue;
       if (
         rule.lastTriggeredAt &&
         nowMs - new Date(rule.lastTriggeredAt).getTime() < rule.cooldownMinutes * 60_000
@@ -125,6 +238,13 @@ export class IfThenRulesService {
         const maxR = rule.trigger.maxRating ?? 2;
         if (typeof ctx.rating === 'number' && ctx.rating > maxR) continue;
       }
+      if (isDopamineTrigger(triggerType) && rule.trigger.category) {
+        if (rule.trigger.category !== ctx.category) continue;
+      }
+      if (triggerType === 'dopamine-quota') {
+        const limit = rule.trigger.quotaPercent ?? DEFAULT_QUOTA_PERCENT;
+        if ((ctx.quotaPercentBefore ?? 0) >= limit || (ctx.quotaPercent ?? 0) < limit) continue;
+      }
       if (triggerType === 'time-of-day' && rule.trigger.hhmm && ctx.hhmm) {
         if (rule.trigger.hhmm !== ctx.hhmm) continue;
       }
@@ -134,6 +254,7 @@ export class IfThenRulesService {
 
       const item = await this.interventions.createIntervention({
         userId,
+        origin: isDopamineTrigger(triggerType) ? 'os-guardian' : 'app',
         ruleId: String(rule._id),
         triggerType,
         actionType: rule.action.type,
@@ -142,6 +263,7 @@ export class IfThenRulesService {
         suggestedTaskId: ctx.taskId ?? null,
         suggestedTaskName: ctx.taskName ?? null,
         sprintMinutes: rule.action.sprintMinutes ?? 5,
+        shownByGuardian: triggerType === 'dopamine-quota',
       });
       created.push(item);
     }

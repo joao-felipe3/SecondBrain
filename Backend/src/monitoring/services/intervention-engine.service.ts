@@ -11,7 +11,9 @@ import type { TaskRecord } from '../../tasks/domain/task.types';
 import { ContextSignal } from '../schemas/context-signal.schema';
 import {
   blockingTriggers,
+  CHOICE_STATUS,
   byPriority,
+  type GuardianChoice,
   type InterventionActionType,
   type InterventionOrigin,
   type InterventionTriggerType,
@@ -31,6 +33,8 @@ export interface CreateInterventionInput {
   suggestedTaskId?: string | null;
   suggestedTaskName?: string | null;
   sprintMinutes?: number;
+  /** Quem mostra é o Guardião, na hora: fica só o registro, sem virar aviso no app. */
+  shownByGuardian?: boolean;
 }
 
 @Injectable()
@@ -131,14 +135,17 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
    * foco (Fase 13), quem interrompe e cobra a Sanidade é o `CombatService` (ADR-023).
    */
   async createIntervention(input: CreateInterventionInput) {
-    const recentSame = await this.logModel
-      .findOne({
-        userId: input.userId,
-        triggerType: { $in: blockingTriggers(input.triggerType) },
-        status: { $in: ['pending', 'snoozed'] },
-      })
-      .lean()
-      .exec();
+    const recentSame = input.shownByGuardian
+      ? null
+      : await this.logModel
+          .findOne({
+            userId: input.userId,
+            triggerType: { $in: blockingTriggers(input.triggerType) },
+            // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
+            $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $ne: null } }],
+          })
+          .lean()
+          .exec();
     if (recentSame) return recentSame;
 
     let taskId = input.suggestedTaskId ?? null;
@@ -167,12 +174,61 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       suggestedTaskId: taskId,
       suggestedTaskName: taskName,
       sprintMinutes: Math.max(1, Math.min(30, Number(input.sprintMinutes ?? 5))),
-      status: 'pending',
+      status: input.shownByGuardian ? 'dismissed' : 'pending',
       snoozedUntil: null,
       activeCombatWarning,
       occurredAt: new Date(),
     });
     return created.toObject();
+  }
+
+  /** O que a pessoa escolheu na tela da intenção. Já nasce respondido, então não aparece como aviso no app. */
+  async recordGuardianChoice(input: {
+    userId: string;
+    clientEventId: string;
+    ruleId: string | null;
+    title: string;
+    message: string;
+    actionType: InterventionActionType;
+    choice: GuardianChoice;
+    occurredAt: Date;
+    contractId?: string | null;
+  }) {
+    const { userId, clientEventId, choice, ...log } = input;
+    return this.logOnce(userId, clientEventId, {
+      ...log,
+      triggerType: 'dopamine-source',
+      status: CHOICE_STATUS[choice],
+    });
+  }
+
+  /** Saída, emergência ou quebra de contrato: só para o histórico, nunca um aviso no app. */
+  async recordContractEvent(input: {
+    userId: string;
+    clientEventId: string;
+    contractId: string;
+    title: string;
+    message: string;
+    occurredAt: Date;
+  }) {
+    const { userId, clientEventId, ...log } = input;
+    return this.logOnce(userId, clientEventId, {
+      ...log,
+      triggerType: 'focus-contract',
+      actionType: 'contract-event',
+      status: 'accepted',
+    });
+  }
+
+  private logOnce(userId: string, clientEventId: string, log: Partial<InterventionLog>) {
+    return this.logModel
+      .findOneAndUpdate(
+        { userId: String(userId), clientEventId: String(clientEventId) },
+        { $setOnInsert: { ...log, origin: 'os-guardian' } },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+      )
+      .lean()
+      .exec();
   }
 
   /** Detecta sequência contínua de distrações (>= limiar configurado) e sugere retomada gentil. */
@@ -193,7 +249,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       : configuredThreshold;
 
     const recent = await this.signalModel
-      .find({ userId })
+      .find({ userId, continuation: { $ne: true } })
       .sort({ occurredAt: -1 })
       .limit(Math.max(5, requiredStreak + 2))
       .select({ classification: 1, occurredAt: 1 })

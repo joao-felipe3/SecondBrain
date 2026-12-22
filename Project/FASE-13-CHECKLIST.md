@@ -28,41 +28,44 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 1: regras, cotas e sinais no backend
 
-- [ ] Fontes de dopamina por categoria e cotas opcionais, guardadas no backend (3, 10, 21).
-- [ ] Tela para cadastrar as fontes e as cotas (3, 10).
-- [ ] Aceitar `dopamine-source` e `dopamine-quota` nas regras Se-Então, com `show-intention` e `soft-block` (1).
-- [ ] Sinais com `source: 'os-guardian'`: categoria, duração e horário. O `ContextSignal` ainda não tem duração (5, 6).
-- [ ] Conferir que URL e título de janela não chegam ao backend sem opt-in (6).
-- [ ] Registrar a interrupção no fluxo da Fase 9, ainda sem `combo-breaker` (5).
-- [ ] Extrair a regra Se-Então pelo chat, com confirmação antes de salvar (1).
+- [x] Fontes de dopamina por categoria e cotas opcionais, guardadas no backend (3, 10, 21).
+- [x] Tela para cadastrar as fontes e as cotas (3, 10).
+- [x] Aceitar `dopamine-source` e `dopamine-quota` nas regras Se-Então, com `show-intention` e `soft-block` (1).
+- [x] Sinais com `source: 'os-guardian'`: categoria, duração e horário. O `ContextSignal` ainda não tem duração (5, 6).
+- [x] Conferir que URL e título de janela não chegam ao backend sem opt-in (6).
+- [x] Registrar a interrupção no fluxo da Fase 9, ainda sem `combo-breaker` (5).
+- [x] Extrair a regra Se-Então pelo chat, com confirmação antes de salvar (1).
 
 ### Fatia 2: cliente desktop
 
-- [ ] Criar o projeto Tauri e registrar a pasta escolhida na ADR-019 (2).
-- [ ] Sincronizar regras, cotas e whitelist. Sem o cliente, o app continua igual (2, 21).
-- [ ] Detectar a janela ativa a cada 1 s e comparar com as fontes. Logs só no computador (3, 6).
-- [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo.
+- [x] Criar o projeto Tauri e registrar a pasta escolhida na ADR-019 (2).
+- [x] Sincronizar regras, cotas e whitelist (as regras de privacidade "não gravar" e "produtivo"). Sem o cliente, o app continua igual (2, 21).
+- [x] Detectar a janela ativa a cada 1 s e comparar com as fontes. Logs só no computador (3, 6).
+- [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Em 21/12/2026 o
+      cliente rodou com o driver (`vgk`) ativo; falta uma partida aberta, com o `vgc` rodando.
+- [x] Decidir se o cliente inicia com o Windows: opção na janela dele, desligada por padrão.
 
 ### Fatia 3: extensão de navegador
 
-- [ ] Detectar o domínio em Chrome e Edge; depois Firefox (4).
-- [ ] Conversa entre extensão e cliente, com aviso quando um dos dois não estiver ativo (4).
+- [x] Detectar o domínio em Chrome e Edge (4).
+- [ ] Firefox: o id da extensão muda a cada instalação, então falta outro jeito de conferir a origem (4).
+- [x] Conversa entre extensão e cliente, com aviso quando um dos dois não estiver ativo (4).
 
 ### Fatia 4: modo Guardião
 
-- [ ] Tela da intenção com "voltar para a tarefa", "5 minutos e volto" e "deixar passar" (`bypassed`) (7).
-- [ ] Pausar e editar a whitelist sem atrito; silêncio fora do trabalho e da rotina (8).
-- [ ] Bloqueio suave no foco e nos intervalos, usando também o `breakBlockedDomains` que já existe (9).
-- [ ] Contador da cota e aviso perto do limite, sem bloquear (10).
-- [ ] Relatório semanal sem culpa, com sugestão de regra em 1 clique (11).
-- [ ] Painel "O que o Guardião fez", lendo `intervention_logs` com `origin: 'os-guardian'` (20).
+- [x] Tela da intenção com "voltar para a tarefa", "5 minutos e volto" e "deixar passar" (`bypassed`) (7).
+- [x] Pausar e editar a whitelist sem atrito; silêncio fora do trabalho e da rotina (8).
+- [x] Bloqueio suave no foco e nos intervalos, usando também o `breakBlockedDomains` que já existe (9).
+- [x] Contador da cota e aviso perto do limite, sem bloquear (10).
+- [x] Relatório semanal sem culpa, com sugestão de regra em 1 clique (11).
+- [x] Painel "O que o Guardião fez", lendo `intervention_logs` com `origin: 'os-guardian'` (20).
 
 ### Fatia 5: contrato do Carrasco, ainda sem bloqueio duro
 
-- [ ] Contrato de foco: desligado por padrão, confirmação explícita e fim sempre definido (12).
-- [ ] Saída antecipada com espera, frase e limite semanal (14).
-- [ ] Whitelist fixa e botão de emergência. Pronto e testado **antes** de existir bloqueio duro (18).
-- [ ] Detectar e registrar quebra de contrato, sem impedir a remoção (17).
+- [x] Contrato de foco: desligado por padrão, confirmação explícita e fim sempre definido (12).
+- [x] Saída antecipada com espera, frase e limite semanal (14).
+- [x] Whitelist fixa e botão de emergência. Pronto e testado **antes** de existir bloqueio duro (18).
+- [x] Detectar e registrar quebra de contrato, sem impedir a remoção (17).
 
 ## 2. Depois do merge das duas fases
 
@@ -74,6 +77,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 **Só depois de alguns dias de uso real do modo Guardião:**
 
+- [x] Antes do bloqueio duro: congelar no contrato a lista de fontes e a whitelist da pessoa. O que mudar com ele valendo
+      só vale no fim.
 - [ ] Bloqueio duro: pedir fechamento normal ou minimizar, e domínios pela extensão (13).
 - [ ] Escalada no dia, que volta ao padrão no dia seguinte (15).
 

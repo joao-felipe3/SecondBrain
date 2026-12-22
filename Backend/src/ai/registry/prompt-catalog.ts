@@ -37,6 +37,7 @@ import {
   MENTOR_SUGGESTIONS,
 } from '../prompts/chronicles/mentor-counsel.prompts';
 import { buildMonitoringClassifyPrompt } from '../prompts/monitoring/classify-signal.prompts';
+import { buildExtractRulePrompt } from '../prompts/monitoring/extract-rule.prompts';
 import { buildWoopPrompt } from '../prompts/cognitive/woop.prompts';
 import { buildProjectChatPrompt, buildProjectChatWebPrompt } from '../prompts/projects/chat.prompts';
 import { buildExamTopicsPrompt } from '../prompts/projects/materials.prompts';
@@ -919,6 +920,26 @@ export const PROMPT_CATALOG = {
       rationale: aiRequiredText(200),
     }),
     budget: { maxPromptTokens: 1500 },
+  }),
+
+  // Regra Se-Então escrita com as próprias palavras (Fase 13, item 1)
+  'monitoring.extract-rule': definePrompt({
+    id: 'monitoring.extract-rule',
+    version: 1,
+    description: 'Extrai gatilho e ação de uma frase para uma regra Se-Então, que a pessoa confirma',
+    model: 'default',
+    format: 'object',
+    build: buildExtractRulePrompt,
+    output: aiLooseObject({
+      understood: z.boolean(),
+      name: aiText(100).default(''),
+      trigger: aiText(40).default(''),
+      action: aiText(40).default(''),
+      message: aiText(220).default(''),
+      hhmm: aiText(5).nullish(),
+      category: aiText(20).nullish(),
+    }),
+    budget: { maxPromptTokens: 1000 },
   }),
 
   // Template WOOP assistido por IA (Fase 12, Fatia 4)

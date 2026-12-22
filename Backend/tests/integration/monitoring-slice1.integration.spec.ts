@@ -77,7 +77,7 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
     const res = await http
       .post(`/monitoring/${USER}/signals`)
       .send({
-        source: 'os-guardian',
+        source: 'manual',
         text: 'Acessando https://meu-banco.com/extrato?conta=999999',
       })
       .expect(201);
@@ -106,7 +106,7 @@ describe('Monitoramento Fatia 1 ponta a ponta (Fase 11)', () => {
     const res = await http
       .post(`/monitoring/${USER}/signals`)
       .send({
-        source: 'os-guardian',
+        source: 'manual',
         appOrSite: 'vscode',
         text: 'Codando com Bearer secretTokenXYZ123 em C:\\Users\\Gilson\\repo\\app.ts e ana@mail.com',
         tzOffsetMinutes: 180,

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
+import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { SettingsService } from '../../settings/settings.service';
@@ -13,18 +14,30 @@ import {
   type SignalClassification,
 } from '../rules/signal-sanitizer.util';
 import { ContextSignal } from '../schemas/context-signal.schema';
+import { GuardianSignalsService } from './guardian-signals.service';
 import { MonitoringPrivacyService } from './monitoring-privacy.service';
 import { SignalClassifierService } from './signal-classifier.service';
 import { InterventionEngineService } from './intervention-engine.service';
+
+export interface GuardianNotice {
+  title: string;
+  message: string;
+  category: DopamineCategoryId;
+  usedMinutes: number;
+  quotaMinutes: number;
+}
 
 export type RecordSignalOutcome =
   | {
       recorded: true;
       signal: Record<string, unknown>;
+      /** Avisos de cota para o Guardião mostrar no canto da tela. */
+      notices?: GuardianNotice[];
     }
   | {
       recorded: false;
-      reason: 'monitoring-disabled' | 'monitoring-paused' | 'denylisted';
+      reason:
+        'monitoring-disabled' | 'monitoring-paused' | 'denylisted' | 'category-disabled' | 'duplicate';
       matchedPattern?: string;
     };
 
@@ -38,6 +51,7 @@ export class MonitoringSignalsService {
     private readonly ledger: GameLedgerService,
     @Optional() private readonly classifier?: SignalClassifierService,
     @Optional() private readonly interventions?: InterventionEngineService,
+    @Optional() private readonly guardian?: GuardianSignalsService,
   ) {}
 
   async getStatus(userId: string = DEFAULT_USER_ID) {
@@ -77,6 +91,10 @@ export class MonitoringSignalsService {
     dto: RecordSignalDto,
     opts?: { now?: Date },
   ): Promise<RecordSignalOutcome> {
+    if (dto.source === 'os-guardian') {
+      if (!this.guardian) throw new BadRequestException('O Guardião não está disponível.');
+      return this.guardian.record(userId, dto, opts?.now);
+    }
     const settings = await this.settingsService.getSettings(userId);
     if (!settings.monitoringEnabled) {
       return { recorded: false, reason: 'monitoring-disabled' };

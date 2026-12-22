@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guardião</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <div>
+        <h1 id="headline">Abrindo…</h1>
+        <p id="detail"></p>
+      </div>
+    </header>
+
+    <p id="extension" class="warning" role="status" hidden></p>
+
+    <div class="pauses">
+      <button id="pause" type="button">Pausar neste computador</button>
+      <button id="pause-hour" type="button">Por 1 hora</button>
+    </div>
+
+    <section id="contract" class="warning" hidden>
+      <h2>Contrato de foco</h2>
+      <p id="contract-detail"></p>
+      <form id="emergency">
+        <label>Motivo, se quiser contar <input id="reason" maxlength="200" /></label>
+        <button type="submit">Emergência: encerrar agora</button>
+      </form>
+    </section>
+
+    <section id="today" hidden>
+      <h2>Hoje</h2>
+      <ul id="usage"></ul>
+    </section>
+
+    <section>
+      <h2>Visto neste computador</h2>
+      <p id="empty">Nada por enquanto.</p>
+      <ul id="recent"></ul>
+      <p class="note">
+        O título das janelas nunca é guardado nem enviado. Ao SecondBrain vão a categoria, a duração e o
+        horário; o nome do app ou site só vai se você ligar isso na Torre de Vigília.
+      </p>
+    </section>
+
+    <section>
+      <label class="check"><input id="autostart" type="checkbox" /> Iniciar com o Windows</label>
+      <p class="note">
+        Abre só na bandeja, sem janela. Sem isto, um contrato agendado só vale se você abrir o Guardião.
+      </p>
+      <p id="autostart-error" role="alert" hidden></p>
+    </section>
+
+    <details id="connection">
+      <summary>Conexão</summary>
+      <form id="form">
+        <label>Endereço do servidor <input id="url" required spellcheck="false" /></label>
+        <label>Endereço da tela <input id="app-url" required spellcheck="false" /></label>
+        <label>Usuário <input id="user" required spellcheck="false" /></label>
+        <button type="submit">Salvar e conectar</button>
+        <p id="message" role="status"></p>
+      </form>
+    </details>
+    <script src="labels.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

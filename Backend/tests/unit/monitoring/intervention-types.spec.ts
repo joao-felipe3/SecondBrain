@@ -93,9 +93,10 @@ describe('Tipos e prioridade das intervenções (ADR-023)', () => {
     ]);
   });
 
-  it('os gatilhos novos ainda não entram numa regra criada pela pessoa', async () => {
+  it('os gatilhos do Guardião entram numa regra; os dos vitais, ainda não', async () => {
     const errors = (type: string) => validate(plainToInstance(IfThenTriggerDto, { type }));
     expect(await errors('low-checkin')).toHaveLength(0);
-    expect(await errors('dopamine-source')).toHaveLength(1);
+    expect(await errors('dopamine-source')).toHaveLength(0);
+    expect(await errors('vital-critical')).toHaveLength(1);
   });
 });

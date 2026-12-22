@@ -1,0 +1,132 @@
+.contract-tab,
+.contract-form,
+.contract-emergency {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #35190a;
+  font-size: 12px;
+}
+.contract-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  background: rgba(255, 246, 224, 0.45);
+  border: 1.5px solid rgba(106, 69, 32, 0.35);
+  border-radius: 10px;
+}
+.contract-title,
+.contract-hint,
+.contract-problem {
+  margin: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.contract-title strong {
+  font-size: 18px;
+}
+.contract-problem {
+  color: #7d1b15;
+  font-weight: 700;
+}
+.contract-form label,
+.contract-emergency label {
+  display: grid;
+  gap: 4px;
+}
+.contract-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.contract-form legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+.contract-form .contract-check {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+}
+.contract-form select,
+.contract-form input:not([type='checkbox']),
+.contract-emergency input {
+  min-width: 0;
+  padding: 6px 8px;
+  background: rgba(255, 252, 242, 0.85);
+  border: 1px solid rgba(106, 69, 32, 0.45);
+  border-radius: 6px;
+  color: #35190a;
+  font-size: 12px;
+}
+.contract-emergency {
+  padding-top: 10px;
+  border-top: 1px solid rgba(106, 69, 32, 0.25);
+}
+.contract-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.contract-btn {
+  align-self: flex-start;
+  min-height: 30px;
+  padding: 6px 11px;
+  background: rgba(255, 252, 242, 0.85);
+  border: 1.5px solid #6a4520;
+  border-radius: 7px;
+  color: #35190a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.contract-btn.is-main {
+  background: linear-gradient(180deg, #f3d79b 0%, #dfba72 100%);
+}
+.contract-btn.is-emergency {
+  border-color: #7d1b15;
+  color: #7d1b15;
+}
+.contract-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.contract-summary,
+.contract-breaches {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 18px;
+  list-style: disc;
+  line-height: 1.45;
+}
+.contract-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.contract-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+}
+details.contract-card {
+  display: block;
+}
+details .contract-hint {
+  margin-top: 8px;
+}
+summary {
+  cursor: pointer;
+  font-weight: 700;
+}

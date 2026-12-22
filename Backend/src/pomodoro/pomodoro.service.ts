@@ -254,6 +254,30 @@ export class PomodoroService {
     return saved;
   }
 
+  /**
+   * Interrupção vista pelo Guardião do OS (Fase 13) num Bloco Maker já gravado. Sem bloco nesse horário, não faz nada;
+   * o mesmo horário não entra duas vezes, e o limite de 20 do bloco continua valendo.
+   */
+  async addGuardianInterruption(userId: string, visit: { at: Date; note: string }): Promise<void> {
+    await this.model
+      .updateOne(
+        {
+          userId: String(userId),
+          kind: 'maker',
+          startedAt: { $lte: visit.at },
+          endedAt: { $gte: visit.at },
+          'interruptions.at': { $ne: visit.at },
+          'interruptions.19': { $exists: false },
+        },
+        {
+          $push: {
+            interruptions: { at: visit.at, reason: 'other', note: visit.note, source: 'os-guardian' },
+          },
+        },
+      )
+      .exec();
+  }
+
   /** Sessões do usuário, da mais nova para a mais velha; `from`/`to` (ISO) filtram o início; no máximo 500. */
   list(userId: string, query: { from?: string; to?: string; taskId?: string } = {}) {
     const filter: Record<string, unknown> = { userId: String(userId) };

@@ -1,0 +1,237 @@
+//! O contrato com o backend: `GET /monitoring/:userId/guardian/sync` e `POST /monitoring/:userId/signals`.
+
+use std::collections::HashMap;
+
+use serde::{Deserialize, Serialize};
+
+use crate::intention::Choice;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pattern {
+    #[serde(default)]
+    pub match_type: String,
+    pub pattern: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Category {
+    pub id: String,
+    pub enabled: bool,
+    #[serde(default)]
+    pub sources: Vec<Pattern>,
+    #[serde(default)]
+    pub daily_quota_minutes: Option<f64>,
+}
+
+/// As regras ainda não agem no computador (Fatia 4), mas já ficam guardadas aqui.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Rule {
+    pub id: String,
+    pub name: String,
+    pub trigger: serde_json::Value,
+    pub action: serde_json::Value,
+    #[serde(default)]
+    pub cooldown_minutes: f64,
+}
+
+/// Um período em que o Guardião pode intervir, em ms desde 1970.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Window {
+    pub starts_at: u64,
+    pub ends_at: u64,
+}
+
+/// A sessão do cronômetro que está rodando no app.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FocusPhase {
+    /// `focus` ou `break`.
+    pub phase: String,
+    pub ends_at: u64,
+    #[serde(default)]
+    pub task_name: Option<String>,
+}
+
+impl FocusPhase {
+    pub fn is_break(&self) -> bool {
+        self.phase == "break"
+    }
+}
+
+/// Um contrato de foco que a pessoa fez: vale agora ou é o próximo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Contract {
+    pub id: String,
+    pub starts_at: u64,
+    pub ends_at: u64,
+    pub categories: Vec<String>,
+}
+
+impl Contract {
+    pub fn holds(&self, now_ms: u64) -> bool {
+        (self.starts_at..self.ends_at).contains(&now_ms)
+    }
+}
+
+/// A `phase` de uma fonte coberta por um contrato, e não pelo cronômetro.
+pub const CONTRACT: &str = "contract";
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct SoftBlock {
+    pub focus: bool,
+    pub breaks: bool,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SyncData {
+    pub active: bool,
+    /// `None`: a qualquer hora.
+    #[serde(default)]
+    pub active_windows: Option<Vec<Window>>,
+    #[serde(default)]
+    pub focus: Option<FocusPhase>,
+    #[serde(default)]
+    pub soft_block: SoftBlock,
+    #[serde(default)]
+    pub contract: Option<Contract>,
+    /// O que um contrato nunca cobre.
+    #[serde(default)]
+    pub fixed_allowlist: Vec<Pattern>,
+    /// Segundos de hoje por categoria.
+    #[serde(default)]
+    pub usage: HashMap<String, u64>,
+    /// Sites da Pausa Limpa, cobertos só nas pausas.
+    #[serde(default)]
+    pub break_domains: Vec<String>,
+    #[serde(default)]
+    pub share_details: bool,
+    #[serde(default)]
+    pub categories: Vec<Category>,
+    #[serde(default)]
+    pub ignored: Vec<Pattern>,
+    #[serde(default)]
+    pub rules: Vec<Rule>,
+}
+
+impl SyncData {
+    /// A sessão em que o bloqueio suave vale agora. Ela foi pedida pela pessoa, então não depende do horário.
+    pub fn soft_phase(&self, now_ms: u64) -> Option<&FocusPhase> {
+        let phase = self.focus.as_ref().filter(|phase| now_ms < phase.ends_at)?;
+        let on = if phase.is_break() { self.soft_block.breaks } else { self.soft_block.focus };
+        on.then_some(phase)
+    }
+
+    pub fn contract_at(&self, now_ms: u64) -> Option<&Contract> {
+        self.contract.as_ref().filter(|contract| contract.holds(now_ms))
+    }
+
+    /// O que cobre uma fonte desta categoria agora: o contrato e, fora dele, a sessão do cronômetro.
+    pub fn cover_phase(&self, now_ms: u64, category: Option<&str>, is_fixed: bool) -> Option<FocusPhase> {
+        let session = self.soft_phase(now_ms);
+        let held =
+            |contract: &&Contract| category.is_some_and(|c| contract.categories.iter().any(|x| x == c));
+        match self.contract_at(now_ms).filter(held) {
+            Some(contract) if !is_fixed => Some(FocusPhase {
+                phase: CONTRACT.into(),
+                ends_at: contract.ends_at,
+                task_name: session.filter(|s| !s.is_break()).and_then(|s| s.task_name.clone()),
+            }),
+            _ => session.cloned(),
+        }
+    }
+
+    /// Fora do trabalho e da rotina, o tempo conta, mas nada aparece.
+    pub fn may_intervene(&self, now_ms: u64) -> bool {
+        let Some(windows) = &self.active_windows else { return true };
+        windows.iter().any(|w| (w.starts_at..w.ends_at).contains(&now_ms))
+    }
+}
+
+/// O título da janela não existe aqui de propósito: ele nunca sai do computador.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Signal {
+    pub source: String,
+    pub dopamine_category: String,
+    pub duration_seconds: u64,
+    pub occurred_at: String,
+    pub client_event_id: String,
+    pub continuation: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app_or_site: Option<String>,
+    /// Sem o fuso, uma visita à noite cairia no dia seguinte.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tz_offset_minutes: Option<i32>,
+}
+
+/// O que a pessoa escolheu na tela da intenção.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Decision {
+    pub client_event_id: String,
+    /// Sem regra: foi o bloqueio suave de uma sessão, e `phase` diz qual.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub phase: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub category: Option<String>,
+    pub choice: Choice,
+    pub occurred_at: String,
+}
+
+/// Uma quebra de contrato, só para registro, ou a emergência, que já valeu aqui.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractEvent {
+    pub client_event_id: String,
+    pub contract_id: String,
+    pub kind: String,
+    pub occurred_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// Aviso de cota que volta na resposta de um sinal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Notice {
+    pub title: String,
+    pub message: String,
+    pub category: String,
+    pub used_minutes: u64,
+    pub quota_minutes: f64,
+}
+
+/// O que espera na fila de envio.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Outgoing {
+    Signal(Signal),
+    Decision(Decision),
+    Contract(ContractEvent),
+}
+
+impl Outgoing {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Signal(signal) => &signal.client_event_id,
+            Self::Decision(decision) => &decision.client_event_id,
+            Self::Contract(event) => &event.client_event_id,
+        }
+    }
+
+    pub fn path(&self) -> &'static str {
+        match self {
+            Self::Signal(_) => "signals",
+            Self::Decision(_) => "guardian/interventions",
+            Self::Contract(_) => "guardian/contract-events",
+        }
+    }
+}
