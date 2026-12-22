@@ -209,6 +209,13 @@ import { computed, onMounted, ref, watch } from 'vue';
 import WoodPanel from '~/components/ui/panels/WoodPanel.vue';
 import SvgButton from '~/components/ui/svg/Button.vue';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import {
+  DIFFICULTY_OPTIONS,
+  DUE_OPTIONS,
+  PRIORITY_OPTIONS,
+  STATUS_OPTIONS,
+  TYPE_OPTIONS,
+} from '~/composables/utils/taskFilterOptions';
 import { useSavedViews } from '~/composables/useSavedViews';
 import { MAX_VIEW_NAME, expandFilters, isFactoryView } from '~/composables/utils/savedViews';
 import type { SortDirection, TaskSortKey } from '~/composables/utils/taskFilters';
@@ -250,26 +257,9 @@ const emit = defineEmits<Emits>();
 
 // Filtros novos e ordenação: estado compartilhado (o quadro lê o mesmo valor)
 const { state: extra, reset: resetExtra } = useTaskFilterState();
-const statusItems = [
-  { title: 'Todos', value: '' },
-  { title: 'A fazer', value: 'todo' },
-  { title: 'Em andamento', value: 'doing' },
-  { title: 'Em revisão', value: 'review' },
-  { title: 'Concluída', value: 'done' },
-];
-const difficultyItems = [
-  { title: 'Todas', value: '' },
-  { title: 'Fácil', value: 'easy' },
-  { title: 'Média', value: 'medium' },
-  { title: 'Difícil', value: 'hard' },
-];
-const dueItems = [
-  { title: 'Qualquer', value: '' },
-  { title: 'Atrasadas', value: 'overdue' },
-  { title: 'Vencem hoje', value: 'today' },
-  { title: 'Próximos 7 dias', value: 'week' },
-  { title: 'Sem prazo', value: 'none' },
-];
+const statusItems = STATUS_OPTIONS;
+const difficultyItems = DIFFICULTY_OPTIONS;
+const dueItems = DUE_OPTIONS;
 const sortItems = [
   { title: 'Sem ordem própria', value: '' },
   { title: 'Prazo', value: 'deadline' },
@@ -287,19 +277,9 @@ const projectItems = computed(() => [
   ...props.projects.map((proj) => ({ title: proj.name, value: proj._id })),
 ]);
 
-const typeItems = [
-  { title: 'Todos', value: '' },
-  { title: 'Hábito', value: 'habit' },
-  { title: 'Subtarefa', value: 'subtask' },
-  { title: 'Tarefa', value: 'task' },
-];
+const typeItems = TYPE_OPTIONS;
 
-const priorityItems = [
-  { title: 'Todos', value: '' },
-  { title: 'Alta', value: 'high' },
-  { title: 'Média', value: 'medium' },
-  { title: 'Baixa', value: 'low' },
-];
+const priorityItems = PRIORITY_OPTIONS;
 
 // Watch for external updates to props
 watch(
@@ -613,7 +593,9 @@ function clearFilters() {
   font-family: 'Irish Grover', cursive;
   font-size: 0.92rem;
   outline: none;
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
 .search-input::placeholder {
@@ -782,7 +764,9 @@ function clearFilters() {
   color: #fdf2d8;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
   cursor: pointer;
-  transition: background 0.15s ease, filter 0.15s ease;
+  transition:
+    background 0.15s ease,
+    filter 0.15s ease;
 }
 
 .clear-ribbon:hover {
