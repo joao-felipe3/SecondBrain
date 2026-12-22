@@ -8,6 +8,30 @@ pub fn now_ms() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64)
 }
 
+/// Há quanto tempo ninguém mexe no teclado nem no mouse. O Windows só conta a hora, e não o que foi digitado.
+#[cfg(windows)]
+pub fn idle_ms() -> u64 {
+    use windows_sys::Win32::{
+        System::SystemInformation::GetTickCount,
+        UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO},
+    };
+
+    let mut last = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    // SAFETY: a função só preenche a estrutura, que diz o próprio tamanho.
+    unsafe {
+        if GetLastInputInfo(&mut last) == 0 {
+            return 0;
+        }
+        // os dois dão a volta juntos a cada 49 dias
+        u64::from(GetTickCount().wrapping_sub(last.dwTime))
+    }
+}
+
+#[cfg(not(windows))]
+pub fn idle_ms() -> u64 {
+    0
+}
+
 /// Os relógios para vigiar um contrato. Os do sistema não mudam quando a pessoa acerta a hora.
 #[cfg(windows)]
 pub fn pulse() -> Pulse {
@@ -85,6 +109,11 @@ pub fn tz_offset_minutes() -> Option<i32> {
 #[cfg(all(test, windows))]
 mod tests {
     use super::*;
+
+    #[test]
+    fn o_tempo_parado_e_plausivel() {
+        assert!(idle_ms() <= pulse().uptime);
+    }
 
     #[test]
     fn os_relogios_andam_juntos_na_mesma_sessao() {

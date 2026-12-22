@@ -60,7 +60,7 @@ impl Backend {
     }
 
     pub fn send(&self, settings: &Settings, item: &Outgoing) -> Delivery {
-        let url = format!("{}/monitoring/{}/{}", settings.backend_url, settings.user_id, item.path());
+        let url = format!("{}/{}", settings.backend_url, item.path(&settings.user_id));
         match self.agent.post(url).send_json(item) {
             Ok(mut response) => {
                 // já foi aceito: uma resposta estranha não faz mandar de novo

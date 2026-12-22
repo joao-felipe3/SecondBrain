@@ -3,12 +3,15 @@ import {
   ArrayMinSize,
   IsArray,
   IsIn,
+  IsInt,
   IsISO8601,
   IsMongoId,
   IsOptional,
   IsString,
   Matches,
   MaxLength,
+  Max,
+  Min,
   MinLength,
 } from 'class-validator';
 import { LINK_KINDS, type LinkKind } from '../rules/link.util';
@@ -38,6 +41,23 @@ export class AcceptManyDto {
   @ArrayMaxSize(100)
   @IsMongoId({ each: true })
   ids!: string[];
+}
+
+/** O que o Guardião manda: nada além da tarefa, da duração e do horário. */
+export class WorkSpanDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsISO8601()
+  startedAt!: string;
+
+  @IsISO8601()
+  endedAt!: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(86_400)
+  activeSeconds!: number;
 }
 
 export class CreateLinkDto {

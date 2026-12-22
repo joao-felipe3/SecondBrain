@@ -6,6 +6,8 @@ pub struct Foreground {
     pub window: isize,
     pub exe: String,
     pub title: String,
+    /// Sem teclado nem mouse há este tempo.
+    pub idle_ms: u64,
 }
 
 #[cfg(windows)]
@@ -47,6 +49,7 @@ pub fn read() -> Option<Foreground> {
             window: window as isize,
             exe: path.rsplit('\\').next().unwrap_or_default().to_string(),
             title: String::from_utf16_lossy(&title[..length]),
+            idle_ms: crate::clock::idle_ms(),
         })
     }
 }

@@ -57,3 +57,10 @@ it('sanitizePicks ignora número fora da lista e repetido', () => {
   const pick = (index: number) => ({ index, reason: 'r' });
   expect(sanitizePicks([pick(2), pick(0), pick(0), pick(-1), pick(1)], 2)).toEqual([pick(0), pick(1)]);
 });
+
+it('programa vira só o nome do .exe, e navegador não serve', () => {
+  expect(normalizeLinkValue('app', 'C:\\Program Files\\Blender\\Blender.exe')).toBe('blender.exe');
+  expect(normalizeLinkValue('app', 'Blender')).toBe('blender.exe');
+  expect(normalizeLinkValue('app', 'Chrome')).toBeNull();
+  expect(normalizeLinkValue('app', 'a?b')).toBeNull();
+});

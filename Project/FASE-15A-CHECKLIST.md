@@ -46,10 +46,11 @@ Para ligar no release: `GITHUB_WEBHOOK_SECRET` no servidor e, no GitHub, um webh
 
 ## Fatia 4: tempo passivo pelo Guardião
 
-- [ ] O cliente desktop reconhece apps, pastas e domínios vinculados e junta visitas próximas numa sessão (3).
-- [ ] A classificação roda no computador. Ao Backend só vão tarefa, duração e horário: nem título de janela, nem caminho, nem URL (3).
-- [ ] Tempo parado não conta, e sessão com cronômetro ligado não gera outra (3).
-- [ ] Teste em Rust das regras e teste com o Riot Vanguard aberto.
+- [x] O cliente desktop reconhece apps, pastas e domínios vinculados e junta visitas próximas numa sessão (3).
+- [x] A classificação roda no computador. Ao Backend só vão tarefa, duração e horário: nem título de janela, nem caminho, nem URL (3).
+- [x] Tempo parado não conta, e sessão com cronômetro ligado não gera outra (3).
+- [x] Teste em Rust das regras.
+- [ ] Teste com o Riot Vanguard aberto (com a pessoa).
 
 ## Fatia 5: calendário e documentos
 

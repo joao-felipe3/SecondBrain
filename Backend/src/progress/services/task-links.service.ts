@@ -109,6 +109,22 @@ export class TaskLinksService {
     return rows.map((row) => ({ taskId: row.taskId, branch: row.branch ?? '' }));
   }
 
+  /** Os vínculos que dá para ver no computador. */
+  async ofComputer(
+    userId: string,
+  ): Promise<Array<{ taskId: string; kind: 'app' | 'folder' | 'site'; value: string }>> {
+    const kinds = ['app', 'folder', 'site'] as const;
+    const rows = await this.model
+      .find({ userId, kind: { $in: kinds } })
+      .sort({ _id: 1 })
+      .lean();
+    return rows.map((row) => ({
+      taskId: row.taskId,
+      kind: row.kind as (typeof kinds)[number],
+      value: row.value,
+    }));
+  }
+
   async remove(userId: string, id: string): Promise<{ removed: true }> {
     const { deletedCount } = await this.model.deleteOne({ _id: id, userId });
     if (!deletedCount) throw new NotFoundException('Vínculo não encontrado.');
@@ -203,6 +219,7 @@ export class TaskLinksService {
 
 const INVALID_VALUE: Record<LinkKind, string> = {
   repo: 'Informe o repositório como dono/nome ou o endereço dele no GitHub.',
+  app: 'Informe o programa, como blender.exe. Para um navegador, vincule o site.',
   folder: 'Informe o caminho completo da pasta.',
   document: 'Informe o caminho ou o endereço do documento.',
   event: 'Escolha um bloco da sua rotina.',

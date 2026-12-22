@@ -1,10 +1,13 @@
-export const LINK_KINDS = ['repo', 'folder', 'document', 'event', 'site'] as const;
+export const LINK_KINDS = ['repo', 'folder', 'document', 'event', 'site', 'app'] as const;
 export type LinkKind = (typeof LINK_KINDS)[number];
 
 export const MAX_LINKS_PER_TASK = 10;
 const MAX_VALUE = 400;
 
 const REPO = /^[a-z0-9](?:[a-z0-9-]{0,38})\/[a-z0-9._-]{1,100}$/;
+const APP = /^[^\\/:*?"<>|]{1,100}\.exe$/;
+/** O programa que abre todos os sites não diz qual é a tarefa: para isso existe o vínculo de site. */
+const BROWSERS = new Set(['chrome.exe', 'msedge.exe', 'firefox.exe', 'brave.exe', 'opera.exe']);
 const HOST = /^(?=.{1,253}$)[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63})+$/;
 
 function hostOf(value: string): string | null {
@@ -44,6 +47,11 @@ export function normalizeLinkValue(kind: LinkKind, raw: string): string | null {
     case 'site': {
       const host = hostOf(value);
       return host && HOST.test(host) ? host : null;
+    }
+    case 'app': {
+      const name = (value.split(/[\\/]/).pop() ?? '').trim().toLowerCase();
+      const exe = name.endsWith('.exe') ? name : `${name}.exe`;
+      return name && APP.test(exe) && !BROWSERS.has(exe) ? exe : null;
     }
     case 'folder': {
       let end = value.length;

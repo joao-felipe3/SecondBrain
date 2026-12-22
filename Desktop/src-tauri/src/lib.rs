@@ -14,6 +14,7 @@ mod model;
 mod quota;
 mod store;
 mod visits;
+mod work;
 
 use std::{path::PathBuf, sync::Arc, thread, time::Duration};
 

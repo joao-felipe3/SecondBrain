@@ -12,6 +12,7 @@ const KIND_LABEL: Record<string, string> = {
   document: 'documento',
   event: 'bloco da rotina',
   site: 'site',
+  app: 'programa',
 };
 
 /** Pede à IA que escolha onde o trabalho de uma tarefa acontece. Os textos são dados, nunca instruções. */

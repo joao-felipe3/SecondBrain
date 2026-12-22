@@ -8,8 +8,10 @@ import {
   AcceptSuggestionDto,
   CreateLinkDto,
   SuggestionsQueryDto,
+  WorkSpanDto,
 } from './dto/progress.dto';
 import { progressSourceCatalog } from './rules/progress-sources';
+import { GuardianProgressService } from './services/guardian-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskLinksService } from './services/task-links.service';
 
@@ -20,6 +22,7 @@ export class ProgressController {
   constructor(
     private readonly suggestions: SuggestionsService,
     private readonly links: TaskLinksService,
+    private readonly guardian: GuardianProgressService,
   ) {}
 
   @Get('sources')
@@ -54,6 +57,12 @@ export class ProgressController {
   @ApiOperation({ summary: 'Descartar uma sugestão' })
   discard(@CurrentUser() userId: string, @Param('id', ParseObjectIdPipe) id: string) {
     return this.suggestions.discard(userId, String(id));
+  }
+
+  @Post('guardian/sessions')
+  @ApiOperation({ summary: 'Um período de trabalho visto pelo Guardião: vira uma sessão sugerida' })
+  guardianSession(@CurrentUser() userId: string, @Body() body: WorkSpanDto) {
+    return this.guardian.record(userId, body);
   }
 
   @Get('tasks/:taskId/links')

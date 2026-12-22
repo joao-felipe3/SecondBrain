@@ -1,6 +1,6 @@
 // Vínculos de uma tarefa com os lugares onde o trabalho dela acontece (Fase 15A, item 1). Espelha
 // `Backend/src/progress/rules/link.util.ts`.
-export type LinkKind = 'repo' | 'folder' | 'document' | 'event' | 'site';
+export type LinkKind = 'repo' | 'folder' | 'document' | 'event' | 'site' | 'app';
 
 export interface LinkTarget {
   kind: LinkKind;
@@ -28,6 +28,7 @@ export const LINK_KIND_OPTIONS: ReadonlyArray<{
   { id: 'folder', icon: '📁', label: 'Pasta', placeholder: 'C:\\Projetos\\MeuApp' },
   { id: 'repo', icon: '🐙', label: 'Repositório', placeholder: 'dono/repositorio' },
   { id: 'site', icon: '🌐', label: 'Site', placeholder: 'exemplo.com' },
+  { id: 'app', icon: '🖥️', label: 'Programa', placeholder: 'blender.exe' },
   { id: 'document', icon: '📄', label: 'Documento', placeholder: 'Caminho ou endereço do documento' },
   { id: 'event', icon: '🕰️', label: 'Bloco da rotina', placeholder: '' },
 ];

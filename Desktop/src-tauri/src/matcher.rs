@@ -3,13 +3,13 @@
 use crate::model::{Pattern, SyncData};
 
 /// `chrome` e `chrome.exe` valem o mesmo.
-fn same_app(exe: &str, pattern: &str) -> bool {
+pub fn same_app(exe: &str, pattern: &str) -> bool {
     let bare = |s: &str| s.strip_suffix(".exe").unwrap_or(s).to_string();
     bare(exe) == bare(pattern)
 }
 
 /// Palavra inteira: "gta" não pode casar com "vegtables".
-fn has_words(text: &str, words: &str) -> bool {
+pub fn has_words(text: &str, words: &str) -> bool {
     text.match_indices(words).any(|(at, found)| {
         let before = text[..at].chars().next_back();
         let after = text[at + found.len()..].chars().next();
@@ -18,7 +18,7 @@ fn has_words(text: &str, words: &str) -> bool {
 }
 
 /// `x.com` vale para `m.x.com`, mas não para `netflix.com`.
-fn same_domain(host: &str, pattern: &str) -> bool {
+pub fn same_domain(host: &str, pattern: &str) -> bool {
     host.strip_suffix(pattern).is_some_and(|rest| rest.is_empty() || rest.ends_with('.'))
 }
 

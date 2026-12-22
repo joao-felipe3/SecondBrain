@@ -35,7 +35,7 @@ const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
     name: 'Guardião do computador',
     collects:
       'Quanto tempo você passou nos apps, pastas e sites vinculados. Só saem do computador a tarefa, a duração e o horário.',
-    ready: false,
+    ready: true,
   },
   {
     id: 'calendar',

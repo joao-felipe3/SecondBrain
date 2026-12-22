@@ -17,10 +17,11 @@ use crate::{
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     matcher::{classify, is_fixed, Front},
-    model::{ContractEvent, Decision, FocusPhase, Notice, Outgoing, Rule, SyncData, CONTRACT},
+    model::{ContractEvent, Decision, FocusPhase, Notice, Outgoing, Rule, SyncData, WorkSpan, CONTRACT},
     quota::{crossed, tooltip},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
+    work::{task_in_front, Work, IDLE_MS},
 };
 
 const SETTINGS: &str = "settings.json";
@@ -45,6 +46,7 @@ struct State {
     sync: SyncData,
     queue: Vec<Outgoing>,
     tracker: Tracker,
+    work: Work,
     last_sync_ms: Option<u64>,
     error: Option<String>,
     recent: VecDeque<Recent>,
@@ -161,6 +163,8 @@ pub struct Status {
     rules: usize,
     sources: usize,
     domains: usize,
+    /// Quantos vínculos de tarefa ele reconhece.
+    work_links: usize,
     /// Navegador em uso sem a extensão ativa.
     missing_extension: Option<&'static str>,
     bridge_error: Option<String>,
@@ -211,6 +215,8 @@ impl Guardian {
         if paused {
             state.prompt = None;
             state.notice = None;
+            let span = state.work.close();
+            self.enqueue_work(state, span);
             let parts = state.tracker.close().into_iter().collect();
             return self.enqueue(state, parts);
         }
@@ -232,6 +238,17 @@ impl Guardian {
             self.record(state, breach);
         }
         let host = browser.and_then(|b| state.tabs.host(b, now)).map(str::to_string);
+        // o cronômetro já conta este tempo: com ele ligado, nada é deduzido
+        let spans = if state.sync.focus.as_ref().is_some_and(|phase| now < phase.ends_at) {
+            state.work.close().into_iter().collect()
+        } else {
+            let task = front.as_ref().filter(|f| f.idle_ms < IDLE_MS).and_then(|f| {
+                let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
+                task_in_front(&state.sync.work_links, &front)
+            });
+            state.work.observe(now, task)
+        };
+        self.enqueue_work(state, spans);
         let mut fixed = false;
         let seen = front.and_then(|f| {
             let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
@@ -483,6 +500,26 @@ impl Guardian {
         self.save_queue(state);
     }
 
+    fn enqueue_work(&self, state: &mut State, spans: impl IntoIterator<Item = WorkSpan>) {
+        let mut changed = false;
+        for span in spans {
+            changed = true;
+            self.store.log(&format!(
+                "{} trabalho na tarefa {} {}s",
+                span.started_at, span.task_id, span.active_seconds
+            ));
+            // o mesmo período, maior: o pedido anterior, se ainda espera, não serve mais
+            state.queue.retain(|item| {
+                !matches!(item, Outgoing::Work(old)
+                    if old.task_id == span.task_id && old.started_at == span.started_at)
+            });
+            state.queue.push(Outgoing::Work(span));
+        }
+        if changed {
+            self.save_queue(state);
+        }
+    }
+
     fn save_queue(&self, state: &mut State) {
         let extra = state.queue.len().saturating_sub(MAX_QUEUE);
         state.queue.drain(..extra);
@@ -586,6 +623,7 @@ impl Guardian {
             state.queue.clear();
             state.recent.clear();
             state.tracker = Tracker::default();
+            state.work = Work::default();
             state.prompt = None;
             state.sync = SyncData::default();
             self.store.save(QUEUE, &state.queue);
@@ -600,9 +638,11 @@ impl Guardian {
         Ok(())
     }
 
-    /// Antes de sair: a visita aberta vai para a fila gravada em disco.
+    /// Antes de sair: o que está aberto vai para a fila gravada em disco.
     pub fn finish(&self) {
         let mut state = lock(&self.state);
+        let span = state.work.close();
+        self.enqueue_work(&mut state, span);
         let parts = state.tracker.close().into_iter().collect();
         self.enqueue(&mut state, parts);
     }
@@ -636,6 +676,7 @@ impl Guardian {
             rules: state.sync.rules.len(),
             sources: sources(false),
             domains: sources(true),
+            work_links: state.sync.work_links.len(),
             missing_extension: state
                 .browser
                 .filter(|&browser| !state.tabs.is_alive(browser, now_ms()))
@@ -717,7 +758,7 @@ mod tests {
         block::tests::session,
         contract::tests::contract,
         intention::tests::rule,
-        model::{Category, Pattern, Window},
+        model::{Category, Pattern, Window, WorkLink},
     };
 
     const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, again: false };
@@ -735,7 +776,7 @@ mod tests {
     }
 
     fn window() -> Option<Foreground> {
-        Some(Foreground { window: 7, exe: "a.exe".into(), title: "Jogo Secreto".into() })
+        Some(Foreground { window: 7, exe: "a.exe".into(), title: "Jogo Secreto".into(), idle_ms: 0 })
     }
 
     fn play(g: &Guardian, from: u64, to: u64) {
@@ -769,7 +810,8 @@ mod tests {
             focused: true,
             can_block: false,
         };
-        let front = |exe: &str| Some(Foreground { window: 7, exe: exe.into(), title: String::new() });
+        let front =
+            |exe: &str| Some(Foreground { window: 7, exe: exe.into(), title: String::new(), idle_ms: 0 });
         assert_eq!(g.report_tab(report("www2.jogo.com"), 0), WATCHING);
         (0..=20).for_each(|s| g.tick(s * 1000, || front("chrome.exe")));
         (21..=40).for_each(|s| g.tick(s * 1000, || front("msedge.exe")));
@@ -780,6 +822,43 @@ mod tests {
         g.set_paused(true, None);
         assert_eq!(g.report_tab(report("jogo.com"), 41_000).state, "paused");
         assert_eq!(lock(&g.state).tabs.host(Browser::Chrome, 41_000), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn o_trabalho_vinculado_vai_sem_dizer_o_que_estava_na_frente() {
+        let (g, dir) = guardian("trabalho", true);
+        lock(&g.state).sync.work_links =
+            vec![WorkLink { kind: "folder".into(), value: r"C:\segredo".into(), task_id: "t1".into() }];
+        let front = |idle_ms| {
+            move || {
+                Some(Foreground { window: 7, exe: "code.exe".into(), title: "a - segredo".into(), idle_ms })
+            }
+        };
+        let work = |g: &Guardian| -> Vec<WorkSpan> {
+            let span = |item: &Outgoing| match item {
+                Outgoing::Work(span) => Some(span.clone()),
+                _ => None,
+            };
+            lock(&g.state).queue.iter().filter_map(span).collect()
+        };
+        (0..=650).for_each(|s| g.tick(s * 1000, front(0)));
+        g.finish();
+        assert_eq!(work(&g).len(), 1, "o período maior toma o lugar do anterior na fila");
+        assert_eq!((work(&g)[0].task_id.as_str(), work(&g)[0].active_seconds), ("t1", 650));
+        for file in [QUEUE, "guardian.log"] {
+            let text = std::fs::read_to_string(dir.join(file)).unwrap();
+            assert!(text.contains("t1") && !text.contains("segredo") && !text.contains("code"), "{text}");
+        }
+        assert_eq!(work(&Guardian::new(Store::new(&dir).unwrap())), work(&g), "a fila sobrevive a reabrir");
+
+        // parado ou com o cronômetro ligado, não conta
+        (2_000..=2_700).for_each(|s| g.tick(s * 1000, front(IDLE_MS)));
+        lock(&g.state).sync.focus =
+            Some(FocusPhase { phase: "focus".into(), ends_at: 9_000_000, task_name: None });
+        (3_000..=3_700).for_each(|s| g.tick(s * 1000, front(0)));
+        g.finish();
+        assert_eq!(work(&g).len(), 1);
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -866,7 +945,7 @@ mod tests {
         let (g, dir) = in_session("foco", "focus");
         // o bloqueio suave foi pedido com a sessão: vale fora do horário e sem regra nenhuma
         lock(&g.state).sync.active_windows = Some(vec![]);
-        let app = || Some(Foreground { window: 7, exe: "Rede.exe".into(), title: String::new() });
+        let app = || Some(Foreground { window: 7, exe: "Rede.exe".into(), title: String::new(), idle_ms: 0 });
         let look = |from: u64, to: u64| (from..=to).for_each(|s| g.tick(s * 1000, app));
         look(0, 3);
         let view = g.prompt().unwrap();
@@ -890,7 +969,7 @@ mod tests {
         let other = Pattern { match_type: "app".into(), pattern: "video.exe".into() };
         lock(&g.state).sync.categories[0].sources.push(other);
         let look = |exe: &str, from: u64, to: u64| {
-            let front = || Some(Foreground { window: 7, exe: exe.into(), title: String::new() });
+            let front = || Some(Foreground { window: 7, exe: exe.into(), title: String::new(), idle_ms: 0 });
             (from..=to).for_each(|s| g.tick(s * 1000, front));
         };
         look("Rede.exe", 0, 3);
@@ -911,7 +990,8 @@ mod tests {
             focused: true,
             can_block,
         };
-        let front = || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new() });
+        let front =
+            || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new(), idle_ms: 0 });
         let block = g.report_tab(report(true), 0).block.unwrap();
         assert_eq!(block.place, "x.com");
         (0..=5).for_each(|s| g.tick(s * 1000, front));
@@ -1033,7 +1113,8 @@ mod tests {
             focused,
             can_block: false,
         };
-        let front = || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new() });
+        let front =
+            || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new(), idle_ms: 0 });
         g.report_tab(report("jogo.com", true), 0);
         (0..=3).for_each(|s| g.tick(s * 1000, front));
         assert_eq!(g.choose(Choice::Back, 4_000), Some(HandBack { window: 7, minimize: false }));

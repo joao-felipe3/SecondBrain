@@ -133,6 +133,56 @@ export class SuggestionsService {
     return upsertedCount > 0;
   }
 
+  /**
+   * Uma sessão que ainda pode crescer: enquanto a sugestão espera, o fim dela avança. O que a pessoa já respondeu fica
+   * como está, e só o tempo depois disso vira outra pergunta.
+   */
+  async proposeGrowing(
+    userId: string,
+    input: Omit<Extract<Proposal, { kind: 'session' }>, 'evidenceKey'>,
+    now: Date = new Date(),
+  ): Promise<boolean> {
+    if (!(await this.sourceOn(userId, input.source))) return false;
+    const rows = await this.model
+      .find({
+        userId,
+        source: input.source,
+        kind: 'session',
+        $and: [
+          { $or: [{ taskId: input.taskId }, { 'proposed.taskId': input.taskId }] },
+          {
+            $or: [
+              { startedAt: { $lt: input.endedAt }, endedAt: { $gt: input.startedAt } },
+              {
+                'proposed.startedAt': { $lt: input.endedAt },
+                'proposed.endedAt': { $gt: input.startedAt },
+              },
+            ],
+          },
+        ],
+      })
+      .lean();
+    const answeredUntil = Math.max(
+      input.startedAt.getTime(),
+      ...rows
+        .filter((row) => row.status !== 'pending')
+        .flatMap((row) => [row.endedAt, row.proposed?.endedAt].map((at) => at?.getTime() ?? 0)),
+    );
+    const startedAt = new Date(answeredUntil);
+    if (!validRange(startedAt, input.endedAt, now)) return false;
+
+    const waiting = rows.find((row) => row.status === 'pending');
+    if (waiting) {
+      const { modifiedCount } = await this.model.updateOne(
+        { _id: waiting._id, status: 'pending', endedAt: { $lt: input.endedAt } },
+        { $set: { endedAt: input.endedAt, reason: input.reason } },
+      );
+      return modifiedCount > 0;
+    }
+    const evidenceKey = `${input.source}:time:${input.taskId}:${startedAt.toISOString()}`;
+    return this.propose(userId, { ...input, startedAt, evidenceKey }, now);
+  }
+
   /** O que espera resposta até este dia. O que perdeu o sentido (tarefa concluída, tempo já registrado) sai sozinho. */
   async pending(userId: string, day: string, now: Date = new Date()): Promise<SuggestionView[]> {
     await this.model.updateMany(
