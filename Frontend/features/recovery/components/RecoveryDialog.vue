@@ -2,12 +2,32 @@
   <!-- Quests de Recuperação (Fase 14, itens 20 a 22): escolher, seguir o guia e ver o que voltou -->
   <v-dialog
     :model-value="isOpen"
-    max-width="480"
+    :max-width="breathing ? undefined : 480"
+    :fullscreen="breathing"
     :z-index="9500"
     scrim="rgba(8, 4, 2, 0.7)"
     @update:model-value="!$event && leave()"
   >
-    <section v-if="isOpen" class="rec" aria-labelledby="rec-title">
+    <!-- o suspiro usa a mesma cena de respiração do aquecimento do foco -->
+    <BreathingScene
+      v-if="isOpen && breathing"
+      role="group"
+      aria-label="Suspiro fisiológico"
+      title="Suspiro Fisiológico"
+      hint="Olhe para a brasa central e siga o ar: duas inspirações e uma saída longa."
+      :steps="BREATH_STEPS"
+      :phase="left ? phase : ''"
+      :label="left ? BREATH_LABELS[phase] : 'Pronto'"
+      :sub="
+        left ? `Fase: ${breathCount(elapsed)}s · Faltam ${formatClock(left)}` : 'Dois minutos cumpridos'
+      "
+      :progress="Math.min(1, elapsed / SECONDS.sigh)"
+    >
+      <button v-if="left" type="button" class="vfe-btn" @click="cancel">Parar</button>
+      <button v-else type="button" class="vfe-btn" :disabled="busy" @click="complete">Concluir</button>
+    </BreathingScene>
+
+    <section v-else-if="isOpen" class="rec" aria-labelledby="rec-title">
       <header class="head">
         <h2 id="rec-title">{{ title }}</h2>
         <button type="button" class="close" aria-label="Fechar" @click="leave">✕</button>
@@ -16,19 +36,6 @@
       <template v-if="result">
         <p class="lead" role="status">{{ resultText }}</p>
         <button type="button" class="btn is-primary" @click="leave">Voltar</button>
-      </template>
-
-      <template v-else-if="quest?.id === 'sigh'">
-        <div class="orb-area" aria-hidden="true">
-          <span class="orb" :class="`is-${phase}`"></span>
-          <span v-if="left" class="count">{{ breathCount(elapsed) }}</span>
-        </div>
-        <p class="lead" aria-live="polite">{{ left ? BREATH_LABELS[phase] : 'Pronto' }}</p>
-        <p class="note">Faltam {{ formatClock(left) }}</p>
-        <button v-if="left" type="button" class="btn" @click="cancel">Parar</button>
-        <button v-else type="button" class="btn is-primary" :disabled="busy" @click="complete">
-          Concluir
-        </button>
       </template>
 
       <template v-else-if="quest">
@@ -67,10 +74,12 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import BreathingScene from '~/components/shared/BreathingScene.vue';
 import { formatClock } from '~/composables/usePomodoro';
 import { useRecovery } from '~/composables/useRecovery';
 import {
   BREATH_LABELS,
+  BREATH_STEPS,
   RECOVERY_QUEST_INFO,
   breathCount,
   breathPhase,
@@ -94,6 +103,7 @@ const elapsed = computed(() =>
 const left = computed(() =>
   quest.value ? Math.max(0, Math.ceil(SECONDS[quest.value.id] - elapsed.value)) : 0,
 );
+const breathing = computed(() => quest.value?.id === 'sigh' && !result.value);
 const phase = computed(() => breathPhase(elapsed.value));
 const title = computed(() =>
   quest.value ? RECOVERY_QUEST_INFO[quest.value.id].name : 'Quests de Recuperação',
@@ -272,56 +282,5 @@ onBeforeUnmount(stop);
 .close:focus-visible {
   outline: 2px solid #6a3412;
   outline-offset: 2px;
-}
-
-.orb-area {
-  display: grid;
-  place-items: center;
-  height: 230px;
-}
-
-/* a contagem fica por cima da esfera, sem crescer com ela */
-.orb,
-.count {
-  grid-area: 1 / 1;
-}
-
-.count {
-  z-index: 1;
-  font-size: 2rem;
-  font-weight: 700;
-}
-
-/* o tamanho acompanha o ar: enche em duas etapas e esvazia devagar */
-.orb {
-  width: 200px;
-  height: 200px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 40% 35%, #fff4c2 0%, #f0b94a 45%, #a95f1c 100%);
-  transform: scale(0.4);
-}
-
-.orb.is-inhale {
-  transform: scale(0.85);
-  transition: transform 3s ease-out;
-}
-
-.orb.is-top-up {
-  transform: scale(1);
-  transition: transform 1s ease-out;
-}
-
-.orb.is-exhale {
-  transform: scale(0.4);
-  transition: transform 6s ease-in-out;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .orb,
-  .orb.is-inhale,
-  .orb.is-top-up,
-  .orb.is-exhale {
-    transition: none;
-  }
 }
 </style>

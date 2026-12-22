@@ -248,6 +248,8 @@ describe('Quests de Recuperação', () => {
     await w.findAll('.quest')[0]!.trigger('click');
     expect(usePomodoro().isPaused.value).toBe(true);
     expect(w.text()).toContain('Inspire pelo nariz');
+    // a mesma cena do aquecimento do foco, com o ritmo do suspiro
+    expect(w.find('.vfe-overlay').text()).toContain('Complete 1s');
     await vi.advanceTimersByTimeAsync(5000);
     expect(w.text()).toContain('Solte devagar pela boca');
     await vi.advanceTimersByTimeAsync(116_000);

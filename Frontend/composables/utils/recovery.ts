@@ -97,6 +97,13 @@ export const BREATH_LABELS: Record<BreathPhase, string> = {
   exhale: 'Solte devagar pela boca',
 };
 
+/** A mandala abre quase toda, completa com o segundo ar e fecha devagar. */
+export const BREATH_STEPS: { id: BreathPhase; text: string; seconds: number; level: number }[] = [
+  { id: 'inhale', text: 'Inspire 3s', seconds: 3, level: 0.7 },
+  { id: 'top-up', text: 'Complete 1s', seconds: 1, level: 1.05 },
+  { id: 'exhale', text: 'Solte 6s', seconds: 6, level: 0 },
+];
+
 /** Intervalo que conta como pausa (o mesmo do servidor). */
 export const BREAK_MS = 3 * 60_000;
 
