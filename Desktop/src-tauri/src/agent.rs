@@ -81,6 +81,9 @@ pub struct Status {
     app_url: String,
     user_id: String,
     paused: bool,
+    paused_until_ms: Option<u64>,
+    /// Fora do horário de intervir.
+    quiet_hours: bool,
     active_in_app: bool,
     connected: bool,
     error: Option<String>,
@@ -124,6 +127,11 @@ impl Guardian {
     pub fn tick(&self, now: u64, read: impl FnOnce() -> Option<Foreground>) {
         let mut guard = lock(&self.state);
         let state = &mut *guard;
+        if state.settings.paused && state.settings.paused_until_ms.is_some_and(|until| now >= until) {
+            state.settings.paused = false;
+            state.settings.paused_until_ms = None;
+            self.store.save(SETTINGS, &state.settings);
+        }
         if state.settings.paused || !state.sync.active {
             state.prompt = None;
             let parts = state.tracker.close().into_iter().collect();
@@ -323,9 +331,10 @@ impl Guardian {
         }
     }
 
-    pub fn set_paused(&self, paused: bool) {
+    pub fn set_paused(&self, paused: bool, until_ms: Option<u64>) {
         let mut state = lock(&self.state);
         state.settings.paused = paused;
+        state.settings.paused_until_ms = until_ms.filter(|_| paused);
         self.store.save(SETTINGS, &state.settings);
     }
 
@@ -373,6 +382,8 @@ impl Guardian {
             app_url: state.settings.app_url.clone(),
             user_id: state.settings.user_id.clone(),
             paused: state.settings.paused,
+            paused_until_ms: state.settings.paused_until_ms,
+            quiet_hours: !state.sync.may_intervene(now_ms()),
             active_in_app: state.sync.active,
             connected: state.last_sync_ms.is_some() && state.error.is_none(),
             error: state.error.clone(),
@@ -413,6 +424,10 @@ fn next_prompt(state: &mut State, now: u64) -> Option<(Rule, Seen)> {
     if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
         return None;
     }
+    // sem marcar a visita: se o horário começar no meio dela, a pergunta vem nessa hora
+    if !state.sync.may_intervene(now) {
+        return None;
+    }
     state.checked_visit = Some(visit);
     state.recheck_ms = None;
     let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
@@ -428,7 +443,7 @@ mod tests {
     use super::*;
     use crate::{
         intention::tests::rule,
-        model::{Category, Pattern},
+        model::{Category, Pattern, Window},
     };
 
     const WATCHING: Reply = Reply { state: "watching", leave: None };
@@ -484,7 +499,7 @@ mod tests {
         assert_eq!((status.recent[0].app.as_str(), status.recent[0].seconds), ("jogo.com", 20));
         assert_eq!(status.missing_extension, Some("Edge"));
 
-        g.set_paused(true);
+        g.set_paused(true, None);
         assert_eq!(g.report_tab(report("jogo.com"), 41_000).state, "paused");
         assert_eq!(lock(&g.state).tabs.host(Browser::Chrome, 41_000), None);
         std::fs::remove_dir_all(dir).unwrap();
@@ -498,7 +513,7 @@ mod tests {
 
         let (g, dir) = guardian("local", true);
         play(&g, 0, 10);
-        g.set_paused(true);
+        g.set_paused(true, None);
         g.tick(11_000, || panic!("não podia olhar"));
         assert_eq!(g.status().pending, 1);
         std::fs::remove_dir_all(dir).unwrap();
@@ -536,6 +551,29 @@ mod tests {
         assert_eq!((g.status().recent[0].seconds, g.status().recent.len()), (30, 1));
         assert_eq!(choices(&g), [Choice::Pass]);
         assert_eq!(g.choose(Choice::Back, 91_000), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn fora_do_horario_so_conta_o_tempo() {
+        let (g, dir) = with_rule("horario");
+        lock(&g.state).sync.active_windows = Some(vec![Window { starts_at: 60_000, ends_at: 90_000 }]);
+        play(&g, 0, 59);
+        assert!(g.prompt().is_none() && g.status().current_category.is_some());
+        play(&g, 60, 60);
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn pausa_com_hora_volta_sozinha() {
+        let (g, dir) = guardian("pausa", true);
+        g.set_paused(true, Some(10_000));
+        g.tick(9_999, || panic!("não podia olhar"));
+        play(&g, 10, 14);
+        assert!(!g.is_paused() && g.status().current_category.is_some());
+        g.set_paused(true, None);
+        g.tick(u64::MAX, || panic!("não podia olhar"));
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -595,7 +633,7 @@ mod tests {
         assert_eq!(choices(&g), [Choice::Dismiss]);
         play(&g, 4_000, 4_003);
         assert!(g.prompt().is_some());
-        g.set_paused(true);
+        g.set_paused(true, None);
         g.tick(4_004_000, || panic!("não podia olhar"));
         assert!(g.prompt().is_none());
         assert_eq!(choices(&g).len(), 1);

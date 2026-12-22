@@ -18,6 +18,8 @@ pub struct Settings {
     /// Onde a tela do SecondBrain abre: é para lá que "voltar para a tarefa" leva.
     pub app_url: String,
     pub paused: bool,
+    /// Com hora para voltar; sem ela, a pausa vale até a pessoa retomar.
+    pub paused_until_ms: Option<u64>,
 }
 
 impl Default for Settings {
@@ -27,6 +29,7 @@ impl Default for Settings {
             user_id: "default-user".into(),
             app_url: "http://localhost:8080".into(),
             paused: false,
+            paused_until_ms: None,
         }
     }
 }

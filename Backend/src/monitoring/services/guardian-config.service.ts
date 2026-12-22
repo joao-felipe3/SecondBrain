@@ -9,9 +9,17 @@ import {
 } from '../rules/dopamine-sources.util';
 import type { PrivacyMatchType } from '../rules/signal-sanitizer.util';
 import type { IfThenAction, IfThenTrigger } from '../schemas/if-then-rule.schema';
+import { RoutineService } from '../../routine/routine.service';
+import {
+  activeWindows,
+  DEFAULT_SCHEDULE,
+  type ActiveWindow,
+  type GuardianSchedule,
+} from '../rules/guardian-schedule.util';
 import { GuardianConfig } from '../schemas/guardian-config.schema';
 
 export interface GuardianConfigView {
+  schedule: GuardianSchedule;
   categories: DopamineCategoryConfig[];
   shareDetails: boolean;
 }
@@ -19,6 +27,8 @@ export interface GuardianConfigView {
 /** O que o cliente do computador lê a cada sincronização. Com `active: false`, ele não observa nada. */
 export interface GuardianSyncView extends GuardianConfigView {
   active: boolean;
+  /** Quando ele pode intervir, de ontem a amanhã; `null` = a qualquer hora. */
+  activeWindows: ActiveWindow[] | null;
   /** Whitelist: o que as regras de privacidade mandam não gravar ou marcam como produtivo. */
   ignored: Array<{ matchType: PrivacyMatchType; pattern: string }>;
   rules: Array<{
@@ -32,7 +42,21 @@ export interface GuardianSyncView extends GuardianConfigView {
 
 @Injectable()
 export class GuardianConfigService {
-  constructor(@InjectModel(GuardianConfig.name) private readonly model: Model<GuardianConfig>) {}
+  constructor(
+    @InjectModel(GuardianConfig.name) private readonly model: Model<GuardianConfig>,
+    private readonly routine: RoutineService,
+  ) {}
+
+  /** As janelas em que o Guardião pode intervir, já com a rotina e as exceções dela. */
+  async windowsFor(
+    userId: string,
+    schedule: GuardianSchedule,
+    tzOffsetMinutes: number,
+    now: Date = new Date(),
+  ): Promise<ActiveWindow[] | null> {
+    const blocks = schedule.mode === 'routine' ? await this.routine.list(userId) : [];
+    return activeWindows(schedule, blocks, now, tzOffsetMinutes);
+  }
 
   /** A configuração salva sobre os padrões: categoria que ainda não foi mexida vem com a lista inicial. */
   async get(userId: string): Promise<GuardianConfigView> {
@@ -44,6 +68,7 @@ export class GuardianConfigService {
     return {
       categories: defaultDopamineCategories().map((base) => ({ ...base, ...byId.get(base.id) })),
       shareDetails: saved?.shareDetails === true,
+      schedule: { ...DEFAULT_SCHEDULE, ...saved?.schedule },
     };
   }
 
@@ -53,6 +78,14 @@ export class GuardianConfigService {
     const changes = new Map((patch.categories ?? []).map((c) => [c.id, c]));
     const next: GuardianConfigView = {
       shareDetails: patch.shareDetails ?? current.shareDetails,
+      schedule: patch.schedule
+        ? {
+            mode: patch.schedule.mode,
+            daysOfWeek: patch.schedule.daysOfWeek ?? current.schedule.daysOfWeek,
+            startMinute: patch.schedule.startMinute ?? current.schedule.startMinute,
+            endMinute: patch.schedule.endMinute ?? current.schedule.endMinute,
+          }
+        : current.schedule,
       categories: current.categories.map((category) => {
         const change = changes.get(category.id);
         if (!change) return category;

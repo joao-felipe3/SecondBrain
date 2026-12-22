@@ -54,6 +54,11 @@ describe('Guardião do OS, Fatia 1 ponta a ponta (Fase 13)', () => {
       .patch(`/settings/${USER}`)
       .send({ monitoringEnabled: true, monitoringPaused: false, monitoringAiMaxPerDay: 20 })
       .expect(200);
+    // sem isto, os testes dependeriam da hora em que rodam
+    await http
+      .patch(`/monitoring/${USER}/guardian`)
+      .send({ schedule: { mode: 'always' } })
+      .expect(200);
   });
 
   const signal = (extra: Record<string, unknown> = {}) =>

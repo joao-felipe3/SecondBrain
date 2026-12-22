@@ -12,7 +12,12 @@ import {
   UpdateIfThenRuleDto,
   UpsertPrivacyRuleDto,
 } from './dto/monitoring.dto';
-import { DraftIfThenRuleDto, GuardianChoiceDto, UpdateGuardianConfigDto } from './dto/guardian.dto';
+import {
+  DraftIfThenRuleDto,
+  GuardianChoiceDto,
+  GuardianSyncQueryDto,
+  UpdateGuardianConfigDto,
+} from './dto/guardian.dto';
 import { EmaService } from './services/ema.service';
 import {
   GuardianConfigService,
@@ -112,7 +117,10 @@ export class MonitoringController {
 
   @Get(':userId/guardian/sync')
   @ApiOperation({ summary: 'Tudo o que o cliente do Guardião precisa, numa leitura só' })
-  async syncGuardian(@Param('userId') userId: string): Promise<GuardianSyncView> {
+  async syncGuardian(
+    @Param('userId') userId: string,
+    @Query() query: GuardianSyncQueryDto,
+  ): Promise<GuardianSyncView> {
     const [status, config, rules, ignored] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
@@ -122,6 +130,7 @@ export class MonitoringController {
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
+      activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
       ignored,
       rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
         id: String(_id),

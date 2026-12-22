@@ -10,6 +10,7 @@ const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), re
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
 
 const config = (): GuardianConfigView => ({
+  schedule: { mode: 'routine', daysOfWeek: [1, 2, 3, 4, 5], startMinute: 540, endMinute: 1080 },
   shareDetails: false,
   categories: [
     {
@@ -29,7 +30,7 @@ beforeEach(() => {
 
 describe('Guardião: fontes e cotas (Fase 13, Fatia 1)', () => {
   const mountTab = async () => {
-    http.get.mockResolvedValue(config());
+    http.get.mockImplementation(async (url: string) => (url.endsWith('/guardian') ? config() : []));
     http.patch.mockImplementation(async () => config());
     const wrapper = mount(DopamineSourcesTab);
     await flushPromises();

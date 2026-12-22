@@ -4,6 +4,7 @@ import { AIModule } from '../ai/ai.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
+import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { MonitoringEventsListener } from './listeners/monitoring-events.listener';
@@ -33,6 +34,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
     SettingsModule,
     GamificationModule,
     PomodoroModule,
+    RoutineModule,
     TaskStoreModule,
     ProjectStoreModule,
     MongooseModule.forFeature([

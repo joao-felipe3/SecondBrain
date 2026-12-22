@@ -42,10 +42,17 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
   libera, mas fica registrado como dispensa.
 - O tempo com a tela aberta não conta na visita. A escolha vai para `POST /monitoring/:userId/guardian/interventions`.
 
+## Pausa e silêncio
+
+- **Pausa:** pela bandeja, pela janela ou na aba Guardião da Torre de Vigília. "Por 1 hora" volta sozinha.
+- **Silêncio:** fora do horário o tempo continua contando, mas a tela da intenção e os avisos não aparecem. O padrão são os
+  blocos de trabalho e aula da rotina; sem eles, o dia todo menos o sono. Também dá para escolher um horário ou "a
+  qualquer hora".
+- O backend manda as janelas prontas, de ontem a amanhã. Sem conexão por mais que isso, o Guardião fica em silêncio.
+
 ## Limites de hoje
 
 - Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
 - Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
 - Regras de cota e os outros tipos de aviso continuam aparecendo só no app.
-- A tela da intenção ainda aparece a qualquer hora: o silêncio fora do trabalho e da rotina vem no item 8.
 - Não inicia junto com o Windows.

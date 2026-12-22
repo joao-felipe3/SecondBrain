@@ -1,6 +1,8 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsBoolean,
   IsIn,
@@ -16,6 +18,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { SCHEDULE_MODES, type ScheduleMode } from '../rules/guardian-schedule.util';
 import { GUARDIAN_CHOICES, type GuardianChoice } from '../rules/intervention-types';
 import {
   DOPAMINE_CATEGORY_IDS,
@@ -59,7 +62,39 @@ export class DopamineCategoryDto {
   dailyQuotaMinutes?: number | null;
 }
 
+export class GuardianScheduleDto {
+  @IsIn(SCHEDULE_MODES)
+  mode!: ScheduleMode;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(7)
+  @ArrayUnique()
+  @IsInt({ each: true })
+  @Min(0, { each: true })
+  @Max(6, { each: true })
+  daysOfWeek?: number[];
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  startMinute?: number;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1439)
+  endMinute?: number;
+}
+
 export class UpdateGuardianConfigDto {
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => GuardianScheduleDto)
+  schedule?: GuardianScheduleDto;
+
   @IsOptional()
   @IsBoolean()
   shareDetails?: boolean;
@@ -93,4 +128,13 @@ export class GuardianChoiceDto {
 
   @IsISO8601()
   occurredAt!: string;
+}
+
+export class GuardianSyncQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(-840)
+  @Max(840)
+  tzOffsetMinutes?: number;
 }

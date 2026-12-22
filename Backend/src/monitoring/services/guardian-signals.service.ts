@@ -7,6 +7,7 @@ import { PomodoroService } from '../../pomodoro/pomodoro.service';
 import { SettingsService } from '../../settings/settings.service';
 import type { RecordSignalDto } from '../dto/monitoring.dto';
 import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
+import { isActiveAt } from '../rules/guardian-schedule.util';
 import { sanitizeContextSignal } from '../rules/signal-sanitizer.util';
 import { ContextSignal } from '../schemas/context-signal.schema';
 import { GuardianConfigService } from './guardian-config.service';
@@ -116,7 +117,8 @@ export class GuardianSignalsService {
         await this.markInterruption(userId, { category, durationSeconds, occurredAt });
       }
       const endedAt = occurredAt.getTime() + durationSeconds * 1000;
-      if (now.getTime() - endedAt <= FRESH_MS) {
+      const windows = await this.config.windowsFor(userId, config.schedule, tz, now);
+      if (now.getTime() - endedAt <= FRESH_MS && isActiveAt(windows, now)) {
         if (isNewVisit) await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
         if (configured.dailyQuotaMinutes) {
           const used = await this.usedSeconds(userId, dayKey, category);

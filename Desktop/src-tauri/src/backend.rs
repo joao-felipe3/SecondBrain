@@ -8,6 +8,7 @@ use ureq::{
 };
 
 use crate::{
+    clock::tz_offset_minutes,
     model::{Outgoing, SyncData},
     store::Settings,
 };
@@ -43,7 +44,10 @@ fn describe(error: &ureq::Error) -> String {
 
 impl Backend {
     pub fn sync(&self, settings: &Settings) -> Result<SyncData, String> {
-        let url = format!("{}/monitoring/{}/guardian/sync", settings.backend_url, settings.user_id);
+        let mut url = format!("{}/monitoring/{}/guardian/sync", settings.backend_url, settings.user_id);
+        if let Some(offset) = tz_offset_minutes() {
+            url += &format!("?tzOffsetMinutes={offset}");
+        }
         let mut response = self.agent.get(url).call().map_err(|e| describe(&e))?;
         response.body_mut().read_json().map_err(|_| "resposta inesperada do servidor".into())
     }
@@ -111,11 +115,12 @@ mod tests {
 
     #[test]
     fn le_a_sincronizacao() {
-        let body = r#"{"active":true,"shareDetails":false,"categories":[{"id":"games","enabled":true,"sources":[{"matchType":"app","pattern":"steam.exe"}],"dailyQuotaMinutes":null}],"ignored":[{"matchType":"keyword","pattern":"aula"}],"rules":[{"id":"1","name":"r","trigger":{"type":"dopamine-source"},"action":{"type":"soft-block"},"cooldownMinutes":30}]}"#;
+        let body = r#"{"active":true,"activeWindows":[{"startsAt":10,"endsAt":20}],"shareDetails":false,"categories":[{"id":"games","enabled":true,"sources":[{"matchType":"app","pattern":"steam.exe"}],"dailyQuotaMinutes":null}],"ignored":[{"matchType":"keyword","pattern":"aula"}],"rules":[{"id":"1","name":"r","trigger":{"type":"dopamine-source"},"action":{"type":"soft-block"},"cooldownMinutes":30}]}"#;
         let (settings, server) = serve("200 OK", body);
         let data = Backend::default().sync(&settings).unwrap();
+        assert!(data.may_intervene(10) && !data.may_intervene(20));
         assert!(data.active && data.rules.len() == 1 && data.ignored.len() == 1);
-        assert!(server.join().unwrap().starts_with("GET /monitoring/ana/guardian/sync "));
+        assert!(server.join().unwrap().starts_with("GET /monitoring/ana/guardian/sync?tzOffsetMinutes="));
     }
 
     #[test]

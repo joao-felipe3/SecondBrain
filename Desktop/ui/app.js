@@ -4,13 +4,18 @@ const $ = (id) => document.getElementById(id);
 const label = (id) => LABELS[id] ?? id;
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
+const clock = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
 function duration(seconds) {
   if (seconds < 60) return `${seconds} s`;
   return `${Math.round(seconds / 60)} min`;
 }
 
 function describe(s) {
-  if (s.paused) return ['', 'Pausado neste computador', 'Nenhuma janela está sendo observada.'];
+  if (s.paused) {
+    const until = s.pausedUntilMs ? ` Volto às ${clock(s.pausedUntilMs)}.` : '';
+    return ['', 'Pausado neste computador', `Nenhuma janela está sendo observada.${until}`];
+  }
   if (!s.connected) {
     const why = s.error ?? 'conectando';
     const rest = s.activeInApp
@@ -23,6 +28,13 @@ function describe(s) {
       '',
       'Desligado no SecondBrain',
       'Ative o monitoramento em Configurações, na parte de Vigília, para eu começar.',
+    ];
+  }
+  if (s.quietHours) {
+    return [
+      'on',
+      'Em silêncio',
+      'Fora do horário que você escolheu: conto o tempo, mas não pergunto nada.',
     ];
   }
   if (s.currentCategory) return ['on', 'De olho', `Agora: ${label(s.currentCategory)}.`];
@@ -56,15 +68,13 @@ function render(s) {
   $('extension').hidden = !warning;
   $('extension').textContent = warning;
   $('pause').textContent = s.paused ? 'Voltar a observar' : 'Pausar neste computador';
+  $('pause-hour').hidden = s.paused;
   $('empty').hidden = s.recent.length > 0;
   $('recent').replaceChildren(
     ...s.recent.map((visit) => {
       const row = document.createElement('li');
       const time = document.createElement('time');
-      time.textContent = new Date(visit.atMs).toLocaleTimeString('pt-BR', {
-        hour: '2-digit',
-        minute: '2-digit',
-      });
+      time.textContent = clock(visit.atMs);
       const what = document.createElement('span');
       what.textContent = visit.app ? `${label(visit.category)} (${visit.app})` : label(visit.category);
       const long = document.createElement('b');
@@ -85,6 +95,11 @@ const refresh = async () => render(await invoke('status'));
 
 $('pause').addEventListener('click', async () => {
   await invoke('set_paused', { paused: !current?.paused });
+  await refresh();
+});
+
+$('pause-hour').addEventListener('click', async () => {
+  await invoke('set_paused', { paused: true, minutes: 60 });
   await refresh();
 });
 

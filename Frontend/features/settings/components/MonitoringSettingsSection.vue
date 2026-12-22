@@ -4,7 +4,7 @@
     <v-checkbox
       v-model="monitoringEnabled"
       label="Ativar monitoramento assistido (opt-in)"
-      hint="Pergunta periodicamente em que você está e aceita sinais do app ou do futuro Guardião do OS."
+      hint="Pergunta periodicamente em que você está e aceita sinais do app e do Guardião do computador."
       persistent-hint
       :color="accent"
     />

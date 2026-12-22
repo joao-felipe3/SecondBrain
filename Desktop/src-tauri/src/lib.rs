@@ -39,9 +39,13 @@ fn status(guardian: State<'_, Arc<Guardian>>) -> Status {
 }
 
 #[tauri::command]
-fn set_paused(paused: bool, guardian: State<'_, Arc<Guardian>>, item: State<'_, PauseItem>) {
-    guardian.set_paused(paused);
-    let _ = item.0.set_checked(paused);
+fn set_paused(
+    paused: bool,
+    minutes: Option<u64>,
+    guardian: State<'_, Arc<Guardian>>,
+    item: State<'_, PauseItem>,
+) {
+    pause(&guardian, &item, paused, minutes);
 }
 
 #[tauri::command]
@@ -105,9 +109,14 @@ fn show(app: &AppHandle, label: &'static str) {
     });
 }
 
+fn pause(guardian: &Guardian, item: &PauseItem, paused: bool, minutes: Option<u64>) {
+    guardian.set_paused(paused, minutes.map(|m| now_ms() + m * 60_000));
+    let _ = item.0.set_checked(paused);
+}
+
 fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Abrir o Guardião", true, None::<&str>)?;
-    let pause = CheckMenuItem::with_id(
+    let pause_item = CheckMenuItem::with_id(
         app,
         "pause",
         "Pausar neste computador",
@@ -115,9 +124,10 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
         guardian.is_paused(),
         None::<&str>,
     )?;
+    let hour = MenuItem::with_id(app, "pause-hour", "Pausar por 1 hora", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &pause, &quit])?;
-    app.manage(PauseItem(pause));
+    let menu = Menu::with_items(app, &[&open, &hour, &pause_item, &quit])?;
+    app.manage(PauseItem(pause_item));
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Guardião SecondBrain")
@@ -126,10 +136,9 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "open" => show(app, MAIN),
             "pause" => {
-                let paused = !guardian.is_paused();
-                guardian.set_paused(paused);
-                let _ = app.state::<PauseItem>().0.set_checked(paused);
+                pause(&guardian, &app.state::<PauseItem>(), !guardian.is_paused(), None);
             }
+            "pause-hour" => pause(&guardian, &app.state::<PauseItem>(), true, Some(60)),
             "quit" => {
                 guardian.finish();
                 app.exit(0);
@@ -187,6 +196,11 @@ pub fn run() {
             let handle = app.handle().clone();
             thread::spawn(move || loop {
                 watcher.tick(now_ms(), foreground::read);
+                let item = &handle.state::<PauseItem>().0;
+                if !watcher.is_paused() && item.is_checked().unwrap_or(false) {
+                    // a pausa de 1 hora acabou
+                    let _ = item.set_checked(false);
+                }
                 follow_prompt(&handle, watcher.prompt().is_some());
                 thread::sleep(LOOK_EVERY);
             });

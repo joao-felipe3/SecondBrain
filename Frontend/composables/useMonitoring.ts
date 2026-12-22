@@ -59,12 +59,22 @@ export interface DopamineCategoryView {
   dailyQuotaMinutes: number | null;
 }
 
+/** Quando o Guardião pode intervir; fora disso ele só conta o tempo. */
+export interface GuardianSchedule {
+  mode: 'routine' | 'custom' | 'always';
+  daysOfWeek: number[];
+  startMinute: number;
+  endMinute: number;
+}
+
 export interface GuardianConfigView {
+  schedule: GuardianSchedule;
   categories: DopamineCategoryView[];
   shareDetails: boolean;
 }
 
 export interface GuardianConfigPatch {
+  schedule?: Pick<GuardianSchedule, 'mode'> & Partial<GuardianSchedule>;
   shareDetails?: boolean;
   categories?: Array<Pick<DopamineCategoryView, 'id'> & Partial<DopamineCategoryView>>;
 }

@@ -73,6 +73,13 @@ button:hover {
   outline: 2px solid #e0a84e;
   outline-offset: 2px;
 }
+.pauses {
+  display: flex;
+  gap: 10px;
+}
+#pause {
+  flex: 1;
+}
 ul {
   margin: 0;
   padding: 0;

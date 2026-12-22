@@ -35,10 +35,21 @@ pub struct Rule {
     pub cooldown_minutes: f64,
 }
 
+/// Um período em que o Guardião pode intervir, em ms desde 1970.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Window {
+    pub starts_at: u64,
+    pub ends_at: u64,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SyncData {
     pub active: bool,
+    /// `None`: a qualquer hora.
+    #[serde(default)]
+    pub active_windows: Option<Vec<Window>>,
     #[serde(default)]
     pub share_details: bool,
     #[serde(default)]
@@ -47,6 +58,14 @@ pub struct SyncData {
     pub ignored: Vec<Pattern>,
     #[serde(default)]
     pub rules: Vec<Rule>,
+}
+
+impl SyncData {
+    /// Fora do trabalho e da rotina, o tempo conta, mas nada aparece.
+    pub fn may_intervene(&self, now_ms: u64) -> bool {
+        let Some(windows) = &self.active_windows else { return true };
+        windows.iter().any(|w| (w.starts_at..w.ends_at).contains(&now_ms))
+    }
 }
 
 /// O título da janela não existe aqui de propósito: ele nunca sai do computador.

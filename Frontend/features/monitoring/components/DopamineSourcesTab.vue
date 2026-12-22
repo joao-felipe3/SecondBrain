@@ -1,11 +1,16 @@
 <template>
   <div class="dopamine-tab">
     <p class="dopamine-note">
-      O Guardião do computador ainda não existe: por enquanto estas listas só ficam guardadas para quando
-      ele for instalado.
+      Vale para o Guardião instalado no seu computador. As mudanças chegam a ele em até 30 segundos.
     </p>
 
     <p v-if="error" class="dopamine-error" role="alert">{{ error }}</p>
+
+    <GuardianControls
+      v-if="guardian"
+      :schedule="guardian.schedule"
+      @change="run({ schedule: $event })"
+    />
 
     <section
       v-for="category in guardian?.categories ?? []"
@@ -82,6 +87,7 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
+import GuardianControls from '~/features/monitoring/components/GuardianControls.vue';
 import {
   DOPAMINE_CATEGORY_LABELS as LABELS,
   useMonitoring,
