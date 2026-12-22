@@ -7,6 +7,7 @@ import type { Connection } from 'mongoose';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
 import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
+import { GameEventsListener } from '@src/gamification/listeners/game-events.listener';
 import { EXIT_PHRASE } from '@src/monitoring/rules/focus-contract.util';
 import {
   FocusContractService,
@@ -132,6 +133,117 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
     await http.delete(`/monitoring/outra/guardian/contracts/${current}`).expect(404);
     const { open, recent } = await list();
     expect([open[0].id, recent[0].state]).toEqual([current, 'cancelled']);
+  });
+
+  describe('consequências no jogo (item 16)', () => {
+    const settings = (patch: object) => http.patch(`/settings/${USER}`).send(patch).expect(200);
+    const bonuses = async () =>
+      (await conn.collection('game_ledger').find({ userId: USER, kind: 'bonus' }).toArray()).map(
+        (entry) => entry.deltas.xp,
+      );
+    /** Um contrato de `minutes` que o Guardião viu valendo. Os seguintes do dia vêm depois dele. */
+    const live = async (from: number, minutes: number) => {
+      const id = await make(from, from + minutes);
+      await service.forGuardian(USER, at(from + 1));
+      return id;
+    };
+    const recent = async (minutes: number, id: string) =>
+      (await service.overview(USER, at(minutes))).recent.find((c) => c.id === id);
+    const leave = async () => {
+      const id = await make(0, 120);
+      await service.requestExit(USER, id, at(1));
+      const { stakes } = await service.confirmExit(USER, id, EXIT_PHRASE, at(12));
+      return stakes;
+    };
+    const focusXp = async (minutes: number) => {
+      const end = at(minutes);
+      // direto no jogo: a rota recusa sessões no futuro
+      await app.get(GameEventsListener).onSessionLogged({
+        userId: USER,
+        session: {
+          id: `s${minutes}`,
+          kind: 'maker',
+          plannedSeconds: 5400,
+          actualSeconds: 5400,
+          completed: true,
+          startedAt: new Date(end.getTime() - 5400_000).toISOString(),
+          endedAt: end.toISOString(),
+        },
+      } as never);
+      const entry = await conn
+        .collection('game_ledger')
+        .findOne({ userId: USER, kind: 'focus-session', 'source.refId': `s${minutes}` });
+      if (!entry) throw new Error('o foco não rendeu nada');
+      return entry;
+    };
+
+    it('cumprido rende XP depois da tolerância, com teto e uma vez só', async () => {
+      const id = await live(0, 90);
+      expect((await recent(95, id))?.bonusXp).toBeNull();
+      expect((await recent(101, id))?.bonusXp).toBe(15);
+      await service.forGuardian(USER, at(102));
+      expect(await bonuses()).toEqual([15]);
+      expect((await recent(103, id))?.bonusXp).toBe(15);
+    });
+
+    it('dois pedidos ao mesmo tempo pagam uma vez e guardam o valor pago', async () => {
+      const id = await live(0, 24 * 60);
+      const late = 24 * 60 + 11;
+      await Promise.all([1, 2, 3].map(() => service.overview(USER, at(late))));
+      expect(await bonuses()).toEqual([20]);
+      expect((await recent(late, id))?.bonusXp).toBe(20);
+    });
+
+    it('sem bônus: deixar passar, quebra, emergência ou Guardião que não estava lá', async () => {
+      const passed = await live(0, 30);
+      await service.recordChoice(
+        USER,
+        { clientEventId: 'p-1', choice: 'pass', occurredAt: at(5).toISOString() },
+        at(6),
+      );
+      const broken = await live(31, 30);
+      await service.recordEvent(
+        USER,
+        {
+          clientEventId: 'q-1',
+          contractId: broken,
+          kind: 'client-closed',
+          occurredAt: at(40).toISOString(),
+        },
+        at(41),
+      );
+      const urgent = await live(62, 30);
+      await service.emergency(USER, urgent, undefined, at(70));
+      const unseen = await make(93, 123);
+      await service.overview(USER, at(200));
+      expect(await bonuses()).toEqual([]);
+      expect((await recent(200, passed))?.bonusXp).toBe(0);
+      expect((await recent(200, unseen))?.state).toBe('kept');
+      expect((await service.overview(USER, at(200))).stakes.penaltyUntil).toBeNull();
+    });
+
+    it('sair antes corta 15% do XP por 2 horas, e só dali para a frente', async () => {
+      expect(await leave()).toEqual({
+        bonus: true,
+        exitPenalty: true,
+        penaltyUntil: at(132).toISOString(),
+      });
+      const [before, during, after] = [await focusXp(5), await focusXp(60), await focusXp(140)];
+      expect(during.modifiers).toContain('contract-exit');
+      expect(during.deltas.xp).toBe(Math.round(before.deltas.xp * 0.85));
+      expect(during.deltas.xp).toBeLessThan(before.deltas.xp);
+      expect(during.deltas.coins).toBe(before.deltas.coins);
+      expect(after.deltas).toEqual(before.deltas);
+    });
+
+    it.each([{ gentleMode: true }, { penaltiesEnabled: false }])(
+      'com %o, sair não custa nada',
+      async (patch) => {
+        await settings(patch);
+        expect(await leave()).toMatchObject({ exitPenalty: false, penaltyUntil: null });
+        expect((await focusXp(60)).modifiers).not.toContain('contract-exit');
+      },
+    );
   });
 
   describe('listas congeladas', () => {

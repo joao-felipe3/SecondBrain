@@ -59,6 +59,14 @@ export class FocusContract extends Document {
 
   @Prop({ type: [Object], default: [] })
   breaches!: ContractBreach[];
+
+  /** Quando o Guardião do computador buscou este contrato já valendo. Sem isso, nada foi coberto e não há bônus. */
+  @Prop({ type: Date, default: null })
+  guardianSeenAt!: Date | null;
+
+  /** XP pago por cumprir (item 16); `null` enquanto não foi acertado. */
+  @Prop({ type: Number, default: null })
+  bonusXp!: number | null;
 }
 
 export const FocusContractSchema = SchemaFactory.createForClass(FocusContract);

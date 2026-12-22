@@ -21,6 +21,8 @@ export interface FocusContractView {
   exit: { readyAt: string; expiresAt: string } | null;
   breaches: Array<{ kind: string; label: string; at: string }>;
   passes: number;
+  /** XP que ele rendeu; `null` enquanto não foi acertado (10 min depois do fim). */
+  bonusXp: number | null;
 }
 
 export interface FocusContractsView {
@@ -28,6 +30,8 @@ export interface FocusContractsView {
   recent: FocusContractView[];
   exitsUsed: number;
   exitPhrase: string;
+  /** O que os contratos mudam no jogo, com as configurações de agora. */
+  stakes: { bonus: boolean; exitPenalty: boolean; penaltyUntil: string | null };
   fixedAllowlist: Array<{ label: string; items: Array<{ matchType: string; pattern: string }> }>;
 }
 

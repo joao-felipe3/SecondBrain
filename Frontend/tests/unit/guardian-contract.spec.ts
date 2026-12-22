@@ -30,6 +30,7 @@ const contract = (extra: Partial<FocusContractView> = {}): FocusContractView => 
   exit: null,
   breaches: [],
   passes: 0,
+  bonusXp: null,
   ...extra,
 });
 const view = (extra: Partial<FocusContractsView> = {}): FocusContractsView => ({
@@ -37,6 +38,7 @@ const view = (extra: Partial<FocusContractsView> = {}): FocusContractsView => ({
   recent: [],
   exitsUsed: 0,
   exitPhrase: 'Escolho sair',
+  stakes: { bonus: true, exitPenalty: true, penaltyUntil: null },
   fixedAllowlist: [{ label: 'Chamadas', items: [{ matchType: 'app', pattern: 'zoom.exe' }] }],
   ...extra,
 });
@@ -83,6 +85,8 @@ describe('contrato de foco (Fase 13, itens 12, 14, 17 e 18)', () => {
     expect(text).toContain('10 minutos de espera e uma frase digitada, até 1 vez');
     expect(text).toContain('Redes sociais, Vídeo curto, Jogos');
     expect(text).toContain('Nada é fechado à força');
+    expect(text).toContain('até 20 XP');
+    expect(text).toContain('15% menos XP por 2 horas');
 
     current = view({ open: [contract()] });
     await click('Confirmo este contrato');
@@ -98,6 +102,24 @@ describe('contrato de foco (Fase 13, itens 12, 14, 17 e 18)', () => {
       },
     ]);
     expect(w.text()).toContain('Faltam 1 h 20 min');
+  });
+
+  it('mostra o XP do contrato cumprido e até quando vale a penalidade da saída', async () => {
+    current = view({
+      recent: [contract({ state: 'kept', bonusXp: 15 }), contract({ id: 'c2', state: 'left-early' })],
+      stakes: { bonus: true, exitPenalty: true, penaltyUntil: at(90) },
+    });
+    const w = await mountTab();
+    expect(w.text()).toContain('Cumprido, +15 XP');
+    expect(w.text()).toContain('15% menos XP até');
+  });
+
+  it('com as penalidades ou o jogo desligados, não fala do que não acontece', async () => {
+    current = view({ stakes: { bonus: false, exitPenalty: false, penaltyUntil: null } });
+    const w = await mountTab();
+    await click('Fazer um contrato');
+    await click('Ver o que muda');
+    expect(w.text()).not.toContain('XP');
   });
 
   it('com Energia ou Sanidade críticas, sugere voltar ao modo Guardião e só encerra no clique', async () => {

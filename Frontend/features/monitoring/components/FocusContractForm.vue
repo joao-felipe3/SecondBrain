@@ -68,6 +68,14 @@
         {{ draft.weeklyExitLimit === 1 ? '1 vez' : `${draft.weeklyExitLimit} vezes` }} em 7 dias.
       </li>
       <li v-else>Não há saída antecipada: antes do fim, só a emergência encerra.</li>
+      <li v-if="stakes.bonus">
+        Cumprir sem “deixar passar” e sem quebra rende 5 XP a cada 30 minutos, até 20 XP, uma vez por
+        dia.
+      </li>
+      <li v-if="stakes.exitPenalty && draft.weeklyExitLimit">
+        Se você sair antes, tarefas e focos rendem 15% menos XP por 2 horas. Você não perde nada do que
+        já tem.
+      </li>
       <li>A emergência encerra na hora, sem espera, e só registra o motivo que você quiser dar.</li>
       <li>
         Fechar o Guardião, tirar a extensão, mexer no relógio ou pausar por mais de 1 minuto continua
@@ -96,10 +104,13 @@ import {
   DOPAMINE_CATEGORY_LABELS as LABELS,
   type DopamineCategoryId,
 } from '~/composables/useMonitoring';
-import type { NewFocusContract } from '~/features/monitoring/composables/useFocusContracts';
+import type {
+  FocusContractsView,
+  NewFocusContract,
+} from '~/features/monitoring/composables/useFocusContracts';
 import { when } from '~/features/monitoring/utils/contractTime';
 
-defineProps<{ busy: boolean }>();
+defineProps<{ busy: boolean; stakes: FocusContractsView['stakes'] }>();
 const emit = defineEmits<{ confirm: [contract: NewFocusContract]; close: [] }>();
 
 const SESSIONS = [25, 50, 90];

@@ -75,6 +75,9 @@
             Começa uma espera de {{ active.waitMinutes }} minutos. Restam
             {{ active.weeklyExitLimit - contracts.exitsUsed }} de {{ active.weeklyExitLimit }} saídas nos
             últimos 7 dias.
+            <template v-if="contracts.stakes.exitPenalty">
+              Saindo antes, tarefas e focos rendem 15% menos XP por 2 horas.
+            </template>
           </p>
         </template>
         <p v-else class="contract-hint">
@@ -107,8 +110,17 @@
             Fazer um contrato
           </button>
         </template>
-        <FocusContractForm v-else :busy="busy" @confirm="onConfirm" @close="making = false" />
+        <FocusContractForm
+          v-else
+          :busy="busy"
+          :stakes="contracts.stakes"
+          @confirm="onConfirm"
+          @close="making = false"
+        />
       </section>
+      <p v-if="penaltyUntil" class="contract-hint" role="status">
+        Pela saída antecipada, tarefas e focos rendem 15% menos XP até {{ when(penaltyUntil) }}.
+      </p>
       <p v-if="error" class="contract-problem" role="alert">{{ error }}</p>
 
       <section v-if="scheduled.length" class="contract-card" aria-label="Agendados">
@@ -183,6 +195,10 @@ const now = ref(Date.now());
 const msTo = (iso: string) => new Date(iso).getTime() - now.value;
 const active = computed(() => contracts.value?.open.find((c) => c.state === 'active') ?? null);
 const scheduled = computed(() => contracts.value?.open.filter((c) => c.state === 'scheduled') ?? []);
+const penaltyUntil = computed(() => {
+  const until = contracts.value?.stakes.penaltyUntil;
+  return until && msTo(until) > 0 ? until : null;
+});
 const names = ({ categories }: FocusContractView) => categories.map((id) => LABELS[id]).join(', ');
 
 /** Algo começou, acabou ou venceu desde a última leitura? */
@@ -225,10 +241,10 @@ async function onEmergency(id: string) {
   if (await emergency(id, reason.value)) reason.value = '';
 }
 
-function outcome({ state, breaches }: FocusContractView): string {
+function outcome({ state, breaches, bonusXp }: FocusContractView): string {
   switch (state) {
     case 'kept':
-      return 'Cumprido';
+      return bonusXp ? `Cumprido, +${bonusXp} XP` : 'Cumprido';
     case 'broken':
       return `Até o fim, com ${breaches.length === 1 ? '1 quebra' : `${breaches.length} quebras`}`;
     case 'left-early':

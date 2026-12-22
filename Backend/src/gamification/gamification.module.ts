@@ -12,6 +12,7 @@ import { RoutineModule } from '../routine/routine.module';
 import { GameLedgerEntry, GameLedgerSchema } from './schemas/game-ledger.schema';
 import { CharacterState, CharacterStateSchema } from './schemas/character-state.schema';
 import { GameLedgerService } from './services/game-ledger.service';
+import { ContractRewardsService } from './services/contract-rewards.service';
 import { CharacterService } from './services/character.service';
 import { GameBackfillService } from './services/backfill.service';
 import { HpService } from './services/hp.service';
@@ -89,6 +90,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     VitalsService,
     SanityPressureService,
     EffortService,
+    ContractRewardsService,
     RewardsService,
     CyclesService,
     LootService,
@@ -105,6 +107,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     VitalLogService,
     DayEnergyService,
     EffortService,
+    ContractRewardsService,
     SkillTreeService,
   ],
 })

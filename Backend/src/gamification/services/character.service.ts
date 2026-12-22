@@ -41,6 +41,7 @@ import {
   type GameStatus,
 } from '../rules/character-snapshot.util';
 import { activeModifiers, type ModifierState } from '../rules/active-modifiers';
+import type { ContractExit } from '../rules/contract-rules.util';
 import { levelForXp } from '../rules/reward-rules.util';
 import { localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import type { RewardWeights } from '../rules/reward-rules.util';
@@ -84,6 +85,7 @@ export class CharacterService {
     const today = localDayKey(now, tz);
     const skills = CharacterService.skillStateOf(extra);
     const vitals = {
+      contractExit: extra.contractExit as ContractExit | undefined,
       sleptWell: (await this.durability.sleepOn(userId, today)) === 'good',
       sanity: clampSanity(extra.sanity),
     };
@@ -299,6 +301,7 @@ export class CharacterService {
     const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;
     const activeIds = activeModifiers(settings, {
       smallWinsUntil,
+      contractExit: extra.contractExit as ContractExit | undefined,
       now,
       durability: durability.value,
       durabilityBypassDay: durability.bypassToday ? today : null,

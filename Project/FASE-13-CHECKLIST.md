@@ -72,7 +72,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 - [x] `combo-breaker` quando a distração quebra um foco: chamar `CombatService.interruptCombat`, nunca `drainSanity` (5).
 - [x] Uma distração absorvida pelo Escudo não é cobrada de novo: a do Guardião usa o motivo `guardian`, que respeita o
       Escudo, e a mesma distração registrada à mão até 2 min depois também não cobra.
-- [ ] Bônus por contrato cumprido e debuff temporário por saída, no pipeline de modificadores, sem perda permanente (16).
+- [x] Bônus por contrato cumprido e debuff temporário por saída, no pipeline de modificadores, sem perda permanente (16).
+      Cumprido: 5 XP a cada 30 min, até 20, uma vez por dia. Saída antecipada: −15% de XP em tarefas e focos por 2 h.
 - [x] A distração quebra o foco em qualquer horário, como o bloqueio suave: o horário do Guardião só cala os avisos (5, 8).
 - [x] O Bloco Maker com distração vista pelo Guardião não conta como limpo (5).
 - [x] Sugerir voltar ao modo Guardião com Energia ou Sanidade críticas (19).

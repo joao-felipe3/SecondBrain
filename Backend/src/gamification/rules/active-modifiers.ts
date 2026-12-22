@@ -4,6 +4,7 @@ import type { RewardModifier } from './reward-modifiers';
 import { deepFocusModifier, isActiveTier, variableRewardModifier } from './bonus-rules.util';
 import { criticalSanityModifier, restedXpModifier } from './day-energy.util';
 import { VITAL_THRESHOLDS } from './vitals-view.util';
+import { earlyExitActive, earlyExitModifier, type ContractExit } from './contract-rules.util';
 import { SMALL_WINS_TUNING } from './consistency-rules.util';
 import { DURABILITY_TUNING, durabilityPenaltyModifier } from './durability-rules.util';
 import { resolveCharacterClass, type CharacterClass, type CharacterClassId } from './character-classes';
@@ -49,6 +50,8 @@ export const anchorComboModifier: RewardModifier = {
 export interface ModifierState {
   /** Fim do modo vitórias pequenas (ISO), se ligado. */
   smallWinsUntil?: string | null;
+  /** Última saída antecipada de um contrato de foco. */
+  contractExit?: ContractExit | null;
   /** Agora, para comparar a janela. */
   now?: Date;
   /** Durabilidade atual (0 a 100), quando habilitada. */
@@ -175,6 +178,13 @@ export function activeModifiers(
     !settings.gentleMode
   ) {
     list.push(criticalSanityModifier);
+  }
+  if (
+    earlyExitActive(state.contractExit, state.now ?? new Date()) &&
+    settings.penaltiesEnabled !== false &&
+    !settings.gentleMode
+  ) {
+    list.push(earlyExitModifier);
   }
   if (settings.gentleMode) list.push(gentleModifier);
   return list;
