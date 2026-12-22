@@ -24,7 +24,7 @@
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
-| Fase 14 - Vitais do Herói                         | 26    | 25/26       | 25/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
+| Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
 | Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
@@ -1195,7 +1195,7 @@
 | #   | Requisito                                                                                                                                                                                                                | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
 | 5   | Painel com as quatro barras na ficha do herói (tecla C) e no HUD, com tendência de 7 dias e “por que mudou”: os últimos eventos que mexeram em cada barra                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 6   | Renderizar “Energia” como barra gamificada e aplicar buffs/debuffs (ex.: “Mente Límpida”, “Névoa Mental”). O herói reage visualmente aos vitais (cansado, ferido, armadura amassada como já acontece com a Durabilidade) | Funcional |    🟡     |    🟡    |   ✅    | ⬜  |
+| 6   | Renderizar “Energia” como barra gamificada e aplicar buffs/debuffs (ex.: “Mente Límpida”, “Névoa Mental”). O herói reage visualmente aos vitais (cansado, ferido, armadura amassada como já acontece com a Durabilidade) | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 7   | Avisos leves quando um vital cruza um limiar crítico, com uma sugestão de recuperação. Respeita o Modo Gentil e não usa notificação agressiva                                                                            | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Energia do dia (manual-first)

@@ -313,7 +313,7 @@ describe('estado do personagem e falas do NPC', () => {
   it('npcLines: comenta o check-in, a vida baixa e o nível; pausado e desligado mudam a conversa', () => {
     const lines = npcLines(snap({ mood: today('distracted'), hp: 30, level: 4, xpToNext: 55 }) as any);
     expect(lines[0]).toContain('Dia disperso');
-    expect(lines.some((l) => l.includes('cansado'))).toBe(true);
+    expect(lines.some((l) => l.includes('machucado'))).toBe(true);
     expect(lines.at(-1)).toBe('Nível 4! Faltam 55 XP para o próximo.');
     expect(npcLines(snap() as any)[0]).toContain('Como está o seu dia?');
     expect(npcLines(snap({ status: 'paused' }) as any)).toEqual([

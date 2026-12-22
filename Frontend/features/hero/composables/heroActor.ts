@@ -2,6 +2,7 @@
 // foco em andamento, nível novo); aqui se decide o que o herói faz (parâmetros do corpo e gesto). O desenho
 // (`HeroAvatar` + o boneco do `GuildPuppetCanvas`) só executa. A Fase 10 liga o servidor (FSM de combate) à
 // `COMBAT_STATE_MAP` sem mexer no desenho (ver Project/adr/015-hero-actor-and-stage.md).
+import type { HeroWound } from '~/composables/utils/character';
 import type { HeroBodyParams } from '~/features/hero/composables/useWellbeing';
 
 /** Estados que duram: o que o herói está "fazendo" enquanto nada de especial acontece. */
@@ -30,6 +31,12 @@ const STATE_THRESHOLD = 0.5;
 
 export function deriveActorParams(body: HeroBodyParams, focusing: boolean): ActorParams {
   return { ...body, foco: focusing ? 1 : 0 };
+}
+
+/** Ferido: postura caída, respiração lenta e olhos cansados, sem o gesto animado. Machucado não muda o corpo. */
+export function woundedParams<T extends Record<string, number>>(params: T, wound: HeroWound): T {
+  if (wound !== 'wounded') return params;
+  return { ...params, cansaco: Math.max(params.cansaco ?? 0, 0.85), animo: 0 };
 }
 
 /** O estado que dura mais marcante: foco primeiro (é uma escolha do jogador), depois cansaço e ânimo. */
