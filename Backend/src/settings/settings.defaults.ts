@@ -56,6 +56,14 @@ export const PRODUCTIVITY_LIMITS = {
   /** Fase 12: limite visual 7±2 e limiar de chunking progressivo em projetos grandes. */
   cognitiveVisibleLimit: { min: 5, max: 9 },
   chunkingThreshold: { min: 5, max: 20 },
+  /** Fase 14: pontos acima ou abaixo da média que mudam o modo do dia, e a Energia que sempre pede Survival. */
+  dayBerserkMargin: { min: 5, max: 40 },
+  daySurvivalMargin: { min: 5, max: 40 },
+  daySurvivalFloor: { min: 0, max: 60 },
+  /** Fase 14: minutos de foco sem pausa a partir dos quais a Sanidade cai. */
+  longFocusMinutes: { min: 60, max: 180 },
+  /** Fase 14: minutos de foco até sugerir a pausa; 0 usa o ritmo aprendido. */
+  ultradianBreakMinutes: { min: 0, max: 90 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -75,6 +83,13 @@ export const GAME_BOOLEAN_KEYS = [
   'pushNotificationsEnabled',
   'quietHoursUseRoutineSleep',
   'rogueliteEnabled',
+  // Fase 14
+  'dayModesEnabled',
+  'restedXpEnabled',
+  'vitalInteractionsEnabled',
+  'vitalAlertsEnabled',
+  'rpePromptEnabled',
+  'ultradianBreakEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -207,6 +222,18 @@ export const SETTINGS_DEFAULTS = {
     preferredFocusMinutes: null,
     updatedAt: null,
   } as LearnedPreferences,
+  /** Fase 14 (Vitais): modos do dia, XP de descanso e interações entre vitais. */
+  dayModesEnabled: true,
+  dayBerserkMargin: 15,
+  daySurvivalMargin: 15,
+  daySurvivalFloor: 40,
+  restedXpEnabled: true,
+  vitalInteractionsEnabled: true,
+  longFocusMinutes: 90,
+  vitalAlertsEnabled: true,
+  rpePromptEnabled: true,
+  ultradianBreakEnabled: true,
+  ultradianBreakMinutes: 0,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

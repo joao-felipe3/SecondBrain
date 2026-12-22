@@ -2,42 +2,46 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
-import type { IfThenActionType, IfThenTriggerType } from './if-then-rule.schema';
+import {
+  INTERVENTION_ACTION_TYPES,
+  INTERVENTION_ORIGINS,
+  INTERVENTION_STATUSES,
+  INTERVENTION_TRIGGER_TYPES,
+  type InterventionActionType,
+  type InterventionOrigin,
+  type InterventionStatus,
+  type InterventionTriggerType,
+} from '../rules/intervention-types';
+
+export type { InterventionStatus };
 
 export type InterventionLogDocument = HydratedDocument<InterventionLog>;
-
-export type InterventionStatus = 'pending' | 'snoozed' | 'dismissed' | 'accepted';
 
 @Schema({ collection: 'intervention_logs', timestamps: true })
 export class InterventionLog {
   @Prop({ type: String, required: true, default: DEFAULT_USER_ID, index: true })
   userId!: string;
 
+  /** Quem criou: o app, o Guardião (Fase 13) ou os vitais (Fase 14). */
+  @Prop({ type: String, enum: INTERVENTION_ORIGINS, default: 'app' })
+  origin!: InterventionOrigin;
+
   @Prop({ type: String, default: null })
   ruleId!: string | null;
 
   @Prop({
     type: String,
-    enum: ['task-postponed', 'time-of-day', 'distraction-streak', 'low-checkin', 'focus-interrupted'],
+    enum: INTERVENTION_TRIGGER_TYPES,
     required: true,
   })
-  triggerType!: IfThenTriggerType;
+  triggerType!: InterventionTriggerType;
 
   @Prop({
     type: String,
-    enum: [
-      'suggest-5min-sprint',
-      'gentle-nudge',
-      'quick-checkin',
-      'resume-mission',
-      'suggest-decompose',
-      'suggest-upkeep',
-      'suggest-small-wins',
-      'custom-message',
-    ],
+    enum: INTERVENTION_ACTION_TYPES,
     required: true,
   })
-  actionType!: IfThenActionType;
+  actionType!: InterventionActionType;
 
   @Prop({ type: String, required: true, maxlength: 100 })
   title!: string;
@@ -56,7 +60,7 @@ export class InterventionLog {
 
   @Prop({
     type: String,
-    enum: ['pending', 'snoozed', 'dismissed', 'accepted'],
+    enum: INTERVENTION_STATUSES,
     default: 'pending',
     index: true,
   })

@@ -18,5 +18,18 @@ export interface GameSettings {
   durabilityEnabled?: boolean;
   deepMissionMinDifficulty?: number;
   deepMissionMinPomodoros?: number;
+  dayModesEnabled?: boolean;
+  dayBerserkMargin?: number;
+  daySurvivalMargin?: number;
+  daySurvivalFloor?: number;
+  restedXpEnabled?: boolean;
+  vitalInteractionsEnabled?: boolean;
+  longFocusMinutes?: number;
+  vitalAlertsEnabled?: boolean;
+  rpePromptEnabled?: boolean;
+  ultradianBreakEnabled?: boolean;
+  ultradianBreakMinutes?: number;
+  silenceNotifications?: boolean;
+  rogueliteEnabled?: boolean;
   [key: string]: unknown;
 }

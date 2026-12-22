@@ -104,7 +104,7 @@ describe('Regressão Fase 10 - Correções Parte 2.1', () => {
     });
 
     // Drena sanidade antes da conclusão
-    await character.drainSanity(USER, 20);
+    await character.drainSanity(USER, 20, { source: 'app', cause: 'deadline' });
     const before = await character.snapshot(USER);
     expect(before.sanity).toBe(80);
 

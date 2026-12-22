@@ -4,6 +4,7 @@ import { Model } from 'mongoose';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { clampSanity } from '../../gamification/rules/sanity-rules.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
+import { VitalLogService } from '../../gamification/services/vital-log.service';
 import { PushService } from '../../notifications-push/push.service';
 import { RpgEntity } from '../../rpg/schemas/rpg-entity.schema';
 import { SettingsService } from '../../settings/settings.service';
@@ -27,6 +28,7 @@ export class RogueliteService {
     private readonly push: PushService,
     @InjectModel(CombatSession.name) private readonly sessionModel: Model<CombatSession>,
     @InjectModel(RpgEntity.name) private readonly entityModel: Model<RpgEntity>,
+    private readonly vitals?: VitalLogService,
   ) {}
 
   async evaluateAndRetreat(
@@ -65,6 +67,15 @@ export class RogueliteService {
       smallWinsUntil: null,
       anchorComboUntil: null,
       lastRetreatAt: now.toISOString(),
+    });
+    await this.vitals?.record({
+      userId,
+      vital: 'sanity',
+      delta: plan.restoredSanity - sanity,
+      value: plan.restoredSanity,
+      source: 'app',
+      cause: 'retreat',
+      occurredAt: now,
     });
 
     const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));

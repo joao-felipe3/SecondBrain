@@ -54,10 +54,15 @@ describe('buildSnapshot', () => {
       achievements: [],
       modifiers: [],
       energy: null,
-      mana: null,
       sanity: null,
       updatedAt: '2026-12-04T10:00:00.000Z',
     });
+  });
+
+  it('versão 3: a Energia é uma barra só, sem `mana`', () => {
+    const snap = buildSnapshot('ana', null, null, { energy: 70, sanity: 20 });
+    expect(snap).toMatchObject({ schemaVersion: 3, energy: 70, sanity: 20 });
+    expect(snap).not.toHaveProperty('mana');
   });
 
   it('should start a missing state at level 1 with full HP', () => {

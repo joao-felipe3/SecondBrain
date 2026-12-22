@@ -211,6 +211,40 @@ export class Settings extends Document {
   @Prop({ type: [Object], default: [] })
   savedViews: SavedView[];
 
+  /** Fase 14: Vitais do Herói (modos do dia, XP de descanso e interações). */
+  @Prop({ default: SETTINGS_DEFAULTS.dayModesEnabled })
+  dayModesEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.dayBerserkMargin })
+  dayBerserkMargin: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.daySurvivalMargin })
+  daySurvivalMargin: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.daySurvivalFloor })
+  daySurvivalFloor: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.restedXpEnabled })
+  restedXpEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.vitalInteractionsEnabled })
+  vitalInteractionsEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.longFocusMinutes })
+  longFocusMinutes: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.vitalAlertsEnabled })
+  vitalAlertsEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.rpePromptEnabled })
+  rpePromptEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.ultradianBreakEnabled })
+  ultradianBreakEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.ultradianBreakMinutes })
+  ultradianBreakMinutes: number;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

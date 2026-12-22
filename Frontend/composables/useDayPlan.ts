@@ -2,12 +2,17 @@
 // O servidor sabe mais (dependências, a onda atual e o prazo do projeto); o local é o plano B e a primeira pintura.
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { currentCharacter } from '~/composables/useCharacter';
+import { capacityFactorFor } from '~/composables/utils/dayEnergy';
+import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { useTaskStore } from '~/stores/task';
 import { getUserId } from '~/composables/utils/userId';
 import {
+  MAX_BLOCKS,
   MINIMAL_TODAY_MAX,
+  TOP_LIMIT,
   atRisk,
   minimalToday,
   suggestBlocks,
@@ -21,12 +26,16 @@ import { todayKey } from '~/composables/utils/quickAddParser';
 export interface DayPlanView {
   date: string;
   capacityMinutes: number;
+  /** Antes do modo do dia (Fase 14); igual a `capacityMinutes` num dia normal. */
+  baseCapacityMinutes: number;
   /** De onde veio a capacidade: da Rotina Invisível (livre menos folga), do pedido ou do padrão. */
   capacitySource?: 'routine' | 'query' | 'default';
   top: ScoredTask[];
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
+  /** Survival ou Sanidade crítica: quantas missões pesadas saíram das sugestões. */
+  lightDay: { reason: LightDayReason; heldBack: number } | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
   source: 'server' | 'local';
 }
@@ -56,6 +65,7 @@ function fromServer(data: any): DayPlanView {
   return {
     date: String(data.date),
     capacityMinutes: Number(data.capacityMinutes),
+    baseCapacityMinutes: Number(data.baseCapacityMinutes ?? data.capacityMinutes),
     capacitySource: data.capacitySource,
     top: (data.top ?? []).map(withIds),
     blocks: (data.blocks ?? []).map(withIds),
@@ -64,6 +74,7 @@ function fromServer(data: any): DayPlanView {
       shown: (data.today?.shown ?? []).map(withIds),
       hidden: (data.today?.hidden ?? []).map(withIds),
     },
+    lightDay: data.lightDay ?? null,
     source: 'server',
   };
 }
@@ -72,18 +83,24 @@ export function useDayPlan(date: Ref<string>) {
   const taskStore = useTaskStore();
   const { effective, ensureSettings } = useSettings();
   const capacity = computed(() => effective.value.dailyCapacityMinutes);
+  /** Survival encolhe e o Berserk aceito aumenta a capacidade, só no dia da leitura. */
+  const dayFactor = computed(() => capacityFactorFor(currentCharacter.value, date.value));
+  const lightDay = computed(() => lightDayFor(currentCharacter.value, date.value));
   /** Tamanho da lista "Hoje": 7 no "Hoje curto"; desligado, todas. */
   const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
 
   const local = computed<DayPlanView>(() => {
     const tasks = taskStore.tasks as any[];
+    const today = Math.round(capacity.value * dayFactor.value);
     return {
       date: date.value,
-      capacityMinutes: capacity.value,
-      top: topForToday(tasks, date.value),
-      blocks: suggestBlocks(tasks, date.value, capacity.value),
+      capacityMinutes: today,
+      baseCapacityMinutes: capacity.value,
+      top: topForToday(tasks, date.value, TOP_LIMIT, !!lightDay.value),
+      blocks: suggestBlocks(tasks, date.value, today, MAX_BLOCKS, !!lightDay.value),
       risks: atRisk(tasks, date.value, capacity.value),
       today: minimalToday(tasks, date.value, todayMax.value),
+      lightDay: null,
       source: 'local',
     };
   });
@@ -98,7 +115,7 @@ export function useDayPlan(date: Ref<string>) {
     server.value &&
     server.value.date === date.value &&
     // com rotina, a capacidade é do servidor (livre menos folga) e difere da das configurações de propósito
-    (server.value.capacitySource === 'routine' || server.value.capacityMinutes === capacity.value) &&
+    (server.value.capacitySource === 'routine' || server.value.baseCapacityMinutes === capacity.value) &&
     serverTodayMax === todayMax.value
       ? server.value
       : local.value,
@@ -145,7 +162,8 @@ export function useDayPlan(date: Ref<string>) {
     syncedAlertDays.add(view.date);
     const params = new URLSearchParams({
       date: view.date,
-      capacityMinutes: String(view.capacityMinutes),
+      // a cheia: o servidor aplica o modo do dia de novo
+      capacityMinutes: String(view.baseCapacityMinutes),
       tzOffsetMinutes: String(new Date().getTimezoneOffset()),
       userId: getUserId(),
     });
@@ -208,6 +226,8 @@ export function useDayPlan(date: Ref<string>) {
     () => [
       date.value,
       capacity.value,
+      dayFactor.value,
+      lightDay.value,
       todayMax.value,
       effective.value.planWeightDeadline,
       effective.value.planWeightPriority,
@@ -222,7 +242,7 @@ export function useDayPlan(date: Ref<string>) {
     if (timer !== null) clearTimeout(timer);
   });
 
-  return { plan, loading, reload: load, explanation, explainNote, explaining, explain };
+  return { plan, dayFactor, loading, reload: load, explanation, explainNote, explaining, explain };
 }
 
 /** Só para os testes. */

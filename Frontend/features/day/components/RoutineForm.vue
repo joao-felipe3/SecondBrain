@@ -18,6 +18,10 @@
       <span>Duração (min)</span>
       <input v-model.number="form.duration" type="number" min="5" max="1440" step="5" required />
     </label>
+    <label class="field" title="Quanto este bloco tira da Energia do dia. Vazio: não conta.">
+      <span>Energia (0 a 100)</span>
+      <input v-model.number="form.energyCost" type="number" min="0" max="100" placeholder="opcional" />
+    </label>
 
     <fieldset class="days">
       <legend>Dias da semana</legend>

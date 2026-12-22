@@ -15,5 +15,7 @@ import { AdventureService } from './services/adventure.service';
   ],
   controllers: [AdventureController],
   providers: [AdventureService, AdventureEventsListener],
+  // a Quest de Recuperação (Fase 14) paga em ervas
+  exports: [AdventureService],
 })
 export class AdventureModule {}

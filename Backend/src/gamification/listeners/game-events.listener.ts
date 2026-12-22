@@ -5,6 +5,7 @@ import {
   OnDomainEvent,
   idText,
   type AnchorCompletedEvent,
+  type LoggedSession,
   type PomodoroSessionLoggedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
@@ -17,6 +18,8 @@ import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
 import { DurabilityService } from '../services/durability.service';
 import { HpService } from '../services/hp.service';
+import { SanityPressureService } from '../services/sanity-pressure.service';
+import { EffortService } from '../services/effort.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -73,6 +76,8 @@ export class GameEventsListener {
     // só a pergunta "quando a âncora foi tocada?"; a gamificação não conhece o resto da rotina
     @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'completionAt'>,
     private readonly durability: DurabilityService,
+    private readonly pressure: SanityPressureService,
+    private readonly effort: EffortService,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -122,6 +127,7 @@ export class GameEventsListener {
     }
     // `new Date`: no reprocessamento o evento volta do Mongo, e a data pode vir como texto
     await this.grantTask(userId, task!, completedAt);
+    await this.effort.onTaskCompleted(userId, task!, completedAt);
   }
 
   /** Âncora de refeição tocada registra o sinal diário de Alimentação (Q21). */
@@ -143,6 +149,13 @@ export class GameEventsListener {
     const session = event?.session;
     if (!session?.id) return;
     const userId = event.userId || DEFAULT_GAME_USER_ID;
+    await this.grantFocus(userId, session);
+    // depois do ganho, e não ao mesmo tempo: os dois mexem na Sanidade
+    await this.pressure.onFocusLogged(userId, session);
+    await this.effort.onFocusLogged(userId, session);
+  }
+
+  private async grantFocus(userId: string, session: LoggedSession): Promise<void> {
     const settings = await this.character.settingsOf(userId);
     if (gameStatus(settings) !== 'active') return;
     const reward = rewardForFocus(session, CharacterService.weightsOf(settings));
@@ -178,7 +191,9 @@ export class GameEventsListener {
       session.completed &&
       (session.kind === 'focus' || session.kind === 'maker' || session.kind === 'sprint')
     ) {
-      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnFocus).catch(() => undefined);
+      await this.character
+        .restoreSanity(userId, SANITY_TUNING.recoveryOnFocus, { source: 'app', cause: 'focus' })
+        .catch(() => undefined);
     }
   }
 
@@ -255,7 +270,9 @@ export class GameEventsListener {
     });
     if (result !== null && !options.backfill) {
       await this.grantLoot(userId, task, taskId, completedAt, dayKey);
-      await this.character.restoreSanity(userId, SANITY_TUNING.recoveryOnQuest).catch(() => undefined);
+      await this.character
+        .restoreSanity(userId, SANITY_TUNING.recoveryOnQuest, { source: 'app', cause: 'quest' })
+        .catch(() => undefined);
     }
     return result !== null;
   }

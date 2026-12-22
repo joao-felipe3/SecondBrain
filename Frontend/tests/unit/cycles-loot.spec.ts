@@ -31,6 +31,7 @@ const DROP = {
   taskName: 'Escrever o capítulo',
   at: null,
 };
+import { usePlayerStore } from '~/stores/player';
 import { useTaskStore } from '~/stores/task';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
@@ -118,6 +119,8 @@ describe('loot: quando oferecer e o rascunho', () => {
 
   it('o store das tarefas oferece o loot ao concluir uma tarefa difícil', async () => {
     activeGame();
+    // o refresh atrasado do jogador reativaria o Pinia deste teste no meio de outro
+    vi.spyOn(usePlayerStore(), 'refreshSoon').mockImplementation(() => undefined as any);
     const store = useTaskStore();
     store.tasks = [{ _id: 't1', name: 'Difícil', status: 'doing' }] as any;
     const useApiModule = await import('~/composables/api/useApi');

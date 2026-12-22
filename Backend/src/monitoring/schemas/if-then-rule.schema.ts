@@ -1,21 +1,16 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import {
+  RULE_ACTION_TYPES,
+  RULE_TRIGGER_TYPES,
+  type IfThenActionType,
+  type IfThenTriggerType,
+} from '../rules/intervention-types';
 
 export type IfThenRuleDocument = HydratedDocument<IfThenRule>;
 
-export type IfThenTriggerType =
-  'task-postponed' | 'time-of-day' | 'distraction-streak' | 'low-checkin' | 'focus-interrupted';
-
-export type IfThenActionType =
-  | 'suggest-5min-sprint'
-  | 'gentle-nudge'
-  | 'quick-checkin'
-  | 'resume-mission'
-  | 'suggest-decompose'
-  | 'suggest-upkeep'
-  | 'suggest-small-wins'
-  | 'custom-message';
+export type { IfThenActionType, IfThenTriggerType };
 
 export interface IfThenTrigger {
   type: IfThenTriggerType;
@@ -35,7 +30,7 @@ const TriggerSchema = new MongooseSchema(
   {
     type: {
       type: String,
-      enum: ['task-postponed', 'time-of-day', 'distraction-streak', 'low-checkin', 'focus-interrupted'],
+      enum: RULE_TRIGGER_TYPES,
       required: true,
     },
     minPostpones: { type: Number, required: false },
@@ -50,16 +45,7 @@ const ActionSchema = new MongooseSchema(
   {
     type: {
       type: String,
-      enum: [
-        'suggest-5min-sprint',
-        'gentle-nudge',
-        'quick-checkin',
-        'resume-mission',
-        'suggest-decompose',
-        'suggest-upkeep',
-        'suggest-small-wins',
-        'custom-message',
-      ],
+      enum: RULE_ACTION_TYPES,
       required: true,
     },
     message: { type: String, required: true, maxlength: 220 },

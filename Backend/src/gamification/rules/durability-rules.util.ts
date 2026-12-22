@@ -3,11 +3,12 @@
 import { TASK_PILLARS, type TaskPillar } from '../../tasks/domain/task.types';
 import { addDays } from './game-days.util';
 import { PENALTY_FLOOR, type RewardModifier } from './reward-modifiers';
+import type { VitalSource } from './vitals';
 
 export type Pillar = TaskPillar;
 export const DURABILITY_PILLARS: readonly Pillar[] = TASK_PILLARS;
 
-export const SIGNAL_SOURCES = ['manual', 'upkeep', 'health'] as const;
+export const SIGNAL_SOURCES = ['manual', 'upkeep', 'health'] as const satisfies readonly VitalSource[];
 export type SignalSource = (typeof SIGNAL_SOURCES)[number];
 
 export const SLEEP_ANSWERS = ['good', 'ok', 'bad'] as const;

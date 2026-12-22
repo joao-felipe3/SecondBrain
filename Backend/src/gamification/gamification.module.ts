@@ -30,8 +30,16 @@ import { CharacterController } from './controllers/character.controller';
 import { GameController } from './controllers/game.controller';
 import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-signal.schema';
 import { DurabilityService } from './services/durability.service';
+import { DayEnergyService } from './services/day-energy.service';
 import { DurabilityController } from './controllers/durability.controller';
 import { EnergyReaderService } from './services/energy-reader.service';
+import { VitalEvent, VitalEventSchema } from './schemas/vital-event.schema';
+import { VitalLogService } from './services/vital-log.service';
+import { VitalsService } from './services/vitals.service';
+import { SanityPressureService } from './services/sanity-pressure.service';
+import { EffortService } from './services/effort.service';
+import { EffortController } from './controllers/effort.controller';
+import { EffortLog, EffortLogSchema } from './schemas/effort-log.schema';
 import { SkillTreeService } from './services/skill-tree.service';
 
 const gameMongooseFeature = MongooseModule.forFeature([
@@ -43,6 +51,8 @@ const gameMongooseFeature = MongooseModule.forFeature([
   { name: XpEntry.name, schema: XpEntrySchema },
   { name: Checkin.name, schema: CheckinSchema },
   { name: DurabilitySignal.name, schema: DurabilitySignalSchema },
+  { name: VitalEvent.name, schema: VitalEventSchema },
+  { name: EffortLog.name, schema: EffortLogSchema },
 ]);
 
 @Module({
@@ -50,7 +60,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     SettingsModule,
     TemplatesModule,
     TaskStoreModule,
-    // só para o Combo X2 perguntar quando a âncora foi tocada
+    // o Combo X2 pergunta quando a âncora foi tocada; o esforço soma o custo dos blocos do dia
     RoutineModule,
     ProjectStoreModule,
     // as sessões de pomodoro são do PomodoroModule; os ciclos só as leem
@@ -64,6 +74,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     CyclesController,
     LootController,
     DurabilityController,
+    EffortController,
   ],
   providers: [
     GameLedgerService,
@@ -72,7 +83,12 @@ const gameMongooseFeature = MongooseModule.forFeature([
     ConsistencyService,
     DurabilityService,
     EnergyReaderService,
+    VitalLogService,
+    DayEnergyService,
     SkillTreeService,
+    VitalsService,
+    SanityPressureService,
+    EffortService,
     RewardsService,
     CyclesService,
     LootService,
@@ -86,6 +102,9 @@ const gameMongooseFeature = MongooseModule.forFeature([
     ConsistencyService,
     DurabilityService,
     EnergyReaderService,
+    VitalLogService,
+    DayEnergyService,
+    EffortService,
     SkillTreeService,
   ],
 })

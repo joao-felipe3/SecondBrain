@@ -19,6 +19,8 @@ import { ChroniclesModule } from './chronicles/chronicles.module';
 import { AdventureModule } from './adventure/adventure.module';
 import { MonitoringModule } from './monitoring/monitoring.module';
 import { CognitiveModule } from './cognitive/cognitive.module';
+import { RecoveryModule } from './recovery/recovery.module';
+import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
@@ -99,6 +101,8 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     MonitoringModule,
     AdventureModule,
     CognitiveModule,
+    VitalAlertsModule,
+    RecoveryModule,
   ],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
   providers: [

@@ -1,6 +1,9 @@
 // Tipos e leituras do snapshot do personagem (`GET /character/:userId`, Fase 6). O contrato é versionado
 // (`schemaVersion`); campos que o cliente não conhece passam sem quebrar nada.
 
+import type { StressLevel } from './vitals';
+import type { DayEnergyView } from './dayEnergy';
+
 export type GameStatus = 'active' | 'paused' | 'disabled';
 
 /** Check-in manual: como está o dia. */
@@ -78,11 +81,14 @@ export interface CharacterSnapshot {
     at: string;
   } | null;
   energy: number | null;
-  mana: number | null;
   sanity: number | null;
   /** Último Recuo ao Acampamento (Roguelite). */
   retreatAt?: string | null;
   class?: CharacterClassView | null;
+  /** Energia do dia (Fase 14): leitura da manhã, modo e capacidade. */
+  dayEnergy?: DayEnergyView | null;
+  /** Check-in de estresse do período atual; `null` enquanto dá para responder. */
+  stress?: { level: StressLevel; nextHour: number } | null;
   buffs?: string[];
   updatedAt: string | null;
   [key: string]: unknown;

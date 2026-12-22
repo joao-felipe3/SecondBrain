@@ -417,6 +417,7 @@
               :gamification-enabled="localSettings.gamificationEnabled"
               :accent="ACCENT"
             />
+            <VitalsSettingsSection v-model:settings="localSettings" :accent="ACCENT" />
             <RpgPushSettingsSection
               v-model:roguelite-enabled="localSettings.rogueliteEnabled"
               v-model:push-notifications-enabled="localSettings.pushNotificationsEnabled"
@@ -498,6 +499,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
+import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
@@ -588,6 +590,17 @@ const localSettings = reactive({
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  dayModesEnabled: true,
+  dayBerserkMargin: 15,
+  daySurvivalMargin: 15,
+  daySurvivalFloor: 40,
+  restedXpEnabled: true,
+  vitalInteractionsEnabled: true,
+  longFocusMinutes: 90,
+  vitalAlertsEnabled: true,
+  rpePromptEnabled: true,
+  ultradianBreakEnabled: true,
+  ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

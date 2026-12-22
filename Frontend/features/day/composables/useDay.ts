@@ -19,6 +19,7 @@ import { stackedQuests, withLocks } from '~/composables/utils/anchorStack';
 import { insertChip, nextFive, rescheduleFrom, windowsFrom } from '~/composables/utils/dayMoves';
 import { dayRange, doneBlocks, type DoneBlock } from '~/composables/utils/dayDone';
 import { useTaskStore } from '~/stores/task';
+import { useDayEffort } from '~/features/day/composables/useDayEffort';
 
 export interface DayBudgetView {
   date: string;
@@ -99,7 +100,7 @@ export function useDay(initialDate: string = todayKey()) {
   const done = ref<DoneBlock[]>([]);
   const assignments = ref<Assignments>({});
 
-  const { plan } = useDayPlan(date);
+  const { plan, dayFactor } = useDayPlan(date);
   const taskStore = useTaskStore();
   /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
   const prepared = computed(() =>
@@ -119,7 +120,11 @@ export function useDay(initialDate: string = todayKey()) {
   const resumeAt = ref<number | null>(null);
   const windows = computed<DayWindow[]>(() => windowsFrom(budget.value?.windows ?? [], resumeAt.value));
   const freeMinutes = computed(() => budget.value?.freeMinutes ?? 0);
-  const capacityMinutes = computed(() => budget.value?.plannableMinutes ?? plan.value.capacityMinutes);
+  const capacityMinutes = computed(() =>
+    budget.value
+      ? Math.round(budget.value.plannableMinutes * dayFactor.value)
+      : plan.value.capacityMinutes,
+  );
 
   /** Só vale a alocação de fichas e janelas que ainda existem (a rotina pode ter mudado). */
   const placed = computed<Assignments>(() => {
@@ -131,6 +136,8 @@ export function useDay(initialDate: string = todayKey()) {
   const tray = computed(() => chips.value.filter((chip) => placed.value[chip.id] === undefined));
   const planned = computed(() => plannedMinutes(placed.value, chips.value));
   const overcommit = computed(() => overcommitOf(planned.value, freeMinutes.value));
+
+  const { fit: energyFit, forecastOf, nudge, loadEffort } = useDayEffort(date, chips, windows, placed);
 
   const used = (index: number) => usedMinutes(index, placed.value, chips.value);
   /** Na ordem da janela (a das chaves da alocação), não a do plano. */
@@ -263,6 +270,7 @@ export function useDay(initialDate: string = todayKey()) {
     resumeAt.value = readResume(date.value);
     void load();
     void loadDone();
+    void loadEffort();
   });
 
   return {
@@ -282,6 +290,10 @@ export function useDay(initialDate: string = todayKey()) {
     overcommit,
     freeMinutes,
     capacityMinutes,
+    dayFactor,
+    energyFit,
+    forecastOf,
+    nudge,
     used,
     chipsIn,
     load,

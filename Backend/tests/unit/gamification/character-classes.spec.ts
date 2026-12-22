@@ -82,7 +82,6 @@ describe('CharacterClass Strategy, Sanity & EnergyReader (Fase 10, Fatia 1)', ()
     const snap = await h.character.snapshot(U, { tzOffsetMinutes: 180 }, NOW);
     expect(snap.energy).toBe(85);
     expect(snap.sanity).toBe(100);
-    expect(snap.mana).toBe(93);
     expect((snap.class as { energyFallback: boolean }).energyFallback).toBe(false);
   });
 
