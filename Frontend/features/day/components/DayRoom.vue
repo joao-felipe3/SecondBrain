@@ -236,7 +236,7 @@
       @nudge="onNudge"
     />
 
-    <DayClosing />
+    <DayClosing @progress="day.loadDone()" />
     <AnchorPanel
       :day="day.date.value"
       :anchors="day.anchors.value"

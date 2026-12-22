@@ -52,7 +52,10 @@
         </p>
 
         <template v-else>
-          <!-- 1. o preparo para o "Eu de amanhã" -->
+          <!-- 1. o que o app percebeu de trabalho feito (Fase 15A) -->
+          <ProgressConfirmBlock :day="closing.day.value" @accepted="onProgress" />
+
+          <!-- 2. o preparo para o "Eu de amanhã" -->
           <div class="block">
             <h3>Para o seu “Eu” de amanhã <small>até 3</small></h3>
             <p class="hint">
@@ -101,7 +104,7 @@
             </ul>
           </div>
 
-          <!-- 2. o que ficou aberto -->
+          <!-- 3. o que ficou aberto -->
           <div class="block">
             <h3>O que ficou aberto</h3>
             <p v-if="!closing.view.value.pending.length" class="empty">
@@ -199,8 +202,9 @@ import { todayKey } from '~/composables/utils/quickAddParser';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import { CLOSING_PROMPT, DESTINATIONS } from '~/composables/utils/dayClosing';
 import { clock } from '~/composables/utils/dayAllocation';
+import ProgressConfirmBlock from '~/features/progress/components/ProgressConfirmBlock.vue';
 
-const emit = defineEmits<{ (e: 'closed'): void }>();
+const emit = defineEmits<{ (e: 'closed'): void; (e: 'progress'): void }>();
 
 const closing = useDayClosing();
 const free = ref('');
@@ -223,6 +227,11 @@ function openLate() {
 }
 
 onMounted(() => void closing.checkLate());
+
+function onProgress(concluded: string[]) {
+  closing.dropTasks(concluded);
+  emit('progress');
+}
 
 async function finish() {
   if (await closing.close()) emit('closed');
@@ -513,5 +522,18 @@ async function finish() {
   text-decoration: underline;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+@media (max-width: 640px) {
+  /* as barras flutuantes (Foco, vigília) ficam por cima: o fim do painel precisa rolar acima delas */
+  .closing {
+    padding: 20px 18px 120px;
+  }
+  .seg {
+    width: 100%;
+  }
+  .seg-btn {
+    flex: 1;
+    padding: 5px 4px;
+  }
 }
 </style>

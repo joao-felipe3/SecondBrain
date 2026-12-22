@@ -27,9 +27,9 @@ Em paralelo com a [base do release](FASE-17-RELEASE-CHECKLIST.md). Rota nova usa
 
 Vem cedo para cada fonte nova já ter onde aparecer.
 
-- [ ] Bloco próprio no "Encerrar o dia": aceitar tudo, editar ou descartar com 1 toque (7).
-- [ ] Funciona também na versão rápida da manhã seguinte, e nunca impede de encerrar (7).
-- [ ] Sem sugestão, o bloco não aparece (7).
+- [x] Bloco próprio no "Encerrar o dia": aceitar tudo, editar ou descartar com 1 toque (7).
+- [x] Funciona também na versão rápida da manhã seguinte, e nunca impede de encerrar (7).
+- [x] Sem sugestão, o bloco não aparece (7).
 
 ## Fatia 3: GitHub
 
