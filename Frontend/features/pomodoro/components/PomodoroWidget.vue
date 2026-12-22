@@ -334,6 +334,14 @@
     @start="onExecutionStart"
     @debrief="onExecutionDebrief"
   />
+  <!-- fora da tela de foco: um sprint concluído fecha a tela, e o feedback continua aberto -->
+  <CompletionFeedbackModal
+    :is-open="!!feedbackTask"
+    :task="feedbackTask"
+    :z-index="9600"
+    @close="feedbackTask = null"
+    @confirmed="onFeedbackConfirmed"
+  />
 </template>
 
 <script setup lang="ts">
@@ -354,6 +362,7 @@ import MakerInterruptButton from '~/features/pomodoro/components/MakerInterruptB
 import DeepWorkScoreBadge from '~/features/pomodoro/components/DeepWorkScoreBadge.vue';
 import PanoramicBreakCard from '~/features/pomodoro/components/PanoramicBreakCard.vue';
 import ExecutionModeOverlay from '~/features/pomodoro/components/ExecutionModeOverlay.vue';
+import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import { useSettings } from '~/composables/useSettings';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { sessionMode } from '~/features/pomodoro/makerMode';
@@ -527,12 +536,31 @@ const allStepsDone = computed(
   () => canFinishEarly.value && steps.value.length > 0 && doneSteps.value === steps.value.length,
 );
 
-/** A missão ficou pronta: encerra o foco (completo, com o tempo real) e conclui a tarefa. */
+/** tarefa recém-concluída no foco, à espera do feedback de conclusão (o mesmo painel do mural) */
+const feedbackTask = ref<any>(null);
+
+/** A missão ficou pronta: encerra o foco (completo, com o tempo real), conclui a tarefa e pede o feedback. */
 async function onFinishTask() {
   const id = state.value.taskId;
   if (!id) return;
+  const task = activeTask.value;
   await finishEarly();
-  await taskStore.concludeTask(id);
+  const concluded = await taskStore.concludeTask(id);
+  if (!concluded) {
+    notify('Não foi possível concluir a missão. Tente de novo pelo mural.', 'error');
+    return;
+  }
+  feedbackTask.value = { ...task, ...concluded, _id: id };
+}
+
+function onFeedbackConfirmed() {
+  feedbackTask.value = null;
+  notify('Feedback registrado!', 'success');
+}
+
+/** Com o feedback aberto, o Esc fecha só o painel e não a tela de foco. */
+function onEscape(event: KeyboardEvent) {
+  if (!feedbackTask.value) handleFocusEscape(event);
 }
 
 async function toggleStep(step: { index: number; completed: boolean }) {
@@ -678,11 +706,11 @@ const onVisible = () => {
 onMounted(() => {
   init();
   void refreshDeepWorkToday();
-  window.addEventListener('keydown', handleFocusEscape);
+  window.addEventListener('keydown', onEscape);
   document.addEventListener('visibilitychange', onVisible);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('keydown', handleFocusEscape);
+  window.removeEventListener('keydown', onEscape);
   document.removeEventListener('visibilitychange', onVisible);
   if (originalTitle) document.title = originalTitle;
 });

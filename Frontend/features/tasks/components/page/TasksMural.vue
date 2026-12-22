@@ -77,15 +77,6 @@
 
         <!-- ferramentas do mural: uma ripa de madeira pendurada, com os atalhos gravados -->
         <nav v-if="!zoomed" class="mural-tools" aria-label="Ferramentas do mural">
-          <AlertsMenu>
-            <template #activator="{ props: menuProps, unreadCount }">
-              <button v-bind="menuProps" type="button" class="tool-btn tool-alerts">
-                <span class="tool-ico" aria-hidden="true">🔔</span>
-                <span class="tool-label">Alertas</span>
-                <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
-              </button>
-            </template>
-          </AlertsMenu>
           <button
             type="button"
             class="tool-btn tool-filters"
@@ -162,14 +153,6 @@
           <button type="button" class="plank-btn plank-plan" @click="openDayPlan">
             <span aria-hidden="true">📜</span> Hoje
           </button>
-          <AlertsMenu>
-            <template #activator="{ props: menuProps, unreadCount }">
-              <button v-bind="menuProps" type="button" class="plank-btn plank-alerts">
-                <span aria-hidden="true">🔔</span> Alertas
-                <span v-if="unreadCount" class="filter-dot">{{ unreadCount }}</span>
-              </button>
-            </template>
-          </AlertsMenu>
           <button
             type="button"
             class="plank-btn plank-filters"
@@ -226,12 +209,11 @@
 
 <script setup lang="ts">
 import { computed, ref, onMounted, onBeforeUnmount, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
-import AlertsMenu from '~/features/tasks/components/page/AlertsMenu.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
@@ -242,6 +224,7 @@ import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/c
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { notify } from '~/composables/ui/useNotice';
 import { openDayPlan } from '~/composables/ui/useDayPlanDialog';
 import { createDailyLog } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
@@ -250,6 +233,7 @@ import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 
 // Route
 const route = useRoute();
+const router = useRouter();
 
 // Responsive: `scene` = quadro pintado (desktop/tablet deitado); `journal` = diário com abas.
 // Só é decidido no cliente (null no SSR) para o HTML do servidor não divergir do da hidratação.
@@ -437,6 +421,7 @@ function onZoomStart(paperRect?: DOMRect | null) {
 const onZoomEnd = () => {
   zoomed.value = false;
   newlyCreatedTask.value = null;
+  clearTaskLink();
   // edições feitas na folha aberta (e o que chegou durante o zoom) aparecem no quadro ao fechar
   syncFromStore();
 };
@@ -451,6 +436,26 @@ function handleTaskCreated() {
   tasks.value.push(task);
   newlyCreatedTask.value = task;
   void refreshHabitsDashboard();
+}
+
+/** Tira o `?taskId=` do endereço: sem isto, pedir a mesma missão de novo (alerta, busca) não abriria nada. */
+function clearTaskLink() {
+  if (!route.query.taskId) return;
+  const { taskId: _taskId, ...query } = route.query;
+  void router.replace({ query });
+}
+
+/** Abre a folha de uma missão que já existe (endereço com `?taskId=`: alertas, busca, calendário). */
+function openTaskById(taskId: string) {
+  // a store também tem as missões que o quadro esconde (ex.: de projeto arquivado)
+  const match = taskStore.tasks.find((t: any) => String(t._id || t.id) === taskId);
+  if (!match) {
+    notify('Esta missão não existe mais.');
+    clearTaskLink();
+    return;
+  }
+  newlyCreatedTask.value = match;
+  zoomed.value = true;
 }
 
 function removeLastTask(taskId: string) {
@@ -489,13 +494,7 @@ onMounted(async () => {
 
   // Deep link de tarefa (?taskId=...): localizar a tarefa correspondente em allTasks e abrir no zoom
   if (route.query.taskId) {
-    const targetId = String(route.query.taskId);
-    const taskList = allTasks.value.length > 0 ? allTasks.value : taskStore.tasks;
-    const match = taskList.find((t: any) => String(t._id || t.id) === targetId);
-    if (match) {
-      newlyCreatedTask.value = match;
-      zoomed.value = true;
-    }
+    openTaskById(String(route.query.taskId));
   }
 });
 
@@ -503,13 +502,7 @@ watch(
   () => route.query.taskId,
   (newTaskId) => {
     if (newTaskId) {
-      const targetId = String(newTaskId);
-      const taskList = allTasks.value.length > 0 ? allTasks.value : taskStore.tasks;
-      const match = taskList.find((t: any) => String(t._id || t.id) === targetId);
-      if (match) {
-        newlyCreatedTask.value = match;
-        zoomed.value = true;
-      }
+      openTaskById(String(newTaskId));
     } else if (zoomed.value) {
       zoomed.value = false;
       newlyCreatedTask.value = null;

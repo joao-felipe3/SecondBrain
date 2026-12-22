@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
+import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
@@ -373,6 +374,49 @@ describe('PomodoroWidget: modo foco', () => {
     await click('Terminei');
     expect(conclude).toHaveBeenCalledWith('b');
     expect(sessions().at(-1)).toMatchObject({ kind: 'focus', completed: true, actualSeconds: 600 });
+  });
+
+  it('concluir no foco abre o feedback da tarefa; Esc não fecha a tela de foco por baixo', async () => {
+    useTaskStore().concludeTask = vi.fn().mockResolvedValue({ _id: 'b', isConcluded: true }) as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    const modal = () => wrapper!.findComponent(CompletionFeedbackModal);
+    expect(modal().props('isOpen')).toBe(false);
+
+    await click('Terminei');
+    expect(modal().props('isOpen')).toBe(true);
+    expect(modal().props('task')).toMatchObject({ _id: 'b', name: 'Andando', isConcluded: true });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(useFocusMode().isFocusMode.value).toBe(true);
+
+    modal().vm.$emit('confirmed', {});
+    await flushPromises();
+    expect(modal().props('isOpen')).toBe(false);
+  });
+
+  it('concluir um sprint fecha a tela de foco e mantém o feedback aberto', async () => {
+    useTaskStore().concludeTask = vi.fn().mockResolvedValue({ _id: 'b', isConcluded: true }) as any;
+    await mountWidget();
+    await openPanel();
+    await click('Sprint 2m');
+    await choose('Tarefa', 'b');
+    await click('Começar em 2 minutos');
+    await click('Terminei');
+    expect(useFocusMode().isFocusMode.value).toBe(false);
+    expect(wrapper!.findComponent(CompletionFeedbackModal).props('isOpen')).toBe(true);
+  });
+
+  it('se o servidor recusar a conclusão, avisa e não abre o feedback', async () => {
+    useTaskStore().concludeTask = vi.fn().mockResolvedValue(null) as any;
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
+    await click('Terminei');
+    expect(wrapper!.findComponent(CompletionFeedbackModal).props('isOpen')).toBe(false);
+    expect(useNotices().notices.value.some((n) => n.type === 'error')).toBe(true);
   });
 
   it('com todos os passos marcados, oferece "Concluir missão"', async () => {

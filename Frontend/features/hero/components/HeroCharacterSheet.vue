@@ -85,6 +85,12 @@
                 @click="tab = t.id"
               >
                 {{ t.label }}
+                <span
+                  v-if="t.id === 'alertas' && alertsStore.unreadCount"
+                  class="tab-count"
+                  :aria-label="`${alertsStore.unreadCount} não lidos`"
+                  >{{ alertsStore.unreadCount }}</span
+                >
               </button>
             </div>
 
@@ -134,6 +140,16 @@
               </section>
 
               <HeroGameSections part="today" @navigate="player.closeSheet()" />
+            </div>
+
+            <div
+              v-show="tab === 'alertas'"
+              id="hero-panel-alertas"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-alertas"
+            >
+              <HeroAlertsPanel v-if="tab === 'alertas'" @navigate="player.closeSheet()" />
             </div>
 
             <div
@@ -265,6 +281,7 @@ import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import DayEnergyCard from '~/features/hero/components/DayEnergyCard.vue';
 import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
+import HeroAlertsPanel from '~/features/hero/components/HeroAlertsPanel.vue';
 import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
 import HeroVitalsPanel from '~/features/hero/components/HeroVitalsPanel.vue';
@@ -277,6 +294,7 @@ import {
   tierForLevel,
   type HeroMood,
 } from '~/features/hero/composables/useHeroAvatar';
+import { useAlertsStore } from '~/stores/alerts';
 import { useHeroWound } from '~/features/hero/composables/useHeroWound';
 import { WOUND_LABELS } from '~/composables/utils/character';
 import { usePlayerStore } from '~/stores/player';
@@ -290,9 +308,10 @@ import { isTypingTarget } from '~/composables/ui/useSearchPalette';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 
 type SheetTab =
-  'hoje' | 'vitais' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'skills' | 'historico';
+  'hoje' | 'alertas' | 'vitais' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'skills' | 'historico';
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'hoje', label: 'Hoje' },
+  { id: 'alertas', label: 'Alertas' },
   { id: 'vitais', label: 'Vitais' },
   { id: 'missoes', label: 'Missões' },
   { id: 'conquistas', label: 'Conquistas' },
@@ -339,6 +358,7 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const player = usePlayerStore();
+const alertsStore = useAlertsStore();
 const wellbeing = useWellbeingStore();
 const actor = useHeroActorStore();
 const wound = useHeroWound();
@@ -625,6 +645,18 @@ watch(
   border: 1px solid transparent;
   border-radius: 6px 6px 0 0;
   cursor: pointer;
+}
+
+.tab-count {
+  display: inline-block;
+  min-width: 1.1rem;
+  padding: 0 0.25rem;
+  border-radius: 999px;
+  background: #8e1408;
+  color: #fff6da;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.1rem;
 }
 
 .sheet-tab:hover {
