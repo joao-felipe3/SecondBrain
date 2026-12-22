@@ -9,17 +9,24 @@ use ureq::{
 
 use crate::{
     clock::tz_offset_minutes,
-    model::{Outgoing, SyncData},
+    model::{Notice, Outgoing, SyncData},
     store::Settings,
 };
 
 #[derive(Debug, PartialEq)]
 pub enum Delivery {
-    Done,
+    /// Entregue, com os avisos de cota que ele causou.
+    Done(Vec<Notice>),
     /// O backend recusou: mandar de novo daria no mesmo.
     Refused(u16),
     /// Sem rede ou erro do servidor: fica na fila.
     Retry(String),
+}
+
+#[derive(Default, serde::Deserialize)]
+struct Answer {
+    #[serde(default)]
+    notices: Vec<Notice>,
 }
 
 pub struct Backend {
@@ -55,7 +62,11 @@ impl Backend {
     pub fn send(&self, settings: &Settings, item: &Outgoing) -> Delivery {
         let url = format!("{}/monitoring/{}/{}", settings.backend_url, settings.user_id, item.path());
         match self.agent.post(url).send_json(item) {
-            Ok(_) => Delivery::Done,
+            Ok(mut response) => {
+                // já foi aceito: uma resposta estranha não faz mandar de novo
+                let answer: Answer = response.body_mut().read_json().unwrap_or_default();
+                Delivery::Done(answer.notices)
+            }
             Err(ureq::Error::StatusCode(code))
                 if (400..500).contains(&code) && code != 408 && code != 429 =>
             {
@@ -126,7 +137,7 @@ mod tests {
     #[test]
     fn envio_separa_aceito_recusado_e_tentar_de_novo() {
         for (status, expected) in [
-            ("201 Created", Delivery::Done),
+            ("201 Created", Delivery::Done(vec![])),
             ("400 Bad Request", Delivery::Refused(400)),
             ("503 Service Unavailable", Delivery::Retry("o servidor respondeu 503".into())),
         ] {
@@ -135,6 +146,15 @@ mod tests {
             let request = server.join().unwrap();
             assert!(request.replace(' ', "").contains(r#""dopamineCategory":"games""#), "{request}");
         }
+    }
+
+    #[test]
+    fn o_aviso_de_cota_volta_na_resposta_do_sinal() {
+        let body = r#"{"recorded":true,"signal":{},"notices":[{"title":"t","message":"m","category":"social","usedMinutes":8,"quotaMinutes":10}]}"#;
+        let (settings, server) = serve("201 Created", body);
+        let Delivery::Done(notices) = Backend::default().send(&settings, &signal()) else { panic!() };
+        assert_eq!((notices[0].used_minutes, notices[0].quota_minutes), (8, 10.0));
+        server.join().unwrap();
     }
 
     #[test]

@@ -54,6 +54,15 @@ mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Exte
 - O app avisa o começo e o fim por `POST /monitoring/:userId/guardian/focus`. O aviso tem hora para acabar, então fechar a
   aba no meio não deixa um bloqueio esquecido.
 
+## Cota do dia
+
+- O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na aba Guardião.
+- Perto do limite, um cartão no canto da tela avisa por 12 s, sem tomar o foco. O ponto é 80% ou o da regra de cota da
+  pessoa, e o texto também é o dela, se houver.
+- Quem decide o aviso é o backend, na resposta do sinal. Ao passar do ponto, a visita aberta sai na hora, sem esperar os
+  5 minutos.
+- Só informa. Fora do horário, conta em silêncio; sem conexão, o aviso daquela passagem se perde.
+
 ## Pausa e silêncio
 
 - **Pausa:** pela bandeja, pela janela ou na aba Guardião da Torre de Vigília. "Por 1 hora" volta sozinha.
@@ -66,5 +75,5 @@ mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Exte
 
 - Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
 - Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
-- Regras de cota e os outros tipos de aviso continuam aparecendo só no app.
+- Os outros tipos de aviso das regras de fonte (lembrete, sprint) continuam aparecendo só no app.
 - Não inicia junto com o Windows.

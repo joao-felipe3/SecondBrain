@@ -14,7 +14,7 @@ import { GuardianConfigService } from './guardian-config.service';
 import { IfThenRulesService } from './if-then-rules.service';
 import { InterventionEngineService } from './intervention-engine.service';
 import { MonitoringPrivacyService } from './monitoring-privacy.service';
-import type { RecordSignalOutcome } from './monitoring-signals.service';
+import type { GuardianNotice, RecordSignalOutcome } from './monitoring-signals.service';
 
 /** Uma olhada mais curta que isto não conta como interrupção do Bloco Maker. */
 export const GUARDIAN_INTERRUPTION_MIN_SECONDS = 60;
@@ -110,6 +110,7 @@ export class GuardianSignalsService {
       throw error;
     }
 
+    const notices: GuardianNotice[] = [];
     // o sinal já está gravado: um aviso que falhe não pode fazer o cliente reenviar
     try {
       const isNewVisit = dto.continuation !== true;
@@ -122,19 +123,42 @@ export class GuardianSignalsService {
         if (isNewVisit) await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
         if (configured.dailyQuotaMinutes) {
           const used = await this.usedSeconds(userId, dayKey, category);
-          const quota = configured.dailyQuotaMinutes * 60;
-          await this.rules.evaluateTrigger(userId, 'dopamine-quota', {
+          const crossed = await this.rules.evaluateQuota(userId, {
             category,
-            quotaPercentBefore: ((used - durationSeconds) / quota) * 100,
-            quotaPercent: (used / quota) * 100,
+            usedBefore: used - durationSeconds,
+            used,
+            quota: configured.dailyQuotaMinutes * 60,
           });
+          for (const { title, message } of crossed) {
+            notices.push({
+              title,
+              message,
+              category,
+              usedMinutes: Math.floor(used / 60),
+              quotaMinutes: configured.dailyQuotaMinutes,
+            });
+          }
         }
         if (isNewVisit) await this.interventions.detectDistractionStreak(userId);
       }
     } catch (error) {
       this.logger.warn(`Sinal do Guardião gravado, mas sem os avisos: ${String(error)}`);
     }
-    return { recorded: true, signal };
+    return { recorded: true, signal, ...(notices.length ? { notices } : {}) };
+  }
+
+  /** O tempo de hoje em cada categoria que teve algum. */
+  async usageOf(
+    userId: string,
+    tzOffsetMinutes: number,
+    now: Date = new Date(),
+  ): Promise<Partial<Record<DopamineCategoryId, number>>> {
+    const dayKey = localDayKey(now, normalizeTzOffset(tzOffsetMinutes));
+    const rows = await this.signalModel.aggregate<{ _id: DopamineCategoryId; total: number }>([
+      { $match: { userId: String(userId), dayKey, source: 'os-guardian' } },
+      { $group: { _id: '$dopamineCategory', total: { $sum: '$durationSeconds' } } },
+    ]);
+    return Object.fromEntries(rows.map((row) => [row._id, row.total]));
   }
 
   /** Quanto tempo a categoria já somou no dia local. */

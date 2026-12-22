@@ -194,10 +194,8 @@ describe('Guardião do OS, Fatia 1 ponta a ponta (Fase 13)', () => {
     await signal({ durationSeconds: 300 }).expect(201);
     await signal({ durationSeconds: 300, continuation: true }).expect(201);
 
-    const triggers = ((await interventions()) as Array<{ triggerType: string }>).map(
-      (i) => i.triggerType,
-    );
-    expect(triggers).toEqual(['dopamine-quota']);
+    const logs = await conn.collection('intervention_logs').find({}).toArray();
+    expect(logs.map((l) => l.triggerType)).toEqual(['dopamine-quota']);
   });
 
   it('a sincronização traz só as regras de dopamina ativas e avisa quando está pausado', async () => {

@@ -244,4 +244,80 @@ describe('Guardião do OS, Fatia 4 (Fase 13)', () => {
       await choose({ choice: 'pass' }).expect(400);
     });
   });
+
+  describe('contador e aviso da cota', () => {
+    // um fuso em que agora é meio-dia: nenhum sinal cai na virada do dia
+    const now = new Date();
+    const TZ = now.getUTCHours() * 60 + now.getUTCMinutes() - 720;
+    const quota = (dailyQuotaMinutes: number | null) =>
+      http
+        .patch(`/monitoring/${USER}/guardian`)
+        .send({ categories: [{ id: 'social', dailyQuotaMinutes }] })
+        .expect(200);
+    const spend = async (minutes: number) =>
+      (
+        await http
+          .post(`/monitoring/${USER}/signals`)
+          .send({
+            source: 'os-guardian',
+            dopamineCategory: 'social',
+            durationSeconds: minutes * 60,
+            tzOffsetMinutes: TZ,
+            continuation: true,
+          })
+          .expect(201)
+      ).body as { notices?: Array<Record<string, unknown>> };
+    const usage = async () =>
+      (await http.get(`/monitoring/${USER}/guardian/usage?tzOffsetMinutes=${TZ}`).expect(200)).body
+        .usage;
+
+    it('soma o tempo de hoje por categoria, igual no app e na sincronização', async () => {
+      expect(await usage()).toEqual({});
+      await spend(2);
+      await spend(1);
+      expect(await usage()).toEqual({ social: 180 });
+      const sync = await http.get(`/monitoring/${USER}/guardian/sync?tzOffsetMinutes=${TZ}`).expect(200);
+      expect(sync.body.usage).toEqual(await usage());
+    });
+
+    it('sem regra, avisa uma vez aos 80%, no Guardião e não no app', async () => {
+      await quota(10);
+      expect((await spend(5)).notices).toBeUndefined();
+      const { notices } = await spend(3);
+      expect(notices).toEqual([
+        {
+          title: 'Redes sociais: perto da cota de hoje',
+          message: 'É só para você saber: a escolha é sua.',
+          category: 'social',
+          usedMinutes: 8,
+          quotaMinutes: 10,
+        },
+      ]);
+      expect((await spend(5)).notices).toBeUndefined();
+      expect(await pending()).toHaveLength(0);
+      expect((await logs()).map((l) => [l.origin, l.triggerType, l.status])).toEqual([
+        ['os-guardian', 'dopamine-quota', 'dismissed'],
+      ]);
+    });
+
+    it('com regra, vale o texto e o limite dela, e o padrão se cala', async () => {
+      await quota(10);
+      await http
+        .post(`/monitoring/${USER}/if-then-rules`)
+        .send({
+          name: 'Metade',
+          trigger: { type: 'dopamine-quota', category: 'social', quotaPercent: 50 },
+          action: { type: 'gentle-nudge', message: 'Respira' },
+        })
+        .expect(201);
+      expect((await spend(5)).notices).toMatchObject([{ title: 'Metade', message: 'Respira' }]);
+      expect((await spend(4)).notices).toBeUndefined();
+    });
+
+    it('sem cota, só conta', async () => {
+      await quota(null);
+      expect((await spend(60)).notices).toBeUndefined();
+      expect(await logs()).toHaveLength(0);
+    });
+  });
 });

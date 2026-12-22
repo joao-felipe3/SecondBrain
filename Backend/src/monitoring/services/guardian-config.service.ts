@@ -6,6 +6,7 @@ import {
   defaultDopamineCategories,
   normalizeSources,
   type DopamineCategoryConfig,
+  type DopamineCategoryId,
 } from '../rules/dopamine-sources.util';
 import type { PrivacyMatchType } from '../rules/signal-sanitizer.util';
 import type { IfThenAction, IfThenTrigger } from '../schemas/if-then-rule.schema';
@@ -35,6 +36,8 @@ export interface GuardianSyncView extends GuardianConfigView {
   active: boolean;
   /** A sessão do cronômetro que está rodando, ou `null`. */
   focus: GuardianFocusView | null;
+  /** Segundos de hoje por categoria, para o contador da cota. */
+  usage: Partial<Record<DopamineCategoryId, number>>;
   /** Sites da Pausa Limpa, cobertos só nas pausas. */
   breakDomains: string[];
   /** Quando ele pode intervir, de ontem a amanhã; `null` = a qualquer hora. */

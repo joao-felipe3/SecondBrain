@@ -25,6 +25,8 @@ import {
   type GuardianConfigView,
   type GuardianSyncView,
 } from './services/guardian-config.service';
+import type { DopamineCategoryId } from './rules/dopamine-sources.util';
+import { GuardianSignalsService } from './services/guardian-signals.service';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
 import { SettingsService } from '../settings/settings.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
@@ -48,6 +50,7 @@ export class MonitoringController {
     private readonly guardian: GuardianConfigService,
     private readonly ruleDraft: RuleDraftService,
     private readonly focus: GuardianFocusService,
+    private readonly guardianSignals: GuardianSignalsService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -126,18 +129,20 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored, focus, settings] = await Promise.all([
+    const [status, config, rules, ignored, focus, settings, usage] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
       this.ifThen.listForGuardian(userId),
       this.privacy.listIgnoredByGuardian(userId),
       this.focus.current(userId),
       this.settings.getSettings(userId),
+      this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
     ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
       focus,
+      usage,
       breakDomains: settings.breakBlockedDomains ?? [],
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
       ignored,
@@ -149,6 +154,15 @@ export class MonitoringController {
         cooldownMinutes,
       })),
     };
+  }
+
+  @Get(':userId/guardian/usage')
+  @ApiOperation({ summary: 'Segundos de hoje em cada categoria de fonte' })
+  async guardianUsage(
+    @Param('userId') userId: string,
+    @Query() query: GuardianSyncQueryDto,
+  ): Promise<{ usage: Partial<Record<DopamineCategoryId, number>> }> {
+    return { usage: await this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0) };
   }
 
   @Post(':userId/guardian/focus')

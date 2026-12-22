@@ -48,6 +48,16 @@
         </label>
       </header>
 
+      <p v-if="usageOf(category)" class="dopamine-usage">
+        <progress
+          v-if="category.dailyQuotaMinutes"
+          :max="category.dailyQuotaMinutes * 60"
+          :value="usedSeconds(category.id)"
+          :aria-label="`Cota de ${LABELS[category.id]}`"
+        />
+        <span>{{ usageOf(category) }}</span>
+      </p>
+
       <ul class="dopamine-sources">
         <li v-for="source in category.sources" :key="`${source.matchType}:${source.pattern}`">
           <span :title="TYPE_LABELS[source.matchType]">{{ source.pattern }}</span>
@@ -116,7 +126,7 @@ const PLACEHOLDERS: Record<DopamineMatchType, string> = {
   title: 'parte do título',
 };
 
-const { guardian, loadGuardian, updateGuardian } = useMonitoring();
+const { guardian, guardianUsage, loadGuardian, loadGuardianUsage, updateGuardian } = useMonitoring();
 const error = ref('');
 /** muda quando uma gravação falha, para os campos voltarem ao que está salvo */
 const revision = ref(0);
@@ -129,7 +139,20 @@ const drafts = reactive(
 
 onMounted(() => {
   void loadGuardian();
+  void loadGuardianUsage();
 });
+
+const usedSeconds = (id: DopamineCategoryId) => guardianUsage.value?.[id] ?? 0;
+
+/** Vazio quando não há nada a dizer: sem cota e sem tempo hoje, ou contador ainda não lido. */
+function usageOf(category: DopamineCategoryView): string {
+  if (!guardianUsage.value || !category.enabled) return '';
+  const seconds = usedSeconds(category.id);
+  const minutes = Math.floor(seconds / 60);
+  if (category.dailyQuotaMinutes) return `${minutes} de ${category.dailyQuotaMinutes} min hoje`;
+  if (!seconds) return '';
+  return seconds < 60 ? 'menos de 1 min hoje' : `${minutes} min hoje`;
+}
 
 async function run(patch: GuardianConfigPatch): Promise<boolean> {
   error.value = '';
@@ -203,6 +226,31 @@ function removeSource(category: DopamineCategoryView, source: DopamineSourceView
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 8px;
+}
+.dopamine-usage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+}
+.dopamine-usage progress {
+  flex: 1;
+  min-width: 0;
+  height: 8px;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: rgba(106, 69, 32, 0.25);
+}
+.dopamine-usage progress::-webkit-progress-bar {
+  background: transparent;
+}
+.dopamine-usage progress::-webkit-progress-value {
+  background: #9a6424;
+}
+.dopamine-usage progress::-moz-progress-bar {
+  background: #9a6424;
 }
 .dopamine-toggle,
 .dopamine-quota {

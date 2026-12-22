@@ -165,3 +165,56 @@ input {
     overflow: visible;
   }
 }
+progress {
+  width: 110px;
+  height: 8px;
+  align-self: center;
+  appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #3a3028;
+}
+progress::-webkit-progress-bar {
+  background: #3a3028;
+}
+progress::-webkit-progress-value {
+  background: #e0a84e;
+}
+.notice {
+  box-sizing: border-box;
+  height: 100vh;
+  padding: 14px 16px;
+  gap: 6px;
+  align-content: center;
+  overflow: hidden;
+  border: 1px solid #6d5d45;
+  font-size: 14px;
+}
+.notice-head {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+}
+.notice-head strong {
+  flex: 1;
+  min-width: 0;
+}
+.notice strong,
+.notice #message {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.notice progress {
+  width: 100%;
+}
+.notice #used {
+  color: #b5a994;
+}
+#close {
+  padding: 0 8px;
+  border: 0;
+  background: none;
+}

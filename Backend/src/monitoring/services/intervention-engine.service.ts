@@ -33,6 +33,8 @@ export interface CreateInterventionInput {
   suggestedTaskId?: string | null;
   suggestedTaskName?: string | null;
   sprintMinutes?: number;
+  /** Quem mostra é o Guardião, na hora: fica só o registro, sem virar aviso no app. */
+  shownByGuardian?: boolean;
 }
 
 @Injectable()
@@ -133,15 +135,17 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
    * foco (Fase 13), quem interrompe e cobra a Sanidade é o `CombatService` (ADR-023).
    */
   async createIntervention(input: CreateInterventionInput) {
-    const recentSame = await this.logModel
-      .findOne({
-        userId: input.userId,
-        triggerType: { $in: blockingTriggers(input.triggerType) },
-        // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
-        $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $ne: null } }],
-      })
-      .lean()
-      .exec();
+    const recentSame = input.shownByGuardian
+      ? null
+      : await this.logModel
+          .findOne({
+            userId: input.userId,
+            triggerType: { $in: blockingTriggers(input.triggerType) },
+            // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
+            $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $ne: null } }],
+          })
+          .lean()
+          .exec();
     if (recentSame) return recentSame;
 
     let taskId = input.suggestedTaskId ?? null;
@@ -170,7 +174,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       suggestedTaskId: taskId,
       suggestedTaskName: taskName,
       sprintMinutes: Math.max(1, Math.min(30, Number(input.sprintMinutes ?? 5))),
-      status: 'pending',
+      status: input.shownByGuardian ? 'dismissed' : 'pending',
       snoozedUntil: null,
       activeCombatWarning,
       occurredAt: new Date(),

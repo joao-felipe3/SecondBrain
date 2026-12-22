@@ -28,6 +28,19 @@
         "alwaysOnTop": true,
         "center": true,
         "create": false
+      },
+      {
+        "label": "notice",
+        "url": "notice.html",
+        "title": "Guardião",
+        "width": 360,
+        "height": 150,
+        "resizable": false,
+        "decorations": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "focus": false,
+        "create": false
       }
     ],
     "security": {

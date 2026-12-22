@@ -60,6 +60,31 @@ function warnExtension(s) {
   return '';
 }
 
+function renderUsage(usage) {
+  $('today').hidden = !usage.length;
+  $('usage').replaceChildren(
+    ...usage.map(({ category, usedSeconds, quotaMinutes }) => {
+      const row = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = label(category);
+      const used = document.createElement('b');
+      used.textContent = quotaMinutes
+        ? `${Math.floor(usedSeconds / 60)} de ${quotaMinutes} min`
+        : duration(usedSeconds);
+      row.append(name);
+      if (quotaMinutes) {
+        const bar = document.createElement('progress');
+        bar.max = quotaMinutes * 60;
+        bar.value = usedSeconds;
+        bar.setAttribute('aria-label', `Cota de ${label(category)}`);
+        row.append(bar);
+      }
+      row.append(used);
+      return row;
+    }),
+  );
+}
+
 let current = null;
 
 function render(s) {
@@ -73,6 +98,7 @@ function render(s) {
   $('extension').textContent = warning;
   $('pause').textContent = s.paused ? 'Voltar a observar' : 'Pausar neste computador';
   $('pause-hour').hidden = s.paused;
+  renderUsage(s.usage);
   $('empty').hidden = s.recent.length > 0;
   $('recent').replaceChildren(
     ...s.recent.map((visit) => {

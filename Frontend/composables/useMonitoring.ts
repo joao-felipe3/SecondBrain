@@ -184,6 +184,8 @@ const ifThenRules = ref<IfThenRuleView[]>([]);
 const interventions = ref<InterventionLogView[]>([]);
 const emaSummary = ref<EmaSummaryView | null>(null);
 const guardian = ref<GuardianConfigView | null>(null);
+/** Segundos de hoje por categoria; `null` enquanto ninguém pediu. */
+const guardianUsage = ref<Partial<Record<DopamineCategoryId, number>> | null>(null);
 const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
@@ -201,6 +203,7 @@ export function resetMonitoringState() {
   interventions.value = [];
   emaSummary.value = null;
   guardian.value = null;
+  guardianUsage.value = null;
   loaded.value = false;
   rulesLoaded.value = false;
   promptDue.value = false;
@@ -259,6 +262,7 @@ export function refreshMonitoringIfLoaded() {
   const m = useMonitoring();
   void m.loadSignals();
   void m.loadInterventions();
+  if (guardianUsage.value) void m.loadGuardianUsage();
 }
 
 export function useMonitoring() {
@@ -452,6 +456,19 @@ export function useMonitoring() {
     }
   }
 
+  async function loadGuardianUsage() {
+    try {
+      const url = `/monitoring/${encodeURIComponent(getUserId())}/guardian/usage`;
+      const tz = new Date().getTimezoneOffset();
+      const res = await get<{ usage?: Partial<Record<DopamineCategoryId, number>> }>(
+        `${url}?tzOffsetMinutes=${tz}`,
+      );
+      if (res?.usage) guardianUsage.value = res.usage;
+    } catch {
+      // sem o contador, a tela mostra só a cota
+    }
+  }
+
   async function updateGuardian(payload: GuardianConfigPatch) {
     const userId = encodeURIComponent(getUserId());
     guardian.value = await patch<GuardianConfigView>(`/monitoring/${userId}/guardian`, payload);
@@ -566,6 +583,7 @@ export function useMonitoring() {
     interventions,
     emaSummary,
     guardian,
+    guardianUsage,
     loaded,
     rulesLoaded,
     promptDue,
@@ -587,6 +605,7 @@ export function useMonitoring() {
     closeDrawer,
     submitFeedback,
     loadGuardian,
+    loadGuardianUsage,
     updateGuardian,
     draftIfThenRule,
     loadIfThenRules,

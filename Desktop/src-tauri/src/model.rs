@@ -1,5 +1,7 @@
 //! O contrato com o backend: `GET /monitoring/:userId/guardian/sync` e `POST /monitoring/:userId/signals`.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::intention::Choice;
@@ -77,6 +79,9 @@ pub struct SyncData {
     pub focus: Option<FocusPhase>,
     #[serde(default)]
     pub soft_block: SoftBlock,
+    /// Segundos de hoje por categoria.
+    #[serde(default)]
+    pub usage: HashMap<String, u64>,
     /// Sites da Pausa Limpa, cobertos só nas pausas.
     #[serde(default)]
     pub break_domains: Vec<String>,
@@ -136,6 +141,17 @@ pub struct Decision {
     pub category: Option<String>,
     pub choice: Choice,
     pub occurred_at: String,
+}
+
+/// Aviso de cota que volta na resposta de um sinal.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Notice {
+    pub title: String,
+    pub message: String,
+    pub category: String,
+    pub used_minutes: u64,
+    pub quota_minutes: f64,
 }
 
 /// O que espera na fila de envio.

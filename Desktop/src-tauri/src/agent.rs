@@ -16,7 +16,8 @@ use crate::{
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     matcher::{classify, Front},
-    model::{Decision, FocusPhase, Outgoing, Rule, SyncData},
+    model::{Decision, FocusPhase, Notice, Outgoing, Rule, SyncData},
+    quota::{crossed, tooltip},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
 };
@@ -56,6 +57,48 @@ struct State {
     refreshed_visit: Option<u64>,
     allowed: Allowed,
     leave: Option<Leave>,
+    notice: Option<(Notice, u64)>,
+}
+
+/// Quanto tempo o cartão da cota fica no canto da tela.
+const NOTICE_MS: u64 = 12_000;
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Usage {
+    category: String,
+    used_seconds: u64,
+    quota_minutes: Option<f64>,
+}
+
+impl State {
+    /// O tempo de hoje: o que o backend já somou, o que espera na fila e a visita aberta.
+    fn used_ms(&self, category: &str) -> u64 {
+        let queued: u64 = self
+            .queue
+            .iter()
+            .filter_map(|item| match item {
+                Outgoing::Signal(s) if s.dopamine_category == category => Some(s.duration_seconds),
+                _ => None,
+            })
+            .sum();
+        let synced = self.sync.usage.get(category).copied().unwrap_or(0);
+        (synced + queued) * 1000 + self.tracker.open_ms(category)
+    }
+
+    fn usage(&self) -> Vec<Usage> {
+        self.sync
+            .categories
+            .iter()
+            .filter(|category| category.enabled)
+            .map(|category| Usage {
+                used_seconds: self.used_ms(&category.id) / 1000,
+                quota_minutes: category.daily_quota_minutes,
+                category: category.id.clone(),
+            })
+            .filter(|row| row.quota_minutes.is_some() || row.used_seconds > 0)
+            .collect()
+    }
 }
 
 struct Leave {
@@ -97,6 +140,7 @@ pub struct Status {
     error: Option<String>,
     last_sync_ms: Option<u64>,
     current_category: Option<String>,
+    usage: Vec<Usage>,
     rules: usize,
     sources: usize,
     domains: usize,
@@ -142,6 +186,7 @@ impl Guardian {
         }
         if state.settings.paused || !state.sync.active {
             state.prompt = None;
+            state.notice = None;
             let parts = state.tracker.close().into_iter().collect();
             return self.enqueue(state, parts);
         }
@@ -163,7 +208,15 @@ impl Guardian {
                 .map(|found| Seen { category: found.category, app: found.place })
         });
         let in_front = seen.is_some();
+        let category = seen.as_ref().map(|seen| seen.category.clone()).unwrap_or_default();
+        let before = state.used_ms(&category);
         let parts = state.tracker.observe(now, seen);
+        self.enqueue(state, parts);
+        let after = state.used_ms(&category);
+        if in_front && state.sync.may_intervene(now) && crossed(&state.sync, &category, before, after) {
+            let part = state.tracker.split(now).into_iter().collect();
+            self.enqueue(state, part);
+        }
         if in_front {
             let visit = state.tracker.visit_id();
             if visit != state.refreshed_visit {
@@ -184,7 +237,6 @@ impl Guardian {
                 host,
             });
         }
-        self.enqueue(state, parts);
     }
 
     pub fn prompt(&self) -> Option<PromptView> {
@@ -391,11 +443,36 @@ impl Guardian {
                 Delivery::Refused(code) => {
                     self.store.log(&format!("{} envio recusado ({code})", iso_utc(now_ms())));
                 }
-                Delivery::Done => {}
+                Delivery::Done(notices) => {
+                    if let Outgoing::Signal(signal) = &item {
+                        // até a próxima sincronização, o contador não pode andar para trás
+                        *state.sync.usage.entry(signal.dopamine_category.clone()).or_default() +=
+                            signal.duration_seconds;
+                    }
+                    if let Some(notice) = notices.into_iter().next_back() {
+                        state.notice = Some((notice, now_ms() + NOTICE_MS));
+                    }
+                }
             }
             state.queue.retain(|queued| queued.id() != item.id());
             self.store.save(QUEUE, &state.queue);
         }
+    }
+
+    /// O cartão que deve estar no canto da tela agora.
+    pub fn notice(&self, now: u64) -> Option<Notice> {
+        let mut state = lock(&self.state);
+        state.notice.take_if(|(_, until)| now >= *until);
+        state.notice.as_ref().map(|(notice, _)| notice.clone())
+    }
+
+    pub fn dismiss_notice(&self) {
+        lock(&self.state).notice = None;
+    }
+
+    pub fn tooltip(&self) -> String {
+        let rows = lock(&self.state).usage();
+        tooltip(rows.iter().map(|row| (row.category.as_str(), row.used_seconds, row.quota_minutes)))
     }
 
     pub fn set_paused(&self, paused: bool, until_ms: Option<u64>) {
@@ -457,6 +534,7 @@ impl Guardian {
             error: state.error.clone(),
             last_sync_ms: state.last_sync_ms,
             current_category: state.tracker.current().map(|seen| seen.category.clone()),
+            usage: state.usage(),
             rules: state.sync.rules.len(),
             sources: sources(false),
             domains: sources(true),
@@ -755,6 +833,40 @@ mod tests {
         lock(&g.state).sync = session("focus", 1_500_000);
         assert!(!g.report_tab(report("youtube.com"), 10_000).again);
         assert!(g.report_tab(report("youtube.com"), 20_000).again);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_visita_sai_na_hora_em_que_a_cota_chega_perto() {
+        let (g, dir) = guardian("cota", true);
+        {
+            let mut state = lock(&g.state);
+            state.sync.categories[0].daily_quota_minutes = Some(10.0);
+            state.sync.usage.insert("games".into(), 450);
+        }
+        play(&g, 0, 29);
+        assert_eq!((g.status().pending, g.status().usage[0].used_seconds), (0, 479));
+        play(&g, 30, 40);
+        // a parte de 30 s saiu ao passar dos 80%, e o resto da visita segue contando
+        assert_eq!((g.status().pending, g.status().usage[0].used_seconds), (1, 490));
+        assert_eq!(g.status().recent[0].seconds, 30);
+        assert!(g.tooltip().ends_with("Jogos 8 de 10 min"));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn o_cartao_da_cota_some_sozinho() {
+        let (g, dir) = guardian("cartao", true);
+        let notice = Notice {
+            title: "t".into(),
+            message: "m".into(),
+            category: "games".into(),
+            used_minutes: 8,
+            quota_minutes: 10.0,
+        };
+        lock(&g.state).notice = Some((notice.clone(), 5_000));
+        assert_eq!(g.notice(4_999), Some(notice));
+        assert_eq!(g.notice(5_000), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

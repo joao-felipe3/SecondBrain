@@ -9,6 +9,7 @@ mod foreground;
 mod intention;
 mod matcher;
 mod model;
+mod quota;
 mod store;
 mod visits;
 
@@ -23,10 +24,14 @@ use tauri::{
 use agent::{Guardian, Status};
 use clock::now_ms;
 use intention::{Choice, PromptView};
+use model::Notice;
 use store::Store;
 
 const MAIN: &str = "main";
 const INTENTION: &str = "intention";
+const NOTICE: &str = "notice";
+/// Distância do cartão da cota até a borda da tela.
+const NOTICE_MARGIN: f64 = 16.0;
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 const SYNC_EVERY: Duration = Duration::from_secs(30);
 /// Pasta de dados alternativa, para testar sem tocar nos dados de uso nem no Guardião que já está aberto.
@@ -84,6 +89,17 @@ fn choose(choice: Choice, app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
     close(&app, INTENTION);
 }
 
+#[tauri::command]
+fn notice(guardian: State<'_, Arc<Guardian>>) -> Option<Notice> {
+    guardian.notice(now_ms())
+}
+
+#[tauri::command]
+fn dismiss_notice(app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
+    guardian.dismiss_notice();
+    close(&app, NOTICE);
+}
+
 fn close(app: &AppHandle, label: &str) {
     if let Some(window) = app.get_webview_window(label) {
         let _ = window.destroy();
@@ -93,11 +109,25 @@ fn close(app: &AppHandle, label: &str) {
 /// Abre ou fecha a tela da intenção conforme o que o Guardião decidiu.
 fn follow_prompt(app: &AppHandle, prompt: Option<PromptView>) {
     let cover = prompt.as_ref().is_some_and(|p| p.phase.is_some());
-    match (prompt.is_some(), app.get_webview_window(INTENTION).is_some()) {
-        (true, false) => open(app, INTENTION, cover),
-        (false, true) => close(app, INTENTION),
+    follow(app, INTENTION, prompt.is_some(), cover);
+}
+
+fn follow(app: &AppHandle, label: &'static str, wanted: bool, cover: bool) {
+    match (wanted, app.get_webview_window(label).is_some()) {
+        (true, false) => open(app, label, cover),
+        (false, true) => close(app, label),
         _ => {}
     }
+}
+
+/// O canto de baixo, à direita, acima da barra de tarefas.
+fn corner(app: &AppHandle, width: f64, height: f64) -> Option<(f64, f64)> {
+    let monitor = app.primary_monitor().ok()??;
+    let scale = monitor.scale_factor();
+    let area = monitor.work_area();
+    let right = (f64::from(area.position.x) + f64::from(area.size.width)) / scale;
+    let bottom = (f64::from(area.position.y) + f64::from(area.size.height)) / scale;
+    Some((right - width - NOTICE_MARGIN, bottom - height - NOTICE_MARGIN))
 }
 
 /// A janela só existe enquanto está aberta: escondida, ela tomaria o foco ao iniciar e gastaria memória.
@@ -114,8 +144,14 @@ fn open(app: &AppHandle, label: &'static str, cover: bool) {
             let _ = window.unminimize();
             let _ = window.set_focus();
         } else if let Some(config) = app.config().app.windows.iter().find(|w| w.label == label) {
-            let built =
-                WebviewWindowBuilder::from_config(&app, config).and_then(|b| b.maximized(cover).build());
+            let built = WebviewWindowBuilder::from_config(&app, config).and_then(|b| {
+                let place = (label == NOTICE).then(|| corner(&app, config.width, config.height)).flatten();
+                let mut b = b.maximized(cover);
+                if let Some((x, y)) = place {
+                    b = b.position(x, y);
+                }
+                b.build()
+            });
             if let Err(error) = built {
                 eprintln!("não abriu a janela: {error}");
             }
@@ -188,7 +224,9 @@ pub fn run() {
             set_connection,
             sync_now,
             intention,
-            choose
+            choose,
+            notice,
+            dismiss_notice
         ])
         .setup(|app| {
             let dir = match test_dir() {
@@ -213,6 +251,7 @@ pub fn run() {
             });
             let watcher = guardian.clone();
             let handle = app.handle().clone();
+            let mut shown = String::new();
             thread::spawn(move || loop {
                 watcher.tick(now_ms(), foreground::read);
                 let item = &handle.state::<PauseItem>().0;
@@ -221,6 +260,14 @@ pub fn run() {
                     let _ = item.set_checked(false);
                 }
                 follow_prompt(&handle, watcher.prompt());
+                follow(&handle, NOTICE, watcher.notice(now_ms()).is_some(), false);
+                let text = watcher.tooltip();
+                if text != shown {
+                    if let Some(tray) = handle.tray_by_id("main") {
+                        let _ = tray.set_tooltip(Some(&text));
+                    }
+                    shown = text;
+                }
                 thread::sleep(LOOK_EVERY);
             });
             thread::spawn(move || loop {

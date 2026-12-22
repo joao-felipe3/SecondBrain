@@ -114,6 +114,21 @@ impl Tracker {
         }
     }
 
+    /// Manda já o que passou desta visita, que segue como continuação.
+    pub fn split(&mut self, now_ms: u64) -> Option<Part> {
+        let visit = self.visit.as_mut().filter(|visit| visit.counted_ms >= 1_000)?;
+        let part = visit.part();
+        visit.started_ms = now_ms;
+        visit.counted_ms = 0;
+        visit.continuation = true;
+        Some(part)
+    }
+
+    /// Quanto a visita aberta já somou e ainda não saiu em nenhuma parte.
+    pub fn open_ms(&self, category: &str) -> u64 {
+        self.visit.as_ref().filter(|visit| visit.seen.category == category).map_or(0, |v| v.counted_ms)
+    }
+
     pub fn visit_id(&self) -> Option<u64> {
         self.visit.as_ref().map(|visit| visit.id)
     }

@@ -31,7 +31,7 @@ export interface IfThenTriggerContext {
   quotaPercent?: number;
 }
 
-const DEFAULT_QUOTA_PERCENT = 80;
+export const DEFAULT_QUOTA_PERCENT = 80;
 
 function assertFits(trigger: IfThenTrigger, action: IfThenAction): void {
   if (!actionFitsTrigger(trigger.type, action.type)) {
@@ -176,12 +176,50 @@ export class IfThenRulesService {
     });
   }
 
+  /**
+   * A passagem do limite da cota: as regras da pessoa ou, sem nenhuma para a categoria, um aviso padrão nos 80%.
+   * Só informa, nunca bloqueia.
+   */
+  async evaluateQuota(
+    userId: string,
+    ctx: { category: DopamineCategoryId; usedBefore: number; used: number; quota: number },
+  ) {
+    const { category, usedBefore, used, quota } = ctx;
+    const quotaPercentBefore = (usedBefore / quota) * 100;
+    const quotaPercent = (used / quota) * 100;
+    const hasRule = await this.ruleModel.exists({
+      userId: String(userId),
+      enabled: true,
+      'trigger.type': 'dopamine-quota',
+      'trigger.category': { $in: [category, null] },
+    });
+    if (hasRule) {
+      return this.evaluateTrigger(userId, 'dopamine-quota', {
+        category,
+        quotaPercentBefore,
+        quotaPercent,
+      });
+    }
+    if (quotaPercentBefore >= DEFAULT_QUOTA_PERCENT || quotaPercent < DEFAULT_QUOTA_PERCENT) return [];
+    return [
+      await this.interventions.createIntervention({
+        userId,
+        origin: 'os-guardian',
+        triggerType: 'dopamine-quota',
+        actionType: 'gentle-nudge',
+        title: `${DOPAMINE_CATEGORY_LABELS[category]}: perto da cota de hoje`,
+        message: 'É só para você saber: a escolha é sua.',
+        shownByGuardian: true,
+      }),
+    ];
+  }
+
   async evaluateTrigger(userId: string, triggerType: IfThenTriggerType, ctx: IfThenTriggerContext = {}) {
     const rules = await this.ruleModel
       .find({ userId, enabled: true, 'trigger.type': triggerType })
       .exec();
     const nowMs = Date.now();
-    const created: unknown[] = [];
+    const created: Array<{ title: string; message: string }> = [];
 
     for (const rule of rules) {
       if (isShownByGuardian(triggerType, rule.action.type)) continue;
@@ -225,6 +263,7 @@ export class IfThenRulesService {
         suggestedTaskId: ctx.taskId ?? null,
         suggestedTaskName: ctx.taskName ?? null,
         sprintMinutes: rule.action.sprintMinutes ?? 5,
+        shownByGuardian: triggerType === 'dopamine-quota',
       });
       created.push(item);
     }
