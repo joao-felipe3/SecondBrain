@@ -39,6 +39,8 @@ personagem, para não confundir a origem dos bugs.
 - [x] "Mente Límpida" e "Névoa Mental" na barra de Energia: dão nome ao efeito que o combate já aplica (6).
 - [x] Reação visual do herói ferido (6): curativos no retrato (ficha e medalhão), machucado com a Vida abaixo de 50% e
       ferido abaixo de 25%. O Modo Gentil para no machucado. A pixel art da Aventura fica de fora.
+- [x] Herói cansado (6): com a Energia abaixo de 40, o corte da "Névoa Mental", o rosto fica abatido em todos os visuais e
+      a ficha diz "Cansado". Usa a arte do ferido, sem arte nova.
 - [ ] QA da Fatia 1 com dados reais. O histórico de Energia e Sanidade começa com a base comum.
 
 ### Fatia 2: Energia do dia

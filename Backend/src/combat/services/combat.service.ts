@@ -336,6 +336,15 @@ export class CombatService {
     return true;
   }
 
+  /** O Guardião viu alguma distração no foco que começou em `startedAt`? O Bloco Maker assim não é limpo. */
+  async distractedSince(userId: string, startedAt: Date): Promise<boolean> {
+    const found = await this.sessionModel.exists({
+      userId: String(userId),
+      guardianBrokeAt: { $gte: startedAt },
+    });
+    return Boolean(found);
+  }
+
   async interruptCombat(
     userId: string = DEFAULT_USER_ID,
     reason = 'manual',
@@ -349,10 +358,15 @@ export class CombatService {
     const alreadyCounted =
       !byGuardian &&
       Boolean(session.guardianBrokeAt) &&
+      !session.guardianBreakMatched &&
       now.getTime() - session.guardianBrokeAt!.getTime() <= SAME_DISTRACTION_MS;
     const penalizing = session.state !== 'INTERRUPTED' && reason !== 'pause' && !alreadyCounted;
-    if (byGuardian) session.guardianBrokeAt = now;
-    else if (alreadyCounted && reason !== 'pause') session.guardianBrokeAt = null;
+    if (byGuardian) {
+      session.guardianBrokeAt = now;
+      session.guardianBreakMatched = false;
+    } else if (alreadyCounted && reason !== 'pause') {
+      session.guardianBreakMatched = true;
+    }
     await this.accrue(session, entity, ctx, now);
 
     // sessão gravada antes da contagem: o dia marcado vale um uso

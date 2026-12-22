@@ -120,8 +120,14 @@ export class GuardianSignalsService {
         await this.markInterruption(userId, { category, durationSeconds, occurredAt });
       }
       const endedAt = occurredAt.getTime() + durationSeconds * 1000;
+      const isFresh = now.getTime() - endedAt <= FRESH_MS;
+      // quem interrompe e cobra a Sanidade é o combate, uma vez só (ADR-023). Vale em qualquer horário, como o bloqueio
+      // suave: foi a pessoa que começou o foco
+      if (isFresh && isNewVisit && durationSeconds >= GUARDIAN_INTERRUPTION_MIN_SECONDS) {
+        await this.combat.breakByDistraction(userId, occurredAt, now);
+      }
       const windows = await this.config.windowsFor(userId, config.schedule, tz, now);
-      if (now.getTime() - endedAt <= FRESH_MS && isActiveAt(windows, now)) {
+      if (isFresh && isActiveAt(windows, now)) {
         if (isNewVisit) await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
         if (configured.dailyQuotaMinutes) {
           const used = await this.usedSeconds(userId, dayKey, category);
@@ -142,10 +148,6 @@ export class GuardianSignalsService {
           }
         }
         if (isNewVisit) await this.interventions.detectDistractionStreak(userId);
-        // quem interrompe e cobra a Sanidade é o combate, uma vez só (ADR-023)
-        if (isNewVisit && durationSeconds >= GUARDIAN_INTERRUPTION_MIN_SECONDS) {
-          await this.combat.breakByDistraction(userId, occurredAt, now);
-        }
       }
     } catch (error) {
       this.logger.warn(`Sinal do Guardião gravado, mas sem os avisos: ${String(error)}`);

@@ -9,6 +9,7 @@ mesma de `HERO_WOUND_BOX` em `features/hero/composables/useHeroAvatar.ts`.
 - machucado.webp  curativo na bochecha e arranhões
 - ferido.webp     o mesmo, com a faixa na cabeça
 - abatido.webp    o rosto cansado do boneco (`olhos_cansados`) cortado no queixo, para os tiers sem boneco
+- coroa.webp      a coroa do lendário, recortada da pintura dele: volta por cima do rosto cansado
 """
 
 import json
@@ -172,6 +173,19 @@ def worn_face():
     return face
 
 
+def crown():
+    """Coordenadas na própria caixa BOX (370 px)."""
+    top = [(121, 191), (128, 187), (137, 182), (150, 184), (158, 182), (164, 176), (170, 181), (180, 177)]
+    top += [(188, 180), (200, 176), (212, 183), (228, 186), (240, 188), (246, 184), (254, 192), (256, 206)]
+    under = [(252, 212), (240, 213), (232, 203), (215, 201), (203, 202), (200, 203), (194, 198), (180, 197)]
+    under += [(172, 202), (166, 207), (158, 203), (148, 199), (138, 203), (128, 205), (123, 204)]
+    mask = Image.new("L", (SIDE * 8, SIDE * 8), 0)
+    ImageDraw.Draw(mask).polygon([(x * 8, y * 8) for x, y in top + under], fill=255)
+    art = Image.open(HERO / "tier-lendario.webp").convert("RGBA").crop(BOX)
+    art.putalpha(mask.resize((SIDE, SIDE), Image.LANCZOS).filter(ImageFilter.GaussianBlur(0.7)))
+    return art
+
+
 def stack(*layers):
     out = canvas()
     for layer in layers:
@@ -185,6 +199,7 @@ def main():
         "machucado": stack(plaster(), scratches()),
         "ferido": stack(headband(), plaster(), scratches()),
         "abatido": worn_face(),
+        "coroa": crown(),
     }
     for name, image in art.items():
         path = OUT / f"{name}.webp"

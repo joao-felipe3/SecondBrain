@@ -42,7 +42,9 @@ export class CombatEventsListener {
       return;
     }
 
-    if (session.kind === 'maker' && session.completed && (session.interruptionCount ?? 0) === 0) {
+    const quiet = session.kind === 'maker' && session.completed && !session.interruptionCount;
+    // a sessão só traz o que a pessoa registrou; o que o Guardião viu está no combate
+    if (quiet && !(await this.combat.distractedSince(userId, new Date(session.startedAt)))) {
       await this.criticalStrike.triggerCleanMakerBlock(userId, {
         sessionId: session.id,
         taskId: session.taskId,

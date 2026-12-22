@@ -83,7 +83,14 @@
 
     <section v-else class="lab-main">
       <div class="lab-stage">
-        <HeroAvatar ref="avatar" :level="labLevel" :live="params" :equipped="equipped" :wound="wound" />
+        <HeroAvatar
+          ref="avatar"
+          :level="labLevel"
+          :live="params"
+          :equipped="equipped"
+          :wound="wound"
+          :tired="tired"
+        />
       </div>
 
       <div class="lab-controls">
@@ -145,6 +152,7 @@
           >
             {{ name || 'Sem ferimento' }}
           </button>
+          <button type="button" :aria-pressed="tired" @click="tired = !tired">Cansado</button>
         </div>
 
         <div class="lab-buttons" role="group" aria-label="Reações do ator">
@@ -230,6 +238,7 @@ const params = computed(() => ({
 const REACTION_KINDS = Object.keys(REACTIONS) as ReactionKind[];
 const equipped = ref<HeroEquipped>({});
 const wound = ref<HeroWound>('none');
+const tired = ref(false);
 function toggleItem(slot: HeroSlot, id: string) {
   equipped.value = { ...equipped.value, [slot]: equipped.value[slot] === id ? null : id };
 }

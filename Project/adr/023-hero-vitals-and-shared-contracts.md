@@ -82,10 +82,17 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 
 - A distração vista pelo Guardião chega ao foco por `CombatService.breakByDistraction`, que chama `interruptCombat`. A
   causa é `distraction`, com a mesma `causeKey` da interrupção.
-- Só conta a que durou 1 min ou mais e começou no trecho atual de foco, com o app aberto. Pausa, Escudo e registro da
+- Só conta a que durou 1 min ou mais e começou no trecho atual de foco, com o app aberto. O
+  horário do Guardião não importa: foi a pessoa que começou o foco. Pausa, Escudo e registro da
   pessoa resolvem o que veio antes (`distractionsSettledAt`); o registro manual até 2 min depois é a mesma distração.
 - Com um contrato de foco valendo, o aviso de Energia ou Sanidade crítica e a aba Contrato sugerem voltar ao modo
   Guardião. O app nunca encerra o contrato sozinho: o botão usa a emergência, que já não tem espera nem limite.
+- `ContractRewardsService` leva o contrato ao jogo. Cumprido, com o Guardião aberto e sem "deixar passar" nem quebra, rende
+  5 XP a cada 30 min, até 20, uma vez por dia. O acerto espera 10 min depois do fim, porque o computador pode avisar
+  atrasado, e o que foi pago não é tirado.
+- A saída antecipada vira o modificador `contract-exit`: −15% de XP em tarefas e focos por 2 h. É uma penalidade do
+  pipeline, então vale só a pior delas, e nenhuma no Modo Gentil ou com as penalidades desligadas.
+- "Deixar passar" e quebra só perdem o bônus: a quebra pode ser falha técnica. A emergência não muda nada no jogo.
 
 ## 3. Drivers
 

@@ -225,6 +225,15 @@ export function woundOf(
   return percent < 25 && !gentle ? 'wounded' : 'bruised';
 }
 
+/** Energia abaixo disto cansa o herói: o mesmo corte da "Névoa Mental" no servidor. */
+const TIRED_BELOW = 40;
+
+/** Cansado: Energia baixa agora, já com o que as missões de hoje gastaram. Só com o jogo ativo. */
+export function isTired(snapshot: Pick<CharacterSnapshot, 'status' | 'energy'> | null): boolean {
+  if (snapshot?.status !== 'active') return false;
+  return typeof snapshot.energy === 'number' && snapshot.energy < TIRED_BELOW;
+}
+
 export const STATUS_LABELS: Record<GameStatus, string> = {
   active: 'Em jornada',
   paused: 'Jogo pausado',

@@ -68,6 +68,10 @@ export class CombatSession extends Document {
   @Prop({ type: Date, default: null })
   guardianBrokeAt!: Date | null;
 
+  /** A pessoa já registrou à mão essa mesma distração: o próximo registro é de outra. */
+  @Prop({ type: Boolean, default: false })
+  guardianBreakMatched!: boolean;
+
   /** Quantas interrupções o Escudo absorveu em `shieldUsedDay`. */
   @Prop({ type: Number, default: 0 })
   shieldUses!: number;

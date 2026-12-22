@@ -75,23 +75,38 @@ const props = withDefaults(
     levelUp?: boolean;
     /** ferimento pela Vida baixa: curativos no rosto e, ferido, expressão abatida */
     wound?: HeroWound;
+    /** Energia baixa: rosto abatido na pintura e postura caída no boneco */
+    tired?: boolean;
     /**
      * Corpo vivo: parâmetros do boneco animado (`massa`, `cansaco`, `animo`, `foco`). Por enquanto só existe o boneco
      * do aprendiz; os itens equipados vão presos aos ossos dele (`prepareHeroPuppet`) e acompanham o corpo.
      */
     live?: PuppetParams | null;
   }>(),
-  { equipped: () => ({}), mood: 'neutro', crop: 'full', levelUp: false, wound: 'none', live: null },
+  {
+    equipped: () => ({}),
+    mood: 'neutro',
+    crop: 'full',
+    levelUp: false,
+    wound: 'none',
+    tired: false,
+    live: null,
+  },
 );
 
 const emit = defineEmits<{ (e: 'levelUpDone'): void }>();
 
-const layers = computed(() => [...layersFor(props.level, props.equipped), ...woundLayers(props.wound)]);
-const puppetParams = computed(() => (props.live ? woundedParams(props.live, props.wound) : undefined));
+const layers = computed(() => [
+  ...layersFor(props.level, props.equipped),
+  ...woundLayers(props.wound, props.tired, props.level),
+]);
+const puppetParams = computed(() =>
+  props.live ? woundedParams(props.live, props.wound, props.tired) : undefined,
+);
 const stageStyle = computed(() => (props.crop === 'portrait' ? portraitStageStyle() : {}));
 const label = computed(() => {
-  const wound = WOUND_LABELS[props.wound].toLowerCase();
-  return `Herói ${tierForLevel(props.level).name}, nível ${props.level}${wound && `, ${wound}`}`;
+  const signs = [WOUND_LABELS[props.wound].toLowerCase(), props.tired && 'cansado'].filter(Boolean);
+  return [`Herói ${tierForLevel(props.level).name}`, `nível ${props.level}`, ...signs].join(', ');
 });
 
 /** tiers com boneco animado (protótipo: só o aprendiz) */

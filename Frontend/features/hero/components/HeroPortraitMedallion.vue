@@ -3,7 +3,7 @@
     type="button"
     class="hero-medallion"
     :title="`${tier.name} · nível ${player.level} · ${player.xp}/${player.xpForNext} XP${nudge ? ' · Como está o dia?' : ''}`"
-    :aria-label="`Abrir ficha do herói: ${tier.name}, nível ${player.level}${wound === 'none' ? '' : `, ${WOUND_LABELS[wound].toLowerCase()}`}${nudge ? '. Sem check-in de humor hoje' : ''}`"
+    :aria-label="`Abrir ficha do herói: ${tier.name}, nível ${player.level}${wound === 'none' ? '' : `, ${WOUND_LABELS[wound].toLowerCase()}`}${tired ? ', cansado' : ''}${nudge ? '. Sem check-in de humor hoje' : ''}`"
     @click="player.openSheet()"
   >
     <span class="medallion-face">
@@ -13,6 +13,7 @@
         :equipped="player.equipped"
         :mood="player.mood"
         :wound="wound"
+        :tired="tired"
         :level-up="player.leveledUpTo !== null"
         @level-up-done="player.clearLevelUp()"
       />
@@ -43,7 +44,7 @@ import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
 import { levelProgress, tierForLevel } from '~/features/hero/composables/useHeroAvatar';
-import { useHeroWound } from '~/features/hero/composables/useHeroWound';
+import { useHeroTired, useHeroWound } from '~/features/hero/composables/useHeroWound';
 import { WOUND_LABELS } from '~/composables/utils/character';
 import { usePlayerStore } from '~/stores/player';
 
@@ -53,6 +54,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const player = usePlayerStore();
 const route = useRoute();
 const wound = useHeroWound();
+const tired = useHeroTired();
 
 const tier = computed(() => tierForLevel(player.level));
 const progress = computed(() => levelProgress(player.xp, player.xpForNext));

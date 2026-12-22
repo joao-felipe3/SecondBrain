@@ -1,6 +1,10 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { isValidObjectId, Model } from 'mongoose';
+import {
+  ContractRewardsService,
+  type ContractStakes,
+} from '../../gamification/services/contract-rewards.service';
 import { SettingsService } from '../../settings/settings.service';
 import type { ContractEventDto, CreateFocusContractDto } from '../dto/focus-contract.dto';
 import type { GuardianChoiceDto } from '../dto/guardian.dto';
@@ -45,6 +49,8 @@ export interface FocusContractView {
   breaches: Array<{ kind: BreachKind; label: string; at: string }>;
   /** Quantas vezes a pessoa escolheu "deixar passar". */
   passes: number;
+  /** XP que ele rendeu; `null` enquanto não foi acertado. */
+  bonusXp: number | null;
 }
 
 export interface FocusContractsView {
@@ -54,18 +60,24 @@ export interface FocusContractsView {
   /** Saídas antecipadas dos últimos 7 dias. */
   exitsUsed: number;
   exitPhrase: string;
+  stakes: ContractStakes;
   fixedAllowlist: readonly FixedAllowlistGroup[];
 }
 
 const MAX_RECENT = 5;
 const MAX_BREACHES = 50;
+/** Espera depois do fim: uma quebra ou um "deixar passar" do computador pode chegar atrasado. */
+const SETTLE_AFTER_MS = 10 * 60_000;
+const SETTLE_WITHIN_MS = 7 * 24 * 60 * 60_000;
 
 /**
- * Contratos de foco (Fase 13, itens 12, 14, 17 e 18). Nada aqui liga um contrato sozinho nem mexe em XP, itens ou
- * vitais: as consequências no RPG ficam para depois do merge com a Fase 14.
+ * Contratos de foco (Fase 13, itens 12, 14 e 16 a 18). Nada aqui liga um contrato sozinho. O que ele muda no jogo está
+ * em `ContractRewardsService`.
  */
 @Injectable()
 export class FocusContractService {
+  private readonly logger = new Logger(FocusContractService.name);
+
   constructor(
     @InjectModel(FocusContract.name) private readonly model: Model<FocusContract>,
     @InjectModel(InterventionLog.name) private readonly logs: Model<InterventionLog>,
@@ -73,11 +85,13 @@ export class FocusContractService {
     private readonly settings: SettingsService,
     private readonly config: GuardianConfigService,
     private readonly privacy: MonitoringPrivacyService,
+    private readonly rewards: ContractRewardsService,
   ) {}
 
   async overview(userId: string, now: Date = new Date()): Promise<FocusContractsView> {
     const owner = String(userId);
-    const [open, recent, exitsUsed] = await Promise.all([
+    await this.settleKept(owner, now);
+    const [open, recent, exitsUsed, stakes] = await Promise.all([
       this.model.find(this.openAt(owner, now)).sort({ startsAt: 1 }).lean().exec(),
       this.model
         .find({ userId: owner, $or: [{ outcome: { $ne: null } }, { endsAt: { $lte: now } }] })
@@ -86,6 +100,7 @@ export class FocusContractService {
         .lean()
         .exec(),
       this.exitsUsed(owner, now),
+      this.rewards.stakes(owner, now),
     ]);
     const passes = await this.passesOf([...open, ...recent].map((c) => String(c._id)));
     const view = (c: unknown) => this.toView(c as FocusContract, passes, now);
@@ -94,6 +109,7 @@ export class FocusContractService {
       recent: recent.map(view),
       exitsUsed,
       exitPhrase: EXIT_PHRASE,
+      stakes,
       fixedAllowlist: FIXED_ALLOWLIST,
     };
   }
@@ -109,12 +125,16 @@ export class FocusContractService {
 
   /** O contrato que vale agora ou o próximo: assim o cliente começa na hora mesmo sem rede. */
   async forGuardian(userId: string, now: Date = new Date()): Promise<ContractSyncView | null> {
+    await this.settleKept(String(userId), now);
     const found = await this.model
       .findOne(this.openAt(String(userId), now))
       .sort({ startsAt: 1 })
       .lean()
       .exec();
     if (!found) return null;
+    if (!found.guardianSeenAt && found.startsAt <= now) {
+      await this.model.updateOne({ _id: found._id }, { $set: { guardianSeenAt: now } }).exec();
+    }
     return {
       id: String(found._id),
       startsAt: found.startsAt.getTime(),
@@ -236,6 +256,7 @@ export class FocusContractService {
     if (now < window.readyAt) throw new BadRequestException('A espera ainda não acabou.');
     if (!isExitPhrase(phrase)) throw new BadRequestException('A frase não confere.');
     if (await this.end(contract, 'left-early', now, null)) {
+      await this.rewards.leftEarly(contract.userId, now);
       await this.log(contract, {
         eventId: `saida-${String(contract._id)}`,
         title: 'Contrato de foco: saída antecipada',
@@ -319,6 +340,41 @@ export class FocusContractService {
       choice: dto.choice,
       occurredAt,
     });
+  }
+
+  /**
+   * Paga os contratos cumpridos que ainda não foram acertados. Quebra ou "deixar passar" fica sem bônus, e o que foi pago
+   * não é tirado depois. Um erro aqui não pode derrubar a sincronização do Guardião.
+   */
+  private async settleKept(owner: string, now: Date): Promise<void> {
+    try {
+      const kept = await this.model
+        .find({
+          userId: owner,
+          outcome: null,
+          bonusXp: null,
+          guardianSeenAt: { $ne: null },
+          breaches: { $size: 0 },
+          endsAt: {
+            $lte: new Date(now.getTime() - SETTLE_AFTER_MS),
+            $gt: new Date(now.getTime() - SETTLE_WITHIN_MS),
+          },
+        })
+        .sort({ endsAt: 1 })
+        .lean()
+        .exec();
+      const passes = await this.passesOf(kept.map((c) => String(c._id)));
+      for (const contract of kept) {
+        const id = String(contract._id);
+        const bonusXp = passes.get(id) ? 0 : await this.rewards.payKept(owner, { ...contract, id });
+        // só o primeiro acerto grava: dois pedidos juntos não trocam o valor pago por 0
+        await this.model
+          .updateOne({ _id: contract._id, ...(bonusXp ? {} : { bonusXp: null }) }, { $set: { bonusXp } })
+          .exec();
+      }
+    } catch (error) {
+      this.logger.warn(`Não consegui acertar os contratos cumpridos: ${(error as Error).message}`);
+    }
   }
 
   private openAt(owner: string, now: Date) {
@@ -436,6 +492,7 @@ export class FocusContractService {
         at: new Date(at).toISOString(),
       })),
       passes: passes.get(id) ?? 0,
+      bonusXp: contract.bonusXp ?? null,
     };
   }
 }
