@@ -43,7 +43,7 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 - [x] Detectar a janela ativa a cada 1 s e comparar com as fontes. Logs só no computador (3, 6).
 - [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Em 21/12/2026 o
       cliente rodou com o driver (`vgk`) ativo; falta uma partida aberta, com o `vgc` rodando.
-- [ ] Decidir se o cliente inicia com o Windows.
+- [x] Decidir se o cliente inicia com o Windows: opção na janela dele, desligada por padrão.
 
 ### Fatia 3: extensão de navegador
 
@@ -77,8 +77,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 **Só depois de alguns dias de uso real do modo Guardião:**
 
-- [ ] Antes do bloqueio duro: congelar no contrato a lista de fontes e a whitelist da pessoa. Hoje dá para mudar as duas
-      com ele valendo.
+- [x] Antes do bloqueio duro: congelar no contrato a lista de fontes e a whitelist da pessoa. O que mudar com ele valendo
+      só vale no fim.
 - [ ] Bloqueio duro: pedir fechamento normal ou minimizar, e domínios pela extensão (13).
 - [ ] Escalada no dia, que volta ao padrão no dia seguinte (15).
 

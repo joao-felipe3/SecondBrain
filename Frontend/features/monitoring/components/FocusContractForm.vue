@@ -73,6 +73,7 @@
         Fechar o Guardião, tirar a extensão, mexer no relógio ou pausar por mais de 1 minuto continua
         possível, mas fica registrado como quebra.
       </li>
+      <li>As suas listas ficam como estão: o que você mudar nelas só vale quando o contrato acabar.</li>
       <li>Só funciona com o Guardião aberto no computador, que fica sabendo em até 30 segundos.</li>
     </ul>
     <div class="contract-actions">

@@ -26,7 +26,7 @@ import {
   type GuardianConfigView,
   type GuardianSyncView,
 } from './services/guardian-config.service';
-import { fixedAllowlistItems } from './rules/focus-contract.util';
+import { fixedAllowlistItems, withFrozen } from './rules/focus-contract.util';
 import type { DopamineCategoryId } from './rules/dopamine-sources.util';
 import type { GuardianReport } from './rules/guardian-report.util';
 import { FocusContractService } from './services/focus-contract.service';
@@ -81,16 +81,18 @@ export class MonitoringController {
 
   @Post(':userId/privacy-rules')
   @ApiOperation({ summary: 'Criar ou atualizar regra de privacidade (Gravar? / Enviar à IA?)' })
-  upsertPrivacyRule(
+  async upsertPrivacyRule(
     @Param('userId') userId: string,
     @Body() body: UpsertPrivacyRuleDto,
   ): Promise<Record<string, unknown> | null> {
+    await this.contracts.frozenLists(userId);
     return this.privacy.upsertRule(userId, body) as unknown as Promise<Record<string, unknown> | null>;
   }
 
   @Delete(':userId/privacy-rules/:ruleId')
   @ApiOperation({ summary: 'Remover regra de privacidade' })
-  removePrivacyRule(@Param('userId') userId: string, @Param('ruleId') ruleId: string) {
+  async removePrivacyRule(@Param('userId') userId: string, @Param('ruleId') ruleId: string) {
+    await this.contracts.frozenLists(userId);
     return this.privacy.removeRule(userId, ruleId);
   }
 
@@ -116,11 +118,12 @@ export class MonitoringController {
 
   @Patch(':userId/signals/:signalId/feedback')
   @ApiOperation({ summary: 'Corrigir classificação de um sinal e opcionalmente criar regra local' })
-  feedbackSignal(
+  async feedbackSignal(
     @Param('userId') userId: string,
     @Param('signalId') signalId: string,
     @Body() body: SignalFeedbackDto,
   ): Promise<Record<string, unknown>> {
+    if (body.createRule) await this.contracts.frozenLists(userId);
     return this.signals.feedbackSignal(userId, signalId, body);
   }
 
@@ -136,26 +139,30 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored, focus, settings, usage, contract] = await Promise.all([
-      this.signals.getStatus(userId),
-      this.guardian.get(userId),
-      this.ifThen.listForGuardian(userId),
-      this.privacy.listIgnoredByGuardian(userId),
-      this.focus.current(userId),
-      this.settings.getSettings(userId),
-      this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
-      this.contracts.forGuardian(userId),
-    ]);
+    const [status, config, rules, ignored, focus, settings, usage, contract, frozen] = await Promise.all(
+      [
+        this.signals.getStatus(userId),
+        this.guardian.get(userId),
+        this.ifThen.listForGuardian(userId),
+        this.privacy.listIgnoredByGuardian(userId),
+        this.focus.current(userId),
+        this.settings.getSettings(userId),
+        this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
+        this.contracts.forGuardian(userId),
+        this.contracts.frozenLists(userId),
+      ],
+    );
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
+      categories: withFrozen(config.categories, frozen),
       focus,
       contract,
       fixedAllowlist: fixedAllowlistItems(),
       usage,
       breakDomains: settings.breakBlockedDomains ?? [],
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
-      ignored,
+      ignored: frozen?.ignored ?? ignored,
       rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
         id: String(_id),
         name,
@@ -219,10 +226,11 @@ export class MonitoringController {
 
   @Patch(':userId/guardian')
   @ApiOperation({ summary: 'Atualizar fontes, cotas ou o opt-in de detalhes do Guardião' })
-  updateGuardian(
+  async updateGuardian(
     @Param('userId') userId: string,
     @Body() body: UpdateGuardianConfigDto,
   ): Promise<GuardianConfigView> {
+    await this.contracts.frozenLists(userId);
     return this.guardian.update(userId, body);
   }
 

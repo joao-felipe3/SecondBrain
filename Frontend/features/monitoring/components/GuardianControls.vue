@@ -8,7 +8,8 @@
     </div>
 
     <p class="guardian-hint">
-      Com um contrato de foco valendo, pausar por mais de 1 minuto fica registrado como quebra.
+      Com um contrato de foco valendo, pausar por mais de 1 minuto fica registrado como quebra, e
+      mudanças nas listas só valem quando ele acabar.
     </p>
 
     <label class="guardian-field">

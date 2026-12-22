@@ -147,6 +147,19 @@ $('pause-hour').addEventListener('click', async () => {
   await refresh();
 });
 
+const refreshAutostart = async () => ($('autostart').checked = await invoke('autostart'));
+
+$('autostart').addEventListener('change', async (event) => {
+  $('autostart-error').hidden = true;
+  try {
+    await invoke('set_autostart', { on: event.target.checked });
+  } catch (error) {
+    $('autostart-error').textContent = String(error);
+    $('autostart-error').hidden = false;
+  }
+  await refreshAutostart();
+});
+
 $('emergency').addEventListener('submit', async (event) => {
   event.preventDefault();
   await invoke('emergency', { reason: $('reason').value });
@@ -170,6 +183,9 @@ $('form').addEventListener('submit', async (event) => {
 });
 
 refresh();
+refreshAutostart();
+// pode ter mudado no Gerenciador de Tarefas
+window.addEventListener('focus', refreshAutostart);
 setInterval(() => {
   if (!document.hidden) refresh();
 }, 2000);

@@ -1,3 +1,4 @@
+import type { DopamineCategoryConfig, DopamineCategoryId } from './dopamine-sources.util';
 import type { PrivacyMatchType } from './signal-sanitizer.util';
 
 // Contrato de foco do Carrasco (Fase 13, itens 12, 14, 17 e 18; ADR-019). Só existe quando a pessoa cria, sempre tem
@@ -80,6 +81,34 @@ const plain = (text: string) =>
 
 /** Acento, maiúscula e ponto não contam: o atrito é escrever a frase, não acertar o teclado. */
 export const isExitPhrase = (text: string): boolean => plain(text) === plain(EXIT_PHRASE);
+
+/** O que o cliente do computador precisa, em ms desde 1970. */
+export interface ContractSyncView {
+  id: string;
+  startsAt: number;
+  endsAt: number;
+  categories: DopamineCategoryId[];
+}
+
+/** As listas da pessoa como estavam quando o contrato começou. */
+export interface FrozenLists {
+  /** Só as categorias do contrato, e todas ligadas: foi isso que ela pediu para cobrir. */
+  categories: DopamineCategoryConfig[];
+  ignored: Array<{ matchType: PrivacyMatchType; pattern: string }>;
+}
+
+/** Congela só o que decide a cobertura. A cota informa, então continua a de agora. */
+export function withFrozen(
+  categories: DopamineCategoryConfig[],
+  frozen: FrozenLists | null,
+): DopamineCategoryConfig[] {
+  if (!frozen) return categories;
+  const byId = new Map(frozen.categories.map((category) => [category.id, category]));
+  return categories.map((category) => {
+    const held = byId.get(category.id);
+    return held ? { ...category, enabled: held.enabled, sources: held.sources } : category;
+  });
+}
 
 export interface FixedAllowlistGroup {
   label: string;

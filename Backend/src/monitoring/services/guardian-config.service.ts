@@ -8,6 +8,7 @@ import {
   type DopamineCategoryConfig,
   type DopamineCategoryId,
 } from '../rules/dopamine-sources.util';
+import type { ContractSyncView } from '../rules/focus-contract.util';
 import type { PrivacyMatchType } from '../rules/signal-sanitizer.util';
 import type { IfThenAction, IfThenTrigger } from '../schemas/if-then-rule.schema';
 import { RoutineService } from '../../routine/routine.service';
@@ -22,7 +23,6 @@ import {
   GuardianConfig,
   type GuardianSoftBlock,
 } from '../schemas/guardian-config.schema';
-import type { ContractSyncView } from './focus-contract.service';
 import type { GuardianFocusView } from './guardian-focus.service';
 
 export interface GuardianConfigView {

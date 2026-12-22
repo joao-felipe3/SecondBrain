@@ -1,6 +1,7 @@
 //! Guardião do OS (Fase 13): mora na bandeja, vê quando uma fonte de dopamina está na frente e avisa o backend.
 
 mod agent;
+mod autostart;
 mod backend;
 mod block;
 mod bridge;
@@ -23,6 +24,7 @@ use tauri::{
 };
 
 use agent::{Guardian, Status};
+use autostart::Autostart;
 use clock::{now_ms, pulse};
 use intention::{Choice, PromptView};
 use model::Notice;
@@ -80,6 +82,16 @@ fn set_connection(
     guardian: State<'_, Arc<Guardian>>,
 ) -> Result<(), String> {
     guardian.set_connection(&url, &user, &app_url)
+}
+
+#[tauri::command]
+fn autostart() -> bool {
+    Autostart::new(test_dir().is_some()).is_on()
+}
+
+#[tauri::command]
+fn set_autostart(on: bool) -> Result<(), String> {
+    Autostart::new(test_dir().is_some()).set(on)
 }
 
 #[tauri::command]
@@ -256,6 +268,8 @@ pub fn run() {
             status,
             set_paused,
             set_connection,
+            autostart,
+            set_autostart,
             sync_now,
             intention,
             choose,

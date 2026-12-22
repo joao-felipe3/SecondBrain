@@ -18,13 +18,17 @@ import {
   MIN_CONTRACT_MS,
   START_TOLERANCE_MS,
   type BreachKind,
+  type ContractSyncView,
+  type FrozenLists,
   type ContractOutcome,
   type ContractState,
   type FixedAllowlistGroup,
 } from '../rules/focus-contract.util';
 import { FocusContract } from '../schemas/focus-contract.schema';
 import { InterventionLog } from '../schemas/intervention-log.schema';
+import { GuardianConfigService } from './guardian-config.service';
 import { InterventionEngineService } from './intervention-engine.service';
+import { MonitoringPrivacyService } from './monitoring-privacy.service';
 
 export interface FocusContractView {
   id: string;
@@ -53,14 +57,6 @@ export interface FocusContractsView {
   fixedAllowlist: readonly FixedAllowlistGroup[];
 }
 
-/** O que o cliente do computador precisa, em ms desde 1970. */
-export interface ContractSyncView {
-  id: string;
-  startsAt: number;
-  endsAt: number;
-  categories: DopamineCategoryId[];
-}
-
 const MAX_RECENT = 5;
 const MAX_BREACHES = 50;
 
@@ -75,6 +71,8 @@ export class FocusContractService {
     @InjectModel(InterventionLog.name) private readonly logs: Model<InterventionLog>,
     private readonly interventions: InterventionEngineService,
     private readonly settings: SettingsService,
+    private readonly config: GuardianConfigService,
+    private readonly privacy: MonitoringPrivacyService,
   ) {}
 
   async overview(userId: string, now: Date = new Date()): Promise<FocusContractsView> {
@@ -114,6 +112,35 @@ export class FocusContractService {
       endsAt: found.endsAt.getTime(),
       categories: found.categories,
     };
+  }
+
+  /**
+   * As listas do contrato que vale agora, ou `null`. Quem for mudar uma lista chama isto antes: a mudança fica salva,
+   * mas só vale quando o contrato acabar.
+   */
+  async frozenLists(userId: string, now: Date = new Date()): Promise<FrozenLists | null> {
+    const contract = await this.model
+      .findOne({ ...this.openAt(String(userId), now), startsAt: { $lte: now } })
+      .lean()
+      .exec();
+    if (!contract) return null;
+    if (contract.frozen) return contract.frozen;
+    const [{ categories }, ignored] = await Promise.all([
+      this.config.get(userId),
+      this.privacy.listIgnoredByGuardian(userId),
+    ]);
+    const frozen: FrozenLists = {
+      categories: categories
+        .filter(({ id }) => contract.categories.includes(id))
+        .map((category) => ({ ...category, enabled: true })),
+      ignored,
+    };
+    // `frozen: null` no filtro: se dois pedidos chegarem juntos, vale o primeiro
+    const saved = await this.model
+      .findOneAndUpdate({ _id: contract._id, frozen: null }, { $set: { frozen } })
+      .lean()
+      .exec();
+    return saved ? frozen : this.frozenLists(userId, now);
   }
 
   async create(
@@ -157,6 +184,7 @@ export class FocusContractService {
       waitMinutes: dto.waitMinutes,
       weeklyExitLimit: dto.weeklyExitLimit,
     });
+    await this.frozenLists(userId, now);
     return this.overview(userId, now);
   }
 

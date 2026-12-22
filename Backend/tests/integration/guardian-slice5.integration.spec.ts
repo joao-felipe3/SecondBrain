@@ -134,6 +134,55 @@ describe('Guardião do OS, Fatia 5 (Fase 13)', () => {
     expect([open[0].id, recent[0].state]).toEqual([current, 'cancelled']);
   });
 
+  describe('listas congeladas', () => {
+    const app = (pattern: string) => ({ matchType: 'app', pattern });
+    const setGames = (category: Record<string, unknown>) =>
+      http
+        .patch(base)
+        .send({ categories: [{ id: 'games', ...category }] })
+        .expect(200);
+    const allow = (pattern: string) =>
+      http
+        .post(`/monitoring/${USER}/privacy-rules`)
+        .send({ pattern, matchType: 'app', forcedLabel: 'productive' })
+        .expect(201);
+    const lists = async () => {
+      const { categories, ignored } = (await http.get(`${base}/sync`).expect(200)).body as {
+        categories: Array<Record<string, unknown>>;
+        ignored: unknown[];
+      };
+      return { games: categories.find((c) => c.id === 'games'), ignored };
+    };
+
+    it('mudar as listas com ele valendo só vale quando ele acabar', async () => {
+      await setGames({ sources: [app('jogo.exe')] });
+      await allow('aula.exe');
+      const id = await make(0, 60);
+      await setGames({ enabled: false, sources: [], dailyQuotaMinutes: 30 });
+      await allow('jogo.exe');
+      expect(await lists()).toEqual({
+        games: { id: 'games', enabled: true, sources: [app('jogo.exe')], dailyQuotaMinutes: 30 },
+        ignored: [app('aula.exe')],
+      });
+      await http.post(`${base}/contracts/${id}/emergency`).send({}).expect(201);
+      const after = await lists();
+      expect(after.games).toMatchObject({ enabled: false, sources: [] });
+      expect(after.ignored).toHaveLength(2);
+    });
+
+    it('categoria desligada entra no contrato, e o agendado leva as listas de quando começa', async () => {
+      await setGames({ enabled: false, sources: [app('jogo.exe')] });
+      const id = await make(30, 90);
+      expect((await lists()).games).toMatchObject({ enabled: false });
+      await setGames({ sources: [app('outro.exe')] });
+      await conn.collection('focus_contracts').updateOne({}, { $set: { startsAt: at(-1) } });
+      // a primeira coisa que chega depois do começo é a própria mudança
+      await setGames({ sources: [] });
+      expect((await lists()).games).toMatchObject({ enabled: true, sources: [app('outro.exe')] });
+      expect((await list()).open[0]).toMatchObject({ id, state: 'active' });
+    });
+  });
+
   describe('saída antecipada', () => {
     it('pede espera e frase, e o pedido vence', async () => {
       const id = await make(0, 240);

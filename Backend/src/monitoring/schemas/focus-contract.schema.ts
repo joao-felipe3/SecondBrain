@@ -2,7 +2,12 @@ import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { Document } from 'mongoose';
 import { trackChanges } from '../../shared/live/change-feed';
 import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
-import { CONTRACT_OUTCOMES, type BreachKind, type ContractOutcome } from '../rules/focus-contract.util';
+import {
+  CONTRACT_OUTCOMES,
+  type BreachKind,
+  type ContractOutcome,
+  type FrozenLists,
+} from '../rules/focus-contract.util';
 
 export interface ContractBreach {
   kind: BreachKind;
@@ -28,6 +33,10 @@ export class FocusContract extends Document {
 
   @Prop({ type: [String], required: true })
   categories!: DopamineCategoryId[];
+
+  /** `null` até ele começar: um contrato agendado leva as listas do dia em que vale. */
+  @Prop({ type: Object, default: null })
+  frozen!: FrozenLists | null;
 
   @Prop({ type: Number, required: true })
   waitMinutes!: number;

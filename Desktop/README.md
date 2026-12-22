@@ -18,6 +18,11 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 `settings.json` com o endereço do backend de teste. Assim ele abre ao lado do Guardião de uso; para testar a extensão ao
 mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Extension/lib.js`.
 
+## Iniciar com o Windows
+
+Desligado por padrão. A opção fica na janela do Guardião, grava em `HKCU\...\CurrentVersion\Run` e também pode ser desligada
+no Gerenciador de Tarefas. O registro aponta para o `.exe` que estava aberto: se ele mudar de pasta, marque de novo.
+
 ## O que ele guarda e o que ele envia
 
 - **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
@@ -60,6 +65,8 @@ mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Exte
   agendado, então começa e termina na hora mesmo sem rede.
 - Enquanto vale, a tela da intenção cobre as categorias dele em qualquer horário. **Deixar passar** libera a fonte por 15
   minutos e fica contado. Ainda não há bloqueio duro.
+- As fontes das categorias dele e a whitelist da pessoa ficam congeladas: mudanças feitas com ele valendo só valem no fim.
+  Quem congela é o backend, na sincronização; a cota continua a atual.
 - A lista fixa (ferramentas do Windows, chamadas e trabalho essencial) vem do backend e nunca é coberta pelo contrato.
 - **Emergência** encerra na hora, pela bandeja, pela janela, pela tela da intenção ou pela página da extensão. Vale sem rede
   e depois de reabrir; o backend fica sabendo quando a fila sair. Apertada no app, chega aqui em até 10 s.
@@ -98,4 +105,3 @@ fez, com o motivo. É tudo conta local do backend, sem IA.
 - Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
 - Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
 - Os outros tipos de aviso das regras de fonte (lembrete, sprint) continuam aparecendo só no app.
-- Não inicia junto com o Windows.
