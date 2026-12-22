@@ -187,12 +187,12 @@ export class EffortService {
     const byId = new Map(
       (rows as unknown as Array<Record<string, unknown>>).map((row) => [idText(row._id), row]),
     );
-    const tasks: Record<string, TaskEffort> = {};
+    const tasks = new Map<string, TaskEffort>();
     for (const { id, minutes } of items) {
       const row = byId.get(id);
-      if (row) tasks[id] = this.estimate(effortFacts(row), minutes, answers);
+      if (row) tasks.set(id, this.estimate(effortFacts(row), minutes, answers));
     }
-    return { ...(await this.budget(userId, date, settings, now)), tasks };
+    return { ...(await this.budget(userId, date, settings, now)), tasks: Object.fromEntries(tasks) };
   }
 
   private async budget(userId: string, date: string, settings: GameSettings, now: Date) {
