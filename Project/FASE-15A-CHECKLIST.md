@@ -19,7 +19,7 @@ Em paralelo com a [base do release](FASE-17-RELEASE-CHECKLIST.md). Rota nova usa
 - [x] Aceitar, editar e descartar, passando por tarefas e Pomodoro, sem sobrepor sessões (6).
 - [x] Vincular a tarefa a repositório ou branch, pasta, documento, evento e site, à mão (1).
 - [x] Um interruptor por fonte, desligado por padrão, dizendo o que coleta (10). Fica em Configurações, Vigília, e só mostra
-      as fontes que já funcionam: a primeira aparece na Fatia 3.
+      as fontes que já funcionam: a do GitHub depende do segredo do webhook.
 - [x] Sugestão de vínculo pela IA ao criar ou editar a tarefa, com confirmação (1). Só a pedido, na aba Contexto, e entre lugares que
       o app já conhece.
 
@@ -33,9 +33,16 @@ Vem cedo para cada fonte nova já ter onde aparecer.
 
 ## Fatia 3: GitHub
 
-- [ ] Commit ou branch com o ID da tarefa vira progresso sugerido (2).
-- [ ] Merge do PR sugere concluir o passo ou a tarefa. Hoje o webhook ignora tudo que não é `push` (2).
-- [ ] O Golpe Crítico da Fase 10 continua igual, sem contar duas vezes (2).
+- [x] Commit ou branch com o ID da tarefa vira progresso sugerido (2).
+- [x] Merge do PR sugere concluir o passo ou a tarefa. Hoje o webhook ignora tudo que não é `push` (2).
+- [x] O Golpe Crítico da Fase 10 continua igual, sem contar duas vezes (2).
+
+Como a tarefa é achada, nesta ordem: o id no commit, o id na branch, a branch vinculada e, por último, o repositório inteiro (só se for a
+única tarefa aberta nele e quem enviou for o dono). Em dúvida entre duas tarefas, o app não pergunta. O commit marca o fim do trabalho: o
+começo é estimado em 30 minutos antes, e dá para ajustar.
+
+Para ligar no release: `GITHUB_WEBHOOK_SECRET` no servidor e, no GitHub, um webhook para `/webhooks/github` com os eventos `push` e
+`pull_request`. Sem o segredo, o interruptor não aparece nas Configurações.
 
 ## Fatia 4: tempo passivo pelo Guardião
 

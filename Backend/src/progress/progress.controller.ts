@@ -1,6 +1,7 @@
 import { Body, Controller, Delete, Get, Param, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseObjectIdPipe } from '@nestjs/mongoose';
+import { envString } from '../config/env';
 import { CurrentUser } from '../shared/user/current-user.decorator';
 import {
   AcceptManyDto,
@@ -8,7 +9,7 @@ import {
   CreateLinkDto,
   SuggestionsQueryDto,
 } from './dto/progress.dto';
-import { PROGRESS_SOURCE_CATALOG } from './rules/progress-sources';
+import { progressSourceCatalog } from './rules/progress-sources';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskLinksService } from './services/task-links.service';
 
@@ -24,7 +25,7 @@ export class ProgressController {
   @Get('sources')
   @ApiOperation({ summary: 'As fontes de progresso e o que cada uma lê' })
   sources() {
-    return PROGRESS_SOURCE_CATALOG;
+    return progressSourceCatalog({ github: Boolean(envString('GITHUB_WEBHOOK_SECRET')) });
   }
 
   @Get('suggestions')

@@ -30,6 +30,14 @@
         </li>
       </ul>
 
+      <p v-if="hasRepo" class="hint">
+        Para o GitHub reconhecer a tarefa, cite este código no commit ou no nome da branch:
+        <code>{{ taskId }}</code>
+        <button type="button" class="link-btn" @click="copyCode">
+          {{ copied ? 'Copiado' : 'Copiar' }}
+        </button>
+      </p>
+
       <template v-if="view.suggestions.length">
         <h3 class="subheading">Sugestões</h3>
         <ul class="list" aria-label="Vínculos sugeridos">
@@ -93,7 +101,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import {
@@ -122,6 +130,17 @@ const branch = ref('');
 const blocks = ref<Array<{ id: string; name: string }>>([]);
 let blocksLoaded = false;
 
+const copied = ref(false);
+const hasRepo = computed(() => view.value?.links.some((link) => link.kind === 'repo') ?? false);
+async function copyCode() {
+  try {
+    await navigator.clipboard.writeText(props.taskId);
+    copied.value = true;
+  } catch {
+    notice.value = 'Não deu para copiar. Selecione o código e copie à mão.';
+  }
+}
+
 async function load() {
   const taskId = props.taskId;
   loadFailed.value = false;
@@ -136,6 +155,7 @@ watch(
   () => {
     view.value = null;
     notice.value = '';
+    copied.value = false;
     value.value = '';
     branch.value = '';
     void load();
@@ -255,6 +275,10 @@ const askAi = () =>
   color: #5a3818;
   font-size: 0.8rem;
   line-height: 1.35;
+}
+.hint code {
+  user-select: all;
+  overflow-wrap: anywhere;
 }
 .list {
   display: flex;

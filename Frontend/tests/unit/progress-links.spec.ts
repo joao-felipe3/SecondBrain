@@ -54,6 +54,15 @@ describe('TaskLinksPanel', () => {
     expect(wrapper.find('[aria-label="Vínculos sugeridos"]').exists()).toBe(false);
   });
 
+  it('com um repositório vinculado, mostra o código da tarefa para citar no commit', async () => {
+    const wrapper = await open();
+    expect(wrapper.find('code').exists()).toBe(false);
+    http.get.mockImplementation(() => ok({ links: [{ ...repo, id: 'l2' }], suggestions: [] }));
+    await wrapper.setProps({ taskId: 't2' });
+    await flushPromises();
+    expect(wrapper.find('code').text()).toBe('t2');
+  });
+
   it('valor recusado mostra o motivo e mantém o que foi digitado', async () => {
     const wrapper = await open();
     http.post.mockImplementation(() => fail('Informe um site, como exemplo.com.'));

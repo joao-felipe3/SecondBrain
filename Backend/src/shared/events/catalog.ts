@@ -21,6 +21,7 @@ import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
 import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
+import type { GithubActivityEvent } from './github.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -48,6 +49,7 @@ export const DomainEvents = {
   DayClosed: 'day.closed',
   AdventureRegionFinished: 'adventure.region_finished',
   VitalChanged: 'vital.changed',
+  GithubActivity: 'github.activity',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -75,6 +77,7 @@ export interface DomainEventMap {
   'day.closed': DayClosedEvent;
   'adventure.region_finished': AdventureRegionFinishedEvent;
   'vital.changed': VitalChangedEvent;
+  'github.activity': GithubActivityEvent;
 }
 
 /**

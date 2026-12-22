@@ -6,9 +6,11 @@ import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TasksModule } from '../tasks/tasks.module';
+import { ProgressEventsListener } from './listeners/progress-events.listener';
 import { ProgressController } from './progress.controller';
 import { ProgressSuggestion, ProgressSuggestionSchema } from './schemas/progress-suggestion.schema';
 import { TaskLink, TaskLinkSchema } from './schemas/task-link.schema';
+import { GithubProgressService } from './services/github-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskLinksService } from './services/task-links.service';
 
@@ -27,7 +29,7 @@ import { TaskLinksService } from './services/task-links.service';
     ]),
   ],
   controllers: [ProgressController],
-  providers: [SuggestionsService, TaskLinksService],
+  providers: [GithubProgressService, ProgressEventsListener, SuggestionsService, TaskLinksService],
   exports: [SuggestionsService, TaskLinksService],
 })
 export class ProgressModule {}

@@ -103,6 +103,12 @@ export class TaskLinksService {
     return toView(row);
   }
 
+  /** As tarefas vinculadas a um repositório (`dono/nome` em minúsculas), com a branch de cada vínculo. */
+  async toRepo(userId: string, repo: string): Promise<Array<{ taskId: string; branch: string }>> {
+    const rows = await this.model.find({ userId, kind: 'repo', value: repo }).sort({ _id: 1 }).lean();
+    return rows.map((row) => ({ taskId: row.taskId, branch: row.branch ?? '' }));
+  }
+
   async remove(userId: string, id: string): Promise<{ removed: true }> {
     const { deletedCount } = await this.model.deleteOne({ _id: id, userId });
     if (!deletedCount) throw new NotFoundException('Vínculo não encontrado.');

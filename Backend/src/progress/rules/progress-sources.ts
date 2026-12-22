@@ -22,7 +22,7 @@ export interface ProgressSourceInfo {
   ready: boolean;
 }
 
-export const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
+const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
   {
     id: 'github',
     name: 'GitHub',
@@ -50,6 +50,12 @@ export const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
     ready: false,
   },
 ];
+
+/** O GitHub só funciona depois que o webhook tem segredo (Fase 17): antes disso, ligar não faria nada. */
+export const progressSourceCatalog = (configured: { github: boolean }): ProgressSourceInfo[] =>
+  PROGRESS_SOURCE_CATALOG.map((source) =>
+    source.id === 'github' ? { ...source, ready: configured.github } : source,
+  );
 
 /** Aceita só as fontes conhecidas, com valor liga/desliga; o resto fica como estava. */
 export function mergeProgressSources(

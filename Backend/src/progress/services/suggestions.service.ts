@@ -57,6 +57,9 @@ export interface AcceptEdit {
 
 const isOpen = (task: TaskRecord | null): task is TaskRecord => task !== null && !task.isConcluded;
 
+/** Concluir vem depois do tempo e dos passos: numa tarefa concluída eles não entram mais. */
+const concludesLast = (kind: SuggestionKind | undefined): number => (kind === 'task' ? 1 : 0);
+
 /** O passo ainda aberto com este texto; -1 quando já foi feito, mudou de nome ou é só texto. */
 const openStepIndex = (task: TaskRecord, step: string | null): number =>
   (task.checklist ?? []).findIndex(
@@ -94,6 +97,18 @@ export class SuggestionsService {
       if (free < SUGGESTION_TUNING.minSessionMinutes) return false;
     } else if (input.kind === 'step' && openStepIndex(task, input.step) < 0) {
       return false;
+    }
+    // o mesmo passo (ou conclusão) já espera resposta por outra evidência
+    if (input.kind !== 'session') {
+      const step = input.kind === 'step' ? input.step : null;
+      const waiting = {
+        userId,
+        taskId: input.taskId,
+        kind: input.kind,
+        step,
+        status: 'pending' as const,
+      };
+      if (await this.model.exists(waiting)) return false;
     }
 
     const at = input.kind === 'session' ? input.startedAt : input.occurredAt;
@@ -166,7 +181,7 @@ export class SuggestionsService {
         { $set: { status: 'expired' } },
       );
     }
-    return views;
+    return views.sort((a, b) => concludesLast(a.kind) - concludesLast(b.kind));
   }
 
   accept(
@@ -186,7 +201,15 @@ export class SuggestionsService {
   ): Promise<{ accepted: string[]; failed: string[] }> {
     const accepted: string[] = [];
     const failed: string[] = [];
-    for (const id of new Set(ids)) {
+    const rows = await this.model
+      .find({ _id: { $in: ids }, userId })
+      .select('kind')
+      .lean();
+    const kinds = new Map(rows.map((row) => [String(row._id), row.kind]));
+    const ordered = [...new Set(ids)].sort(
+      (a, b) => concludesLast(kinds.get(a)) - concludesLast(kinds.get(b)),
+    );
+    for (const id of ordered) {
       try {
         await this.accept(userId, id, {}, now);
         accepted.push(id);
@@ -206,7 +229,30 @@ export class SuggestionsService {
     return { discarded: true };
   }
 
-  private async sourceOn(userId: string, source: ProgressSource): Promise<boolean> {
+  /**
+   * O começo de uma sessão estimada, sem voltar ao que a mesma fonte já propôs: um envio a cada commit não pergunta
+   * duas vezes pelo mesmo tempo, nem depois de descartado.
+   */
+  async afterLastSession(
+    userId: string,
+    source: ProgressSource,
+    startedAt: Date,
+    endedAt: Date,
+  ): Promise<Date> {
+    const last = await this.model
+      .findOne({
+        userId,
+        source,
+        kind: 'session',
+        startedAt: { $lt: endedAt },
+        endedAt: { $gt: startedAt },
+      })
+      .sort({ endedAt: -1 })
+      .lean();
+    return last?.endedAt ?? startedAt;
+  }
+
+  async sourceOn(userId: string, source: ProgressSource): Promise<boolean> {
     return (await this.settings.getSettings(userId)).progressSources?.[source] === true;
   }
 
