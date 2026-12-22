@@ -23,3 +23,23 @@ export class PomodoroSessionLoggedEvent extends DomainEvent {
     super(userId);
   }
 }
+
+/** Tempo sem cronômetro que a pessoa confirmou (Fase 15A). */
+export interface TrackedTime {
+  /** Id da primeira sessão gravada. */
+  id: string;
+  taskId: string;
+  /** Só o que ainda não estava registrado. */
+  seconds: number;
+  endedAt: Date;
+}
+
+/** `pomodoro.session_tracked`: a pessoa aceitou uma sessão deduzida (ADR-024). */
+export class PomodoroSessionTrackedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    readonly tracked: TrackedTime,
+  ) {
+    super(userId);
+  }
+}

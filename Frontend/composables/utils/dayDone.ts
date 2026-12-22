@@ -8,7 +8,8 @@ export interface DoneBlock {
   minutes: number;
 }
 
-const FOCUS_KINDS = new Set(['focus', 'sprint', 'maker']);
+/** `tracked`: trabalho sem cronômetro que a pessoa confirmou (Fase 15A). */
+const WORK_KINDS = new Set(['focus', 'sprint', 'maker', 'tracked']);
 
 /** O intervalo do dia local, para pedir só as sessões dele. */
 export function dayRange(day: DayKey): { from: string; to: string } {
@@ -19,11 +20,11 @@ export function dayRange(day: DayKey): { from: string; to: string } {
   return { from: start.toISOString(), to: end.toISOString() };
 }
 
-/** Só foco (pausa não é trabalho) e com pelo menos um minuto; seguidos da mesma tarefa viram um bloco só. */
+/** Só trabalho (pausa não conta) e com pelo menos um minuto; seguidos da mesma tarefa viram um bloco só. */
 export function doneBlocks(sessions: unknown): DoneBlock[] {
   if (!Array.isArray(sessions)) return [];
   const blocks = sessions
-    .filter((s: any) => FOCUS_KINDS.has(s?.kind) && s.actualSeconds >= 60 && s.startedAt)
+    .filter((s: any) => WORK_KINDS.has(s?.kind) && s.actualSeconds >= 60 && s.startedAt)
     .map((s: any) => {
       const at = new Date(s.startedAt);
       return {

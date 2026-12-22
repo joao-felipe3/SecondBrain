@@ -3,7 +3,17 @@
 import { CLIENT_ID } from './clientId';
 
 export type LiveView =
-  'tasks' | 'projects' | 'gantt' | 'pert' | 'critical-path' | 'waves' | 'character' | 'pomodoro' | 'rpg' | 'monitoring';
+  | 'tasks'
+  | 'projects'
+  | 'gantt'
+  | 'pert'
+  | 'critical-path'
+  | 'waves'
+  | 'character'
+  | 'pomodoro'
+  | 'rpg'
+  | 'monitoring'
+  | 'progress';
 
 export interface ViewUpdatedMessage {
   type: 'view.updated';

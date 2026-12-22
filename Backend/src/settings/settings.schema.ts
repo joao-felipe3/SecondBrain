@@ -13,6 +13,7 @@ import {
   type VariableRewardTier,
 } from './settings.defaults';
 import { Document } from 'mongoose';
+import type { ProgressSourcesMap } from '../progress/rules/progress-sources';
 
 @Schema({ collection: 'settings', timestamps: true })
 export class Settings extends Document {
@@ -188,6 +189,10 @@ export class Settings extends Document {
 
   @Prop({ type: Object, default: () => ({ ...SETTINGS_DEFAULTS.enabledModules }) })
   enabledModules: EnabledModulesMap;
+
+  /** Fase 15A: de onde o app pode deduzir progresso. Tudo desligado até a pessoa ligar. */
+  @Prop({ type: Object, default: () => ({ ...SETTINGS_DEFAULTS.progressSources }) })
+  progressSources: ProgressSourcesMap;
 
   @Prop({ type: String, enum: DEFAULT_TASKS_VIEWS, default: SETTINGS_DEFAULTS.defaultTasksView })
   defaultTasksView: DefaultTasksView;

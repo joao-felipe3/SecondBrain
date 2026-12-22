@@ -6,21 +6,22 @@ sugestões está na [ADR-024](adr/024-progress-suggestions-and-city-places.md).
 Em paralelo com a [base do release](FASE-17-RELEASE-CHECKLIST.md). Rota nova usa `@CurrentUser()` e nunca recebe `:userId`
 ([ADR-025](adr/025-single-owner-session.md)). A Fatia 4 (Guardião) vem primeiro na fila de merge, porque o release mexe no mesmo cliente.
 
-## Decidir antes de escrever código
+## Decidido em 22/12/2026
 
-- [ ] **GitHub antes do release:** o webhook exige um endereço público, que só existe depois da Fase 17. Sugestão: construir sobre o
-      webhook que já existe, testar com avisos simulados e ligar de verdade no release.
-- [ ] **Sessão aceita rende o quê:** conta como tempo e progresso, mas dá XP, Fluxo e dano como uma sessão com cronômetro? Sugestão:
-      contar tempo e progresso, sem combate.
-- [ ] **Qual calendário** entra no item 5: só o do app ou também um externo (Google)?
+- **GitHub:** construir sobre o webhook que já existe, testar com avisos simulados e ligar de verdade no release, que traz o endereço
+  público.
+- **Sessão aceita:** conta tempo e progresso e rende metade do XP de foco. Sem moedas, Sanidade, dano nem Aventura.
+- **Calendário:** só a rotina do app. Um externo (Google) pode entrar depois, como outra fonte.
 
 ## Fatia 1: sugestões e vínculos
 
-- [ ] Módulo de progresso com a sugestão da ADR-024, sem repetir a mesma `evidenceKey` (6).
-- [ ] Aceitar, editar e descartar, passando por tarefas e Pomodoro, sem sobrepor sessões (6).
-- [ ] Vincular a tarefa a repositório ou branch, pasta, documento, evento e site, à mão (1).
-- [ ] Um interruptor por fonte, desligado por padrão, dizendo o que coleta (10).
-- [ ] Sugestão de vínculo pela IA ao criar ou editar a tarefa, com confirmação (1).
+- [x] Módulo de progresso com a sugestão da ADR-024, sem repetir a mesma `evidenceKey` (6).
+- [x] Aceitar, editar e descartar, passando por tarefas e Pomodoro, sem sobrepor sessões (6).
+- [x] Vincular a tarefa a repositório ou branch, pasta, documento, evento e site, à mão (1).
+- [x] Um interruptor por fonte, desligado por padrão, dizendo o que coleta (10). Fica em Configurações, Vigília, e só mostra
+      as fontes que já funcionam: a primeira aparece na Fatia 3.
+- [x] Sugestão de vínculo pela IA ao criar ou editar a tarefa, com confirmação (1). Só a pedido, na aba Contexto, e entre lugares que
+      o app já conhece.
 
 ## Fatia 2: caixa de confirmação
 

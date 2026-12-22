@@ -1,3 +1,4 @@
+import { mergeProgressSources } from '../progress/rules/progress-sources';
 import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { DomainEventBus, DomainEvents, SettingsUpdatedEvent } from '../shared/events';
@@ -247,6 +248,11 @@ export class SettingsService {
       const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
       const modules = sanitizeEnabledModules(updateDto.enabledModules, current?.enabledModules);
       if (modules) sanitizedUpdate.enabledModules = modules;
+    }
+    if (updateDto?.progressSources !== undefined) {
+      const current = await this.settingsModel.findOne({ userId: String(userId) }).lean();
+      const sources = mergeProgressSources(updateDto.progressSources, current?.progressSources);
+      if (sources) sanitizedUpdate.progressSources = sources;
     }
     const defaultView = DEFAULT_TASKS_VIEWS.find((v) => v === updateDto?.defaultTasksView);
     if (defaultView) sanitizedUpdate.defaultTasksView = defaultView;

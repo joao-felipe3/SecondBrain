@@ -9,9 +9,7 @@
       <span v-if="habitFrequencyLabel" class="badge-pill badge-habit">
         🔄 Hábito {{ habitFrequencyLabel }}
       </span>
-      <span v-if="task?.prevention" class="badge-pill badge-prevention">
-        🛡️ Prevenção
-      </span>
+      <span v-if="task?.prevention" class="badge-pill badge-prevention"> 🛡️ Prevenção </span>
     </div>
 
     <section class="context-grid" aria-label="Resumo de contexto">
@@ -54,6 +52,8 @@
       <span class="criteria-text">{{ criteriaText }}</span>
     </section>
 
+    <TaskLinksPanel v-if="taskId" :task-id="taskId" />
+
     <section v-if="shouldShowLineage" class="lineage-section">
       <h2 class="lineage-heading">🧭 Hierarquia do projeto (Lineage)</h2>
       <LineageTab
@@ -75,6 +75,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
 
 interface ChecklistEntryObject {
@@ -140,6 +141,7 @@ const emit = defineEmits<{
   ): void;
 }>();
 
+const taskId = computed(() => String(props.task?._id ?? props.task?.id ?? ''));
 const isUpkeep = computed(() => props.task?.kind === 'upkeep');
 
 const pillarLabel = computed(() => {
@@ -151,7 +153,8 @@ const pillarLabel = computed(() => {
 
 const habitFrequencyLabel = computed(() => {
   const t = props.task;
-  const isHabit = t?.microTaskType === 'habit' || Boolean(t?.parentRecurringId) || Boolean(t?.recurringRule);
+  const isHabit =
+    t?.microTaskType === 'habit' || Boolean(t?.parentRecurringId) || Boolean(t?.recurringRule);
   if (!isHabit) return '';
   const freq = String(t?.recurringRule?.frequency || 'daily').toLowerCase();
   if (freq === 'weekdays') return 'dias úteis';

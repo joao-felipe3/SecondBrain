@@ -455,6 +455,11 @@
               :active="section === 'vigilia'"
               :accent="ACCENT"
             />
+            <ProgressSourcesSection
+              v-model:sources="localSettings.progressSources"
+              :active="dialog && section === 'vigilia'"
+              :accent="ACCENT"
+            />
           </section>
 
           <section
@@ -503,6 +508,7 @@ import VitalsSettingsSection from '~/features/settings/components/VitalsSettings
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
+import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
@@ -613,6 +619,7 @@ const localSettings = reactive({
   distractionStreakThreshold: 2,
   emaEnabled: false,
   emaQuestions: ['energy', 'anxiety'],
+  progressSources: {}, // sem nada marcado até as configurações chegarem
 });
 
 /** "Minhas recompensas" (cadastro), aberto pela seção Jogo. */

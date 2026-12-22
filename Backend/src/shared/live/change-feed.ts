@@ -11,7 +11,8 @@ export type ChangeSource =
   | 'pomodoro'
   | 'rpg'
   | 'combat'
-  | 'monitoring';
+  | 'monitoring'
+  | 'progress';
 
 export interface DataChange {
   source: ChangeSource;
