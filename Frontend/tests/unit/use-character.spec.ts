@@ -42,7 +42,6 @@ const snap = (over: Record<string, unknown> = {}) => ({
   achievements: [],
   modifiers: [],
   energy: null,
-  mana: null,
   sanity: null,
   updatedAt: null,
   ...over,

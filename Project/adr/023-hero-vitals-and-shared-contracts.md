@@ -29,8 +29,8 @@ como penalidade do pipeline único.
 
 ### 2.2 Energia e Mana são uma barra só
 
-O snapshot vai para a versão 2. `energy` é a leitura de Energia. `mana` continua por compatibilidade como cópia de
-`energy` (antes era a média com a Sanidade) e sai no fim da Fase 14.
+`energy` é a leitura de Energia. Na versão 2 do snapshot, `mana` ficou por compatibilidade como cópia de `energy` (antes
+era a média com a Sanidade). A versão 3, no fim da Fase 14, tirou o campo.
 
 ### 2.3 Toda mudança tem origem
 
@@ -102,8 +102,8 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 ## 6. Consequências
 
 - **Positivas**: as duas fases só se encontram na integração final; o painel da Fase 14 já nasce com histórico.
-- **Trade-offs**: mais uma gravação a cada mudança de Energia ou Sanidade; `mana` muda de valor antes de sair (nenhuma
-  tela a usa).
+- **Trade-offs**: mais uma gravação a cada mudança de Energia ou Sanidade; quem lia `mana` passa a ler
+  `energy` (nenhuma tela a usava).
 
 ## 7. Validação
 

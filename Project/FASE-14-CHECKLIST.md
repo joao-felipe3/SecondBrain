@@ -137,6 +137,6 @@ Escolhas de implementação, a confirmar no QA:
 
 ## 3. Fechamento
 
-- [ ] Remover `mana` do snapshot e dos tipos do Frontend (2).
+- [x] Remover `mana` do snapshot (versão 3) e dos tipos do Frontend (2).
 - [ ] QA: dia bom, dia ruim, dia sem check-in, Modo Gentil, gamificação pausada e desligada.
 - [ ] Tabela da Fase 14 atualizada em `REQUISITOS.md`.
