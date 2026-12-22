@@ -1,12 +1,11 @@
 import { Body, Controller, Get, type INestApplication, Param, Post } from '@nestjs/common';
 import type { ExecutionContext } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
+import { APP_GUARD, Reflector } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 import type { Server } from 'node:http';
 import * as request from 'supertest';
-import { AuthModule } from '../../../../src/shared/auth/auth.module';
-import { NoSessionResolver, SessionResolver } from '../../../../src/shared/auth/session-resolver';
+import { SessionResolver } from '../../../../src/shared/auth/session-resolver';
 import { Public } from '../../../../src/shared/auth/public.decorator';
 import { SessionGuard } from '../../../../src/shared/auth/session.guard';
 import { CurrentUser } from '../../../../src/shared/user/current-user.decorator';
@@ -36,6 +35,12 @@ class ProbeController {
   }
 }
 
+class NoSessionResolver extends SessionResolver {
+  resolve(): Promise<string | null> {
+    return Promise.resolve(null);
+  }
+}
+
 class HeaderResolver extends SessionResolver {
   resolve(req: Request): Promise<string | null> {
     return Promise.resolve(req.headers.authorization === 'Bearer certo' ? 'dono' : null);
@@ -44,12 +49,12 @@ class HeaderResolver extends SessionResolver {
 
 async function start(resolver: new () => SessionResolver): Promise<INestApplication<Server>> {
   const module = await Test.createTestingModule({
-    imports: [AuthModule],
     controllers: [ProbeController],
-  })
-    .overrideProvider(SessionResolver)
-    .useClass(resolver)
-    .compile();
+    providers: [
+      { provide: SessionResolver, useClass: resolver },
+      { provide: APP_GUARD, useClass: SessionGuard },
+    ],
+  }).compile();
   const app = module.createNestApplication<INestApplication<Server>>();
   await app.init();
   return app;

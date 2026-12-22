@@ -483,6 +483,7 @@
       </div>
 
       <footer class="cfg-footer">
+        <LogoutButton class="cfg-link cfg-logout" />
         <button type="button" class="cfg-link" @click="dialog = false">Fechar</button>
         <button type="button" class="cfg-save" :disabled="saving" @click="saveSettings">
           {{ saving ? 'Salvando…' : 'Salvar' }}
@@ -503,6 +504,7 @@ import VitalsSettingsSection from '~/features/settings/components/VitalsSettings
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
+import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
@@ -995,6 +997,10 @@ const saveSettings = async () => {
 .cfg-footer .cfg-link {
   margin: 0;
   color: var(--ink-soft);
+}
+
+.cfg-footer .cfg-logout {
+  margin-right: auto;
 }
 
 .cfg-save {

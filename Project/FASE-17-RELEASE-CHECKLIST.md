@@ -11,12 +11,13 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 1: login (34)
 
-- [ ] Senha do dono criada por um comando no servidor e guardada só como hash (`scrypt`, que já vem no Node). Trocar a senha encerra as
-      sessões. Esqueceu a senha: roda o comando de novo.
-- [ ] `POST /auth/login`, `POST /auth/logout` e `GET /auth/me`. A sessão fica no banco com o token em hash e prazo de validade.
-- [ ] Implementar o `SessionResolver` com o cookie `HttpOnly`, `Secure` e `SameSite`.
-- [ ] Limite de tentativas no login, com espera crescente e a mesma resposta para qualquer erro.
-- [ ] Tela de login. Sessão vencida leva a ela e volta para onde a pessoa estava, sem perder o que estava sendo escrito.
+- [x] Senha do dono criada por `npm run auth:password`, no `Backend`, e guardada só como hash (`scrypt`). Trocar a senha encerra as
+      sessões. Esqueceu a senha: roda o comando de novo. Mínimo de 12 caracteres.
+- [x] `POST /auth/login`, `POST /auth/logout` e `GET /auth/me`. A sessão fica no banco com o token em hash e vale 30 dias.
+- [x] O `AuthService` implementa o `SessionResolver` com o cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+- [x] Cinco erros livres por endereço, depois espera de 30 s que dobra até 15 min, com a mesma resposta para qualquer erro.
+- [x] Tela de login por cima da página, que continua montada. O pedido recusado espera a senha e é refeito, então nada se perde.
+- [x] "Sair do app" nas configurações, só quando a sessão é exigida.
 
 ## Fatia 2: o resto do app com sessão (35)
 
@@ -49,7 +50,9 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fica para o fim da Fase 17
 
-Escolher a hospedagem e o custo (37), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
+Escolher a hospedagem e o custo (37). Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
+parecem vir do mesmo endereço, e os erros de um estranho fariam o dono esperar para entrar. Conferir também o `start:prod`, que aponta
+para `dist/main`, mas o build gera `dist/src/main`. Depois, migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
 
 ## Fechamento
 

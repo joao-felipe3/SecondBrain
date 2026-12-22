@@ -27,7 +27,9 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 
 ## 4. Onde no código
 
-- `Backend/src/shared/auth/`: guard, `@Public()`, `authRequired()` e `SessionResolver`, que o login implementa.
+- `Backend/src/shared/auth/`: guard, `@Public()`, `authRequired()`, e o login (`AuthService`), que implementa o `SessionResolver`.
+- `Backend/scripts/set-owner-password.ts`: cria ou troca a senha do dono.
+- `Frontend/composables/api/session.ts` e `features/session/`: a tela de entrada e a espera dos pedidos recusados.
 - `Backend/src/shared/user/current-user.decorator.ts`: quem está pedindo.
 - `Backend/src/combat/combat.gateway.ts`: o guard não cobre a conexão do socket, então ela confere por conta própria.
 - `Backend/src/main.ts`: o Swagger também não passa pelo guard e some quando a sessão é exigida.

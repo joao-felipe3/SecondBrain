@@ -1,6 +1,7 @@
 // Cliente HTTP único do Frontend (Fase 7, F-01): tudo passa por `$fetch` aqui. Antes havia o Axios (`useApi`) e o
 // `$fetch` (`useApiFetch`), cada um com o próprio formato de erro.
 import { clientIdHeaders } from '../live/clientId';
+import { sessionLocked, waitForLogin } from './session';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
@@ -92,8 +93,7 @@ export function isAbortError(error: unknown): boolean {
   return Boolean(error) && toApiError(error).aborted;
 }
 
-/** Faz o pedido. Lança `ApiError` em qualquer falha. */
-export async function apiRequest<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+async function sendRequest<T = unknown>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method ?? 'GET';
   try {
     return await $fetch<T>(apiUrl(path), {
@@ -101,10 +101,48 @@ export async function apiRequest<T = unknown>(path: string, options: RequestOpti
       body: options.body as Record<string, unknown> | undefined,
       query: options.query,
       signal: options.signal,
+      // a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
+      credentials: 'include',
       // a gravação diz de qual aba veio: o aviso ao vivo volta com ela e esta aba não busca de novo
       headers: { ...clientIdHeaders(method), ...(options.headers ?? {}) },
     });
   } catch (error) {
     throw toApiError(error);
   }
+}
+
+/** Leituras que esperam a senha. As telas que buscam de tempos em tempos repetiriam a mesma leitura a noite toda. */
+const waitingReads = new Map<string, Promise<unknown>>();
+
+async function requestWithSession<T>(path: string, options: RequestOptions): Promise<T> {
+  // as rotas de entrada respondem 401 para senha errada: quem trata é a tela
+  const ownsLogin = import.meta.server || /^\/?auth\//.test(path);
+  if (ownsLogin) return sendRequest<T>(path, options);
+  for (;;) {
+    try {
+      if (sessionLocked.value) await waitForLogin(options.signal);
+      return await sendRequest<T>(path, options);
+    } catch (error) {
+      const failure = toApiError(error);
+      if (failure.status !== 401) throw failure;
+      await waitForLogin(options.signal).catch((cancelled) => {
+        throw toApiError(cancelled);
+      });
+    }
+  }
+}
+
+/**
+ * Faz o pedido. Lança `ApiError` em qualquer falha, menos na falta de sessão: aí o pedido espera a pessoa entrar e é
+ * refeito.
+ */
+export async function apiRequest<T = unknown>(path: string, options: RequestOptions = {}): Promise<T> {
+  const repeatable = sessionLocked.value && (options.method ?? 'GET') === 'GET' && !options.signal;
+  if (!repeatable) return requestWithSession<T>(path, options);
+  const key = `${path}?${JSON.stringify(options.query ?? {})}`;
+  const waiting = waitingReads.get(key) as Promise<T> | undefined;
+  if (waiting) return waiting;
+  const request = requestWithSession<T>(path, options).finally(() => waitingReads.delete(key));
+  waitingReads.set(key, request);
+  return request;
 }
