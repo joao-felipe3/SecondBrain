@@ -18,5 +18,11 @@ export interface GameSettings {
   durabilityEnabled?: boolean;
   deepMissionMinDifficulty?: number;
   deepMissionMinPomodoros?: number;
+  dayModesEnabled?: boolean;
+  dayBerserkMargin?: number;
+  daySurvivalMargin?: number;
+  daySurvivalFloor?: number;
+  restedXpEnabled?: boolean;
+  vitalInteractionsEnabled?: boolean;
   [key: string]: unknown;
 }

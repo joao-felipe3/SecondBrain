@@ -96,6 +96,7 @@ describe('VitalsService.view', () => {
           maxHp: 100,
           energy: 60,
           sanity: 92,
+          modifiers: [],
           class: { energyFallback: true },
           durability: {
             enabled: false,

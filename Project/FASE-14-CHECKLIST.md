@@ -42,10 +42,21 @@ personagem, para não confundir a origem dos bugs.
 
 ### Fatia 2: Energia do dia
 
-- [ ] Orçamento a partir do check-in de sono e disposição, com o slider manual como atalho (8).
-- [ ] Modos "Berserk" (120%) e "Survival" (60%), com limiares configuráveis (9).
-- [ ] Rested XP: dormir bem dá bônus; dormir mal não tira XP (10).
-- [ ] Interações entre vitais: teto de Energia pela Durabilidade e regen de HP pela Sanidade (3).
+- [x] Orçamento a partir do check-in de sono e disposição, com o slider manual como atalho (8).
+- [x] Modos "Berserk" (120%) e "Survival" (60%), com limiares configuráveis (9).
+- [x] Rested XP: dormir bem dá bônus; dormir mal não tira XP (10).
+- [x] Interações entre vitais: teto de Energia pela Durabilidade e recuperação de HP pela Sanidade (3, 14, 15).
+- [ ] QA da Fatia 2 com dados reais. Os modos só aparecem depois de 3 manhãs registradas.
+
+Decisões do João (21/12/2026), com os números em `Backend/src/gamification/rules/day-energy.util.ts`:
+
+- **Orçamento:** 40% sono (85, 60 ou 30) e 60% disposição (90, 60 ou 30). A primeira leitura do dia define o modo.
+- **Modos:** 15 pontos acima ou abaixo da média das últimas 7 manhãs. Abaixo de 40 é sempre Survival; Berserk pede 60.
+- **Efeito:** só a capacidade de hoje. O Survival entra sozinho e pode ser dispensado; o Berserk é uma oferta.
+- **HP:** sem regen por tempo. Com a Sanidade crítica, a tarefa devolve 2 de HP em vez de 3.
+
+Escolha de implementação, a confirmar no QA: Durabilidade de 80 ou mais soma 10 à Energia do check-in (o teto vai de 88
+para 98).
 
 ### Fatia 3: Sanidade
 

@@ -17,12 +17,15 @@ branches editariam as mesmas listas.
 
 | Vital            | O que mede                               | O que drena                                                 | O que recupera                                | Conversa com                                                           |
 | ---------------- | ---------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
-| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                   | Regen da Fase 10 e Recuo ao Acampamento (70%) | Recebe da Sanidade: crítica, deixa o regen mais lento                  |
+| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                   | Tarefas, focos e Recuo ao Acampamento (70%)   | Recebe da Sanidade: crítica, recupera menos por tarefa                 |
 | **Energia**      | Combustível do dia, corpo e mente        | Custo das tarefas (RPE, Fase 14)                            | Check-in da manhã, pausa e recuperação        | Recebe da Durabilidade: alta, sobe o teto do dia. Baixa, afeta combate |
-| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções e, na Fase 14, foco sem pausa | Foco e missões concluídos, poção, recuperação | Reduz o regen de HP quando crítica                                     |
+| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções e, na Fase 14, foco sem pausa | Foco e missões concluídos, poção, recuperação | Reduz a recuperação de HP quando crítica                               |
 | **Durabilidade** | Manutenção da base (Sono, Comida, Ordem) | Dias ruins na média de 7 dias (dia sem registro não conta)  | Manutenção em dia                             | Só dá bônus à Energia; o corte de XP abaixo de 40 é a única penalidade |
 
-As interações entre vitais entram com a Fase 14 (item 3). Durabilidade e Sanidade nunca causam dano direto no HP.
+Durabilidade e Sanidade nunca causam dano direto no HP. O herói não tem regen de HP por tempo: ele recupera ao agir (+3
+por tarefa e +1 por foco completo) e no Recuo. As interações (item 3) são duas e podem ser desligadas: Durabilidade de 80
+ou mais soma 10 à Energia do check-in, e a Sanidade crítica (abaixo de 25) reduz a recuperação por tarefa de 3 para 2,
+como penalidade do pipeline único.
 
 ### 2.2 Energia e Mana são uma barra só
 

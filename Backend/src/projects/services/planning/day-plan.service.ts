@@ -11,6 +11,8 @@ import {
   type ExplainResult,
 } from '../../../ai/services/tasks/day-plan-explain-ai.service';
 import { GameLedgerService } from '../../../gamification/services/game-ledger.service';
+import { DayEnergyService } from '../../../gamification/services/day-energy.service';
+import type { GameSettings } from '../../../gamification/game-settings.types';
 import { SettingsService } from '../../../settings/settings.service';
 import { RoutineService } from '../../../routine/routine.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
@@ -77,6 +79,7 @@ export class DayPlanService {
     private readonly settings: SettingsService,
     private readonly routine: RoutineService,
     private readonly ledger?: GameLedgerService,
+    private readonly dayEnergy?: DayEnergyService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -148,6 +151,14 @@ export class DayPlanService {
     return { minutes: DEFAULT_CAPACITY_MINUTES, source: 'default' };
   }
 
+  /** Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. */
+  private async dayFactor(query: DayPlanQueryDto): Promise<number> {
+    if (!this.dayEnergy) return 1;
+    const userId = userIdOr(query.userId);
+    const settings = (await this.settings.getSettings(userId).catch(() => null)) as GameSettings | null;
+    return this.dayEnergy.factorFor(userId, query.date, settings ?? {});
+  }
+
   private async load(
     query: DayPlanQueryDto,
   ): Promise<{ tasks: PlanTask[]; context: PlanContext; capacitySource: CapacitySource }> {
@@ -176,6 +187,7 @@ export class DayPlanService {
       today: query.date,
       tzOffsetMinutes,
       capacityMinutes: capacity.minutes,
+      todayCapacityMinutes: Math.round(capacity.minutes * (await this.dayFactor(query))),
       weightPercent: {
         deadline: query.weightDeadline,
         priority: query.weightPriority,

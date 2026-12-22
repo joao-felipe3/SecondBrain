@@ -136,6 +136,7 @@
           :budget="day.budget.value"
           :planned="day.planned.value"
           :overcommit="day.overcommit.value"
+          :day-factor="day.dayFactor.value"
         />
       </aside>
 

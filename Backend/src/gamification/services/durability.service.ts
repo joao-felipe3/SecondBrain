@@ -12,7 +12,9 @@ import {
   type Pillar,
   type PillarStatus,
   type SignalSource,
+  type SleepAnswer,
 } from '../rules/durability-rules.util';
+import { sleepAnswerOf } from '../rules/day-energy.util';
 import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import { DurabilitySignal } from '../schemas/durability-signal.schema';
 import { GameLedgerService } from './game-ledger.service';
@@ -170,6 +172,15 @@ export class DurabilityService {
       debt,
       noDataDays: maintenance.noDataDays,
     };
+  }
+
+  /** Como foi o sono num dia, ou `null` sem registro. A resposta da pessoa vence as outras origens. */
+  async sleepOn(userId: string, day: string): Promise<SleepAnswer | null> {
+    const rows = (await this.signals
+      .find({ userId: String(userId), pillar: 'sleep', day: String(day) })
+      .lean()) as unknown as DurabilitySignalPoint[];
+    const row = rows.find((r) => r.source === 'manual') ?? rows.find((r) => r.source === 'health');
+    return row ? sleepAnswerOf(row.value) : null;
   }
 
   /** Durabilidade no fim de cada dia pedido e os sinais desse período, do mais novo para o mais antigo. */

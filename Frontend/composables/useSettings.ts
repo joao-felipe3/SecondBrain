@@ -64,6 +64,13 @@ export interface Settings {
   durabilityEnabled: boolean;
   deepMissionMinDifficulty: number;
   deepMissionMinPomodoros: number;
+  /** Fase 14: modos do dia, XP de descanso e interações entre vitais. */
+  dayModesEnabled: boolean;
+  dayBerserkMargin: number;
+  daySurvivalMargin: number;
+  daySurvivalFloor: number;
+  restedXpEnabled: boolean;
+  vitalInteractionsEnabled: boolean;
   pushNotificationsEnabled: boolean;
   quietHoursUseRoutineSleep: boolean;
   quietHoursStart: number;
@@ -140,6 +147,12 @@ export const DEFAULT_SETTINGS: Settings = {
   durabilityEnabled: false,
   deepMissionMinDifficulty: 3,
   deepMissionMinPomodoros: 3,
+  dayModesEnabled: true,
+  dayBerserkMargin: 15,
+  daySurvivalMargin: 15,
+  daySurvivalFloor: 40,
+  restedXpEnabled: true,
+  vitalInteractionsEnabled: true,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

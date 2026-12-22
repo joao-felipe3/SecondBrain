@@ -28,6 +28,7 @@ const task = (id: string, name: string, pomodoros = 1) => ({
 });
 vi.mock('~/composables/useDayPlan', () => ({
   useDayPlan: () => ({
+    dayFactor: computed(() => 1),
     plan: computed(() => ({
       date: TODAY,
       capacityMinutes: 180,

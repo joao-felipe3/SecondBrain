@@ -30,6 +30,7 @@ import { CharacterController } from './controllers/character.controller';
 import { GameController } from './controllers/game.controller';
 import { DurabilitySignal, DurabilitySignalSchema } from './schemas/durability-signal.schema';
 import { DurabilityService } from './services/durability.service';
+import { DayEnergyService } from './services/day-energy.service';
 import { DurabilityController } from './controllers/durability.controller';
 import { EnergyReaderService } from './services/energy-reader.service';
 import { VitalEvent, VitalEventSchema } from './schemas/vital-event.schema';
@@ -77,6 +78,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     DurabilityService,
     EnergyReaderService,
     VitalLogService,
+    DayEnergyService,
     SkillTreeService,
     VitalsService,
     RewardsService,
@@ -93,6 +95,7 @@ const gameMongooseFeature = MongooseModule.forFeature([
     DurabilityService,
     EnergyReaderService,
     VitalLogService,
+    DayEnergyService,
     SkillTreeService,
   ],
 })

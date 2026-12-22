@@ -2,6 +2,8 @@
 // valem agora"; a Fase 10 troca esta lista pela da classe do personagem.
 import type { RewardModifier } from './reward-modifiers';
 import { deepFocusModifier, isActiveTier, variableRewardModifier } from './bonus-rules.util';
+import { criticalSanityModifier, restedXpModifier } from './day-energy.util';
+import { VITAL_THRESHOLDS } from './vitals-view.util';
 import { SMALL_WINS_TUNING } from './consistency-rules.util';
 import { DURABILITY_TUNING, durabilityPenaltyModifier } from './durability-rules.util';
 import { resolveCharacterClass, type CharacterClass, type CharacterClassId } from './character-classes';
@@ -16,6 +18,8 @@ export interface ModifierSettings {
   durabilityEnabled?: boolean;
   deepMissionMinDifficulty?: number;
   deepMissionMinPomodoros?: number;
+  restedXpEnabled?: boolean;
+  vitalInteractionsEnabled?: boolean;
 }
 
 /** Modo Gentil (item 5): nenhuma perda de HP; os ganhos continuam. O histórico mostra que a perda foi perdoada. */
@@ -59,6 +63,10 @@ export interface ModifierState {
   unlockedSkillIds?: string[];
   /** Streak atual em dias (para habilidades de consistência). */
   currentStreakDays?: number;
+  /** O sono do dia foi "bem"? (Fase 14: descansado rende mais XP) */
+  sleptWell?: boolean;
+  /** Sanidade atual (0 a 100). */
+  sanity?: number;
 }
 
 /** Modo vitórias pequenas (item 20): tarefas fáceis (dificuldade até 2) rendem em dobro enquanto ele dura. */
@@ -93,6 +101,7 @@ export function activeModifiers(
   if (deep > 0) list.push(deepFocusModifier(deep));
   // o Combo vem do mérito de ter feito a rotina; vale antes da sorte e do corte da Durabilidade (que entra na Fatia 4)
   list.push(anchorComboModifier);
+  if (state.sleptWell && settings.restedXpEnabled !== false) list.push(restedXpModifier);
   const cls =
     state.characterClass && typeof state.characterClass === 'object'
       ? state.characterClass
@@ -157,6 +166,15 @@ export function activeModifiers(
         deepMissionMinPomodoros: settings.deepMissionMinPomodoros,
       }),
     );
+  }
+  if (
+    typeof state.sanity === 'number' &&
+    state.sanity < VITAL_THRESHOLDS.sanity.critical &&
+    settings.vitalInteractionsEnabled !== false &&
+    settings.penaltiesEnabled !== false &&
+    !settings.gentleMode
+  ) {
+    list.push(criticalSanityModifier);
   }
   if (settings.gentleMode) list.push(gentleModifier);
   return list;

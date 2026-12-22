@@ -17,6 +17,7 @@
           <h3><span class="dp-seal" aria-hidden="true">⚔</span> Blocos sugeridos</h3>
           <p class="dp-note">
             Sugestões para hoje ({{ capacityPomodoros }} pomodoros de capacidade); nada é agendado.
+            <template v-if="modeNote">{{ modeNote }}.</template>
           </p>
           <ul class="dp-list">
             <li v-for="block in blocks" :key="block.task._id" class="dp-item">
@@ -105,6 +106,7 @@ import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
+import { capacityNote } from '~/composables/utils/dayEnergy';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
 
@@ -117,7 +119,8 @@ const showAll = ref(false);
 const now = ref(todayKey());
 
 // o mesmo plano da agenda do calendário: o do servidor quando chega, o cálculo local enquanto isso
-const { plan, explanation, explainNote, explaining, explain } = useDayPlan(now);
+const { plan, dayFactor, explanation, explainNote, explaining, explain } = useDayPlan(now);
+const modeNote = computed(() => capacityNote(dayFactor.value));
 const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
 
 const top = computed(() => plan.value.top);

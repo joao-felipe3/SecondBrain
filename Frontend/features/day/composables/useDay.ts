@@ -99,7 +99,7 @@ export function useDay(initialDate: string = todayKey()) {
   const done = ref<DoneBlock[]>([]);
   const assignments = ref<Assignments>({});
 
-  const { plan } = useDayPlan(date);
+  const { plan, dayFactor } = useDayPlan(date);
   const taskStore = useTaskStore();
   /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
   const prepared = computed(() =>
@@ -119,7 +119,11 @@ export function useDay(initialDate: string = todayKey()) {
   const resumeAt = ref<number | null>(null);
   const windows = computed<DayWindow[]>(() => windowsFrom(budget.value?.windows ?? [], resumeAt.value));
   const freeMinutes = computed(() => budget.value?.freeMinutes ?? 0);
-  const capacityMinutes = computed(() => budget.value?.plannableMinutes ?? plan.value.capacityMinutes);
+  const capacityMinutes = computed(() =>
+    budget.value
+      ? Math.round(budget.value.plannableMinutes * dayFactor.value)
+      : plan.value.capacityMinutes,
+  );
 
   /** Só vale a alocação de fichas e janelas que ainda existem (a rotina pode ter mudado). */
   const placed = computed<Assignments>(() => {
@@ -282,6 +286,7 @@ export function useDay(initialDate: string = todayKey()) {
     overcommit,
     freeMinutes,
     capacityMinutes,
+    dayFactor,
     used,
     chipsIn,
     load,

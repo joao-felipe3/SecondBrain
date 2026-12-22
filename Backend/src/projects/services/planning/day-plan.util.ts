@@ -63,6 +63,8 @@ export interface PlanContext {
   /** `Date#getTimezoneOffset()` do cliente (Brasil: 180). */
   tzOffsetMinutes: number;
   capacityMinutes: number;
+  /** Capacidade só de hoje, já com o modo do dia (Fase 14). Sem ela, vale `capacityMinutes`. */
+  todayCapacityMinutes?: number;
   /** Nomes das tarefas abertas das quais a tarefa depende. */
   blockedBy?: Map<string, string[]>;
   /** Quantas tarefas abertas dependem desta. */
@@ -108,6 +110,8 @@ export type CapacitySource = 'routine' | 'query' | 'default';
 export interface DayPlan {
   date: string;
   capacityMinutes: number;
+  /** Antes do modo do dia (Fase 14); igual a `capacityMinutes` num dia normal. */
+  baseCapacityMinutes: number;
   /** Só o serviço preenche (a função pura recebe a capacidade pronta). */
   capacitySource?: CapacitySource;
   top: ScoredTask[];
@@ -296,6 +300,8 @@ export function minimalToday(
   return { shown: all.slice(0, max), hidden: all.slice(max) };
 }
 
+const capacityToday = (ctx: PlanContext) => ctx.todayCapacityMinutes ?? ctx.capacityMinutes;
+
 /** Minutos de trabalho já marcados para cada dia (o que ainda falta das tarefas abertas com prazo no dia). */
 export function loadByDay(tasks: PlanTask[], ctx: PlanContext): Map<string, number> {
   const load = new Map<string, number>();
@@ -320,7 +326,8 @@ export function suggestDay(task: PlanTask, tasks: PlanTask[], from: string, ctx:
   const need = remainingPomodoros(task) * MINUTES_PER_POMODORO;
   for (let i = 0; i < SEARCH_DAYS; i++) {
     const day = addDays(from, i);
-    if ((load.get(day) ?? 0) + need <= ctx.capacityMinutes) return day;
+    const capacity = day === ctx.today ? capacityToday(ctx) : ctx.capacityMinutes;
+    if ((load.get(day) ?? 0) + need <= capacity) return day;
   }
   return from;
 }
@@ -362,7 +369,7 @@ export function atRisk(tasks: PlanTask[], ctx: PlanContext): RiskItem[] {
  * bloco leva os pomodoros que faltam da tarefa, limitados ao que ainda cabe no dia (mas ao menos 1).
  */
 export function suggestBlocks(tasks: PlanTask[], ctx: PlanContext, max: number = MAX_BLOCKS): Block[] {
-  let left = Math.floor(ctx.capacityMinutes / MINUTES_PER_POMODORO);
+  let left = Math.floor(capacityToday(ctx) / MINUTES_PER_POMODORO);
   const blocks: Block[] = [];
   for (const item of topForToday(tasks, ctx, TOP_LIMIT * 2)) {
     if (blocks.length >= max || left < 1) break;
@@ -377,7 +384,8 @@ export function suggestBlocks(tasks: PlanTask[], ctx: PlanContext, max: number =
 export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
   return {
     date: ctx.today,
-    capacityMinutes: ctx.capacityMinutes,
+    capacityMinutes: capacityToday(ctx),
+    baseCapacityMinutes: ctx.capacityMinutes,
     top: topForToday(tasks, ctx),
     blocks: suggestBlocks(tasks, ctx),
     risks: atRisk(tasks, ctx),

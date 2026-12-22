@@ -91,6 +91,7 @@
               role="tabpanel"
               aria-labelledby="hero-tab-hoje"
             >
+              <DayEnergyCard />
               <section aria-labelledby="hero-checkin-title">
                 <h3 id="hero-checkin-title" class="section-title">Como você está agora?</h3>
                 <!-- duas perguntas, um lugar só: o combustível (energia) e o rendimento (como foi) -->
@@ -257,6 +258,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import DayEnergyCard from '~/features/hero/components/DayEnergyCard.vue';
 import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
 import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';

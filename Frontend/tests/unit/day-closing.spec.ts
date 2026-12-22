@@ -33,6 +33,7 @@ vi.mock('vue-router', () => ({
 }));
 vi.mock('~/composables/useDayPlan', () => ({
   useDayPlan: () => ({
+    dayFactor: computed(() => 1),
     plan: computed(() => ({
       date: TODAY,
       capacityMinutes: 180,

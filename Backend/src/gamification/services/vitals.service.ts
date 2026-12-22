@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { DurabilityStateView } from './durability.service';
 import type { Vital } from '../rules/vitals';
 import type { Pillar } from '../rules/durability-rules.util';
+import { criticalSanityModifier } from '../rules/day-energy.util';
 import { localDayKey, noonOf, normalizeTzOffset } from '../rules/game-days.util';
 import {
   CAUSE_LABELS,
@@ -90,7 +91,13 @@ export class VitalsService {
         max: snap.maxHp,
         level: vitalLevel('hp', (snap.hp / snap.maxHp) * 100),
         estimated: false,
-        effect: null,
+        effect: snap.modifiers.includes(criticalSanityModifier.id)
+          ? {
+              kind: 'debuff',
+              name: 'Mente no limite',
+              description: 'Com a Sanidade crítica, cada missão devolve menos vida.',
+            }
+          : null,
         trend: trendFromDeltas(
           hpEntries.map((e) => ({ day: e.dayKey, delta: e.deltas.hp })),
           days,

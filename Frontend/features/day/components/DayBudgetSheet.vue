@@ -3,7 +3,8 @@
     <h2 class="title">Orçamento</h2>
     <p v-if="!budget" class="note">Sem dados do dia.</p>
     <dl v-else class="rows">
-      <div class="row">
+      <!-- a placa pintada não tem altura para mais uma linha: a nota do modo do dia ocupa o lugar desta -->
+      <div v-if="!modeNote" class="row">
         <dt>Acordado</dt>
         <dd>{{ hours(budget.awakeMinutes) }}</dd>
       </div>
@@ -25,6 +26,7 @@
       </div>
     </dl>
     <p class="state" role="status">{{ STATE_TEXT[overcommit.state] }}</p>
+    <p v-if="modeNote" class="note" :title="capacityNote(dayFactor ?? 1)">{{ modeNote }}</p>
     <p v-if="overcommit.state === 'over'" class="note">
       Passa {{ hours(overcommit.overflowMinutes) }} do tempo livre. Nada é bloqueado.
     </p>
@@ -32,14 +34,20 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { capacityNote } from '~/composables/utils/dayEnergy';
 import type { DayBudgetView } from '~/features/day/composables/useDay';
 import type { OvercommitState } from '~/composables/utils/dayAllocation';
 
-defineProps<{
+const props = defineProps<{
   budget: DayBudgetView | null;
   planned: number;
   overcommit: { state: OvercommitState; ratio: number; overflowMinutes: number };
+  /** Quanto da capacidade vale hoje (modo do dia). */
+  dayFactor?: number;
 }>();
+
+const modeNote = computed(() => capacityNote(props.dayFactor ?? 1, true));
 
 const STATE_TEXT: Record<OvercommitState, string> = {
   comfortable: 'Folgado',

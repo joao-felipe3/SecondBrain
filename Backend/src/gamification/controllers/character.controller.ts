@@ -7,6 +7,8 @@ import {
   CharacterQueryDto,
   CheckInDto,
   LedgerQueryDto,
+  DayCheckInDto,
+  DayModeDto,
   ManualEnergyDto,
   SmallWinsDto,
   SwitchClassDto,
@@ -89,6 +91,18 @@ export class CharacterController {
   @ApiOperation({ summary: 'Informar nível discreto manual de energia (0–100, sem biometria bruta)' })
   setManualEnergy(@Param('userId') userId: string, @Body() body: ManualEnergyDto) {
     return this.character.setManualEnergy(userId, body.level);
+  }
+
+  @Post(':userId/day-checkin')
+  @ApiOperation({ summary: 'Check-in da manhã: sono e disposição viram a Energia do dia (Fase 14)' })
+  dayCheckIn(@Param('userId') userId: string, @Body() body: DayCheckInDto) {
+    return this.character.dayCheckIn(userId, body);
+  }
+
+  @Post(':userId/day-mode')
+  @ApiOperation({ summary: 'Aceitar o Berserk ou dispensar o modo do dia, só por hoje' })
+  chooseDayMode(@Param('userId') userId: string, @Body() body: DayModeDto) {
+    return this.character.chooseDayMode(userId, body.choice);
   }
 
   @Post(':userId/small-wins')
