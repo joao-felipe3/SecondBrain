@@ -10,11 +10,12 @@ use serde::Serialize;
 
 use crate::{
     backend::{Backend, Delivery},
-    bridge::{Browser, TabReport, Tabs},
+    bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     foreground::Foreground,
+    intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     matcher::{classify, Front},
-    model::{Signal, SyncData},
+    model::{Decision, Outgoing, Rule, SyncData},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
 };
@@ -22,6 +23,9 @@ use crate::{
 const SETTINGS: &str = "settings.json";
 const LAST_SYNC: &str = "last-sync.json";
 const QUEUE: &str = "queue.json";
+const QUIET: &str = "quiet.json";
+/// Quanto tempo o pedido de sair do site espera a extensão.
+const LEAVE_MS: u64 = 10_000;
 /// Sem o backend por muito tempo, os sinais mais velhos saem primeiro.
 const MAX_QUEUE: usize = 500;
 const MAX_RECENT: usize = 20;
@@ -30,7 +34,7 @@ const MAX_RECENT: usize = 20;
 struct State {
     settings: Settings,
     sync: SyncData,
-    queue: Vec<Signal>,
+    queue: Vec<Outgoing>,
     tracker: Tracker,
     last_sync_ms: Option<u64>,
     error: Option<String>,
@@ -39,6 +43,26 @@ struct State {
     /// O último navegador visto na frente, para avisar se falta a extensão nele.
     browser: Option<Browser>,
     bridge_error: Option<String>,
+    quiet: Quiet,
+    prompt: Option<Prompt>,
+    /// A visita em que já se decidiu mostrar ou não a tela.
+    checked_visit: Option<u64>,
+    /// Depois de "5 minutos e volto", quando perguntar de novo na mesma visita.
+    recheck_ms: Option<u64>,
+    leave: Option<Leave>,
+}
+
+struct Leave {
+    browser: Browser,
+    host: Option<String>,
+    until_ms: u64,
+}
+
+/// O que fazer com a janela que estava na frente depois da escolha.
+#[derive(Debug, PartialEq)]
+pub struct HandBack {
+    pub window: isize,
+    pub minimize: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -54,6 +78,7 @@ pub struct Recent {
 #[serde(rename_all = "camelCase")]
 pub struct Status {
     backend_url: String,
+    app_url: String,
     user_id: String,
     paused: bool,
     active_in_app: bool,
@@ -88,6 +113,7 @@ impl Guardian {
             settings: store.load(SETTINGS),
             sync: store.load(LAST_SYNC),
             queue: store.load(QUEUE),
+            quiet: store.load(QUIET),
             ..Default::default()
         };
         store.save(SETTINGS, &state.settings);
@@ -98,24 +124,98 @@ impl Guardian {
     pub fn tick(&self, now: u64, read: impl FnOnce() -> Option<Foreground>) {
         let mut guard = lock(&self.state);
         let state = &mut *guard;
-        let parts: Vec<Part> = if state.settings.paused || !state.sync.active {
-            state.tracker.close().into_iter().collect()
-        } else {
-            let seen = read().and_then(|window| {
-                let browser = Browser::from_exe(&window.exe);
-                state.browser = browser.or(state.browser);
-                let host = browser.and_then(|b| state.tabs.host(b, now));
-                classify(&state.sync, &Front { exe: &window.exe, title: &window.title, host })
-                    .map(|found| Seen { category: found.category, app: found.place })
+        if state.settings.paused || !state.sync.active {
+            state.prompt = None;
+            let parts = state.tracker.close().into_iter().collect();
+            return self.enqueue(state, parts);
+        }
+        if let Some(prompt) = &state.prompt {
+            // com a tela aberta, quem está na frente é o próprio Guardião
+            if now.saturating_sub(prompt.opened_ms) >= TIMEOUT_MS {
+                self.decide(state, Choice::Dismiss, now);
+            }
+            return;
+        }
+
+        let front = read();
+        let window = front.as_ref().map_or(0, |f| f.window);
+        let browser = front.as_ref().and_then(|f| Browser::from_exe(&f.exe));
+        state.browser = browser.or(state.browser);
+        let host = browser.and_then(|b| state.tabs.host(b, now)).map(str::to_string);
+        let seen = front.and_then(|f| {
+            classify(&state.sync, &Front { exe: &f.exe, title: &f.title, host: host.as_deref() })
+                .map(|found| Seen { category: found.category, app: found.place })
+        });
+        let in_front = seen.is_some();
+        let parts = state.tracker.observe(now, seen);
+        if in_front {
+            state.prompt = next_prompt(state, now).map(|(rule, seen)| Prompt {
+                rule,
+                category: seen.category,
+                place: seen.app,
+                opened_ms: now,
+                window,
+                browser,
+                host,
             });
-            state.tracker.observe(now, seen)
-        };
+        }
         self.enqueue(state, parts);
     }
 
+    pub fn prompt(&self) -> Option<PromptView> {
+        lock(&self.state).prompt.as_ref().map(|prompt| PromptView {
+            message: message(&prompt.rule),
+            category: prompt.category.clone(),
+            place: prompt.place.clone(),
+        })
+    }
+
+    /// A escolha na tela da intenção. Sem tela aberta, não faz nada.
+    pub fn choose(&self, choice: Choice, now: u64) -> Option<HandBack> {
+        self.decide(&mut lock(&self.state), choice, now)
+    }
+
+    fn decide(&self, state: &mut State, choice: Choice, now: u64) -> Option<HandBack> {
+        let prompt = state.prompt.take()?;
+        state.quiet.after(&prompt.rule, choice, now);
+        self.store.save(QUIET, &state.quiet);
+        state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
+
+        let mut minimize = false;
+        if choice == Choice::Back {
+            let parts = state.tracker.close().into_iter().collect();
+            self.enqueue(state, parts);
+            // no navegador, minimizar levaria junto a aba do trabalho: a extensão troca só a aba
+            match prompt.browser.filter(|&browser| state.tabs.is_alive(browser, now)) {
+                Some(browser) => {
+                    state.leave = Some(Leave { browser, host: prompt.host, until_ms: now + LEAVE_MS });
+                }
+                None => minimize = true,
+            }
+        } else {
+            state.tracker.resume(now);
+        }
+
+        self.store.log(&format!("{} {} {} escolha: {choice:?}", iso_utc(now), prompt.category, prompt.place));
+        state.queue.push(Outgoing::Decision(Decision {
+            client_event_id: format!("escolha-{}-{}", prompt.opened_ms, prompt.rule.id),
+            rule_id: prompt.rule.id,
+            choice,
+            occurred_at: iso_utc(now),
+        }));
+        self.save_queue(state);
+        Some(HandBack { window: prompt.window, minimize })
+    }
+
     /// Aviso da extensão. Pausado, o domínio é jogado fora; a resposta diz a ela o que mostrar.
-    pub fn report_tab(&self, report: TabReport, now: u64) -> &'static str {
+    pub fn report_tab(&self, report: TabReport, now: u64) -> Reply {
         let mut state = lock(&self.state);
+        let leaving = state.leave.as_ref().is_some_and(|leave| {
+            report.focused
+                && now < leave.until_ms
+                && report.browser == leave.browser
+                && report.host.as_deref().map(str::to_lowercase) == leave.host
+        });
         state.tabs.report(report, now);
         let reply = if state.settings.paused {
             "paused"
@@ -129,7 +229,10 @@ impl Guardian {
         if reply != "watching" {
             state.tabs.forget_hosts();
         }
-        reply
+        if leaving {
+            state.leave = None;
+        }
+        Reply { state: reply, leave: leaving.then(|| state.settings.app_url.clone()) }
     }
 
     pub fn set_bridge_error(&self, error: String) {
@@ -158,8 +261,12 @@ impl Guardian {
             state.recent.truncate(MAX_RECENT);
             let mut signal = part.into_signal(state.sync.share_details);
             signal.tz_offset_minutes = tz_offset_minutes();
-            state.queue.push(signal);
+            state.queue.push(Outgoing::Signal(signal));
         }
+        self.save_queue(state);
+    }
+
+    fn save_queue(&self, state: &mut State) {
         let extra = state.queue.len().saturating_sub(MAX_QUEUE);
         state.queue.drain(..extra);
         self.store.save(QUEUE, &state.queue);
@@ -195,8 +302,8 @@ impl Guardian {
 
     fn flush(&self, settings: &Settings) {
         loop {
-            let Some(signal) = lock(&self.state).queue.first().cloned() else { return };
-            let delivery = self.backend.send(settings, &signal);
+            let Some(item) = lock(&self.state).queue.first().cloned() else { return };
+            let delivery = self.backend.send(settings, &item);
             let mut state = lock(&self.state);
             if !same_connection(&state.settings, settings) {
                 return;
@@ -207,11 +314,11 @@ impl Guardian {
                     return;
                 }
                 Delivery::Refused(code) => {
-                    self.store.log(&format!("{} sinal recusado ({code})", iso_utc(now_ms())));
+                    self.store.log(&format!("{} envio recusado ({code})", iso_utc(now_ms())));
                 }
                 Delivery::Done => {}
             }
-            state.queue.retain(|s| s.client_event_id != signal.client_event_id);
+            state.queue.retain(|queued| queued.id() != item.id());
             self.store.save(QUEUE, &state.queue);
         }
     }
@@ -226,14 +333,15 @@ impl Guardian {
         lock(&self.state).settings.paused
     }
 
-    pub fn set_connection(&self, url: &str, user: &str) -> Result<(), String> {
+    pub fn set_connection(&self, url: &str, user: &str, app: &str) -> Result<(), String> {
         let mut state = lock(&self.state);
-        let settings = state.settings.with_connection(url, user)?;
+        let settings = state.settings.with_connection(url, user, app)?;
         if settings.user_id != state.settings.user_id {
             // o que foi visto e as fontes são do outro usuário
             state.queue.clear();
             state.recent.clear();
             state.tracker = Tracker::default();
+            state.prompt = None;
             state.sync = SyncData::default();
             self.store.save(QUEUE, &state.queue);
             self.store.save(LAST_SYNC, &state.sync);
@@ -262,6 +370,7 @@ impl Guardian {
         };
         Status {
             backend_url: state.settings.backend_url.clone(),
+            app_url: state.settings.app_url.clone(),
             user_id: state.settings.user_id.clone(),
             paused: state.settings.paused,
             active_in_app: state.sync.active,
@@ -297,6 +406,19 @@ impl Guardian {
     }
 }
 
+/// Uma pergunta por visita, assim que ela deixa de ser só uma passagem, e outra depois dos 5 minutos pedidos.
+fn next_prompt(state: &mut State, now: u64) -> Option<(Rule, Seen)> {
+    let (visit, seen) = state.tracker.settled()?;
+    let is_new = state.checked_visit != Some(visit);
+    if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
+        return None;
+    }
+    state.checked_visit = Some(visit);
+    state.recheck_ms = None;
+    let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
+    Some((rule.clone(), seen.clone()))
+}
+
 fn same_connection(a: &Settings, b: &Settings) -> bool {
     a.backend_url == b.backend_url && a.user_id == b.user_id
 }
@@ -304,7 +426,12 @@ fn same_connection(a: &Settings, b: &Settings) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{Category, Pattern};
+    use crate::{
+        intention::tests::rule,
+        model::{Category, Pattern},
+    };
+
+    const WATCHING: Reply = Reply { state: "watching", leave: None };
 
     fn guardian(name: &str, active: bool) -> (Guardian, std::path::PathBuf) {
         let dir = std::env::temp_dir().join(format!("guardian-{name}-{}", std::process::id()));
@@ -319,7 +446,7 @@ mod tests {
     }
 
     fn window() -> Option<Foreground> {
-        Some(Foreground { exe: "a.exe".into(), title: "Jogo Secreto".into() })
+        Some(Foreground { window: 7, exe: "a.exe".into(), title: "Jogo Secreto".into() })
     }
 
     fn play(g: &Guardian, from: u64, to: u64) {
@@ -349,8 +476,8 @@ mod tests {
             vec![Pattern { match_type: "domain".into(), pattern: "jogo.com".into() }];
         let report =
             |host: &str| TabReport { browser: Browser::Chrome, host: Some(host.into()), focused: true };
-        let front = |exe: &str| Some(Foreground { exe: exe.into(), title: String::new() });
-        assert_eq!(g.report_tab(report("www2.jogo.com"), 0), "watching");
+        let front = |exe: &str| Some(Foreground { window: 7, exe: exe.into(), title: String::new() });
+        assert_eq!(g.report_tab(report("www2.jogo.com"), 0), WATCHING);
         (0..=20).for_each(|s| g.tick(s * 1000, || front("chrome.exe")));
         (21..=40).for_each(|s| g.tick(s * 1000, || front("msedge.exe")));
         let status = g.status();
@@ -358,7 +485,7 @@ mod tests {
         assert_eq!(status.missing_extension, Some("Edge"));
 
         g.set_paused(true);
-        assert_eq!(g.report_tab(report("jogo.com"), 41_000), "paused");
+        assert_eq!(g.report_tab(report("jogo.com"), 41_000).state, "paused");
         assert_eq!(lock(&g.state).tabs.host(Browser::Chrome, 41_000), None);
         std::fs::remove_dir_all(dir).unwrap();
     }
@@ -377,14 +504,112 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
 
+    fn with_rule(name: &str) -> (Guardian, std::path::PathBuf) {
+        let (g, dir) = guardian(name, true);
+        lock(&g.state).sync.rules = vec![rule("r1", Some("games"), "show-intention")];
+        (g, dir)
+    }
+
+    fn choices(g: &Guardian) -> Vec<Choice> {
+        let state = lock(&g.state);
+        let decision = |item: &Outgoing| match item {
+            Outgoing::Decision(d) => Some(d.choice),
+            Outgoing::Signal(_) => None,
+        };
+        state.queue.iter().filter_map(decision).collect()
+    }
+
+    #[test]
+    fn pergunta_uma_vez_por_visita_e_deixar_passar_nao_corta_o_tempo() {
+        let (g, dir) = with_rule("passar");
+        play(&g, 0, 2);
+        assert!(g.prompt().is_none());
+        play(&g, 3, 3);
+        assert_eq!(g.prompt().unwrap().message, "Ler 1 página");
+        // enquanto a tela está aberta, nem olha a janela
+        g.tick(4_000, || panic!("não podia olhar"));
+        assert_eq!(g.choose(Choice::Pass, 63_000), Some(HandBack { window: 7, minimize: false }));
+        play(&g, 64, 90);
+        assert!(g.prompt().is_none());
+        g.finish();
+        // 3 s antes da tela e 27 s depois: o minuto com ela aberta não conta
+        assert_eq!((g.status().recent[0].seconds, g.status().recent.len()), (30, 1));
+        assert_eq!(choices(&g), [Choice::Pass]);
+        assert_eq!(g.choose(Choice::Back, 91_000), None);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn cinco_minutos_e_volto_pergunta_de_novo_na_mesma_visita() {
+        let (g, dir) = with_rule("cinco");
+        play(&g, 0, 3);
+        g.choose(Choice::Snooze, 4_000);
+        play(&g, 5, 303);
+        assert!(g.prompt().is_none());
+        play(&g, 304, 304);
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn voltar_minimiza_o_app_e_respeita_o_intervalo_mesmo_reabrindo() {
+        let (g, dir) = with_rule("voltar");
+        play(&g, 0, 3);
+        assert!(g.choose(Choice::Back, 4_000).unwrap().minimize);
+        let rules = lock(&g.state).sync.rules.clone();
+        let g = Guardian::new(Store::new(&dir).unwrap());
+        lock(&g.state).sync.rules = rules;
+        assert_eq!(choices(&g), [Choice::Back]);
+        play(&g, 100, 110);
+        assert!(g.prompt().is_none());
+        play(&g, 4_000, 4_003);
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn voltar_num_site_pede_a_extensao_uma_vez_so() {
+        let (g, dir) = with_rule("site");
+        lock(&g.state).sync.categories[0].sources =
+            vec![Pattern { match_type: "domain".into(), pattern: "jogo.com".into() }];
+        let report =
+            |host: &str, focused| TabReport { browser: Browser::Chrome, host: Some(host.into()), focused };
+        let front = || Some(Foreground { window: 7, exe: "chrome.exe".into(), title: String::new() });
+        g.report_tab(report("jogo.com", true), 0);
+        (0..=3).for_each(|s| g.tick(s * 1000, front));
+        assert_eq!(g.choose(Choice::Back, 4_000), Some(HandBack { window: 7, minimize: false }));
+        assert_eq!(g.report_tab(report("jogo.com", false), 4_100), WATCHING);
+        assert_eq!(g.report_tab(report("estudo.com", true), 4_200), WATCHING);
+        let reply = g.report_tab(report("jogo.com", true), 4_300);
+        assert_eq!(reply.leave.as_deref(), Some("http://localhost:8080"));
+        assert_eq!(g.report_tab(report("jogo.com", true), 4_400), WATCHING);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn sem_resposta_ou_pausado_a_tela_sai() {
+        let (g, dir) = with_rule("some");
+        play(&g, 0, 3);
+        g.tick(3_000 + TIMEOUT_MS, || panic!("não podia olhar"));
+        assert!(g.prompt().is_none());
+        assert_eq!(choices(&g), [Choice::Dismiss]);
+        play(&g, 4_000, 4_003);
+        assert!(g.prompt().is_some());
+        g.set_paused(true);
+        g.tick(4_004_000, || panic!("não podia olhar"));
+        assert!(g.prompt().is_none());
+        assert_eq!(choices(&g).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
     #[test]
     fn trocar_de_usuario_nao_leva_a_fila_do_outro() {
         let (g, dir) = guardian("troca", true);
         play(&g, 0, 10);
         g.finish();
-        g.set_connection("http://127.0.0.1:9", "default-user").unwrap();
+        g.set_connection("http://127.0.0.1:9", "default-user", "http://a").unwrap();
         assert_eq!(g.status().pending, 1);
-        g.set_connection("http://127.0.0.1:9", "outra").unwrap();
+        g.set_connection("http://127.0.0.1:9", "outra", "http://a").unwrap();
         assert_eq!((g.status().pending, g.status().active_in_app), (0, false));
         std::fs::remove_dir_all(dir).unwrap();
     }

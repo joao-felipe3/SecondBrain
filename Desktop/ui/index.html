@@ -25,19 +25,21 @@
       <ul id="recent"></ul>
       <p class="note">
         O título das janelas nunca é guardado nem enviado. Ao SecondBrain vão a categoria, a duração e o
-        horário; o nome do app ou site só vai se você ligar isso na Torre de Vigia.
+        horário; o nome do app ou site só vai se você ligar isso na Torre de Vigília.
       </p>
     </section>
 
     <details id="connection">
       <summary>Conexão</summary>
       <form id="form">
-        <label>Endereço do SecondBrain <input id="url" required spellcheck="false" /></label>
+        <label>Endereço do servidor <input id="url" required spellcheck="false" /></label>
+        <label>Endereço da tela <input id="app-url" required spellcheck="false" /></label>
         <label>Usuário <input id="user" required spellcheck="false" /></label>
         <button type="submit">Salvar e conectar</button>
         <p id="message" role="status"></p>
       </form>
     </details>
+    <script src="labels.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

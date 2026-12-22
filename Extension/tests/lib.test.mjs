@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { browserOf, ENDPOINT, hostOf, latestOnly, send, STATES } from '../lib.js';
+import { browserOf, ENDPOINT, hostOf, latestOnly, originOf, send, STATES } from '../lib.js';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const bridge = read('../../Desktop/src-tauri/src/bridge.rs');
@@ -33,11 +33,21 @@ test('cada resposta do cliente tem um texto, e o resto é "fechado"', async () =
   const agent = read('../../Desktop/src-tauri/src/agent.rs');
   for (const state of Object.keys(STATES)) {
     if (state !== 'unreachable') assert.ok(agent.includes(`"${state}"`), state);
-    assert.equal(await send({}, async () => Response.json({ state })), state);
+    assert.deepEqual(await send({}, async () => Response.json({ state })), { state, leave: null });
   }
-  assert.equal(await send({}, async () => new Response('', { status: 403 })), 'unreachable');
-  assert.equal(await send({}, async () => Response.json({ state: 'toString' })), 'unreachable');
-  assert.equal(await send({}, () => Promise.reject(new TypeError('fetch'))), 'unreachable');
+  const closed = { state: 'unreachable', leave: null };
+  assert.deepEqual(await send({}, async () => new Response('', { status: 403 })), closed);
+  assert.deepEqual(await send({}, async () => Response.json({ state: 'toString' })), closed);
+  assert.deepEqual(await send({}, () => Promise.reject(new TypeError('fetch'))), closed);
+});
+
+test('só sai do site para um endereço http', async () => {
+  const leave = async (url) =>
+    (await send({}, async () => Response.json({ state: 'watching', leave: url }))).leave;
+  assert.equal(await leave('http://localhost:8080'), 'http://localhost:8080');
+  assert.equal(await leave('javascript:alert(1)'), null);
+  assert.equal(originOf('http://localhost:8080/day?x=1'), 'http://localhost:8080');
+  assert.equal(originOf(undefined), null);
 });
 
 test('trocas rápidas de aba viram uma execução a mais, com o dado mais novo', async () => {

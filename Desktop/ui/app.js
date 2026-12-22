@@ -1,13 +1,6 @@
 const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 
-const LABELS = {
-  social: 'Redes sociais',
-  'short-video': 'Vídeo curto',
-  games: 'Jogos',
-  news: 'Notícias',
-  shopping: 'Compras',
-};
 const label = (id) => LABELS[id] ?? id;
 const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
@@ -26,14 +19,18 @@ function describe(s) {
     return ['warn', 'Sem o SecondBrain', `${why[0].toUpperCase()}${why.slice(1)}. ${rest}`];
   }
   if (!s.activeInApp) {
-    return ['', 'Desligado no SecondBrain', 'Ligue o monitoramento na Torre de Vigia para eu começar.'];
+    return [
+      '',
+      'Desligado no SecondBrain',
+      'Ative o monitoramento em Configurações, na parte de Vigília, para eu começar.',
+    ];
   }
   if (s.currentCategory) return ['on', 'De olho', `Agora: ${label(s.currentCategory)}.`];
   const listed = [
     s.sources && count(s.sources, 'app ou título', 'apps e títulos'),
     s.domains && count(s.domains, 'site', 'sites'),
   ].filter(Boolean);
-  if (!listed.length) return ['warn', 'De olho', 'Nenhuma fonte ligada. Cadastre na Torre de Vigia.'];
+  if (!listed.length) return ['warn', 'De olho', 'Nenhuma fonte ligada. Cadastre na Torre de Vigília.'];
   return ['on', 'De olho', `${listed.join(' e ')} na lista, ${count(s.rules, 'regra', 'regras')}.`];
 }
 
@@ -79,6 +76,7 @@ function render(s) {
   if (!current) {
     $('url').value = s.backendUrl;
     $('user').value = s.userId;
+    $('app-url').value = s.appUrl;
   }
   current = s;
 }
@@ -93,7 +91,11 @@ $('pause').addEventListener('click', async () => {
 $('form').addEventListener('submit', async (event) => {
   event.preventDefault();
   try {
-    await invoke('set_connection', { url: $('url').value, user: $('user').value });
+    await invoke('set_connection', {
+      url: $('url').value,
+      user: $('user').value,
+      appUrl: $('app-url').value,
+    });
     $('message').textContent = 'Salvo.';
     await refresh();
   } catch (error) {

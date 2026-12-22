@@ -1,7 +1,9 @@
 //! Lê a janela ativa só com consultas comuns do Windows. Não injeta código, não instala gancho e não abre
-//! outro processo com permissão de alterar nada: é o que evita conflito com anticheat (ADR-019).
+//! outro processo com permissão de alterar nada: é o que evita conflito com anticheat (ADR-019). O máximo que pede a
+//! outra janela é vir para a frente ou se minimizar, como faria a barra de tarefas.
 
 pub struct Foreground {
+    pub window: isize,
     pub exe: String,
     pub title: String,
 }
@@ -42,11 +44,30 @@ pub fn read() -> Option<Foreground> {
         let length = GetWindowTextW(window, title.as_mut_ptr(), title.len() as i32).max(0) as usize;
 
         Some(Foreground {
+            window: window as isize,
             exe: path.rsplit('\\').next().unwrap_or_default().to_string(),
             title: String::from_utf16_lossy(&title[..length]),
         })
     }
 }
+
+/// Devolve o foco à janela de antes, ou a minimiza.
+#[cfg(windows)]
+pub fn hand_back(window: isize, minimize: bool) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{SetForegroundWindow, ShowWindowAsync, SW_MINIMIZE};
+
+    // SAFETY: as duas funções aceitam um identificador que já não existe; nesse caso, não fazem nada.
+    unsafe {
+        if minimize {
+            ShowWindowAsync(window as _, SW_MINIMIZE);
+        } else {
+            SetForegroundWindow(window as _);
+        }
+    }
+}
+
+#[cfg(not(windows))]
+pub fn hand_back(_window: isize, _minimize: bool) {}
 
 #[cfg(not(windows))]
 pub fn read() -> Option<Foreground> {

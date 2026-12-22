@@ -8,7 +8,7 @@ use ureq::{
 };
 
 use crate::{
-    model::{Signal, SyncData},
+    model::{Outgoing, SyncData},
     store::Settings,
 };
 
@@ -48,9 +48,9 @@ impl Backend {
         response.body_mut().read_json().map_err(|_| "resposta inesperada do servidor".into())
     }
 
-    pub fn send(&self, settings: &Settings, signal: &Signal) -> Delivery {
-        let url = format!("{}/monitoring/{}/signals", settings.backend_url, settings.user_id);
-        match self.agent.post(url).send_json(signal) {
+    pub fn send(&self, settings: &Settings, item: &Outgoing) -> Delivery {
+        let url = format!("{}/monitoring/{}/{}", settings.backend_url, settings.user_id, item.path());
+        match self.agent.post(url).send_json(item) {
             Ok(_) => Delivery::Done,
             Err(ureq::Error::StatusCode(code))
                 if (400..500).contains(&code) && code != 408 && code != 429 =>
@@ -65,6 +65,7 @@ impl Backend {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::model::Signal;
     use std::{
         io::{Read, Write},
         net::TcpListener,
@@ -92,11 +93,11 @@ mod tests {
             socket.write_all(reply.as_bytes()).unwrap();
             request
         });
-        (Settings { backend_url, user_id: "ana".into(), paused: false }, handle)
+        (Settings { backend_url, user_id: "ana".into(), ..Default::default() }, handle)
     }
 
-    fn signal() -> Signal {
-        Signal {
+    fn signal() -> Outgoing {
+        Outgoing::Signal(Signal {
             source: "os-guardian".into(),
             dopamine_category: "games".into(),
             duration_seconds: 5,
@@ -105,7 +106,7 @@ mod tests {
             continuation: false,
             app_or_site: None,
             tz_offset_minutes: Some(180),
-        }
+        })
     }
 
     #[test]

@@ -69,6 +69,10 @@ export class InterventionLog {
   @Prop({ type: Date, default: null })
   snoozedUntil!: Date | null;
 
+  /** Id dado pelo cliente do Guardião: um reenvio não vira outro registro. */
+  @Prop({ type: String, default: null })
+  clientEventId!: string | null;
+
   @Prop({ type: Boolean, default: false })
   activeCombatWarning!: boolean;
 

@@ -67,6 +67,20 @@ export const INTERVENTION_STATUSES = [
 ] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
 
+/** O que a pessoa pode escolher na tela da intenção, e o que fica registrado. */
+export const GUARDIAN_CHOICES = ['back', 'snooze', 'pass', 'dismiss'] as const;
+export type GuardianChoice = (typeof GUARDIAN_CHOICES)[number];
+export const CHOICE_STATUS: Record<GuardianChoice, InterventionStatus> = {
+  back: 'accepted',
+  snooze: 'snoozed',
+  pass: 'bypassed',
+  dismiss: 'dismissed',
+};
+
+/** Quem mostra esta ação é o cliente do computador, na hora em que a fonte abre; no app, seria um aviso repetido. */
+export const isShownByGuardian = (trigger: IfThenTriggerType, action: IfThenActionType): boolean =>
+  trigger === 'dopamine-source' && (action === 'show-intention' || action === 'soft-block');
+
 /** Bem-estar primeiro, depois o Guardião; os demais avisos valem 0 e seguem do mais novo para o mais antigo. */
 const PRIORITY: Partial<Record<InterventionTriggerType, number>> = {
   'vital-critical': 40,

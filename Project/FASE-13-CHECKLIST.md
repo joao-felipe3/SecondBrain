@@ -53,7 +53,7 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 4: modo Guardião
 
-- [ ] Tela da intenção com "voltar para a tarefa", "5 minutos e volto" e "deixar passar" (`bypassed`) (7).
+- [x] Tela da intenção com "voltar para a tarefa", "5 minutos e volto" e "deixar passar" (`bypassed`) (7).
 - [ ] Pausar e editar a whitelist sem atrito; silêncio fora do trabalho e da rotina (8).
 - [ ] Bloqueio suave no foco e nos intervalos, usando também o `breakBlockedDomains` que já existe (9).
 - [ ] Contador da cota e aviso perto do limite, sem bloquear (10).

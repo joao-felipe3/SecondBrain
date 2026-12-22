@@ -5,7 +5,7 @@
 
 use std::{collections::HashMap, io::Read, net::Ipv4Addr, sync::Arc};
 
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::json;
 use tiny_http::{Header, Method, Request, Response, Server};
 
@@ -50,6 +50,14 @@ pub struct TabReport {
     pub host: Option<String>,
     /// Com outro perfil ou outro app na frente, o aviso só diz que a extensão está viva.
     pub focused: bool,
+}
+
+/// O que a extensão deve mostrar e, depois de "voltar para a tarefa", para onde ela deve ir.
+#[derive(Debug, PartialEq, Serialize)]
+pub struct Reply {
+    pub state: &'static str,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub leave: Option<String>,
 }
 
 #[derive(Debug, Default)]
@@ -104,7 +112,7 @@ fn answer(
         return (404, String::new());
     }
     match serde_json::from_slice::<TabReport>(body) {
-        Ok(report) => (200, json!({ "state": guardian.report_tab(report, now_ms()) }).to_string()),
+        Ok(report) => (200, json!(guardian.report_tab(report, now_ms())).to_string()),
         Err(_) => (400, String::new()),
     }
 }

@@ -1,7 +1,7 @@
 # Guardião do OS
 
 Cliente desktop da Fase 13, em Tauri 2. Mora na bandeja do Windows, lê a janela ativa a cada segundo, compara com as
-fontes de dopamina cadastradas na Torre de Vigia e manda as visitas ao backend. O app continua igual sem ele. As regras
+fontes de dopamina cadastradas na Torre de Vigília e manda as visitas ao backend. O app continua igual sem ele. As regras
 de produto estão na [ADR-019](../Project/adr/019-os-guardian-friendly-default-and-opt-in-executioner.md).
 
 ## Rodar
@@ -21,7 +21,7 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 
 - **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
   `guardian.log`, com horário, categoria, app ou domínio da lista e duração.
-- **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigia.
+- **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigília.
 - **Nunca:** título de janela, nem em arquivo nem na rede.
 - Pausado, na bandeja ou no SecondBrain, ele nem consulta a janela ativa. A pausa feita no app chega em até 30 s.
 
@@ -32,9 +32,20 @@ Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para o
 - Se o computador dormir, a visita termina na última leitura.
 - Sem o backend, até 500 sinais esperam na fila.
 
+## Tela da intenção
+
+- Vale para regras "Se abrir uma fonte, mostrar a intenção" ou "bloqueio suave". A regra da categoria vence a geral.
+- Aparece 3 s depois de a fonte abrir, uma vez por visita, e respeita o intervalo da regra mesmo reabrindo o Guardião.
+- **Voltar para a tarefa:** minimiza o app. Num site, a extensão vai para a aba do SecondBrain e deixa a outra aberta.
+- **5 minutos e volto:** pergunta de novo em 5 minutos, na mesma visita.
+- **Deixar passar:** só volta a perguntar depois do intervalo da regra. Fechar no X ou não responder por 2 minutos também
+  libera, mas fica registrado como dispensa.
+- O tempo com a tela aberta não conta na visita. A escolha vai para `POST /monitoring/:userId/guardian/interventions`.
+
 ## Limites de hoje
 
 - Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
 - Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
-- As regras são sincronizadas, mas ainda não agem no computador (Fatia 4).
+- Regras de cota e os outros tipos de aviso continuam aparecendo só no app.
+- A tela da intenção ainda aparece a qualquer hora: o silêncio fora do trabalho e da rotina vem no item 8.
 - Não inicia junto com o Windows.

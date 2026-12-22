@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -8,7 +8,8 @@ import {
   TaskPostponedEvent,
 } from '../../shared/events';
 import type { DopamineCategoryId } from '../rules/dopamine-sources.util';
-import { actionFitsTrigger, isDopamineTrigger } from '../rules/intervention-types';
+import { actionFitsTrigger, isDopamineTrigger, isShownByGuardian } from '../rules/intervention-types';
+import type { GuardianChoiceDto } from '../dto/guardian.dto';
 import {
   IfThenRule,
   type IfThenAction,
@@ -64,6 +65,32 @@ export class IfThenRulesService {
       .sort({ createdAt: -1 })
       .lean()
       .exec();
+  }
+
+  /** Registra a escolha da tela da intenção e conta o intervalo da regra a partir dela. */
+  async recordGuardianChoice(userId: string, dto: GuardianChoiceDto) {
+    const rule = await this.ruleModel
+      .findOne({ _id: String(dto.ruleId), userId: String(userId) })
+      .exec();
+    if (!rule) throw new NotFoundException('Regra não encontrada.');
+    const now = new Date();
+    const chosen = new Date(dto.occurredAt);
+    const occurredAt = chosen > now ? now : chosen;
+    const saved = await this.interventions.recordGuardianChoice({
+      userId,
+      clientEventId: dto.clientEventId,
+      ruleId: String(rule._id),
+      title: rule.name,
+      message: rule.action.message,
+      actionType: rule.action.type,
+      choice: dto.choice,
+      occurredAt,
+    });
+    if (!rule.lastTriggeredAt || rule.lastTriggeredAt < occurredAt) {
+      rule.lastTriggeredAt = occurredAt;
+      await rule.save();
+    }
+    return saved;
   }
 
   async create(
@@ -144,6 +171,7 @@ export class IfThenRulesService {
     const created: unknown[] = [];
 
     for (const rule of rules) {
+      if (isShownByGuardian(triggerType, rule.action.type)) continue;
       if (
         rule.lastTriggeredAt &&
         nowMs - new Date(rule.lastTriggeredAt).getTime() < rule.cooldownMinutes * 60_000

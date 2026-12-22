@@ -5,6 +5,8 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsISO8601,
+  IsMongoId,
   IsOptional,
   IsString,
   Max,
@@ -14,6 +16,7 @@ import {
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
+import { GUARDIAN_CHOICES, type GuardianChoice } from '../rules/intervention-types';
 import {
   DOPAMINE_CATEGORY_IDS,
   DOPAMINE_MATCH_TYPES,
@@ -74,4 +77,20 @@ export class DraftIfThenRuleDto {
   @MinLength(5)
   @MaxLength(MAX_SIGNAL_LENGTH)
   text!: string;
+}
+
+export class GuardianChoiceDto {
+  @IsString()
+  @MinLength(1)
+  @MaxLength(64)
+  clientEventId!: string;
+
+  @IsMongoId()
+  ruleId!: string;
+
+  @IsIn(GUARDIAN_CHOICES)
+  choice!: GuardianChoice;
+
+  @IsISO8601()
+  occurredAt!: string;
 }

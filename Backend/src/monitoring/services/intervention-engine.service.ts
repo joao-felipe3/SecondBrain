@@ -11,7 +11,9 @@ import type { TaskRecord } from '../../tasks/domain/task.types';
 import { ContextSignal } from '../schemas/context-signal.schema';
 import {
   blockingTriggers,
+  CHOICE_STATUS,
   byPriority,
+  type GuardianChoice,
   type InterventionActionType,
   type InterventionOrigin,
   type InterventionTriggerType,
@@ -135,7 +137,8 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       .findOne({
         userId: input.userId,
         triggerType: { $in: blockingTriggers(input.triggerType) },
-        status: { $in: ['pending', 'snoozed'] },
+        // o "5 minutos e volto" do Guardião não tem hora para voltar aqui: quem reabre é o cliente
+        $or: [{ status: 'pending' }, { status: 'snoozed', snoozedUntil: { $ne: null } }],
       })
       .lean()
       .exec();
@@ -173,6 +176,35 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       occurredAt: new Date(),
     });
     return created.toObject();
+  }
+
+  /** O que a pessoa escolheu na tela da intenção. Já nasce respondido, então não aparece como aviso no app. */
+  async recordGuardianChoice(input: {
+    userId: string;
+    clientEventId: string;
+    ruleId: string;
+    title: string;
+    message: string;
+    actionType: InterventionActionType;
+    choice: GuardianChoice;
+    occurredAt: Date;
+  }) {
+    const { userId, clientEventId, choice, ...log } = input;
+    return this.logModel
+      .findOneAndUpdate(
+        { userId: String(userId), clientEventId: String(clientEventId) },
+        {
+          $setOnInsert: {
+            ...log,
+            origin: 'os-guardian',
+            triggerType: 'dopamine-source',
+            status: CHOICE_STATUS[choice],
+          },
+        },
+        { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
+      )
+      .lean()
+      .exec();
   }
 
   /** Detecta sequência contínua de distrações (>= limiar configurado) e sugere retomada gentil. */

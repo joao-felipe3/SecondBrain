@@ -11,6 +11,11 @@ export function hostOf(url) {
   }
 }
 
+/** A origem de um endereço http(s), para reconhecer a aba do SecondBrain. */
+export function originOf(url) {
+  return /^https?:\/\//i.test(url ?? '') && URL.canParse(url) ? new URL(url).origin : null;
+}
+
 export function browserOf(userAgent) {
   return /\bEdg\//.test(userAgent) ? 'edge' : 'chrome';
 }
@@ -29,7 +34,7 @@ export const STATES = {
   off: {
     badge: 'II',
     title: 'Desligado no SecondBrain',
-    detail: 'Ligue o monitoramento na Torre de Vigia.',
+    detail: 'Ative o monitoramento nas Configurações, na parte de Vigília.',
   },
   disconnected: {
     badge: '!',
@@ -43,7 +48,7 @@ export const STATES = {
   },
 };
 
-/** Conta ao cliente a aba atual e devolve o estado dele. */
+/** Conta ao cliente a aba atual. Volta o estado dele e, se for hora de sair do site, o endereço para onde ir. */
 export async function send(report, fetcher = fetch) {
   try {
     const response = await fetcher(ENDPOINT, {
@@ -52,10 +57,11 @@ export async function send(report, fetcher = fetch) {
       body: JSON.stringify(report),
       signal: AbortSignal.timeout(3000),
     });
-    const { state } = response.ok ? await response.json() : {};
-    return Object.hasOwn(STATES, state ?? '') ? state : 'unreachable';
+    const { state, leave } = response.ok ? await response.json() : {};
+    if (!Object.hasOwn(STATES, state ?? '')) return { state: 'unreachable', leave: null };
+    return { state, leave: originOf(leave) ? leave : null };
   } catch {
-    return 'unreachable';
+    return { state: 'unreachable', leave: null };
   }
 }
 

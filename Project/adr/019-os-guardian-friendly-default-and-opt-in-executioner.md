@@ -64,7 +64,7 @@ desktop/OS. Um bloqueador duro vai contra isso de propósito, então a escolha p
 - `Desktop/`: cliente desktop em Tauri 2 (Rust em `Desktop/src-tauri/`, janela estática em `Desktop/ui/`). A leitura da
   janela ativa fica só em `foreground.rs`.
 - `Backend/src/monitoring/`: fontes, cotas, regras, sinais e logs de intervenção.
-- `Frontend/features/monitoring/`: aba "Guardião" da Torre de Vigia.
+- `Frontend/features/monitoring/`: aba "Guardião" da Torre de Vigília.
 - `Extension/`: extensão de Chrome e Edge. Manda só o domínio da aba ativa ao cliente, em `127.0.0.1:47615`, e o cliente
   (`bridge.rs`) só aceita a origem dela.
 

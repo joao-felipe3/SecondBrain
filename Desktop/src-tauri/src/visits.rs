@@ -19,6 +19,7 @@ pub struct Seen {
 
 #[derive(Debug)]
 struct Visit {
+    id: u64,
     seen: Seen,
     started_ms: u64,
     counted_ms: u64,
@@ -30,6 +31,7 @@ struct Visit {
 pub struct Tracker {
     visit: Option<Visit>,
     last_tick_ms: Option<u64>,
+    next_id: u64,
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -84,7 +86,10 @@ impl Tracker {
             parts.extend(self.close());
         }
 
+        self.next_id += 1;
+        let id = self.next_id;
         self.visit = seen.map(|seen| Visit {
+            id,
             seen,
             started_ms: now_ms,
             counted_ms: 0,
@@ -99,6 +104,20 @@ impl Tracker {
         let visit = self.visit.take()?;
         let min = if visit.continuation { 1_000 } else { MIN_VISIT_MS };
         (visit.counted_ms >= min).then(|| visit.part())
+    }
+
+    /// Depois da tela da intenção: o tempo em que ela ficou aberta não conta, e a visita continua a mesma.
+    pub fn resume(&mut self, now_ms: u64) {
+        if let Some(visit) = &mut self.visit {
+            visit.last_seen_ms = now_ms;
+            self.last_tick_ms = Some(now_ms);
+        }
+    }
+
+    /// O número da visita aberta, depois que ela deixou de ser só uma passagem.
+    pub fn settled(&self) -> Option<(u64, &Seen)> {
+        let visit = self.visit.as_ref()?;
+        (visit.continuation || visit.counted_ms >= MIN_VISIT_MS).then_some((visit.id, &visit.seen))
     }
 
     pub fn current(&self) -> Option<&Seen> {

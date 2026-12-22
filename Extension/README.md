@@ -16,6 +16,7 @@ Edge, em JavaScript puro, sem build.
 - O cliente guarda o domínio só na memória. O tempo conta quando esse navegador está na frente e o domínio está na lista.
 - O cliente recusa qualquer origem que não seja esta extensão. O id vem do `key` do `manifest.json`; trocar a chave exige
   trocar `EXTENSION_ORIGIN` em `Desktop/src-tauri/src/bridge.rs`.
+- Depois de "voltar para a tarefa", a resposta traz o endereço do SecondBrain, e ela vai para essa aba.
 - Se a extensão ficar 100 s sem dar sinal, a janela do Guardião avisa.
 
 Testes: `npm test` nesta pasta.
@@ -24,4 +25,4 @@ Testes: `npm test` nesta pasta.
 
 - **Firefox:** falta. Lá o id muda a cada instalação, então a conferência de origem precisa de outro caminho.
 - **Janela anônima:** só com a permissão ligada na página da extensão.
-- Ela ainda não mostra a tela da intenção nem bloqueia (Fatia 4).
+- Ela ainda não bloqueia sites (Fatia 4).

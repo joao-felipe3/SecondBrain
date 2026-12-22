@@ -15,30 +15,42 @@ const MAX_LOG_BYTES: u64 = 512 * 1024;
 pub struct Settings {
     pub backend_url: String,
     pub user_id: String,
+    /// Onde a tela do SecondBrain abre: é para lá que "voltar para a tarefa" leva.
+    pub app_url: String,
     pub paused: bool,
 }
 
 impl Default for Settings {
     fn default() -> Self {
-        Self { backend_url: "http://localhost:3000".into(), user_id: "default-user".into(), paused: false }
+        Self {
+            backend_url: "http://localhost:3000".into(),
+            user_id: "default-user".into(),
+            app_url: "http://localhost:8080".into(),
+            paused: false,
+        }
     }
 }
 
 impl Settings {
     /// Valida o que veio da tela: o `userId` entra na URL, então não aceita qualquer coisa.
-    pub fn with_connection(&self, url: &str, user: &str) -> Result<Self, String> {
-        let url = url.trim().trim_end_matches('/');
-        let host = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"));
-        if !host.is_some_and(|h| !h.is_empty() && !h.contains(char::is_whitespace)) {
-            return Err("O endereço precisa começar com http:// ou https://.".into());
-        }
+    pub fn with_connection(&self, url: &str, user: &str, app: &str) -> Result<Self, String> {
+        let (url, app) = (clean_url(url)?, clean_url(app)?);
         let user = user.trim();
         let valid = |c: char| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '@');
         if user.is_empty() || !user.chars().all(valid) {
             return Err("O usuário só pode ter letras, números, ponto, hífen, _ e @.".into());
         }
-        Ok(Self { backend_url: url.into(), user_id: user.into(), ..self.clone() })
+        Ok(Self { backend_url: url, app_url: app, user_id: user.into(), ..self.clone() })
     }
+}
+
+fn clean_url(url: &str) -> Result<String, String> {
+    let url = url.trim().trim_end_matches('/');
+    let host = url.strip_prefix("http://").or_else(|| url.strip_prefix("https://"));
+    if !host.is_some_and(|h| !h.is_empty() && !h.contains(char::is_whitespace)) {
+        return Err("Os endereços precisam começar com http:// ou https://.".into());
+    }
+    Ok(url.into())
 }
 
 #[derive(Debug, Clone)]
@@ -104,10 +116,11 @@ mod tests {
     #[test]
     fn valida_endereco_e_usuario() {
         let base = Settings { paused: true, ..Default::default() };
-        let ok = base.with_connection(" http://localhost:3001/ ", "ana").unwrap();
+        let ok = base.with_connection(" http://localhost:3001/ ", "ana", "http://app").unwrap();
         assert_eq!((ok.backend_url.as_str(), ok.paused), ("http://localhost:3001", true));
-        assert!(base.with_connection("localhost", "ana").is_err());
-        assert!(base.with_connection("http://", "ana").is_err());
-        assert!(base.with_connection("http://a", "../x").is_err());
+        assert!(base.with_connection("localhost", "ana", "http://app").is_err());
+        assert!(base.with_connection("http://", "ana", "http://app").is_err());
+        assert!(base.with_connection("http://a", "../x", "http://app").is_err());
+        assert!(base.with_connection("http://a", "ana", "javascript:alert(1)").is_err());
     }
 }

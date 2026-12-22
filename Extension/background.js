@@ -1,4 +1,4 @@
-import { browserOf, hostOf, latestOnly, send, STATES } from './lib.js';
+import { browserOf, hostOf, latestOnly, originOf, send, STATES } from './lib.js';
 
 async function currentTab() {
   const window = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
@@ -7,10 +7,23 @@ async function currentTab() {
   return { host: hostOf(tab?.url), focused: window.focused };
 }
 
+/** "Voltar para a tarefa": vai à aba do SecondBrain, ou abre uma. A aba do site continua onde estava. */
+async function goHome(url) {
+  const tabs = await chrome.tabs.query({});
+  const home = tabs.find((tab) => originOf(tab.url) === originOf(url));
+  if (!home) return chrome.tabs.create({ url });
+  await chrome.tabs.update(home.id, { active: true });
+  return chrome.windows.update(home.windowId, { focused: true });
+}
+
 const report = latestOnly(async () => {
-  const state = await send({ browser: browserOf(navigator.userAgent), ...(await currentTab()) });
+  const { state, leave } = await send({
+    browser: browserOf(navigator.userAgent),
+    ...(await currentTab()),
+  });
   await chrome.action.setBadgeText({ text: STATES[state].badge });
   await chrome.action.setTitle({ title: `Guardião: ${STATES[state].title}` });
+  if (leave) await goHome(leave).catch(() => null);
   return state;
 });
 

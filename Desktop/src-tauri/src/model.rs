@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::intention::Choice;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Pattern {
@@ -62,4 +64,38 @@ pub struct Signal {
     /// Sem o fuso, uma visita à noite cairia no dia seguinte.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tz_offset_minutes: Option<i32>,
+}
+
+/// O que a pessoa escolheu na tela da intenção.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Decision {
+    pub client_event_id: String,
+    pub rule_id: String,
+    pub choice: Choice,
+    pub occurred_at: String,
+}
+
+/// O que espera na fila de envio.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum Outgoing {
+    Signal(Signal),
+    Decision(Decision),
+}
+
+impl Outgoing {
+    pub fn id(&self) -> &str {
+        match self {
+            Self::Signal(signal) => &signal.client_event_id,
+            Self::Decision(decision) => &decision.client_event_id,
+        }
+    }
+
+    pub fn path(&self) -> &'static str {
+        match self {
+            Self::Signal(_) => "signals",
+            Self::Decision(_) => "guardian/interventions",
+        }
+    }
 }

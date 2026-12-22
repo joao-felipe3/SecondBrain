@@ -5,6 +5,7 @@ mod backend;
 mod bridge;
 mod clock;
 mod foreground;
+mod intention;
 mod matcher;
 mod model;
 mod store;
@@ -15,13 +16,16 @@ use std::{path::PathBuf, sync::Arc, thread, time::Duration};
 use tauri::{
     menu::{CheckMenuItem, Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Manager, RunEvent, State, WebviewWindowBuilder, Wry,
+    AppHandle, Manager, RunEvent, State, WebviewWindowBuilder, WindowEvent, Wry,
 };
 
 use agent::{Guardian, Status};
 use clock::now_ms;
+use intention::{Choice, PromptView};
 use store::Store;
 
+const MAIN: &str = "main";
+const INTENTION: &str = "intention";
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 const SYNC_EVERY: Duration = Duration::from_secs(30);
 /// Pasta de dados alternativa, para testar sem tocar nos dados de uso.
@@ -41,8 +45,13 @@ fn set_paused(paused: bool, guardian: State<'_, Arc<Guardian>>, item: State<'_, 
 }
 
 #[tauri::command]
-fn set_connection(url: String, user: String, guardian: State<'_, Arc<Guardian>>) -> Result<(), String> {
-    guardian.set_connection(&url, &user)
+fn set_connection(
+    url: String,
+    user: String,
+    app_url: String,
+    guardian: State<'_, Arc<Guardian>>,
+) -> Result<(), String> {
+    guardian.set_connection(&url, &user, &app_url)
 }
 
 #[tauri::command]
@@ -50,15 +59,44 @@ fn sync_now(guardian: State<'_, Arc<Guardian>>) {
     guardian.wake();
 }
 
+#[tauri::command]
+fn intention(guardian: State<'_, Arc<Guardian>>) -> Option<PromptView> {
+    guardian.prompt()
+}
+
+#[tauri::command]
+fn choose(choice: Choice, app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
+    if let Some(back) = guardian.choose(choice, now_ms()) {
+        // antes de fechar: o Windows só deixa quem está na frente passar a vez
+        foreground::hand_back(back.window, back.minimize);
+    }
+    close(&app, INTENTION);
+}
+
+fn close(app: &AppHandle, label: &str) {
+    if let Some(window) = app.get_webview_window(label) {
+        let _ = window.destroy();
+    }
+}
+
+/// Abre ou fecha a tela da intenção conforme o que o Guardião decidiu.
+fn follow_prompt(app: &AppHandle, wanted: bool) {
+    match (wanted, app.get_webview_window(INTENTION).is_some()) {
+        (true, false) => show(app, INTENTION),
+        (false, true) => close(app, INTENTION),
+        _ => {}
+    }
+}
+
 /// A janela só existe enquanto está aberta: escondida, ela tomaria o foco ao iniciar e gastaria memória.
-fn show(app: &AppHandle) {
+fn show(app: &AppHandle, label: &'static str) {
     let app = app.clone();
     // criar janela dentro de um evento trava no Windows, por isso a thread
     thread::spawn(move || {
-        if let Some(window) = app.get_webview_window("main") {
+        if let Some(window) = app.get_webview_window(label) {
             let _ = window.unminimize();
             let _ = window.set_focus();
-        } else if let Some(config) = app.config().app.windows.first() {
+        } else if let Some(config) = app.config().app.windows.iter().find(|w| w.label == label) {
             let built = WebviewWindowBuilder::from_config(&app, config).and_then(|b| b.build());
             if let Err(error) = built {
                 eprintln!("não abriu a janela: {error}");
@@ -86,7 +124,7 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(move |app, event| match event.id().as_ref() {
-            "open" => show(app),
+            "open" => show(app, MAIN),
             "pause" => {
                 let paused = !guardian.is_paused();
                 guardian.set_paused(paused);
@@ -105,7 +143,7 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
                 ..
             } = event
             {
-                show(tray.app_handle());
+                show(tray.app_handle(), MAIN);
             }
         });
     if let Some(icon) = app.default_window_icon() {
@@ -117,8 +155,15 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
 
 pub fn run() {
     tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app)))
-        .invoke_handler(tauri::generate_handler![status, set_paused, set_connection, sync_now])
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| show(app, MAIN)))
+        .invoke_handler(tauri::generate_handler![
+            status,
+            set_paused,
+            set_connection,
+            sync_now,
+            intention,
+            choose
+        ])
         .setup(|app| {
             let dir = match std::env::var_os(DIR_ENV) {
                 Some(dir) => PathBuf::from(dir),
@@ -129,7 +174,7 @@ pub fn run() {
             app.manage(guardian.clone());
             build_tray(app, guardian.clone())?;
             if first_run {
-                show(app.handle());
+                show(app.handle(), MAIN);
             }
 
             let bridge = guardian.clone();
@@ -139,8 +184,10 @@ pub fn run() {
                 }
             });
             let watcher = guardian.clone();
+            let handle = app.handle().clone();
             thread::spawn(move || loop {
                 watcher.tick(now_ms(), foreground::read);
+                follow_prompt(&handle, watcher.prompt().is_some());
                 thread::sleep(LOOK_EVERY);
             });
             thread::spawn(move || loop {
@@ -148,6 +195,12 @@ pub fn run() {
                 guardian.wait(SYNC_EVERY);
             });
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            // fechar no X também é uma resposta
+            if window.label() == INTENTION && matches!(event, WindowEvent::CloseRequested { .. }) {
+                window.state::<Arc<Guardian>>().choose(Choice::Dismiss, now_ms());
+            }
         })
         .build(tauri::generate_context!())
         .expect("o Guardião não conseguiu abrir")

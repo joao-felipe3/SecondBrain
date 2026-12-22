@@ -12,7 +12,7 @@ import {
   UpdateIfThenRuleDto,
   UpsertPrivacyRuleDto,
 } from './dto/monitoring.dto';
-import { DraftIfThenRuleDto, UpdateGuardianConfigDto } from './dto/guardian.dto';
+import { DraftIfThenRuleDto, GuardianChoiceDto, UpdateGuardianConfigDto } from './dto/guardian.dto';
 import { EmaService } from './services/ema.service';
 import {
   GuardianConfigService,
@@ -131,6 +131,18 @@ export class MonitoringController {
         cooldownMinutes,
       })),
     };
+  }
+
+  @Post(':userId/guardian/interventions')
+  @ApiOperation({ summary: 'Registrar o que a pessoa escolheu na tela da intenção do Guardião' })
+  recordGuardianChoice(
+    @Param('userId') userId: string,
+    @Body() body: GuardianChoiceDto,
+  ): Promise<Record<string, unknown> | null> {
+    return this.ifThen.recordGuardianChoice(userId, body) as unknown as Promise<Record<
+      string,
+      unknown
+    > | null>;
   }
 
   @Patch(':userId/guardian')

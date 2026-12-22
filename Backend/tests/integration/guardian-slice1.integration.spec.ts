@@ -139,20 +139,20 @@ describe('Guardião do OS, Fatia 1 ponta a ponta (Fase 13)', () => {
   it('a regra de fonte vale só para a categoria dela e sai em nome do Guardião', async () => {
     await rule({
       trigger: { type: 'dopamine-source', category: 'social' },
-      action: { type: 'show-intention', message: 'Ler 1 página' },
+      action: { type: 'gentle-nudge', message: 'Ler 1 página' },
     }).expect(201);
     await signal({ dopamineCategory: 'news' }).expect(201);
     expect(await interventions()).toHaveLength(0);
     await signal().expect(201);
     expect(await interventions()).toMatchObject([
-      { origin: 'os-guardian', triggerType: 'dopamine-source', actionType: 'show-intention' },
+      { origin: 'os-guardian', triggerType: 'dopamine-source', actionType: 'gentle-nudge' },
     ]);
   });
 
   it('sinal atrasado conta no dia, mas não gera aviso', async () => {
     await rule({
       trigger: { type: 'dopamine-source' },
-      action: { type: 'show-intention', message: 'Ler 1 página' },
+      action: { type: 'gentle-nudge', message: 'Ler 1 página' },
     }).expect(201);
     const old = await signal({ occurredAt: new Date(Date.now() - 3 * 3_600_000).toISOString() });
     expect(old.body.recorded).toBe(true);
