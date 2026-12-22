@@ -58,6 +58,7 @@ import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';
+import { useAlertsStore } from '~/stores/alerts';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { useUltradianBreak } from '~/composables/useRecovery';
 import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
@@ -73,6 +74,8 @@ onMounted(() => {
   void useAppBootstrap().runBootstrap();
   // o personagem fica carregado desde o início: assim a subida de nível é avisada em qualquer sala
   void useCharacter().ensureCharacter();
+  // a contagem de alertas aparece no botão do herói, em qualquer sala
+  void useAlertsStore().loadAlerts();
   // o herói reage ao que acontece no app (tarefa feita, nível novo, foco em andamento)
   useHeroReactions();
   useLootDrops();

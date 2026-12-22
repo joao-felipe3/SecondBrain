@@ -39,11 +39,14 @@
         type="button"
         class="hero-link"
         :title="heroTitle"
-        :aria-label="`Abrir a ficha do herói, nível ${player.level} (tecla C)`"
+        :aria-label="heroLabel"
         @click="player.openSheet()"
       >
         <span class="room-icon" aria-hidden="true">🛡️</span>
         <span class="room-label">Herói · Nv {{ player.level }}</span>
+        <span v-if="alertsStore.unreadCount" class="hero-alerts" aria-hidden="true">{{
+          alertsStore.unreadCount
+        }}</span>
       </button>
     </div>
   </nav>
@@ -54,6 +57,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import {
   GUILD_ROOMS,
@@ -64,10 +68,19 @@ import {
 } from '~/composables/ui/useRoomNav';
 
 const player = usePlayerStore();
+const alertsStore = useAlertsStore();
+/** os alertas ficam numa aba da ficha: o botão avisa quantos ainda não foram lidos */
+const alertsText = computed(() => {
+  const n = alertsStore.unreadCount;
+  return n ? ` · ${n} ${n === 1 ? 'alerta não lido' : 'alertas não lidos'}` : '';
+});
+const heroLabel = computed(
+  () => `Abrir a ficha do herói, nível ${player.level} (tecla C)${alertsText.value}`,
+);
 const heroTitle = computed(() => {
   const c = currentCharacter.value;
   const status = c ? ` · vida ${c.hp}/${c.maxHp} · ${c.coins} moedas` : '';
-  return `Herói e inventário (C): nível ${player.level}${status}`;
+  return `Herói e inventário (C): nível ${player.level}${status}${alertsText.value}`;
 });
 
 const route = useRoute();
@@ -217,6 +230,18 @@ onBeforeUnmount(() => {
   background: none;
   font-family: inherit;
   cursor: pointer;
+}
+
+.hero-alerts {
+  min-width: 1.2rem;
+  margin-left: 0.4rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: #a52828;
+  color: #fff6da;
+  font-size: 0.72rem;
+  line-height: 1.2rem;
+  text-align: center;
 }
 
 /* o nível fica sempre à vista */

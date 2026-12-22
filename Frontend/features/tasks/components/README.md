@@ -58,7 +58,7 @@ tasks/
 │   ├── CompletionFeedbackModal.vue  # Modal que abre ao concluir tarefa
 │   └── ... (outros componentes de UI)
 ├── layout/
-│   ├── Sidebar.vue          # Sidebar de filtros e alertas
+│   ├── Sidebar.vue          # Sidebar de filtros
 │   └── ... (componentes de layout)
 └── controllers/
     └── ... (controladores lógicos se houver)
@@ -192,7 +192,7 @@ tasks/
 - `POST /tasks/:id/check-deviation` → DeviationWarningAlert
 - `GET /tasks/:id/validation-errors` → ValidationErrorBanner
 - `GET /alerts` → useAlertsStore
-- `PATCH /alerts/:id/read` → AlertsPanel
+- `PATCH /alerts/:id/read` → HeroAlertsPanel (aba Alertas da ficha do herói)
 
 ### Frontend Stores
 

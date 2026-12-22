@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
+import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { GUILD_ROOMS, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
@@ -66,6 +67,18 @@ describe('GuildRoomNav', () => {
   afterEach(() => {
     wrapper?.unmount();
     wrapper = null;
+  });
+
+  it('o botão do herói mostra quantos alertas não foram lidos, e some com zero', async () => {
+    const nav = mountNav();
+    expect(nav.find('.hero-alerts').exists()).toBe(false);
+    useAlertsStore().alerts = [
+      { _id: 'a', type: 'warning', message: 'x', isRead: false },
+      { _id: 'b', type: 'warning', message: 'y', isRead: true },
+    ];
+    await nav.vm.$nextTick();
+    expect(nav.find('.hero-alerts').text()).toBe('1');
+    expect(nav.find('.hero-link').attributes('aria-label')).toContain('1 alerta não lido');
   });
 
   it('em cada sala mostra as sete salas e marca a atual', () => {
