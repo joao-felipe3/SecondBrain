@@ -54,16 +54,33 @@
           <span class="sign-rope rope-left" aria-hidden="true"></span>
           <span class="sign-rope rope-right" aria-hidden="true"></span>
           <div class="sign-board">
-            <span class="sign-icon" aria-hidden="true">⚔️</span>
             <div class="sign-text">
               <h1 class="sign-title">Mural de Contratos</h1>
+              <MuralFilterSummary
+                v-if="activeFilterLabels.length"
+                class="sign-subtitle"
+                :labels="activeFilterLabels"
+                @clear="clearFilters"
+              />
               <!-- livro-caixa: mesmas contas do antigo StatsCard -->
-              <span class="sign-subtitle sign-ledger">
+              <span v-else class="sign-subtitle sign-ledger">
                 📜 {{ ledger.pending.count }} a cumprir · {{ ledger.pending.time }}
                 <span class="ledger-sep" aria-hidden="true">✦</span>
                 🏆 {{ ledger.completed.count }} cumpridas · {{ ledger.completed.time }}
               </span>
             </div>
+            <button
+              type="button"
+              class="sign-filters"
+              :class="{ 'has-active': activeFilterCount > 0 }"
+              title="Buscar e filtrar os contratos"
+              aria-label="Buscar e filtrar os contratos"
+              :aria-expanded="filtersOpen"
+              :disabled="zoomed"
+              @click="filtersOpen = true"
+            >
+              <span aria-hidden="true">🔎</span> Filtrar
+            </button>
             <button
               type="button"
               class="sign-sound"
@@ -74,24 +91,6 @@
             </button>
           </div>
         </header>
-
-        <!-- ferramentas do mural: uma ripa de madeira pendurada, com os atalhos gravados -->
-        <nav v-if="!zoomed" class="mural-tools" aria-label="Ferramentas do mural">
-          <button
-            type="button"
-            class="tool-btn tool-filters"
-            :class="{ 'has-active': activeFilterCount > 0 }"
-            @click="filtersOpen = true"
-          >
-            <span class="tool-ico" aria-hidden="true">🔎</span>
-            <span class="tool-label">Buscar &amp; Filtros</span>
-            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
-          </button>
-          <button type="button" class="tool-btn tool-plan" @click="openDayPlan">
-            <span class="tool-ico" aria-hidden="true">📜</span>
-            <span class="tool-label">Hoje <kbd class="search-kbd">h</kbd></span>
-          </button>
-        </nav>
       </div>
 
       <!-- ======== MOBILE / COMPACTO: diário de campo com abas de madeira ======== -->
@@ -149,9 +148,6 @@
         <nav v-if="!zoomed" class="journal-plank" aria-label="Ações do mural">
           <button type="button" class="plank-btn plank-create" @click="handleTaskCreated()">
             <span aria-hidden="true">✒️</span> Novo Contrato
-          </button>
-          <button type="button" class="plank-btn plank-plan" @click="openDayPlan">
-            <span aria-hidden="true">📜</span> Hoje
           </button>
           <button
             type="button"
@@ -217,6 +213,7 @@ import TaskMain from '~/features/tasks/components/layout/Main.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
 import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
+import MuralFilterSummary from '~/features/tasks/components/page/MuralFilterSummary.vue';
 import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
 import { litTorches } from '~/features/tasks/composables/useMuralProps';
 import { summarizeTasks } from '~/features/tasks/composables/taskStats';
@@ -224,8 +221,8 @@ import { archivedProjectIds, withoutArchivedOpenTasks } from '~/features/tasks/c
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useSettings } from '~/composables/useSettings';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
+import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
 import { notify } from '~/composables/ui/useNotice';
-import { openDayPlan } from '~/composables/ui/useDayPlanDialog';
 import { createDailyLog } from '~/composables/ui/browserNotify';
 import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
@@ -278,12 +275,37 @@ const allTasks = ref<Record<string, any>[]>([]); // All tasks including complete
 const selectedProjectFilter = ref('');
 const selectedTypeFilter = ref('');
 const selectedPriorityFilter = ref('');
-const { activeExtraCount } = useTaskFilterState();
+const { state: extraFilterState, extraFilters, activeExtraCount } = useTaskFilterState();
 const activeFilterCount = computed(
   () =>
     [selectedProjectFilter.value, selectedTypeFilter.value, selectedPriorityFilter.value].filter(Boolean)
       .length + activeExtraCount.value,
 );
+/** O que a placa do mural diz enquanto há filtro ligado. */
+const activeFilterLabels = computed(() =>
+  describeActiveFilters(
+    {
+      ...extraFilters.value,
+      projectFilter: selectedProjectFilter.value,
+      typeFilter: selectedTypeFilter.value,
+      priorityFilter: selectedPriorityFilter.value,
+    },
+    projectStore.projects,
+  ),
+);
+
+/** Desliga todos os filtros e a busca; a ordem escolhida fica, porque não esconde nada. */
+function clearFilters() {
+  selectedProjectFilter.value = '';
+  selectedTypeFilter.value = '';
+  selectedPriorityFilter.value = '';
+  Object.assign(extraFilterState, {
+    statusFilter: '',
+    difficultyFilter: '',
+    dueFilter: '',
+    searchQuery: '',
+  });
+}
 
 const habitsDueToday = computed(() => {
   const startOfToday = new Date();

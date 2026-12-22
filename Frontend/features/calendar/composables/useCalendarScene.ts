@@ -28,7 +28,7 @@ export const CALENDAR_RECTS = {
   /** couro do rolo da direita, dentro das duas linhas da borda */
   agenda: { x: 0.794, y: 0.288, w: 0.115, h: 0.406 },
   /** tábuas abaixo do quadro, entre os arcos: placas de latão dos botões */
-  bar: { x: 0.385, y: 0.793, w: 0.21, h: 0.046 },
+  bar: { x: 0.355, y: 0.793, w: 0.27, h: 0.046 },
 } as const satisfies Record<string, SceneRect>;
 
 /** Quanto do desenho do pergaminho (em px da imagem de 3840) é canto e não estica: pregos e rasgos. */

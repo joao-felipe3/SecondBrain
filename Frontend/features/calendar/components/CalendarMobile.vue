@@ -17,6 +17,7 @@
     </header>
 
     <div class="filters-row">
+      <button type="button" class="today" @click="openWeeklyReview()">Revisão da semana</button>
       <CalendarFilters inline />
     </div>
 
@@ -73,6 +74,7 @@
 import { ref } from 'vue';
 import { WEEKDAYS, longDayLabel, type CalendarItem } from '~/features/calendar/composables/calendarDays';
 import type { useCalendar } from '~/features/calendar/composables/useCalendar';
+import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { CALENDAR_BG_URL } from '~/features/calendar/composables/useCalendarScene';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import CalendarDrawerMobile from '~/features/calendar/components/CalendarDrawerMobile.vue';
@@ -147,7 +149,9 @@ function dotClass(item: CalendarItem) {
 
 .filters-row {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .top {

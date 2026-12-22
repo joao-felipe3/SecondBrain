@@ -3,14 +3,12 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, h } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import WeeklyReviewDialog from '~/features/planning/components/WeeklyReviewDialog.vue';
-import DayPlanDialog from '~/features/planning/components/DayPlanDialog.vue';
 import {
   closeWeeklyReview,
   handleWeeklyReviewShortcut,
   openWeeklyReview,
   useWeeklyReviewDialog,
 } from '~/composables/ui/useWeeklyReviewDialog';
-import { closeDayPlan, openDayPlan } from '~/composables/ui/useDayPlanDialog';
 import { REVIEW_LOG_KEY, resetRemindersState, useReminders } from '~/composables/useReminders';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
@@ -157,13 +155,11 @@ beforeEach(() => {
   http.patch.mockReset().mockImplementation(async (_u: string, body: any) => ({ ...body }));
   clearNotices();
   closeWeeklyReview();
-  closeDayPlan();
 });
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
   closeWeeklyReview();
-  closeDayPlan();
   vi.useRealTimers();
   document.body.innerHTML = '';
 });
@@ -551,23 +547,6 @@ describe('atalho R', () => {
     expect(handleWeeklyReviewShortcut(event)).toBe(true);
     expect(event.defaultPrevented).toBe(true);
     expect(handleWeeklyReviewShortcut(key({ key: 'r' }))).toBe(false);
-  });
-});
-
-describe('Plano do dia → revisão semanal', () => {
-  it('o botão do plano do dia fecha o plano e abre a revisão', async () => {
-    wrapper = mount(DayPlanDialog, {
-      attachTo: document.body,
-      global: { components: { VDialog: Dialog, VCard: Card } },
-    });
-    openDayPlan();
-    await flushPromises();
-    await wrapper
-      .findAll('button')
-      .find((b) => b.text() === 'Revisão semanal')!
-      .trigger('click');
-    expect(useWeeklyReviewDialog().isOpen.value).toBe(true);
-    expect(wrapper.find('.dialog').exists()).toBe(false);
   });
 });
 
