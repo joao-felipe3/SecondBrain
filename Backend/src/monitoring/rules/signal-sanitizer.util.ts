@@ -2,7 +2,7 @@ export const MAX_SIGNAL_LENGTH = 140;
 
 export type SignalSource = 'manual' | 'app' | 'os-guardian';
 export type SignalClassification = 'productive' | 'neutral' | 'distracted';
-export type ClassificationSource = 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected';
+export type ClassificationSource = 'privacy-rule' | 'ai' | 'heuristic' | 'user-corrected' | 'guardian';
 export type PrivacyMatchType = 'domain' | 'app' | 'keyword';
 
 export interface SanitizedSignalResult {

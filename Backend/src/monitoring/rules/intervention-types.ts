@@ -7,6 +7,9 @@ export const RULE_TRIGGER_TYPES = [
   'distraction-streak',
   'low-checkin',
   'focus-interrupted',
+  // Fase 13 (Guardião): abriu uma fonte de dopamina; cota do dia perto do limite
+  'dopamine-source',
+  'dopamine-quota',
 ] as const;
 export type IfThenTriggerType = (typeof RULE_TRIGGER_TYPES)[number];
 
@@ -19,14 +22,23 @@ export const RULE_ACTION_TYPES = [
   'suggest-upkeep',
   'suggest-small-wins',
   'custom-message',
+  // Fase 13, só com os gatilhos de dopamina
+  'show-intention',
+  'soft-block',
 ] as const;
 export type IfThenActionType = (typeof RULE_ACTION_TYPES)[number];
 
+export const isDopamineTrigger = (type: string): boolean =>
+  type === 'dopamine-source' || type === 'dopamine-quota';
+
+/** Mostrar a intenção no lugar do conteúdo só faz sentido quando há um conteúdo aberto. */
+export const actionFitsTrigger = (trigger: IfThenTriggerType, action: IfThenActionType): boolean =>
+  (action !== 'show-intention' && action !== 'soft-block') || isDopamineTrigger(trigger);
+
 export const INTERVENTION_TRIGGER_TYPES = [
   ...RULE_TRIGGER_TYPES,
-  // Fase 13 (Guardião): abriu uma fonte de dopamina; cota do dia perto do limite
-  'dopamine-source',
-  'dopamine-quota',
+  // Fase 13: saída, emergência ou quebra de um contrato de foco
+  'focus-contract',
   // Fase 14 (vitais): um vital ficou crítico; hora da pausa ultradiana
   'vital-critical',
   'ultradian-break',
@@ -35,10 +47,9 @@ export type InterventionTriggerType = (typeof INTERVENTION_TRIGGER_TYPES)[number
 
 export const INTERVENTION_ACTION_TYPES = [
   ...RULE_ACTION_TYPES,
-  // Fase 13
-  'show-intention',
-  'soft-block',
+  // Fase 13: nunca vira ação de regra, porque o Carrasco é só opt-in (ADR-019)
   'hard-block',
+  'contract-event',
   // Fase 14
   'suggest-break',
   'suggest-recovery',
@@ -58,6 +69,24 @@ export const INTERVENTION_STATUSES = [
   'bypassed',
 ] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
+
+/** Quando a escolha não vem de uma regra: a fase do cronômetro ou o contrato que cobriu a fonte. */
+export const COVER_PHASES = ['focus', 'break', 'contract'] as const;
+export type CoverPhase = (typeof COVER_PHASES)[number];
+
+/** O que a pessoa pode escolher na tela da intenção, e o que fica registrado. */
+export const GUARDIAN_CHOICES = ['back', 'snooze', 'pass', 'dismiss'] as const;
+export type GuardianChoice = (typeof GUARDIAN_CHOICES)[number];
+export const CHOICE_STATUS: Record<GuardianChoice, InterventionStatus> = {
+  back: 'accepted',
+  snooze: 'snoozed',
+  pass: 'bypassed',
+  dismiss: 'dismissed',
+};
+
+/** Quem mostra esta ação é o cliente do computador, na hora em que a fonte abre; no app, seria um aviso repetido. */
+export const isShownByGuardian = (trigger: IfThenTriggerType, action: IfThenActionType): boolean =>
+  trigger === 'dopamine-source' && (action === 'show-intention' || action === 'soft-block');
 
 /** Bem-estar primeiro, depois o Guardião; os demais avisos valem 0 e seguem do mais novo para o mais antigo. */
 const PRIORITY: Partial<Record<InterventionTriggerType, number>> = {

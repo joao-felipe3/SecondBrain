@@ -63,6 +63,8 @@ const state = ref<PomodoroState>(initialState());
 const queue = ref<Array<{ userId: string; record: SessionRecord }>>([]);
 const pendingMakerRecord = ref<SessionRecord | null>(null);
 let makerResumeAtMs = 0;
+/** Desde quando o combate está interrompido com o relógio andando. */
+let brokenSinceMs = 0;
 const makerMeta = ref<{
   intention: string | null;
   firstTouch: string | null;
@@ -99,6 +101,7 @@ export const formatClock = (totalSeconds: number): string => {
 };
 
 const COMBAT_TICK_MS = 15_000;
+const AUTO_RESUME_MS = 5000;
 let lastCombatTickMs = 0;
 
 const isFocusKind = (kind: PomodoroKind | null | undefined) =>
@@ -325,6 +328,23 @@ export function usePomodoro() {
     }
   }
 
+  /** O Guardião quebrou o combate no servidor e o relógio seguiu: o combate volta sozinho, como no Bloco Maker. */
+  function resumeAfterGuardian() {
+    const broken =
+      combat?.store?.state === 'INTERRUPTED' &&
+      makerResumeAtMs === 0 &&
+      state.value.status === 'running' &&
+      isFocusKind(state.value.kind);
+    if (!broken) {
+      brokenSinceMs = 0;
+    } else if (!brokenSinceMs) {
+      brokenSinceMs = nowMs.value;
+    } else if (nowMs.value - brokenSinceMs >= AUTO_RESUME_MS) {
+      brokenSinceMs = 0;
+      void combat.syncFocusEvent('combat:resume');
+    }
+  }
+
   /** Atualiza o relógio; se o tempo acabou, encerra como completa. */
   function tick() {
     nowMs.value = Date.now();
@@ -339,6 +359,7 @@ export function usePomodoro() {
       makerResumeAtMs = 0;
       void combat.syncFocusEvent('combat:resume');
     }
+    resumeAfterGuardian();
     if (
       combat &&
       state.value.status === 'running' &&
@@ -413,7 +434,7 @@ export function usePomodoro() {
       source,
     });
     if (combat) {
-      makerResumeAtMs = Date.now() + 5000;
+      makerResumeAtMs = Date.now() + AUTO_RESUME_MS;
       void combat.syncFocusEvent('combat:interrupt', { reason });
     }
   }

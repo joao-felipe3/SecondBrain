@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guardião</title>
+    <link rel="icon" href="icons/32.png" />
+    <link rel="stylesheet" href="blocked.css" />
+  </head>
+  <body>
+    <main>
+      <p id="where"></p>
+      <h1 id="message"></h1>
+      <div class="choices">
+        <button type="button" class="primary" data-choice="back">Voltar para a tarefa</button>
+        <button type="button" data-choice="snooze">5 minutos e volto</button>
+        <button type="button" data-choice="pass">Deixar passar</button>
+        <button type="button" id="emergency" class="quiet" hidden>
+          Emergência: encerrar o contrato
+        </button>
+      </div>
+    </main>
+    <script type="module" src="blocked.js"></script>
+  </body>
+</html>

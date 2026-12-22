@@ -15,6 +15,24 @@
       </div>
     </div>
 
+    <form class="ifthen-form ifthen-draft" @submit.prevent="onDraft">
+      <label class="ifthen-caption" for="ifthen-text">Ou escreva com as suas palavras:</label>
+      <div class="ifthen-row">
+        <input
+          id="ifthen-text"
+          v-model="ruleText"
+          type="text"
+          class="ifthen-input"
+          maxlength="140"
+          placeholder="Se eu abrir o Instagram, então ler 1 página"
+        />
+        <button type="submit" class="ifthen-submit" :disabled="drafting || ruleText.trim().length < 5">
+          {{ drafting ? 'Montando…' : 'Montar regra' }}
+        </button>
+      </div>
+      <p v-if="draftNote" class="ifthen-draft-note" role="status">{{ draftNote }}</p>
+    </form>
+
     <form class="ifthen-form" @submit.prevent="onCreate">
       <input
         v-model="name"
@@ -30,6 +48,8 @@
           <option value="low-checkin">Se check-in baixo (≤ 2)</option>
           <option value="time-of-day">Se horário do dia</option>
           <option value="focus-interrupted">Se foco interrompido</option>
+          <option value="dopamine-source">Se abrir uma fonte de dopamina</option>
+          <option value="dopamine-quota">Se chegar perto da cota do dia</option>
         </select>
 
         <select v-model="actionType" class="ifthen-select" aria-label="Ação Então">
@@ -41,6 +61,10 @@
           <option value="quick-checkin">Então check-in rápido</option>
           <option value="gentle-nudge">Então lembrete gentil</option>
           <option value="custom-message">Então mensagem própria</option>
+          <template v-if="isDopamine">
+            <option value="show-intention">Então mostrar a intenção</option>
+            <option value="soft-block">Então bloqueio suave</option>
+          </template>
         </select>
       </div>
 
@@ -50,6 +74,25 @@
           <input v-model="triggerHhmm" type="time" class="ifthen-num" aria-label="Horário do gatilho" />
         </label>
       </div>
+
+      <div v-if="isDopamine" class="ifthen-row">
+        <label class="ifthen-cool">
+          <span>Categoria:</span>
+          <select v-model="category" class="ifthen-select" aria-label="Categoria da fonte">
+            <option value="">Qualquer uma</option>
+            <option v-for="(label, id) in DOPAMINE_CATEGORY_LABELS" :key="id" :value="id">
+              {{ label }}
+            </option>
+          </select>
+        </label>
+        <label v-if="triggerType === 'dopamine-quota'" class="ifthen-cool">
+          <span>A partir de (%):</span>
+          <input v-model.number="quotaPercent" type="number" min="10" max="100" class="ifthen-num" />
+        </label>
+      </div>
+      <p v-if="isDopamine" class="ifthen-draft-note">
+        Passa a valer quando o Guardião do computador for instalado.
+      </p>
 
       <input
         v-model="message"
@@ -89,15 +132,24 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { toApiError } from '~/composables/api/http';
 import {
+  DOPAMINE_CATEGORY_LABELS,
   useMonitoring,
+  type DopamineCategoryId,
   type IfThenActionType,
   type IfThenTriggerType,
 } from '~/composables/useMonitoring';
 
-const { ifThenRules, loadIfThenRules, createIfThenRule, toggleIfThenRule, removeIfThenRule } =
-  useMonitoring();
+const {
+  ifThenRules,
+  loadIfThenRules,
+  createIfThenRule,
+  draftIfThenRule,
+  toggleIfThenRule,
+  removeIfThenRule,
+} = useMonitoring();
 
 const name = ref('');
 const triggerType = ref<IfThenTriggerType>('task-postponed');
@@ -105,6 +157,46 @@ const triggerHhmm = ref('14:00');
 const actionType = ref<IfThenActionType>('suggest-5min-sprint');
 const message = ref('');
 const cooldownMinutes = ref(60);
+const category = ref<DopamineCategoryId | ''>('');
+const quotaPercent = ref(80);
+/** números que o rascunho traz e o formulário não mostra */
+const minPostpones = ref(2);
+const sprintMinutes = ref(5);
+const ruleText = ref('');
+const draftNote = ref('');
+const drafting = ref(false);
+
+const isDopamine = computed(
+  () => triggerType.value === 'dopamine-source' || triggerType.value === 'dopamine-quota',
+);
+watch(isDopamine, (dopamine) => {
+  if (!dopamine && (actionType.value === 'show-intention' || actionType.value === 'soft-block')) {
+    actionType.value = 'gentle-nudge';
+  }
+});
+
+/** Preenche o formulário com a regra lida da frase. Salvar continua sendo o botão de criar. */
+async function onDraft() {
+  drafting.value = true;
+  draftNote.value = '';
+  try {
+    const draft = await draftIfThenRule(ruleText.value.trim());
+    name.value = draft.name;
+    triggerType.value = draft.trigger.type;
+    triggerHhmm.value = draft.trigger.hhmm ?? '14:00';
+    category.value = draft.trigger.category ?? '';
+    quotaPercent.value = draft.trigger.quotaPercent ?? 80;
+    minPostpones.value = draft.trigger.minPostpones ?? 2;
+    actionType.value = draft.action.type;
+    message.value = draft.action.message;
+    sprintMinutes.value = draft.action.sprintMinutes ?? 5;
+    draftNote.value = ['Confira abaixo e crie a regra.', ...draft.warnings].join(' ');
+  } catch (err: unknown) {
+    draftNote.value = toApiError(err).serverMessage || 'Não consegui montar a regra agora.';
+  } finally {
+    drafting.value = false;
+  }
+}
 
 const templates: Array<{
   short: string;
@@ -162,16 +254,26 @@ async function onCreate() {
     name: name.value.trim(),
     trigger: {
       type: triggerType.value,
-      minPostpones: 2,
+      minPostpones: minPostpones.value,
       minStreak: 2,
       maxRating: 2,
       hhmm: triggerType.value === 'time-of-day' ? triggerHhmm.value : undefined,
+      category: isDopamine.value && category.value ? category.value : undefined,
+      quotaPercent: triggerType.value === 'dopamine-quota' ? quotaPercent.value : undefined,
     },
-    action: { type: actionType.value, message: message.value.trim(), sprintMinutes: 5 },
+    action: {
+      type: actionType.value,
+      message: message.value.trim(),
+      sprintMinutes: sprintMinutes.value,
+    },
     cooldownMinutes: cooldownMinutes.value,
   });
   name.value = '';
   message.value = '';
+  ruleText.value = '';
+  draftNote.value = '';
+  minPostpones.value = 2;
+  sprintMinutes.value = 5;
 }
 </script>
 
@@ -212,6 +314,11 @@ async function onCreate() {
   background: rgba(255, 246, 224, 0.45);
   border: 1.5px solid rgba(106, 69, 32, 0.35);
   border-radius: 10px;
+}
+.ifthen-draft-note {
+  margin: 0;
+  font-size: 11.5px;
+  color: #4d2911;
 }
 .ifthen-row {
   display: flex;

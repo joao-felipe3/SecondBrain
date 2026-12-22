@@ -28,6 +28,7 @@
               :level="player.level"
               :equipped="player.equipped"
               :mood="player.mood"
+              :wound="wound"
               :level-up="player.leveledUpTo !== null"
               :live="actorLiveParams"
               @level-up-done="player.clearLevelUp()"
@@ -42,6 +43,9 @@
                 Nível <strong>{{ player.level }}</strong>
                 <span class="sheet-mood" :class="`mood-${player.mood}`">{{
                   MOOD_LABEL[player.mood]
+                }}</span>
+                <span v-if="wound !== 'none'" class="sheet-mood sheet-wound">{{
+                  WOUND_LABELS[wound]
                 }}</span>
               </p>
             </header>
@@ -291,6 +295,8 @@ import {
   type HeroMood,
 } from '~/features/hero/composables/useHeroAvatar';
 import { useAlertsStore } from '~/stores/alerts';
+import { useHeroWound } from '~/features/hero/composables/useHeroWound';
+import { WOUND_LABELS } from '~/composables/utils/character';
 import { usePlayerStore } from '~/stores/player';
 import { useHeroActorStore } from '~/stores/heroActor';
 import { deriveActorParams } from '~/features/hero/composables/heroActor';
@@ -355,6 +361,7 @@ const player = usePlayerStore();
 const alertsStore = useAlertsStore();
 const wellbeing = useWellbeingStore();
 const actor = useHeroActorStore();
+const wound = useHeroWound();
 /** o corpo (energia e peso) mais o foco: tudo o que move o boneco */
 const actorParams = computed(() => deriveActorParams(wellbeing.bodyParams, actor.focusing));
 // HeroAvatar espera um registro numérico (PuppetParams); o espalhamento vira um objeto anônimo, que o TS aceita.
@@ -582,6 +589,9 @@ watch(
 }
 .sheet-mood.mood-distracao {
   color: hsl(220, 25%, 40%);
+}
+.sheet-mood.sheet-wound {
+  color: hsl(5, 65%, 34%);
 }
 
 .xp-bar {

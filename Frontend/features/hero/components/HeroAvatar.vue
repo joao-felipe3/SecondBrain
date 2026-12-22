@@ -25,7 +25,7 @@
         ref="puppet"
         class="hero-puppet"
         :src="puppetSrc"
-        :params="live ?? undefined"
+        :params="puppetParams"
         :prepare="prepare"
         standalone
       />
@@ -52,12 +52,15 @@ import { computed, ref, watch } from 'vue';
 import GuildPuppetCanvas from '~/features/hall/components/GuildPuppetCanvas.vue';
 import type { Puppet, PuppetParams } from '~/features/hall/composables/puppet';
 import { equipmentSignature, prepareHeroPuppet } from '~/features/hero/composables/heroPuppet';
+import { woundedParams } from '~/features/hero/composables/heroActor';
+import { WOUND_LABELS, type HeroWound } from '~/composables/utils/character';
 import { useHeroActorStore } from '~/stores/heroActor';
 import {
   layerStyle,
   layersFor,
   portraitStageStyle,
   tierForLevel,
+  woundLayers,
   type HeroEquipped,
   type HeroMood,
 } from '~/features/hero/composables/useHeroAvatar';
@@ -70,20 +73,26 @@ const props = withDefaults(
     /** 'full' = corpo inteiro no nicho; 'portrait' = rosto preenchendo um quadro quadrado */
     crop?: 'full' | 'portrait';
     levelUp?: boolean;
+    /** ferimento pela Vida baixa: curativos no rosto e, ferido, expressão abatida */
+    wound?: HeroWound;
     /**
      * Corpo vivo: parâmetros do boneco animado (`massa`, `cansaco`, `animo`, `foco`). Por enquanto só existe o boneco
      * do aprendiz; os itens equipados vão presos aos ossos dele (`prepareHeroPuppet`) e acompanham o corpo.
      */
     live?: PuppetParams | null;
   }>(),
-  { equipped: () => ({}), mood: 'neutro', crop: 'full', levelUp: false, live: null },
+  { equipped: () => ({}), mood: 'neutro', crop: 'full', levelUp: false, wound: 'none', live: null },
 );
 
 const emit = defineEmits<{ (e: 'levelUpDone'): void }>();
 
-const layers = computed(() => layersFor(props.level, props.equipped));
+const layers = computed(() => [...layersFor(props.level, props.equipped), ...woundLayers(props.wound)]);
+const puppetParams = computed(() => (props.live ? woundedParams(props.live, props.wound) : undefined));
 const stageStyle = computed(() => (props.crop === 'portrait' ? portraitStageStyle() : {}));
-const label = computed(() => `Herói ${tierForLevel(props.level).name}, nível ${props.level}`);
+const label = computed(() => {
+  const wound = WOUND_LABELS[props.wound].toLowerCase();
+  return `Herói ${tierForLevel(props.level).name}, nível ${props.level}${wound && `, ${wound}`}`;
+});
 
 /** tiers com boneco animado (protótipo: só o aprendiz) */
 const PUPPET_TIERS = new Set(['aprendiz']);
@@ -94,11 +103,12 @@ const puppetSrc = computed(() => {
   return `/imagens/hero/puppet/${tier}/puppet.json`;
 });
 
-/** O boneco é montado uma vez por carga: trocar o equipamento (ou o nível) remonta com a chave nova. */
+/** O boneco é montado uma vez por carga: trocar o equipamento (ou o nível, ou o ferimento) remonta com a chave nova. */
 const puppetKey = computed(
-  () => `${tierForLevel(props.level).id}|${equipmentSignature(props.equipped)}`,
+  () => `${tierForLevel(props.level).id}|${equipmentSignature(props.equipped)}|${props.wound}`,
 );
-const prepare = (p: Puppet) => prepareHeroPuppet(p, { level: props.level, equipped: props.equipped });
+const prepare = (p: Puppet) =>
+  prepareHeroPuppet(p, { level: props.level, equipped: props.equipped, wound: props.wound });
 
 const puppet = ref<InstanceType<typeof GuildPuppetCanvas> | null>(null);
 /** toca um gesto do boneco (`bocejo`, `animado`); sem boneco não faz nada */

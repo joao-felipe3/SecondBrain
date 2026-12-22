@@ -123,11 +123,18 @@ describe('Check-in de estresse (Fase 14, item 13)', () => {
 
 describe('Aviso leve de vital crítico (Fase 14, item 7)', () => {
   const createIntervention = jest.fn(async () => ({}));
+  const isActive = jest.fn(async () => false);
   let alerts: VitalAlertsListener;
 
   beforeEach(() => {
     createIntervention.mockClear();
-    alerts = new VitalAlertsListener(h.character, h.ledger, { createIntervention } as never);
+    isActive.mockResolvedValue(false);
+    alerts = new VitalAlertsListener(
+      h.character,
+      h.ledger,
+      { createIntervention } as never,
+      { isActive } as never,
+    );
     // o emissor do teste é simulado: entrega só o que o aviso ouve
     h.emitter.emit.mockImplementation((name: string, event: never) => {
       if (name === 'vital.changed') pending.push(alerts.onVitalChanged(event));
@@ -155,6 +162,20 @@ describe('Aviso leve de vital crítico (Fase 14, item 7)', () => {
     await h.character.setManualEnergy(U, 0);
     await settle();
     expect(createIntervention).toHaveBeenCalledTimes(2);
+  });
+
+  it('com um contrato de foco valendo, sugere voltar ao modo Guardião', async () => {
+    await drop('a', 80);
+    expect(createIntervention).toHaveBeenLastCalledWith(
+      expect.objectContaining({ message: expect.not.stringContaining('modo Guardião') }),
+    );
+    isActive.mockResolvedValue(true);
+    await h.character.setManualEnergy(U, 0);
+    await settle();
+    const [[last]] = createIntervention.mock.calls.slice(-1) as unknown as [[{ message: string }]];
+    expect(last.message).toContain('voltar ao modo Guardião');
+    // o motor corta a mensagem em 240 letras
+    expect(last.message.length).toBeLessThanOrEqual(240);
   });
 
   it('o HP avisa pelo livro-razão, menos no Modo Gentil', async () => {

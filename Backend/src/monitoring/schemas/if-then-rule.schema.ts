@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
+import { DOPAMINE_CATEGORY_IDS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
 import {
   RULE_ACTION_TYPES,
   RULE_TRIGGER_TYPES,
@@ -18,6 +19,10 @@ export interface IfThenTrigger {
   hhmm?: string;
   minStreak?: number;
   maxRating?: number;
+  /** Só nos gatilhos de dopamina; sem ela, vale para qualquer categoria. */
+  category?: DopamineCategoryId;
+  /** `dopamine-quota`: a partir de quantos % da cota (padrão 80). */
+  quotaPercent?: number;
 }
 
 export interface IfThenAction {
@@ -37,6 +42,8 @@ const TriggerSchema = new MongooseSchema(
     hhmm: { type: String, required: false },
     minStreak: { type: Number, required: false },
     maxRating: { type: Number, required: false },
+    category: { type: String, enum: DOPAMINE_CATEGORY_IDS, required: false },
+    quotaPercent: { type: Number, required: false },
   },
   { _id: false },
 );

@@ -1,0 +1,72 @@
+body {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  margin: 0;
+  padding: 24px;
+  box-sizing: border-box;
+  font:
+    16px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  color: #ece3d2;
+  background: #1c1815;
+}
+main {
+  width: min(100%, 560px);
+}
+p {
+  margin: 0;
+  color: #b5a994;
+}
+h1 {
+  margin: 8px 0 28px;
+  font-size: 28px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+button {
+  padding: 12px 14px;
+  border: 1px solid #6d5d45;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: #33291f;
+  cursor: pointer;
+}
+button:hover {
+  background: #42362a;
+}
+button:focus-visible {
+  outline: 2px solid #ece3d2;
+  outline-offset: 2px;
+}
+.primary {
+  grid-column: 1 / -1;
+  border-color: #e0a84e;
+  color: #1c1815;
+  background: #e0a84e;
+}
+.primary:hover {
+  background: #eec078;
+}
+[hidden] {
+  display: none !important;
+}
+.quiet {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  color: #b5a994;
+  background: none;
+}
+.is-over [data-choice='snooze'] {
+  display: none;
+}
+.is-over [data-choice='pass'] {
+  grid-column: 1 / -1;
+}

@@ -3,6 +3,7 @@
 // MESMA pose e no mesmo pixel, e itens como recortes com alfa que servem em qualquer tier. Medidas em frações da
 // tela do herói (1024×1536), para o componente escalar sem conta de pixel.
 import manifest from '~/assets/data/hero-avatar.json';
+import type { HeroWound } from '~/composables/utils/character';
 
 export type HeroSlot = 'capa' | 'familiar' | 'arma';
 export type HeroMood = 'produtivo' | 'neutro' | 'distracao';
@@ -48,6 +49,25 @@ const SLOT_Z = manifest.slots as Record<HeroSlot, { z: number }>;
 export const HERO_MOODS: readonly HeroMood[] = ['produtivo', 'neutro', 'distracao'];
 
 const FULL: HeroBox = [0, 0, 1, 1];
+
+/** Caixa dos ferimentos: a `BOX` de `scripts/hero-avatar/wounds.py`. O rosto é o mesmo pixel em todos os tiers. */
+export const HERO_WOUND_BOX: HeroBox = [330 / 1024, 150 / 1536, 700 / 1024, 520 / 1536];
+const WOUND_ART: Record<HeroWound, string[]> = {
+  none: [],
+  bruised: ['machucado'],
+  wounded: ['abatido', 'ferido'],
+};
+/** O rosto abatido é só da pintura: o boneco animado já tem os próprios olhos cansados. */
+export const WORN_FACE_KEY = 'ferimento-abatido';
+
+/** Os recortes do ferimento, por cima de tudo (inclusive da coroa do lendário). */
+export const woundLayers = (wound: HeroWound): HeroLayer[] =>
+  WOUND_ART[wound].map((art) => ({
+    key: `ferimento-${art}`,
+    src: `/imagens/hero/wounds/${art}.webp`,
+    box: HERO_WOUND_BOX,
+    z: 9,
+  }));
 
 /** Tier do nível: o de maior `minLevel` que o nível já alcançou (nível abaixo de 1 fica no primeiro). */
 export function tierForLevel(level: number): HeroTier {

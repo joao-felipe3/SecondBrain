@@ -30,6 +30,10 @@ import { RogueliteService } from './roguelite.service';
  * maior significa app fechado, e esse tempo não vira dano.
  */
 export const MAX_TICK_SECONDS = 150;
+/** Motivo das interrupções que vêm do Guardião do OS (Fase 13). */
+export const GUARDIAN_REASON = 'guardian';
+/** A pessoa registrar à mão, logo depois do Guardião, conta como a mesma distração. */
+export const SAME_DISTRACTION_MS = 2 * 60_000;
 
 interface HeroContext {
   characterClass: CharacterClass;
@@ -289,6 +293,8 @@ export class CombatService {
     session.focusedSeconds = 0;
     session.damageDealt = 0;
     session.interruptionCount = 0;
+    session.distractionsSettledAt = now;
+    session.guardianBrokeAt = null;
     session.focusKind = input.focusKind ?? 'focus';
     session.lastDps = computeCombatDps('CHARGING', ctx.characterClass, ctx.energyLevel, ctx.skills);
     await session.save();
@@ -311,6 +317,25 @@ export class CombatService {
     return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }
 
+  /**
+   * O Guardião viu uma distração durante o foco. Só quebra o combate se ela começou neste trecho de foco e ainda não
+   * foi resolvida por outro caminho (registro da pessoa, Escudo ou pausa). Devolve se chegou ao combate.
+   */
+  async breakByDistraction(userId: string, startedAt: Date, now: Date = new Date()): Promise<boolean> {
+    const session = await this.sessionModel
+      .findOne({ userId: String(userId) })
+      .lean()
+      .exec();
+    if (!session || (session.state !== 'CHARGING' && session.state !== 'FLOW_STATE')) return false;
+    // o app fechado no meio do foco deixa a sessão aberta: sem batida recente, não há foco para quebrar
+    const lastTick = session.lastTickAt?.getTime() ?? 0;
+    if (now.getTime() - lastTick > MAX_TICK_SECONDS * 1000) return false;
+    const focusingSince = session.distractionsSettledAt ?? session.startedAt;
+    if (!focusingSince || startedAt < focusingSince) return false;
+    await this.interruptCombat(userId, GUARDIAN_REASON, now);
+    return true;
+  }
+
   async interruptCombat(
     userId: string = DEFAULT_USER_ID,
     reason = 'manual',
@@ -320,7 +345,14 @@ export class CombatService {
     if (session.state === 'IDLE') return this.toSnapshot(session, entity, ctx);
 
     // pausar o relógio não é falta: só interrupção registrada ou quebra de combo custa Sanidade
-    const penalizing = session.state !== 'INTERRUPTED' && reason !== 'pause';
+    const byGuardian = reason === GUARDIAN_REASON;
+    const alreadyCounted =
+      !byGuardian &&
+      Boolean(session.guardianBrokeAt) &&
+      now.getTime() - session.guardianBrokeAt!.getTime() <= SAME_DISTRACTION_MS;
+    const penalizing = session.state !== 'INTERRUPTED' && reason !== 'pause' && !alreadyCounted;
+    if (byGuardian) session.guardianBrokeAt = now;
+    else if (alreadyCounted && reason !== 'pause') session.guardianBrokeAt = null;
     await this.accrue(session, entity, ctx, now);
 
     // sessão gravada antes da contagem: o dia marcado vale um uso
@@ -335,6 +367,7 @@ export class CombatService {
     ) {
       session.shieldUsedDay = ctx.today;
       session.shieldUses = usesToday + 1;
+      session.distractionsSettledAt = now;
       await session.save();
       return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
     }
@@ -352,7 +385,7 @@ export class CombatService {
       // único lugar que cobra Sanidade por interrupção, venha ela do app ou do Guardião (ADR-023)
       await this.characterService.drainSanity(userId, ctx.characterClass.interruptionSanityDrain, {
         source: 'app',
-        cause: 'interruption',
+        cause: byGuardian ? 'distraction' : 'interruption',
         causeKey,
       });
       const retreat = await this.roguelite.evaluateAndRetreat(userId, now);
@@ -383,6 +416,7 @@ export class CombatService {
     }
     // o tempo parado (pausa) não conta como foco
     session.lastTickAt = now;
+    session.distractionsSettledAt = now;
     await session.save();
     return this.broadcast(userId, this.toSnapshot(session, entity, ctx));
   }

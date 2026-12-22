@@ -62,6 +62,7 @@ import { useAlertsStore } from '~/stores/alerts';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { useUltradianBreak } from '~/composables/useRecovery';
 import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
+import { useGuardianFocus } from '~/features/monitoring/composables/useGuardianFocus';
 import { useLootDrops } from '~/features/loot/composables/useLootDrops';
 
 const { isFocusMode } = useFocusMode();
@@ -79,6 +80,7 @@ onMounted(() => {
   // o herói reage ao que acontece no app (tarefa feita, nível novo, foco em andamento)
   useHeroReactions();
   useLootDrops();
+  useGuardianFocus();
 });
 </script>
 

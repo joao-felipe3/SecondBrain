@@ -1,0 +1,107 @@
+# Guardião do OS
+
+Cliente desktop da Fase 13, em Tauri 2. Mora na bandeja do Windows, lê a janela ativa a cada segundo, compara com as
+fontes de dopamina cadastradas na Torre de Vigília e manda as visitas ao backend. O app continua igual sem ele. As regras
+de produto estão na [ADR-019](../Project/adr/019-os-guardian-friendly-default-and-opt-in-executioner.md).
+
+## Rodar
+
+Precisa do [Rust](https://rustup.rs) e do Build Tools do Visual Studio (C++). Na pasta `Desktop/src-tauri`:
+
+```bash
+cargo test
+cargo clippy --all-targets -- -D warnings
+cargo build --release --features tauri/custom-protocol   # target/release/secondbrain-guardian.exe
+```
+
+Para testar sem tocar nos dados de uso, aponte `SECONDBRAIN_GUARDIAN_DIR` para outra pasta e grave nela um
+`settings.json` com o endereço do backend de teste. Assim ele abre ao lado do Guardião de uso; para testar a extensão ao
+mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Extension/lib.js`.
+
+## Iniciar com o Windows
+
+Desligado por padrão. A opção fica na janela do Guardião, grava em `HKCU\...\CurrentVersion\Run` e também pode ser desligada
+no Gerenciador de Tarefas. O registro aponta para o `.exe` que estava aberto: se ele mudar de pasta, marque de novo.
+
+## O que ele guarda e o que ele envia
+
+- **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
+  `guardian.log`, com horário, categoria, app ou domínio da lista e duração.
+- **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigília.
+- **Nunca:** título de janela, nem em arquivo nem na rede.
+- Pausado, na bandeja ou no SecondBrain, ele nem consulta a janela ativa. A pausa feita no app chega em até 30 s.
+
+## Como conta uma visita
+
+- Menos de 3 s não conta. Sair e voltar em menos de 10 s é a mesma visita, sem somar o tempo fora.
+- A cada 5 minutos sai uma parte com `continuation: true`: soma na cota, mas não é outra distração.
+- Se o computador dormir, a visita termina na última leitura.
+- Sem o backend, até 500 sinais esperam na fila.
+
+## Tela da intenção
+
+- Vale para regras "Se abrir uma fonte, mostrar a intenção" ou "bloqueio suave". A regra da categoria vence a geral.
+- Aparece 3 s depois de a fonte abrir, uma vez por visita, e respeita o intervalo da regra mesmo reabrindo o Guardião.
+- **Voltar para a tarefa:** minimiza o app. Num site, a extensão vai para a aba do SecondBrain e deixa a outra aberta.
+- **5 minutos e volto:** pergunta de novo em 5 minutos, na mesma visita.
+- **Deixar passar:** só volta a perguntar depois do intervalo da regra. Fechar no X ou não responder por 2 minutos também
+  libera, mas fica registrado como dispensa.
+- O tempo com a tela aberta não conta na visita. A escolha vai para `POST /monitoring/:userId/guardian/interventions`.
+
+## Bloqueio suave
+
+- Enquanto o cronômetro do SecondBrain roda, a tela da intenção cobre as fontes das listas. Nas pausas, também os sites da
+  Pausa Limpa. Cada parte se desliga na aba Guardião.
+- Num app, a janela ocupa a tela toda. Num site, a [extensão](../Extension/README.md) troca a página da aba.
+- **Deixar passar** libera aquela fonte até o fim da sessão. **5 minutos e volto** libera por 5 minutos.
+- Vale em qualquer horário, porque foi a pessoa que começou a sessão, e não precisa de regra. A frase é a da regra da
+  categoria, se houver, ou o nome da tarefa.
+- O app avisa o começo e o fim por `POST /monitoring/:userId/guardian/focus`. O aviso tem hora para acabar, então fechar a
+  aba no meio não deixa um bloqueio esquecido.
+
+## Contrato de foco
+
+- A pessoa faz o contrato na aba "Contrato" da Torre de Vigília. Aqui, ele chega na sincronização, já com o próximo
+  agendado, então começa e termina na hora mesmo sem rede.
+- Enquanto vale, a tela da intenção cobre as categorias dele em qualquer horário. **Deixar passar** libera a fonte por 15
+  minutos e fica contado. Ainda não há bloqueio duro.
+- As fontes das categorias dele e a whitelist da pessoa ficam congeladas: mudanças feitas com ele valendo só valem no fim.
+  Quem congela é o backend, na sincronização; a cota continua a atual.
+- A lista fixa (ferramentas do Windows, chamadas e trabalho essencial) vem do backend e nunca é coberta pelo contrato.
+- **Emergência** encerra na hora, pela bandeja, pela janela, pela tela da intenção ou pela página da extensão. Vale sem rede
+  e depois de reabrir; o backend fica sabendo quando a fila sair. Apertada no app, chega aqui em até 10 s.
+- **Quebras**, só registradas em `POST /monitoring/:userId/guardian/contract-events`, sem impedir nem encerrar nada:
+  - Guardião fechado por 1 minuto ou mais com o Windows aberto, percebido ao reabrir, ou "Sair" no menu, na hora. Desligar,
+    reiniciar, trocar de usuário ou dormir não conta;
+  - extensão sem dar sinal por 2 minutos com o navegador na frente, se ela já respondeu neste contrato;
+  - relógio mudado em mais de 2 minutos;
+  - pausa, aqui ou no app, por 1 minuto ou mais.
+- O que precisa sobreviver a um fechamento fica em `contract.json`.
+
+## Cota do dia
+
+- O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na aba Guardião.
+- Perto do limite, um cartão no canto da tela avisa por 12 s, sem tomar o foco. O ponto é 80% ou o da regra de cota da
+  pessoa, e o texto também é o dela, se houver.
+- Quem decide o aviso é o backend, na resposta do sinal. Ao passar do ponto, a visita aberta sai na hora, sem esperar os
+  5 minutos.
+- Só informa. Fora do horário, conta em silêncio; sem conexão, o aviso daquela passagem se perde.
+
+## Relatório e histórico
+
+Ficam na aba "Semana" da Torre de Vigília: os últimos 7 dias, uma sugestão de regra no máximo e cada coisa que o Guardião
+fez, com o motivo. É tudo conta local do backend, sem IA.
+
+## Pausa e silêncio
+
+- **Pausa:** pela bandeja, pela janela ou na aba Guardião da Torre de Vigília. "Por 1 hora" volta sozinha.
+- **Silêncio:** fora do horário o tempo continua contando, mas a tela da intenção e os avisos não aparecem. O padrão são os
+  blocos de trabalho e aula da rotina; sem eles, o dia todo menos o sono. Também dá para escolher um horário ou "a
+  qualquer hora".
+- O backend manda as janelas prontas, de ontem a amanhã. Sem conexão por mais que isso, o Guardião fica em silêncio.
+
+## Limites de hoje
+
+- Sites dependem da [extensão de navegador](../Extension/README.md), que por enquanto só existe para Chrome e Edge.
+- Apps da Microsoft Store aparecem como `ApplicationFrameHost.exe`: use uma fonte de título.
+- Os outros tipos de aviso das regras de fonte (lembrete, sprint) continuam aparecendo só no app.

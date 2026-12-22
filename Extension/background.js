@@ -1,0 +1,56 @@
+import { goHome } from './home.js';
+import { browserOf, hostOf, latestOnly, packBlock, send, STATES } from './lib.js';
+
+async function currentTab() {
+  const window = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+  if (!window) return { tab: null, focused: false };
+  const [tab] = await chrome.tabs.query({ active: true, windowId: window.id });
+  return { tab: tab ?? null, focused: window.focused };
+}
+
+/** Põe a tela da intenção no lugar do site, se a aba ainda estiver nele. */
+async function cover(tab, block) {
+  const now = await chrome.tabs.get(tab.id);
+  if (hostOf(now.url) !== hostOf(tab.url)) return;
+  const page = chrome.runtime.getURL('blocked.html');
+  await chrome.tabs.update(tab.id, { url: `${page}#${packBlock(block, now.url)}` });
+}
+
+let asked = false;
+
+const report = latestOnly(async () => {
+  const { tab, focused } = await currentTab();
+  const reply = await send({
+    browser: browserOf(navigator.userAgent),
+    host: hostOf(tab?.url),
+    focused,
+    canBlock: true,
+  });
+  await chrome.action.setBadgeText({ text: STATES[reply.state].badge });
+  await chrome.action.setTitle({ title: `Guardião: ${STATES[reply.state].title}` });
+  if (reply.leave) await goHome(reply.leave).catch(() => null);
+  if (reply.block) await cover(tab, reply.block).catch(() => null);
+  // uma vez só: a sessão pode ter começado agora, e o Guardião está conferindo
+  if (reply.again && !asked) setTimeout(() => void report(), 1500);
+  asked = reply.again && !asked;
+  return reply.state;
+});
+
+chrome.action.setBadgeBackgroundColor({ color: '#8a5a1c' });
+chrome.tabs.onActivated.addListener(() => void report());
+chrome.tabs.onUpdated.addListener((_id, change, tab) => {
+  if (tab.active && change.url) void report();
+});
+chrome.windows.onFocusChanged.addListener(() => void report());
+
+// sinal de vida: é assim que o Guardião sabe que a extensão continua ativa
+chrome.alarms.create('alive', { periodInMinutes: 0.5 });
+chrome.alarms.onAlarm.addListener(() => void report());
+chrome.runtime.onInstalled.addListener(() => void report());
+chrome.runtime.onStartup.addListener(() => void report());
+
+chrome.runtime.onMessage.addListener((message, _sender, reply) => {
+  if (message !== 'state') return false;
+  report().then(reply);
+  return true;
+});

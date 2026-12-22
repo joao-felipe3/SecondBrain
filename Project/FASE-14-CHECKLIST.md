@@ -37,7 +37,8 @@ personagem, para não confundir a origem dos bugs.
 - [x] HP com as regras que já existem e Durabilidade com os três pilares (14, 15). O efeito deles no regen e no teto de
       Energia é a Fatia 2 (3).
 - [x] "Mente Límpida" e "Névoa Mental" na barra de Energia: dão nome ao efeito que o combate já aplica (6).
-- [ ] Reação visual do herói ferido (6). Cansado e armadura amassada já existem; ferido precisa de arte.
+- [x] Reação visual do herói ferido (6): curativos no retrato (ficha e medalhão), machucado com a Vida abaixo de 50% e
+      ferido abaixo de 25%. O Modo Gentil para no machucado. A pixel art da Aventura fica de fora.
 - [ ] QA da Fatia 1 com dados reais. O histórico de Energia e Sanidade começa com a base comum.
 
 ### Fatia 2: Energia do dia
@@ -131,12 +132,13 @@ Escolhas de implementação, a confirmar no QA:
 
 ## 2. Depois do merge das duas fases
 
-- [ ] Uma distração real pega pelo Guardião no meio do foco: a Sanidade cai uma vez, e o painel mostra o motivo (13).
-- [ ] Guardião e pausa ultradiana ao mesmo tempo: aparece a pausa primeiro (24).
-- [ ] Expor "Energia ou Sanidade críticas" para a salvaguarda do Carrasco (item 19 da Fase 13).
+- [x] Uma distração pega pelo Guardião no meio do foco: a Sanidade cai uma vez, e o painel mostra o motivo (13).
+- [x] Guardião e pausa ultradiana ao mesmo tempo: aparece a pausa primeiro (24).
+- [x] Expor "Energia ou Sanidade críticas" para a salvaguarda do Carrasco (item 19 da Fase 13).
 
 ## 3. Fechamento
 
 - [x] Remover `mana` do snapshot (versão 3) e dos tipos do Frontend (2).
 - [ ] QA: dia bom, dia ruim, dia sem check-in, Modo Gentil, gamificação pausada e desligada.
+- [ ] QA com o Guardião aberto no Windows: distração real de 1 min ou mais no foco, e contrato com Energia crítica.
 - [ ] Tabela da Fase 14 atualizada em `REQUISITOS.md`.

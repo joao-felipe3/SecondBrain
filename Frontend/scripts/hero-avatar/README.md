@@ -119,6 +119,13 @@ Armadilhas do corpo vivo:
 - **Importar `loop_rig.py` do Hall Life quebra:** o `rig.py` de lá faz `from generate import ...` e acharia
   o `generate.py` desta pasta. O `rig_build.py` tem a própria cópia de `thin`.
 
+## Ferimentos (Vida baixa)
+
+`wounds.py` desenha por código, sem Gemini, os curativos de `public/imagens/hero/wounds/`. Como o rosto está no mesmo
+pixel nos cinco tiers, um recorte serve em todos. Quem escolhe é `woundOf` (`composables/utils/character.ts`): machucado
+com a Vida abaixo de 50%, ferido abaixo de 25%. No boneco do aprendiz os curativos ficam presos ao osso `cabeca`, e
+ferido liga o `cansaco`. Teste em `/hero-lab`.
+
 ## Privacidade
 
 O rosto do herói foi descrito em **texto** a partir de uma foto do dono do projeto. A foto não foi enviada
