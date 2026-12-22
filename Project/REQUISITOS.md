@@ -1,7 +1,7 @@
 # 📋 Acompanhamento de Requisitos - Second Brain
 
-> **Última atualização:** 19/12/2026
-> **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Fases 13 a 18 planejadas
+> **Última atualização:** 22/12/2026
+> **Status do Projeto:** Fases 0 a 12 completas, com QA concluído (a Fase 12 fechou em 19/12/2026); Aventura e Fases 13 e 14 no código, faltando QA; Fases 15 a 20 planejadas
 
 ---
 
@@ -27,8 +27,11 @@
 | Fase 14 - Vitais do Herói                         | 26    | 26/26       | 26/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
-| Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
+| Fase 17 - Polimento, Segurança e Mobile           | 40    | 0/40        | 0/40       | 0/40       | 0/40       | ⬜ 0%       |
+| Fase 17A - A Cidade                               | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
 | Fase 18 - Agentes Tutores e Aprendizado Acelerado | 15    | 0/15        | 0/15       | 0/15       | 0/15       | ⬜ 0%       |
+| Fase 19 - Treino e Alimentação                    | 36    | 0/36        | 0/36       | 0/36       | 0/36       | ⬜ 0%       |
+| Fase 20 - Relacionamentos                         | 46    | 0/46        | 0/46       | 0/46       | 0/46       | ⬜ 0%       |
 
 ---
 
@@ -1139,7 +1142,7 @@
 | 1   | Extrair regras “Se-Então” via chat (gatilho + ação) e salvá-las no schema `if_then_rules` da Fase 11 (`trigger`, `action`, `cooldownMinutes`, `enabled`), sem criar um segundo formato de regra                                            | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 2   | Cliente desktop (Tauri) sincroniza as regras ativas e roda um daemon leve em background. O app continua 100% funcional sem o cliente instalado                                                                                             | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 3   | Active Window Polling (ex.: 1s): detectar processo e título e aplicar regex contra uma lista de **fontes de dopamina** configurável, agrupada por categoria (redes sociais, vídeo curto, jogos, notícias, compras)                         | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
-| 4   | Extensão de navegador (Chrome/Edge) para detectar e agir por **domínio**, já que o título da janela não identifica bem abas como YouTube, Reels ou X                                                                                       | Funcional     |    ✅     |    ✅    |   —    | ⬜  |
+| 4   | Extensão de navegador (Chrome/Edge) para detectar e agir por **domínio**, já que o título da janela não identifica bem abas como YouTube, Reels ou X                                                                                       | Funcional     |    ✅     |    ✅    |    —    | ⬜  |
 | 5   | Enviar sinais sanitizados para `POST /monitoring/:userId/signals` com `source: 'os-guardian'` (Fase 11), registrar interrupções no fluxo da Fase 9 e disparar o `combo-breaker` da Fase 10 quando uma distração quebrar uma sessão de foco | Funcional     |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | Privacidade por padrão: logs ficam locais. Para o backend vão só categoria, duração e horário, nunca URL completa nem título de janela, salvo opt-in explícito                                                                             | Não Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
@@ -1244,6 +1247,10 @@
 > **Objetivo:** Acompanhar o progresso quase sem esforço do usuário e ajudá-lo a entender e ajustar o próprio ritmo: progresso deduzido de sinais do trabalho, debriefing investigativo, periodização da carga e plano de treino pessoal.
 >
 > **Origem (19/12/2026):** esta fase nasceu da divisão da antiga Fase 15, que tinha ficado com 57 itens. Aqui ficou o que usa a IA que o app já tem (registro de prompts e guardrails da Fase 7, classificador da Fase 11) e os vitais da Fase 14. Agentes autônomos, RAG e RL, que pedem infraestrutura nova, foram para a Fase 16.
+
+> **Divisão (22/12/2026):** a fase anda em duas trilhas. **15A** são os itens 1 a 10 (progresso automático); ver
+> [FASE-15A-CHECKLIST.md](FASE-15A-CHECKLIST.md). **15B** são os itens 11 a 30 e vem depois, porque também mexe no "Encerrar o dia" e nos
+> registros de sessão, e usa o histórico que a 14 e a 15A geram.
 
 ### Progresso automático com o mínimo de interferência
 
@@ -1365,12 +1372,12 @@
 
 ### Usabilidade
 
-| #   | Requisito                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
-| --- | -------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 1   | Tema dark/light                                          | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 2   | Interface com mapa ou cidade interativa                  | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 3   | Gráficos e estatísticas de progresso                     | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 4   | Feedback visual/auditivo imediato após ações importantes | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| #   | Requisito                                                                        | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 1   | Tema dark/light                                                                  | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | ~~Interface com mapa ou cidade interativa~~ Virou a Fase 17A; não conta no total | Usabilidade   |     —     |    —     |    —    |  —  |
+| 3   | Gráficos e estatísticas de progresso                                             | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Feedback visual/auditivo imediato após ações importantes                         | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
 ### Qualidade de Código
 
@@ -1433,6 +1440,77 @@
 | 32  | Fit3 como fonte de dados: sono, frequência cardíaca, passos e estresse chegam pelo caminho Samsung Health → Health Connect → app do SecondBrain e alimentam a seção de biometria acima. Documentar quais métricas o Samsung Health realmente compartilha (HRV pode não estar disponível) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 | 33  | Futuro, só se trocar de aparelho: a Fit3 não aceita apps de terceiros. Um app próprio com a tarefa no mostrador e controles de 1 toque fica condicionado a um relógio Wear OS (ex.: Galaxy Watch) ou Apple Watch                                                                         | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
 
+### Release em nuvem
+
+> **Proposta de 22/12/2026:** a fase termina com o app em nuvem. O login saiu da Fase 6 quando o release foi adiado e volta aqui. Os itens
+> 6 (backup, com restauração testada), 7 e 8 também são pré-requisitos. Só publicar com 34 a 36, 38 e 40 prontos. O login, a segurança e o backup andam antes, em paralelo com a 15A: ver [FASE-17-RELEASE-CHECKLIST.md](FASE-17-RELEASE-CHECKLIST.md).
+
+| #   | Requisito                                                                                                                                                                                     | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 34  | **Login de um dono só**, sem cadastro nem recuperação por e-mail. O usuário vem da sessão, nunca do `userId` enviado pelo cliente. Hoje o app usa um usuário fixo (`default-user`), sem senha | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 35  | **Toda a API fechada por padrão**, incluindo o socket do combate e a documentação do Swagger. Aberto só o que precisa ser, como o login e o webhook do GitHub, que já confere assinatura      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 36  | Guardião do desktop entra com credencial própria por aparelho, que pode ser revogada. A extensão só conversa com ele, dentro do computador                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 37  | **Hospedagem**: Backend, Frontend, MongoDB e Redis em nuvem, com HTTPS, domínio e custo mensal definido antes de contratar                                                                    | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 38  | **Migração dos dados reais** do computador para a nuvem, ensaiada numa cópia, com conferência e caminho de volta                                                                              | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 39  | Ambiente de teste separado do de uso, deploy pelo CI só com os testes verdes e volta à versão anterior em um passo                                                                            | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 40  | Segredos fora do repositório, limite de requisições e **teto de gasto com IA** por dia                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 41  | Aviso quando o app cair ou começar a dar erro, e log sem texto pessoal                                                                                                                        | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+---
+
+## 🏙️ Fase 17A - A Cidade
+
+> **Objetivo:** O herói sai da Guilda. Ela continua sendo a casa do trabalho, e a cidade dá lugar ao resto da vida: estudo,
+> corpo, casa e pessoas. Esta fase entrega só a base: praça, mapa e portão. Cada fase seguinte traz o seu prédio.
+>
+> **Ordem:** depois da Fase 17 e do release em nuvem, e antes da Fase 18. O item 2 da Fase 17 ("Interface com mapa ou cidade
+> interativa") virou esta fase. Como a auditoria mobile já terá passado, a cidade faz o próprio teste no celular (item 15).
+
+| Lugar                   | O que fica nele                                                                  | Chega na      |
+| ----------------------- | -------------------------------------------------------------------------------- | ------------- |
+| **Guilda**              | Tudo o que existe hoje: projetos, tarefas, dia, calendário e loja                | já existe     |
+| **Praça**               | Ligação entre os prédios e o mapa                                                | Fase 17A      |
+| **Portão**              | Crônicas e regiões da Aventura                                                   | Fase 17A      |
+| **Academia dos Sábios** | Agentes tutores, roteiros de estudo e revisão                                    | Fase 18       |
+| **Campo de Treino**     | Ciclos, sessões e evolução do treino                                             | Fase 19       |
+| **Mercado**             | Lista de compras e despensa                                                      | Fase 19       |
+| **Casa do herói**       | Cozinha (cardápio e preparo) na Fase 19; quarto com o diário trancado na Fase 20 | Fases 19 e 20 |
+
+### Sair da Guilda
+
+| #   | Requisito                                                                                                                                               | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 1   | **Porta para a cidade**: uma saída do Saguão leva à praça, com transição curta, som próprio e volta pelo mesmo caminho                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | **Praça central**: cena que liga os prédios, com luz conforme a hora real e poucos habitantes em movimento                                              | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | **Mapa da cidade**: abre de qualquer tela, mostra os prédios e vai direto ao escolhido                                                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | **Atalho sempre à mão**: qualquer tela de uso diário fica a no máximo 2 toques, sem passar pela praça. A busca e os links diretos continuam funcionando | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | **Lista simples dos lugares**, por teclado e leitor de tela, para quem não quer ou não pode usar a cena pintada                                         | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Prédios e crescimento
+
+| #   | Requisito                                                                                                                                                | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 6   | **Catálogo de lugares** num arquivo só (id, nome, rota, cena, estado), para uma fase nova acrescentar um prédio sem mexer na praça                       | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | **Prédio "em construção"**: o lugar de uma fase ainda não feita aparece fechado, sem botão morto nem promessa de data                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 8   | **A Guilda continua sendo a casa do trabalho**: Mural, Gabinete, Biblioteca, Calendário e Taverna não mudam de lugar nem de rota                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | **Portão da cidade** leva às Crônicas. As regiões da Aventura ficam fora dos muros, e as marcas da campanha podem aparecer na praça (ex.: Orvalho salva) | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | Entrada guiada na primeira visita, em até 3 passos, que pode ser pulada                                                                                  | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Arte e desempenho
+
+| #   | Requisito                                                                                                                                 | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 11  | Arte no estilo pintado das salas atuais, com versões desktop e mobile. O pixel art continua só no combate e na Aventura (ADR-020)         | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Orçamento de arte aprovado antes de gerar qualquer cena: praça primeiro, um prédio por fase, com parada para revisão                      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Cada cena só carrega ao ser aberta, com modo leve nos aparelhos fracos e "reduzir movimento" respeitado                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 14  | Registrar em ADR o modelo da cidade: catálogo, rotas, camadas da ADR-006 e regra dos 2 toques                                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Pronta quando praça, mapa e portão funcionam em desktop e celular (a partir de 360px), sem tornar mais longo nenhum caminho de uso diário | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+> **Origem (22/12/2026):** virou fase própria para o release da Fase 17 não esperar por cenas novas. Chama-se 17A para não mudar o
+> número das fases que ADRs e comentários no código já citam. Andamento em [FASE-17A-CHECKLIST.md](FASE-17A-CHECKLIST.md).
+>
+> **Em aberto:** o nome da cidade (a campanha já usa Orvalho para a vila da floresta). Nenhuma sala da Guilda muda de lugar.
+
 ---
 
 ## 🎓 Fase 18 - Agentes Tutores e Aprendizado Acelerado (Estudos Sem Fricção)
@@ -1461,10 +1539,232 @@
 
 ---
 
+## 🏋️ Fase 19 - Treino e Alimentação
+
+> **Objetivo:** Fazer a comida e o treino planejados acontecerem de verdade. A fase começa pela logística (o que comer, onde,
+> quando comprar e cozinhar), soma a contagem de calorias, macros e micronutrientes, e organiza o treino em macro, meso e
+> microciclos.
+>
+> **Lugares na cidade:** Cozinha da casa, Mercado e Campo de Treino.
+
+### Perfil e metas
+
+> As metas são da pessoa ou do profissional que a acompanha. O app calcula e organiza; não receita dieta nem treino.
+
+| #   | Requisito                                                                                                                                          | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 1   | Perfil: objetivo, alergias, restrições, alimentos que não gosta, equipamento disponível e dias possíveis de treino                                 | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | Metas de calorias e macros digitadas pela pessoa ou pelo nutricionista, em **faixas** e com data de início. O app não cria nem reduz metas sozinho | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Metas diferentes para dia de treino e de descanso, opcionais                                                                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Modo sem números: usar cardápio, compras e treino sem ver calorias nem peso                                                                        | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Logística das refeições (Cozinha e Mercado)
+
+> Vem antes da contagem: é o que decide se a refeição vai acontecer.
+
+| #   | Requisito                                                                                                                                   | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 5   | **Cardápio da semana** montado sobre a Rotina Invisível: em cada refeição, onde a pessoa vai estar, quanto tempo tem e se há como esquentar | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | **Plano B por refeição**: opção rápida, pronta ou de rua para quando o dia mudar, trocada com 1 toque                                       | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | Receitas com ingredientes, porções, tempo, custo aproximado, validade e se podem ser congeladas ou levadas                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 8   | **Lista de compras** gerada do cardápio, somada por ingrediente, separada por setor e já sem o que há na despensa                           | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | Despensa simples: o que tem, o que está acabando e o que vence logo, com receitas que usam esses itens                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | **Dia de cozinhar**: sequência de preparo do lote, porções para geladeira e congelador, e bloco reservado na rotina                         | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Lembretes de logística na véspera: descongelar, separar a marmita, comprar o que falta                                                      | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | Repetir a semana anterior ou um cardápio salvo, mudando só o necessário                                                                     | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Registro e nutrição
+
+| #   | Requisito                                                                                                             | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 13  | **Registro em 1 toque** quando a pessoa come o planejado; ajuste rápido de porção e de troca                          | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 14  | Base de alimentos brasileira (avaliar TACO e TBCA), com medidas caseiras. Conferir a licença de uso antes de importar | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 15  | Código de barras (avaliar Open Food Facts), com correção manual e indicação da origem do dado                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Registro por texto livre ("2 ovos e pão"), interpretado pela IA e **sempre confirmado** antes de salvar. Opcional     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | Calorias, proteínas, carboidratos, gorduras e fibras do dia contra a faixa, separando planejado e comido              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | Micronutrientes pela **média da semana**, com aviso de quanto do registro tem dado confiável. Não apontar deficiência | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | Dia sem registro aparece como "sem dado", nunca como zero nem como falha                                              | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Treino em ciclos (Campo de Treino)
+
+> A Fase 15 periodiza o **trabalho mental**. O motor de ciclos é o mesmo; nomes e telas são separados.
+
+| #   | Requisito                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 20  | **Macrociclo**: objetivo e data-alvo, dividido em mesociclos com foco próprio (ex.: força, hipertrofia, base aeróbica)                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | **Mesociclo**: semanas com volume e intensidade planejados, incluindo semana leve                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 22  | **Microciclo**: a semana real, com sessões encaixadas na rotina e remarcação que respeita a recuperação                                             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 23  | Catálogo de exercícios com grupo muscular, equipamento, observações e substitutos                                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | **Tela da sessão** para usar na academia: séries, repetições, carga, RPE ou repetições em reserva, descanso e a última marca. Funciona sem internet | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 25  | Sugestão de progressão com regra visível (ex.: subir a carga ao bater todas as repetições), que a pessoa aceita ou não                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | Volume semanal por grupo muscular, recordes e evolução por exercício                                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 27  | Cardio com duração, distância e zona, usando os dados da Fit3 quando houver (Fase 17)                                                               | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 28  | Registro de dor ou desconforto: sugere trocar ou parar o exercício e procurar um profissional se persistir. Não diagnostica                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Integração e cuidado
+
+| #   | Requisito                                                                                                                                                  | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 29  | Treino ocupa capacidade e Energia do dia (Fase 14); treino pesado reduz o trabalho sugerido e evita foco profundo logo depois                              | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 30  | O cardápio acompanha o ciclo: mais preparo antes de semanas pesadas e refeição prevista perto do treino                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 31  | Refeição planejada e feita alimenta o pilar Alimentação da Durabilidade pela **regularidade**, nunca por quantidade de calorias                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 32  | **XP só por planejar, preparar e treinar conforme o plano**, com descanso valendo como parte dele. Nada de XP por comer menos, treinar além ou perder peso | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 33  | Sem perda de HP, sequência quebrada ou mensagem de culpa por sair do cardápio ou faltar ao treino                                                          | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 34  | Revisão da semana em 5 minutos: o que atrapalhou (planejar, comprar, cozinhar ou manter fora de casa) e 1 ajuste para a próxima                            | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 35  | Medidas corporais opcionais, mostradas como tendência, com lembrete desligado por padrão                                                                   | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 36  | Dados de saúde fora da IA por padrão, com exportação e exclusão completas                                                                                  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+> **Partes sugeridas:** 1) logística (itens 1 e 5 a 12); 2) sessão e ciclos de treino (20 a 28); 3) registro e nutrição (2 a
+> 4 e 13 a 19); 4) integração e revisão (29 a 36). Os cuidados dos itens 32, 33 e 36 valem desde a primeira parte.
+
+> **Em aberto:** o que mais falha hoje: planejar, comprar, cozinhar ou manter fora de casa. A resposta define o que vem primeiro na
+> parte 1.
+>
+> **Depende de:** Fases 14 (Energia), 15 (motor de ciclos, itens 22 a 26) e 17 (celular e Fit3).
+
+---
+
+## 💌 Fase 20 - Relacionamentos
+
+> **Objetivo:** Ajudar a **lembrar e agir** com quem importa, principalmente o par: guardar o que ela conta, chegar às
+> datas com calma, cuidar no dia a dia e proteger tempo para os dois. O app não mede a relação nem fala por ninguém.
+>
+> **Uso individual:** só o dono do app usa. Não há conta, convite nem sincronização com outra pessoa.
+>
+> **Lugar na cidade:** o quarto da casa do herói, com um diário trancado.
+
+### Mapa da pessoa
+
+| #   | Requisito                                                                                                                                                                              | Tipo        | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | :-------: | :------: | :-----: | :-: |
+| 1   | Página do par com gostos, desgostos, tamanhos, alergias, lugares, sonhos, preocupações e como gosta de ser apoiada                                                                     | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 2   | Cada nota guarda data e origem: **ela contou**, **eu percebi** ou **é palpite**. Palpite fica marcado até ser confirmado                                                               | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 3   | Nota antiga de gosto ou tamanho pede revisão de vez em quando, sem apagar o histórico                                                                                                  | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 4   | Busca por texto e categoria, com o essencial (tamanhos, alergias, preferidos) visível de imediato                                                                                      | Usabilidade |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 5   | **Quem é quem**: família e amigos dela, com nome, parentesco e último assunto, para consultar antes de um encontro                                                                     | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 6   | **Objetivos dela**: o que ela quer, por que importa, próximo marco e como ela quer ser apoiada. O marco vira fio aberto. Sem barra de progresso nem cobrança, porque o objetivo é dela | Funcional   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Captura rápida e fios abertos
+
+| #   | Requisito                                                                                                                                                                   | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 7   | **Captura em até 5 segundos**, por texto ou voz, pelo celular e pela captura que já existe. A categoria pode ficar para depois                                              | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 8   | Caixa de notas a organizar, com sugestão de categoria por regras locais                                                                                                     | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 9   | **Fios abertos**: algo que ela vai viver (prova, consulta, viagem) com data, lembrando a pessoa de perguntar como foi                                                       | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 10  | **Boas notícias** são um tipo de fio aberto: dias depois da conversa, lembrar de perguntar como seguiu ou de comemorar. Ficam guardadas para um dia em que ela duvide de si | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | "Para a próxima conversa": lista curta de perguntas e assuntos, consultada antes de se verem                                                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 12  | O app nunca escreve nem envia mensagem para ela: só lembra                                                                                                                  | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Cuidado no dia a dia
+
+| #   | Requisito                                                                                                                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 13  | **Ajuda discreta**: antes de um período pesado dela, perguntar "o que você pode tirar do caminho dela?", com ideias já usadas. A escolhida vira bloco na agenda e, no fim, a pessoa marca se ajudou. Não decide por ela nem esconde algo importante | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 14  | **Gratidão específica**: anotar o que ela fez. A reflexão da semana mostra as notas e pergunta se já houve agradecimento, sem sugerir frase pronta                                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Datas e presentes
+
+| #   | Requisito                                                                                                                                         | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 15  | Datas importantes com avisos escalonados (padrão: 3 semanas, 1 semana e véspera), configuráveis                                                   | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Banco de ideias de presente ligado à nota de origem, com preço, link, prazo de entrega e orçamento                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 17  | **"Ela pediu"**: pedido claro dela aparece no topo, à frente das ideias da pessoa e da IA                                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 18  | **Presente-experiência** como tipo próprio, com data combinada, reserva e validade                                                                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 19  | Planejar o presente: quando comprar, embrulhar e entregar, com aviso antes de o prazo de entrega estourar                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | Histórico do que já foi dado e como ela reagiu, para não repetir                                                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 21  | **Mimo fora de data**: sugestão ocasional tirada das notas. Pode ser desligada, não tem frequência fixa e não mostra há quanto tempo foi o último | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Encontros, rituais e tempo
+
+| #   | Requisito                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 22  | Banco de encontros com custo, duração, clima, energia necessária e "já fizemos / quero repetir"                                                      | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 23  | Filtro **"algo novo juntos"**, para atividades que os dois nunca fizeram                                                                             | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 24  | Sugerir encontros que cabem no dia, no orçamento e na Energia, com reserva e deslocamento lembrados                                                  | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 25  | **Tempo protegido**: encontros e rituais (jantar sem celular, passeio de domingo) viram blocos da rotina que o planejamento não ocupa                | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 26  | Durante o tempo protegido, o Guardião silencia distrações, e o app não manda aviso de trabalho                                                       | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 27  | **Aviso antes de faltar tempo**: se a semana que vem está lotada e sem nada reservado, sugerir reservar um horário. Fala da agenda, nunca da relação | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Diário e reflexão
+
+| #   | Requisito                                                                                                                                                                                                                                                                      | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------- | :-------: | :------: | :-----: | :-: |
+| 28  | **Diário de momentos**: texto, foto e data, com linha do tempo e exportação em álbum                                                                                                                                                                                           | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 29  | Reflexão semanal opcional, de uns 3 minutos: o que foi bom, o que ela comentou que merece atenção e o que quero dizer a ela                                                                                                                                                    | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 30  | **Meu lado**: o que sinto, do que preciso e o que quero conversar. Não é lista de defeitos dela                                                                                                                                                                                | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 31  | **Depois de uma briga: visão de fora**. Exercício de uns 7 minutos, oferecido só depois de esfriar: os fatos; como alguém que quer o bem dos dois contaria a história; o que pode atrapalhar pensar assim na próxima vez; o que quero perguntar a ela. Sem placar nem veredito | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 32  | **Combinados**: o que os dois acertaram, com data para rever. A revisão pergunta se funciona, precisa mudar ou não faz mais sentido, sem contar falhas                                                                                                                         | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 33  | Se um registro falar de medo, ameaça, controle ou violência, o app não sugere "agradar mais": mostra como buscar ajuda, sem avisar ninguém por conta própria                                                                                                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Família e amigos
+
+| #   | Requisito                                                                                                                                            | Tipo      | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
+| 34  | Versão leve para outras pessoas: notas, datas, presentes e fios abertos                                                                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 35  | **"Pensei em você"**: sugestão de mandar um oi, no intervalo escolhido por pessoa e, se houver, com o último assunto. Sem contador de atraso à vista | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### IA para pesquisar e sugerir
+
+> A IA procura e organiza; quem escolhe, escreve e decide é a pessoa.
+
+| #   | Requisito                                                                                                                                                                                                      | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 36  | **Pesquisa sob pedido**: encontros, roteiros, presentes, preços e reservas. Traz poucas opções reais, com link, data da consulta e o motivo ligado a uma nota                                                  | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 37  | **Só o mínimo, com prévia**: antes de enviar, mostrar o texto exato (ex.: "gosta de peônias, até R$ 150, sábado à tarde"). Sem nome, contato, saúde, brigas ou "Meu lado"                                      | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 38  | Tudo funciona com a IA desligada, e as opções dela ficam marcadas como sugestão, nunca como gosto confirmado                                                                                                   | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 39  | **A IA não julga nem escreve**: não diz quem tem razão, não analisa brigas, não avalia a relação e não redige mensagens, cartas ou desculpas. Pedido desse tipo recebe perguntas para pensar, prontas e sem IA | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+### Privacidade e limites
+
+> A outra pessoa não vai saber o que está anotado. O critério é: eu ficaria tranquilo se ela lesse?
+
+| #   | Requisito                                                                                                                                                                          | Tipo          | Protótipo | Frontend | Backend | QA  |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
+| 40  | **Diário trancado**: senha ou biometria para abrir, bloqueio automático e conteúdo cifrado no banco                                                                                | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 41  | Notificação discreta por padrão ("você tem um lembrete"), sem nome nem conteúdo, também no relógio                                                                                 | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 42  | **Fora da IA por padrão**: nada desta área vai para outros prompts, chat do projeto, busca geral, embeddings da Fase 16 ou logs. A única saída é a pesquisa sob pedido, com prévia | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 43  | Sem rastreio: nada de localização, ciclo menstrual, monitoramento de humor ou redes sociais, nem importação de conversas                                                           | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 44  | **Fora do jogo**: sem XP, moedas, sequência, nota, meta de carinho ou contagem de dias desde o último presente                                                                     | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 45  | Exportar e apagar tudo de uma pessoa de uma vez, inclusive fotos e lembretes. "Pausar" esconde a área e silencia avisos sem apagar                                                 | Funcional     |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 46  | O resto do app só recebe o horário ocupado ("reservado"), sem o motivo                                                                                                             | Não Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+
+> **Partes sugeridas:**
+>
+> 1. Mapa, captura, fios abertos, cuidado no dia a dia, datas e presentes (1 a 21).
+> 2. Encontros, tempo protegido, diário de momentos e pesquisa com IA (22 a 28 e 36 a 39).
+> 3. Reflexões, combinados, família e amigos (29 a 35). A pergunta de gratidão (item 14) entra na reflexão aqui; anotar já funciona na parte 1.
+>
+> **A privacidade (40 a 46) vem junto com a primeira parte**, antes de existir qualquer nota real no banco. O item 33 vale desde o primeiro
+> texto livre.
+
+### De onde vieram as ideias
+
+| Ideia                              | Base                                                                                                                                                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Boas notícias (item 10)            | [Resposta entusiasmada a boas notícias e satisfação do casal, APA, 2007](https://www.apa.org/monitor/jan07/satisfaction)                                                                                                                                                              |
+| Ajuda discreta (item 13)           | [Apoio visível e invisível no dia a dia, 322 casais](https://pmc.ncbi.nlm.nih.gov/articles/PMC6205907)                                                                                                                                                                                |
+| "Ela pediu" e presente-experiência | [Preferência por presentes pedidos, Greater Good](https://greatergood.berkeley.edu/article/item/how_psychology_can_help_you_choose_a_great_gift) e [presentes-experiência, Wharton](https://knowledge.wharton.upenn.edu/article/the-science-of-gifting-how-to-pick-a-better-present/) |
+| Algo novo juntos                   | [Atividades novas a dois, Aron e colegas, 2000](https://pubmed.ncbi.nlm.nih.gov/10707334/)                                                                                                                                                                                            |
+| Visão de fora (item 31)            | [Exercício de escrita com 120 casais, Finkel e colegas, 2013](https://journals.sagepub.com/doi/abs/10.1177/0956797612474938). Lá os dois escreviam; aqui é só um, então o efeito pode ser menor                                                                                       |
+| "Pensei em você" (item 35)         | [Subestimamos o quanto um contato é bem recebido, Liu e colegas, 2022](https://pubmed.ncbi.nlm.nih.gov/35816566/)                                                                                                                                                                     |
+| A IA não julga (item 39)           | [IA bajuladora e menos disposição para reparar conflitos, Stanford, 2026](https://news.stanford.edu/stories/2026/03/ai-advice-sycophantic-models-research)                                                                                                                            |
+| A IA não escreve (itens 12 e 39)   | [Uso de IA em mensagens pessoais visto como menos cuidado, Universidade de Kent](https://www.kent.ac.uk/news/cyber-security-digital-technology-and-communication/37611/using-ai-for-love-letters-can-backfire-new-study-finds)                                                        |
+
+**Ficaram de fora, por decisão de 22/12/2026:** o lembrete "ouvir ou ajudar?" (pouca aplicação no dia a dia), a divisão da carga
+invisível da casa, o teste de linguagem do amor e o espaço compartilhado a dois.
+
+> **Em aberto:** o que mais acontece: esquecer o que ela comentou, faltar ideia ou faltar tempo. Se for tempo, os itens
+> 25 a 27 sobem para a parte 1.
+>
+> **Depende de:** Fases 13 (Guardião), 14 (Energia) e 17 (celular). Não depende da Fase 19: as duas podem trocar de ordem.
+
+---
+
 ## 📅 Histórico de Atualizações
 
 | Data       | Descrição                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 22/12/2026 | Três fases novas: 17A "A Cidade" (15 itens, no lugar do item 2 da Fase 17 e depois dela), 19 "Treino e Alimentação" (36) e 20 "Relacionamentos" (46). A Fase 17 passa a terminar com o release em nuvem e ganhou 8 itens, entre eles o login. A Fase 15 foi dividida em 15A e 15B ([ADR-024](adr/024-progress-suggestions-and-city-places.md)).                                                                                                                                                                                                                                                                                        |
 | 21/12/2026 | Base comum das Fases 13 e 14 para as duas andarem em paralelo ([ADR-023](adr/023-hero-vitals-and-shared-contracts.md)): modelo dos quatro vitais, Energia e Mana unificadas no snapshot versão 2, origem das mudanças de Energia e Sanidade em `vital_events`, penalidade única por interrupção e tipos e prioridade das intervenções. O andamento fica em [FASE-13-CHECKLIST.md](FASE-13-CHECKLIST.md) e [FASE-14-CHECKLIST.md](FASE-14-CHECKLIST.md).                                                                                                                                                                                |
 | 19/12/2026 | Fase 12 fechada (28/28, 100%) em 4 fatias na branch `feat/phase-12`: limite cognitivo 7±2, chunking, painel Zeigarnik, Modo Execução Guiado com `successCriteria`, foco visual 45s, captura de intrusões, placar Deep Work 4h, Pausa Limpa com visão panorâmica, selos de Flow (`Decompor`/`Batch`), Diário & Viés com preferências aprendidas transparentes, Caixa de Descarga global (`Ctrl+Shift+B`), Template WOOP (`cognitive.woop` + regra Se-Então) e Marcos de Recomeço (`/day`). Ver `FASE-12-CHECKLIST.md`.                                                                                                                  |
 | 19/12/2026 | Requisitos da Aventura (AV1 a AV60) trazidos para cá como "Fase 10 (extensão) - Aventura", com o andamento: 17 itens da Fatia 1 e das regras gerais estão no código com o roteiro v1; o resto, incluindo a revisão de decisões, mural de contratos e Achados da névoa, está por fazer. O AV51 passou a usar o projeto da tarefa, porque a tarefa não tem tags.                                                                                                                                                                                                                                                                         |

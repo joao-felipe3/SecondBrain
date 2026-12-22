@@ -1,0 +1,58 @@
+# Fase 17: checklist da base do release
+
+Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md). Os números entre parênteses são os itens da Fase 17 em
+[REQUISITOS.md](REQUISITOS.md). A decisão está na [ADR-025](adr/025-single-owner-session.md). O app é só do dono: sem cadastro.
+
+## Base comum (já pronta, entra na `main` antes das duas branches)
+
+- [x] Guard em toda rota, `@Public()` e `AUTH_REQUIRED`, desligado por padrão (35).
+- [x] Pedido com `userId` de outra pessoa é recusado, sem reescrever as rotas antigas (35).
+- [x] Com a exigência ligada, o Swagger some e o socket do combate não conecta (35).
+
+## Fatia 1: login (34)
+
+- [ ] Senha do dono criada por um comando no servidor e guardada só como hash (`scrypt`, que já vem no Node). Trocar a senha encerra as
+      sessões. Esqueceu a senha: roda o comando de novo.
+- [ ] `POST /auth/login`, `POST /auth/logout` e `GET /auth/me`. A sessão fica no banco com o token em hash e prazo de validade.
+- [ ] Implementar o `SessionResolver` com o cookie `HttpOnly`, `Secure` e `SameSite`.
+- [ ] Limite de tentativas no login, com espera crescente e a mesma resposta para qualquer erro.
+- [ ] Tela de login. Sessão vencida leva a ela e volta para onde a pessoa estava, sem perder o que estava sendo escrito.
+
+## Fatia 2: o resto do app com sessão (35)
+
+- [ ] `http.ts` e o `EventSource` enviam o cookie. A página montada no servidor (SSR) repassa o cookie ou busca só no navegador.
+- [ ] O socket do combate confere a sessão ao conectar e ignora o `userId` da mensagem. Falta também liberar as mensagens no guard, que
+      hoje recusa todas.
+- [ ] Origens do CORS por variável de ambiente, em vez da lista fixa de `localhost`.
+- [ ] Teste que percorre todas as rotas e falha se uma sem `@Public()` responder sem sessão.
+- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`.
+
+## Fatia 3: segredos e abusos (7, 8, 40)
+
+- [ ] Procurar segredo no histórico do Git, porque o repositório é público. Achando, trocar a chave.
+- [ ] Cabeçalhos de segurança, limite geral de pedidos e corpo máximo menor fora das rotas em lote.
+- [ ] Revisar todo `v-html` e texto da IA mostrado na tela.
+- [ ] Teto diário de gasto com IA, somando todos os modelos. Ao atingir, o app segue sem IA e avisa.
+- [ ] Na nuvem, o Backend se recusa a subir sem `AUTH_REQUIRED`.
+
+## Fatia 4: backup (6)
+
+- [ ] Backup diário automático, criptografado e fora do servidor do app, com prazo de guarda.
+- [ ] Restauração testada num banco vazio, conferindo a contagem de cada coleção.
+
+## Fatia 5: Guardião (36), depois da Fatia 4 da 15A
+
+- [ ] Credencial por aparelho, criada no app já logado, mostrada uma vez e revogável.
+- [ ] **Resposta 401 volta para a fila.** Hoje o Guardião trata qualquer 4xx como recusa definitiva e descarta o registro
+      (`Desktop/src-tauri/src/backend.rs`): uma credencial vencida perderia dados.
+- [ ] O Guardião avisa que precisa entrar de novo e só aceita servidor sem HTTPS se for o próprio computador.
+
+## Fica para o fim da Fase 17
+
+Escolher a hospedagem e o custo (37), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
+
+## Fechamento
+
+- [ ] `Backend`, `Frontend` e `Desktop`: testes, lint e build.
+- [ ] Tentar usar a API sem entrar: tudo, menos o que é público, responde 401.
+- [ ] Tabela da Fase 17 em `REQUISITOS.md` atualizada e ADR-025 "Aceita".

@@ -27,6 +27,8 @@
 | **ADR-022** | Memórias de marco no Salão de Crônicas                                                  | Backend e jogo                      |  ✅ Aceito  | [022-milestone-memories.md](022-milestone-memories.md)                                                                   |
 | **ADR-021** | Equilíbrio das classes e segundo grau da árvore de habilidades                          | Backend e jogo                      |  ✅ Aceito  | [021-classes-and-skill-tree-progression.md](021-classes-and-skill-tree-progression.md)                                   |
 | **ADR-023** | Modelo único dos vitais e contratos comuns das Fases 13 e 14                            | Backend e Frontend                  |  ✅ Aceito  | [023-hero-vitals-and-shared-contracts.md](023-hero-vitals-and-shared-contracts.md)                                       |
+| **ADR-024** | Sugestões de progresso e lugares da cidade (Fases 15A e 17A)                            | Backend, Frontend e cliente desktop | 📝 Proposto | [024-progress-suggestions-and-city-places.md](024-progress-suggestions-and-city-places.md)                               |
+| **ADR-025** | Sessão de um dono só e API fechada por padrão (release da Fase 17)                      | Backend, Frontend e cliente desktop | 📝 Proposto | [025-single-owner-session.md](025-single-owner-session.md)                                                               |
 
 ---
 

@@ -1,0 +1,60 @@
+# ADR-024: Sugestões de progresso e lugares da cidade (contratos das Fases 15A e 17A)
+
+- **Status**: 📝 Proposto
+- **Data**: 2026-12-22
+- **Domínio**: Backend, Frontend e cliente desktop
+
+## 1. Contexto
+
+A Fase 15A (progresso automático) cria sugestões que as Fases 15B e 18 também vão usar. A 17A (cidade), feita depois do release da Fase
+17, cria os lugares que as Fases 18, 19 e 20 vão ocupar. Este documento combina os dois formatos antes do código.
+
+## 2. Decisão
+
+### 2.1 Progresso deduzido é sempre uma sugestão
+
+| Campo                  | Regra                                                                                |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `kind`                 | `session` (tempo trabalhado), `step` (passo da checklist) ou `task` (concluir)       |
+| `source`               | `github`, `guardian`, `calendar`, `document` ou `study` (este só na Fase 18)         |
+| `evidenceKey`          | Identifica a evidência (ex.: SHA do commit). A mesma chave nunca gera duas sugestões |
+| `taskId`, `dayKey`     | A tarefa e o dia local da evidência                                                  |
+| `startedAt`, `endedAt` | Obrigatórios em `session`                                                            |
+| `confidence`, `reason` | De 0 a 1, e uma frase curta que a pessoa entende                                     |
+| `status`               | `pending`, `accepted`, `edited`, `discarded` ou `expired`                            |
+
+- Nada muda numa tarefa antes do aceite, salvo regra automática que a pessoa ligou.
+- Aceitar usa o caminho que já existe (tarefas e Pomodoro). O módulo novo nunca grava direto nas coleções dos outros.
+- Uma sessão sugerida não pode se sobrepor a uma já registrada: o tempo conta uma vez.
+- Sugestão sem resposta expira sem efeito e sem culpa.
+
+### 2.2 "Encerrar o dia" recebe blocos, um por fase
+
+A ordem é: confirmar o que foi feito (15A), pendências, preparo de amanhã e, depois, o debriefing (15B). Cada bloco é um componente
+próprio, porque `DayClosing.vue` já passa das 400 linhas. Nenhum bloco impede de encerrar.
+
+### 2.3 Lugares: estender a lista de salas que já existe
+
+- `GUILD_ROOMS`, em `useRoomNav.ts`, já alimenta a barra, a rota e os atalhos. A cidade a estende com a área (Guilda ou cidade), o
+  estado (aberto ou em construção) e a cena, em vez de criar um segundo catálogo.
+- Lugar novo entra **no fim da lista**: o atalho Alt+número usa a posição.
+- Rotas atuais não mudam. O Portão leva a `/chronicles`.
+- Prédio em construção não tem rota.
+
+## 3. Drivers
+
+- Automatizar sem tirar da pessoa a palavra final.
+- Não contar o mesmo trabalho duas vezes quando duas fontes o percebem.
+- Crescer a cidade um prédio por fase, sem refazer a navegação.
+
+## 4. Consequências
+
+- **Positivas**: a Fase 18 entra como mais uma fonte; as Fases 18, 19 e 20 só acrescentam lugares.
+- **Trade-offs**: a lista de salas passa a ter dois usos, e a ordem dela vira parte do contrato.
+
+## 5. ADRs Relacionadas
+
+- [ADR-006](006-diegetic-ui-architecture.md) · [ADR-011](011-domain-events-bus.md) ·
+  [ADR-012](012-repositories-and-context-boundaries.md) · [ADR-016](016-invisible-routine-anchors-and-shutdown.md) ·
+  [ADR-018](018-phase-11-assisted-monitoring-and-ema.md) · [ADR-020](020-phase-10-pixel-art-direction.md) ·
+  [ADR-023](023-hero-vitals-and-shared-contracts.md)
