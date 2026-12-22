@@ -37,7 +37,8 @@ personagem, para não confundir a origem dos bugs.
 - [x] HP com as regras que já existem e Durabilidade com os três pilares (14, 15). O efeito deles no regen e no teto de
       Energia é a Fatia 2 (3).
 - [x] "Mente Límpida" e "Névoa Mental" na barra de Energia: dão nome ao efeito que o combate já aplica (6).
-- [ ] Reação visual do herói ferido (6). Cansado e armadura amassada já existem; ferido precisa de arte.
+- [x] Reação visual do herói ferido (6): curativos no retrato (ficha e medalhão), machucado com a Vida abaixo de 50% e
+      ferido abaixo de 25%. O Modo Gentil para no machucado. A pixel art da Aventura fica de fora.
 - [ ] QA da Fatia 1 com dados reais. O histórico de Energia e Sanidade começa com a base comum.
 
 ### Fatia 2: Energia do dia

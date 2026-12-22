@@ -205,6 +205,26 @@ export function hpPercent(snapshot: Pick<CharacterSnapshot, 'hp' | 'maxHp'> | nu
   return Math.min(100, Math.max(0, Math.round((snapshot.hp / snapshot.maxHp) * 100)));
 }
 
+/** Ferimento do retrato do herói, nos mesmos cortes da barra de Vida (baixa e crítica). */
+export type HeroWound = 'none' | 'bruised' | 'wounded';
+
+export const WOUND_LABELS: Record<HeroWound, string> = {
+  none: '',
+  bruised: 'Machucado',
+  wounded: 'Ferido',
+};
+
+/** Só com o jogo ativo. O Modo Gentil para no machucado: ele não usa a Vida para pressionar. */
+export function woundOf(
+  snapshot: Pick<CharacterSnapshot, 'status' | 'hp' | 'maxHp'> | null,
+  gentle = false,
+): HeroWound {
+  if (snapshot?.status !== 'active' || !(snapshot.maxHp > 0)) return 'none';
+  const percent = hpPercent(snapshot);
+  if (percent >= 50) return 'none';
+  return percent < 25 && !gentle ? 'wounded' : 'bruised';
+}
+
 export const STATUS_LABELS: Record<GameStatus, string> = {
   active: 'Em jornada',
   paused: 'Jogo pausado',
@@ -319,8 +339,8 @@ export function npcLines(snapshot: CharacterSnapshot | null): string[] {
   else if (mood === 'neutral') lines.push('Um dia firme vale ouro. Um passo de cada vez, aventureiro.');
   else lines.push('Como está o seu dia? Marque no balcão: produtivo, neutro ou distraído.');
 
-  if (hpPercent(snapshot) < 40) {
-    lines.push('Você parece cansado... Concluir uma tarefa ou um foco devolve um pouco de vida.');
+  if (woundOf(snapshot) !== 'none') {
+    lines.push('Você está machucado... Concluir uma tarefa ou um foco devolve um pouco de vida.');
   }
   lines.push(`Nível ${snapshot.level}! Faltam ${snapshot.xpToNext} XP para o próximo.`);
   return lines;

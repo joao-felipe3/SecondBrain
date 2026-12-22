@@ -83,7 +83,7 @@
 
     <section v-else class="lab-main">
       <div class="lab-stage">
-        <HeroAvatar ref="avatar" :level="1" :live="params" :equipped="equipped" />
+        <HeroAvatar ref="avatar" :level="labLevel" :live="params" :equipped="equipped" :wound="wound" />
       </div>
 
       <div class="lab-controls">
@@ -135,6 +135,18 @@
           </button>
         </div>
 
+        <div class="lab-buttons" role="group" aria-label="Ferimento">
+          <button
+            v-for="(name, id) in WOUND_LABELS"
+            :key="id"
+            type="button"
+            :aria-pressed="wound === id"
+            @click="wound = id"
+          >
+            {{ name || 'Sem ferimento' }}
+          </button>
+        </div>
+
         <div class="lab-buttons" role="group" aria-label="Reações do ator">
           <button v-for="kind in REACTION_KINDS" :key="kind" type="button" @click="actor.react(kind)">
             {{ kind }}
@@ -165,6 +177,7 @@ import {
   type HeroAction,
   type ReactionKind,
 } from '~/features/hero/composables/heroActor';
+import { WOUND_LABELS, type HeroWound } from '~/composables/utils/character';
 import { MONSTER_ACTORS, type MonsterType } from '~/features/hero/composables/monsterActors';
 import {
   HERO_ITEMS,
@@ -216,6 +229,7 @@ const params = computed(() => ({
 }));
 const REACTION_KINDS = Object.keys(REACTIONS) as ReactionKind[];
 const equipped = ref<HeroEquipped>({});
+const wound = ref<HeroWound>('none');
 function toggleItem(slot: HeroSlot, id: string) {
   equipped.value = { ...equipped.value, [slot]: equipped.value[slot] === id ? null : id };
 }

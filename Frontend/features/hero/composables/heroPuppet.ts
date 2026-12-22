@@ -9,7 +9,15 @@ import {
   type PuppetDrawable,
   type PuppetMesh,
 } from '~/features/hall/composables/puppet';
-import { layersFor, type HeroEquipped, type HeroSlot } from '~/features/hero/composables/useHeroAvatar';
+import type { HeroWound } from '~/composables/utils/character';
+import {
+  WORN_FACE_KEY,
+  layersFor,
+  woundLayers,
+  type HeroEquipped,
+  type HeroLayer,
+  type HeroSlot,
+} from '~/features/hero/composables/useHeroAvatar';
 
 /** O osso que carrega cada espaço: manto e espada acompanham o tronco; o familiar fica no chão. */
 export const SLOT_BONE: Record<HeroSlot, string> = { capa: 'tronco', arma: 'tronco', familiar: 'fixo' };
@@ -53,26 +61,25 @@ function quadMesh(
  */
 export function prepareHeroPuppet(
   puppet: Puppet,
-  opts: { level?: number; equipped?: HeroEquipped } = {},
+  opts: { level?: number; equipped?: HeroEquipped; wound?: HeroWound } = {},
 ): Puppet {
   // parâmetros do ator (sem arte nova)
   puppet.params = { ...puppet.params, foco: { default: 0 } };
   puppet.paramPose = { ...puppet.paramPose, foco: FOCO_POSE };
 
   const items = layersFor(opts.level ?? 1, opts.equipped ?? {}).filter((l) => l.z > 0);
-  if (!items.length) return puppet;
+  const wounds = woundLayers(opts.wound ?? 'none').filter((l) => l.key !== WORN_FACE_KEY);
+  if (!items.length && !wounds.length) return puppet;
 
   const worlds = boneWorlds(puppet, evalPose(puppet, null, 0));
-  const drawables: PuppetDrawable[] = [];
-  for (const layer of items) {
-    const slot = layer.key.split('-')[0] as HeroSlot;
-    const bone = SLOT_BONE[slot];
+  const attach = (layer: HeroLayer, bone: string | undefined): PuppetDrawable[] => {
     const bind = bone ? worlds[bone] : undefined;
-    if (!bind) continue;
+    if (!bone || !bind) return [];
     const { mesh, rect } = quadMesh(layer.box, puppet.size, bone, bind);
     puppet.images[layer.key] = [itemFile(layer.src), ...rect];
-    drawables.push({ id: layer.key, image: layer.key, opacity: 1, mesh });
-  }
+    return [{ id: layer.key, image: layer.key, opacity: 1, mesh }];
+  };
+  const drawables = items.flatMap((l) => attach(l, SLOT_BONE[l.key.split('-')[0] as HeroSlot]));
 
   // por cima da pintura do corpo, abaixo dos retalhos do rosto (já vêm na ordem z: capa, familiar, arma)
   let at = -1;
@@ -80,6 +87,8 @@ export function prepareHeroPuppet(
     if (BODY_LAYERS.includes(d.id)) at = i;
   });
   puppet.draw.splice(at + 1, 0, ...drawables);
+  // curativos por cima dos retalhos do rosto, acompanhando a cabeça
+  puppet.draw.push(...wounds.flatMap((l) => attach(l, 'cabeca')));
   return puppet;
 }
 
