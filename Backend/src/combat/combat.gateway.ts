@@ -9,6 +9,7 @@ import {
 } from '@nestjs/websockets';
 import type { Server, Socket } from 'socket.io';
 import { corsOptions } from '../common/config/cors.config';
+import { authRequired } from '../shared/auth/auth-required';
 import { DEFAULT_USER_ID } from '../shared/user/default-user';
 import { CombatRealtimeBus, combatRoomForUser } from './services/combat-realtime.bus';
 import { CombatService } from './services/combat.service';
@@ -31,6 +32,11 @@ export class CombatGateway implements OnGatewayInit, OnGatewayConnection {
   }
 
   async handleConnection(client: Socket): Promise<void> {
+    // o guard não cobre a conexão: até o login conferir a sessão aqui, exigir sessão fecha o socket (ADR-025)
+    if (authRequired()) {
+      client.disconnect(true);
+      return;
+    }
     const rawUser = client.handshake?.query?.userId;
     const userId = typeof rawUser === 'string' && rawUser.trim() ? rawUser.trim() : DEFAULT_USER_ID;
     await client.join(combatRoomForUser(userId));

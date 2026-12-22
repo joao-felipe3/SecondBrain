@@ -6,6 +6,7 @@ import * as express from 'express';
 import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
 import { corsOptions } from './common/config/cors.config';
+import { authRequired } from './shared/auth/auth-required';
 import { envFlag, envNumber, envString } from './config/env';
 
 async function bootstrap() {
@@ -55,8 +56,11 @@ async function bootstrap() {
     .addTag('tasks') // você pode repetir esse addTag em cada controller
     .build();
 
-  const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api', app, document); // http://localhost:3000/api
+  // o Swagger não passa pelo guard: com a sessão exigida, a documentação não é publicada
+  if (!authRequired()) {
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api', app, document); // http://localhost:3000/api
+  }
 
   const port = envNumber('PORT') ?? 3000;
   await app.listen(port, '0.0.0.0');

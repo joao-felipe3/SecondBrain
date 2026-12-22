@@ -12,6 +12,7 @@ import { ApiTags } from '@nestjs/swagger';
 import * as crypto from 'node:crypto';
 import type { Request } from 'express';
 import { envString } from '../config/env';
+import { Public } from '../shared/auth/public.decorator';
 import { CriticalStrikeService, type CriticalStrikeResult } from './services/critical-strike.service';
 
 export interface RawBodyRequest extends Request {
@@ -34,6 +35,7 @@ export function verifyGithubHmac256(
 }
 
 @ApiTags('webhooks')
+@Public() // confere a própria assinatura
 @Controller('webhooks')
 export class GithubWebhookController {
   private readonly rateHits = new Map<string, number[]>();
