@@ -17,6 +17,7 @@ import { DayEnergyService } from './day-energy.service';
 import { VitalLogService } from './vital-log.service';
 import type { DayChoice, Disposition } from '../rules/day-energy.util';
 import type { SleepAnswer } from '../rules/durability-rules.util';
+import { stressPeriod, type StoredStress } from '../rules/sanity-pressure.util';
 import type { VitalOrigin } from '../rules/vitals';
 import {
   DEFAULT_CHARACTER_CLASS,
@@ -160,10 +161,18 @@ export class CharacterService {
   ): Promise<number> {
     const delta = next - current;
     if (!delta) return 0;
-    const fresh = await this.vitals.record({ userId, vital: 'sanity', delta, value: next, ...origin });
+    const change = { userId, vital: 'sanity', delta, value: next, ...origin } as const;
+    const fresh = await this.vitals.record(change);
     if (!fresh) return 0;
     await this.ledger.setExtra(userId, { sanity: next });
+    this.vitals.announce(change);
     return delta;
+  }
+
+  /** O check-in de estresse do período atual, ou `null` se ainda dá para responder. */
+  private stressView(stored: StoredStress | undefined, now: Date, tz: number) {
+    const { key, nextHour } = stressPeriod(now, tz);
+    return stored?.period === key ? { level: stored.level, nextHour } : null;
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -321,6 +330,7 @@ export class CharacterService {
       smallWins,
       durability,
       dayEnergy,
+      stress: this.stressView(extra.stress as StoredStress | undefined, now, tz),
       // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
       variableRewards: isActiveTier(tier)
         ? {

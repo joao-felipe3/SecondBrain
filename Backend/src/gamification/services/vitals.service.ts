@@ -17,6 +17,7 @@ import {
   type VitalLevel,
   type VitalReason,
 } from '../rules/vitals-view.util';
+import { pressureSummary } from '../rules/sanity-pressure.util';
 import type { VitalEvent } from '../schemas/vital-event.schema';
 import { CharacterService, type SnapshotOptions } from './character.service';
 import { DurabilityService } from './durability.service';
@@ -144,7 +145,12 @@ export class VitalsService {
         })),
       },
     ];
-    return { status: snap.status, today, vitals: views };
+    // o que já foi cobrado, por causa: prazos e interrupções só são lidos aqui (ADR-023)
+    const pressure = pressureSummary(sanityLog.events).map((item) => ({
+      ...item,
+      label: CAUSE_LABELS[item.cause],
+    }));
+    return { status: snap.status, today, vitals: views, pressure };
   }
 }
 

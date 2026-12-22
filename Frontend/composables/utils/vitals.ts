@@ -20,12 +20,26 @@ export interface VitalsResponse {
   status: 'active' | 'paused' | 'disabled';
   today: string;
   vitals: VitalView[];
+  /** O que tirou Sanidade nos 7 dias, da maior perda para a menor. */
+  pressure?: { cause: string; label: string; count: number; delta: number }[];
 }
+
+export type StressLevel = 'calm' | 'normal' | 'high';
+
+export const STRESS_OPTIONS: ReadonlyArray<{ value: StressLevel; label: string }> = [
+  { value: 'calm', label: 'Calma' },
+  { value: 'normal', label: 'Normal' },
+  { value: 'high', label: 'Alta' },
+];
 
 export const VITAL_INFO: Record<VitalId, { name: string; icon: string; about: string }> = {
   hp: { name: 'Vida', icon: '❤️', about: 'Resistência no jogo: cai com prazos vencidos e no combate.' },
   energy: { name: 'Energia', icon: '⚡', about: 'O combustível do dia, corpo e mente.' },
-  sanity: { name: 'Sanidade', icon: '🌙', about: 'Pressão e estresse: prazos em fúria e interrupções.' },
+  sanity: {
+    name: 'Sanidade',
+    icon: '🌙',
+    about: 'Pressão e estresse: prazos, interrupções e foco sem pausa.',
+  },
   durability: { name: 'Durabilidade', icon: '🛡️', about: 'A manutenção da base: sono, comida e ordem.' },
 };
 
@@ -55,6 +69,15 @@ export function trendSummary(trend: VitalView['trend']): string {
   if (!diff) return `estável ${since}`;
   return `${diff > 0 ? '▲' : '▼'} ${Math.abs(diff)} ${since}`;
 }
+
+/** Abaixo disto Vida, Energia e Sanidade ficam críticas (o mesmo corte do servidor). */
+const CRITICAL_PERCENT = 25;
+
+/** Os vitais críticos agora. A Durabilidade fica de fora: a armadura avariada já tem o aviso dela. */
+export const criticalVitals = (snap: CharacterSnapshot | null): VitalId[] =>
+  hudVitals(snap)
+    .filter((b) => b.vital !== 'durability' && b.percent < CRITICAL_PERCENT)
+    .map((b) => b.vital);
 
 /** As barras do cabeçalho saem do snapshot, que já está carregado. Sem leitura ou desligada, a barra não aparece. */
 export function hudVitals(snap: CharacterSnapshot | null) {

@@ -97,6 +97,7 @@
                 <!-- duas perguntas, um lugar só: o combustível (energia) e o rendimento (como foi) -->
                 <p class="row-label" id="hero-energy-label">Energia</p>
                 <EnergyCheckin part="levels" />
+                <StressCheckin />
                 <p class="row-label" id="hero-mood-label">Rendimento</p>
                 <div class="checkin" role="group" aria-labelledby="hero-mood-label">
                   <button
@@ -263,6 +264,7 @@ import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
 import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
 import HeroVitalsPanel from '~/features/hero/components/HeroVitalsPanel.vue';
+import StressCheckin from '~/features/hero/components/StressCheckin.vue';
 import HeroSkillTree from '~/features/hero/components/HeroSkillTree.vue';
 import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {

@@ -24,5 +24,9 @@ export interface GameSettings {
   daySurvivalFloor?: number;
   restedXpEnabled?: boolean;
   vitalInteractionsEnabled?: boolean;
+  longFocusMinutes?: number;
+  vitalAlertsEnabled?: boolean;
+  silenceNotifications?: boolean;
+  rogueliteEnabled?: boolean;
   [key: string]: unknown;
 }

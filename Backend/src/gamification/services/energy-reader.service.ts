@@ -57,7 +57,7 @@ export class EnergyReaderService {
       fallback: false,
     };
     await this.ledger.setExtra(userId, { energy: reading });
-    await this.vitals.record({
+    const change = {
       userId,
       vital: 'energy',
       delta: clamped - before.level,
@@ -65,7 +65,9 @@ export class EnergyReaderService {
       source: 'manual',
       cause: 'checkin',
       occurredAt: now,
-    });
+    } as const;
+    await this.vitals.record(change);
+    this.vitals.announce(change);
     return reading;
   }
 }

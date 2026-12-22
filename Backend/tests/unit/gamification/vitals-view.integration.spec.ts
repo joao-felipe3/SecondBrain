@@ -117,6 +117,7 @@ describe('GET /character/:userId/vitals com banco de verdade (Fase 14, Fatia 1)'
       none,
       none,
       h.vitalsView,
+      h.pressure,
     );
     const body = await controller.vitalsView(U, { tzOffsetMinutes: 0 });
     expect(body.vitals.map((x) => x.vital)).toEqual(['hp', 'energy', 'sanity', 'durability']);

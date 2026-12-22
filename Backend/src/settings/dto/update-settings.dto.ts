@@ -280,4 +280,12 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   vitalInteractionsEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  longFocusMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  vitalAlertsEnabled?: boolean;
 }

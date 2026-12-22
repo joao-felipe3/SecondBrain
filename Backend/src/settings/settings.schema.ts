@@ -230,6 +230,12 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.vitalInteractionsEnabled })
   vitalInteractionsEnabled: boolean;
 
+  @Prop({ default: SETTINGS_DEFAULTS.longFocusMinutes })
+  longFocusMinutes: number;
+
+  @Prop({ default: SETTINGS_DEFAULTS.vitalAlertsEnabled })
+  vitalAlertsEnabled: boolean;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

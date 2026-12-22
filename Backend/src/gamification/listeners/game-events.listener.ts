@@ -5,6 +5,7 @@ import {
   OnDomainEvent,
   idText,
   type AnchorCompletedEvent,
+  type LoggedSession,
   type PomodoroSessionLoggedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
@@ -17,6 +18,7 @@ import { comboActive } from '../../routine/anchor.util';
 import { ConsistencyService } from '../services/consistency.service';
 import { DurabilityService } from '../services/durability.service';
 import { HpService } from '../services/hp.service';
+import { SanityPressureService } from '../services/sanity-pressure.service';
 import { GameLedgerService } from '../services/game-ledger.service';
 import { CharacterService, DEFAULT_GAME_USER_ID } from '../services/character.service';
 import { gameStatus } from '../rules/character-snapshot.util';
@@ -73,6 +75,7 @@ export class GameEventsListener {
     // só a pergunta "quando a âncora foi tocada?"; a gamificação não conhece o resto da rotina
     @Inject(AnchorService) private readonly anchors: Pick<AnchorService, 'completionAt'>,
     private readonly durability: DurabilityService,
+    private readonly pressure: SanityPressureService,
   ) {}
 
   /** Hábito pulado (`task.recurring_skipped`): fica no razão e protege o streak daquele dia, sem XP. */
@@ -143,6 +146,12 @@ export class GameEventsListener {
     const session = event?.session;
     if (!session?.id) return;
     const userId = event.userId || DEFAULT_GAME_USER_ID;
+    await this.grantFocus(userId, session);
+    // depois do ganho, e não ao mesmo tempo: os dois mexem na Sanidade
+    await this.pressure.onFocusLogged(userId, session);
+  }
+
+  private async grantFocus(userId: string, session: LoggedSession): Promise<void> {
     const settings = await this.character.settingsOf(userId);
     if (gameStatus(settings) !== 'active') return;
     const reward = rewardForFocus(session, CharacterService.weightsOf(settings));

@@ -60,6 +60,8 @@ export const PRODUCTIVITY_LIMITS = {
   dayBerserkMargin: { min: 5, max: 40 },
   daySurvivalMargin: { min: 5, max: 40 },
   daySurvivalFloor: { min: 0, max: 60 },
+  /** Fase 14: minutos de foco sem pausa a partir dos quais a Sanidade cai. */
+  longFocusMinutes: { min: 60, max: 180 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -83,6 +85,7 @@ export const GAME_BOOLEAN_KEYS = [
   'dayModesEnabled',
   'restedXpEnabled',
   'vitalInteractionsEnabled',
+  'vitalAlertsEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -222,6 +225,8 @@ export const SETTINGS_DEFAULTS = {
   daySurvivalFloor: 40,
   restedXpEnabled: true,
   vitalInteractionsEnabled: true,
+  longFocusMinutes: 90,
+  vitalAlertsEnabled: true,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

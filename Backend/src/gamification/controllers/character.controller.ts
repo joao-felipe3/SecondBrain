@@ -11,6 +11,7 @@ import {
   DayModeDto,
   ManualEnergyDto,
   SmallWinsDto,
+  StressDto,
   SwitchClassDto,
 } from '../dto/character.dto';
 import { listCharacterClasses } from '../rules/character-classes';
@@ -18,6 +19,7 @@ import { ConsistencyService } from '../services/consistency.service';
 import { PlayerXpImportService } from '../services/player-xp-import.service';
 import { SkillTreeService } from '../services/skill-tree.service';
 import { VitalsService } from '../services/vitals.service';
+import { SanityPressureService } from '../services/sanity-pressure.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -30,6 +32,7 @@ export class CharacterController {
     private readonly playerXpImport: PlayerXpImportService,
     private readonly skillTree: SkillTreeService,
     private readonly vitals: VitalsService,
+    private readonly pressure: SanityPressureService,
   ) {}
 
   @Post(':userId/import-player-xp')
@@ -103,6 +106,12 @@ export class CharacterController {
   @ApiOperation({ summary: 'Aceitar o Berserk ou dispensar o modo do dia, só por hoje' })
   chooseDayMode(@Param('userId') userId: string, @Body() body: DayModeDto) {
     return this.character.chooseDayMode(userId, body.choice);
+  }
+
+  @Post(':userId/stress')
+  @ApiOperation({ summary: 'Check-in opcional de estresse, um por período do dia (Fase 14)' })
+  stressCheckIn(@Param('userId') userId: string, @Body() body: StressDto) {
+    return this.pressure.stressCheckIn(userId, body.level);
   }
 
   @Post(':userId/small-wins')

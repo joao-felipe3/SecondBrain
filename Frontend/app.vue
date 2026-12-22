@@ -18,6 +18,7 @@
       <SentinelPill v-if="!isFocusMode" />
       <BrainDumpDrawer v-if="!isFocusMode" />
       <GentleInterventionCard v-if="!isFocusMode" />
+      <VitalAlertCard v-if="!isFocusMode" />
       <VigilTowerDrawer v-if="!isFocusMode" />
       <!-- a ficha do herói e o inventário abrem de qualquer sala (botão na barra, tecla C, medalhão do saguão) -->
       <HeroCharacterSheet />
@@ -40,6 +41,7 @@ import ReminderHost from '~/components/shared/ReminderHost.vue';
 import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import { getUserId } from '~/composables/utils/userId';
 import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
+import VitalAlertCard from '~/features/hero/components/VitalAlertCard.vue';
 import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
 import RogueliteRetreatNotice from '~/features/rpg/components/RogueliteRetreatNotice.vue';
 import SentinelPill from '~/features/monitoring/components/SentinelPill.vue';

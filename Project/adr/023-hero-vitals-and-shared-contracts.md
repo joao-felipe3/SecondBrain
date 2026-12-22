@@ -15,12 +15,12 @@ branches editariam as mesmas listas.
 
 ### 2.1 Quatro vitais, de 0 a 100
 
-| Vital            | O que mede                               | O que drena                                                 | O que recupera                                | Conversa com                                                           |
-| ---------------- | ---------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
-| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                   | Tarefas, focos e Recuo ao Acampamento (70%)   | Recebe da Sanidade: crítica, recupera menos por tarefa                 |
-| **Energia**      | Combustível do dia, corpo e mente        | Custo das tarefas (RPE, Fase 14)                            | Check-in da manhã, pausa e recuperação        | Recebe da Durabilidade: alta, sobe o teto do dia. Baixa, afeta combate |
-| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções e, na Fase 14, foco sem pausa | Foco e missões concluídos, poção, recuperação | Reduz a recuperação de HP quando crítica                               |
-| **Durabilidade** | Manutenção da base (Sono, Comida, Ordem) | Dias ruins na média de 7 dias (dia sem registro não conta)  | Manutenção em dia                             | Só dá bônus à Energia; o corte de XP abaixo de 40 é a única penalidade |
+| Vital            | O que mede                               | O que drena                                                | O que recupera                                | Conversa com                                                           |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                  | Tarefas, focos e Recuo ao Acampamento (70%)   | Recebe da Sanidade: crítica, recupera menos por tarefa                 |
+| **Energia**      | Combustível do dia, corpo e mente        | Custo das tarefas (RPE, Fase 14)                           | Check-in da manhã, pausa e recuperação        | Recebe da Durabilidade: alta, sobe o teto do dia. Baixa, afeta combate |
+| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções, foco sem pausa e estresse   | Foco e missões concluídos, poção, recuperação | Reduz a recuperação de HP quando crítica                               |
+| **Durabilidade** | Manutenção da base (Sono, Comida, Ordem) | Dias ruins na média de 7 dias (dia sem registro não conta) | Manutenção em dia                             | Só dá bônus à Energia; o corte de XP abaixo de 40 é a única penalidade |
 
 Durabilidade e Sanidade nunca causam dano direto no HP. O herói não tem regen de HP por tempo: ele recupera ao agir (+3
 por tarefa e +1 por foco completo) e no Recuo. As interações (item 3) são duas e podem ser desligadas: Durabilidade de 80
@@ -43,6 +43,8 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - **Interrupção de foco: só o `CombatService.interruptCombat` cobra Sanidade**, venha ela do app ou do Guardião. O
   Guardião chama esse método e nunca `drainSanity`. A Fase 14 lê as interrupções em `vital_events` e não cobra de novo.
 - A `causeKey` garante a regra: a mesma chave, no mesmo vital, só é aceita uma vez.
+- O foco longo sem pausa e o check-in de estresse cobram só no `SanityPressureService`, com uma `causeKey` por etapa e
+  por período do dia.
 - As penalidades de recompensa seguem o pipeline da Fase 9 (vale a pior, piso ×0,5).
 
 ### 2.5 Intervenções: uma lista e uma ordem
@@ -55,6 +57,8 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - Avisos repetidos não se somam: com a fonte de dopamina aberta, não nasce o de distrações seguidas; com um vital
   crítico, não nasce o da pausa ultradiana.
 - As intervenções continuam sem punir (ADR-018).
+- O aviso de vital crítico nasce em `src/vital-alerts/`, que ouve `vital.changed` (Energia e Sanidade) e
+  `game.reward_granted` (HP). O módulo fica fora da gamificação porque a Vigília já depende dela.
 
 ## 3. Drivers
 

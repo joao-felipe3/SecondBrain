@@ -112,7 +112,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
           const nextSanity = clampSanity(currentSanity - effectiveDrain);
           await this.ledger.setExtra(userId, { sanity: nextSanity });
           if (nextSanity !== currentSanity) {
-            await this.vitals?.record({
+            const change = {
               userId,
               vital: 'sanity',
               delta: nextSanity - currentSanity,
@@ -121,7 +121,9 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
               cause: 'deadline',
               causeKey: idempotencyKey,
               occurredAt: now,
-            });
+            } as const;
+            await this.vitals?.record(change);
+            this.vitals?.announce(change);
           }
           drainedSanity += effectiveDrain;
         }

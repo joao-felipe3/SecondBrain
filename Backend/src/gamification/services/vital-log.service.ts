@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { DomainEventBus, DomainEvents, VitalChangedEvent } from '../../shared/events';
 import type { Vital, VitalOrigin } from '../rules/vitals';
 import { VitalEvent } from '../schemas/vital-event.schema';
 
@@ -12,12 +13,29 @@ export interface VitalChange extends VitalOrigin {
   occurredAt?: Date;
 }
 
+/** Só estes dois passam pelo registro (ADR-023). */
+interface LoggedVital {
+  vital: 'energy' | 'sanity';
+}
+
 const DUPLICATE_KEY = 11000;
 
 /** Registro das mudanças de Energia e Sanidade: a base do "por que mudou" e da penalidade única (ADR-023). */
 @Injectable()
 export class VitalLogService {
-  constructor(@InjectModel(VitalEvent.name) private readonly events: Model<VitalEvent>) {}
+  constructor(
+    @InjectModel(VitalEvent.name) private readonly events: Model<VitalEvent>,
+    @Optional() private readonly bus?: DomainEventBus,
+  ) {}
+
+  /** Avisa quem reage à mudança. Chame depois de gravar o valor novo: quem ouve lê o estado. */
+  announce(change: Pick<VitalChange, 'userId' | 'delta' | 'value' | 'cause'> & LoggedVital): void {
+    const { userId, vital, delta, value, cause } = change;
+    this.bus?.publish(
+      DomainEvents.VitalChanged,
+      new VitalChangedEvent(userId, vital, delta, value, cause),
+    );
+  }
 
   /** Grava a mudança. Devolve `false` se a mesma causa já mexeu neste vital: quem chama não aplica de novo. */
   async record(change: VitalChange): Promise<boolean> {

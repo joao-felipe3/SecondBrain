@@ -15,6 +15,7 @@ import { EnergyReaderService } from '@src/gamification/services/energy-reader.se
 import { DayEnergyService } from '@src/gamification/services/day-energy.service';
 import { VitalLogService } from '@src/gamification/services/vital-log.service';
 import { VitalsService } from '@src/gamification/services/vitals.service';
+import { SanityPressureService } from '@src/gamification/services/sanity-pressure.service';
 import { VitalEvent, VitalEventSchema } from '@src/gamification/schemas/vital-event.schema';
 import {
   DurabilitySignal,
@@ -68,6 +69,7 @@ export interface GameHarness {
   vitalLog: VitalLogService;
   dayEnergy: DayEnergyService;
   vitalsView: VitalsService;
+  pressure: SanityPressureService;
   /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
   anchors: {
     touch: (blockId: string, day: string, at: Date) => void;
@@ -147,7 +149,7 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
-  const vitals = new VitalLogService(vitalEventModel);
+  const vitals = new VitalLogService(vitalEventModel, bus);
   harness.energy = new EnergyReaderService(harness.ledger, vitals);
   harness.dayEnergy = new DayEnergyService(harness.ledger, harness.durability, harness.energy);
   harness.character = new CharacterService(
@@ -164,6 +166,7 @@ export async function startGameHarness(): Promise<GameHarness> {
   );
   harness.vitalLog = vitals;
   harness.vitalsView = new VitalsService(harness.character, harness.ledger, harness.durability, vitals);
+  harness.pressure = new SanityPressureService(harness.character, harness.ledger, sessionModel);
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
     cycleModel,
@@ -184,6 +187,7 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.consistency,
     harness.anchors,
     harness.durability,
+    harness.pressure,
   );
   harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 

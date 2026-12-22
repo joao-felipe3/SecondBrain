@@ -103,4 +103,6 @@ export const CAUSE_LABELS: Record<VitalCause, string> = {
   interruption: 'Foco interrompido',
   deadline: 'Prazo em fúria',
   retreat: 'Recuo ao Acampamento',
+  'long-focus': 'Foco longo sem pausa',
+  stress: 'Check-in de estresse',
 };

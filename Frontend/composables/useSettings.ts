@@ -71,6 +71,8 @@ export interface Settings {
   daySurvivalFloor: number;
   restedXpEnabled: boolean;
   vitalInteractionsEnabled: boolean;
+  longFocusMinutes: number;
+  vitalAlertsEnabled: boolean;
   pushNotificationsEnabled: boolean;
   quietHoursUseRoutineSleep: boolean;
   quietHoursStart: number;
@@ -153,6 +155,8 @@ export const DEFAULT_SETTINGS: Settings = {
   daySurvivalFloor: 40,
   restedXpEnabled: true,
   vitalInteractionsEnabled: true,
+  longFocusMinutes: 90,
+  vitalAlertsEnabled: true,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

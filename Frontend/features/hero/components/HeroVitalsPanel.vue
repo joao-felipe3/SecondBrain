@@ -61,6 +61,10 @@
           <p v-if="v.effect" class="effect" :class="`is-${v.effect.kind}`">
             <strong>{{ v.effect.name }}:</strong> {{ v.effect.description }}
           </p>
+          <p v-if="v.vital === 'sanity' && data.pressure?.length" class="note pressure">
+            Pesou em 7 dias:
+            {{ data.pressure.map((p) => `${p.label} ${p.count}× (${signed(p.delta)})`).join(' · ') }}
+          </p>
           <details v-if="v.reasons.length" class="why">
             <summary>Por que mudou</summary>
             <ul>

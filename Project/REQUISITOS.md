@@ -24,7 +24,7 @@
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
-| Fase 14 - Vitais do Herói                         | 26    | 10/26       | 10/26      | 11/26      | 0/26       | 🟡 Fatia 2  |
+| Fase 14 - Vitais do Herói                         | 26    | 12/26       | 12/26      | 13/26      | 0/26       | 🟡 Fatia 3  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
 | Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
@@ -1196,7 +1196,7 @@
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------- | :-------: | :------: | :-----: | :-: |
 | 5   | Painel com as quatro barras na ficha do herói (tecla C) e no HUD, com tendência de 7 dias e “por que mudou”: os últimos eventos que mexeram em cada barra                                                                | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 6   | Renderizar “Energia” como barra gamificada e aplicar buffs/debuffs (ex.: “Mente Límpida”, “Névoa Mental”). O herói reage visualmente aos vitais (cansado, ferido, armadura amassada como já acontece com a Durabilidade) | Funcional |    🟡     |    🟡    |   ✅    | ⬜  |
-| 7   | Avisos leves quando um vital cruza um limiar crítico, com uma sugestão de recuperação. Respeita o Modo Gentil e não usa notificação agressiva                                                                            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 7   | Avisos leves quando um vital cruza um limiar crítico, com uma sugestão de recuperação. Respeita o Modo Gentil e não usa notificação agressiva                                                                            | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Energia do dia (manual-first)
 
@@ -1212,7 +1212,7 @@
 
 | #   | Requisito                                                                                                                                                                                                                   | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 13  | Sanidade reflete pressão: prazos próximos (`Threat_Level`, Fase 10), interrupções, sessões longas sem pausa e um check-in opcional de estresse. Biometria (HR/HRV) entra na Fase 17 como mais uma fonte                     | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 13  | Sanidade reflete pressão: prazos próximos (`Threat_Level`, Fase 10), interrupções, sessões longas sem pausa e um check-in opcional de estresse. Biometria (HR/HRV) entra na Fase 17 como mais uma fonte                     | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 14  | HP entra no painel com as regras que já existem (dano por prazos e combate, regen da Fase 10, item 14, roguelite que restaura 70%). Durabilidade e Sanidade podem mudar a velocidade do regen, mas nunca causam dano direto | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 15  | Durabilidade entra no painel com os três pilares (Sono, Alimentação, Ordem) e só conversa com a Energia como **bônus** (item 3). O corte de XP abaixo de 40 continua sendo a única penalidade dela                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 

@@ -41,6 +41,28 @@
       :color="accent"
       :disabled="!settings.gamificationEnabled"
     />
+    <v-checkbox
+      v-model="settings.vitalAlertsEnabled"
+      label="Avisos leves de vital crítico"
+      hint="Um aviso por dia para Vida, Energia e Sanidade, com uma sugestão. No Modo Gentil, a Vida não avisa."
+      persistent-hint
+      :color="accent"
+      :disabled="!settings.gamificationEnabled"
+    />
+    <div class="cfg-slider">
+      <label class="cfg-slider-label" for="cfg-longFocusMinutes">
+        Foco sem pausa pesa na Sanidade depois de: <strong>{{ settings.longFocusMinutes }} min</strong>
+      </label>
+      <v-slider
+        id="cfg-longFocusMinutes"
+        v-model="settings.longFocusMinutes"
+        :min="60"
+        :max="180"
+        :step="15"
+        :color="accent"
+        :disabled="!settings.gamificationEnabled"
+      />
+    </div>
   </div>
 </template>
 
@@ -53,6 +75,8 @@ interface VitalsSettings {
   daySurvivalFloor: number;
   restedXpEnabled: boolean;
   vitalInteractionsEnabled: boolean;
+  longFocusMinutes: number;
+  vitalAlertsEnabled: boolean;
 }
 
 /** O rascunho das configurações do diálogo, editado no lugar. */

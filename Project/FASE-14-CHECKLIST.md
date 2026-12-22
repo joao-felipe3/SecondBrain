@@ -60,9 +60,21 @@ para 98).
 
 ### Fatia 3: Sanidade
 
-- [ ] Drenar por sessão longa sem pausa e por check-in opcional de estresse, com `causeKey` (13).
-- [ ] Contar prazos e interrupções lendo `vital_events`, **sem cobrar de novo**: as duas causas já drenam (13).
-- [ ] Avisos leves de vital crítico (`vital-critical`), respeitando o Modo Gentil (7).
+- [x] Drenar por sessão longa sem pausa e por check-in opcional de estresse, com `causeKey` (13).
+- [x] Contar prazos e interrupções lendo `vital_events`, **sem cobrar de novo**: as duas causas já drenam (13).
+- [x] Avisos leves de vital crítico (`vital-critical`), respeitando o Modo Gentil (7).
+- [ ] QA da Fatia 3 com dados reais.
+
+Escolhas de implementação, a confirmar no QA (números em `Backend/src/gamification/rules/sanity-pressure.util.ts`):
+
+- **Foco sem pausa:** passou de 90 min (configurável), −5 de Sanidade; depois, −5 a cada 30 min, até −15 por sequência.
+  Uma pausa de 3 min já zera a conta.
+- **Estresse:** calma +5, normal 0, alta −10. Uma resposta por período de 6 h.
+- **Avisos:** um por dia para Vida, Energia e Sanidade. No Modo Gentil, a Vida não avisa. A Durabilidade fica com o aviso
+  da armadura avariada.
+- **Onde aparece:** com a Vigília ligada, no cartão dela; desligada, num cartão próprio (`VitalAlertCard.vue`).
+- O aviso usa a ação `gentle-nudge`. A Fatia 5 troca por `suggest-recovery`, e o cartão da Vigília (Fase 13) vai precisar
+  de um rótulo para ela.
 
 ### Fatia 4: RPE e custo
 
