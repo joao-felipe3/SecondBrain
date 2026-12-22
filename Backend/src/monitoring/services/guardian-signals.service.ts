@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { CombatService } from '../../combat/services/combat.service';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { PomodoroService } from '../../pomodoro/pomodoro.service';
@@ -41,6 +42,7 @@ export class GuardianSignalsService {
     private readonly rules: IfThenRulesService,
     private readonly interventions: InterventionEngineService,
     private readonly pomodoro: PomodoroService,
+    private readonly combat: CombatService,
   ) {}
 
   async record(
@@ -140,6 +142,10 @@ export class GuardianSignalsService {
           }
         }
         if (isNewVisit) await this.interventions.detectDistractionStreak(userId);
+        // quem interrompe e cobra a Sanidade é o combate, uma vez só (ADR-023)
+        if (isNewVisit && durationSeconds >= GUARDIAN_INTERRUPTION_MIN_SECONDS) {
+          await this.combat.breakByDistraction(userId, occurredAt, now);
+        }
       }
     } catch (error) {
       this.logger.warn(`Sinal do Guardião gravado, mas sem os avisos: ${String(error)}`);
@@ -194,7 +200,7 @@ export class GuardianSignalsService {
     }
   }
 
-  /** Registra no fluxo da Fase 9. Não quebra combo nem cobra Sanidade: isso é só do `CombatService` (ADR-023). */
+  /** Registra no fluxo da Fase 9. O foco em andamento é com o `CombatService` (ADR-023). */
   private async markInterruption(
     userId: string,
     visit: { category: DopamineCategoryId; durationSeconds: number; occurredAt: Date },

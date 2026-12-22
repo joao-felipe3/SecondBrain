@@ -2,7 +2,9 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '~/composables/api/http';
+import { useCharacter } from '~/composables/useCharacter';
 import { resetMonitoringState } from '~/composables/useMonitoring';
+import type { CharacterSnapshot } from '~/composables/utils/character';
 import FocusContractTab from '~/features/monitoring/components/FocusContractTab.vue';
 import type {
   FocusContractsView,
@@ -46,6 +48,7 @@ beforeEach(() => {
   vi.useFakeTimers({ now: NOW, toFake: ['Date', 'setInterval', 'clearInterval'] });
   setActivePinia(createPinia());
   resetMonitoringState();
+  useCharacter().snapshot.value = null;
   current = view();
   for (const mock of Object.values(http)) mock.mockReset();
   http.get.mockImplementation(async () => current);
@@ -95,6 +98,35 @@ describe('contrato de foco (Fase 13, itens 12, 14, 17 e 18)', () => {
       },
     ]);
     expect(w.text()).toContain('Faltam 1 h 20 min');
+  });
+
+  it('com Energia ou Sanidade críticas, sugere voltar ao modo Guardião e só encerra no clique', async () => {
+    const vitals = (energy: number, sanity: number, hp = 100) => {
+      useCharacter().snapshot.value = {
+        status: 'active',
+        hp,
+        maxHp: 100,
+        energy,
+        sanity,
+      } as CharacterSnapshot;
+    };
+    current = view({ open: [contract()] });
+    vitals(60, 80, 5);
+    const w = await mountTab();
+    expect(w.text()).not.toContain('Voltar ao modo Guardião');
+
+    vitals(10, 80);
+    await flushPromises();
+    expect(w.text()).toContain('Sua Energia está crítica');
+    expect(http.post).not.toHaveBeenCalled();
+    current = view();
+    await click('Voltar ao modo Guardião');
+    expect(http.post.mock.calls).toEqual([
+      [expect.stringMatching(/\/contracts\/c1\/emergency$/), { reason: 'Sua Energia está crítica.' }],
+    ]);
+    // sem contrato, ele só comenta: fazer um continua sendo escolha da pessoa
+    expect(w.text()).toContain('o modo Guardião costuma ser');
+    expect(w.text()).toContain('Fazer um contrato');
   });
 
   it('sempre tem fim: até um horário, que pode ser amanhã, ou até a meia-noite', async () => {

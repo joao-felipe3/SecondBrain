@@ -101,6 +101,7 @@ export const CAUSE_LABELS: Record<VitalCause, string> = {
   quest: 'Missão concluída',
   potion: 'Poção',
   interruption: 'Foco interrompido',
+  distraction: 'Distração vista pelo Guardião',
   deadline: 'Prazo em fúria',
   retreat: 'Recuo ao Acampamento',
   'long-focus': 'Foco longo sem pausa',

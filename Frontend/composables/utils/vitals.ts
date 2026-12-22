@@ -79,6 +79,16 @@ export const criticalVitals = (snap: CharacterSnapshot | null): VitalId[] =>
     .filter((b) => b.vital !== 'durability' && b.percent < CRITICAL_PERCENT)
     .map((b) => b.vital);
 
+/** "A energia está no fim": os vitais que falam da pessoa, para a salvaguarda do Carrasco. A Vida é só do jogo. */
+export function wellbeingWarning(snap: CharacterSnapshot | null): string {
+  const critical = criticalVitals(snap);
+  const energy = critical.includes('energy');
+  const sanity = critical.includes('sanity');
+  if (energy && sanity) return 'Sua Energia e sua Sanidade estão críticas';
+  if (energy) return 'Sua Energia está crítica';
+  return sanity ? 'Sua Sanidade está crítica' : '';
+}
+
 /** As barras do cabeçalho saem do snapshot, que já está carregado. Sem leitura ou desligada, a barra não aparece. */
 export function hudVitals(snap: CharacterSnapshot | null) {
   if (!snap || snap.status === 'disabled') return [];

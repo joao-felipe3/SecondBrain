@@ -22,6 +22,23 @@
           </li>
         </ul>
 
+        <div v-if="warning" class="contract-form" role="status">
+          <p class="contract-hint">
+            {{ warning }}. Que tal voltar ao modo Guardião, que só lembra e não prende?
+          </p>
+          <button
+            type="button"
+            class="contract-btn is-main"
+            :disabled="busy"
+            @click="emergency(active.id, `${warning}.`)"
+          >
+            Voltar ao modo Guardião
+          </button>
+          <p class="contract-hint">
+            Encerra o contrato na hora, sem espera, e não gasta saída antecipada. A escolha é sua.
+          </p>
+        </div>
+
         <template v-if="active.exit">
           <template v-if="msTo(active.exit.readyAt) > 0">
             <p class="contract-hint">
@@ -77,6 +94,9 @@
       </section>
 
       <section v-else class="contract-card" aria-label="Novo contrato">
+        <p v-if="warning" class="contract-hint" role="status">
+          {{ warning }}. Por agora, o modo Guardião costuma ser a melhor companhia.
+        </p>
         <template v-if="!making">
           <strong>Contrato de foco</strong>
           <p class="contract-hint">
@@ -127,7 +147,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { onLiveView } from '~/composables/live/useLiveUpdates';
+import { currentCharacter } from '~/composables/useCharacter';
 import { DOPAMINE_CATEGORY_LABELS as LABELS } from '~/composables/useMonitoring';
+import { wellbeingWarning } from '~/composables/utils/vitals';
 import FocusContractForm from '~/features/monitoring/components/FocusContractForm.vue';
 import {
   useFocusContracts,
@@ -149,6 +171,9 @@ const {
   confirmExit,
   emergency,
 } = useFocusContracts();
+
+/** Salvaguarda de bem-estar (Fase 13, item 19): só sugere, nunca encerra sozinha. */
+const warning = computed(() => wellbeingWarning(currentCharacter.value));
 
 const making = ref(false);
 const phrase = ref('');

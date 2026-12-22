@@ -3,6 +3,7 @@ import { gameStatus } from '../gamification/rules/character-snapshot.util';
 import { localDayKey, normalizeTzOffset } from '../gamification/rules/game-days.util';
 import { CharacterService } from '../gamification/services/character.service';
 import { GameLedgerService } from '../gamification/services/game-ledger.service';
+import { FocusContractService } from '../monitoring/services/focus-contract.service';
 import { InterventionEngineService } from '../monitoring/services/intervention-engine.service';
 import {
   DomainEvents,
@@ -10,7 +11,7 @@ import {
   type GameRewardGrantedEvent,
   type VitalChangedEvent,
 } from '../shared/events';
-import { VITAL_ALERT_TEXT, crossedCritical, type AlertVital } from './vital-alert.util';
+import { CONTRACT_HINT, VITAL_ALERT_TEXT, crossedCritical, type AlertVital } from './vital-alert.util';
 
 /** Cria o aviso leve quando um vital fica crítico, no máximo um por vital por dia. */
 @Injectable()
@@ -19,6 +20,7 @@ export class VitalAlertsListener {
     private readonly character: CharacterService,
     private readonly ledger: GameLedgerService,
     private readonly interventions: InterventionEngineService,
+    private readonly contracts: FocusContractService,
   ) {}
 
   @OnDomainEvent(DomainEvents.VitalChanged)
@@ -54,13 +56,17 @@ export class VitalAlertsListener {
     const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
     const warned = (state.extra?.vitalAlerts as Partial<Record<AlertVital, string>> | undefined) ?? {};
     if (warned[vital] === today) return;
+    const { title, message } = VITAL_ALERT_TEXT[vital];
+    // só sugere: quem encerra o contrato é a pessoa. A Vida é do jogo e não entra na salvaguarda
+    const hint = vital !== 'hp' && (await this.contracts.isActive(userId, now)) ? CONTRACT_HINT : '';
     await this.interventions.createIntervention({
       userId,
       origin: 'vitals',
       triggerType: 'vital-critical',
       // as Quests de Recuperação devolvem Sanidade e Energia; a Vida volta com missões
       actionType: vital === 'hp' ? 'gentle-nudge' : 'suggest-recovery',
-      ...VITAL_ALERT_TEXT[vital],
+      title,
+      message: message + hint,
     });
     await this.ledger.setExtra(userId, { vitalAlerts: { ...warned, [vital]: today } });
   }

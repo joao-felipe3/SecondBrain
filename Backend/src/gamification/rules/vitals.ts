@@ -14,6 +14,8 @@ export const VITAL_CAUSES = [
   'quest',
   'potion',
   'interruption',
+  // Fase 13: a mesma quebra de foco, vista pelo Guardião do OS
+  'distraction',
   'deadline',
   'retreat',
   // Fase 14: foco longo sem pausa e check-in opcional de estresse
