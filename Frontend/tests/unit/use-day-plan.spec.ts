@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h, ref, type Ref } from 'vue';
 import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 import { resetDayPlanState, useDayPlan } from '~/composables/useDayPlan';
+import { useRiskAlerts } from '~/composables/useRiskAlerts';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
@@ -234,6 +235,28 @@ describe('useDayPlan', () => {
     await vi.advanceTimersByTimeAsync(600);
     await flushPromises();
     expect(api.post).toHaveBeenCalledTimes(1); // no mesmo dia, não pede de novo
+  });
+
+  it('o app pede os alertas de qualquer sala e lê o plano de novo quando o dia vira', async () => {
+    api.get.mockResolvedValue({ data: serverPlan(), error: null });
+    api.post.mockResolvedValue({ data: { created: 1, risks: 1 }, error: null });
+    const App = defineComponent({
+      setup() {
+        useRiskAlerts();
+        return () => null;
+      },
+    });
+    wrapper = mount(App);
+    await flushPromises();
+    expect(String(api.post.mock.calls[0]![0])).toContain('/day-plan/alerts?');
+
+    api.get.mockClear();
+    vi.setSystemTime(Date.now() + 24 * 60 * 60_000);
+    document.dispatchEvent(new Event('visibilitychange'));
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    const asked = api.get.mock.calls.map(([path]) => String(path));
+    expect(asked.some((path) => path.includes(`date=${todayKey()}`))).toBe(true);
   });
 
   it('não pede alertas para outro dia nem sem risco', async () => {

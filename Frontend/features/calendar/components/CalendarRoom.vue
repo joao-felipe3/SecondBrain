@@ -1,7 +1,7 @@
 <template>
   <div class="calendar-viewport" :class="{ 'is-dragging': !!drag.dragging.value }">
     <!-- Desktop e tablet deitado: a Sala de Campanhas pintada, com o calendário encaixado no quadro -->
-    <div v-if="layoutMode === 'scene'" class="stage">
+    <div v-if="layoutMode === 'scene'" class="stage" :style="safeBandVars">
       <img
         class="bg"
         :src="CALENDAR_BG_URL"
@@ -11,8 +11,6 @@
       />
       <CalendarProps />
       <CalendarFlames />
-
-      <CalendarFilters />
 
       <!-- placa pendurada: mês (ou semana) mostrado, com as setas -->
       <header class="sign" :style="rectStyle(CALENDAR_RECTS.sign)">
@@ -75,6 +73,14 @@
         >
           <span class="plaque-text">{{ option.label }}</span>
         </button>
+        <button
+          type="button"
+          class="plaque"
+          title="Revisão da semana (tecla R)"
+          @click="openWeeklyReview()"
+        >
+          <span class="plaque-text">Revisão</span>
+        </button>
       </nav>
 
       <!-- rolo da direita: agenda do dia e dos próximos dias -->
@@ -90,6 +96,17 @@
       @open="openItem"
       @back="goBack"
     />
+
+    <template v-if="layoutMode === 'scene'">
+      <!-- presos à janela, não à pintura: o palco passa das bordas da tela -->
+      <CalendarFilters />
+      <!-- em telas muito largas o palco não chega aos lados: a mesma arte, desfocada, completa a parede -->
+      <div
+        class="backdrop"
+        :style="{ backgroundImage: `url('${CALENDAR_BG_URL}')` }"
+        aria-hidden="true"
+      />
+    </template>
 
     <!-- missão sendo arrastada -->
     <div
@@ -116,6 +133,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import CalendarFilters from '~/features/calendar/components/CalendarFilters.vue';
 import { useRouter } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
+import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useCalendar, type CalendarView } from '~/features/calendar/composables/useCalendar';
 import { useCalendarDrag } from '~/features/calendar/composables/useCalendarDrag';
@@ -124,6 +142,7 @@ import {
   CALENDAR_BG_URL,
   CALENDAR_PARCHMENT_URL,
   CALENDAR_RECTS,
+  CALENDAR_SAFE_BAND,
   PARCHMENT_SLICE,
   isCompactCalendar,
   rectStyle,
@@ -231,6 +250,11 @@ onMounted(() => {
 });
 onBeforeUnmount(() => window.removeEventListener('resize', checkLayout));
 
+const safeBandVars = {
+  '--band-top': String(CALENDAR_SAFE_BAND.top),
+  '--band-bottom': String(CALENDAR_SAFE_BAND.bottom),
+};
+
 // o pergaminho é uma imagem de nove partes: os cantos (pregos e rasgos) não esticam
 const sliceWidth = `${((PARCHMENT_SLICE / 3840) * 100).toFixed(4)}cqw`;
 const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fill / ${sliceWidth} / 0 stretch`;
@@ -240,6 +264,7 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
 .calendar-viewport {
   position: fixed;
   inset: 0;
+  isolation: isolate;
   overflow: hidden;
   background: #0d0806;
   color: #f3dcaa;
@@ -253,13 +278,21 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
 /*
  * Palco com a proporção da arte, ampliado até cobrir a tela. Em janelas mais largas que a arte sobra
  * altura; o corte cai mais embaixo (no tapete) do que em cima, onde ficam os estandartes e a placa.
+ * Dois limites mantêm a faixa segura (placa do mês até as placas de latão) na tela: o palco sobe o que
+ * faltar embaixo e para de crescer quando a faixa já ocupa a altura toda.
  */
 .stage {
-  --stage-w: max(100vw, calc(100dvh * 3840 / 2143));
+  --cover-w: max(100vw, calc(100dvh * 3840 / 2143));
+  --band-w: calc(100dvh * 3840 / 2143 / (var(--band-bottom) - var(--band-top)));
+  --stage-w: min(var(--cover-w), var(--band-w));
   --stage-h: calc(var(--stage-w) * 2143 / 3840);
   position: absolute;
-  left: calc((100vw - var(--stage-w)) / 2);
-  top: calc((100dvh - var(--stage-h)) * 0.25);
+  /* centralizado; em telas quase quadradas anda para a esquerda até a agenda (91%) caber, sem cortar o quadro (28%) */
+  left: max(
+    min(calc((100vw - var(--stage-w)) / 2), calc(100vw - var(--stage-w) * 0.93)),
+    calc(var(--stage-w) * -0.28)
+  );
+  top: min(calc((100dvh - var(--stage-h)) * 0.25), calc(100dvh - var(--stage-h) * var(--band-bottom)));
   width: var(--stage-w);
   height: var(--stage-h);
   container-type: size;
@@ -273,6 +306,36 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
   object-fit: fill;
   pointer-events: none;
   user-select: none;
+}
+
+.backdrop {
+  display: none;
+}
+
+/* mais larga que a faixa segura: 3840 / 2143 / 0,8 = 2,24 */
+@media (min-aspect-ratio: 224 / 100) {
+  .backdrop {
+    position: absolute;
+    inset: -30px;
+    z-index: -1;
+    display: block;
+    background-position: center;
+    background-size: cover;
+    filter: blur(14px) brightness(0.8);
+    pointer-events: none;
+  }
+
+  /* as bordas da arte se dissolvem no fundo, sem emenda */
+  .bg {
+    --fade: clamp(0px, calc((100vw - var(--stage-w)) / 2), 5cqw);
+    -webkit-mask: linear-gradient(
+      90deg,
+      transparent,
+      #000 var(--fade) calc(100% - var(--fade)),
+      transparent
+    );
+    mask: linear-gradient(90deg, transparent, #000 var(--fade) calc(100% - var(--fade)), transparent);
+  }
 }
 
 /* ---------- placa ---------- */
@@ -408,7 +471,7 @@ const parchmentBorder = `url('${CALENDAR_PARCHMENT_URL}') ${PARCHMENT_SLICE} fil
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 31%;
+  width: 24%;
   aspect-ratio: 150 / 41;
   padding: 0;
   border: 0;

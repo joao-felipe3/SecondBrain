@@ -7,6 +7,7 @@ import {
   CALENDAR_IMAGE,
   CALENDAR_PARCHMENT_URL,
   CALENDAR_RECTS,
+  CALENDAR_SAFE_BAND,
   PARCHMENT_SLICE,
   calendarFlameStyle,
   isCompactCalendar,
@@ -53,6 +54,16 @@ describe('geometria da Sala de Campanhas', () => {
     expect(
       inside({ ...CALENDAR_RECTS.bar, h: CALENDAR_RECTS.bar.h }, { x: 0.28, y: 0, w: 0.405, h: 1 }),
     ).toBe(true);
+  });
+
+  it('a faixa que nunca sai da tela contém a placa, o quadro, a agenda e as placas de latão', () => {
+    for (const [name, rect] of rects) {
+      expect(rect.y, name).toBeGreaterThan(CALENDAR_SAFE_BAND.top);
+      expect(rect.y + rect.h, name).toBeLessThan(CALENDAR_SAFE_BAND.bottom);
+    }
+    // o CSS do fundo desfocado usa esta proporção (3840 / 2143 / 0,8)
+    const band = CALENDAR_SAFE_BAND.bottom - CALENDAR_SAFE_BAND.top;
+    expect(CALENDAR_IMAGE.w / CALENDAR_IMAGE.h / band).toBeCloseTo(2.24, 2);
   });
 
   it('a grade dá a cada dia espaço de sobra para o número e as marcas', () => {
