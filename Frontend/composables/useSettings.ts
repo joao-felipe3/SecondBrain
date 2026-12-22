@@ -74,6 +74,9 @@ export interface Settings {
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
   rpePromptEnabled: boolean;
+  ultradianBreakEnabled: boolean;
+  /** Minutos de foco até sugerir a pausa; 0 usa o ritmo aprendido. */
+  ultradianBreakMinutes: number;
   pushNotificationsEnabled: boolean;
   quietHoursUseRoutineSleep: boolean;
   quietHoursStart: number;
@@ -159,6 +162,8 @@ export const DEFAULT_SETTINGS: Settings = {
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
   rpePromptEnabled: true,
+  ultradianBreakEnabled: true,
+  ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

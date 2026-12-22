@@ -68,6 +68,16 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
   seguinte, e uma leitura nova zera o gasto.
 - Não é penalidade: vale também no Modo Gentil e não entra no pipeline da Fase 9.
 
+### 2.7 Recuperação e pausa ultradiana
+
+- O relógio do foco vive no navegador, então é ele que percebe a hora da pausa. O servidor cria o aviso, uma vez por
+  sequência, e decide os prêmios.
+- A pausa só sugere: não para o relógio, não tem som e não cobra quem adia ou deixa passar.
+- Os prêmios de Sanidade entram com as causas `recovery` e `break`, com `causeKey`. A Energia das quests sai do gasto do
+  dia (`extra.energySpent`), então nunca passa da leitura da pessoa.
+- Os avisos dos vitais usam o cartão próprio, com ou sem a Vigília; o cartão dela espera enquanto houver um.
+- `src/recovery/` fica fora da gamificação porque também depende da Vigília e da Aventura.
+
 ## 3. Drivers
 
 - Permitir duas branches ao mesmo tempo com poucos conflitos.
@@ -86,6 +96,7 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - `Backend/src/gamification/rules/character-snapshot.util.ts`
 - `Backend/src/gamification/rules/effort.util.ts`, `schemas/effort-log.schema.ts` e `services/effort.service.ts`
 - `Backend/src/monitoring/rules/intervention-types.ts`
+- `Backend/src/recovery/`, `Frontend/composables/useRecovery.ts` e `Frontend/features/recovery/`
 - `Frontend/composables/useMonitoring.ts` e `Frontend/composables/utils/character.ts` (tipos)
 
 ## 6. Consequências
@@ -98,6 +109,7 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 
 - `Backend/tests/unit/gamification/vitals-contract.spec.ts`: a mesma quebra avisada por dois lados cobra uma vez.
 - `Backend/tests/unit/gamification/effort.integration.spec.ts`: desconto, acerto pela resposta e volta no dia seguinte.
+- `Backend/tests/unit/recovery/` e `Frontend/tests/unit/recovery.spec.ts`: prêmios, limites, ritmo e a pausa.
 - `Backend/tests/unit/monitoring/intervention-types.spec.ts`: prioridade, avisos repetidos e origem.
 
 ## 8. ADRs Relacionadas

@@ -12,72 +12,75 @@
       O jogo está desligado nas configurações, então os vitais não mudam.
     </p>
 
-    <ul v-else class="list">
-      <li v-for="v in data.vitals" :key="v.vital" class="vital" :data-vital="v.vital">
-        <div class="head">
-          <span class="name"
-            ><span aria-hidden="true">{{ VITAL_INFO[v.vital].icon }}</span>
-            {{ VITAL_INFO[v.vital].name }}</span
-          >
-          <template v-if="v.enabled">
-            <span v-if="LEVEL_LABELS[v.level]" class="level" :class="`is-${v.level}`">{{
-              LEVEL_LABELS[v.level]
-            }}</span>
-            <strong class="value">{{ v.value }}/{{ v.max }}</strong>
-          </template>
-        </div>
-
-        <p v-if="!v.enabled" class="note">Desligada. Você pode ligar nas configurações do jogo.</p>
-        <template v-else>
-          <div class="row">
-            <div
-              class="track"
-              role="progressbar"
-              :aria-label="VITAL_INFO[v.vital].name"
-              aria-valuemin="0"
-              :aria-valuemax="v.max"
-              :aria-valuenow="v.value"
+    <template v-else>
+      <button type="button" class="recover" @click="openRecovery">🌬️ Quests de Recuperação</button>
+      <ul class="list">
+        <li v-for="v in data.vitals" :key="v.vital" class="vital" :data-vital="v.vital">
+          <div class="head">
+            <span class="name"
+              ><span aria-hidden="true">{{ VITAL_INFO[v.vital].icon }}</span>
+              {{ VITAL_INFO[v.vital].name }}</span
             >
-              <span
-                class="fill"
-                :class="`is-${v.vital}`"
-                :style="{ width: `${percentOf(v.value, v.max)}%` }"
-              ></span>
-            </div>
-            <div class="spark" role="img" :aria-label="`Tendência: ${trendSummary(v.trend)}`">
-              <i
-                v-for="p in v.trend"
-                :key="p.day"
-                :class="p.value === null ? 'is-unknown' : `is-${v.vital}`"
-                :style="{ height: p.value === null ? '2px' : `${barHeight(p.value, v.max)}%` }"
-              ></i>
-            </div>
+            <template v-if="v.enabled">
+              <span v-if="LEVEL_LABELS[v.level]" class="level" :class="`is-${v.level}`">{{
+                LEVEL_LABELS[v.level]
+              }}</span>
+              <strong class="value">{{ v.value }}/{{ v.max }}</strong>
+            </template>
           </div>
-          <p class="note">
-            <template v-if="v.estimated">Valor de partida, ainda sem registro seu. </template>
-            <template v-else>{{ trendSummary(v.trend) }}. </template>
-            {{ VITAL_INFO[v.vital].about }}
-          </p>
-          <p v-if="v.effect" class="effect" :class="`is-${v.effect.kind}`">
-            <strong>{{ v.effect.name }}:</strong> {{ v.effect.description }}
-          </p>
-          <p v-if="v.vital === 'sanity' && data.pressure?.length" class="note pressure">
-            Pesou em 7 dias:
-            {{ data.pressure.map((p) => `${p.label} ${p.count}× (${signed(p.delta)})`).join(' · ') }}
-          </p>
-          <details v-if="v.reasons.length" class="why">
-            <summary>Por que mudou</summary>
-            <ul>
-              <li v-for="(r, i) in v.reasons" :key="`${r.at}:${i}`">
-                <strong v-if="r.delta !== null" class="delta">{{ signed(r.delta) }}</strong>
-                <span>{{ r.label }}</span>
-                <small>{{ dayLabel(r.at) }}, {{ SOURCE_LABELS[r.source] }}</small>
-              </li>
-            </ul>
-          </details>
-        </template>
-      </li>
-    </ul>
+
+          <p v-if="!v.enabled" class="note">Desligada. Você pode ligar nas configurações do jogo.</p>
+          <template v-else>
+            <div class="row">
+              <div
+                class="track"
+                role="progressbar"
+                :aria-label="VITAL_INFO[v.vital].name"
+                aria-valuemin="0"
+                :aria-valuemax="v.max"
+                :aria-valuenow="v.value"
+              >
+                <span
+                  class="fill"
+                  :class="`is-${v.vital}`"
+                  :style="{ width: `${percentOf(v.value, v.max)}%` }"
+                ></span>
+              </div>
+              <div class="spark" role="img" :aria-label="`Tendência: ${trendSummary(v.trend)}`">
+                <i
+                  v-for="p in v.trend"
+                  :key="p.day"
+                  :class="p.value === null ? 'is-unknown' : `is-${v.vital}`"
+                  :style="{ height: p.value === null ? '2px' : `${barHeight(p.value, v.max)}%` }"
+                ></i>
+              </div>
+            </div>
+            <p class="note">
+              <template v-if="v.estimated">Valor de partida, ainda sem registro seu. </template>
+              <template v-else>{{ trendSummary(v.trend) }}. </template>
+              {{ VITAL_INFO[v.vital].about }}
+            </p>
+            <p v-if="v.effect" class="effect" :class="`is-${v.effect.kind}`">
+              <strong>{{ v.effect.name }}:</strong> {{ v.effect.description }}
+            </p>
+            <p v-if="v.vital === 'sanity' && data.pressure?.length" class="note pressure">
+              Pesou em 7 dias:
+              {{ data.pressure.map((p) => `${p.label} ${p.count}× (${signed(p.delta)})`).join(' · ') }}
+            </p>
+            <details v-if="v.reasons.length" class="why">
+              <summary>Por que mudou</summary>
+              <ul>
+                <li v-for="(r, i) in v.reasons" :key="`${r.at}:${i}`">
+                  <strong v-if="r.delta !== null" class="delta">{{ signed(r.delta) }}</strong>
+                  <span>{{ r.label }}</span>
+                  <small>{{ dayLabel(r.at) }}, {{ SOURCE_LABELS[r.source] }}</small>
+                </li>
+              </ul>
+            </details>
+          </template>
+        </li>
+      </ul>
+    </template>
   </section>
 </template>
 
@@ -85,6 +88,7 @@
 import { ref, watch } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useRecovery } from '~/composables/useRecovery';
 import { getUserId } from '~/composables/utils/userId';
 import {
   LEVEL_LABELS,
@@ -96,6 +100,7 @@ import {
 } from '~/composables/utils/vitals';
 
 const { get } = useApiFetch();
+const { open: openRecovery } = useRecovery();
 const data = ref<VitalsResponse | null>(null);
 const failed = ref(false);
 let request = 0;
@@ -126,6 +131,24 @@ const dayLabel = (at: string) =>
 </script>
 
 <style scoped>
+.recover {
+  min-height: 2.5rem;
+  margin: 0 0 12px;
+  padding: 4px 16px;
+  font: inherit;
+  font-weight: 700;
+  color: #35190a;
+  background: #f3d27a;
+  border: 1.5px solid #6a4520;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.recover:focus-visible {
+  outline: 2px solid #6a3412;
+  outline-offset: 2px;
+}
+
 .list,
 .why ul {
   margin: 0;

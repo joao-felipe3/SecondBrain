@@ -17,6 +17,7 @@ import { chainOf } from '../content/chain.content';
 import { CURRENT_STORY } from '../content/forest';
 import { REGION_ORDER, contentOf } from '../content/regions';
 import {
+  addHerbs,
   brewPotion,
   completeFocus,
   endingOfRegion,
@@ -198,6 +199,14 @@ export class AdventureService {
       userId,
       this.rule(() => brewPotion(campaignOf(doc))),
     );
+  }
+
+  /** Ervas de fora da campanha (Quest de Recuperação). Devolve quantas couberam na bolsa. */
+  async gainHerbs(userId: string, amount: number): Promise<number> {
+    const doc = await this.load(userId);
+    const herbs = addHerbs(campaignOf(doc), amount);
+    await this.states.updateOne({ userId: String(userId) }, { $set: { herbs } });
+    return herbs - doc.herbs;
   }
 
   /** Só gasta a poção se ela recuperar alguma coisa. */

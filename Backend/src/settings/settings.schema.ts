@@ -239,6 +239,12 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.rpePromptEnabled })
   rpePromptEnabled: boolean;
 
+  @Prop({ default: SETTINGS_DEFAULTS.ultradianBreakEnabled })
+  ultradianBreakEnabled: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.ultradianBreakMinutes })
+  ultradianBreakMinutes: number;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

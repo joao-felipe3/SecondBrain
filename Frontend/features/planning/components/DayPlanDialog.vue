@@ -9,6 +9,18 @@
   >
     <div v-if="isOpen" class="dp-scroll">
       <ScrollPanel title="Plano do Dia" :subtitle="subtitle" @close="close">
+        <!-- com a Sanidade crítica, recuperar vem antes de qualquer missão (Fase 14, item 20) -->
+        <section v-if="recoverFirst" class="dp-section" aria-label="Recuperar primeiro">
+          <h3><span class="dp-seal" aria-hidden="true">☾</span> Recuperar primeiro</h3>
+          <ul class="dp-list">
+            <li class="dp-item">
+              <span class="dp-name">Quest de Recuperação</span>
+              <span class="dp-chip">2 ou 10 min</span>
+              <button type="button" class="dp-btn" @click="recover">Começar</button>
+            </li>
+          </ul>
+        </section>
+
         <p v-if="isEmpty" class="dp-empty">
           Nada pede pressa hoje. Aproveite para adiantar o que quiser.
         </p>
@@ -109,6 +121,9 @@ import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
 import { capacityNote } from '~/composables/utils/dayEnergy';
 import { lightDayNote } from '~/composables/utils/effort';
+import { currentCharacter } from '~/composables/useCharacter';
+import { useRecovery } from '~/composables/useRecovery';
+import { criticalVitals } from '~/composables/utils/vitals';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
 
@@ -152,7 +167,18 @@ watch(isOpen, (open) => {
   void ensureSettings();
 });
 
+const { open: openRecovery } = useRecovery();
+const recoverFirst = computed(
+  () =>
+    currentCharacter.value?.status === 'active' &&
+    criticalVitals(currentCharacter.value).includes('sanity'),
+);
+
 const close = () => closeDayPlan();
+const recover = () => {
+  close();
+  openRecovery();
+};
 const goToReview = () => {
   close();
   openWeeklyReview();

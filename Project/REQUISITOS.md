@@ -24,7 +24,7 @@
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
-| Fase 14 - Vitais do Herói                         | 26    | 18/26       | 18/26      | 19/26      | 0/26       | 🟡 Fatia 4  |
+| Fase 14 - Vitais do Herói                         | 26    | 25/26       | 25/26      | 26/26      | 0/26       | 🟡 Fatia 5  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
 | Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
@@ -1229,13 +1229,13 @@
 
 | #   | Requisito                                                                                                                                                                                           | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 20  | Quando Sanidade/Estresse atingir limiar crítico, sugerir e priorizar “Quests de Recuperação” no lugar de trabalho pesado                                                                            | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 21  | Quests de recuperação guiadas e marcadas manualmente nesta fase: “Caminhada de Fluxo Óptico” e “Suspiro Fisiológico” (guia visual de 2 min). A validação por passos e batimento fica para a Fase 17 | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 22  | Recompensas de recuperação devem restaurar Energia/Sanidade e/ou conceder poções (itens) para uso posterior                                                                                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 23  | Aprender o ritmo ultradiano do usuário usando logs de sessões (ex.: >90 min sem pausa correlaciona com estresse/sono ruim)                                                                          | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 24  | Intervenção preditiva: emitir evento de pausa por volta de 80 min de foco (configurável) para evitar pico de estresse                                                                               | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 25  | Mensagem narrativa de intervenção (“portal fecha em 5 min…”) com opção de bypass/adiar (controle do usuário)                                                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 26  | Recompensar o usuário por respeitar cooldown biológico (XP/buffs/itens), sem punições agressivas                                                                                                    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | Quando Sanidade/Estresse atingir limiar crítico, sugerir e priorizar “Quests de Recuperação” no lugar de trabalho pesado                                                                            | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 21  | Quests de recuperação guiadas e marcadas manualmente nesta fase: “Caminhada de Fluxo Óptico” e “Suspiro Fisiológico” (guia visual de 2 min). A validação por passos e batimento fica para a Fase 17 | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 22  | Recompensas de recuperação devem restaurar Energia/Sanidade e/ou conceder poções (itens) para uso posterior                                                                                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 23  | Aprender o ritmo ultradiano do usuário usando logs de sessões (ex.: >90 min sem pausa correlaciona com estresse/sono ruim)                                                                          | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 24  | Intervenção preditiva: emitir evento de pausa por volta de 80 min de foco (configurável) para evitar pico de estresse                                                                               | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 25  | Mensagem narrativa de intervenção (“portal fecha em 5 min…”) com opção de bypass/adiar (controle do usuário)                                                                                        | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 26  | Recompensar o usuário por respeitar cooldown biológico (XP/buffs/itens), sem punições agressivas                                                                                                    | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ---
 

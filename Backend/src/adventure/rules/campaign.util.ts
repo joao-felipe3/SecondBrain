@@ -77,7 +77,7 @@ export function newCampaign(version: StoryVersion = CURRENT_STORY): CampaignStat
 }
 
 /** O que não cabe na bolsa fica para trás. */
-function addHerbs(state: CampaignState, delta: number): number {
+export function addHerbs(state: CampaignState, delta: number): number {
   const cap = contentOf(state).tuning.herbCap ?? Infinity;
   return Math.max(0, Math.min(cap, state.herbs + delta));
 }

@@ -99,13 +99,15 @@ describe('Cartão do aviso de vital crítico', () => {
     expect(w.find('.vital-alert').exists()).toBe(false);
   });
 
-  it('com a Vigília ligada, deixa o aviso para o cartão dela', async () => {
+  it('com a Vigília ligada, o aviso dos vitais continua aqui, e some no modo foco', async () => {
     useSettings().settings.value = { monitoringEnabled: true, monitoringPaused: false } as any;
     http.get.mockResolvedValue([alert]);
     show({ energy: 5 });
     const w = mount(VitalAlertCard);
+    const focused = mount(VitalAlertCard, { props: { focusMode: true } });
     await wait();
     expect(http.get).toHaveBeenCalled();
-    expect(w.find('.vital-alert').exists()).toBe(false);
+    expect(w.find('.vital-alert').exists()).toBe(true);
+    expect(focused.find('.vital-alert').exists()).toBe(false);
   });
 });

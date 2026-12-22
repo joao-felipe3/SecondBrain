@@ -90,7 +90,7 @@ export class EnergyReaderService {
   async spend(
     userId: string,
     amount: number,
-    cause: Extract<VitalCause, 'effort' | 'rpe'>,
+    cause: Extract<VitalCause, 'effort' | 'rpe' | 'recovery'>,
     now: Date = new Date(),
   ): Promise<number> {
     const before = await this.read(userId, now);
@@ -108,7 +108,7 @@ export class EnergyReaderService {
       vital: 'energy',
       delta,
       value: level,
-      source: cause === 'rpe' ? 'manual' : 'app',
+      source: cause === 'effort' ? 'app' : 'manual',
       cause,
       occurredAt: now,
     } as const;

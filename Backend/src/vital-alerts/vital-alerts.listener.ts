@@ -58,8 +58,8 @@ export class VitalAlertsListener {
       userId,
       origin: 'vitals',
       triggerType: 'vital-critical',
-      // `suggest-recovery` espera as Quests de Recuperação; até lá o aviso só pede um "Entendido"
-      actionType: 'gentle-nudge',
+      // as Quests de Recuperação devolvem Sanidade e Energia; a Vida volta com missões
+      actionType: vital === 'hp' ? 'gentle-nudge' : 'suggest-recovery',
       ...VITAL_ALERT_TEXT[vital],
     });
     await this.ledger.setExtra(userId, { vitalAlerts: { ...warned, [vital]: today } });

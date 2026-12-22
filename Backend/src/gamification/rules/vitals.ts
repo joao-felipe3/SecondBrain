@@ -22,6 +22,9 @@ export const VITAL_CAUSES = [
   // Fase 14: o esforço da tarefa concluída e o acerto pela resposta da pessoa
   'effort',
   'rpe',
+  // Fase 14: Quest de Recuperação e pausa ultradiana respeitada
+  'recovery',
+  'break',
 ] as const;
 export type VitalCause = (typeof VITAL_CAUSES)[number];
 

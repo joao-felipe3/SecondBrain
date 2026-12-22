@@ -107,4 +107,6 @@ export const CAUSE_LABELS: Record<VitalCause, string> = {
   stress: 'Check-in de estresse',
   effort: 'Esforço da missão',
   rpe: 'Sua resposta sobre o esforço',
+  recovery: 'Quest de Recuperação',
+  break: 'Pausa respeitada',
 };

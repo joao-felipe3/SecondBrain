@@ -71,10 +71,46 @@
         :disabled="!settings.gamificationEnabled"
       />
     </div>
+    <v-checkbox
+      v-model="settings.ultradianBreakEnabled"
+      label="Sugerir uma pausa no foco longo"
+      hint="Um aviso discreto, sem som, inclusive no Bloco Maker. Adiar ou deixar passar não custa nada."
+      persistent-hint
+      :color="accent"
+      :disabled="!settings.gamificationEnabled"
+    />
+    <template v-if="settings.ultradianBreakEnabled">
+      <v-checkbox
+        v-model="learnsRhythm"
+        label="Aprender o meu ritmo"
+        :hint="rhythmHint"
+        persistent-hint
+        :color="accent"
+        :disabled="!settings.gamificationEnabled"
+      />
+      <div v-if="!learnsRhythm" class="cfg-slider">
+        <label class="cfg-slider-label" for="cfg-ultradianBreakMinutes">
+          Sugerir a pausa depois de: <strong>{{ settings.ultradianBreakMinutes }} min</strong>
+        </label>
+        <v-slider
+          id="cfg-ultradianBreakMinutes"
+          v-model="settings.ultradianBreakMinutes"
+          :min="60"
+          :max="90"
+          :step="5"
+          :color="accent"
+          :disabled="!settings.gamificationEnabled"
+        />
+      </div>
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useRecovery } from '~/composables/useRecovery';
+import { rhythmText } from '~/composables/utils/recovery';
+
 interface VitalsSettings {
   gamificationEnabled: boolean;
   dayModesEnabled: boolean;
@@ -86,11 +122,27 @@ interface VitalsSettings {
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
   rpePromptEnabled: boolean;
+  ultradianBreakEnabled: boolean;
+  ultradianBreakMinutes: number;
 }
 
 /** O rascunho das configurações do diálogo, editado no lugar. */
 const settings = defineModel<VitalsSettings>('settings', { required: true });
 defineProps<{ accent: string }>();
+
+const { view } = useRecovery();
+/** 0 no servidor quer dizer "use o ritmo aprendido". */
+const learnsRhythm = computed({
+  get: () => !settings.value.ultradianBreakMinutes,
+  set: (learns: boolean) => {
+    settings.value.ultradianBreakMinutes = learns ? 0 : (view.value?.rhythm.minutes ?? 80);
+  },
+});
+const rhythmHint = computed(() =>
+  view.value && learnsRhythm.value && view.value.rhythm.source !== 'fixed'
+    ? rhythmText(view.value.rhythm)
+    : 'O app observa as suas sequências longas de foco e ajusta o aviso, sempre entre 60 e 90 min.',
+);
 
 const SLIDERS = [
   { key: 'dayBerserkMargin', label: 'Berserk: pontos acima da média', min: 5, max: 40 },

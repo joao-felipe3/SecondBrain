@@ -72,9 +72,8 @@ Escolhas de implementação, a confirmar no QA (números em `Backend/src/gamific
 - **Estresse:** calma +5, normal 0, alta −10. Uma resposta por período de 6 h.
 - **Avisos:** um por dia para Vida, Energia e Sanidade. No Modo Gentil, a Vida não avisa. A Durabilidade fica com o aviso
   da armadura avariada.
-- **Onde aparece:** com a Vigília ligada, no cartão dela; desligada, num cartão próprio (`VitalAlertCard.vue`).
-- O aviso usa a ação `gentle-nudge`. A Fatia 5 troca por `suggest-recovery`, e o cartão da Vigília (Fase 13) vai precisar
-  de um rótulo para ela.
+- **Onde aparece:** num cartão próprio (`VitalAlertCard.vue`), com ou sem a Vigília. Desde a Fatia 5, Energia e Sanidade
+  usam a ação `suggest-recovery`, que abre as Quests de Recuperação; a Vida segue com `gentle-nudge`.
 
 ### Fatia 4: RPE e custo
 
@@ -105,10 +104,30 @@ Escolhas de implementação, a confirmar no QA:
 
 ### Fatia 5: recuperação e ritmo ultradiano
 
-- [ ] Quests de Recuperação guiadas: caminhada e suspiro fisiológico de 2 min (20, 21).
-- [ ] Recompensas que restauram Energia e Sanidade ou dão poções (22).
-- [ ] Aprender o ritmo pelas sessões e sugerir pausa por volta de 80 min (`ultradian-break`) (23, 24).
-- [ ] Mensagem narrativa com adiar e deixar passar; bônus por respeitar a pausa (25, 26).
+- [x] Quests de Recuperação guiadas: caminhada e suspiro fisiológico de 2 min (20, 21).
+- [x] Recompensas que restauram Energia e Sanidade ou dão poções (22).
+- [x] Aprender o ritmo pelas sessões e sugerir pausa por volta de 80 min (`ultradian-break`) (23, 24).
+- [x] Mensagem narrativa com adiar e deixar passar; bônus por respeitar a pausa (25, 26).
+- [ ] QA da Fatia 5 com dados reais.
+
+Decisões do João (22/12/2026), com os números em `Backend/src/recovery/`:
+
+- **Suspiro fisiológico (2 min):** +8 de Sanidade e +3 de Energia. **Caminhada (10 min):** +12 e +8. Cada uma dá 5 XP e
+  1 erva (3 ervas viram uma poção). A Energia só devolve o que foi gasto no dia.
+- **Limite:** 3 quests com prêmio por dia, com 1 h entre elas.
+- **Pausa por volta de 80 min de foco**, também no Bloco Maker, sem som e sem parar o relógio sozinha. "Pausar agora"
+  para o relógio e não conta como interrupção. Respeitar dá +5 de Sanidade e 5 XP; adiar ou deixar passar não custa.
+- **Ritmo:** com 10 sequências longas, o app ajusta os 80 min, entre 60 e 90. A pessoa pode fixar um valor.
+- **Sanidade crítica:** a Quest de Recuperação abre o Plano do Dia, antes das missões leves. Nada é bloqueado.
+
+Escolhas de implementação, a confirmar no QA:
+
+- Fora do limite, a quest não dá nada, nem Sanidade e Energia.
+- Sequência longa é a de 45 min ou mais. O ritmo é a mediana delas; as que tiveram interrupção ou estresse alto depois
+  pesam em dobro.
+- O bônus da pausa pede um aviso naquela sequência e 3 min parados, mesmo que a pessoa pause por outro botão.
+- O aviso de Vida continua só com "Entendido". Com um vital crítico aberto, o da pausa não aparece.
+- Começar uma quest com o foco correndo pausa o relógio. A caminhada segue com a janela fechada.
 
 ## 2. Depois do merge das duas fases
 

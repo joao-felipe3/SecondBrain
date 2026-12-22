@@ -62,6 +62,8 @@ export const PRODUCTIVITY_LIMITS = {
   daySurvivalFloor: { min: 0, max: 60 },
   /** Fase 14: minutos de foco sem pausa a partir dos quais a Sanidade cai. */
   longFocusMinutes: { min: 60, max: 180 },
+  /** Fase 14: minutos de foco até sugerir a pausa; 0 usa o ritmo aprendido. */
+  ultradianBreakMinutes: { min: 0, max: 90 },
 } as const satisfies Record<string, NumericLimit>;
 
 export type ProductivityNumericKey = keyof typeof PRODUCTIVITY_LIMITS;
@@ -87,6 +89,7 @@ export const GAME_BOOLEAN_KEYS = [
   'vitalInteractionsEnabled',
   'vitalAlertsEnabled',
   'rpePromptEnabled',
+  'ultradianBreakEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -229,6 +232,8 @@ export const SETTINGS_DEFAULTS = {
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
   rpePromptEnabled: true,
+  ultradianBreakEnabled: true,
+  ultradianBreakMinutes: 0,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

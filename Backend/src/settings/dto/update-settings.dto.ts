@@ -292,4 +292,12 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   rpePromptEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  ultradianBreakEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  ultradianBreakMinutes?: number;
 }

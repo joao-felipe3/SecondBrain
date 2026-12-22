@@ -17,8 +17,11 @@
       <RogueliteRetreatNotice />
       <SentinelPill v-if="!isFocusMode" />
       <BrainDumpDrawer v-if="!isFocusMode" />
-      <GentleInterventionCard v-if="!isFocusMode" />
-      <VitalAlertCard v-if="!isFocusMode" />
+      <!-- os dois cartões usam o mesmo canto: o aviso dos vitais vem antes do da Vigília (ADR-023) -->
+      <GentleInterventionCard v-if="!isFocusMode && !vitalFirst" />
+      <!-- no modo foco ele só aparece na hora da pausa -->
+      <VitalAlertCard :focus-mode="isFocusMode" />
+      <RecoveryDialog />
       <EffortPromptCard v-if="!isFocusMode" />
       <VigilTowerDrawer v-if="!isFocusMode" />
       <!-- a ficha do herói e o inventário abrem de qualquer sala (botão na barra, tecla C, medalhão do saguão) -->
@@ -30,7 +33,7 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';
@@ -43,6 +46,7 @@ import SettingsDialog from '~/features/settings/components/SettingsDialog.vue';
 import { getUserId } from '~/composables/utils/userId';
 import HeroCharacterSheet from '~/features/hero/components/HeroCharacterSheet.vue';
 import VitalAlertCard from '~/features/hero/components/VitalAlertCard.vue';
+import RecoveryDialog from '~/features/recovery/components/RecoveryDialog.vue';
 import EffortPromptCard from '~/features/hero/components/EffortPromptCard.vue';
 import LootOfferDialog from '~/features/loot/components/LootOfferDialog.vue';
 import RogueliteRetreatNotice from '~/features/rpg/components/RogueliteRetreatNotice.vue';
@@ -54,11 +58,16 @@ import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';
+import { useMonitoring } from '~/composables/useMonitoring';
+import { useUltradianBreak } from '~/composables/useRecovery';
 import { useHeroReactions } from '~/features/hero/composables/useHeroReactions';
 import { useLootDrops } from '~/features/loot/composables/useLootDrops';
 
 const { isFocusMode } = useFocusMode();
 const userId = getUserId();
+const { interventions } = useMonitoring();
+const vitalFirst = computed(() => interventions.value[0]?.origin === 'vitals');
+if (import.meta.client) useUltradianBreak();
 
 onMounted(() => {
   void useAppBootstrap().runBootstrap();

@@ -1,10 +1,35 @@
 <template>
-  <!-- Aviso leve de vital crítico (Fase 14, item 7). Com a Vigília ligada, quem mostra é o cartão dela -->
-  <aside v-if="current" class="vital-alert" role="status" aria-live="polite" aria-label="Aviso do herói">
+  <!-- Aviso leve de vital crítico (Fase 14, item 7) e da pausa ultradiana (itens 24 e 25), com ou sem a Vigília -->
+  <aside
+    v-if="current"
+    class="vital-alert"
+    :class="{ 'is-focus': focusMode }"
+    role="status"
+    aria-live="polite"
+    aria-label="Aviso do herói"
+  >
     <strong class="title">{{ current.title }}</strong>
     <p class="message">{{ current.message }}</p>
-    <div class="actions">
-      <button type="button" class="btn is-primary" @click="acceptIntervention(current._id)">
+    <div v-if="current.triggerType === 'ultradian-break'" class="actions">
+      <button type="button" class="btn is-primary" @click="answerBreak('pause')">Pausar agora</button>
+      <button type="button" class="btn" @click="answerBreak('snooze')">Adiar 10 min</button>
+      <button type="button" class="btn" @click="answerBreak('bypass')">Deixar passar</button>
+    </div>
+    <div v-else class="actions">
+      <button
+        v-if="current.actionType === 'suggest-recovery'"
+        type="button"
+        class="btn is-primary"
+        @click="recover(current._id)"
+      >
+        Recuperar agora
+      </button>
+      <button
+        type="button"
+        class="btn"
+        :class="{ 'is-primary': current.actionType !== 'suggest-recovery' }"
+        @click="acceptIntervention(current._id)"
+      >
         Entendido
       </button>
       <button type="button" class="btn" @click="snoozeIntervention(current._id, 60)">Adiar 1h</button>
@@ -16,21 +41,32 @@
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
+import { breakPending, useBreakAnswer, useRecovery } from '~/composables/useRecovery';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { criticalVitals } from '~/composables/utils/vitals';
+
+const props = defineProps<{ focusMode?: boolean }>();
 
 /** O aviso nasce num ouvinte do servidor, logo depois da mudança. */
 const ALERT_DELAY_MS = 1500;
 
-const { isEnabled, isPaused, interventions, loadInterventions, acceptIntervention, snoozeIntervention } =
-  useMonitoring();
+const { interventions, loadInterventions, acceptIntervention, snoozeIntervention } = useMonitoring();
+const answerBreak = useBreakAnswer();
+const { open: openRecovery } = useRecovery();
+
+function recover(id: string) {
+  openRecovery();
+  void acceptIntervention(id);
+}
 
 const { prompt } = useEffortPrompt();
 /** A pergunta do esforço usa o mesmo canto no celular: o aviso espera por ela. */
 const current = computed(() =>
-  prompt.value || (isEnabled.value && !isPaused.value)
+  prompt.value || (props.focusMode && !breakPending.value)
     ? null
-    : (interventions.value.find((i) => i.origin === 'vitals') ?? null),
+    : (interventions.value.find(
+        (i) => i.origin === 'vitals' && (i.triggerType !== 'ultradian-break' || breakPending.value),
+      ) ?? null),
 );
 
 let timer: ReturnType<typeof setTimeout> | null = null;
@@ -65,6 +101,19 @@ onBeforeUnmount(stop);
   border: 2.5px solid #6a4520;
   border-radius: 12px;
   box-shadow: 0 12px 30px rgba(10, 4, 0, 0.45);
+}
+
+/* no modo foco, acima da barra de controles do relógio */
+.vital-alert.is-focus {
+  z-index: 9100;
+  bottom: 112px;
+}
+
+@media (max-width: 600px) {
+  .vital-alert.is-focus {
+    right: 16px;
+    bottom: 144px;
+  }
 }
 
 .title {
