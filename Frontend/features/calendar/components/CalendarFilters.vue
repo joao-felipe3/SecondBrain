@@ -87,8 +87,9 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
 <style scoped>
 .cf-root {
   position: absolute;
-  top: 1.6%;
-  right: 1.4%;
+  /* mesma altura da barra de salas, do outro lado */
+  top: 16px;
+  right: 16px;
   z-index: 8;
   display: flex;
   flex-direction: column;
@@ -106,7 +107,7 @@ const projects = computed(() => projectStore.projects as Array<{ _id: string; na
   background: linear-gradient(180deg, hsl(24, 35%, 26%), hsl(20, 40%, 16%));
   color: hsl(38, 65%, 86%);
   font-family: var(--font-guild-title, serif);
-  font-size: clamp(11px, 0.85cqw, 16px);
+  font-size: clamp(12px, 0.85vw, 16px);
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.55);
 }
