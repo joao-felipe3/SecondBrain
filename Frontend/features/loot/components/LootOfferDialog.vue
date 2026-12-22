@@ -1,8 +1,10 @@
 <template>
   <!-- Butim da missão: ao concluir uma tarefa difícil ou de marco, o servidor sorteia o prêmio (item do herói, moedas
        ou XP) e esta tela o revela. Guardar o caminho como modelo é opcional, por um link discreto. -->
+  <!-- acima da tela de foco (9000): o Vuetify empilha o próximo diálogo a partir deste valor -->
   <v-dialog
     :model-value="Boolean(drop)"
+    :z-index="9600"
     max-width="560"
     content-class="loot-offer-dialog-content"
     scrim="rgba(10, 4, 1, 0.78)"
