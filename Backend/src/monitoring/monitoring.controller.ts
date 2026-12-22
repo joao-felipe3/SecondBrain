@@ -16,6 +16,7 @@ import {
   DraftIfThenRuleDto,
   GuardianChoiceDto,
   GuardianFocusDto,
+  GuardianHistoryQueryDto,
   GuardianSyncQueryDto,
   UpdateGuardianConfigDto,
 } from './dto/guardian.dto';
@@ -26,6 +27,8 @@ import {
   type GuardianSyncView,
 } from './services/guardian-config.service';
 import type { DopamineCategoryId } from './rules/dopamine-sources.util';
+import type { GuardianReport } from './rules/guardian-report.util';
+import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
 import { SettingsService } from '../settings/settings.service';
@@ -51,6 +54,7 @@ export class MonitoringController {
     private readonly ruleDraft: RuleDraftService,
     private readonly focus: GuardianFocusService,
     private readonly guardianSignals: GuardianSignalsService,
+    private readonly guardianReport: GuardianReportService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -163,6 +167,26 @@ export class MonitoringController {
     @Query() query: GuardianSyncQueryDto,
   ): Promise<{ usage: Partial<Record<DopamineCategoryId, number>> }> {
     return { usage: await this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0) };
+  }
+
+  @Get(':userId/guardian/report')
+  @ApiOperation({
+    summary: 'Relatório do Guardião nos últimos 7 dias, com no máximo uma sugestão de regra',
+  })
+  weeklyGuardianReport(
+    @Param('userId') userId: string,
+    @Query() query: GuardianSyncQueryDto,
+  ): Promise<GuardianReport> {
+    return this.guardianReport.week(userId, query.tzOffsetMinutes ?? 0);
+  }
+
+  @Get(':userId/guardian/history')
+  @ApiOperation({ summary: 'O que o Guardião fez, do mais novo para o mais antigo' })
+  guardianHistory(
+    @Param('userId') userId: string,
+    @Query() query: GuardianHistoryQueryDto,
+  ): Promise<GuardianHistoryItem[]> {
+    return this.guardianReport.history(userId, query.limit);
   }
 
   @Post(':userId/guardian/focus')

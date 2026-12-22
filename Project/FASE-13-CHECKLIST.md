@@ -57,8 +57,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 - [x] Pausar e editar a whitelist sem atrito; silêncio fora do trabalho e da rotina (8).
 - [x] Bloqueio suave no foco e nos intervalos, usando também o `breakBlockedDomains` que já existe (9).
 - [x] Contador da cota e aviso perto do limite, sem bloquear (10).
-- [ ] Relatório semanal sem culpa, com sugestão de regra em 1 clique (11).
-- [ ] Painel "O que o Guardião fez", lendo `intervention_logs` com `origin: 'os-guardian'` (20).
+- [x] Relatório semanal sem culpa, com sugestão de regra em 1 clique (11).
+- [x] Painel "O que o Guardião fez", lendo `intervention_logs` com `origin: 'os-guardian'` (20).
 
 ### Fatia 5: contrato do Carrasco, ainda sem bloqueio duro
 

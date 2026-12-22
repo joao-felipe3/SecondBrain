@@ -22,6 +22,7 @@ import {
 import { EmaService } from './services/ema.service';
 import { GuardianConfigService } from './services/guardian-config.service';
 import { GuardianFocusService } from './services/guardian-focus.service';
+import { GuardianReportService } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
@@ -58,6 +59,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
     GuardianConfigService,
     GuardianFocusService,
     GuardianSignalsService,
+    GuardianReportService,
     RuleDraftService,
     MonitoringSignalsService,
     MonitoringEventsListener,

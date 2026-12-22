@@ -190,7 +190,7 @@ const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
-export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'ema';
+export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'week' | 'ema';
 
 const busy = ref(false);
 const drawerOpen = ref(false);

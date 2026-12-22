@@ -1151,7 +1151,7 @@
 | 8   | Pausar o Guardião e editar a whitelist a qualquer momento, sem atrito. Fora do horário de trabalho e da rotina (Fase 9), ele não intervém                                                                                                        | Funcional |    ⬜     |    ✅    |   ✅    | ⬜  |
 | 9   | Bloqueio suave durante sessões de foco e intervalos: fontes marcadas mostram a tela da intenção no lugar do conteúdo, mas “deixar passar” continua a 1 clique (absorve o antigo item 22 da Fase 12, “Bloquear redes sociais durante intervalos”) | Funcional |    ⬜     |    ✅    |   ✅    | ⬜  |
 | 10  | Orçamento diário de dopamina **informativo**: cota opcional por categoria (ex.: 30 min de redes), com contador visível e aviso ao se aproximar do limite, sem bloquear                                                                           | Funcional |    ⬜     |    ✅    |   ✅    | ⬜  |
-| 11  | Relatório semanal sem culpa: tempo por categoria, horários de pico e gatilhos mais comuns, sugerindo novas regras “Se-Então” com 1 clique                                                                                                        | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Relatório semanal sem culpa: tempo por categoria, horários de pico e gatilhos mais comuns, sugerindo novas regras “Se-Então” com 1 clique                                                                                                        | Funcional |    ⬜     |    ✅    |   ✅    | ⬜  |
 
 ### Modo Carrasco (opcional, opt-in)
 
@@ -1170,7 +1170,7 @@
 
 | #   | Requisito                                                                                                                                                         | Tipo          | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | :-------: | :------: | :-----: | :-: |
-| 20  | Painel “O que o Guardião fez”: histórico de intervenções, bloqueios, bypasses e saídas, com o motivo de cada um, reaproveitando os `intervention_logs` da Fase 11 | Usabilidade   |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 20  | Painel “O que o Guardião fez”: histórico de intervenções, bloqueios, bypasses e saídas, com o motivo de cada um, reaproveitando os `intervention_logs` da Fase 11 | Usabilidade   |    ⬜     |    ✅    |   ✅    | ⬜  |
 | 21  | Regras, cotas, contratos e histórico do Guardião vivem no backend, não presos no cliente desktop, para o Guardião Mobile da Fase 17 só sincronizar                | Não Funcional |    ⬜     |    🟡    |   🟡    | ⬜  |
 
 ---

@@ -173,6 +173,15 @@ export class GuardianChoiceDto {
   occurredAt!: string;
 }
 
+export class GuardianHistoryQueryDto {
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+}
+
 export class GuardianSyncQueryDto {
   @IsOptional()
   @Type(() => Number)

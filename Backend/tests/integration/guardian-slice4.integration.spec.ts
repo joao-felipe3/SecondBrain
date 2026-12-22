@@ -320,4 +320,53 @@ describe('Guardião do OS, Fatia 4 (Fase 13)', () => {
       expect(await logs()).toHaveLength(0);
     });
   });
+
+  describe('relatório da semana e o que o Guardião fez', () => {
+    it('junta sinais, sessões e regras, e a sugestão é aceita como veio', async () => {
+      const now = Date.now();
+      for (let i = 0; i < 5; i += 1) {
+        await http
+          .post(`/monitoring/${USER}/signals`)
+          .send({
+            source: 'os-guardian',
+            dopamineCategory: 'social',
+            durationSeconds: 600,
+            occurredAt: new Date(now - (i + 1) * 3_600_000).toISOString(),
+            tzOffsetMinutes: 0,
+          })
+          .expect(201);
+      }
+      const report = async () =>
+        (await http.get(`/monitoring/${USER}/guardian/report?tzOffsetMinutes=0`).expect(200)).body as {
+          totalSeconds: number;
+          suggestion: Record<string, unknown> | null;
+        };
+      const first = await report();
+      expect(first.totalSeconds).toBe(3000);
+      const { reason, ...suggested } = first.suggestion!;
+      expect(reason).toContain('5 vezes');
+      await http.post(`/monitoring/${USER}/if-then-rules`).send(suggested).expect(201);
+      expect((await report()).suggestion).toBeNull();
+    });
+
+    it('o histórico traz só o que é do Guardião, do mais novo para o mais antigo', async () => {
+      const ruleId = await rule('show-intention');
+      const old = new Date(Date.now() - 60_000).toISOString();
+      await choose({ ruleId, choice: 'back', occurredAt: old }).expect(201);
+      await choose({ phase: 'focus', category: 'games', choice: 'pass', clientEventId: 'e2' }).expect(
+        201,
+      );
+      await conn.collection('intervention_logs').insertOne({ userId: USER, origin: 'app' });
+      const history = async (query = '') =>
+        (await http.get(`/monitoring/${USER}/guardian/history${query}`).expect(200)).body as Array<
+          Record<string, unknown>
+        >;
+      expect((await history()).map(({ title, status }) => [title, status])).toEqual([
+        ['Bloqueio suave no foco', 'bypassed'],
+        ['Se eu abrir rede social', 'accepted'],
+      ]);
+      expect(await history('?limit=1')).toHaveLength(1);
+      await http.get(`/monitoring/${USER}/guardian/history?limit=1000`).expect(400);
+    });
+  });
 });

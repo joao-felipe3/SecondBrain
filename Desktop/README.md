@@ -63,6 +63,11 @@ mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Exte
   5 minutos.
 - Só informa. Fora do horário, conta em silêncio; sem conexão, o aviso daquela passagem se perde.
 
+## Relatório e histórico
+
+Ficam na aba "Semana" da Torre de Vigília: os últimos 7 dias, uma sugestão de regra no máximo e cada coisa que o Guardião
+fez, com o motivo. É tudo conta local do backend, sem IA.
+
 ## Pausa e silêncio
 
 - **Pausa:** pela bandeja, pela janela ou na aba Guardião da Torre de Vigília. "Por 1 hora" volta sozinha.
