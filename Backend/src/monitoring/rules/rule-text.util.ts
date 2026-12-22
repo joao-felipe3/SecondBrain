@@ -57,7 +57,7 @@ function triggerIn(
     };
   }
   if (/\badi(ar|ei|o|ada|ado|amentos?)\b/.test(condition)) {
-    const times = Number(/(\d+) ?(vezes|x)\b/.exec(condition)?.[1] ?? 2);
+    const times = Number(/\b(\d{1,4}) ?(vezes|x)\b/.exec(condition)?.[1] ?? 2);
     return { type: 'task-postponed', minPostpones: Math.min(20, Math.max(1, times)) };
   }
   if (/\binterromp|\binterrup/.test(condition)) return { type: 'focus-interrupted' };
@@ -76,7 +76,7 @@ function actionTypeIn(action: string, trigger: IfThenTrigger): IfThenAction['typ
   if (/\bcheck-?in\b/.test(action)) return 'quick-checkin';
   if (/\b(decomp|dividir|quebrar)/.test(action)) return 'suggest-decompose';
   if (/\b(retomar|voltar)\b/.test(action)) return 'resume-mission';
-  if (/\b\d+ ?min/.test(action)) return 'suggest-5min-sprint';
+  if (/\b\d{1,4} ?min/.test(action)) return 'suggest-5min-sprint';
   // "então ler 1 página": a própria frase é a intenção a mostrar
   return dopamine ? 'show-intention' : 'custom-message';
 }
@@ -87,6 +87,13 @@ export interface RuleDraft {
   action: IfThenAction;
   /** O que a pessoa escreveu e a regra não consegue guardar. */
   warnings: string[];
+}
+
+/** Tira pontos e exclamações do fim. Sem regex: `[.!]+$` fica lenta com muitos repetidos no meio. */
+function withoutEnding(text: string): string {
+  let end = text.length;
+  while (end > 0 && '.!'.includes(text[end - 1])) end--;
+  return text.slice(0, end);
 }
 
 const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
@@ -107,10 +114,7 @@ export function parseRuleText(
   raw: string,
   categories: readonly DopamineCategoryConfig[],
 ): RuleDraft | null {
-  const text = raw
-    .replace(/\s+/g, ' ')
-    .trim()
-    .replace(/[.!]+$/, '');
+  const text = withoutEnding(raw.replace(/\s+/g, ' ').trim());
   const split = /,? ent[aã]o |, ?/i.exec(text);
   if (!split) return null;
   const condition = text.slice(0, split.index).replace(/^(se|quando|sempre que) /i, '');
@@ -120,7 +124,7 @@ export function parseRuleText(
   if (!trigger) return null;
 
   const type = actionTypeIn(plain(actionText), trigger);
-  const minutes = Number(/(\d+) ?min/.exec(plain(actionText))?.[1] ?? 5);
+  const minutes = Number(/\b(\d{1,4}) ?min/.exec(plain(actionText))?.[1] ?? 5);
   return {
     name: capitalize(`se ${condition}`).slice(0, 100),
     trigger,

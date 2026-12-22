@@ -3,3 +3,6 @@
 
 # False positive: NestJS starter template boilerplate CircleCI token in historical commit
 310068def283c75b07a7bf05d01016fd6d7f81e6:Backend/README.md:generic-api-key:5
+
+# False positive: public key that keeps the browser extension id stable (no private key in the repository)
+e70a659fb4214d5854601055fadfc0c3757cbf88:Extension/manifest.json:generic-api-key:7

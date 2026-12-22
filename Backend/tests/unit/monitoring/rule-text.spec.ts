@@ -45,6 +45,17 @@ describe('regra escrita com as próprias palavras (Fase 13, item 1)', () => {
     expect(draft?.trigger).toEqual({ type: 'dopamine-source', category: 'social' });
   });
 
+  it('tira só a pontuação do fim e lê os minutos', () => {
+    const draft = parse('Se eu abrir o Instagram, então focar 25 minutos!!.');
+    expect(draft?.action).toMatchObject({ sprintMinutes: 25, message: 'Focar 25 minutos' });
+  });
+
+  it('texto repetitivo e longo não trava', () => {
+    const started = Date.now();
+    parse(`Se eu abrir o Instagram, então ${'!'.repeat(100_000)}a ${'0'.repeat(100_000)}`);
+    expect(Date.now() - started).toBeLessThan(1_000);
+  });
+
   it('sem gatilho ou sem ação, não inventa', () => {
     expect(parse('quero ser mais produtivo')).toBeNull();
     expect(parse('Se chover, então levar guarda-chuva')).toBeNull();
