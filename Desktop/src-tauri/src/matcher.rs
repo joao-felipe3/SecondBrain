@@ -53,6 +53,13 @@ fn is_whitelisted(sync: &SyncData, exe: &str, title: &str, host: &str) -> bool {
     sync.ignored.iter().any(|rule| is_ignored(rule, exe, title, host))
 }
 
+/// Ferramenta do sistema, chamada ou trabalho essencial: um contrato nunca cobre.
+pub fn is_fixed(sync: &SyncData, front: &Front) -> bool {
+    let host = front.host.unwrap_or_default().to_lowercase();
+    let (exe, title) = (front.exe.to_lowercase(), front.title.to_lowercase());
+    sync.fixed_allowlist.iter().any(|rule| is_ignored(rule, &exe, &title, &host))
+}
+
 /// O domínio de uma lista solta que casa com a aba, respeitando a whitelist.
 pub fn listed_domain(sync: &SyncData, front: &Front, domains: &[String]) -> Option<String> {
     let host = front.host?.to_lowercase();

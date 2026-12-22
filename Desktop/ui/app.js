@@ -85,6 +85,19 @@ function renderUsage(usage) {
   );
 }
 
+const day = (ms) => new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+function renderContract(contract) {
+  $('contract').hidden = !contract;
+  if (!contract) return;
+  const { active, startsAt, endsAt, categories } = contract;
+  const what = categories.map(label).join(', ');
+  $('contract-detail').textContent = active
+    ? `Vale até ${day(endsAt)} às ${clock(endsAt)}: ${what}. Sair ou pausar por mais de 1 minuto fica registrado como quebra.`
+    : `Começa em ${day(startsAt)} às ${clock(startsAt)}: ${what}.`;
+  $('emergency').hidden = !active;
+}
+
 let current = null;
 
 function render(s) {
@@ -99,6 +112,7 @@ function render(s) {
   $('pause').textContent = s.paused ? 'Voltar a observar' : 'Pausar neste computador';
   $('pause-hour').hidden = s.paused;
   renderUsage(s.usage);
+  renderContract(s.contract);
   $('empty').hidden = s.recent.length > 0;
   $('recent').replaceChildren(
     ...s.recent.map((visit) => {
@@ -130,6 +144,13 @@ $('pause').addEventListener('click', async () => {
 
 $('pause-hour').addEventListener('click', async () => {
   await invoke('set_paused', { paused: true, minutes: 60 });
+  await refresh();
+});
+
+$('emergency').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  await invoke('emergency', { reason: $('reason').value });
+  $('reason').value = '';
   await refresh();
 });
 

@@ -109,10 +109,11 @@ export type IfThenActionType =
   | 'soft-block';
 
 /** Gatilhos e ações das intervenções: os das regras e os do Guardião (Fase 13) e dos vitais (Fase 14). ADR-023. */
-export type InterventionTriggerType = IfThenTriggerType | 'vital-critical' | 'ultradian-break';
+export type InterventionTriggerType =
+  IfThenTriggerType | 'focus-contract' | 'vital-critical' | 'ultradian-break';
 
 export type InterventionActionType =
-  IfThenActionType | 'hard-block' | 'suggest-break' | 'suggest-recovery';
+  IfThenActionType | 'hard-block' | 'contract-event' | 'suggest-break' | 'suggest-recovery';
 
 export interface IfThenRuleView {
   _id: string;
@@ -190,7 +191,7 @@ const loaded = ref(false);
 const rulesLoaded = ref(false);
 const promptDue = ref(false);
 const lastPromptAt = ref(0);
-export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'week' | 'ema';
+export type MonitoringDrawerTab = 'signals' | 'ifthen' | 'guardian' | 'contract' | 'week' | 'ema';
 
 const busy = ref(false);
 const drawerOpen = ref(false);

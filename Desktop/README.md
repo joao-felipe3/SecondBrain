@@ -54,6 +54,23 @@ mesmo tempo, mude a porta com `SECONDBRAIN_GUARDIAN_PORT` e numa cópia de `Exte
 - O app avisa o começo e o fim por `POST /monitoring/:userId/guardian/focus`. O aviso tem hora para acabar, então fechar a
   aba no meio não deixa um bloqueio esquecido.
 
+## Contrato de foco
+
+- A pessoa faz o contrato na aba "Contrato" da Torre de Vigília. Aqui, ele chega na sincronização, já com o próximo
+  agendado, então começa e termina na hora mesmo sem rede.
+- Enquanto vale, a tela da intenção cobre as categorias dele em qualquer horário. **Deixar passar** libera a fonte por 15
+  minutos e fica contado. Ainda não há bloqueio duro.
+- A lista fixa (ferramentas do Windows, chamadas e trabalho essencial) vem do backend e nunca é coberta pelo contrato.
+- **Emergência** encerra na hora, pela bandeja, pela janela, pela tela da intenção ou pela página da extensão. Vale sem rede
+  e depois de reabrir; o backend fica sabendo quando a fila sair. Apertada no app, chega aqui em até 10 s.
+- **Quebras**, só registradas em `POST /monitoring/:userId/guardian/contract-events`, sem impedir nem encerrar nada:
+  - Guardião fechado por 1 minuto ou mais com o Windows aberto, percebido ao reabrir, ou "Sair" no menu, na hora. Desligar,
+    reiniciar, trocar de usuário ou dormir não conta;
+  - extensão sem dar sinal por 2 minutos com o navegador na frente, se ela já respondeu neste contrato;
+  - relógio mudado em mais de 2 minutos;
+  - pausa, aqui ou no app, por 1 minuto ou mais.
+- O que precisa sobreviver a um fechamento fica em `contract.json`.
+
 ## Cota do dia
 
 - O contador soma o que o backend já tem, a fila e a visita aberta. Aparece na janela, na dica da bandeja e na aba Guardião.

@@ -192,19 +192,39 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
     actionType: InterventionActionType;
     choice: GuardianChoice;
     occurredAt: Date;
+    contractId?: string | null;
   }) {
     const { userId, clientEventId, choice, ...log } = input;
+    return this.logOnce(userId, clientEventId, {
+      ...log,
+      triggerType: 'dopamine-source',
+      status: CHOICE_STATUS[choice],
+    });
+  }
+
+  /** Saída, emergência ou quebra de contrato: só para o histórico, nunca um aviso no app. */
+  async recordContractEvent(input: {
+    userId: string;
+    clientEventId: string;
+    contractId: string;
+    title: string;
+    message: string;
+    occurredAt: Date;
+  }) {
+    const { userId, clientEventId, ...log } = input;
+    return this.logOnce(userId, clientEventId, {
+      ...log,
+      triggerType: 'focus-contract',
+      actionType: 'contract-event',
+      status: 'accepted',
+    });
+  }
+
+  private logOnce(userId: string, clientEventId: string, log: Partial<InterventionLog>) {
     return this.logModel
       .findOneAndUpdate(
         { userId: String(userId), clientEventId: String(clientEventId) },
-        {
-          $setOnInsert: {
-            ...log,
-            origin: 'os-guardian',
-            triggerType: 'dopamine-source',
-            status: CHOICE_STATUS[choice],
-          },
-        },
+        { $setOnInsert: { ...log, origin: 'os-guardian' } },
         { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
       )
       .lean()

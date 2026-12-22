@@ -1,5 +1,5 @@
-//! Bloqueio suave nas sessões do cronômetro (Fase 13, item 9): a tela da intenção cobre a fonte, e "deixar passar"
-//! continua a um clique. Nos sites, quem cobre é a extensão.
+//! Bloqueio suave nas sessões do cronômetro e nos contratos (Fase 13, itens 9 e 12): a tela da intenção cobre a fonte, e
+//! "deixar passar" continua a um clique. Nos sites, quem cobre é a extensão.
 
 use std::collections::HashMap;
 
@@ -7,9 +7,21 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     intention::{message, rule_for, Choice, SNOOZE_MS},
-    matcher::{classify, listed_domain, Front},
-    model::{FocusPhase, SyncData},
+    matcher::{classify, is_fixed, listed_domain, Front},
+    model::{FocusPhase, SyncData, CONTRACT},
 };
+
+/// Num contrato, que pode durar o dia, "deixar passar" libera a fonte só por um tempo.
+const CONTRACT_PASS_MS: u64 = 15 * 60_000;
+
+/// Até quando "deixar passar" libera a fonte.
+pub fn pass_until(phase: &str, ends_at: u64, now: u64) -> u64 {
+    if phase == CONTRACT {
+        ends_at.min(now + CONTRACT_PASS_MS)
+    } else {
+        ends_at
+    }
+}
 
 /// Fontes liberadas, e até quando. Só na memória: reabrir o Guardião volta a perguntar.
 #[derive(Debug, Default)]
@@ -20,12 +32,12 @@ impl Allowed {
         self.0.get(&place.to_lowercase()).is_some_and(|&until| now < until)
     }
 
-    /// "Deixar passar" vale até o fim da sessão; sem resposta, só um pouco.
-    pub fn after(&mut self, place: &str, choice: Choice, ends_at: u64, now: u64) {
+    /// "Deixar passar" vale até `pass_until`; sem resposta, só um pouco.
+    pub fn after(&mut self, place: &str, choice: Choice, pass_until: u64, now: u64) {
         self.0.retain(|_, until| *until > now);
         let until = match choice {
             Choice::Back => return,
-            Choice::Pass => ends_at,
+            Choice::Pass => pass_until,
             Choice::Snooze | Choice::Dismiss => now + SNOOZE_MS,
         };
         self.0.insert(place.to_lowercase(), until);
@@ -65,7 +77,14 @@ pub fn reminder(sync: &SyncData, phase: &FocusPhase, category: Option<&str>) -> 
         .and_then(|category| rule_for(sync, category))
         .map(message)
         .or_else(|| phase.task_name.clone())
-        .unwrap_or_else(|| "Terminar a sessão de foco".into())
+        .unwrap_or_else(|| {
+            let rest = if phase.phase == CONTRACT {
+                "Cumprir o contrato que você fez"
+            } else {
+                "Terminar a sessão de foco"
+            };
+            rest.into()
+        })
 }
 
 /// A fonte que o domínio representa nesta sessão: `(categoria, domínio da lista)`.
@@ -78,13 +97,15 @@ pub fn source_of(sync: &SyncData, exe: &str, host: &str, in_break: bool) -> Opti
 }
 
 pub fn site_block(sync: &SyncData, allowed: &Allowed, exe: &str, host: &str, now: u64) -> Option<SiteBlock> {
-    let phase = sync.soft_phase(now)?;
-    let (category, place) = source_of(sync, exe, host, phase.is_break())?;
+    let in_break = sync.soft_phase(now).is_some_and(FocusPhase::is_break);
+    let (category, place) = source_of(sync, exe, host, in_break)?;
+    let fixed = is_fixed(sync, &Front { exe, title: "", host: Some(host) });
+    let phase = sync.cover_phase(now, category.as_deref(), fixed)?;
     if allowed.has(&place, now) {
         return None;
     }
-    let message = reminder(sync, phase, category.as_deref());
-    Some(SiteBlock { place, category, phase: phase.phase.clone(), ends_at: phase.ends_at, message })
+    let message = reminder(sync, &phase, category.as_deref());
+    Some(SiteBlock { place, category, phase: phase.phase, ends_at: phase.ends_at, message })
 }
 
 #[cfg(test)]
@@ -141,6 +162,29 @@ pub mod tests {
         let mut rest = session("break", 1_000);
         rest.ignored = vec![Pattern { match_type: "domain".into(), pattern: "youtube.com".into() }];
         assert_eq!(block(&rest, "youtube.com", 0), None);
+    }
+
+    #[test]
+    fn o_contrato_cobre_so_as_categorias_dele_e_nunca_a_lista_fixa() {
+        let mut sync = session("focus", 0);
+        sync.contract = Some(crate::contract::tests::contract(100, 1_000_000_000));
+        assert_eq!(block(&sync, "x.com", 99), None);
+        let found = block(&sync, "x.com", 100).unwrap();
+        assert_eq!(
+            (found.phase.as_str(), found.message.as_str()),
+            (CONTRACT, "Cumprir o contrato que você fez")
+        );
+        assert_eq!(pass_until(&found.phase, found.ends_at, 100), 100 + CONTRACT_PASS_MS);
+
+        sync.fixed_allowlist = vec![Pattern { match_type: "domain".into(), pattern: "chamada.x.com".into() }];
+        assert_eq!(block(&sync, "chamada.x.com", 100), None);
+        assert!(block(&sync, "x.com", 100).is_some());
+
+        sync.contract.as_mut().unwrap().categories = vec!["news".into()];
+        assert_eq!(block(&sync, "x.com", 100), None);
+        // fora das categorias do contrato, a sessão do cronômetro continua valendo
+        sync.focus.as_mut().unwrap().ends_at = 1_000;
+        assert_eq!(block(&sync, "x.com", 100).unwrap().phase, "focus");
     }
 
     #[test]

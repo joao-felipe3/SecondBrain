@@ -154,6 +154,15 @@ input {
 .primary:hover {
   background: #eec078;
 }
+[hidden] {
+  display: none !important;
+}
+.quiet {
+  grid-column: 1 / -1;
+  border-color: transparent;
+  color: #b5a994;
+  background: none;
+}
 /* no bloqueio suave a janela ocupa a tela: o texto e os botões ficam juntos no centro */
 @media (min-height: 500px) {
   .intention {

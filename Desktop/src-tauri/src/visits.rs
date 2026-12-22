@@ -133,10 +133,10 @@ impl Tracker {
         self.visit.as_ref().map(|visit| visit.id)
     }
 
-    /// O número da visita aberta, depois que ela deixou de ser só uma passagem.
-    pub fn settled(&self) -> Option<(u64, &Seen)> {
+    /// O número da visita aberta, depois que ela deixou de ser só uma passagem. O app na frente pode já ser outro.
+    pub fn settled(&self) -> Option<u64> {
         let visit = self.visit.as_ref()?;
-        (visit.continuation || visit.counted_ms >= MIN_VISIT_MS).then_some((visit.id, &visit.seen))
+        (visit.continuation || visit.counted_ms >= MIN_VISIT_MS).then_some(visit.id)
     }
 
     pub fn current(&self) -> Option<&Seen> {

@@ -26,8 +26,10 @@ import {
   type GuardianConfigView,
   type GuardianSyncView,
 } from './services/guardian-config.service';
+import { fixedAllowlistItems } from './rules/focus-contract.util';
 import type { DopamineCategoryId } from './rules/dopamine-sources.util';
 import type { GuardianReport } from './rules/guardian-report.util';
+import { FocusContractService } from './services/focus-contract.service';
 import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
@@ -55,6 +57,7 @@ export class MonitoringController {
     private readonly focus: GuardianFocusService,
     private readonly guardianSignals: GuardianSignalsService,
     private readonly guardianReport: GuardianReportService,
+    private readonly contracts: FocusContractService,
     private readonly settings: SettingsService,
   ) {}
 
@@ -133,7 +136,7 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored, focus, settings, usage] = await Promise.all([
+    const [status, config, rules, ignored, focus, settings, usage, contract] = await Promise.all([
       this.signals.getStatus(userId),
       this.guardian.get(userId),
       this.ifThen.listForGuardian(userId),
@@ -141,11 +144,14 @@ export class MonitoringController {
       this.focus.current(userId),
       this.settings.getSettings(userId),
       this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
+      this.contracts.forGuardian(userId),
     ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
       focus,
+      contract,
+      fixedAllowlist: fixedAllowlistItems(),
       usage,
       breakDomains: settings.breakBlockedDomains ?? [],
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
@@ -204,10 +210,11 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Body() body: GuardianChoiceDto,
   ): Promise<Record<string, unknown> | null> {
-    return this.ifThen.recordGuardianChoice(userId, body) as unknown as Promise<Record<
-      string,
-      unknown
-    > | null>;
+    const saved =
+      body.phase === 'contract' && !body.ruleId
+        ? this.contracts.recordChoice(userId, body)
+        : this.ifThen.recordGuardianChoice(userId, body);
+    return saved as unknown as Promise<Record<string, unknown> | null>;
   }
 
   @Patch(':userId/guardian')

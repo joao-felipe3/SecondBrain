@@ -87,6 +87,11 @@ export async function choose(block, choice, fetcher = fetch) {
   return originOf(reply?.home) ? reply.home : null;
 }
 
+/** Encerra o contrato de foco na hora. `false` se o Guardião não respondeu. */
+export async function emergency(fetcher = fetch) {
+  return (await ask('/emergency', {}, fetcher)) !== null;
+}
+
 /** O bloqueio e o endereço original viajam no `#` da página, que não sai do navegador. */
 export const packBlock = (block, url) => encodeURIComponent(JSON.stringify({ ...block, url }));
 

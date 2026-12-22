@@ -5,6 +5,7 @@ mod backend;
 mod block;
 mod bridge;
 mod clock;
+mod contract;
 mod foreground;
 mod intention;
 mod matcher;
@@ -22,7 +23,7 @@ use tauri::{
 };
 
 use agent::{Guardian, Status};
-use clock::now_ms;
+use clock::{now_ms, pulse};
 use intention::{Choice, PromptView};
 use model::Notice;
 use store::Store;
@@ -33,7 +34,6 @@ const NOTICE: &str = "notice";
 /// Distância do cartão da cota até a borda da tela.
 const NOTICE_MARGIN: f64 = 16.0;
 const LOOK_EVERY: Duration = Duration::from_secs(1);
-const SYNC_EVERY: Duration = Duration::from_secs(30);
 /// Pasta de dados alternativa, para testar sem tocar nos dados de uso nem no Guardião que já está aberto.
 const DIR_ENV: &str = "SECONDBRAIN_GUARDIAN_DIR";
 /// Só vale junto com a pasta de teste.
@@ -43,7 +43,24 @@ fn test_dir() -> Option<PathBuf> {
     std::env::var_os(DIR_ENV).map(PathBuf::from)
 }
 
-struct PauseItem(CheckMenuItem<Wry>);
+/// O menu da bandeja, que muda com um contrato valendo.
+struct Tray {
+    pause: CheckMenuItem<Wry>,
+    hour: MenuItem<Wry>,
+    emergency: MenuItem<Wry>,
+    quit: MenuItem<Wry>,
+}
+
+impl Tray {
+    /// Quem escolhe precisa saber antes que aquilo quebra o contrato.
+    fn show_contract(&self, active: bool) {
+        let note = if active { " (quebra o contrato)" } else { "" };
+        let _ = self.pause.set_text(format!("Pausar neste computador{note}"));
+        let _ = self.hour.set_text(format!("Pausar por 1 hora{note}"));
+        let _ = self.quit.set_text(format!("Sair{note}"));
+        let _ = self.emergency.set_enabled(active);
+    }
+}
 
 #[tauri::command]
 fn status(guardian: State<'_, Arc<Guardian>>) -> Status {
@@ -51,13 +68,8 @@ fn status(guardian: State<'_, Arc<Guardian>>) -> Status {
 }
 
 #[tauri::command]
-fn set_paused(
-    paused: bool,
-    minutes: Option<u64>,
-    guardian: State<'_, Arc<Guardian>>,
-    item: State<'_, PauseItem>,
-) {
-    pause(&guardian, &item, paused, minutes);
+fn set_paused(paused: bool, minutes: Option<u64>, guardian: State<'_, Arc<Guardian>>, tray: State<'_, Tray>) {
+    pause(&guardian, &tray, paused, minutes);
 }
 
 #[tauri::command]
@@ -87,6 +99,15 @@ fn choose(choice: Choice, app: AppHandle, guardian: State<'_, Arc<Guardian>>) {
         foreground::hand_back(back.window, back.minimize);
     }
     close(&app, INTENTION);
+}
+
+#[tauri::command]
+fn emergency(reason: Option<String>, app: AppHandle, guardian: State<'_, Arc<Guardian>>) -> bool {
+    let ended = guardian.emergency(reason, now_ms());
+    if ended {
+        close(&app, INTENTION);
+    }
+    ended
 }
 
 #[tauri::command]
@@ -159,9 +180,9 @@ fn open(app: &AppHandle, label: &'static str, cover: bool) {
     });
 }
 
-fn pause(guardian: &Guardian, item: &PauseItem, paused: bool, minutes: Option<u64>) {
+fn pause(guardian: &Guardian, tray: &Tray, paused: bool, minutes: Option<u64>) {
     guardian.set_paused(paused, minutes.map(|m| now_ms() + m * 60_000));
-    let _ = item.0.set_checked(paused);
+    let _ = tray.pause.set_checked(paused);
 }
 
 fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
@@ -176,8 +197,10 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
     )?;
     let hour = MenuItem::with_id(app, "pause-hour", "Pausar por 1 hora", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &hour, &pause_item, &quit])?;
-    app.manage(PauseItem(pause_item));
+    let emergency =
+        MenuItem::with_id(app, "emergency", "Emergência: encerrar o contrato", false, None::<&str>)?;
+    let menu = Menu::with_items(app, &[&open, &hour, &pause_item, &emergency, &quit])?;
+    app.manage(Tray { pause: pause_item, hour, emergency, quit });
 
     let mut tray = TrayIconBuilder::with_id("main")
         .tooltip("Guardião SecondBrain")
@@ -186,12 +209,23 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
         .on_menu_event(move |app, event| match event.id().as_ref() {
             "open" => show(app, MAIN),
             "pause" => {
-                pause(&guardian, &app.state::<PauseItem>(), !guardian.is_paused(), None);
+                pause(&guardian, &app.state::<Tray>(), !guardian.is_paused(), None);
             }
-            "pause-hour" => pause(&guardian, &app.state::<PauseItem>(), true, Some(60)),
+            "pause-hour" => pause(&guardian, &app.state::<Tray>(), true, Some(60)),
+            "emergency" => {
+                guardian.emergency(None, now_ms());
+            }
             "quit" => {
-                guardian.finish();
-                app.exit(0);
+                let (app, guardian) = (app.clone(), guardian.clone());
+                thread::spawn(move || {
+                    let breaks = guardian.in_contract(now_ms());
+                    guardian.quit(now_ms());
+                    if breaks {
+                        // tenta mandar agora: talvez ele não seja aberto de novo
+                        guardian.sync();
+                    }
+                    app.exit(0);
+                });
             }
             _ => {}
         })
@@ -225,6 +259,7 @@ pub fn run() {
             sync_now,
             intention,
             choose,
+            emergency,
             notice,
             dismiss_notice
         ])
@@ -252,9 +287,16 @@ pub fn run() {
             let watcher = guardian.clone();
             let handle = app.handle().clone();
             let mut shown = String::new();
+            let mut in_contract = false;
             thread::spawn(move || loop {
+                watcher.pulse(pulse());
                 watcher.tick(now_ms(), foreground::read);
-                let item = &handle.state::<PauseItem>().0;
+                let tray = handle.state::<Tray>();
+                if watcher.in_contract(now_ms()) != in_contract {
+                    in_contract = !in_contract;
+                    tray.show_contract(in_contract);
+                }
+                let item = &tray.pause;
                 if !watcher.is_paused() && item.is_checked().unwrap_or(false) {
                     // a pausa de 1 hora acabou
                     let _ = item.set_checked(false);
@@ -272,7 +314,7 @@ pub fn run() {
             });
             thread::spawn(move || loop {
                 guardian.sync();
-                guardian.wait(SYNC_EVERY);
+                guardian.wait();
             });
             Ok(())
         })

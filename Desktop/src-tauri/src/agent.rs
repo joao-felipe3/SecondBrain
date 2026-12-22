@@ -10,13 +10,14 @@ use serde::Serialize;
 
 use crate::{
     backend::{Backend, Delivery},
-    block::{reminder, site_block, source_of, Allowed, SiteChoice},
+    block::{pass_until, reminder, site_block, source_of, Allowed, SiteChoice},
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
+    contract::{event, Pulse, Watcher},
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
-    matcher::{classify, Front},
-    model::{Decision, FocusPhase, Notice, Outgoing, Rule, SyncData},
+    matcher::{classify, is_fixed, Front},
+    model::{ContractEvent, Decision, FocusPhase, Notice, Outgoing, Rule, SyncData, CONTRACT},
     quota::{crossed, tooltip},
     store::{Settings, Store},
     visits::{iso_utc, Part, Seen, Tracker},
@@ -26,6 +27,10 @@ const SETTINGS: &str = "settings.json";
 const LAST_SYNC: &str = "last-sync.json";
 const QUEUE: &str = "queue.json";
 const QUIET: &str = "quiet.json";
+const CONTRACT_FILE: &str = "contract.json";
+const SYNC_EVERY: Duration = Duration::from_secs(30);
+/// Com um contrato valendo, uma emergência apertada no app não pode demorar a chegar aqui.
+const SYNC_IN_CONTRACT: Duration = Duration::from_secs(10);
 /// Quanto tempo o pedido de sair do site espera a extensão.
 const LEAVE_MS: u64 = 10_000;
 /// Até esta idade, a sincronização ainda diz se há uma sessão rodando.
@@ -58,6 +63,7 @@ struct State {
     allowed: Allowed,
     leave: Option<Leave>,
     notice: Option<(Notice, u64)>,
+    watcher: Watcher,
 }
 
 /// Quanto tempo o cartão da cota fica no canto da tela.
@@ -123,6 +129,15 @@ pub struct Recent {
     seconds: u64,
 }
 
+#[derive(Debug, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractStatus {
+    active: bool,
+    starts_at: u64,
+    ends_at: u64,
+    categories: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Status {
@@ -135,6 +150,8 @@ pub struct Status {
     quiet_hours: bool,
     /// `focus` ou `break` enquanto o bloqueio suave vale.
     soft_phase: Option<String>,
+    /// O contrato de foco que vale agora ou o próximo.
+    contract: Option<ContractStatus>,
     active_in_app: bool,
     connected: bool,
     error: Option<String>,
@@ -169,6 +186,7 @@ impl Guardian {
             sync: store.load(LAST_SYNC),
             queue: store.load(QUEUE),
             quiet: store.load(QUIET),
+            watcher: Watcher::new(store.load(CONTRACT_FILE)),
             ..Default::default()
         };
         store.save(SETTINGS, &state.settings);
@@ -184,7 +202,13 @@ impl Guardian {
             state.settings.paused_until_ms = None;
             self.store.save(SETTINGS, &state.settings);
         }
-        if state.settings.paused || !state.sync.active {
+        let paused = state.settings.paused || !state.sync.active;
+        let contract = state.sync.contract_at(now).cloned();
+        if let Some(contract) = &contract {
+            let breach = state.watcher.pause(contract, paused, now);
+            self.record(state, breach);
+        }
+        if paused {
             state.prompt = None;
             state.notice = None;
             let parts = state.tracker.close().into_iter().collect();
@@ -202,22 +226,32 @@ impl Guardian {
         let window = front.as_ref().map_or(0, |f| f.window);
         let browser = front.as_ref().and_then(|f| Browser::from_exe(&f.exe));
         state.browser = browser.or(state.browser);
+        if let Some((contract, browser)) = contract.as_ref().zip(browser) {
+            let alive = state.tabs.is_alive(browser, now);
+            let breach = state.watcher.browser(contract, browser, alive, now);
+            self.record(state, breach);
+        }
         let host = browser.and_then(|b| state.tabs.host(b, now)).map(str::to_string);
+        let mut fixed = false;
         let seen = front.and_then(|f| {
-            classify(&state.sync, &Front { exe: &f.exe, title: &f.title, host: host.as_deref() })
-                .map(|found| Seen { category: found.category, app: found.place })
+            let front = Front { exe: &f.exe, title: &f.title, host: host.as_deref() };
+            fixed = is_fixed(&state.sync, &front);
+            classify(&state.sync, &front).map(|found| Seen { category: found.category, app: found.place })
         });
-        let in_front = seen.is_some();
+        let current = seen.clone();
         let category = seen.as_ref().map(|seen| seen.category.clone()).unwrap_or_default();
         let before = state.used_ms(&category);
         let parts = state.tracker.observe(now, seen);
         self.enqueue(state, parts);
         let after = state.used_ms(&category);
-        if in_front && state.sync.may_intervene(now) && crossed(&state.sync, &category, before, after) {
+        if current.is_some()
+            && state.sync.may_intervene(now)
+            && crossed(&state.sync, &category, before, after)
+        {
             let part = state.tracker.split(now).into_iter().collect();
             self.enqueue(state, part);
         }
-        if in_front {
+        if let Some(current) = current {
             let visit = state.tracker.visit_id();
             if visit != state.refreshed_visit {
                 // o cronômetro pode ter começado depois da última sincronização
@@ -225,7 +259,7 @@ impl Guardian {
                 self.wake();
             }
             let covered = browser.is_some_and(|b| state.tabs.covers_tab(b, now));
-            state.prompt = next_prompt(state, now, covered).map(|ask| Prompt {
+            state.prompt = next_prompt(state, now, current, covered, fixed).map(|ask| Prompt {
                 rule: ask.rule,
                 phase: ask.phase,
                 message: ask.message,
@@ -261,7 +295,8 @@ impl Guardian {
             state.recheck_ms = (choice == Choice::Snooze).then_some(now + SNOOZE_MS);
         }
         if let Some(phase) = &prompt.phase {
-            state.allowed.after(&prompt.place, choice, phase.ends_at, now);
+            let until = pass_until(&phase.phase, phase.ends_at, now);
+            state.allowed.after(&prompt.place, choice, until, now);
         }
 
         let mut minimize = false;
@@ -300,7 +335,8 @@ impl Guardian {
     /// A escolha na página que a extensão pôs no lugar do site. Devolve para onde ir, em "voltar para a tarefa".
     pub fn choose_site(&self, site: SiteChoice, now: u64) -> Option<String> {
         let mut state = lock(&self.state);
-        state.allowed.after(&site.place, site.choice, site.ends_at, now);
+        let until = pass_until(&site.phase, site.ends_at, now);
+        state.allowed.after(&site.place, site.choice, until, now);
         let category = site.category.as_deref().unwrap_or("pausa");
         self.store.log(&format!("{} {category} {} escolha: {:?}", iso_utc(now), site.place, site.choice));
         state.queue.push(Outgoing::Decision(Decision {
@@ -367,6 +403,60 @@ impl Guardian {
         lock(&self.state).bridge_error = Some(error);
     }
 
+    /// Uma vez por segundo, antes de `tick`: percebe o Guardião que ficou fechado e o relógio que mudou.
+    pub fn pulse(&self, pulse: Pulse) {
+        let mut state = lock(&self.state);
+        let contract = state.sync.contract.clone();
+        let (events, changed) = state.watcher.pulse(contract.as_ref(), pulse);
+        if changed {
+            self.store.save(CONTRACT_FILE, state.watcher.memory());
+        }
+        self.record(&mut state, events);
+    }
+
+    /// A quebra só vai para o registro. Nada é impedido nem encerrado por causa dela.
+    fn record(&self, state: &mut State, events: impl IntoIterator<Item = ContractEvent>) {
+        let before = state.queue.len();
+        for event in events {
+            self.store.log(&format!("{} contrato: {}", event.occurred_at, event.kind));
+            state.queue.push(Outgoing::Contract(event));
+        }
+        if state.queue.len() > before {
+            self.save_queue(state);
+        }
+    }
+
+    /// Encerra o contrato na hora, com ou sem rede. `false` se não havia nenhum valendo.
+    pub fn emergency(&self, reason: Option<String>, now: u64) -> bool {
+        let mut state = lock(&self.state);
+        let Some(contract) = state.sync.contract_at(now).cloned() else { return false };
+        state.watcher.end(&contract);
+        self.store.save(CONTRACT_FILE, state.watcher.memory());
+        state.sync.contract = None;
+        self.store.save(LAST_SYNC, &state.sync);
+        state.prompt.take_if(|prompt| prompt.phase.as_ref().is_some_and(|phase| phase.phase == CONTRACT));
+        // o backend aceita até 200 caracteres
+        let reason = reason.map(|r| r.trim().chars().take(200).collect::<String>()).filter(|r| !r.is_empty());
+        self.record(&mut state, [event(&contract, "emergency", "", now, reason)]);
+        true
+    }
+
+    pub fn in_contract(&self, now: u64) -> bool {
+        lock(&self.state).sync.contract_at(now).is_some()
+    }
+
+    /// "Sair" no menu. Com um contrato valendo, é uma quebra, e o menu avisa antes.
+    pub fn quit(&self, now: u64) {
+        let mut state = lock(&self.state);
+        if let Some(contract) = state.sync.contract_at(now).cloned() {
+            state.watcher.forget_watch();
+            self.store.save(CONTRACT_FILE, state.watcher.memory());
+            self.record(&mut state, [event(&contract, "client-closed", &format!("-{now}"), now, None)]);
+        }
+        drop(state);
+        self.finish();
+    }
+
     fn enqueue(&self, state: &mut State, parts: Vec<Part>) {
         if parts.is_empty() {
             return;
@@ -410,7 +500,9 @@ impl Guardian {
                 return;
             }
             match result {
-                Ok(data) => {
+                Ok(mut data) => {
+                    // a emergência já valeu aqui, mesmo que o backend ainda não saiba
+                    data.contract.take_if(|contract| state.watcher.is_ended(&contract.id));
                     if data != state.sync {
                         self.store.save(LAST_SYNC, &data);
                         state.sync = data;
@@ -527,6 +619,12 @@ impl Guardian {
             user_id: state.settings.user_id.clone(),
             paused: state.settings.paused,
             paused_until_ms: state.settings.paused_until_ms,
+            contract: state.sync.contract.as_ref().filter(|c| now_ms() < c.ends_at).map(|c| ContractStatus {
+                active: c.holds(now_ms()),
+                starts_at: c.starts_at,
+                ends_at: c.ends_at,
+                categories: c.categories.clone(),
+            }),
             soft_phase: state.sync.soft_phase(now_ms()).map(|phase| phase.phase.clone()),
             quiet_hours: !state.sync.may_intervene(now_ms()),
             active_in_app: state.sync.active,
@@ -554,7 +652,8 @@ impl Guardian {
     }
 
     /// Espera a próxima sincronização, ou menos se algo novo aconteceu.
-    pub fn wait(&self, timeout: Duration) {
+    pub fn wait(&self) {
+        let timeout = if self.in_contract(now_ms()) { SYNC_IN_CONTRACT } else { SYNC_EVERY };
         let mut woken = lock(&self.wake.0);
         if !*woken {
             woken = self.wake.1.wait_timeout(woken, timeout).unwrap_or_else(PoisonError::into_inner).0;
@@ -570,12 +669,18 @@ struct Ask {
     seen: Seen,
 }
 
-/// Numa sessão do cronômetro, cobre a fonte até a pessoa liberar. Fora dela, uma pergunta por visita, assim que ela
+/// Numa sessão do cronômetro ou num contrato, cobre a fonte até a pessoa liberar. Fora dela, uma pergunta por visita, assim que ela
 /// deixa de ser só uma passagem, e outra depois dos 5 minutos pedidos.
-fn next_prompt(state: &mut State, now: u64, covered_by_extension: bool) -> Option<Ask> {
-    let (visit, seen) = state.tracker.settled()?;
+fn next_prompt(
+    state: &mut State,
+    now: u64,
+    seen: Seen,
+    covered_by_extension: bool,
+    is_fixed: bool,
+) -> Option<Ask> {
+    let visit = state.tracker.settled()?;
     let is_new = state.checked_visit != Some(visit);
-    if let Some(phase) = state.sync.soft_phase(now) {
+    if let Some(phase) = state.sync.cover_phase(now, Some(&seen.category), is_fixed) {
         // a mesma visita não ganha a pergunta da regra logo em seguida
         state.checked_visit = Some(visit);
         if covered_by_extension || state.allowed.has(&seen.app, now) {
@@ -583,9 +688,9 @@ fn next_prompt(state: &mut State, now: u64, covered_by_extension: bool) -> Optio
         }
         return Some(Ask {
             rule: None,
-            message: reminder(&state.sync, phase, Some(&seen.category)),
-            phase: Some(phase.clone()),
-            seen: seen.clone(),
+            message: reminder(&state.sync, &phase, Some(&seen.category)),
+            phase: Some(phase),
+            seen,
         });
     }
     if !is_new && state.recheck_ms.is_none_or(|at| now < at) {
@@ -598,7 +703,7 @@ fn next_prompt(state: &mut State, now: u64, covered_by_extension: bool) -> Optio
     state.checked_visit = Some(visit);
     state.recheck_ms = None;
     let rule = rule_for(&state.sync, &seen.category).filter(|rule| state.quiet.allows(rule, now))?;
-    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen: seen.clone() })
+    Some(Ask { message: message(rule), rule: Some(rule.clone()), phase: None, seen })
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {
@@ -610,6 +715,7 @@ mod tests {
     use super::*;
     use crate::{
         block::tests::session,
+        contract::tests::contract,
         intention::tests::rule,
         model::{Category, Pattern, Window},
     };
@@ -701,7 +807,7 @@ mod tests {
         let state = lock(&g.state);
         let decision = |item: &Outgoing| match item {
             Outgoing::Decision(d) => Some(d.choice),
-            Outgoing::Signal(_) => None,
+            _ => None,
         };
         state.queue.iter().filter_map(decision).collect()
     }
@@ -775,6 +881,24 @@ mod tests {
 
         let sent = std::fs::read_to_string(dir.join(QUEUE)).unwrap();
         assert!(sent.contains(r#""phase": "focus""#) && !sent.contains("ruleId"), "{sent}");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn liberar_um_app_nao_libera_outro_da_mesma_visita() {
+        let (g, dir) = in_session("outro", "focus");
+        let other = Pattern { match_type: "app".into(), pattern: "video.exe".into() };
+        lock(&g.state).sync.categories[0].sources.push(other);
+        let look = |exe: &str, from: u64, to: u64| {
+            let front = || Some(Foreground { window: 7, exe: exe.into(), title: String::new() });
+            (from..=to).for_each(|s| g.tick(s * 1000, front));
+        };
+        look("Rede.exe", 0, 3);
+        g.choose(Choice::Pass, 4_000);
+        look("Rede.exe", 5, 10);
+        assert!(g.prompt().is_none());
+        look("Video.exe", 11, 12);
+        assert_eq!(g.prompt().unwrap().place, "Video.exe");
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -934,6 +1058,80 @@ mod tests {
         g.tick(4_004_000, || panic!("não podia olhar"));
         assert!(g.prompt().is_none());
         assert_eq!(choices(&g).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    fn in_contract(name: &str) -> (Guardian, std::path::PathBuf) {
+        let (g, dir) = guardian(name, true);
+        lock(&g.state).sync.contract = Some(contract(0, 3_600_000));
+        (g, dir)
+    }
+
+    fn events(g: &Guardian) -> Vec<String> {
+        let kind = |item: &Outgoing| match item {
+            Outgoing::Contract(event) => Some(event.kind.clone()),
+            _ => None,
+        };
+        lock(&g.state).queue.iter().filter_map(kind).collect()
+    }
+
+    #[test]
+    fn o_contrato_cobre_a_fonte_e_deixar_passar_vale_so_um_tempo() {
+        let (g, dir) = in_contract("contrato");
+        play(&g, 0, 3);
+        assert_eq!(g.prompt().unwrap().phase.as_deref(), Some(CONTRACT));
+        g.choose(Choice::Pass, 4_000);
+        play(&g, 5, 903);
+        assert!(g.prompt().is_none());
+        play(&g, 904, 904);
+        assert!(g.prompt().is_some());
+        std::fs::remove_dir_all(dir).unwrap();
+
+        let (g, dir) = in_contract("fixa");
+        lock(&g.state).sync.fixed_allowlist =
+            vec![Pattern { match_type: "app".into(), pattern: "a.exe".into() }];
+        play(&g, 0, 30);
+        assert!(g.prompt().is_none());
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn a_emergencia_vale_na_hora_sem_rede_e_depois_de_reabrir() {
+        let (g, dir) = in_contract("emergencia");
+        play(&g, 0, 3);
+        assert!(g.emergency(Some("  ".into()), 4_000));
+        assert!(!g.emergency(None, 4_000) && !g.in_contract(4_000) && g.prompt().is_none());
+        play(&g, 5, 60);
+        assert!(g.prompt().is_none());
+        let sent = std::fs::read_to_string(dir.join(QUEUE)).unwrap();
+        assert!(sent.contains(r#""kind": "emergency""#) && !sent.contains("reason"), "{sent}");
+
+        // o backend ainda não sabe e manda o mesmo contrato de volta
+        let g = Guardian::new(Store::new(&dir).unwrap());
+        let state = lock(&g.state);
+        assert!(state.watcher.is_ended("c1") && state.sync.contract.is_none());
+        drop(state);
+        assert_eq!(events(&g), ["emergency"]);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn sair_ou_pausar_no_contrato_fica_registrado_e_continua_possivel() {
+        let (g, dir) = in_contract("quebra");
+        g.pulse(Pulse { now: 1_000, uptime: 1_000, awake: 1_000, session: 1 });
+        g.set_paused(true, None);
+        (1..=100).for_each(|s| g.tick(s * 1000, || panic!("não podia olhar")));
+        assert_eq!(events(&g), ["paused"]);
+        g.quit(101_000);
+        assert_eq!(events(&g), ["paused", "client-closed"]);
+        let g = Guardian::new(Store::new(&dir).unwrap());
+        g.pulse(Pulse { now: 900_000, uptime: 900_000, awake: 900_000, session: 1 });
+        assert_eq!(events(&g).len(), 2, "sair pelo menu não conta duas vezes");
+        std::fs::remove_dir_all(dir).unwrap();
+
+        let (g, dir) = guardian("semcontrato", true);
+        g.quit(1_000);
+        assert!(events(&g).is_empty());
         std::fs::remove_dir_all(dir).unwrap();
     }
 

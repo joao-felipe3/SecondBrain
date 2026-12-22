@@ -62,10 +62,10 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 5: contrato do Carrasco, ainda sem bloqueio duro
 
-- [ ] Contrato de foco: desligado por padrão, confirmação explícita e fim sempre definido (12).
-- [ ] Saída antecipada com espera, frase e limite semanal (14).
-- [ ] Whitelist fixa e botão de emergência. Pronto e testado **antes** de existir bloqueio duro (18).
-- [ ] Detectar e registrar quebra de contrato, sem impedir a remoção (17).
+- [x] Contrato de foco: desligado por padrão, confirmação explícita e fim sempre definido (12).
+- [x] Saída antecipada com espera, frase e limite semanal (14).
+- [x] Whitelist fixa e botão de emergência. Pronto e testado **antes** de existir bloqueio duro (18).
+- [x] Detectar e registrar quebra de contrato, sem impedir a remoção (17).
 
 ## 2. Depois do merge das duas fases
 
@@ -77,6 +77,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 **Só depois de alguns dias de uso real do modo Guardião:**
 
+- [ ] Antes do bloqueio duro: congelar no contrato a lista de fontes e a whitelist da pessoa. Hoje dá para mudar as duas
+      com ele valendo.
 - [ ] Bloqueio duro: pedir fechamento normal ou minimizar, e domínios pela extensão (13).
 - [ ] Escalada no dia, que volta ao padrão no dia seguinte (15).
 

@@ -52,6 +52,14 @@
             <button
               type="button"
               class="vigil-tab"
+              :class="{ 'is-active': activeTab === 'contract' }"
+              @click="activeTab = 'contract'"
+            >
+              Contrato
+            </button>
+            <button
+              type="button"
+              class="vigil-tab"
               :class="{ 'is-active': activeTab === 'week' }"
               @click="activeTab = 'week'"
             >
@@ -70,6 +78,7 @@
           <div class="vigil-body">
             <IfThenRulesTab v-if="activeTab === 'ifthen'" />
             <DopamineSourcesTab v-else-if="activeTab === 'guardian'" />
+            <FocusContractTab v-else-if="activeTab === 'contract'" />
             <GuardianWeekTab v-else-if="activeTab === 'week'" />
             <EmaSummaryTab v-else-if="activeTab === 'ema'" />
             <template v-else>
@@ -143,6 +152,7 @@
 import { ref } from 'vue';
 import DopamineSourcesTab from '~/features/monitoring/components/DopamineSourcesTab.vue';
 import EmaSummaryTab from '~/features/monitoring/components/EmaSummaryTab.vue';
+import FocusContractTab from '~/features/monitoring/components/FocusContractTab.vue';
 import GuardianWeekTab from '~/features/monitoring/components/GuardianWeekTab.vue';
 import IfThenRulesTab from '~/features/monitoring/components/IfThenRulesTab.vue';
 import {

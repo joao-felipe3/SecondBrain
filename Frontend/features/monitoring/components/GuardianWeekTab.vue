@@ -171,7 +171,8 @@ const when = (iso: string) =>
     minute: '2-digit',
   });
 
-function outcome({ status, triggerType }: GuardianHistoryView): string {
+function outcome({ status, triggerType, title }: GuardianHistoryView): string {
+  if (triggerType === 'focus-contract') return title;
   if (triggerType === 'dopamine-quota') return 'Avisou que a cota estava perto';
   switch (status) {
     case 'accepted':
@@ -187,7 +188,8 @@ function outcome({ status, triggerType }: GuardianHistoryView): string {
   }
 }
 
-const reason = ({ title, message }: GuardianHistoryView) => `${title} (${message})`;
+const reason = ({ title, message, triggerType }: GuardianHistoryView) =>
+  triggerType === 'focus-contract' ? message : `${title} (${message})`;
 
 async function accept(suggestion: RuleSuggestionView) {
   creating.value = true;

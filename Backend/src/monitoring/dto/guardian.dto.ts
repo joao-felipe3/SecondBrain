@@ -20,7 +20,12 @@ import {
 } from 'class-validator';
 import { FOCUS_PHASES, type FocusPhase } from '../schemas/guardian-focus.schema';
 import { SCHEDULE_MODES, type ScheduleMode } from '../rules/guardian-schedule.util';
-import { GUARDIAN_CHOICES, type GuardianChoice } from '../rules/intervention-types';
+import {
+  COVER_PHASES,
+  GUARDIAN_CHOICES,
+  type CoverPhase,
+  type GuardianChoice,
+} from '../rules/intervention-types';
 import {
   DOPAMINE_CATEGORY_IDS,
   DOPAMINE_MATCH_TYPES,
@@ -152,14 +157,14 @@ export class GuardianChoiceDto {
   @MaxLength(64)
   clientEventId!: string;
 
-  /** Sem regra: foi o bloqueio suave de uma sessão do cronômetro, e `phase` diz qual. */
+  /** Sem regra: foi o bloqueio suave de uma sessão do cronômetro ou de um contrato, e `phase` diz qual. */
   @ValidateIf((dto: GuardianChoiceDto) => dto.ruleId !== undefined || dto.phase === undefined)
   @IsMongoId()
   ruleId?: string;
 
   @IsOptional()
-  @IsIn(FOCUS_PHASES)
-  phase?: FocusPhase;
+  @IsIn(COVER_PHASES)
+  phase?: CoverPhase;
 
   /** Ausente quando o site só está na lista da Pausa Limpa. */
   @IsOptional()

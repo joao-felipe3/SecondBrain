@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import {
   browserOf,
   choose,
+  emergency,
   ENDPOINT,
   hostOf,
   latestOnly,
@@ -92,6 +93,18 @@ test('a escolha manda só o que o Guardião precisa, sem o endereço da página'
     choice: 'back',
   });
   assert.equal(await choose(block, 'pass', () => Promise.reject(new TypeError('fetch'))), null);
+});
+
+test('a emergência só diz que valeu se o Guardião respondeu', async () => {
+  let asked;
+  const ok = async (url) => {
+    asked = url;
+    return Response.json({ ended: true });
+  };
+  assert.equal(await emergency(ok), true);
+  assert.equal(asked, `${ENDPOINT}/emergency`);
+  assert.ok(bridge.includes('"/emergency"'));
+  assert.equal(await emergency(() => Promise.reject(new TypeError('fetch'))), false);
 });
 
 test('trocas rápidas de aba viram uma execução a mais, com o dado mais novo', async () => {

@@ -138,6 +138,7 @@ fn answer(
         }
         (Method::Post, "/choose") => serde_json::from_slice(body)
             .map(|choice| json!({ "home": guardian.choose_site(choice, now_ms()) })),
+        (Method::Post, "/emergency") => Ok(json!({ "ended": guardian.emergency(None, now_ms()) })),
         _ => return (404, String::new()),
     };
     match reply {
@@ -218,6 +219,8 @@ mod tests {
         let home = r#"{"home":"http://localhost:8080"}"#;
         assert_eq!(ask(ours, Method::Post, "/choose", choice), (200, home.into()));
         assert_eq!(ask(Some("https://x.com"), Method::Post, "/choose", choice).0, 403);
+        assert_eq!(ask(ours, Method::Post, "/emergency", b""), (200, r#"{"ended":false}"#.into()));
+        assert_eq!(ask(None, Method::Post, "/emergency", b"").0, 403);
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

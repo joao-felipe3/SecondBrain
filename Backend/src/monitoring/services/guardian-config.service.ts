@@ -22,6 +22,7 @@ import {
   GuardianConfig,
   type GuardianSoftBlock,
 } from '../schemas/guardian-config.schema';
+import type { ContractSyncView } from './focus-contract.service';
 import type { GuardianFocusView } from './guardian-focus.service';
 
 export interface GuardianConfigView {
@@ -36,6 +37,10 @@ export interface GuardianSyncView extends GuardianConfigView {
   active: boolean;
   /** A sessão do cronômetro que está rodando, ou `null`. */
   focus: GuardianFocusView | null;
+  /** O contrato de foco que vale agora ou o próximo. */
+  contract: ContractSyncView | null;
+  /** O que um contrato nunca cobre nem bloqueia. */
+  fixedAllowlist: Array<{ matchType: PrivacyMatchType; pattern: string }>;
   /** Segundos de hoje por categoria, para o contador da cota. */
   usage: Partial<Record<DopamineCategoryId, number>>;
   /** Sites da Pausa Limpa, cobertos só nas pausas. */

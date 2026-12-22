@@ -73,6 +73,10 @@ export class InterventionLog {
   @Prop({ type: String, default: null })
   clientEventId!: string | null;
 
+  /** O contrato de foco em que isto aconteceu. */
+  @Prop({ type: String, default: null })
+  contractId!: string | null;
+
   @Prop({ type: Boolean, default: false })
   activeCombatWarning!: boolean;
 
@@ -82,4 +86,5 @@ export class InterventionLog {
 
 export const InterventionLogSchema = SchemaFactory.createForClass(InterventionLog);
 InterventionLogSchema.index({ userId: 1, status: 1, occurredAt: -1 });
+InterventionLogSchema.index({ contractId: 1 });
 InterventionLogSchema.plugin(trackChanges('monitoring'));

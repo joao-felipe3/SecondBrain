@@ -18,6 +18,7 @@ Edge, em JavaScript puro, sem build.
   trocar `EXTENSION_ORIGIN` em `Desktop/src-tauri/src/bridge.rs`.
 - Durante uma sessão do cronômetro, a resposta pode trazer um bloqueio suave: a aba vai para `blocked.html`, e o endereço
   original fica guardado só no `#` dela. Sem o Guardião aberto, "deixar passar" continua funcionando.
+- Num contrato de foco, a mesma página cobre o site e traz o botão de emergência, que encerra o contrato na hora.
 - Depois de "voltar para a tarefa", a resposta traz o endereço do SecondBrain, e ela vai para essa aba.
 - Se a extensão ficar 100 s sem dar sinal, a janela do Guardião avisa.
 

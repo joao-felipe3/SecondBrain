@@ -8,9 +8,11 @@ import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { MonitoringEventsListener } from './listeners/monitoring-events.listener';
+import { FocusContractController } from './focus-contract.controller';
 import { MonitoringController } from './monitoring.controller';
 import { ContextSignal, ContextSignalSchema } from './schemas/context-signal.schema';
 import { EmaCheckin, EmaCheckinSchema } from './schemas/ema-checkin.schema';
+import { FocusContract, FocusContractSchema } from './schemas/focus-contract.schema';
 import { GuardianConfig, GuardianConfigSchema } from './schemas/guardian-config.schema';
 import { GuardianFocus, GuardianFocusSchema } from './schemas/guardian-focus.schema';
 import { IfThenRule, IfThenRuleSchema } from './schemas/if-then-rule.schema';
@@ -20,6 +22,7 @@ import {
   MonitoringPrivacyRuleSchema,
 } from './schemas/monitoring-privacy-rule.schema';
 import { EmaService } from './services/ema.service';
+import { FocusContractService } from './services/focus-contract.service';
 import { GuardianConfigService } from './services/guardian-config.service';
 import { GuardianFocusService } from './services/guardian-focus.service';
 import { GuardianReportService } from './services/guardian-report.service';
@@ -47,10 +50,11 @@ import { SignalClassifierService } from './services/signal-classifier.service';
       { name: InterventionLog.name, schema: InterventionLogSchema },
       { name: GuardianConfig.name, schema: GuardianConfigSchema },
       { name: GuardianFocus.name, schema: GuardianFocusSchema },
+      { name: FocusContract.name, schema: FocusContractSchema },
       { name: EmaCheckin.name, schema: EmaCheckinSchema },
     ]),
   ],
-  controllers: [MonitoringController],
+  controllers: [MonitoringController, FocusContractController],
   providers: [
     MonitoringPrivacyService,
     SignalClassifierService,
@@ -60,6 +64,7 @@ import { SignalClassifierService } from './services/signal-classifier.service';
     GuardianFocusService,
     GuardianSignalsService,
     GuardianReportService,
+    FocusContractService,
     RuleDraftService,
     MonitoringSignalsService,
     MonitoringEventsListener,

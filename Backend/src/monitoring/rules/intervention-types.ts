@@ -37,6 +37,8 @@ export const actionFitsTrigger = (trigger: IfThenTriggerType, action: IfThenActi
 
 export const INTERVENTION_TRIGGER_TYPES = [
   ...RULE_TRIGGER_TYPES,
+  // Fase 13: saída, emergência ou quebra de um contrato de foco
+  'focus-contract',
   // Fase 14 (vitais): um vital ficou crítico; hora da pausa ultradiana
   'vital-critical',
   'ultradian-break',
@@ -47,6 +49,7 @@ export const INTERVENTION_ACTION_TYPES = [
   ...RULE_ACTION_TYPES,
   // Fase 13: nunca vira ação de regra, porque o Carrasco é só opt-in (ADR-019)
   'hard-block',
+  'contract-event',
   // Fase 14
   'suggest-break',
   'suggest-recovery',
@@ -66,6 +69,10 @@ export const INTERVENTION_STATUSES = [
   'bypassed',
 ] as const;
 export type InterventionStatus = (typeof INTERVENTION_STATUSES)[number];
+
+/** Quando a escolha não vem de uma regra: a fase do cronômetro ou o contrato que cobriu a fonte. */
+export const COVER_PHASES = ['focus', 'break', 'contract'] as const;
+export type CoverPhase = (typeof COVER_PHASES)[number];
 
 /** O que a pessoa pode escolher na tela da intenção, e o que fica registrado. */
 export const GUARDIAN_CHOICES = ['back', 'snooze', 'pass', 'dismiss'] as const;

@@ -62,6 +62,25 @@ impl FocusPhase {
     }
 }
 
+/// Um contrato de foco que a pessoa fez: vale agora ou é o próximo.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Contract {
+    pub id: String,
+    pub starts_at: u64,
+    pub ends_at: u64,
+    pub categories: Vec<String>,
+}
+
+impl Contract {
+    pub fn holds(&self, now_ms: u64) -> bool {
+        (self.starts_at..self.ends_at).contains(&now_ms)
+    }
+}
+
+/// A `phase` de uma fonte coberta por um contrato, e não pelo cronômetro.
+pub const CONTRACT: &str = "contract";
+
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct SoftBlock {
     pub focus: bool,
@@ -79,6 +98,11 @@ pub struct SyncData {
     pub focus: Option<FocusPhase>,
     #[serde(default)]
     pub soft_block: SoftBlock,
+    #[serde(default)]
+    pub contract: Option<Contract>,
+    /// O que um contrato nunca cobre.
+    #[serde(default)]
+    pub fixed_allowlist: Vec<Pattern>,
     /// Segundos de hoje por categoria.
     #[serde(default)]
     pub usage: HashMap<String, u64>,
@@ -101,6 +125,25 @@ impl SyncData {
         let phase = self.focus.as_ref().filter(|phase| now_ms < phase.ends_at)?;
         let on = if phase.is_break() { self.soft_block.breaks } else { self.soft_block.focus };
         on.then_some(phase)
+    }
+
+    pub fn contract_at(&self, now_ms: u64) -> Option<&Contract> {
+        self.contract.as_ref().filter(|contract| contract.holds(now_ms))
+    }
+
+    /// O que cobre uma fonte desta categoria agora: o contrato e, fora dele, a sessão do cronômetro.
+    pub fn cover_phase(&self, now_ms: u64, category: Option<&str>, is_fixed: bool) -> Option<FocusPhase> {
+        let session = self.soft_phase(now_ms);
+        let held =
+            |contract: &&Contract| category.is_some_and(|c| contract.categories.iter().any(|x| x == c));
+        match self.contract_at(now_ms).filter(held) {
+            Some(contract) if !is_fixed => Some(FocusPhase {
+                phase: CONTRACT.into(),
+                ends_at: contract.ends_at,
+                task_name: session.filter(|s| !s.is_break()).and_then(|s| s.task_name.clone()),
+            }),
+            _ => session.cloned(),
+        }
     }
 
     /// Fora do trabalho e da rotina, o tempo conta, mas nada aparece.
@@ -143,6 +186,18 @@ pub struct Decision {
     pub occurred_at: String,
 }
 
+/// Uma quebra de contrato, só para registro, ou a emergência, que já valeu aqui.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContractEvent {
+    pub client_event_id: String,
+    pub contract_id: String,
+    pub kind: String,
+    pub occurred_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 /// Aviso de cota que volta na resposta de um sinal.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -160,6 +215,7 @@ pub struct Notice {
 pub enum Outgoing {
     Signal(Signal),
     Decision(Decision),
+    Contract(ContractEvent),
 }
 
 impl Outgoing {
@@ -167,6 +223,7 @@ impl Outgoing {
         match self {
             Self::Signal(signal) => &signal.client_event_id,
             Self::Decision(decision) => &decision.client_event_id,
+            Self::Contract(event) => &event.client_event_id,
         }
     }
 
@@ -174,6 +231,7 @@ impl Outgoing {
         match self {
             Self::Signal(_) => "signals",
             Self::Decision(_) => "guardian/interventions",
+            Self::Contract(_) => "guardian/contract-events",
         }
     }
 }

@@ -7,6 +7,10 @@
       </button>
     </div>
 
+    <p class="guardian-hint">
+      Com um contrato de foco valendo, pausar por mais de 1 minuto fica registrado como quebra.
+    </p>
+
     <label class="guardian-field">
       <span>Quando pode intervir</span>
       <select :value="schedule.mode" @change="changeMode">

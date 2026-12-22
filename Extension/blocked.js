@@ -1,9 +1,20 @@
 import { goHome } from './home.js';
-import { choose, unpackBlock } from './lib.js';
+import { choose, emergency, unpackBlock } from './lib.js';
 
 const $ = (id) => document.getElementById(id);
 const button = (choice) => document.querySelector(`[data-choice="${choice}"]`);
 const block = unpackBlock(location.hash);
+
+const COVERED = {
+  focus: 'durante o foco. Sua missão agora:',
+  break: 'na pausa. Que tal:',
+  contract: 'pelo seu contrato de foco. O combinado:',
+};
+const OVER = {
+  focus: 'A sessão de foco acabou.',
+  break: 'A pausa acabou.',
+  contract: 'O contrato de foco acabou.',
+};
 
 const isOver = () => !block || Date.now() >= block.endsAt;
 
@@ -14,18 +25,19 @@ function render() {
     return;
   }
   const inBreak = block.phase === 'break';
+  const inContract = block.phase === 'contract';
+  $('emergency').hidden = !inContract || isOver();
   if (inBreak) button('back').textContent = 'Voltar para a pausa';
   if (isOver()) {
     document.body.classList.add('is-over');
-    $('where').textContent = inBreak ? 'A pausa acabou.' : 'A sessão de foco acabou.';
+    $('where').textContent = OVER[block.phase] ?? OVER.focus;
     $('message').textContent = `${block.place} está liberado`;
     button('pass').textContent = 'Abrir o site';
     button('back').textContent = 'Voltar para o SecondBrain';
     return;
   }
-  $('where').textContent = inBreak
-    ? `${block.place} está coberto na pausa. Que tal:`
-    : `${block.place} está coberto durante o foco. Sua missão agora:`;
+  if (inContract) button('pass').textContent = 'Deixar passar por 15 min';
+  $('where').textContent = `${block.place} está coberto ${COVERED[block.phase] ?? COVERED.focus}`;
   $('message').textContent = block.message;
 }
 
@@ -43,5 +55,10 @@ render();
 for (const element of document.querySelectorAll('[data-choice]')) {
   element.addEventListener('click', () => void onChoice(element.dataset.choice));
 }
+$('emergency').addEventListener('click', async () => {
+  // sem o Guardião aberto, nada está sendo coberto: o site abre do mesmo jeito
+  await emergency();
+  location.replace(block.url);
+});
 document.addEventListener('visibilitychange', render);
 if (block) setTimeout(render, Math.max(0, block.endsAt - Date.now()) + 500);

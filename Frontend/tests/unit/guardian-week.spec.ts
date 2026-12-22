@@ -137,7 +137,12 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
       item('4', { status: 'dismissed' }),
       item('5', { status: 'dismissed', triggerType: 'dopamine-quota' }),
       item('6', { status: 'pending' }),
-      ...['7', '8', '9', '10'].map((id) => item(id)),
+      item('7', {
+        triggerType: 'focus-contract',
+        title: 'Contrato de foco: emergência',
+        message: 'Ligação',
+      }),
+      ...['8', '9', '10'].map((id) => item(id)),
     ];
     const w = await mountTab();
     const rows = () => w.findAll('.week-history li');
@@ -154,6 +159,7 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
       'Deixou um aviso no app',
     ]);
     expect(rows()[2]!.text()).toContain('Bloqueio suave no foco (Fonte: Jogos)');
+    expect(rows()[6]!.text()).toMatch(/Contrato de foco: emergência\s*Ligação$/);
     expect(rows()).toHaveLength(8);
     await w.findAll('.week-btn').at(-1)!.trigger('click');
     expect(rows()).toHaveLength(10);
