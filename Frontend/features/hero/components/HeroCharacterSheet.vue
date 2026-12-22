@@ -91,11 +91,13 @@
               role="tabpanel"
               aria-labelledby="hero-tab-hoje"
             >
+              <DayEnergyCard />
               <section aria-labelledby="hero-checkin-title">
                 <h3 id="hero-checkin-title" class="section-title">Como você está agora?</h3>
                 <!-- duas perguntas, um lugar só: o combustível (energia) e o rendimento (como foi) -->
                 <p class="row-label" id="hero-energy-label">Energia</p>
                 <EnergyCheckin part="levels" />
+                <StressCheckin />
                 <p class="row-label" id="hero-mood-label">Rendimento</p>
                 <div class="checkin" role="group" aria-labelledby="hero-mood-label">
                   <button
@@ -128,6 +130,16 @@
               </section>
 
               <HeroGameSections part="today" @navigate="player.closeSheet()" />
+            </div>
+
+            <div
+              v-show="tab === 'vitais'"
+              id="hero-panel-vitais"
+              class="sheet-panel"
+              role="tabpanel"
+              aria-labelledby="hero-tab-vitais"
+            >
+              <HeroVitalsPanel v-if="tab === 'vitais'" />
             </div>
 
             <div
@@ -247,9 +259,12 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import HeroAvatar from '~/features/hero/components/HeroAvatar.vue';
+import DayEnergyCard from '~/features/hero/components/DayEnergyCard.vue';
 import EnergyCheckin from '~/features/hero/components/EnergyCheckin.vue';
 import HeroInventory from '~/features/hero/components/HeroInventory.vue';
 import HeroGameSections from '~/features/hero/components/HeroGameSections.vue';
+import HeroVitalsPanel from '~/features/hero/components/HeroVitalsPanel.vue';
+import StressCheckin from '~/features/hero/components/StressCheckin.vue';
 import HeroSkillTree from '~/features/hero/components/HeroSkillTree.vue';
 import { currentCharacter, scheduleCharacterRefresh } from '~/composables/useCharacter';
 import {
@@ -268,9 +283,11 @@ import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDia
 import { isTypingTarget } from '~/composables/ui/useSearchPalette';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 
-type SheetTab = 'hoje' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'skills' | 'historico';
+type SheetTab =
+  'hoje' | 'vitais' | 'missoes' | 'conquistas' | 'heroi' | 'itens' | 'skills' | 'historico';
 const TABS: { id: SheetTab; label: string }[] = [
   { id: 'hoje', label: 'Hoje' },
+  { id: 'vitais', label: 'Vitais' },
   { id: 'missoes', label: 'Missões' },
   { id: 'conquistas', label: 'Conquistas' },
   { id: 'heroi', label: 'Herói' },
@@ -398,7 +415,7 @@ watch(
   async (open) => {
     if (typeof document === 'undefined') return;
     if (open) {
-      tab.value = 'hoje';
+      tab.value = player.sheetTab;
       scheduleCharacterRefresh(0);
       wellbeing.load();
       wellbeing.touch();

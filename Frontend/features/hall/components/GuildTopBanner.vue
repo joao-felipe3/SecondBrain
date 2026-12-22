@@ -6,6 +6,7 @@
     <div class="diegetic-banner-box">
       <!-- retrato do herói com anel de XP e nível; abre a ficha -->
       <HeroPortraitMedallion />
+      <HeroVitalsHud />
       <div class="banner-text-group">
         <h1 class="banner-title">SAGUÃO CENTRAL DA GUILDA</h1>
         <span class="banner-subtitle"
@@ -37,6 +38,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import HeroPortraitMedallion from '~/features/hero/components/HeroPortraitMedallion.vue';
+import HeroVitalsHud from '~/features/hero/components/HeroVitalsHud.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { currentCharacter } from '~/composables/useCharacter';
 import { getUserId } from '~/composables/utils/userId';

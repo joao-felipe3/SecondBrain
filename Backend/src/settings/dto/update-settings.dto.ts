@@ -255,4 +255,49 @@ export class UpdateSettingsDto {
   @IsArray()
   @ArrayMaxSize(SAVED_VIEWS_LIMITS.maxViews)
   savedViews?: unknown[];
+
+  /** Fase 14: Vitais do Herói. */
+  @IsOptional()
+  @IsBoolean()
+  dayModesEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  dayBerserkMargin?: number;
+
+  @IsOptional()
+  @IsInt()
+  daySurvivalMargin?: number;
+
+  @IsOptional()
+  @IsInt()
+  daySurvivalFloor?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  restedXpEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  vitalInteractionsEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  longFocusMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  vitalAlertsEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  rpePromptEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  ultradianBreakEnabled?: boolean;
+
+  @IsOptional()
+  @IsInt()
+  ultradianBreakMinutes?: number;
 }

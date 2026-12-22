@@ -5,6 +5,7 @@ import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import { offerEffortFor } from '~/composables/useEffortPrompt';
 import { offerLootFor } from '~/composables/useLoot';
 import {
   cleanPayload,
@@ -271,6 +272,7 @@ export const useTaskStore = defineStore('task', {
         scheduleCharacterRefresh();
         // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
         offerLootFor(data as unknown as Record<string, unknown>);
+        void offerEffortFor(data as unknown as Record<string, unknown>);
         return data;
       } else {
         console.error('Erro ao concluir tarefa:', error);
@@ -331,6 +333,7 @@ export const useTaskStore = defineStore('task', {
             void usePlayerStore().refreshSoon(); // a tarefa concluída rende XP
             scheduleCharacterRefresh();
             offerLootFor(data as unknown as Record<string, unknown>);
+            void offerEffortFor(data as unknown as Record<string, unknown>);
           }
           return { success: true, data };
         } else {

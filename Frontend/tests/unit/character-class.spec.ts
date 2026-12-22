@@ -26,7 +26,6 @@ const baseSnapshot = {
   achievements: [],
   modifiers: [],
   energy: 60,
-  mana: 80,
   sanity: 100,
   class: { ...CHARACTER_CLASS_CATALOG[0]!, canSwitchToday: true },
   buffs: [],

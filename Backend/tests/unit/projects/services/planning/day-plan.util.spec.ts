@@ -312,3 +312,37 @@ describe('pesos ajustáveis (%)', () => {
     expect(buildDayPlan(tasks, ctx()).today.shown).toHaveLength(7);
   });
 });
+
+describe('dia leve (Fase 14, item 12)', () => {
+  const tasks = [
+    task('pesada-hoje', TODAY),
+    task('pesada-depois', '2026-12-06'),
+    task('comum', '2026-12-05'),
+    task('leve-solta', null),
+    task('manutencao', null, { kind: 'upkeep' }),
+  ];
+  const lightDay = {
+    reason: 'survival' as const,
+    heavy: new Set(['pesada-hoje', 'pesada-depois']),
+    light: new Set(['leve-solta', 'manutencao']),
+  };
+
+  it('troca a pesada por manutenção e deixa a que vence hoje, marcada', () => {
+    const plan = buildDayPlan(tasks, ctx({ lightDay }));
+    expect(plan.top.map((t) => t.task.id)).toEqual(['pesada-hoje', 'comum', 'manutencao']);
+    expect(plan.top[0].reasons).toContain('Pesada');
+    expect(plan.top[2].reasons[0]).toBe('Manutenção, leve para hoje');
+    expect(plan.blocks.map((b) => b.task.id)).not.toContain('pesada-depois');
+    expect(plan.lightDay).toEqual({ reason: 'survival', heldBack: 1 });
+    // continua na lista de risco e nada é apagado
+    expect(plan.today.shown.map((t) => t.task.id)).toEqual(['pesada-hoje']);
+  });
+
+  it('num dia comum nada muda, e sem pesada para tirar nada entra', () => {
+    const plain = buildDayPlan(tasks, ctx());
+    expect(plain.top.map((t) => t.task.id)).toEqual(['pesada-hoje', 'comum', 'pesada-depois']);
+    expect(plain.lightDay).toBeNull();
+    const none = { ...lightDay, heavy: new Set<string>() };
+    expect(topForToday(tasks, ctx({ lightDay: none }))).toHaveLength(3);
+  });
+});

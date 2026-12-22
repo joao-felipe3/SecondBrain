@@ -6,6 +6,8 @@ import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
 import { notify } from './ui/useNotice';
 import { newlyDoneMissions, newlyUnlocked, surpriseBonusLine } from './utils/character';
+import type { DayChoice, Disposition, SleepReply } from './utils/dayEnergy';
+import type { StressLevel } from './utils/vitals';
 import type { CharacterClassId, CharacterSnapshot, LedgerEntryView, Mood } from './utils/character';
 
 const snapshot = ref<CharacterSnapshot | null>(null);
@@ -196,6 +198,51 @@ export const useCharacter = () => {
     }
   };
 
+  /** Check-in da manhã (Fase 14): sono e disposição viram a Energia do dia. */
+  const dayCheckIn = async (
+    sleep: SleepReply,
+    disposition: Disposition,
+    userId: string = getUserId(),
+  ) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/day-checkin`,
+        { sleep, disposition },
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível guardar o check-in agora.', 'info');
+      return false;
+    }
+  };
+
+  /** Aceitar o Berserk ou dispensar o modo do dia, só por hoje. */
+  const chooseDayMode = async (choice: DayChoice, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(
+        `/character/${encodeURIComponent(userId)}/day-mode`,
+        { choice },
+      );
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível mudar o modo do dia agora.', 'info');
+      return false;
+    }
+  };
+
+  /** Check-in opcional de estresse (Fase 14), um por período do dia. */
+  const stressCheckIn = async (level: StressLevel, userId: string = getUserId()) => {
+    try {
+      snapshot.value = await post<CharacterSnapshot>(`/character/${encodeURIComponent(userId)}/stress`, {
+        level,
+      });
+      return true;
+    } catch (error) {
+      notify(serverMessage(error) ?? 'Não foi possível guardar a resposta agora.', 'info');
+      return false;
+    }
+  };
+
   return {
     snapshot,
     loading,
@@ -210,6 +257,9 @@ export const useCharacter = () => {
     stopSmallWins,
     switchClass,
     setManualEnergy,
+    dayCheckIn,
+    chooseDayMode,
+    stressCheckIn,
     fetchLedger,
     rebuildCharacter,
   };

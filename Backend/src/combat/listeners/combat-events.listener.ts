@@ -6,6 +6,7 @@ import {
   type GameRewardGrantedEvent,
   type PomodoroSessionLoggedEvent,
   type TaskCompletedEvent,
+  type VitalChangedEvent,
 } from '../../shared/events';
 import { CombatService } from '../services/combat.service';
 import { CriticalStrikeService } from '../services/critical-strike.service';
@@ -23,6 +24,15 @@ export class CombatEventsListener {
   @OnDomainEvent(DomainEvents.GameRewardGranted)
   async onRewardGranted(event: GameRewardGrantedEvent): Promise<void> {
     if (event.deltas.hp < 0) await this.roguelite.evaluateAndRetreat(event.userId);
+  }
+
+  /** Sanidade zerada pelo foco longo ou pelo estresse. Interrupção e prazo já chamam o Recuo onde cobram. */
+  @OnDomainEvent(DomainEvents.VitalChanged)
+  async onVitalChanged(event: VitalChangedEvent): Promise<void> {
+    const pressure = event.cause === 'long-focus' || event.cause === 'stress';
+    if (pressure && event.vital === 'sanity' && event.value <= 0) {
+      await this.roguelite.evaluateAndRetreat(event.userId);
+    }
   }
 
   @OnDomainEvent(DomainEvents.PomodoroSessionLogged)

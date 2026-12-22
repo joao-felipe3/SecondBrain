@@ -15,19 +15,22 @@ branches editariam as mesmas listas.
 
 ### 2.1 Quatro vitais, de 0 a 100
 
-| Vital            | O que mede                               | O que drena                                                 | O que recupera                                | Conversa com                                                           |
-| ---------------- | ---------------------------------------- | ----------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
-| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                   | Regen da Fase 10 e Recuo ao Acampamento (70%) | Recebe da Sanidade: crítica, deixa o regen mais lento                  |
-| **Energia**      | Combustível do dia, corpo e mente        | Custo das tarefas (RPE, Fase 14)                            | Check-in da manhã, pausa e recuperação        | Recebe da Durabilidade: alta, sobe o teto do dia. Baixa, afeta combate |
-| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções e, na Fase 14, foco sem pausa | Foco e missões concluídos, poção, recuperação | Reduz o regen de HP quando crítica                                     |
-| **Durabilidade** | Manutenção da base (Sono, Comida, Ordem) | Dias ruins na média de 7 dias (dia sem registro não conta)  | Manutenção em dia                             | Só dá bônus à Energia; o corte de XP abaixo de 40 é a única penalidade |
+| Vital            | O que mede                               | O que drena                                                | O que recupera                                | Conversa com                                                           |
+| ---------------- | ---------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------------------- |
+| **HP**           | Resistência no jogo                      | Prazos vencidos e combate                                  | Tarefas, focos e Recuo ao Acampamento (70%)   | Recebe da Sanidade: crítica, recupera menos por tarefa                 |
+| **Energia**      | Combustível do dia, corpo e mente        | Custo das tarefas (RPE, Fase 14)                           | Check-in da manhã, pausa e recuperação        | Recebe da Durabilidade: alta, sobe o teto do dia. Baixa, afeta combate |
+| **Sanidade**     | Pressão e estresse                       | Prazos em fúria, interrupções, foco sem pausa e estresse   | Foco e missões concluídos, poção, recuperação | Reduz a recuperação de HP quando crítica                               |
+| **Durabilidade** | Manutenção da base (Sono, Comida, Ordem) | Dias ruins na média de 7 dias (dia sem registro não conta) | Manutenção em dia                             | Só dá bônus à Energia; o corte de XP abaixo de 40 é a única penalidade |
 
-As interações entre vitais entram com a Fase 14 (item 3). Durabilidade e Sanidade nunca causam dano direto no HP.
+Durabilidade e Sanidade nunca causam dano direto no HP. O herói não tem regen de HP por tempo: ele recupera ao agir (+3
+por tarefa e +1 por foco completo) e no Recuo. As interações (item 3) são duas e podem ser desligadas: Durabilidade de 80
+ou mais soma 10 à Energia do check-in, e a Sanidade crítica (abaixo de 25) reduz a recuperação por tarefa de 3 para 2,
+como penalidade do pipeline único.
 
 ### 2.2 Energia e Mana são uma barra só
 
-O snapshot vai para a versão 2. `energy` é a leitura de Energia. `mana` continua por compatibilidade como cópia de
-`energy` (antes era a média com a Sanidade) e sai no fim da Fase 14.
+`energy` é a leitura de Energia. Na versão 2 do snapshot, `mana` ficou por compatibilidade como cópia de `energy` (antes
+era a média com a Sanidade). A versão 3, no fim da Fase 14, tirou o campo.
 
 ### 2.3 Toda mudança tem origem
 
@@ -40,6 +43,8 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - **Interrupção de foco: só o `CombatService.interruptCombat` cobra Sanidade**, venha ela do app ou do Guardião. O
   Guardião chama esse método e nunca `drainSanity`. A Fase 14 lê as interrupções em `vital_events` e não cobra de novo.
 - A `causeKey` garante a regra: a mesma chave, no mesmo vital, só é aceita uma vez.
+- O foco longo sem pausa e o check-in de estresse cobram só no `SanityPressureService`, com uma `causeKey` por etapa e
+  por período do dia.
 - As penalidades de recompensa seguem o pipeline da Fase 9 (vale a pior, piso ×0,5).
 
 ### 2.5 Intervenções: uma lista e uma ordem
@@ -52,6 +57,26 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - Avisos repetidos não se somam: com a fonte de dopamina aberta, não nasce o de distrações seguidas; com um vital
   crítico, não nasce o da pausa ultradiana.
 - As intervenções continuam sem punir (ADR-018).
+- O aviso de vital crítico nasce em `src/vital-alerts/`, que ouve `vital.changed` (Energia e Sanidade) e
+  `game.reward_granted` (HP). O módulo fica fora da gamificação porque a Vigília já depende dela.
+
+### 2.6 O trabalho gasta Energia
+
+- Custo = horas × RPE × 2. O RPE vem da estimativa, que as respostas da pessoa corrigem (`effort_logs`).
+- O desconto acontece ao concluir, com a causa `effort`; a resposta acerta só a diferença, com a causa `rpe`.
+- O gasto pertence ao dia (`extra.energySpent`). A leitura da pessoa não muda, então a Energia volta a ela na manhã
+  seguinte, e uma leitura nova zera o gasto.
+- Não é penalidade: vale também no Modo Gentil e não entra no pipeline da Fase 9.
+
+### 2.7 Recuperação e pausa ultradiana
+
+- O relógio do foco vive no navegador, então é ele que percebe a hora da pausa. O servidor cria o aviso, uma vez por
+  sequência, e decide os prêmios.
+- A pausa só sugere: não para o relógio, não tem som e não cobra quem adia ou deixa passar.
+- Os prêmios de Sanidade entram com as causas `recovery` e `break`, com `causeKey`. A Energia das quests sai do gasto do
+  dia (`extra.energySpent`), então nunca passa da leitura da pessoa.
+- Os avisos dos vitais usam o cartão próprio, com ou sem a Vigília; o cartão dela espera enquanto houver um.
+- `src/recovery/` fica fora da gamificação porque também depende da Vigília e da Aventura.
 
 ## 3. Drivers
 
@@ -69,18 +94,22 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 
 - `Backend/src/gamification/rules/vitals.ts`, `schemas/vital-event.schema.ts` e `services/vital-log.service.ts`
 - `Backend/src/gamification/rules/character-snapshot.util.ts`
+- `Backend/src/gamification/rules/effort.util.ts`, `schemas/effort-log.schema.ts` e `services/effort.service.ts`
 - `Backend/src/monitoring/rules/intervention-types.ts`
+- `Backend/src/recovery/`, `Frontend/composables/useRecovery.ts` e `Frontend/features/recovery/`
 - `Frontend/composables/useMonitoring.ts` e `Frontend/composables/utils/character.ts` (tipos)
 
 ## 6. Consequências
 
 - **Positivas**: as duas fases só se encontram na integração final; o painel da Fase 14 já nasce com histórico.
-- **Trade-offs**: mais uma gravação a cada mudança de Energia ou Sanidade; `mana` muda de valor antes de sair (nenhuma
-  tela a usa).
+- **Trade-offs**: mais uma gravação a cada mudança de Energia ou Sanidade; quem lia `mana` passa a ler
+  `energy` (nenhuma tela a usava).
 
 ## 7. Validação
 
 - `Backend/tests/unit/gamification/vitals-contract.spec.ts`: a mesma quebra avisada por dois lados cobra uma vez.
+- `Backend/tests/unit/gamification/effort.integration.spec.ts`: desconto, acerto pela resposta e volta no dia seguinte.
+- `Backend/tests/unit/recovery/` e `Frontend/tests/unit/recovery.spec.ts`: prêmios, limites, ritmo e a pausa.
 - `Backend/tests/unit/monitoring/intervention-types.spec.ts`: prioridade, avisos repetidos e origem.
 
 ## 8. ADRs Relacionadas

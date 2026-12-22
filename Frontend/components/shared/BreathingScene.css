@@ -1,3 +1,4 @@
+/* Sem regra de prefers-reduced-motion de propósito: o movimento lento é o próprio guia da respiração. */
 .vfe-overlay {
   position: fixed;
   inset: 0;
@@ -28,26 +29,11 @@
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 196, 86, 0.16) 0%, rgba(180, 90, 20, 0.06) 48%, transparent 72%);
   pointer-events: none;
-  transform: scale(0.85);
-  opacity: 0.45;
-}
-
-.vfe-nebula.phase-inhale {
-  transform: scale(1.22);
-  opacity: 0.9;
-  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1), opacity 4s ease;
-}
-
-.vfe-nebula.phase-hold {
-  transform: scale(1.26);
-  opacity: 1;
-  transition: transform 2s ease, opacity 1s ease;
-}
-
-.vfe-nebula.phase-exhale {
-  transform: scale(0.82);
-  opacity: 0.4;
-  transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1), opacity 6s ease;
+  transform: scale(calc(0.82 + 0.4 * var(--level)));
+  opacity: calc(0.4 + 0.5 * var(--level));
+  transition:
+    transform var(--breath) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--breath) ease;
 }
 
 .vfe-header,
@@ -116,26 +102,11 @@
 }
 
 .vfe-mandala-svg {
-  transform: scale(0.78);
-  opacity: 0.55;
-}
-
-.vfe-mandala-svg.phase-inhale {
-  transform: scale(1.1);
-  opacity: 0.95;
-  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1), opacity 4s ease;
-}
-
-.vfe-mandala-svg.phase-hold {
-  transform: scale(1.12);
-  opacity: 1;
-  transition: transform 2s ease, opacity 0.8s ease;
-}
-
-.vfe-mandala-svg.phase-exhale {
-  transform: scale(0.76);
-  opacity: 0.48;
-  transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1), opacity 6s ease;
+  transform: scale(calc(0.76 + 0.34 * var(--level)));
+  opacity: calc(0.48 + 0.47 * var(--level));
+  transition:
+    transform var(--breath) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--breath) ease;
 }
 
 .vfe-orbit-cw {
@@ -189,8 +160,11 @@
   position: absolute;
   border-radius: 50%;
   pointer-events: none;
-  transform: scale(0.76);
-  opacity: 0.42;
+  transform: scale(calc(0.76 + 0.62 * var(--level)));
+  opacity: calc(0.4 + 0.56 * var(--level));
+  transition:
+    transform var(--breath) cubic-bezier(0.4, 0, 0.2, 1),
+    opacity var(--breath) ease;
 }
 
 .vfe-halo-outer {
@@ -207,52 +181,13 @@
   border: 1px solid rgba(255, 214, 107, 0.38);
 }
 
-.vfe-halo-outer.phase-inhale,
-.vfe-halo-inner.phase-inhale {
-  transform: scale(1.38);
-  opacity: 0.96;
-  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1), opacity 4s ease;
-}
-
-.vfe-halo-outer.phase-hold,
-.vfe-halo-inner.phase-hold {
-  transform: scale(1.4);
-  opacity: 1;
-  transition: transform 2s ease, opacity 0.6s ease;
-}
-
-.vfe-halo-outer.phase-exhale,
-.vfe-halo-inner.phase-exhale {
-  transform: scale(0.76);
-  opacity: 0.4;
-  transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1), opacity 6s ease;
-}
-
 .vfe-motes {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  transform: scale(0.72);
-  opacity: 0.5;
+  opacity: calc(0.45 + 0.55 * var(--level));
+  transition: opacity var(--breath) ease;
   animation: vfe-spin-cw 28s linear infinite;
-}
-
-.vfe-motes.phase-inhale {
-  transform: scale(1.18);
-  opacity: 1;
-  transition: transform 4s cubic-bezier(0.4, 0, 0.2, 1), opacity 3s ease;
-}
-
-.vfe-motes.phase-hold {
-  transform: scale(1.2);
-  opacity: 1;
-  transition: transform 2s ease, opacity 0.6s ease;
-}
-
-.vfe-motes.phase-exhale {
-  transform: scale(0.72);
-  opacity: 0.45;
-  transition: transform 6s cubic-bezier(0.4, 0, 0.2, 1), opacity 5s ease;
 }
 
 .vfe-mote {
@@ -274,18 +209,8 @@
   border-radius: 50%;
   background: radial-gradient(circle, rgba(255, 232, 160, 0.55) 0%, rgba(255, 180, 50, 0.14) 55%, transparent 72%);
   pointer-events: none;
-  transform: scale(0.9);
-}
-
-.vfe-dot-flare.phase-inhale,
-.vfe-dot-flare.phase-hold {
-  transform: scale(1.45);
-  transition: transform 4s ease;
-}
-
-.vfe-dot-flare.phase-exhale {
-  transform: scale(0.85);
-  transition: transform 6s ease;
+  transform: scale(calc(0.85 + 0.6 * var(--level)));
+  transition: transform var(--breath) ease;
 }
 
 .vfe-dot {
@@ -350,28 +275,4 @@
 .vfe-actions {
   display: flex;
   gap: 0.65rem;
-}
-
-.vfe-btn,
-.vfe-btn--ghost {
-  padding: 0.45rem 1rem;
-  border-radius: 7px;
-  border: 1px solid rgba(212, 175, 55, 0.42);
-  background: rgba(255, 255, 255, 0.06);
-  color: #f4e4bc;
-  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
-  font-size: 0.92rem;
-  cursor: pointer;
-}
-
-.vfe-btn--ghost {
-  border-color: rgba(244, 228, 188, 0.22);
-  background: transparent;
-  color: rgba(244, 228, 188, 0.8);
-}
-
-.vfe-btn:hover,
-.vfe-btn--ghost:hover {
-  border-color: #ffd66b;
-  color: #ffd66b;
 }

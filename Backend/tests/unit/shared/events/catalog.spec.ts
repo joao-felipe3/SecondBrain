@@ -76,6 +76,6 @@ describe('catálogo de eventos de domínio (Fase 7, item 1)', () => {
     expect(DomainEvents.TaskStatusMoved).toBe('task.status_moved');
     expect(DomainEvents.TaskProgressUpdated).toBe('task.progress_updated');
     expect(DomainEvents.TaskPostponed).toBe('task.postponed');
-    expect(ALL_DOMAIN_EVENTS).toHaveLength(19);
+    expect(ALL_DOMAIN_EVENTS).toHaveLength(20);
   });
 });

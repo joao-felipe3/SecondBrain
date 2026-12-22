@@ -44,6 +44,7 @@ function setup(settings: Record<string, unknown> = {}) {
     none,
     energy,
     vitals,
+    none,
   );
   return { extra, events, vitals, energy, character };
 }

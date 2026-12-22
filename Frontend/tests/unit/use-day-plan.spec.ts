@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { defineComponent, h, ref, type Ref } from 'vue';
 import AgendaPlan from '~/features/calendar/components/AgendaPlan.vue';
 import { resetDayPlanState, useDayPlan } from '~/composables/useDayPlan';
+import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { exitFocusMode } from '~/composables/ui/useFocusMode';
@@ -136,6 +137,35 @@ describe('useDayPlan', () => {
     );
     await flushPromises();
     expect(view.plan.value.source).toBe('local');
+  });
+
+  it('o modo do dia encolhe o plano local, aceita o do servidor e pede de novo quando muda', async () => {
+    const character = useCharacter().snapshot;
+    character.value = { dayEnergy: { day: TODAY, factor: 0.6 } } as any;
+    api.get.mockResolvedValue({ data: null, error: new Error('x') });
+    let view: any;
+    wrapper = mount(
+      defineComponent({
+        setup() {
+          view = useDayPlan(day);
+          return () => h('div', view.plan.value.source);
+        },
+      }),
+    );
+    await flushPromises();
+    expect(view.plan.value).toMatchObject({ source: 'local', capacityMinutes: 144 });
+    // o servidor recebe a capacidade cheia e aplica o modo sozinho
+    expect(String(api.get.mock.calls[0]![0])).toContain('capacityMinutes=240');
+
+    api.get.mockResolvedValue({
+      data: serverPlan({ capacityMinutes: 288, baseCapacityMinutes: 240 }),
+      error: null,
+    });
+    character.value = { dayEnergy: { day: TODAY, factor: 1.2 } } as any;
+    await vi.advanceTimersByTimeAsync(600);
+    await flushPromises();
+    expect(view.plan.value).toMatchObject({ source: 'server', capacityMinutes: 288 });
+    resetCharacterState();
   });
 
   it('com o plano do servidor, troca o local e normaliza `id` em `_id`', async () => {

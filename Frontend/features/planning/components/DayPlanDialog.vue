@@ -9,6 +9,18 @@
   >
     <div v-if="isOpen" class="dp-scroll">
       <ScrollPanel title="Plano do Dia" :subtitle="subtitle" @close="close">
+        <!-- com a Sanidade crítica, recuperar vem antes de qualquer missão (Fase 14, item 20) -->
+        <section v-if="recoverFirst" class="dp-section" aria-label="Recuperar primeiro">
+          <h3><span class="dp-seal" aria-hidden="true">☾</span> Recuperar primeiro</h3>
+          <ul class="dp-list">
+            <li class="dp-item">
+              <span class="dp-name">Quest de Recuperação</span>
+              <span class="dp-chip">2 ou 10 min</span>
+              <button type="button" class="dp-btn" @click="recover">Começar</button>
+            </li>
+          </ul>
+        </section>
+
         <p v-if="isEmpty" class="dp-empty">
           Nada pede pressa hoje. Aproveite para adiantar o que quiser.
         </p>
@@ -17,7 +29,9 @@
           <h3><span class="dp-seal" aria-hidden="true">⚔</span> Blocos sugeridos</h3>
           <p class="dp-note">
             Sugestões para hoje ({{ capacityPomodoros }} pomodoros de capacidade); nada é agendado.
+            <template v-if="modeNote">{{ modeNote }}.</template>
           </p>
+          <p v-if="lightNote" class="dp-note">{{ lightNote }}</p>
           <ul class="dp-list">
             <li v-for="block in blocks" :key="block.task._id" class="dp-item">
               <span class="dp-name">{{ block.task.name }}</span>
@@ -105,6 +119,11 @@ import { enterFocusMode } from '~/composables/ui/useFocusMode';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
+import { capacityNote } from '~/composables/utils/dayEnergy';
+import { lightDayNote } from '~/composables/utils/effort';
+import { currentCharacter } from '~/composables/useCharacter';
+import { useRecovery } from '~/composables/useRecovery';
+import { criticalVitals } from '~/composables/utils/vitals';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
 
@@ -117,7 +136,9 @@ const showAll = ref(false);
 const now = ref(todayKey());
 
 // o mesmo plano da agenda do calendário: o do servidor quando chega, o cálculo local enquanto isso
-const { plan, explanation, explainNote, explaining, explain } = useDayPlan(now);
+const { plan, dayFactor, explanation, explainNote, explaining, explain } = useDayPlan(now);
+const modeNote = computed(() => capacityNote(dayFactor.value));
+const lightNote = computed(() => lightDayNote(plan.value.lightDay ?? null));
 const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
 
 const top = computed(() => plan.value.top);
@@ -146,7 +167,18 @@ watch(isOpen, (open) => {
   void ensureSettings();
 });
 
+const { open: openRecovery } = useRecovery();
+const recoverFirst = computed(
+  () =>
+    currentCharacter.value?.status === 'active' &&
+    criticalVitals(currentCharacter.value).includes('sanity'),
+);
+
 const close = () => closeDayPlan();
+const recover = () => {
+  close();
+  openRecovery();
+};
 const goToReview = () => {
   close();
   openWeeklyReview();

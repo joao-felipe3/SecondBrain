@@ -13,7 +13,11 @@ import { HpService } from './hp.service';
 import { ConsistencyService } from './consistency.service';
 import { DurabilityService } from './durability.service';
 import { EnergyReaderService } from './energy-reader.service';
+import { DayEnergyService } from './day-energy.service';
 import { VitalLogService } from './vital-log.service';
+import { lightDayReason, type DayChoice, type Disposition } from '../rules/day-energy.util';
+import type { SleepAnswer } from '../rules/durability-rules.util';
+import { stressPeriod, type StoredStress } from '../rules/sanity-pressure.util';
 import type { VitalOrigin } from '../rules/vitals';
 import {
   DEFAULT_CHARACTER_CLASS,
@@ -67,6 +71,7 @@ export class CharacterService {
     private readonly durability: DurabilityService,
     private readonly energy: EnergyReaderService,
     private readonly vitals: VitalLogService,
+    private readonly dayEnergy: DayEnergyService,
   ) {}
 
   /** Estado que liga modificadores com janela (vitórias pequenas, Durabilidade e Classe). */
@@ -78,8 +83,19 @@ export class CharacterService {
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const skills = CharacterService.skillStateOf(extra);
+    const vitals = {
+      sleptWell: (await this.durability.sleepOn(userId, today)) === 'good',
+      sanity: clampSanity(extra.sanity),
+    };
     if (settings.durabilityEnabled !== true) {
-      return { smallWinsUntil: smallWins?.until ?? null, now, today, characterClass, ...skills };
+      return {
+        smallWinsUntil: smallWins?.until ?? null,
+        now,
+        today,
+        characterClass,
+        ...skills,
+        ...vitals,
+      };
     }
     const durState = await this.durability.state(userId, settings, now);
     return {
@@ -90,6 +106,7 @@ export class CharacterService {
       today,
       characterClass,
       ...skills,
+      ...vitals,
     };
   }
 
@@ -144,10 +161,18 @@ export class CharacterService {
   ): Promise<number> {
     const delta = next - current;
     if (!delta) return 0;
-    const fresh = await this.vitals.record({ userId, vital: 'sanity', delta, value: next, ...origin });
+    const change = { userId, vital: 'sanity', delta, value: next, ...origin } as const;
+    const fresh = await this.vitals.record(change);
     if (!fresh) return 0;
     await this.ledger.setExtra(userId, { sanity: next });
+    this.vitals.announce(change);
     return delta;
+  }
+
+  /** O check-in de estresse do período atual, ou `null` se ainda dá para responder. */
+  private stressView(stored: StoredStress | undefined, now: Date, tz: number) {
+    const { key, nextHour } = stressPeriod(now, tz);
+    return stored?.period === key ? { level: stored.level, nextHour } : null;
   }
 
   /** Uma tarefa profunda aberta para sugerir quando o dia vira ruído (difícil ou de vários pomodoros). */
@@ -244,6 +269,19 @@ export class CharacterService {
     const today = localDayKey(now, tz);
     const tier = settings.variableRewardsTier;
 
+    const [lootItems, lootDrops, durability, energyReading, dayEnergy] = await Promise.all([
+      this.ledger.lootItemIds(userId),
+      this.ledger.lootDrops(userId),
+      this.durability.state(userId, settings, now),
+      this.energy.read(userId, now),
+      this.dayEnergy.view(userId, settings, now),
+    ]);
+    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
+    const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
+      ? extra.classId
+      : DEFAULT_CHARACTER_CLASS;
+    const cls = resolveCharacterClass(characterClassId);
+    const sanity = clampSanity(extra.sanity);
     // aviso de ruído (opt-in): só conta as triviais de hoje quando o usuário ligou o aviso
     let noise: Record<string, unknown> | null = null;
     if (settings.noiseWarnings === true) {
@@ -254,20 +292,10 @@ export class CharacterService {
           'meta.trivial': true,
         }),
       );
-      noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
+      // num dia que pede missões leves, o aviso empurraria uma missão profunda
+      const warning = status.warning && !lightDayReason(dayEnergy, sanity);
+      noise = { ...status, warning, suggestion: warning ? await this.deepQuestSuggestion() : null };
     }
-    const [lootItems, lootDrops, durability, energyReading] = await Promise.all([
-      this.ledger.lootItemIds(userId),
-      this.ledger.lootDrops(userId),
-      this.durability.state(userId, settings, now),
-      this.energy.read(userId),
-    ]);
-    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
-    const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
-      ? extra.classId
-      : DEFAULT_CHARACTER_CLASS;
-    const cls = resolveCharacterClass(characterClassId);
-    const sanity = clampSanity(extra.sanity);
     const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;
     const activeIds = activeModifiers(settings, {
       smallWinsUntil,
@@ -277,6 +305,8 @@ export class CharacterService {
       today,
       characterClass: characterClassId,
       ...CharacterService.skillStateOf(extra),
+      sleptWell: dayEnergy.sleep === 'good',
+      sanity,
     }).map((m) => m.id);
 
     return buildSnapshot(userId, state, settings, {
@@ -294,6 +324,7 @@ export class CharacterService {
         description: cls.description,
         canSwitchToday,
         energyFallback: energyReading.fallback,
+        energySpent: energyReading.spent,
         energySource: energyReading.source,
       },
       streak,
@@ -301,6 +332,8 @@ export class CharacterService {
       achievements,
       smallWins,
       durability,
+      dayEnergy,
+      stress: this.stressView(extra.stress as StoredStress | undefined, now, tz),
       // transparência (item 18): o snapshot sempre diz se a sorte está ligada e em que faixa
       variableRewards: isActiveTier(tier)
         ? {
@@ -396,7 +429,32 @@ export class CharacterService {
     if (!Number.isFinite(n) || n < 0 || n > 100) {
       throw new BadRequestException('Energia deve estar entre 0 e 100.');
     }
+    await this.dayEnergy.fromSlider(userId, n, now);
     await this.energy.recordManual(userId, n, now);
+    return this.snapshot(userId, {}, now);
+  }
+
+  /** Check-in da manhã (sono e disposição): calcula a Energia do dia. Sem `sleep`, vale o toque da Durabilidade. */
+  async dayCheckIn(
+    userId: string,
+    input: { sleep?: SleepAnswer; disposition: Disposition },
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
+    const settings = await this.settingsOf(userId);
+    if (gameStatus(settings) === 'disabled') {
+      throw new BadRequestException('A gamificação está desligada.');
+    }
+    await this.dayEnergy.checkIn(userId, input, settings, now);
+    return this.snapshot(userId, {}, now);
+  }
+
+  /** Aceita ou dispensa o modo do dia (Berserk e Survival), só por hoje. */
+  async chooseDayMode(
+    userId: string,
+    choice: DayChoice,
+    now: Date = new Date(),
+  ): Promise<CharacterSnapshot> {
+    await this.dayEnergy.choose(userId, choice, await this.settingsOf(userId), now);
     return this.snapshot(userId, {}, now);
   }
 }

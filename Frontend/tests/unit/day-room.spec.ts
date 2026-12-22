@@ -28,6 +28,7 @@ const task = (id: string, name: string, pomodoros = 1) => ({
 });
 vi.mock('~/composables/useDayPlan', () => ({
   useDayPlan: () => ({
+    dayFactor: computed(() => 1),
     plan: computed(() => ({
       date: TODAY,
       capacityMinutes: 180,
@@ -102,6 +103,34 @@ afterEach(() => {
 });
 
 describe('Gabinete do Dia (/day)', () => {
+  it('mostra o custo da missão selecionada e guarda "mais pesada"', async () => {
+    api.post.mockImplementation((path: string) =>
+      Promise.resolve({
+        data: path.endsWith('/day')
+          ? {
+              energy: { level: 60, estimated: false },
+              routineCost: 0,
+              tasks: { b: { rpe: [5, 5, 5, 5], cost: [5, 5, 5, 5] } },
+            }
+          : {},
+        error: null,
+      }),
+    );
+    const w = await mountRoom();
+    expect(w.text()).toContain('Energia0 de 60');
+    await w.find('[data-chip="b"]').trigger('click');
+    const hint = w.find('.forecast');
+    expect(hint.text()).toContain('Deve gastar 5 de Energia');
+    await hint.findAll('button')[1]!.trigger('click');
+    await flushPromises();
+    expect(api.post).toHaveBeenCalledWith(expect.stringMatching(/\/nudge$/), {
+      taskId: 'b',
+      direction: 'heavier',
+      minutes: 30,
+      atMinute: 360,
+    });
+  });
+
   it('pede o orçamento e as âncoras do dia e mostra as janelas e as fichas', async () => {
     const w = await mountRoom();
     const paths = api.get.mock.calls.map((c) => c[0] as string);

@@ -16,6 +16,15 @@ export const VITAL_CAUSES = [
   'interruption',
   'deadline',
   'retreat',
+  // Fase 14: foco longo sem pausa e check-in opcional de estresse
+  'long-focus',
+  'stress',
+  // Fase 14: o esforço da tarefa concluída e o acerto pela resposta da pessoa
+  'effort',
+  'rpe',
+  // Fase 14: Quest de Recuperação e pausa ultradiana respeitada
+  'recovery',
+  'break',
 ] as const;
 export type VitalCause = (typeof VITAL_CAUSES)[number];
 

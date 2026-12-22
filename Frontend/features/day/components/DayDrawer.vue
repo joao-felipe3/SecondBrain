@@ -33,9 +33,7 @@ defineEmits<{ (e: 'open'): void }>();
 const FRAME_COUNT = 6;
 const FRAME_MS = 40;
 const boxStyle = dayBoxStyle(DAY_DRAWER_BOX);
-const frameUrls = Array.from({ length: FRAME_COUNT }, (_, i) =>
-  daySpriteUrl(`desk-drawer-f${i + 1}`),
-);
+const frameUrls = Array.from({ length: FRAME_COUNT }, (_, i) => daySpriteUrl(`desk-drawer-f${i + 1}`));
 
 const frame = ref(0);
 let timer: ReturnType<typeof setInterval> | null = null;

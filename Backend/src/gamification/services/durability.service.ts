@@ -12,7 +12,9 @@ import {
   type Pillar,
   type PillarStatus,
   type SignalSource,
+  type SleepAnswer,
 } from '../rules/durability-rules.util';
+import { sleepAnswerOf } from '../rules/day-energy.util';
 import { addDays, localDayKey, normalizeTzOffset } from '../rules/game-days.util';
 import { DurabilitySignal } from '../schemas/durability-signal.schema';
 import { GameLedgerService } from './game-ledger.service';
@@ -169,6 +171,33 @@ export class DurabilityService {
       sleepAnsweredToday,
       debt,
       noDataDays: maintenance.noDataDays,
+    };
+  }
+
+  /** Como foi o sono num dia, ou `null` sem registro. A resposta da pessoa vence as outras origens. */
+  async sleepOn(userId: string, day: string): Promise<SleepAnswer | null> {
+    const rows = (await this.signals
+      .find({ userId: String(userId), pillar: 'sleep', day: String(day) })
+      .lean()) as unknown as DurabilitySignalPoint[];
+    const row = rows.find((r) => r.source === 'manual') ?? rows.find((r) => r.source === 'health');
+    return row ? sleepAnswerOf(row.value) : null;
+  }
+
+  /** Durabilidade no fim de cada dia pedido e os sinais desse período, do mais novo para o mais antigo. */
+  async history(userId: string, days: readonly string[]) {
+    const state = await this.ledger.getState(userId);
+    const forgiven = state.extra?.durabilityForgivenFrom;
+    const forgivenFrom = typeof forgiven === 'string' ? forgiven : null;
+    const [first, last] = [days[0], days[days.length - 1]];
+    // o primeiro dia também precisa da sua própria janela de sinais
+    const since = addDays(first, 1 - DURABILITY_TUNING.windowDays);
+    const rows = (await this.signals
+      .find({ userId: String(userId), day: { $gte: since, $lte: last } })
+      .sort({ day: -1, updatedAt: -1 })
+      .lean()) as unknown as DurabilitySignalPoint[];
+    return {
+      trend: days.map((day) => ({ day, value: durabilityOn(rows, day, forgivenFrom).value })),
+      recent: rows.filter((r) => r.day >= first && (!forgivenFrom || r.day >= forgivenFrom)),
     };
   }
 

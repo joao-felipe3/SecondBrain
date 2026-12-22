@@ -1,9 +1,10 @@
 <template>
-  <div class="sheet" :class="`is-${overcommit.state}`">
+  <div class="sheet" :class="`is-${energyShort ? 'tight' : overcommit.state}`">
     <h2 class="title">Orçamento</h2>
     <p v-if="!budget" class="note">Sem dados do dia.</p>
     <dl v-else class="rows">
-      <div class="row">
+      <!-- a placa pintada não tem altura para mais linhas: a Energia e a nota do modo do dia ocupam o lugar destas -->
+      <div v-if="roomy || (!modeNote && !energy)" class="row">
         <dt>Acordado</dt>
         <dd>{{ hours(budget.awakeMinutes) }}</dd>
       </div>
@@ -15,7 +16,7 @@
         <dt>Livre</dt>
         <dd>{{ hours(budget.freeMinutes) }}</dd>
       </div>
-      <div class="row">
+      <div v-if="roomy || !(modeNote && energy)" class="row">
         <dt>Folga</dt>
         <dd>{{ hours(budget.reserveMinutes) }}</dd>
       </div>
@@ -23,8 +24,16 @@
         <dt>Planejado</dt>
         <dd>{{ hours(planned) }}</dd>
       </div>
+      <div v-if="energy" class="row" :class="{ 'is-short': !energy.fits }" :title="energyTitle">
+        <dt>Energia</dt>
+        <dd>
+          {{ energy.reserved }} de {{ energy.available
+          }}<template v-if="roomy">: {{ energy.fits ? 'cabe' : 'passa' }}</template>
+        </dd>
+      </div>
     </dl>
-    <p class="state" role="status">{{ STATE_TEXT[overcommit.state] }}</p>
+    <p class="state" role="status">{{ stateText }}</p>
+    <p v-if="modeNote" class="note" :title="capacityNote(dayFactor ?? 1)">{{ modeNote }}</p>
     <p v-if="overcommit.state === 'over'" class="note">
       Passa {{ hours(overcommit.overflowMinutes) }} do tempo livre. Nada é bloqueado.
     </p>
@@ -32,20 +41,44 @@
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import { capacityNote } from '~/composables/utils/dayEnergy';
 import type { DayBudgetView } from '~/features/day/composables/useDay';
+import type { EnergyFit } from '~/composables/utils/effort';
 import type { OvercommitState } from '~/composables/utils/dayAllocation';
 
-defineProps<{
+const props = defineProps<{
   budget: DayBudgetView | null;
   planned: number;
   overcommit: { state: OvercommitState; ratio: number; overflowMinutes: number };
+  /** Quanto da capacidade vale hoje (modo do dia). */
+  dayFactor?: number;
+  /** Energia reservada pelas missões com janela e pela rotina. */
+  energy?: EnergyFit | null;
+  /** Fora da placa pintada há altura para todas as linhas. */
+  roomy?: boolean;
 }>();
+
+const modeNote = computed(() => capacityNote(props.dayFactor ?? 1, true));
+
+const energyTitle = computed(() => {
+  const source = props.energy?.estimated ? 'estimada' : 'que você tem agora';
+  return `Custo previsto das missões com janela e da rotina, contra a Energia ${source}. Nada é bloqueado.`;
+});
 
 const STATE_TEXT: Record<OvercommitState, string> = {
   comfortable: 'Folgado',
   tight: 'Apertado',
   over: 'Estourou',
 };
+
+/** Sobra tempo, mas não Energia: o selo diz isso no lugar de "Folgado". */
+const energyShort = computed(
+  () => !!props.energy && !props.energy.fits && props.overcommit.state === 'comfortable',
+);
+const stateText = computed(() =>
+  energyShort.value ? 'Falta Energia' : STATE_TEXT[props.overcommit.state],
+);
 
 /** 150 -> "2h30"; 45 -> "45min". */
 function hours(minutes: number): string {
@@ -115,6 +148,10 @@ function hours(minutes: number): string {
 .row.is-planned dt {
   color: #3d1f08;
   font-weight: 700;
+}
+.row.is-short dt,
+.row.is-short dd {
+  color: #9a2114;
 }
 .state {
   margin: 0.45cqw 0 0;

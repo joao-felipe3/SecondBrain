@@ -7,14 +7,19 @@ import {
   CharacterQueryDto,
   CheckInDto,
   LedgerQueryDto,
+  DayCheckInDto,
+  DayModeDto,
   ManualEnergyDto,
   SmallWinsDto,
+  StressDto,
   SwitchClassDto,
 } from '../dto/character.dto';
 import { listCharacterClasses } from '../rules/character-classes';
 import { ConsistencyService } from '../services/consistency.service';
 import { PlayerXpImportService } from '../services/player-xp-import.service';
 import { SkillTreeService } from '../services/skill-tree.service';
+import { VitalsService } from '../services/vitals.service';
+import { SanityPressureService } from '../services/sanity-pressure.service';
 
 @ApiTags('character')
 @Controller('character')
@@ -26,6 +31,8 @@ export class CharacterController {
     private readonly consistency: ConsistencyService,
     private readonly playerXpImport: PlayerXpImportService,
     private readonly skillTree: SkillTreeService,
+    private readonly vitals: VitalsService,
+    private readonly pressure: SanityPressureService,
   ) {}
 
   @Post(':userId/import-player-xp')
@@ -41,6 +48,14 @@ export class CharacterController {
   @ApiOperation({ summary: 'Snapshot versionado do personagem (nível, XP, moedas, HP, estado do jogo)' })
   snapshot(@Param('userId') userId: string, @Query() query: CharacterQueryDto) {
     return this.character.snapshot(userId, { tzOffsetMinutes: query.tzOffsetMinutes });
+  }
+
+  @Get(':userId/vitals')
+  @ApiOperation({
+    summary: 'HP, Energia, Sanidade e Durabilidade, com tendência de 7 dias e o que mexeu em cada um',
+  })
+  vitalsView(@Param('userId') userId: string, @Query() query: CharacterQueryDto) {
+    return this.vitals.view(userId, { tzOffsetMinutes: query.tzOffsetMinutes });
   }
 
   @Post(':userId/check-in')
@@ -79,6 +94,24 @@ export class CharacterController {
   @ApiOperation({ summary: 'Informar nível discreto manual de energia (0–100, sem biometria bruta)' })
   setManualEnergy(@Param('userId') userId: string, @Body() body: ManualEnergyDto) {
     return this.character.setManualEnergy(userId, body.level);
+  }
+
+  @Post(':userId/day-checkin')
+  @ApiOperation({ summary: 'Check-in da manhã: sono e disposição viram a Energia do dia (Fase 14)' })
+  dayCheckIn(@Param('userId') userId: string, @Body() body: DayCheckInDto) {
+    return this.character.dayCheckIn(userId, body);
+  }
+
+  @Post(':userId/day-mode')
+  @ApiOperation({ summary: 'Aceitar o Berserk ou dispensar o modo do dia, só por hoje' })
+  chooseDayMode(@Param('userId') userId: string, @Body() body: DayModeDto) {
+    return this.character.chooseDayMode(userId, body.choice);
+  }
+
+  @Post(':userId/stress')
+  @ApiOperation({ summary: 'Check-in opcional de estresse, um por período do dia (Fase 14)' })
+  stressCheckIn(@Param('userId') userId: string, @Body() body: StressDto) {
+    return this.pressure.stressCheckIn(userId, body.level);
   }
 
   @Post(':userId/small-wins')

@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useApiFetch } from './useApiFetch';
 import { getUserId } from './utils/userId';
-import { currentCharacter } from './useCharacter';
+import { currentCharacter, scheduleCharacterRefresh } from './useCharacter';
 
 export type DurabilityPillar = 'sleep' | 'food' | 'order';
 export type SleepAnswer = 'good' | 'ok' | 'bad';
@@ -75,6 +75,8 @@ export const useDurability = () => {
         `/durability/${encodeURIComponent(userId)}/signals`,
         { pillar: 'sleep', answer },
       );
+      // a Energia do dia e o XP de descanso leem a mesma resposta
+      scheduleCharacterRefresh();
       return durabilityRef.value;
     } finally {
       busyRef.value = false;

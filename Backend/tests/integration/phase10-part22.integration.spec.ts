@@ -224,7 +224,7 @@ describe('Regressão Fase 10 - Correções Parte 2.2', () => {
     expect(c2.applied).toBe(true);
 
     // 3. Perda de Sanidade por prazo reduzida para Guardião
-    await ledger.setExtra(USER, { characterClass: 'guardian', sanity: 100 });
+    await ledger.setExtra(USER, { classId: 'guardian', sanity: 100 });
     await http
       .post('/tasks')
       .send({

@@ -3,7 +3,7 @@
 import { RULES_VERSION, levelProgress } from './reward-rules.util';
 
 /** Sobe quando o formato do snapshot muda de um jeito que quebra quem lê. */
-export const SNAPSHOT_SCHEMA_VERSION = 2;
+export const SNAPSHOT_SCHEMA_VERSION = 3;
 
 export type GameStatus = 'active' | 'paused' | 'disabled';
 
@@ -58,8 +58,6 @@ export interface CharacterSnapshot {
   achievements: unknown[];
   modifiers: string[];
   energy: number | null;
-  /** @deprecated Cópia de `energy` para quem ainda lê a versão 1. Sai no fim da Fase 14. */
-  mana: number | null;
   sanity: number | null;
   /** Último Recuo ao Acampamento (Roguelite), para a tela avisar uma vez. */
   retreatAt: string | null;
@@ -103,7 +101,6 @@ export function buildSnapshot(
     achievements,
     modifiers,
     energy,
-    mana: energy,
     sanity,
     retreatAt,
     buffs,

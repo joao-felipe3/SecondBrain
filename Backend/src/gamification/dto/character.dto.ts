@@ -1,6 +1,9 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { STRESS_LEVELS, type StressLevel } from '../rules/sanity-pressure.util';
 import { MOODS, type Mood } from '../rules/check-in.util';
+import { DAY_CHOICES, DISPOSITIONS, type DayChoice, type Disposition } from '../rules/day-energy.util';
+import { SLEEP_ANSWERS, type SleepAnswer } from '../rules/durability-rules.util';
 import { CHARACTER_CLASS_IDS, type CharacterClassId } from '../rules/character-classes';
 
 export class CharacterQueryDto {
@@ -35,6 +38,26 @@ export class LedgerQueryDto {
 export class SwitchClassDto {
   @IsIn([...CHARACTER_CLASS_IDS])
   classId!: CharacterClassId;
+}
+
+export class DayCheckInDto {
+  /** Opcional quando o sono de hoje já foi respondido no painel da Durabilidade. */
+  @IsOptional()
+  @IsIn([...SLEEP_ANSWERS])
+  sleep?: SleepAnswer;
+
+  @IsIn([...DISPOSITIONS])
+  disposition!: Disposition;
+}
+
+export class DayModeDto {
+  @IsIn([...DAY_CHOICES])
+  choice!: DayChoice;
+}
+
+export class StressDto {
+  @IsIn([...STRESS_LEVELS])
+  level!: StressLevel;
 }
 
 export class ManualEnergyDto {

@@ -55,6 +55,14 @@ export interface PlanTask {
   recurringRule?: unknown;
   isRecurringInstance?: boolean;
   parentRecurringId?: string;
+  kind?: 'quest' | 'upkeep';
+}
+
+/** Dia que pede leveza (Fase 14, item 12): Survival ou Sanidade crítica. Os ids vêm da estimativa de esforço. */
+export interface LightDayContext {
+  reason: 'survival' | 'sanity';
+  heavy: ReadonlySet<string>;
+  light: ReadonlySet<string>;
 }
 
 export interface PlanContext {
@@ -63,6 +71,8 @@ export interface PlanContext {
   /** `Date#getTimezoneOffset()` do cliente (Brasil: 180). */
   tzOffsetMinutes: number;
   capacityMinutes: number;
+  /** Capacidade só de hoje, já com o modo do dia (Fase 14). Sem ela, vale `capacityMinutes`. */
+  todayCapacityMinutes?: number;
   /** Nomes das tarefas abertas das quais a tarefa depende. */
   blockedBy?: Map<string, string[]>;
   /** Quantas tarefas abertas dependem desta. */
@@ -77,6 +87,7 @@ export interface PlanContext {
   todayMax?: number;
   /** Skill "Radar de Ameaça" (Fase 10, Fatia 5): destaca tarefas com Threat_Level alto (<= 1 dia). */
   threatRadar?: boolean;
+  lightDay?: LightDayContext | null;
 }
 
 /** Multiplicador (0 a 2) de um grupo de pesos; sem configuração vale 1. */
@@ -108,12 +119,16 @@ export type CapacitySource = 'routine' | 'query' | 'default';
 export interface DayPlan {
   date: string;
   capacityMinutes: number;
+  /** Antes do modo do dia (Fase 14); igual a `capacityMinutes` num dia normal. */
+  baseCapacityMinutes: number;
   /** Só o serviço preenche (a função pura recebe a capacidade pronta). */
   capacitySource?: CapacitySource;
   top: ScoredTask[];
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
+  /** Por que o plano está leve e quantas missões pesadas saíram das sugestões; `null` num dia comum. */
+  lightDay: { reason: LightDayContext['reason']; heldBack: number } | null;
 }
 
 // ------------------------------------------------------------------------------------------------ dias
@@ -253,6 +268,8 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
     );
   }
 
+  if (ctx.lightDay?.heavy.has(task.id)) reasons.push('Pesada');
+
   return { task, score, reasons };
 }
 
@@ -271,12 +288,40 @@ export function topForToday(
   ctx: PlanContext,
   limit: number = TOP_LIMIT,
 ): ScoredTask[] {
-  return tasks
-    .filter(isOpen)
-    .filter((task) => isRelevantToday(task, ctx) && !isBlocked(task, ctx))
-    .map((task) => scoreTask(task, ctx))
-    .sort(byScore)
-    .slice(0, limit);
+  const open = tasks.filter(isOpen).filter((task) => !isBlocked(task, ctx));
+  const relevant = open.filter((task) => isRelevantToday(task, ctx));
+  const kept = relevant.filter((task) => !isHeldBack(task, ctx));
+  const ranked = kept.map((task) => scoreTask(task, ctx)).sort(byScore);
+  return [...ranked, ...lightSwaps(open, relevant.length - kept.length, ctx)].slice(0, limit);
+}
+
+/** Missão pesada num dia leve sai das sugestões, a não ser que vença hoje ou já esteja atrasada. */
+function isHeldBack(task: PlanTask, ctx: PlanContext): boolean {
+  if (!ctx.lightDay?.heavy.has(task.id)) return false;
+  const days = daysUntilDue(task, ctx);
+  return days === null || days > 0;
+}
+
+/** O que entra no lugar das pesadas: manutenção primeiro, depois missões leves que ainda não estavam no dia. */
+function lightSwaps(open: PlanTask[], count: number, ctx: PlanContext): ScoredTask[] {
+  if (!count) return [];
+  const isUpkeep = (item: ScoredTask) => Number(item.task.kind === 'upkeep');
+  return open
+    .filter((task) => ctx.lightDay?.light.has(task.id) && !isRelevantToday(task, ctx))
+    .map((task) => {
+      const { score, reasons } = scoreTask(task, ctx);
+      const why = task.kind === 'upkeep' ? 'Manutenção, leve para hoje' : 'Leve para hoje';
+      return { task, score, reasons: [why, ...reasons] };
+    })
+    .sort((a, b) => isUpkeep(b) - isUpkeep(a) || byScore(a, b))
+    .slice(0, count);
+}
+
+function heldBackCount(tasks: PlanTask[], ctx: PlanContext): number {
+  return tasks.filter(
+    (task) =>
+      isOpen(task) && !isBlocked(task, ctx) && isRelevantToday(task, ctx) && isHeldBack(task, ctx),
+  ).length;
 }
 
 /** "Hoje": o que vence hoje ou já atrasou, em ordem de pontos; mostra até `max` e diz quantas ficaram de fora. */
@@ -295,6 +340,8 @@ export function minimalToday(
     .sort(byScore);
   return { shown: all.slice(0, max), hidden: all.slice(max) };
 }
+
+const capacityToday = (ctx: PlanContext) => ctx.todayCapacityMinutes ?? ctx.capacityMinutes;
 
 /** Minutos de trabalho já marcados para cada dia (o que ainda falta das tarefas abertas com prazo no dia). */
 export function loadByDay(tasks: PlanTask[], ctx: PlanContext): Map<string, number> {
@@ -320,7 +367,8 @@ export function suggestDay(task: PlanTask, tasks: PlanTask[], from: string, ctx:
   const need = remainingPomodoros(task) * MINUTES_PER_POMODORO;
   for (let i = 0; i < SEARCH_DAYS; i++) {
     const day = addDays(from, i);
-    if ((load.get(day) ?? 0) + need <= ctx.capacityMinutes) return day;
+    const capacity = day === ctx.today ? capacityToday(ctx) : ctx.capacityMinutes;
+    if ((load.get(day) ?? 0) + need <= capacity) return day;
   }
   return from;
 }
@@ -362,7 +410,7 @@ export function atRisk(tasks: PlanTask[], ctx: PlanContext): RiskItem[] {
  * bloco leva os pomodoros que faltam da tarefa, limitados ao que ainda cabe no dia (mas ao menos 1).
  */
 export function suggestBlocks(tasks: PlanTask[], ctx: PlanContext, max: number = MAX_BLOCKS): Block[] {
-  let left = Math.floor(ctx.capacityMinutes / MINUTES_PER_POMODORO);
+  let left = Math.floor(capacityToday(ctx) / MINUTES_PER_POMODORO);
   const blocks: Block[] = [];
   for (const item of topForToday(tasks, ctx, TOP_LIMIT * 2)) {
     if (blocks.length >= max || left < 1) break;
@@ -377,10 +425,12 @@ export function suggestBlocks(tasks: PlanTask[], ctx: PlanContext, max: number =
 export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
   return {
     date: ctx.today,
-    capacityMinutes: ctx.capacityMinutes,
+    capacityMinutes: capacityToday(ctx),
+    baseCapacityMinutes: ctx.capacityMinutes,
     top: topForToday(tasks, ctx),
     blocks: suggestBlocks(tasks, ctx),
     risks: atRisk(tasks, ctx),
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
+    lightDay: ctx.lightDay ? { reason: ctx.lightDay.reason, heldBack: heldBackCount(tasks, ctx) } : null,
   };
 }

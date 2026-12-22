@@ -12,7 +12,12 @@ import { HpService } from '@src/gamification/services/hp.service';
 import { ConsistencyService } from '@src/gamification/services/consistency.service';
 import { DurabilityService } from '@src/gamification/services/durability.service';
 import { EnergyReaderService } from '@src/gamification/services/energy-reader.service';
+import { DayEnergyService } from '@src/gamification/services/day-energy.service';
 import { VitalLogService } from '@src/gamification/services/vital-log.service';
+import { VitalsService } from '@src/gamification/services/vitals.service';
+import { SanityPressureService } from '@src/gamification/services/sanity-pressure.service';
+import { EffortService } from '@src/gamification/services/effort.service';
+import { EffortLog, EffortLogSchema } from '@src/gamification/schemas/effort-log.schema';
 import { VitalEvent, VitalEventSchema } from '@src/gamification/schemas/vital-event.schema';
 import {
   DurabilitySignal,
@@ -63,6 +68,14 @@ export interface GameHarness {
   durabilitySignalModel: Model<DurabilitySignal>;
   energy: EnergyReaderService;
   character: CharacterService;
+  vitalLog: VitalLogService;
+  dayEnergy: DayEnergyService;
+  vitalsView: VitalsService;
+  pressure: SanityPressureService;
+  effort: EffortService;
+  effortModel: Model<EffortLog>;
+  /** Custo de energia da rotina, por teste (a rotina de verdade tem o teste dela). */
+  routineCost: jest.Mock;
   /** Âncoras tocadas (a rotina de verdade tem o seu teste): `touch` registra o toque, `completionAt` responde ao Combo. */
   anchors: {
     touch: (blockId: string, day: string, at: Date) => void;
@@ -93,7 +106,9 @@ export async function startGameHarness(): Promise<GameHarness> {
     DurabilitySignalSchema,
   );
   const vitalEventModel = conn.model<VitalEvent>(VitalEvent.name, VitalEventSchema);
+  const effortModel = conn.model<EffortLog>(EffortLog.name, EffortLogSchema);
   await vitalEventModel.syncIndexes();
+  await effortModel.syncIndexes();
   await ledgerModel.syncIndexes();
   await stateModel.syncIndexes();
   await durabilitySignalModel.syncIndexes();
@@ -142,8 +157,9 @@ export async function startGameHarness(): Promise<GameHarness> {
   harness.hp = new HpService(harness.ledger, taskRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
-  const vitals = new VitalLogService(vitalEventModel);
+  const vitals = new VitalLogService(vitalEventModel, bus);
   harness.energy = new EnergyReaderService(harness.ledger, vitals);
+  harness.dayEnergy = new DayEnergyService(harness.ledger, harness.durability, harness.energy);
   harness.character = new CharacterService(
     harness.ledger,
     settingsService as any,
@@ -154,6 +170,22 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.durability,
     harness.energy,
     vitals,
+    harness.dayEnergy,
+  );
+  harness.vitalLog = vitals;
+  harness.vitalsView = new VitalsService(harness.character, harness.ledger, harness.durability, vitals);
+  harness.pressure = new SanityPressureService(harness.character, harness.ledger, sessionModel);
+  harness.effortModel = effortModel;
+  harness.routineCost = jest.fn(async () => 0);
+  harness.effort = new EffortService(
+    harness.character,
+    harness.ledger,
+    harness.energy,
+    harness.dayEnergy,
+    taskRepository,
+    { energyCostOn: harness.routineCost } as any,
+    effortModel,
+    sessionModel,
   );
   harness.rewards = new RewardsService(rewardModel, harness.ledger, harness.character);
   harness.cycles = new CyclesService(
@@ -175,6 +207,8 @@ export async function startGameHarness(): Promise<GameHarness> {
     harness.consistency,
     harness.anchors,
     harness.durability,
+    harness.pressure,
+    harness.effort,
   );
   harness.backfill = new GameBackfillService(taskRepository, harness.listener, harness.character);
 
@@ -194,9 +228,11 @@ export async function startGameHarness(): Promise<GameHarness> {
       oldCheckinModel.deleteMany({}),
       durabilitySignalModel.deleteMany({}),
       vitalEventModel.deleteMany({}),
+      effortModel.deleteMany({}),
     ]);
     emitter.emit.mockReset();
     emitter.emitAsync.mockClear();
+    harness.routineCost.mockReset().mockResolvedValue(0);
     harness.settings = { ...SETTINGS_DEFAULTS };
   };
   harness.stop = async () => {

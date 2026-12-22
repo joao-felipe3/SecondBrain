@@ -25,6 +25,7 @@ describe('DayPlanService', () => {
   let explainAi: { explain: jest.Mock };
   let settings: { getSettings: jest.Mock };
   let routine: { capacityFor: jest.Mock };
+  let dayEnergy: { factorFor: jest.Mock };
 
   const build = () => {
     alerts = { createUnique: jest.fn().mockResolvedValue({}) };
@@ -33,6 +34,7 @@ describe('DayPlanService', () => {
     };
     settings = { getSettings: jest.fn().mockResolvedValue({ quickAddAiMaxPerDay: 30 }) };
     routine = { capacityFor: jest.fn().mockResolvedValue(null) }; // sem rotina: vale a capacidade do pedido
+    dayEnergy = { factorFor: jest.fn().mockResolvedValue(1) };
     // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
     const taskRepo = new InMemoryTaskRepository();
     const projectRepo = new InMemoryProjectRepository();
@@ -55,6 +57,8 @@ describe('DayPlanService', () => {
       explainAi as any,
       settings as any,
       routine as any,
+      undefined,
+      dayEnergy as any,
     );
   };
 
@@ -269,5 +273,15 @@ describe('DayPlanService', () => {
       expect(await service.syncRiskAlerts(query())).toEqual({ created: 0, risks: 0 });
       expect(alerts.createUnique).not.toHaveBeenCalled();
     });
+  });
+
+  it('o modo do dia muda só a capacidade de hoje; os outros dias seguem com a cheia', async () => {
+    dayEnergy.factorFor.mockResolvedValue(0.6);
+    // 3 pomodoros (90 min) não cabem nos 60 min de hoje, mas cabem nos 100 min de amanhã
+    tasks = [row('atrasada', '2026-01-01', { pomodorosPlanned: 3 })];
+    const plan = await service.getPlan({ date: '2026-01-10', capacityMinutes: 100 });
+    expect(plan).toMatchObject({ capacityMinutes: 60, baseCapacityMinutes: 100 });
+    expect(plan.risks[0].suggestedDay).toBe('2026-01-11');
+    expect(plan.blocks[0].pomodoros).toBe(2);
   });
 });
