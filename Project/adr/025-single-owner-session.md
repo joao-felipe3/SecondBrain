@@ -1,0 +1,48 @@
+# ADR-025: Sessão de um dono só e API fechada por padrão
+
+- **Status**: 📝 Proposto
+- **Data**: 2026-12-22
+- **Domínio**: Backend, Frontend e cliente desktop
+
+## 1. Contexto
+
+O release da Fase 17 põe o app em nuvem, e hoje não há login: 25 dos 49 controllers aceitam o `userId` que o cliente mandar. Por enquanto
+o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mail não têm quem use.
+
+## 2. Decisão
+
+- **Um dono.** A sessão é sempre do `default-user`, que já é o id dos dados gravados. A migração não troca o id de nada.
+- **Um guard em toda rota.** Com `AUTH_REQUIRED` ligado, só passa quem tem sessão ou a rota marcada com `@Public()`.
+- **Rota antiga não é reescrita.** O guard recusa o pedido que cita um `userId` diferente do da sessão, no endereço, na query ou no corpo.
+- **Rota nova usa `@CurrentUser()`** e nunca recebe `:userId`.
+- **Na dúvida, fecha.** Valor desconhecido em `AUTH_REQUIRED` liga a exigência. Sem ela, nada muda no uso local.
+- **No navegador, cookie `HttpOnly`, `Secure` e `SameSite`.** Cabeçalho não serve, porque o `EventSource` dos avisos ao vivo não envia um.
+- **No Guardião, credencial do aparelho** no cabeçalho `Authorization`, guardada no servidor só como hash. A extensão conversa apenas com
+  o Guardião, dentro do computador, e não precisa de credencial.
+
+## 3. Drivers
+
+- Fechar tudo num lugar só, em vez de lembrar de proteger cada rota.
+- Mexer pouco no código que a Fase 15A também usa.
+
+## 4. Onde no código
+
+- `Backend/src/shared/auth/`: guard, `@Public()`, `authRequired()` e `SessionResolver`, que o login implementa.
+- `Backend/src/shared/user/current-user.decorator.ts`: quem está pedindo.
+- `Backend/src/combat/combat.gateway.ts`: o guard não cobre a conexão do socket, então ela confere por conta própria.
+- `Backend/src/main.ts`: o Swagger também não passa pelo guard e some quando a sessão é exigida.
+
+## 5. Consequências
+
+- **Positivas**: a base entra sem mudar o uso atual, e o login vira a implementação de uma classe e uma tela.
+- **Trade-offs**: ter outras pessoas no futuro pede outra decisão. Será preciso conferir de quem é cada registro buscado por `_id`, o que o
+  guard não faz: com um dono só, todo registro é dele.
+
+## 6. Validação
+
+`session.guard.spec.ts` e `combat.gateway-auth.spec.ts`: desligado nada muda; ligado sem login só o público responde; id de outro usuário
+é recusado.
+
+## 7. ADRs relacionadas
+
+[ADR-013](013-view-cache-and-live-updates.md) (avisos ao vivo) e [ADR-024](024-progress-suggestions-and-city-places.md) (Fase 15A).

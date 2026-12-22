@@ -68,6 +68,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   MONGOOSE_DEBUG: { kind: 'flag', description: 'Registra as consultas do Mongoose' },
   PORT: { kind: 'number', description: 'Porta HTTP (3000)' },
   BODY_LIMIT: { kind: 'string', description: 'Tamanho máximo do corpo da requisição (10mb)' },
+  AUTH_REQUIRED: {
+    kind: 'flag',
+    description: 'Exige sessão em toda rota não pública (desligado; ligado na nuvem)',
+  },
   NODE_ENV: { kind: 'string', description: 'Ambiente; `test` desliga a IA' },
 
   // Fase 10: webhook do GitHub e Web Push (sem as chaves, os dois ficam desligados)

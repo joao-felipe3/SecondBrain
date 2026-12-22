@@ -26,6 +26,7 @@ import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
 import { DomainErrorFilter } from './common/filters/domain-error.filter';
 import { DomainEventsModule } from './shared/events/domain-events.module';
+import { AuthModule } from './shared/auth/auth.module';
 import { CacheModule } from './shared/cache/cache.module';
 import { LiveUpdatesModule } from './shared/live/live-updates.module';
 
@@ -49,6 +50,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
       // obrigatórias barram a subida; números inválidos e variáveis sem uso viram aviso (src/config/env.ts)
       validate: validateEnv,
     }),
+    AuthModule,
     MongooseModule.forRootAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
