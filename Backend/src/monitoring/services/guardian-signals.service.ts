@@ -97,6 +97,7 @@ export class GuardianSignalsService {
         dopamineCategory: category,
         durationSeconds,
         clientEventId: dto.clientEventId ?? null,
+        continuation: dto.continuation === true,
         dayKey,
         occurredAt,
       });
@@ -110,10 +111,13 @@ export class GuardianSignalsService {
 
     // o sinal já está gravado: um aviso que falhe não pode fazer o cliente reenviar
     try {
-      await this.markInterruption(userId, { category, durationSeconds, occurredAt });
+      const isNewVisit = dto.continuation !== true;
+      if (isNewVisit) {
+        await this.markInterruption(userId, { category, durationSeconds, occurredAt });
+      }
       const endedAt = occurredAt.getTime() + durationSeconds * 1000;
       if (now.getTime() - endedAt <= FRESH_MS) {
-        await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
+        if (isNewVisit) await this.rules.evaluateTrigger(userId, 'dopamine-source', { category });
         if (configured.dailyQuotaMinutes) {
           const used = await this.usedSeconds(userId, dayKey, category);
           const quota = configured.dailyQuotaMinutes * 60;
@@ -123,7 +127,7 @@ export class GuardianSignalsService {
             quotaPercent: (used / quota) * 100,
           });
         }
-        await this.interventions.detectDistractionStreak(userId);
+        if (isNewVisit) await this.interventions.detectDistractionStreak(userId);
       }
     } catch (error) {
       this.logger.warn(`Sinal do Guardião gravado, mas sem os avisos: ${String(error)}`);
@@ -146,6 +150,7 @@ export class GuardianSignalsService {
       .find({
         userId,
         source: 'os-guardian',
+        continuation: { $ne: true },
         occurredAt: { $gte: startedAt, $lte: endedAt },
         durationSeconds: { $gte: GUARDIAN_INTERRUPTION_MIN_SECONDS },
       })

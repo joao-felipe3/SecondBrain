@@ -180,6 +180,60 @@ describe('Guardião do OS, Fatia 1 ponta a ponta (Fase 13)', () => {
     expect(await fired()).toBe(0);
   });
 
+  it('visita longa em partes soma na cota, mas é uma distração só', async () => {
+    await configure({ categories: [{ id: 'social', dailyQuotaMinutes: 10 }] }).expect(200);
+    await rule({
+      trigger: { type: 'dopamine-quota' },
+      action: { type: 'gentle-nudge', message: 'Quase na cota.' },
+    }).expect(201);
+    await signal({ durationSeconds: 300 }).expect(201);
+    await signal({ durationSeconds: 300, continuation: true }).expect(201);
+
+    const triggers = ((await interventions()) as Array<{ triggerType: string }>).map(
+      (i) => i.triggerType,
+    );
+    expect(triggers).toEqual(['dopamine-quota']);
+  });
+
+  it('a sincronização traz só as regras de dopamina ativas e avisa quando está pausado', async () => {
+    const action = { type: 'show-intention', message: 'Ler 1 página' };
+    await rule({ name: 'Ativa', trigger: { type: 'dopamine-source' }, action }).expect(201);
+    await rule({
+      name: 'Desligada',
+      trigger: { type: 'dopamine-source' },
+      action,
+      enabled: false,
+    }).expect(201);
+    await rule({
+      name: 'Do app',
+      trigger: { type: 'low-checkin' },
+      action: { type: 'gentle-nudge', message: 'Calma' },
+    }).expect(201);
+
+    const privacy = (body: Record<string, unknown>) =>
+      http.post(`/monitoring/${USER}/privacy-rules`).send(body).expect(201);
+    await privacy({ pattern: 'banco', recordSignal: false });
+    await privacy({ pattern: 'obs64.exe', matchType: 'app', forcedLabel: 'productive' });
+    await privacy({ pattern: 'comum' });
+
+    const sync = await http.get(`/monitoring/${USER}/guardian/sync`).expect(200);
+    expect(sync.body.ignored).toHaveLength(2);
+    expect(sync.body.ignored).toEqual(
+      expect.arrayContaining([
+        { matchType: 'keyword', pattern: 'banco' },
+        { matchType: 'app', pattern: 'obs64.exe' },
+      ]),
+    );
+    expect(sync.body.active).toBe(true);
+    expect(sync.body.categories).toHaveLength(5);
+    expect(sync.body.rules).toHaveLength(1);
+    expect(sync.body.rules[0]).toMatchObject({ name: 'Ativa', action });
+
+    await http.post(`/monitoring/${USER}/toggle-pause`).send({ paused: true }).expect(201);
+    const paused = await http.get(`/monitoring/${USER}/guardian/sync`).expect(200);
+    expect(paused.body.active).toBe(false);
+  });
+
   it('bloqueio suave não combina com gatilho que não é de dopamina', async () => {
     const action = { type: 'soft-block', message: 'Pausa' };
     await rule({ trigger: { type: 'low-checkin' }, action }).expect(400);

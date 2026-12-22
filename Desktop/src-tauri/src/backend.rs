@@ -1,0 +1,140 @@
+//! Conversa com o backend do SecondBrain.
+
+use std::time::Duration;
+
+use ureq::{
+    tls::{TlsConfig, TlsProvider},
+    Agent,
+};
+
+use crate::{
+    model::{Signal, SyncData},
+    store::Settings,
+};
+
+#[derive(Debug, PartialEq)]
+pub enum Delivery {
+    Done,
+    /// O backend recusou: mandar de novo daria no mesmo.
+    Refused(u16),
+    /// Sem rede ou erro do servidor: fica na fila.
+    Retry(String),
+}
+
+pub struct Backend {
+    agent: Agent,
+}
+
+impl Default for Backend {
+    fn default() -> Self {
+        let tls = TlsConfig::builder().provider(TlsProvider::NativeTls).build();
+        let config =
+            Agent::config_builder().timeout_global(Some(Duration::from_secs(10))).tls_config(tls).build();
+        Self { agent: config.into() }
+    }
+}
+
+fn describe(error: &ureq::Error) -> String {
+    match error {
+        ureq::Error::StatusCode(code) => format!("o servidor respondeu {code}"),
+        _ => "sem conexão com o SecondBrain".into(),
+    }
+}
+
+impl Backend {
+    pub fn sync(&self, settings: &Settings) -> Result<SyncData, String> {
+        let url = format!("{}/monitoring/{}/guardian/sync", settings.backend_url, settings.user_id);
+        let mut response = self.agent.get(url).call().map_err(|e| describe(&e))?;
+        response.body_mut().read_json().map_err(|_| "resposta inesperada do servidor".into())
+    }
+
+    pub fn send(&self, settings: &Settings, signal: &Signal) -> Delivery {
+        let url = format!("{}/monitoring/{}/signals", settings.backend_url, settings.user_id);
+        match self.agent.post(url).send_json(signal) {
+            Ok(_) => Delivery::Done,
+            Err(ureq::Error::StatusCode(code))
+                if (400..500).contains(&code) && code != 408 && code != 429 =>
+            {
+                Delivery::Refused(code)
+            }
+            Err(error) => Delivery::Retry(describe(&error)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+    };
+
+    /// Servidor de uma resposta só; devolve o endereço e o pedido recebido.
+    fn serve(status: &str, body: &str) -> (Settings, std::thread::JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let backend_url = format!("http://{}", listener.local_addr().unwrap());
+        let reply = format!(
+            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+        let handle = std::thread::spawn(move || {
+            let (mut socket, _) = listener.accept().unwrap();
+            let mut request = String::new();
+            let mut buffer = [0; 4096];
+            loop {
+                let n = socket.read(&mut buffer).unwrap();
+                request.push_str(&String::from_utf8_lossy(&buffer[..n]));
+                if n == 0 || request.starts_with("GET") || request.ends_with('}') {
+                    break;
+                }
+            }
+            socket.write_all(reply.as_bytes()).unwrap();
+            request
+        });
+        (Settings { backend_url, user_id: "ana".into(), paused: false }, handle)
+    }
+
+    fn signal() -> Signal {
+        Signal {
+            source: "os-guardian".into(),
+            dopamine_category: "games".into(),
+            duration_seconds: 5,
+            occurred_at: "2026-12-21T10:00:00.000Z".into(),
+            client_event_id: "pc-1-games".into(),
+            continuation: false,
+            app_or_site: None,
+            tz_offset_minutes: Some(180),
+        }
+    }
+
+    #[test]
+    fn le_a_sincronizacao() {
+        let body = r#"{"active":true,"shareDetails":false,"categories":[{"id":"games","enabled":true,"sources":[{"matchType":"app","pattern":"steam.exe"}],"dailyQuotaMinutes":null}],"ignored":[{"matchType":"keyword","pattern":"aula"}],"rules":[{"id":"1","name":"r","trigger":{"type":"dopamine-source"},"action":{"type":"soft-block"},"cooldownMinutes":30}]}"#;
+        let (settings, server) = serve("200 OK", body);
+        let data = Backend::default().sync(&settings).unwrap();
+        assert!(data.active && data.rules.len() == 1 && data.ignored.len() == 1);
+        assert!(server.join().unwrap().starts_with("GET /monitoring/ana/guardian/sync "));
+    }
+
+    #[test]
+    fn envio_separa_aceito_recusado_e_tentar_de_novo() {
+        for (status, expected) in [
+            ("201 Created", Delivery::Done),
+            ("400 Bad Request", Delivery::Refused(400)),
+            ("503 Service Unavailable", Delivery::Retry("o servidor respondeu 503".into())),
+        ] {
+            let (settings, server) = serve(status, "{}");
+            assert_eq!(Backend::default().send(&settings, &signal()), expected);
+            let request = server.join().unwrap();
+            assert!(request.replace(' ', "").contains(r#""dopamineCategory":"games""#), "{request}");
+        }
+    }
+
+    #[test]
+    fn sem_servidor_fica_para_depois() {
+        let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+        let settings = Settings { backend_url: format!("http://127.0.0.1:{port}"), ..Default::default() };
+        assert!(matches!(Backend::default().send(&settings, &signal()), Delivery::Retry(_)));
+    }
+}

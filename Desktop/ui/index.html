@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Guardião</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <span id="dot" class="dot"></span>
+      <div>
+        <h1 id="headline">Abrindo…</h1>
+        <p id="detail"></p>
+      </div>
+    </header>
+
+    <button id="pause" type="button">Pausar neste computador</button>
+
+    <section>
+      <h2>Visto neste computador</h2>
+      <p id="empty">Nada por enquanto.</p>
+      <ul id="recent"></ul>
+      <p class="note">
+        O título das janelas nunca é guardado nem enviado. Ao SecondBrain vão a categoria, a duração e o
+        horário; o nome do app só vai se você ligar isso na Torre de Vigia.
+      </p>
+    </section>
+
+    <details id="connection">
+      <summary>Conexão</summary>
+      <form id="form">
+        <label>Endereço do SecondBrain <input id="url" required spellcheck="false" /></label>
+        <label>Usuário <input id="user" required spellcheck="false" /></label>
+        <button type="submit">Salvar e conectar</button>
+        <p id="message" role="status"></p>
+      </form>
+    </details>
+    <script src="app.js"></script>
+  </body>
+</html>

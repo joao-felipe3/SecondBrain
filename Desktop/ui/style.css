@@ -1,0 +1,106 @@
+:root {
+  color-scheme: dark;
+  font:
+    15px/1.5 'Segoe UI',
+    system-ui,
+    sans-serif;
+  color: #ece3d2;
+  background: #1c1815;
+}
+body {
+  margin: 0;
+  padding: 20px;
+  display: grid;
+  gap: 18px;
+}
+header {
+  display: flex;
+  gap: 12px;
+}
+h1 {
+  margin: 0;
+  font-size: 20px;
+}
+h2 {
+  margin: 0 0 6px;
+  font-size: 15px;
+}
+p {
+  margin: 0;
+}
+#detail,
+.note,
+#empty,
+time {
+  color: #b5a994;
+}
+.note {
+  margin-top: 10px;
+  font-size: 13px;
+}
+.dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 9px;
+  border-radius: 50%;
+  background: #8a8072;
+}
+.dot.on {
+  background: #7fbf7a;
+}
+.dot.warn {
+  background: #e0a84e;
+}
+button {
+  padding: 10px 14px;
+  border: 1px solid #6d5d45;
+  border-radius: 8px;
+  font: inherit;
+  color: inherit;
+  background: #33291f;
+  cursor: pointer;
+}
+button:hover {
+  background: #42362a;
+}
+:focus-visible {
+  outline: 2px solid #e0a84e;
+  outline-offset: 2px;
+}
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+li {
+  display: flex;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid #332b24;
+}
+li span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+}
+form {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+label {
+  display: grid;
+  gap: 4px;
+}
+input {
+  padding: 8px 10px;
+  border: 1px solid #6d5d45;
+  border-radius: 6px;
+  font: inherit;
+  color: inherit;
+  background: #14110f;
+}

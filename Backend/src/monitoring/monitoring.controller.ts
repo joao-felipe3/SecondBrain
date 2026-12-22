@@ -14,7 +14,11 @@ import {
 } from './dto/monitoring.dto';
 import { DraftIfThenRuleDto, UpdateGuardianConfigDto } from './dto/guardian.dto';
 import { EmaService } from './services/ema.service';
-import { GuardianConfigService, type GuardianConfigView } from './services/guardian-config.service';
+import {
+  GuardianConfigService,
+  type GuardianConfigView,
+  type GuardianSyncView,
+} from './services/guardian-config.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
 import { MonitoringPrivacyService } from './services/monitoring-privacy.service';
@@ -104,6 +108,29 @@ export class MonitoringController {
   @ApiOperation({ summary: 'Fontes de dopamina e cotas do Guardião do OS' })
   getGuardian(@Param('userId') userId: string): Promise<GuardianConfigView> {
     return this.guardian.get(userId);
+  }
+
+  @Get(':userId/guardian/sync')
+  @ApiOperation({ summary: 'Tudo o que o cliente do Guardião precisa, numa leitura só' })
+  async syncGuardian(@Param('userId') userId: string): Promise<GuardianSyncView> {
+    const [status, config, rules, ignored] = await Promise.all([
+      this.signals.getStatus(userId),
+      this.guardian.get(userId),
+      this.ifThen.listForGuardian(userId),
+      this.privacy.listIgnoredByGuardian(userId),
+    ]);
+    return {
+      active: status.monitoringEnabled && !status.monitoringPaused,
+      ...config,
+      ignored,
+      rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
+        id: String(_id),
+        name,
+        trigger,
+        action,
+        cooldownMinutes,
+      })),
+    };
   }
 
   @Patch(':userId/guardian')

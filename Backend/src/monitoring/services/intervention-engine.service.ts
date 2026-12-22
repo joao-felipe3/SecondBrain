@@ -193,7 +193,7 @@ export class InterventionEngineService implements OnModuleInit, OnModuleDestroy 
       : configuredThreshold;
 
     const recent = await this.signalModel
-      .find({ userId })
+      .find({ userId, continuation: { $ne: true } })
       .sort({ occurredAt: -1 })
       .limit(Math.max(5, requiredStreak + 2))
       .select({ classification: 1, occurredAt: 1 })

@@ -61,8 +61,11 @@ desktop/OS. Um bloqueador duro vai contra isso de propósito, então a escolha p
 
 ## 5. Onde no código
 
-- Ainda não implementado. Previsto: cliente desktop em Tauri (pasta a definir), extensão de navegador, e no Backend
-  `Backend/src/monitoring/` (regras, sinais e logs de intervenção).
+- `Desktop/`: cliente desktop em Tauri 2 (Rust em `Desktop/src-tauri/`, janela estática em `Desktop/ui/`). A leitura da
+  janela ativa fica só em `foreground.rs`.
+- `Backend/src/monitoring/`: fontes, cotas, regras, sinais e logs de intervenção.
+- `Frontend/features/monitoring/`: aba "Guardião" da Torre de Vigia.
+- Previsto: extensão de navegador.
 
 ## 6. Consequências
 

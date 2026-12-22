@@ -7,11 +7,27 @@ import {
   normalizeSources,
   type DopamineCategoryConfig,
 } from '../rules/dopamine-sources.util';
+import type { PrivacyMatchType } from '../rules/signal-sanitizer.util';
+import type { IfThenAction, IfThenTrigger } from '../schemas/if-then-rule.schema';
 import { GuardianConfig } from '../schemas/guardian-config.schema';
 
 export interface GuardianConfigView {
   categories: DopamineCategoryConfig[];
   shareDetails: boolean;
+}
+
+/** O que o cliente do computador lê a cada sincronização. Com `active: false`, ele não observa nada. */
+export interface GuardianSyncView extends GuardianConfigView {
+  active: boolean;
+  /** Whitelist: o que as regras de privacidade mandam não gravar ou marcam como produtivo. */
+  ignored: Array<{ matchType: PrivacyMatchType; pattern: string }>;
+  rules: Array<{
+    id: string;
+    name: string;
+    trigger: IfThenTrigger;
+    action: IfThenAction;
+    cooldownMinutes: number;
+  }>;
 }
 
 @Injectable()

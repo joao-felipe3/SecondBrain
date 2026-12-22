@@ -52,6 +52,20 @@ export class IfThenRulesService {
     return this.ruleModel.find({ userId }).sort({ createdAt: -1 }).lean().exec();
   }
 
+  /** As regras que o cliente do Guardião executa. */
+  async listForGuardian(userId: string) {
+    return this.ruleModel
+      .find({
+        userId: String(userId),
+        enabled: true,
+        'trigger.type': { $in: ['dopamine-source', 'dopamine-quota'] },
+      })
+      .select({ name: 1, trigger: 1, action: 1, cooldownMinutes: 1 })
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+  }
+
   async create(
     userId: string,
     dto: {

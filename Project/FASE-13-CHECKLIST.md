@@ -38,10 +38,12 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 
 ### Fatia 2: cliente desktop
 
-- [ ] Criar o projeto Tauri e registrar a pasta escolhida na ADR-019 (2).
-- [ ] Sincronizar regras, cotas e whitelist. Sem o cliente, o app continua igual (2, 21).
-- [ ] Detectar a janela ativa a cada 1 s e comparar com as fontes. Logs só no computador (3, 6).
-- [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo.
+- [x] Criar o projeto Tauri e registrar a pasta escolhida na ADR-019 (2).
+- [x] Sincronizar regras, cotas e whitelist (as regras de privacidade "não gravar" e "produtivo"). Sem o cliente, o app continua igual (2, 21).
+- [x] Detectar a janela ativa a cada 1 s e comparar com as fontes. Logs só no computador (3, 6).
+- [ ] Testar com o Riot Vanguard rodando: sem injeção de código e sem matar processo. Em 21/12/2026 o
+      cliente rodou com o driver (`vgk`) ativo; falta uma partida aberta, com o `vgc` rodando.
+- [ ] Decidir se o cliente inicia com o Windows.
 
 ### Fatia 3: extensão de navegador
 

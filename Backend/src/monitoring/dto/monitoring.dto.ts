@@ -76,6 +76,11 @@ export class RecordSignalDto {
   @MaxLength(64)
   clientEventId?: string;
 
+  /** Outra parte de uma visita longa: soma na cota, mas não é uma distração nova. */
+  @IsOptional()
+  @IsBoolean()
+  continuation?: boolean;
+
   @IsOptional()
   @IsIn(['manual', 'app', 'os-guardian'])
   source?: SignalSource;

@@ -62,6 +62,10 @@ export class ContextSignal extends Document {
   @Prop({ type: String, default: null })
   clientEventId!: string | null;
 
+  /** Continuação de uma visita que já mandou um sinal: conta tempo, não conta como outra distração. */
+  @Prop({ type: Boolean, default: false })
+  continuation!: boolean;
+
   @Prop({ type: String, required: true })
   dayKey!: string;
 

@@ -17,6 +17,14 @@ export class MonitoringPrivacyService {
     return this.ruleModel.find({ userId }).sort({ recordSignal: 1, pattern: 1 }).lean().exec();
   }
 
+  /** Whitelist do Guardião: o cliente ignora isto no próprio computador, sem mandar nada. */
+  async listIgnoredByGuardian(userId: string) {
+    const rules = await this.listRules(userId);
+    return rules
+      .filter((rule) => rule.recordSignal === false || rule.forcedLabel === 'productive')
+      .map(({ matchType, pattern }) => ({ matchType, pattern }));
+  }
+
   async upsertRule(
     userId: string = DEFAULT_USER_ID,
     dto: UpsertPrivacyRuleDto,
