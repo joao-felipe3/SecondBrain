@@ -32,7 +32,7 @@ export interface RoutineBlockData {
   startMinute: number;
   durationMinutes: number;
   isAnchor?: boolean;
-  /** Custo de energia, gravado sem efeito até a Fase 14. */
+  /** Quanto o bloco tira da Energia do dia (0 a 100). */
   energyCost?: number | null;
   /** Dias (AAAA-MM-DD) em que a ocorrência que COMEÇA nele não acontece. */
   exceptions?: string[];
@@ -257,4 +257,12 @@ export function weeklyCapacity(
     return { date, plannableMinutes: buildDayBudget(blocks, date).plannableMinutes };
   });
   return { minutes: perDay.reduce((sum, d) => sum + d.plannableMinutes, 0), perDay };
+}
+
+/** Soma o custo de energia dos blocos do dia acordado que terminam depois de `afterMinute`. */
+export function routineEnergyCost(blocks: RoutineBlockData[], date: string, afterMinute = 0): number {
+  const costs = new Map(blocks.map((block) => [block.id, block.energyCost ?? 0]));
+  return buildDayBudget(blocks, date)
+    .fixed.filter((segment) => segment.end > afterMinute)
+    .reduce((sum, segment) => sum + (costs.get(segment.blockId) ?? 0), 0);
 }

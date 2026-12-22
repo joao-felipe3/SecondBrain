@@ -26,6 +26,7 @@ export interface GameSettings {
   vitalInteractionsEnabled?: boolean;
   longFocusMinutes?: number;
   vitalAlertsEnabled?: boolean;
+  rpePromptEnabled?: boolean;
   silenceNotifications?: boolean;
   rogueliteEnabled?: boolean;
   [key: string]: unknown;

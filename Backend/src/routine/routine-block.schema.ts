@@ -32,7 +32,7 @@ export class RoutineBlock extends Document {
   @Prop({ default: false })
   isAnchor: boolean;
 
-  /** Custo de energia: gravado sem efeito até a Fase 14. */
+  /** Quanto o bloco tira da Energia do dia (0 a 100); entra na reserva do `/day` (Fase 14). */
   @Prop({ type: Number, default: null })
   energyCost: number | null;
 

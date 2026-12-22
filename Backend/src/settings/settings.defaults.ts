@@ -86,6 +86,7 @@ export const GAME_BOOLEAN_KEYS = [
   'restedXpEnabled',
   'vitalInteractionsEnabled',
   'vitalAlertsEnabled',
+  'rpePromptEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
 
@@ -227,6 +228,7 @@ export const SETTINGS_DEFAULTS = {
   vitalInteractionsEnabled: true,
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
+  rpePromptEnabled: true,
 };
 
 /** Visões salvas do mural: até 20 por usuário, nome de até 40 caracteres. */

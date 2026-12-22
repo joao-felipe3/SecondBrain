@@ -84,6 +84,7 @@ export class VitalsService {
 
     const durability = snap.durability as DurabilityStateView;
     const energy = snap.energy ?? 0;
+    const reading = (snap.class ?? {}) as { energyFallback?: boolean; energySpent?: number };
     const views: VitalView[] = [
       {
         vital: 'hp',
@@ -117,7 +118,7 @@ export class VitalsService {
       },
       {
         ...logged('energy', energyLog, energy),
-        estimated: (snap.class as { energyFallback?: boolean } | undefined)?.energyFallback === true,
+        estimated: reading.energyFallback === true && !reading.energySpent,
         effect: energyEffect(energy),
       },
       { ...logged('sanity', sanityLog, snap.sanity ?? 100), estimated: false, effect: null },

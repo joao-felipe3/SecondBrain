@@ -55,6 +55,14 @@ export interface PlanTask {
   recurringRule?: unknown;
   isRecurringInstance?: boolean;
   parentRecurringId?: string;
+  kind?: 'quest' | 'upkeep';
+}
+
+/** Dia que pede leveza (Fase 14, item 12): Survival ou Sanidade crítica. Os ids vêm da estimativa de esforço. */
+export interface LightDayContext {
+  reason: 'survival' | 'sanity';
+  heavy: ReadonlySet<string>;
+  light: ReadonlySet<string>;
 }
 
 export interface PlanContext {
@@ -79,6 +87,7 @@ export interface PlanContext {
   todayMax?: number;
   /** Skill "Radar de Ameaça" (Fase 10, Fatia 5): destaca tarefas com Threat_Level alto (<= 1 dia). */
   threatRadar?: boolean;
+  lightDay?: LightDayContext | null;
 }
 
 /** Multiplicador (0 a 2) de um grupo de pesos; sem configuração vale 1. */
@@ -118,6 +127,8 @@ export interface DayPlan {
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
+  /** Por que o plano está leve e quantas missões pesadas saíram das sugestões; `null` num dia comum. */
+  lightDay: { reason: LightDayContext['reason']; heldBack: number } | null;
 }
 
 // ------------------------------------------------------------------------------------------------ dias
@@ -257,6 +268,8 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
     );
   }
 
+  if (ctx.lightDay?.heavy.has(task.id)) reasons.push('Pesada');
+
   return { task, score, reasons };
 }
 
@@ -275,12 +288,40 @@ export function topForToday(
   ctx: PlanContext,
   limit: number = TOP_LIMIT,
 ): ScoredTask[] {
-  return tasks
-    .filter(isOpen)
-    .filter((task) => isRelevantToday(task, ctx) && !isBlocked(task, ctx))
-    .map((task) => scoreTask(task, ctx))
-    .sort(byScore)
-    .slice(0, limit);
+  const open = tasks.filter(isOpen).filter((task) => !isBlocked(task, ctx));
+  const relevant = open.filter((task) => isRelevantToday(task, ctx));
+  const kept = relevant.filter((task) => !isHeldBack(task, ctx));
+  const ranked = kept.map((task) => scoreTask(task, ctx)).sort(byScore);
+  return [...ranked, ...lightSwaps(open, relevant.length - kept.length, ctx)].slice(0, limit);
+}
+
+/** Missão pesada num dia leve sai das sugestões, a não ser que vença hoje ou já esteja atrasada. */
+function isHeldBack(task: PlanTask, ctx: PlanContext): boolean {
+  if (!ctx.lightDay?.heavy.has(task.id)) return false;
+  const days = daysUntilDue(task, ctx);
+  return days === null || days > 0;
+}
+
+/** O que entra no lugar das pesadas: manutenção primeiro, depois missões leves que ainda não estavam no dia. */
+function lightSwaps(open: PlanTask[], count: number, ctx: PlanContext): ScoredTask[] {
+  if (!count) return [];
+  const isUpkeep = (item: ScoredTask) => Number(item.task.kind === 'upkeep');
+  return open
+    .filter((task) => ctx.lightDay?.light.has(task.id) && !isRelevantToday(task, ctx))
+    .map((task) => {
+      const { score, reasons } = scoreTask(task, ctx);
+      const why = task.kind === 'upkeep' ? 'Manutenção, leve para hoje' : 'Leve para hoje';
+      return { task, score, reasons: [why, ...reasons] };
+    })
+    .sort((a, b) => isUpkeep(b) - isUpkeep(a) || byScore(a, b))
+    .slice(0, count);
+}
+
+function heldBackCount(tasks: PlanTask[], ctx: PlanContext): number {
+  return tasks.filter(
+    (task) =>
+      isOpen(task) && !isBlocked(task, ctx) && isRelevantToday(task, ctx) && isHeldBack(task, ctx),
+  ).length;
 }
 
 /** "Hoje": o que vence hoje ou já atrasou, em ordem de pontos; mostra até `max` e diz quantas ficaram de fora. */
@@ -390,5 +431,6 @@ export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
     blocks: suggestBlocks(tasks, ctx),
     risks: atRisk(tasks, ctx),
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
+    lightDay: ctx.lightDay ? { reason: ctx.lightDay.reason, heldBack: heldBackCount(tasks, ctx) } : null,
   };
 }

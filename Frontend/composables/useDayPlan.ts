@@ -4,12 +4,15 @@ import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
+import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
 import { useTaskStore } from '~/stores/task';
 import { getUserId } from '~/composables/utils/userId';
 import {
+  MAX_BLOCKS,
   MINIMAL_TODAY_MAX,
+  TOP_LIMIT,
   atRisk,
   minimalToday,
   suggestBlocks,
@@ -31,6 +34,8 @@ export interface DayPlanView {
   blocks: Block[];
   risks: RiskItem[];
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
+  /** Survival ou Sanidade crítica: quantas missões pesadas saíram das sugestões. */
+  lightDay: { reason: LightDayReason; heldBack: number } | null;
   /** De onde veio: o servidor (mais completo) ou o cálculo local. */
   source: 'server' | 'local';
 }
@@ -69,6 +74,7 @@ function fromServer(data: any): DayPlanView {
       shown: (data.today?.shown ?? []).map(withIds),
       hidden: (data.today?.hidden ?? []).map(withIds),
     },
+    lightDay: data.lightDay ?? null,
     source: 'server',
   };
 }
@@ -79,6 +85,7 @@ export function useDayPlan(date: Ref<string>) {
   const capacity = computed(() => effective.value.dailyCapacityMinutes);
   /** Survival encolhe e o Berserk aceito aumenta a capacidade, só no dia da leitura. */
   const dayFactor = computed(() => capacityFactorFor(currentCharacter.value, date.value));
+  const lightDay = computed(() => lightDayFor(currentCharacter.value, date.value));
   /** Tamanho da lista "Hoje": 7 no "Hoje curto"; desligado, todas. */
   const todayMax = computed(() => (effective.value.minimalToday ? MINIMAL_TODAY_MAX : TODAY_UNLIMITED));
 
@@ -89,10 +96,11 @@ export function useDayPlan(date: Ref<string>) {
       date: date.value,
       capacityMinutes: today,
       baseCapacityMinutes: capacity.value,
-      top: topForToday(tasks, date.value),
-      blocks: suggestBlocks(tasks, date.value, today),
+      top: topForToday(tasks, date.value, TOP_LIMIT, !!lightDay.value),
+      blocks: suggestBlocks(tasks, date.value, today, MAX_BLOCKS, !!lightDay.value),
       risks: atRisk(tasks, date.value, capacity.value),
       today: minimalToday(tasks, date.value, todayMax.value),
+      lightDay: null,
       source: 'local',
     };
   });
@@ -219,6 +227,7 @@ export function useDayPlan(date: Ref<string>) {
       date.value,
       capacity.value,
       dayFactor.value,
+      lightDay.value,
       todayMax.value,
       effective.value.planWeightDeadline,
       effective.value.planWeightPriority,

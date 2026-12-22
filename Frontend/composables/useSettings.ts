@@ -73,6 +73,7 @@ export interface Settings {
   vitalInteractionsEnabled: boolean;
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
+  rpePromptEnabled: boolean;
   pushNotificationsEnabled: boolean;
   quietHoursUseRoutineSleep: boolean;
   quietHoursStart: number;
@@ -157,6 +158,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vitalInteractionsEnabled: true,
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
+  rpePromptEnabled: true,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

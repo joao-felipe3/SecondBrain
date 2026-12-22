@@ -24,7 +24,7 @@
 | Fase 11 - Monitoramento e Interpretação Assistida | 10    | 10/10       | 10/10      | 10/10      | 10/10      | ✅ 100%     |
 | Fase 12 - Arquitetura Cognitiva                   | 28    | 28/28 ✅    | 28/28 ✅   | 28/28 ✅   | 28/28 ✅   | 🟢 100%     |
 | Fase 13 - Guardião do OS (Dopamina Digital)       | 21    | 0/21        | 0/21       | 0/21       | 0/21       | ⬜ 0%       |
-| Fase 14 - Vitais do Herói                         | 26    | 12/26       | 12/26      | 13/26      | 0/26       | 🟡 Fatia 3  |
+| Fase 14 - Vitais do Herói                         | 26    | 18/26       | 18/26      | 19/26      | 0/26       | 🟡 Fatia 4  |
 | Fase 15 - Progresso Automático e Espelho          | 30    | 0/30        | 0/30       | 0/30       | 0/30       | ⬜ 0%       |
 | Fase 16 - IA Autônoma e Game Master Adaptativo    | 27    | 0/27        | 0/27       | 0/27       | 0/27       | ⬜ 0%       |
 | Fase 17 - Polimento, Segurança e Mobile           | 33    | 0/33        | 0/33       | 0/33       | 0/33       | ⬜ 0%       |
@@ -1205,8 +1205,8 @@
 | 8   | Ao acordar (ou ao abrir o app), calcular o orçamento de Energia do dia a partir de um check-in rápido (sono percebido e disposição), reaproveitando o toque matinal do Sono (Fase 9) e o `EnergyCheckin` (Fase 10). O slider manual 0–100 continua como atalho | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 9   | Modos do dia: Energia bem acima da média recente → “Berserk” (120% da capacidade); bem abaixo → “Survival” (60%). Limiares configuráveis                                                                                                                       | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 | 10  | Rested XP: dormir bem dá multiplicador de XP (ex.: sono “bem” → 1,5x). Dormir mal **não** tira XP aqui, porque a Durabilidade já cobra isso (decisão Q23 da Fase 9)                                                                                            | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
-| 11  | Ao agendar uma tarefa, reservar Energia proporcional ao custo previsto (ex.: RPE 8 → 80% do bloco), contando também o custo de energia opcional dos blocos da rotina, que a Fase 9 já grava sem efeito, e mostrar se o dia “cabe”                              | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 12  | Quando em “Survival” ou Sanidade crítica, bloquear sugerir “novas Quests pesadas” e priorizar manutenção/recuperação                                                                                                                                           | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 11  | Ao agendar uma tarefa, reservar Energia proporcional ao custo previsto (ex.: RPE 8 → 80% do bloco), contando também o custo de energia opcional dos blocos da rotina, que a Fase 9 já grava sem efeito, e mostrar se o dia “cabe”                              | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 12  | Quando em “Survival” ou Sanidade crítica, bloquear sugerir “novas Quests pesadas” e priorizar manutenção/recuperação                                                                                                                                           | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Sanidade e HP
 
@@ -1220,10 +1220,10 @@
 
 | #   | Requisito                                                                                                   | Tipo      | Protótipo | Frontend | Backend | QA  |
 | --- | ----------------------------------------------------------------------------------------------------------- | --------- | :-------: | :------: | :-----: | :-: |
-| 16  | Pós-tarefa: coletar RPE (escala 1–10) perguntando “O quanto isso drenou sua barra?”                         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 17  | Aprender custo por tarefa/contexto: usar (tipo/tag/horário/duração) + RPE para estimar custo futuro         | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 18  | Chronotype mapping: custo previsto deve variar por horário (ex.: manhã vs noite) e ajustar recomendações    | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
-| 19  | Permitir feedback do usuário para corrigir custo previsto (“era mais leve/pesado”) para acelerar calibração | Funcional |    ⬜     |    ⬜    |   ⬜    | ⬜  |
+| 16  | Pós-tarefa: coletar RPE (escala 1–10) perguntando “O quanto isso drenou sua barra?”                         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 17  | Aprender custo por tarefa/contexto: usar (tipo/tag/horário/duração) + RPE para estimar custo futuro         | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 18  | Chronotype mapping: custo previsto deve variar por horário (ex.: manhã vs noite) e ajustar recomendações    | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
+| 19  | Permitir feedback do usuário para corrigir custo previsto (“era mais leve/pesado”) para acelerar calibração | Funcional |    ✅     |    ✅    |   ✅    | ⬜  |
 
 ### Recuperação e ritmo ultradiano
 

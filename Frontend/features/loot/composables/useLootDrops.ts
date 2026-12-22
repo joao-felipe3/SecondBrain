@@ -1,13 +1,15 @@
 // Anuncia o butim que o servidor sorteou ao concluir uma missão difícil. O snapshot do personagem traz os últimos
 // butins; os que o usuário ainda não viu abrem a tela de revelação, um de cada vez. Os já vistos ficam no
 // `localStorage` (como o resto do que é só deste navegador).
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { currentCharacter } from '~/composables/useCharacter';
 import type { LootDropView } from '~/composables/utils/character';
 
 export const LOOT_SEEN_KEY = 'secondbrain:loot:seen';
 
 const pendingDrop = ref<LootDropView | null>(null);
+/** A tela do butim está aberta? (só leitura, para quem precisa esperar por ela) */
+export const isLootDropOpen = computed(() => pendingDrop.value !== null);
 let seen: Set<string> | null = null;
 
 const loadSeen = (): Set<string> | null => {

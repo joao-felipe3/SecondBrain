@@ -288,4 +288,8 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   vitalAlertsEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  rpePromptEnabled?: boolean;
 }

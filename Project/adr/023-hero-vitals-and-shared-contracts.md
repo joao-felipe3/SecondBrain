@@ -60,6 +60,14 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 - O aviso de vital crítico nasce em `src/vital-alerts/`, que ouve `vital.changed` (Energia e Sanidade) e
   `game.reward_granted` (HP). O módulo fica fora da gamificação porque a Vigília já depende dela.
 
+### 2.6 O trabalho gasta Energia
+
+- Custo = horas × RPE × 2. O RPE vem da estimativa, que as respostas da pessoa corrigem (`effort_logs`).
+- O desconto acontece ao concluir, com a causa `effort`; a resposta acerta só a diferença, com a causa `rpe`.
+- O gasto pertence ao dia (`extra.energySpent`). A leitura da pessoa não muda, então a Energia volta a ela na manhã
+  seguinte, e uma leitura nova zera o gasto.
+- Não é penalidade: vale também no Modo Gentil e não entra no pipeline da Fase 9.
+
 ## 3. Drivers
 
 - Permitir duas branches ao mesmo tempo com poucos conflitos.
@@ -76,6 +84,7 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 
 - `Backend/src/gamification/rules/vitals.ts`, `schemas/vital-event.schema.ts` e `services/vital-log.service.ts`
 - `Backend/src/gamification/rules/character-snapshot.util.ts`
+- `Backend/src/gamification/rules/effort.util.ts`, `schemas/effort-log.schema.ts` e `services/effort.service.ts`
 - `Backend/src/monitoring/rules/intervention-types.ts`
 - `Frontend/composables/useMonitoring.ts` e `Frontend/composables/utils/character.ts` (tipos)
 
@@ -88,6 +97,7 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 ## 7. Validação
 
 - `Backend/tests/unit/gamification/vitals-contract.spec.ts`: a mesma quebra avisada por dois lados cobra uma vez.
+- `Backend/tests/unit/gamification/effort.integration.spec.ts`: desconto, acerto pela resposta e volta no dia seguinte.
 - `Backend/tests/unit/monitoring/intervention-types.spec.ts`: prioridade, avisos repetidos e origem.
 
 ## 8. ADRs Relacionadas

@@ -2,6 +2,7 @@
 // interações entre vitais. Os números de balanceamento ficam todos em `DAY_ENERGY_TUNING`.
 import { DURABILITY_TUNING, type SleepAnswer } from './durability-rules.util';
 import { addDays } from './game-days.util';
+import { VITAL_THRESHOLDS } from './vitals-view.util';
 import type { RewardModifier } from './reward-modifiers';
 
 export const DISPOSITIONS = ['low', 'normal', 'high'] as const;
@@ -105,6 +106,18 @@ export function capacityFactor(mode: DayMode, choice: DayChoice | null): number 
   if (mode === 'survival') return choice === 'dismiss' ? 1 : DAY_ENERGY_TUNING.survivalFactor;
   if (mode === 'berserk') return choice === 'accept' ? DAY_ENERGY_TUNING.berserkFactor : 1;
   return 1;
+}
+
+/** Por que hoje pede missões leves (item 12). */
+export type LightDayReason = 'survival' | 'sanity';
+
+/** Survival não dispensado ou Sanidade crítica pedem leveza; `null` num dia comum. */
+export function lightDayReason(
+  day: { mode: DayMode; choice: DayChoice | null },
+  sanity: number,
+): LightDayReason | null {
+  if (day.mode === 'survival' && day.choice !== 'dismiss') return 'survival';
+  return sanity < VITAL_THRESHOLDS.sanity.critical ? 'sanity' : null;
 }
 
 /** Descansado: o dia que começou com sono "bem" rende mais XP. Dormir mal não tira nada (Q23 da Fase 9). */

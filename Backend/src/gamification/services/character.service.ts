@@ -15,7 +15,7 @@ import { DurabilityService } from './durability.service';
 import { EnergyReaderService } from './energy-reader.service';
 import { DayEnergyService } from './day-energy.service';
 import { VitalLogService } from './vital-log.service';
-import type { DayChoice, Disposition } from '../rules/day-energy.util';
+import { lightDayReason, type DayChoice, type Disposition } from '../rules/day-energy.util';
 import type { SleepAnswer } from '../rules/durability-rules.util';
 import { stressPeriod, type StoredStress } from '../rules/sanity-pressure.util';
 import type { VitalOrigin } from '../rules/vitals';
@@ -269,6 +269,19 @@ export class CharacterService {
     const today = localDayKey(now, tz);
     const tier = settings.variableRewardsTier;
 
+    const [lootItems, lootDrops, durability, energyReading, dayEnergy] = await Promise.all([
+      this.ledger.lootItemIds(userId),
+      this.ledger.lootDrops(userId),
+      this.durability.state(userId, settings, now),
+      this.energy.read(userId, now),
+      this.dayEnergy.view(userId, settings, now),
+    ]);
+    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
+    const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
+      ? extra.classId
+      : DEFAULT_CHARACTER_CLASS;
+    const cls = resolveCharacterClass(characterClassId);
+    const sanity = clampSanity(extra.sanity);
     // aviso de ruído (opt-in): só conta as triviais de hoje quando o usuário ligou o aviso
     let noise: Record<string, unknown> | null = null;
     if (settings.noiseWarnings === true) {
@@ -279,21 +292,10 @@ export class CharacterService {
           'meta.trivial': true,
         }),
       );
-      noise = { ...status, suggestion: status.warning ? await this.deepQuestSuggestion() : null };
+      // num dia que pede missões leves, o aviso empurraria uma missão profunda
+      const warning = status.warning && !lightDayReason(dayEnergy, sanity);
+      noise = { ...status, warning, suggestion: warning ? await this.deepQuestSuggestion() : null };
     }
-    const [lootItems, lootDrops, durability, energyReading, dayEnergy] = await Promise.all([
-      this.ledger.lootItemIds(userId),
-      this.ledger.lootDrops(userId),
-      this.durability.state(userId, settings, now),
-      this.energy.read(userId),
-      this.dayEnergy.view(userId, settings, now),
-    ]);
-    const smallWinsUntil = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
-    const characterClassId: CharacterClassId = isCharacterClassId(extra.classId)
-      ? extra.classId
-      : DEFAULT_CHARACTER_CLASS;
-    const cls = resolveCharacterClass(characterClassId);
-    const sanity = clampSanity(extra.sanity);
     const canSwitchToday = extra.combatActive !== true && extra.classChangedDay !== today;
     const activeIds = activeModifiers(settings, {
       smallWinsUntil,
@@ -322,6 +324,7 @@ export class CharacterService {
         description: cls.description,
         canSwitchToday,
         energyFallback: energyReading.fallback,
+        energySpent: energyReading.spent,
         energySource: energyReading.source,
       },
       streak,

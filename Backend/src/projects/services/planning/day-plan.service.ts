@@ -12,6 +12,8 @@ import {
 } from '../../../ai/services/tasks/day-plan-explain-ai.service';
 import { GameLedgerService } from '../../../gamification/services/game-ledger.service';
 import { DayEnergyService } from '../../../gamification/services/day-energy.service';
+import { EffortService, type LightDay } from '../../../gamification/services/effort.service';
+import { effortFacts } from '../../../gamification/rules/effort.util';
 import type { GameSettings } from '../../../gamification/game-settings.types';
 import { SettingsService } from '../../../settings/settings.service';
 import { RoutineService } from '../../../routine/routine.service';
@@ -27,6 +29,7 @@ import {
   buildDayPlan,
   MINUTES_PER_POMODORO,
   deadlineDayKey,
+  remainingPomodoros,
   diffDays,
 } from './day-plan.util';
 
@@ -55,6 +58,9 @@ interface TaskRow {
   recurringRule?: unknown;
   isRecurringInstance?: boolean;
   parentRecurringId?: unknown;
+  kind?: 'quest' | 'upkeep';
+  contextTag?: string;
+  themeTag?: string[];
 }
 
 interface ProjectRow {
@@ -80,6 +86,7 @@ export class DayPlanService {
     private readonly routine: RoutineService,
     private readonly ledger?: GameLedgerService,
     private readonly dayEnergy?: DayEnergyService,
+    private readonly effort?: EffortService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -155,8 +162,27 @@ export class DayPlanService {
   private async dayFactor(query: DayPlanQueryDto): Promise<number> {
     if (!this.dayEnergy) return 1;
     const userId = userIdOr(query.userId);
-    const settings = (await this.settings.getSettings(userId).catch(() => null)) as GameSettings | null;
-    return this.dayEnergy.factorFor(userId, query.date, settings ?? {});
+    return this.dayEnergy.factorFor(userId, query.date, await this.gameSettings(userId));
+  }
+
+  private async gameSettings(userId: string): Promise<GameSettings> {
+    return ((await this.settings.getSettings(userId).catch(() => null)) as GameSettings | null) ?? {};
+  }
+
+  /** Survival ou Sanidade crítica: quais tarefas são pesadas e quais são leves hoje (Fase 14, item 12). */
+  private async lightDay(
+    query: DayPlanQueryDto,
+    rows: TaskRow[],
+    tasks: PlanTask[],
+  ): Promise<LightDay | null> {
+    if (!this.effort) return null;
+    const userId = userIdOr(query.userId);
+    const items = tasks.map((task, i) => ({
+      id: task.id,
+      facts: effortFacts(rows[i] as unknown as Record<string, unknown>),
+      minutes: remainingPomodoros(task) * MINUTES_PER_POMODORO,
+    }));
+    return this.effort.lightDay(userId, query.date, await this.gameSettings(userId), items);
   }
 
   private async load(
@@ -180,6 +206,7 @@ export class DayPlanService {
       recurringRule: row.recurringRule,
       isRecurringInstance: row.isRecurringInstance,
       parentRecurringId: idOf(row.parentRecurringId),
+      kind: row.kind,
     }));
 
     const capacity = await this.capacityOf(query);
@@ -195,6 +222,7 @@ export class DayPlanService {
         dependencies: query.weightDependencies,
       },
       todayMax: query.todayMax,
+      lightDay: await this.lightDay(query, rows, tasks),
       threatRadar: await this.hasThreatRadar(userIdOr(query.userId)),
       ...(await this.loadDependencies(tasks)),
       waveRole: await this.loadWaveRoles(tasks),

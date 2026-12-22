@@ -19,6 +19,7 @@
             Sugestões para hoje ({{ capacityPomodoros }} pomodoros de capacidade); nada é agendado.
             <template v-if="modeNote">{{ modeNote }}.</template>
           </p>
+          <p v-if="lightNote" class="dp-note">{{ lightNote }}</p>
           <ul class="dp-list">
             <li v-for="block in blocks" :key="block.task._id" class="dp-item">
               <span class="dp-name">{{ block.task.name }}</span>
@@ -107,6 +108,7 @@ import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import { todayKey } from '~/composables/utils/quickAddParser';
 import { capacityNote } from '~/composables/utils/dayEnergy';
+import { lightDayNote } from '~/composables/utils/effort';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { MINUTES_PER_POMODORO, type RiskItem } from '~/composables/utils/dayPlan';
 
@@ -121,6 +123,7 @@ const now = ref(todayKey());
 // o mesmo plano da agenda do calendário: o do servidor quando chega, o cálculo local enquanto isso
 const { plan, dayFactor, explanation, explainNote, explaining, explain } = useDayPlan(now);
 const modeNote = computed(() => capacityNote(dayFactor.value));
+const lightNote = computed(() => lightDayNote(plan.value.lightDay ?? null));
 const capacityPomodoros = computed(() => Math.floor(plan.value.capacityMinutes / MINUTES_PER_POMODORO));
 
 const top = computed(() => plan.value.top);

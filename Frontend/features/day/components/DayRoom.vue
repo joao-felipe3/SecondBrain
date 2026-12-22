@@ -137,6 +137,7 @@
           :planned="day.planned.value"
           :overcommit="day.overcommit.value"
           :day-factor="day.dayFactor.value"
+          :energy="day.energyFit.value"
         />
       </aside>
 
@@ -228,6 +229,13 @@
       </button>
     </p>
 
+    <EffortHint
+      v-else-if="forecast && !effortPrompt && (layoutMode === 'mobile' || !showNow)"
+      :forecast="forecast"
+      :busy="nudging"
+      @nudge="onNudge"
+    />
+
     <DayClosing />
     <AnchorPanel
       :day="day.date.value"
@@ -289,6 +297,9 @@ import DayDial from '~/features/day/components/DayDial.vue';
 import { nowState } from '~/composables/utils/dayNow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
 import DayTray from '~/features/day/components/DayTray.vue';
+import { useEffortPrompt } from '~/composables/useEffortPrompt';
+import EffortHint from '~/features/day/components/EffortHint.vue';
+import type { NudgeDirection } from '~/features/day/composables/useDayEffort';
 import DayMobile from '~/features/day/components/DayMobile.vue';
 import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
@@ -426,6 +437,17 @@ const act = (action: { run: () => void }) => {
 };
 
 const toggleSelected = (id: string) => (selected.value = selected.value === id ? null : id);
+/** O custo previsto da missão selecionada, com "mais leve" e "mais pesada". */
+const forecast = computed(() => (selected.value ? day.forecastOf(selected.value) : null));
+/** A pergunta da missão concluída usa o mesmo lugar da tela. */
+const { prompt: effortPrompt } = useEffortPrompt();
+const nudging = ref(false);
+async function onNudge(direction: NudgeDirection) {
+  if (!selected.value) return;
+  nudging.value = true;
+  if (!(await day.nudge(selected.value, direction))) say('Não deu para guardar o acerto agora.');
+  nudging.value = false;
+}
 const hasPlaced = computed(() => Object.keys(day.placed.value).length > 0);
 const makerTargetId = computed(
   () => selected.value ?? Object.keys(day.placed.value)[0] ?? day.tray.value[0]?.id ?? null,

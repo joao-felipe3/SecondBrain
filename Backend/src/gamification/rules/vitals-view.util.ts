@@ -105,4 +105,6 @@ export const CAUSE_LABELS: Record<VitalCause, string> = {
   retreat: 'Recuo ao Acampamento',
   'long-focus': 'Foco longo sem pausa',
   stress: 'Check-in de estresse',
+  effort: 'Esforço da missão',
+  rpe: 'Sua resposta sobre o esforço',
 };

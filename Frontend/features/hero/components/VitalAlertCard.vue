@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { currentCharacter } from '~/composables/useCharacter';
+import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { useMonitoring } from '~/composables/useMonitoring';
 import { criticalVitals } from '~/composables/utils/vitals';
 
@@ -24,8 +25,10 @@ const ALERT_DELAY_MS = 1500;
 const { isEnabled, isPaused, interventions, loadInterventions, acceptIntervention, snoozeIntervention } =
   useMonitoring();
 
+const { prompt } = useEffortPrompt();
+/** A pergunta do esforço usa o mesmo canto no celular: o aviso espera por ela. */
 const current = computed(() =>
-  isEnabled.value && !isPaused.value
+  prompt.value || (isEnabled.value && !isPaused.value)
     ? null
     : (interventions.value.find((i) => i.origin === 'vitals') ?? null),
 );

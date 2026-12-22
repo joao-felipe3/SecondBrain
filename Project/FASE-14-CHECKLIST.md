@@ -78,10 +78,30 @@ Escolhas de implementação, a confirmar no QA (números em `Backend/src/gamific
 
 ### Fatia 4: RPE e custo
 
-- [ ] Perguntar o RPE (1 a 10) depois da tarefa (16).
-- [ ] Estimar o custo por tipo, tag, horário e duração, e corrigir com o feedback da pessoa (17, 18, 19).
-- [ ] Reservar Energia ao agendar, somando o custo da rotina, e mostrar se o dia "cabe" (11).
-- [ ] Em "Survival" ou Sanidade crítica, sugerir manutenção no lugar de missões pesadas (12).
+- [x] Perguntar o RPE (1 a 10) depois da tarefa (16).
+- [x] Estimar o custo por tipo, tag, horário e duração, e corrigir com o feedback da pessoa (17, 18, 19).
+- [x] Reservar Energia ao agendar, somando o custo da rotina, e mostrar se o dia "cabe" (11).
+- [x] Em "Survival" ou Sanidade crítica, sugerir manutenção no lugar de missões pesadas (12).
+- [ ] QA da Fatia 4 com dados reais.
+
+Decisões do João (22/12/2026), com os números em `Backend/src/gamification/rules/effort.util.ts`:
+
+- **Custo em Energia = horas × RPE × 2.** RPE inicial: fácil 3, média 5, difícil 7, manutenção 2.
+- **Aprendizado:** as respostas corrigem a estimativa por etiqueta, período do dia (blocos de 6 h) e duração. Três
+  respostas parecidas pesam metade. "Mais leve" e "mais pesada" contam como uma resposta.
+- **Quando desconta:** ao concluir, pela estimativa; a resposta acerta a diferença. Só conta o tempo de hoje.
+- **Dia leve (Survival ou Sanidade crítica):** missões difíceis ou de RPE 7 ou mais saem das sugestões e entram
+  manutenção e missões leves. As que vencem hoje ou já atrasaram ficam, marcadas como pesadas. Nada é bloqueado.
+- **Pergunta do RPE:** missões de 25 min ou mais, até 5 por dia, com opção de desligar.
+
+Escolhas de implementação, a confirmar no QA:
+
+- O gasto vale só no dia: na manhã seguinte a Energia volta à última leitura. Uma leitura nova zera o gasto.
+- Tarefa sem foco registrado hoje só gasta Energia se a pessoa responder o RPE (vale o tempo planejado).
+- O desconto vale também no Modo Gentil: ele mostra o estado da pessoa, não é penalidade.
+- Tarefas de manutenção não geram pergunta. Sem etiqueta, a tarefa aprende pelo projeto.
+- Em dias futuros, a Energia comparada é a média das últimas manhãs, marcada como estimada.
+- Na placa do `/day`, a linha de Energia ocupa o lugar de "Acordado" (e o de "Folga", nos dias de modo).
 
 ### Fatia 5: recuperação e ritmo ultradiano
 

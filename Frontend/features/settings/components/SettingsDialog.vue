@@ -598,6 +598,7 @@ const localSettings = reactive({
   vitalInteractionsEnabled: true,
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
+  rpePromptEnabled: true,
   pushNotificationsEnabled: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,

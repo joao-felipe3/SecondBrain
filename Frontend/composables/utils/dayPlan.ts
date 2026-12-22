@@ -97,14 +97,31 @@ const isRelevantToday = (task: any, today: DayKey): boolean => {
   return (days !== null && days <= 7) || task?.status === 'doing' || task?.status === 'review';
 };
 
-/** As melhores tarefas para hoje, com a razão de cada uma. Sem tarefa aberta, lista vazia. */
-export function topForToday(tasks: any[], today: DayKey, limit: number = TOP_LIMIT): ScoredTask[] {
-  return (tasks || [])
-    .filter(isOpen)
-    .filter((task) => isRelevantToday(task, today))
-    .map((task) => scoreTask(task, today))
+/** Sem a previsão do servidor, pesada é a difícil. A que vence hoje ou já atrasou nunca sai. */
+const isHeldBack = (task: any, today: DayKey): boolean => {
+  const days = daysUntilDue(task, today);
+  return task?.kind !== 'upkeep' && Number(task?.difficult) >= 3 && (days === null || days > 0);
+};
+
+/** As melhores tarefas para hoje, com a razão de cada uma. Num dia leve (Fase 14), a pesada dá lugar à manutenção. */
+export function topForToday(
+  tasks: any[],
+  today: DayKey,
+  limit: number = TOP_LIMIT,
+  lightDay = false,
+): ScoredTask[] {
+  const open = (tasks || []).filter(isOpen);
+  const relevant = open.filter((task) => isRelevantToday(task, today));
+  const kept = lightDay ? relevant.filter((task) => !isHeldBack(task, today)) : relevant;
+  const swaps = open
+    .filter((task) => task?.kind === 'upkeep' && !isRelevantToday(task, today))
+    .map((task) => {
+      const { score, reasons } = scoreTask(task, today);
+      return { task, score, reasons: ['Manutenção, leve para hoje', ...reasons] };
+    })
     .sort(byScore)
-    .slice(0, limit);
+    .slice(0, relevant.length - kept.length);
+  return [...kept.map((task) => scoreTask(task, today)).sort(byScore), ...swaps].slice(0, limit);
 }
 
 /** "Hoje": o que vence hoje ou já atrasou, em ordem de pontos; mostra até `max` e diz quantas ficaram de fora. */
@@ -205,10 +222,11 @@ export function suggestBlocks(
   today: DayKey,
   capacityMinutes: number,
   max: number = MAX_BLOCKS,
+  lightDay = false,
 ): Block[] {
   let left = Math.floor(capacityMinutes / MINUTES_PER_POMODORO);
   const blocks: Block[] = [];
-  for (const { task, reasons } of topForToday(tasks, today, TOP_LIMIT * 2)) {
+  for (const { task, reasons } of topForToday(tasks, today, TOP_LIMIT * 2, lightDay)) {
     if (left <= 0 || blocks.length >= max) break;
     const pomodoros = Math.min(remainingPomodoros(task), left);
     blocks.push({ task, pomodoros, reasons });

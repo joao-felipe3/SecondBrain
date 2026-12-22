@@ -236,6 +236,9 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.vitalAlertsEnabled })
   vitalAlertsEnabled: boolean;
 
+  @Prop({ default: SETTINGS_DEFAULTS.rpePromptEnabled })
+  rpePromptEnabled: boolean;
+
   createdAt?: Date;
   updatedAt?: Date;
 }

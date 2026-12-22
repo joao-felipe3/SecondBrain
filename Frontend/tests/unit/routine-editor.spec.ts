@@ -78,8 +78,17 @@ describe('formulário do bloco', () => {
         startMinute: 450,
         durationMinutes: 270,
         isAnchor: false,
+        energyCost: null,
       },
     });
+  });
+
+  it('custo de Energia: guarda o número, aceita vazio e recusa fora de 0 a 100', () => {
+    const base = { ...emptyForm(), name: 'X' };
+    expect(toPayload({ ...base, energyCost: 25 })).toMatchObject({ payload: { energyCost: 25 } });
+    expect(toPayload({ ...base, energyCost: '' })).toMatchObject({ payload: { energyCost: null } });
+    expect(toPayload({ ...base, energyCost: 101 })).toMatchObject({ ok: false });
+    expect(formFrom(block({ energyCost: 30 })).energyCost).toBe(30);
   });
 
   it('recusa nome vazio, sem dias, horário ruim e duração fora do limite', () => {

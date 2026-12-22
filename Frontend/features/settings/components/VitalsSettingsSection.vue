@@ -49,6 +49,14 @@
       :color="accent"
       :disabled="!settings.gamificationEnabled"
     />
+    <v-checkbox
+      v-model="settings.rpePromptEnabled"
+      label="Perguntar o esforço ao concluir"
+      hint="Missões de 25 min ou mais, no máximo 5 vezes por dia. As respostas ajustam o custo previsto das próximas."
+      persistent-hint
+      :color="accent"
+      :disabled="!settings.gamificationEnabled"
+    />
     <div class="cfg-slider">
       <label class="cfg-slider-label" for="cfg-longFocusMinutes">
         Foco sem pausa pesa na Sanidade depois de: <strong>{{ settings.longFocusMinutes }} min</strong>
@@ -77,6 +85,7 @@ interface VitalsSettings {
   vitalInteractionsEnabled: boolean;
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
+  rpePromptEnabled: boolean;
 }
 
 /** O rascunho das configurações do diálogo, editado no lugar. */

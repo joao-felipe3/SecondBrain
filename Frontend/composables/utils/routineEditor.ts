@@ -10,6 +10,7 @@ export interface RoutineBlockView {
   startMinute: number;
   durationMinutes: number;
   isAnchor: boolean;
+  energyCost?: number | null;
   exceptions: string[];
   templateId: string | null;
 }
@@ -89,6 +90,8 @@ export interface RoutineForm {
   start: string;
   duration: number;
   isAnchor: boolean;
+  /** Quanto o bloco tira da Energia do dia; vazio quando não conta. */
+  energyCost: number | '' | null;
 }
 
 export const emptyForm = (): RoutineForm => ({
@@ -98,6 +101,7 @@ export const emptyForm = (): RoutineForm => ({
   start: '09:00',
   duration: 60,
   isAnchor: false,
+  energyCost: null,
 });
 
 export const formFrom = (block: RoutineBlockView): RoutineForm => ({
@@ -107,6 +111,7 @@ export const formFrom = (block: RoutineBlockView): RoutineForm => ({
   start: toClock(block.startMinute),
   duration: block.durationMinutes,
   isAnchor: block.isAnchor,
+  energyCost: block.energyCost ?? null,
 });
 
 export interface RoutinePayload {
@@ -116,6 +121,7 @@ export interface RoutinePayload {
   startMinute: number;
   durationMinutes: number;
   isAnchor: boolean;
+  energyCost: number | null;
 }
 
 /** Valida o formulário no cliente (o servidor valida de novo). Devolve o corpo do pedido ou a mensagem do erro. */
@@ -131,6 +137,11 @@ export function toPayload(
   if (!Number.isFinite(duration) || duration < 5 || duration > 1440) {
     return { ok: false, error: 'A duração vai de 5 minutos a 24 horas.' };
   }
+  const blank = form.energyCost === null || form.energyCost === '';
+  const energyCost = blank ? null : Math.round(Number(form.energyCost));
+  if (energyCost !== null && !(energyCost >= 0 && energyCost <= 100)) {
+    return { ok: false, error: 'O custo de Energia vai de 0 a 100.' };
+  }
   return {
     ok: true,
     payload: {
@@ -140,6 +151,7 @@ export function toPayload(
       startMinute,
       durationMinutes: duration,
       isAnchor: form.isAnchor,
+      energyCost,
     },
   };
 }

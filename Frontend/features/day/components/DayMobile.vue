@@ -12,6 +12,8 @@
       :planned="day.planned.value"
       :overcommit="day.overcommit.value"
       :day-factor="day.dayFactor.value"
+      :energy="day.energyFit.value"
+      roomy
       class="budget"
     />
 
@@ -63,9 +65,17 @@
               v-for="(chip, k) in day.chipsIn(index)"
               :key="chip.id"
               class="placed"
+              :class="{ 'is-selected': selected === chip.id }"
               :data-chip="chip.id"
             >
-              <span class="placed-name">{{ chip.name }}</span>
+              <button
+                type="button"
+                class="placed-name"
+                :aria-pressed="selected === chip.id"
+                @click="$emit('select', chip.id)"
+              >
+                {{ chip.name }}
+              </button>
               <button
                 type="button"
                 class="tool"
@@ -280,6 +290,14 @@ defineEmits<{
 .placed-name {
   flex: 1;
   min-width: 0;
+  min-height: 2.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 .tool {
   min-width: 2.2rem;
@@ -306,6 +324,7 @@ defineEmits<{
   color: #2a1204;
   font-size: 0.9rem;
 }
+.placed.is-selected,
 .chip.is-selected {
   background: #fde047;
   outline: 2px solid #8a5a10;
