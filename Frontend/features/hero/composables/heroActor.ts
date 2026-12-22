@@ -33,10 +33,15 @@ export function deriveActorParams(body: HeroBodyParams, focusing: boolean): Acto
   return { ...body, foco: focusing ? 1 : 0 };
 }
 
-/** Ferido: postura caída, respiração lenta e olhos cansados, sem o gesto animado. Machucado não muda o corpo. */
-export function woundedParams<T extends Record<string, number>>(params: T, wound: HeroWound): T {
-  if (wound !== 'wounded') return params;
-  return { ...params, cansaco: Math.max(params.cansaco ?? 0, 0.85), animo: 0 };
+/** Ferido ou cansado: postura caída, respiração lenta e olhos cansados, sem o gesto animado. Machucado não muda o corpo. */
+export function woundedParams<T extends Record<string, number>>(
+  params: T,
+  wound: HeroWound,
+  tired = false,
+): T {
+  if (wound !== 'wounded' && !tired) return params;
+  const least = wound === 'wounded' ? 0.85 : 0.6;
+  return { ...params, cansaco: Math.max(params.cansaco ?? 0, least), animo: 0 };
 }
 
 /** O estado que dura mais marcante: foco primeiro (é uma escolha do jogador), depois cansaço e ânimo. */

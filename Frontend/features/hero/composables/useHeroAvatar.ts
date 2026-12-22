@@ -60,14 +60,17 @@ const WOUND_ART: Record<HeroWound, string[]> = {
 /** O rosto abatido é só da pintura: o boneco animado já tem os próprios olhos cansados. */
 export const WORN_FACE_KEY = 'ferimento-abatido';
 
-/** Os recortes do ferimento, por cima de tudo (inclusive da coroa do lendário). */
-export const woundLayers = (wound: HeroWound): HeroLayer[] =>
-  WOUND_ART[wound].map((art) => ({
+/** Os recortes do ferimento, por cima de tudo (inclusive da coroa do lendário). O cansaço usa só o rosto abatido, e aí a coroa volta por cima. */
+export const woundLayers = (wound: HeroWound, tired = false, level = 1): HeroLayer[] => {
+  const crowned = tierForLevel(level).id === 'lendario';
+  const face = tired && wound !== 'wounded' ? ['abatido', ...(crowned ? ['coroa'] : [])] : [];
+  return [...face, ...WOUND_ART[wound]].map((art) => ({
     key: `ferimento-${art}`,
     src: `/imagens/hero/wounds/${art}.webp`,
     box: HERO_WOUND_BOX,
     z: 9,
   }));
+};
 
 /** Tier do nível: o de maior `minLevel` que o nível já alcançou (nível abaixo de 1 fica no primeiro). */
 export function tierForLevel(level: number): HeroTier {

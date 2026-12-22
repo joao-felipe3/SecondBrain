@@ -82,7 +82,8 @@ os dois já guardam de onde a mudança veio, então nada é copiado.
 
 - A distração vista pelo Guardião chega ao foco por `CombatService.breakByDistraction`, que chama `interruptCombat`. A
   causa é `distraction`, com a mesma `causeKey` da interrupção.
-- Só conta a que durou 1 min ou mais e começou no trecho atual de foco, com o app aberto. Pausa, Escudo e registro da
+- Só conta a que durou 1 min ou mais e começou no trecho atual de foco, com o app aberto. O
+  horário do Guardião não importa: foi a pessoa que começou o foco. Pausa, Escudo e registro da
   pessoa resolvem o que veio antes (`distractionsSettledAt`); o registro manual até 2 min depois é a mesma distração.
 - Com um contrato de foco valendo, o aviso de Energia ou Sanidade crítica e a aba Contrato sugerem voltar ao modo
   Guardião. O app nunca encerra o contrato sozinho: o botão usa a emergência, que já não tem espera nem limite.

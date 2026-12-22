@@ -164,6 +164,63 @@ describe('Guardião e vitais juntos (Fases 13 e 14)', () => {
     expect(await sanity()).toBe(100);
   });
 
+  it('vale fora do horário do Guardião, que só cala os avisos', async () => {
+    const tomorrow = (new Date().getUTCDay() + 3) % 7;
+    await http
+      .patch(`/monitoring/${USER}/guardian`)
+      .send({
+        schedule: { mode: 'custom', daysOfWeek: [tomorrow], startMinute: 600, endMinute: 660 },
+      })
+      .expect(200);
+    await focusFor(10);
+    await distraction(100);
+    expect(await sanity()).toBe(95);
+    expect((await http.get(`/monitoring/${USER}/interventions`).expect(200)).body).toEqual([]);
+  });
+
+  it('o Bloco Maker com distração vista pelo Guardião não ganha o golpe crítico', async () => {
+    const maker = async (distracted: boolean) => {
+      const taskId = String(new Types.ObjectId());
+      await conn.collection('rpg_entities').insertOne({
+        userId: USER,
+        taskId,
+        kind: 'encounter',
+        narrativeTitle: 'Goblin',
+        monsterType: 'goblin',
+        monsterName: 'Goblin',
+        maxHp: 1000,
+        currentHp: 1000,
+        status: 'active',
+        gates: { minSessions: 0, minDrills: 0, minDurability: 0 },
+      });
+      await act('start', { taskId, focusKind: 'maker' });
+      const startedAt = ago(3600);
+      await patch({ startedAt, distractionsSettledAt: startedAt });
+      if (distracted) {
+        await distraction(100);
+        // registrar a mesma à mão não a apaga
+        await act('interrupt', { reason: 'other' });
+      }
+      await http
+        .post(`/pomodoro/sessions/${USER}`)
+        .send({
+          kind: 'maker',
+          taskId,
+          plannedSeconds: 3600,
+          actualSeconds: 3600,
+          completed: true,
+          startedAt: startedAt.toISOString(),
+          endedAt: new Date().toISOString(),
+          interruptions: [],
+        })
+        .expect(201);
+      await settle();
+      return conn.collection('critical_strike_logs').countDocuments({ taskId, source: 'maker-clean' });
+    };
+    expect(await maker(true)).toBe(0);
+    expect(await maker(false)).toBe(1);
+  });
+
   it('no Modo Gentil o foco é interrompido sem custar Sanidade', async () => {
     await http.patch(`/settings/${USER}`).send({ gentleMode: true }).expect(200);
     await focusFor(10);

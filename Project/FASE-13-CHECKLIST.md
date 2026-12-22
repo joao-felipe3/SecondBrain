@@ -48,7 +48,7 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 ### Fatia 3: extensão de navegador
 
 - [x] Detectar o domínio em Chrome e Edge (4).
-- [ ] Firefox: o id da extensão muda a cada instalação, então falta outro jeito de conferir a origem (4).
+- [x] Firefox: fora do escopo. O João não usa (22/12/2026) (4).
 - [x] Conversa entre extensão e cliente, com aviso quando um dos dois não estiver ativo (4).
 
 ### Fatia 4: modo Guardião
@@ -73,6 +73,8 @@ Contratos na [ADR-023](adr/023-hero-vitals-and-shared-contracts.md). As duas bra
 - [x] Uma distração absorvida pelo Escudo não é cobrada de novo: a do Guardião usa o motivo `guardian`, que respeita o
       Escudo, e a mesma distração registrada à mão até 2 min depois também não cobra.
 - [ ] Bônus por contrato cumprido e debuff temporário por saída, no pipeline de modificadores, sem perda permanente (16).
+- [x] A distração quebra o foco em qualquer horário, como o bloqueio suave: o horário do Guardião só cala os avisos (5, 8).
+- [x] O Bloco Maker com distração vista pelo Guardião não conta como limpo (5).
 - [x] Sugerir voltar ao modo Guardião com Energia ou Sanidade críticas (19).
 
 **Só depois de alguns dias de uso real do modo Guardião:**

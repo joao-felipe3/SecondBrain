@@ -3,7 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { npcLines, woundOf } from '~/composables/utils/character';
+import { isTired, npcLines, woundOf } from '~/composables/utils/character';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
 import { useSettings } from '~/composables/useSettings';
 import type { Puppet } from '~/features/hall/composables/puppet';
@@ -44,7 +44,7 @@ describe('ferimento do herói pela Vida', () => {
   });
 
   it('toda arte existe', () => {
-    for (const l of [...woundLayers('bruised'), ...woundLayers('wounded')]) {
+    for (const l of [...woundLayers('bruised', true, 99), ...woundLayers('wounded')]) {
       expect(existsSync(resolve(PUBLIC, `.${l.src}`)), l.src).toBe(true);
     }
   });
@@ -75,6 +75,29 @@ describe('ferimento do herói pela Vida', () => {
     snapshot.value = hp(90);
     await w.vm.$nextTick();
     expect(w.attributes('aria-label')).not.toContain('ferido');
+  });
+
+  it('Energia baixa cansa em qualquer visual, mesmo sem ferimento, e só com o jogo ativo', async () => {
+    const energy = (value: number, extra = {}) => ({ ...hp(100), energy: value, ...extra });
+    expect([40, 39, 0].map((v) => isTired(energy(v)))).toEqual([false, true, true]);
+    expect(isTired(energy(10, { status: 'paused' }))).toBe(false);
+    expect(isTired(null)).toBe(false);
+
+    const files = (wound: 'none' | 'bruised' | 'wounded', level = 1) =>
+      woundLayers(wound, true, level).map((l) => l.src.split('/').at(-1));
+    expect(files('none')).toEqual(['abatido.webp']);
+    expect(files('bruised')).toEqual(['abatido.webp', 'machucado.webp']);
+    expect(files('wounded')).toEqual(['abatido.webp', 'ferido.webp']);
+    // o rosto abatido cobre a testa: a coroa do lendário volta por cima dele
+    expect(files('none', 99)).toEqual(['abatido.webp', 'coroa.webp']);
+    const params = { massa: 0, cansaco: 0.1, animo: 1, foco: 0 };
+    expect(woundedParams(params, 'none', true)).toMatchObject({ cansaco: 0.6, animo: 0 });
+
+    const { snapshot } = useCharacter();
+    snapshot.value = energy(20) as any;
+    const w = mount(HeroPortraitMedallion);
+    expect(w.html()).toContain('/wounds/abatido.webp');
+    expect(w.attributes('aria-label')).toContain('cansado');
   });
 
   it('o NPC fala em machucado, não em cansado', () => {
