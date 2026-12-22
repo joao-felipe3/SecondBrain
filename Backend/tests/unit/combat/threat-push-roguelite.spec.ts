@@ -98,6 +98,39 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
       expect(second.drainedSanity).toBe(0);
       expect(second.alertsSent).toBe(0);
     });
+
+    // a troca de classe grava em `extra.classId` (CharacterService.switchClass)
+    it.each([
+      ['guardian', 9],
+      ['rogue', 11],
+      ['mage', 15],
+    ])('a classe %s perde %i de Sanidade com o prazo em cima da hora', async (classId, expected) => {
+      const now = new Date('2026-12-10T12:00:00Z');
+      const setExtra = jest.fn(async () => undefined);
+      const scanner = new ThreatScannerService(
+        {
+          find: async () => [
+            {
+              _id: 't-1',
+              name: 'Entregar relatório',
+              kind: 'quest',
+              status: 'todo',
+              deadline: new Date('2026-12-10T12:30:00Z'),
+            },
+          ],
+        } as never,
+        {
+          getState: async () => ({ tzOffsetMinutes: 0, extra: { sanity: 100, classId } }),
+          setExtra,
+          record: async () => ({ totals: {} }),
+        } as never,
+        { getSettings: async () => ({ penaltiesEnabled: true }) } as never,
+        { sendPush: async () => ({ sent: 0, deferred: false }) } as never,
+      );
+
+      expect((await scanner.scanNow('default-user', now)).drainedSanity).toBe(expected);
+      expect(setExtra).toHaveBeenCalledWith('default-user', { sanity: 100 - expected });
+    });
   });
 
   describe('Quiet Hours & PushService', () => {

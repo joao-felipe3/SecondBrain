@@ -62,7 +62,7 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
     const state = await this.ledger.getState(userId);
     const dayKey = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
     const canDrain = !settings?.gentleMode && settings?.penaltiesEnabled !== false;
-    const charClass = resolveCharacterClass(state.extra?.characterClass);
+    const charClass = resolveCharacterClass(state.extra?.classId);
     const classDrainFactor = charClass.id === 'guardian' ? 0.6 : charClass.id === 'rogue' ? 0.75 : 1;
 
     const furiousTasks: ThreatScanSummary['furiousTasks'] = [];
