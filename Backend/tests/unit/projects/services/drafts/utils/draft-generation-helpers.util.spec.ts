@@ -160,6 +160,7 @@ describe('draft-generation-helpers.util', () => {
     expect(isJsonishError({ message: 'JSON invalid format' })).toBe(true);
     expect(isJsonishError(new Error('IA retornou 1 details; esperado 2'))).toBe(true);
     expect(isJsonishError(new Error('Details inválidos no lote: root: Required'))).toBe(true);
+    expect(isJsonishError(new Error('Resposta da IA vazia'))).toBe(true);
     expect(isJsonishError(new Error('Database disconnected'))).toBe(false);
   });
 

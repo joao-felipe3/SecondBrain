@@ -229,6 +229,8 @@ export function isJsonishError(err: unknown): boolean {
     // Resposta parcial (ex.: "IA retornou 1 details; esperado 2") ou item fora do schema:
     // também se resolve dividindo o lote ou repetindo a chamada.
     msg.includes('ia retornou') ||
+    // Resposta vazia: o raciocínio do modelo gastou o limite de tokens antes do texto. Pede o mesmo remédio.
+    msg.includes('ia vazia') ||
     msg.includes('inválid')
   );
 }

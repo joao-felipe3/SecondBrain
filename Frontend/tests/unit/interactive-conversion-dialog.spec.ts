@@ -50,6 +50,7 @@ vi.mock(
   box(
     [
       'forging',
+      'failed',
       'currentLeaf',
       'currentGeneratedResult',
       'differencePercentage',
@@ -62,10 +63,19 @@ vi.mock(
 vi.mock(
   '~/features/projects/components/dialogs/conversion/ConversionActions.vue',
   box(
-    ['currentGeneratedResult', 'isLastLeaf', 'processing', 'differencePercentage', 'approvedTasksCount'],
+    [
+      'currentGeneratedResult',
+      'isLastLeaf',
+      'processing',
+      'differencePercentage',
+      'approvedTasksCount',
+      'canForge',
+      'failed',
+    ],
     [
       'cancel',
       'regenerate',
+      'retry',
       'open-model-selection',
       'open-resolution',
       'approve-and-continue',
@@ -75,7 +85,7 @@ vi.mock(
 );
 vi.mock(
   '~/features/projects/components/dialogs/conversion/ModelSelectionDialog.vue',
-  box(['modelValue', 'processing'], ['regenerate']),
+  box(['modelValue', 'current', 'replaces'], ['choose']),
 );
 vi.mock(
   '~/features/projects/components/dialogs/conversion/ResolutionDialog.vue',
@@ -156,7 +166,8 @@ const actions = (w: VueWrapper) => nodeOf(w, ConversionActions);
 const notices = () => useNotices().notices.value.map((n) => n.text);
 
 let wrapper: VueWrapper | null = null;
-async function open(props: Record<string, unknown> = {}) {
+/** Abre a forja e para na escolha do modelo. */
+async function openChoice(props: Record<string, unknown> = {}) {
   wrapper = mount(InteractiveConversionDialog, {
     props: {
       modelValue: false,
@@ -170,6 +181,17 @@ async function open(props: Record<string, unknown> = {}) {
   await wrapper.setProps({ modelValue: true });
   await flushPromises();
   return wrapper;
+}
+const chooser = (w: VueWrapper) => nodeOf(w, ModelSelectionDialog);
+async function choose(w: VueWrapper, model: string) {
+  chooser(w).vm.$emit('choose', model);
+  await flushPromises();
+}
+/** Abre e forja com o modelo padrão. */
+async function open(props: Record<string, unknown> = {}) {
+  const w = await openChoice(props);
+  if (chooser(w).props('modelValue')) await choose(w, '');
+  return w;
 }
 
 beforeEach(() => {
@@ -201,7 +223,48 @@ afterEach(() => {
 });
 
 describe('InteractiveConversionDialog: abertura', () => {
-  it('ao abrir carrega as fatias da onda e já forja a primeira, pré-carregando as duas seguintes', async () => {
+  it('ao abrir pergunta o modelo e não gera nada antes da escolha', async () => {
+    const w = await openChoice();
+    expect(chooser(w).props()).toMatchObject({ modelValue: true, current: '', replaces: false });
+    expect(posts('/generate-tasks')).toHaveLength(0);
+
+    // cancelar a escolha não gera; o botão do rodapé abre de novo
+    chooser(w).vm.$emit('update:modelValue', false);
+    await flushPromises();
+    expect(posts('/generate-tasks')).toHaveLength(0);
+    expect(actions(w).props()).toMatchObject({ canForge: true, failed: false });
+  });
+
+  it('o modelo escolhido vale para este pacote e para os próximos', async () => {
+    const w = await openChoice();
+    await choose(w, 'gemini-3.8-flash');
+    expect(w.text()).toContain('Modelo da IA: Gemini 3.8 Flash');
+    await actions(w).vm.$emit('approve-and-continue');
+    await flushPromises();
+    expect(posts('/generate-tasks').map(([, body]) => body.preferences)).toEqual([
+      { language: 'pt', modelOverride: 'gemini-3.8-flash' },
+      { language: 'pt', modelOverride: 'gemini-3.8-flash' },
+    ]);
+  });
+
+  it('depois de uma falha dá para tentar de novo ou trocar o modelo', async () => {
+    const answer = api.post.getMockImplementation()!;
+    api.post.mockRejectedValue(new Error('IA caiu'));
+    const w = await open();
+    expect(actions(w).props('failed')).toBe(true);
+    expect(details(w).failed).toBe(true);
+
+    await actions(w).vm.$emit('retry');
+    await flushPromises();
+    expect(posts('/generate-tasks')).toHaveLength(2);
+
+    api.post.mockImplementation(answer);
+    await choose(w, 'gemini-3.8-flash');
+    expect(actions(w).props('failed')).toBe(false);
+    expect(details(w).currentGeneratedResult.generatedHours).toBe(2);
+  });
+
+  it('escolhido o modelo, forja a primeira fatia, pré-carregando as duas seguintes', async () => {
     const w = await open();
     expect(api.get).toHaveBeenCalledWith('/projects/p1/waves/w1/detail-items');
     const [url, body] = posts('/generate-tasks')[0]!;
@@ -407,29 +470,22 @@ describe('InteractiveConversionDialog: gerar de novo', () => {
     expect(calls).toHaveLength(2);
     expect(calls[1]![1].preferences.regenerateNonce).toBe('1234567');
     expect(calls[1]![1].preferences.language).toBe('pt');
+    // as próximas não são adiantadas com o nonce deste pedido
+    expect(calls[1]![1].prefetchSliceIds).toEqual([]);
   });
 
-  it('trocar o modelo gera com modelOverride e fecha o seletor', async () => {
+  it('trocar o modelo com missões em revisão gera de novo com ele, sem usar o cache', async () => {
     const w = await open();
+    vi.spyOn(Date, 'now').mockReturnValue(1234567);
     await actions(w).vm.$emit('open-model-selection');
-    expect(nodeOf(w, ModelSelectionDialog).props('modelValue')).toBe(true);
-    await nodeOf(w, ModelSelectionDialog).vm.$emit('regenerate', 'modelo-x');
-    await flushPromises();
+    expect(chooser(w).props()).toMatchObject({ modelValue: true, replaces: true });
+    await choose(w, 'modelo-x');
     expect(posts('/generate-tasks')[1]![1].preferences).toEqual({
       language: 'pt',
       modelOverride: 'modelo-x',
+      regenerateNonce: '1234567',
     });
-    expect(nodeOf(w, ModelSelectionDialog).props('modelValue')).toBe(false);
-  });
-
-  it('se a troca de modelo falha, avisa e fecha o seletor', async () => {
-    const w = await open();
-    await actions(w).vm.$emit('open-model-selection');
-    api.post.mockRejectedValue(new Error('sem cota'));
-    await nodeOf(w, ModelSelectionDialog).vm.$emit('regenerate', 'modelo-x');
-    await flushPromises();
-    expect(notices()).toEqual(['Erro ao gerar as missões: sem cota']);
-    expect(nodeOf(w, ModelSelectionDialog).props('modelValue')).toBe(false);
+    expect(chooser(w).props('modelValue')).toBe(false);
   });
 });
 
