@@ -13,10 +13,10 @@ testado num celular de verdade nem com os seus dados.
 | Etapa      | O que mostra                                                                          | Situação |
 | ---------- | ------------------------------------------------------------------------------------- | -------- |
 | 1. Tempo   | Horas por semana, para onde foi o tempo (projeto ou tipo) e quanto cada projeto andou | Pronta   |
-| 2. Foco    | O que mais atrapalha, em que horários, que duração funciona, energia do dia           | A fazer  |
+| 2. Foco    | O que mais atrapalha, em que horários, que duração funciona, energia do dia           | Pronta   |
 | 3. Tarefas | Se você prevê melhor, onde as tarefas travam e o que ajuda a destravar                | A fazer  |
 
-As abas aparecem quando a segunda etapa existir.
+A aba Tarefas aparece quando a terceira etapa existir.
 
 ## Como os números são feitos
 
@@ -29,6 +29,19 @@ As abas aparecem quando a segunda etapa existir.
 - O frasco usa a mesma conta da página **Ritmo & Prazo** do projeto. Projeto de rotina, arquivado ou concluído não aparece, e o
   que não tem horas previstas é só citado.
 
+### Aba Foco
+
+Cada gráfico tem um mínimo. Abaixo dele aparece "Ainda não sei" e o que falta.
+
+- **O que mais atrapalha, Interrupções**: o que você anota no Bloco Maker e o motivo ao trocar de tarefa no meio de uma sessão.
+  Mínimo: 8. O foco comum não tem onde anotar uma interrupção.
+- **O que mais atrapalha, Telas** e **horários de distração**: só o que o Guardião viu no computador. O celular não entra.
+  Contam a partir da primeira semana inteira com o Guardião.
+- **Em que horários**: minutos por semana, em média. Mínimo: 4 semanas. A madrugada (0 às 6h) só aparece se tiver algo.
+- **Que duração funciona**: sessões que chegaram ao fim do tempo escolhido. Mínimo: 8 sessões em duas durações.
+- **A energia pesa**: a energia que você responde na Vigília, contra o foco daquele dia. Mínimo: 15 dias respondidos e 3 dias em
+  dois níveis. Mostra o que aconteceu junto, não a causa.
+
 ## QA
 
 - [ ] Abrir pela gaveta do Diário: a gaveta fecha e a tela aparece com os seus dados
@@ -36,4 +49,7 @@ As abas aparecem quando a segunda etapa existir.
 - [ ] Conferir uma semana com a aba Sessões do Diário: as horas batem
 - [ ] Conferir um frasco com a página Ritmo & Prazo do mesmo projeto
 - [ ] Passar o mouse ou tocar numa coluna, espada e frasco: a dica aparece inteira na tela
+- [ ] Abrir a aba Foco: os quatro gráficos aparecem, ou dizem o que falta
+- [ ] Trocar Interrupções/Telas e Foco/Distração: o gráfico e a frase mudam juntos
+- [ ] Conferir se "Em que horários?" bate com a sua rotina
 - [ ] No celular, abrir por Mais → Evolução e rolar até o fim sem nada cortado
