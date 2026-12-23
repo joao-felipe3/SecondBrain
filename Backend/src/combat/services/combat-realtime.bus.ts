@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Server } from 'socket.io';
+import type { Namespace } from 'socket.io';
 
 export const combatRoomForUser = (userId: string): string => `user:${userId}`;
 
@@ -9,9 +9,9 @@ export const combatRoomForUser = (userId: string): string => `user:${userId}`;
  */
 @Injectable()
 export class CombatRealtimeBus {
-  private server: Server | null = null;
+  private server: Namespace | null = null;
 
-  bindServer(server: Server): void {
+  bindServer(server: Namespace): void {
     this.server = server;
   }
 

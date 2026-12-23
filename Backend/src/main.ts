@@ -2,15 +2,18 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import * as express from 'express';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
-import { corsOptions } from './common/config/cors.config';
-import { authRequired } from './shared/auth/auth-required';
-import { envFlag, envNumber, envString } from './config/env';
+import { configureHttp } from './common/http/configure-http';
+import { assertAuthInCloud, authRequired } from './shared/auth/auth-required';
+import { envFlag, envNumber } from './config/env';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  // antes de conectar no banco: aberta para a internet sem sessão, a API nem sobe
+  assertAuthInCloud();
+  // quem lê o corpo é o `configureHttp`, com limite por rota
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
 
   // Enable global DTO validation & transformation
   app.useGlobalPipes(
@@ -30,24 +33,8 @@ async function bootstrap() {
   // Register performance logger interceptor globally
   app.useGlobalInterceptors(new MongooseLoggerInterceptor());
 
-  // Increase body size limits to support bulk task saves (e.g. /tasks/bulk)
-  // Default express/json limit (100kb) is too small for dozens/hundreds of tasks.
-  app.use(
-    express.json({
-      limit: envString('BODY_LIMIT') ?? '10mb',
-      verify: (req: express.Request & { rawBody?: Buffer }, _res, buf) => {
-        req.rawBody = buf;
-      },
-    }),
-  );
-  app.use(
-    express.urlencoded({
-      extended: true,
-      limit: envString('BODY_LIMIT') ?? '10mb',
-    }),
-  );
+  configureHttp(app);
 
-  app.enableCors(corsOptions);
   // Swagger config
   const config = new DocumentBuilder()
     .setTitle('Second Brain API')
@@ -66,4 +53,7 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
   console.log(`🚀 Backend running on http://localhost:${port}`);
 }
-void bootstrap();
+bootstrap().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

@@ -72,7 +72,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { apiUrl, toApiError } from '~/composables/api/http';
+import { toApiError } from '~/composables/api/http';
 import { useApiFetch } from '~/composables/useApiFetch';
 import ChroniclesFlames from '~/features/chronicles/components/ChroniclesFlames.vue';
 import ChroniclesLife from '~/features/chronicles/components/ChroniclesLife.vue';
@@ -136,7 +136,7 @@ const weeklySong = computed<BardSong | null>(() => {
   if (!entry || !lines || !entry.createdAt) return null;
   if (Date.now() - new Date(entry.createdAt).getTime() > WEEK_MS) return null;
   const userId = encodeURIComponent(getUserId());
-  return { src: apiUrl(`/chronicles/${userId}/bard/${entry._id}/song`), lines };
+  return { src: `/chronicles/${userId}/bard/${entry._id}/song`, lines };
 });
 const song = computed(() => devSong.value ?? weeklySong.value);
 const tuning = ref(false);
@@ -230,7 +230,8 @@ async function loadDevSong() {
   const path = new URLSearchParams(window.location.search).get('bard_song');
   if (!path) return;
   try {
-    devSong.value = (await (await fetch(path)).json()) as BardSong;
+    const proof = (await (await fetch(path)).json()) as BardSong;
+    devSong.value = { ...proof, src: new URL(proof.src, window.location.origin).href };
   } catch {
     // sem canto: fica o lacre de compor
   }

@@ -9,7 +9,7 @@ use std::{
 use serde::Serialize;
 
 use crate::{
-    backend::{Backend, Delivery},
+    backend::{Backend, Delivery, Failure},
     block::{pass_until, reminder, site_block, source_of, Allowed, SiteChoice},
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
@@ -25,6 +25,8 @@ use crate::{
 };
 
 const SETTINGS: &str = "settings.json";
+/// A credencial deste aparelho, cifrada pelo Windows.
+const CREDENTIAL: &str = "credential.bin";
 const LAST_SYNC: &str = "last-sync.json";
 const QUEUE: &str = "queue.json";
 const QUIET: &str = "quiet.json";
@@ -49,6 +51,8 @@ struct State {
     work: Work,
     last_sync_ms: Option<u64>,
     error: Option<String>,
+    /// O servidor pede uma credencial, ou não aceita mais a guardada.
+    needs_login: bool,
     recent: VecDeque<Recent>,
     tabs: Tabs,
     /// O último navegador visto na frente, para avisar se falta a extensão nele.
@@ -80,6 +84,31 @@ pub struct Usage {
 }
 
 impl State {
+    fn failed(&mut self, failure: Failure, now: u64) {
+        let needs_login = failure == Failure::NeedsLogin;
+        self.error = Some(match failure {
+            Failure::Other(message) => message,
+            Failure::NeedsLogin if self.settings.token.is_some() => {
+                "a credencial deste aparelho não vale mais".into()
+            }
+            Failure::NeedsLogin => "o servidor pede a credencial deste aparelho".into(),
+        });
+        if needs_login && !self.needs_login {
+            // um aviso só: depois disso, a bandeja e a janela continuam dizendo
+            let notice = Notice {
+                title: "O Guardião precisa entrar de novo".into(),
+                message: "Crie uma credencial no app, em Configurações, Vigília. Nada se perde até lá."
+                    .into(),
+                category: String::new(),
+                used_minutes: 0,
+                quota_minutes: 0.0,
+            };
+            self.notice = Some((notice, now + NOTICE_MS));
+        }
+        // sem rede não dá para saber: continua valendo o que o servidor disse por último
+        self.needs_login |= needs_login;
+    }
+
     /// O tempo de hoje: o que o backend já somou, o que espera na fila e a visita aberta.
     fn used_ms(&self, category: &str) -> u64 {
         let queued: u64 = self
@@ -156,6 +185,8 @@ pub struct Status {
     contract: Option<ContractStatus>,
     active_in_app: bool,
     connected: bool,
+    needs_login: bool,
+    has_credential: bool,
     error: Option<String>,
     last_sync_ms: Option<u64>,
     current_category: Option<String>,
@@ -186,7 +217,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 impl Guardian {
     pub fn new(store: Store) -> Self {
         let state = State {
-            settings: store.load(SETTINGS),
+            settings: Settings { token: store.load_secret(CREDENTIAL), ..store.load(SETTINGS) },
             sync: store.load(LAST_SYNC),
             queue: store.load(QUEUE),
             quiet: store.load(QUIET),
@@ -214,7 +245,8 @@ impl Guardian {
         }
         if paused {
             state.prompt = None;
-            state.notice = None;
+            // o cartão da cota perde o sentido; o de entrar de novo, não: na primeira conexão nada está ativo ainda
+            state.notice.take_if(|(notice, _)| !notice.category.is_empty());
             let span = state.work.close();
             self.enqueue_work(state, span);
             let parts = state.tracker.close().into_iter().collect();
@@ -546,9 +578,10 @@ impl Guardian {
                     }
                     state.last_sync_ms = Some(now_ms());
                     state.error = None;
+                    state.needs_login = false;
                 }
-                Err(error) => {
-                    state.error = Some(error);
+                Err(failure) => {
+                    state.failed(failure, now_ms());
                     return;
                 }
             }
@@ -565,8 +598,8 @@ impl Guardian {
                 return;
             }
             match delivery {
-                Delivery::Retry(error) => {
-                    state.error = Some(error);
+                Delivery::Retry(failure) => {
+                    state.failed(failure, now_ms());
                     return;
                 }
                 Delivery::Refused(code) => {
@@ -600,7 +633,11 @@ impl Guardian {
     }
 
     pub fn tooltip(&self) -> String {
-        let rows = lock(&self.state).usage();
+        let state = lock(&self.state);
+        if state.needs_login {
+            return "Guardião SecondBrain: precisa entrar de novo".into();
+        }
+        let rows = state.usage();
         tooltip(rows.iter().map(|row| (row.category.as_str(), row.used_seconds, row.quota_minutes)))
     }
 
@@ -615,9 +652,15 @@ impl Guardian {
         lock(&self.state).settings.paused
     }
 
-    pub fn set_connection(&self, url: &str, user: &str, app: &str) -> Result<(), String> {
+    /// `token` vazio mantém a credencial guardada, se o servidor for o mesmo.
+    pub fn set_connection(&self, url: &str, user: &str, app: &str, token: &str) -> Result<(), String> {
         let mut state = lock(&self.state);
-        let settings = state.settings.with_connection(url, user, app)?;
+        let settings = state.settings.with_connection(url, user, app, token)?;
+        if settings.token != state.settings.token
+            && !self.store.save_secret(CREDENTIAL, settings.token.as_deref())
+        {
+            return Err("O Windows não deixou guardar a credencial. Tente de novo.".into());
+        }
         if settings.user_id != state.settings.user_id {
             // o que foi visto e as fontes são do outro usuário
             state.queue.clear();
@@ -632,6 +675,7 @@ impl Guardian {
         state.settings = settings;
         state.last_sync_ms = None;
         state.error = None;
+        state.needs_login = false;
         self.store.save(SETTINGS, &state.settings);
         drop(state);
         self.wake();
@@ -669,6 +713,8 @@ impl Guardian {
             quiet_hours: !state.sync.may_intervene(now_ms()),
             active_in_app: state.sync.active,
             connected: state.last_sync_ms.is_some() && state.error.is_none(),
+            needs_login: state.needs_login,
+            has_credential: state.settings.token.is_some(),
             error: state.error.clone(),
             last_sync_ms: state.last_sync_ms,
             current_category: state.tracker.current().map(|seen| seen.category.clone()),
@@ -748,7 +794,7 @@ fn next_prompt(
 }
 
 fn same_connection(a: &Settings, b: &Settings) -> bool {
-    a.backend_url == b.backend_url && a.user_id == b.user_id
+    a.backend_url == b.backend_url && a.user_id == b.user_id && a.token == b.token
 }
 
 #[cfg(test)]
@@ -1221,10 +1267,86 @@ mod tests {
         let (g, dir) = guardian("troca", true);
         play(&g, 0, 10);
         g.finish();
-        g.set_connection("http://127.0.0.1:9", "default-user", "http://a").unwrap();
+        g.set_connection("http://127.0.0.1:9", "default-user", "http://a", "").unwrap();
         assert_eq!(g.status().pending, 1);
-        g.set_connection("http://127.0.0.1:9", "outra", "http://a").unwrap();
+        g.set_connection("http://127.0.0.1:9", "outra", "http://a", "").unwrap();
         assert_eq!((g.status().pending, g.status().active_in_app), (0, false));
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn o_aviso_de_entrar_aparece_mesmo_sem_nada_ativo() {
+        let (g, dir) = guardian("primeira", false);
+        let (url, server) = answers(&["401 Unauthorized"]);
+        g.set_connection(&url, "default-user", "http://a", "").unwrap();
+        g.sync();
+        g.tick(now_ms(), window);
+        assert!(g.notice(now_ms()).is_some_and(|notice| notice.title.contains("entrar")));
+        server.join().unwrap();
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    /// Responde cada pedido com o próximo status e devolve os cabeçalhos recebidos.
+    fn answers(statuses: &'static [&'static str]) -> (String, std::thread::JoinHandle<Vec<String>>) {
+        use std::io::{Read, Write};
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let handle = std::thread::spawn(move || {
+            let mut seen = Vec::new();
+            for status in statuses {
+                let (mut socket, _) = listener.accept().unwrap();
+                let (mut request, mut buffer) = (String::new(), [0; 4096]);
+                while !(request.starts_with("GET") && request.contains("\r\n\r\n") || request.ends_with('}'))
+                {
+                    let n = socket.read(&mut buffer).unwrap();
+                    request.push_str(&String::from_utf8_lossy(&buffer[..n]));
+                }
+                let body = serde_json::to_string(&SyncData { active: true, ..Default::default() }).unwrap();
+                let head =
+                    format!("HTTP/1.1 {status}\r\nContent-Type: application/json\r\nConnection: close");
+                let reply = format!("{head}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+                socket.write_all(reply.as_bytes()).unwrap();
+                seen.push(request.to_lowercase());
+            }
+            seen
+        });
+        (url, handle)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn credencial_vencida_guarda_a_fila_avisa_uma_vez_e_entrega_depois() {
+        let (g, dir) = guardian("credencial", true);
+        play(&g, 0, 10);
+        g.finish();
+        let old = "sbg_velha_aaaaaaaaaaaaaaaa";
+        let new = "sbg_nova_bbbbbbbbbbbbbbbbb";
+        // a leitura passa e o envio é recusado; depois a leitura também; com a credencial nova, tudo passa
+        let (url, server) =
+            answers(&["200 OK", "401 Unauthorized", "401 Unauthorized", "200 OK", "201 Created"]);
+        g.set_connection(&url, "default-user", "http://a", old).unwrap();
+
+        g.sync();
+        assert_eq!((g.status().pending, g.status().needs_login), (1, true));
+        assert!(g.tooltip().contains("entrar de novo"));
+        assert!(g.notice(now_ms()).is_some());
+        g.dismiss_notice();
+        g.sync();
+        assert!(g.notice(now_ms()).is_none(), "o cartão aparece uma vez só");
+        assert_eq!(g.status().pending, 1);
+
+        g.set_connection(&url, "default-user", "http://a", new).unwrap();
+        g.sync();
+        assert_eq!((g.status().pending, g.status().needs_login), (0, false));
+        let seen = server.join().unwrap();
+        assert!(seen[1].contains(old) && seen[4].contains(new));
+
+        // sobrevive a reabrir, e não aparece em nenhum arquivo
+        assert!(Guardian::new(Store::new(&dir).unwrap()).status().has_credential);
+        for file in std::fs::read_dir(&dir).unwrap() {
+            let bytes = std::fs::read(file.unwrap().path()).unwrap();
+            assert!(!String::from_utf8_lossy(&bytes).contains("sbg_"));
+        }
         std::fs::remove_dir_all(dir).unwrap();
     }
 }

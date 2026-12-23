@@ -11,6 +11,7 @@ import {
   WorkSpanDto,
 } from './dto/progress.dto';
 import { progressSourceCatalog } from './rules/progress-sources';
+import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
 import { GuardianProgressService } from './services/guardian-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskLinksService } from './services/task-links.service';
@@ -59,6 +60,7 @@ export class ProgressController {
     return this.suggestions.discard(userId, String(id));
   }
 
+  @GuardianDevice()
   @Post('guardian/sessions')
   @ApiOperation({ summary: 'Um período de trabalho visto pelo Guardião: vira uma sessão sugerida' })
   guardianSession(@CurrentUser() userId: string, @Body() body: WorkSpanDto) {

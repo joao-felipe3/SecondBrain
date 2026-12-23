@@ -6,12 +6,33 @@ import { AiRateLimitError } from '../../../shared/errors';
 import { getPrompt, isPromptId, promptTag } from '../../registry/prompt-registry';
 import { estimateTokens } from '../../context/context-window';
 import type { GenerateOptions } from '../../guardrails/validated-generation';
+import { AiBudgetService } from './ai-budget.service';
 import { currentCallBudget } from './call-budget';
 
 interface ResponseWithParts {
   text: () => string;
   candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
 }
+
+/** Contagem de tokens que os dois SDKs do Gemini devolvem. */
+interface TokenUsage {
+  promptTokenCount?: number;
+  candidatesTokenCount?: number;
+  thoughtsTokenCount?: number;
+  toolUsePromptTokenCount?: number;
+  totalTokenCount?: number;
+}
+
+/** O raciocínio é cobrado como saída, e o SDK antigo só o mostra na diferença para o total. */
+function billedTokens(usage: TokenUsage | undefined, estimate: { input: number; output: number }) {
+  if (!usage) return { inputTokens: estimate.input, outputTokens: estimate.output };
+  const inputTokens = (usage.promptTokenCount ?? 0) + (usage.toolUsePromptTokenCount ?? 0);
+  const listed = (usage.candidatesTokenCount ?? 0) + (usage.thoughtsTokenCount ?? 0);
+  return { inputTokens, outputTokens: Math.max(listed, (usage.totalTokenCount ?? 0) - inputTokens) };
+}
+
+/** Pesquisas que uma pergunta costuma disparar, para reservar o gasto antes. */
+const EXPECTED_SEARCHES = 3;
 
 const MAX_GROUNDED_WEB_SOURCES = 12;
 
@@ -70,7 +91,10 @@ export class GeminiExecutorService {
   private warnedEmbedding = false;
   private warnedJsonMode = false;
 
-  constructor(private readonly configService: ConfigService) {
+  constructor(
+    private readonly configService: ConfigService,
+    private readonly spend: AiBudgetService,
+  ) {
     const apiKey =
       this.configService.get<string>('GEMINI_API_KEY') ||
       this.configService.get<string>('GOOGLE_API_KEY') ||
@@ -321,11 +345,7 @@ export class GeminiExecutorService {
     if (this.embeddingDisabled || !this.embeddingModel) return [];
 
     try {
-      const model = this.genAI.getGenerativeModel({
-        model: this.embeddingModel,
-      });
-      const result = await model.embedContent(text);
-      return result.embedding.values || [];
+      return await this.embed(this.embeddingModel, text);
     } catch (error: unknown) {
       const errObj = error as { status?: number; code?: number; message?: string };
       const status = errObj.status || errObj.code;
@@ -348,12 +368,24 @@ export class GeminiExecutorService {
     }
   }
 
+  private async embed(model: string, text: string): Promise<number[]> {
+    const usage = { model, inputTokens: estimateTokens(text) };
+    const charge = await this.spend.reserve(usage);
+    try {
+      const result = await this.genAI.getGenerativeModel({ model }).embedContent(text);
+      await charge.settle(usage);
+      return result.embedding.values || [];
+    } catch (error) {
+      charge.release();
+      throw error;
+    }
+  }
+
   /** Embedding com um modelo dado. Falha vira lista vazia (quem chama tem a reserva local). */
   private async embedWith(modelName: string, text: string): Promise<number[]> {
     if (isTestEnv()) return [];
     try {
-      const result = await this.genAI.getGenerativeModel({ model: modelName }).embedContent(text);
-      return result.embedding.values || [];
+      return await this.embed(modelName, text);
     } catch (error) {
       const message = (error as { message?: string })?.message ?? String(error);
       this.logger.warn(
@@ -414,15 +446,34 @@ export class GeminiExecutorService {
     const model = this.pickSearchModel(options?.model);
     const { GoogleGenAI } = await import('@google/genai');
     const client = new GoogleGenAI({ apiKey: this.apiKey });
-    const response = await client.models.generateContent({
+    const maxOutputTokens = options?.maxOutputTokens ?? 8192;
+    const inputTokens = estimateTokens(prompt);
+    const charge = await this.spend.reserve({
       model,
-      contents: prompt,
-      config: {
-        tools: [{ googleSearch: {} }],
-        temperature: 0.3,
-        // modelos com raciocínio gastam parte disto pensando: com pouco teto a resposta visível vem vazia
-        maxOutputTokens: options?.maxOutputTokens ?? 8192,
-      },
+      inputTokens,
+      outputTokens: maxOutputTokens,
+      searches: EXPECTED_SEARCHES,
+    });
+    const response = await client.models
+      .generateContent({
+        model,
+        contents: prompt,
+        config: {
+          tools: [{ googleSearch: {} }],
+          temperature: 0.3,
+          // modelos com raciocínio gastam parte disto pensando: com pouco teto a resposta visível vem vazia
+          maxOutputTokens,
+        },
+      })
+      .catch((error: unknown) => {
+        charge.release();
+        throw error;
+      });
+    const grounding = response.candidates?.[0]?.groundingMetadata;
+    await charge.settle({
+      model,
+      ...billedTokens(response.usageMetadata, { input: inputTokens, output: maxOutputTokens }),
+      searches: grounding?.webSearchQueries?.length ?? (grounding ? 1 : 0),
     });
     this.trackModelUsage(model);
     const text = response.text ?? '';
@@ -487,7 +538,17 @@ export class GeminiExecutorService {
       throw new Error('Gemini desabilitado em ambiente de teste');
     }
 
-    const baseModelName = this.pickModel(this.requestedModelFor(options));
+    const inputTokens = estimateTokens(prompt);
+    const worstCase = (model: string) => ({
+      model,
+      inputTokens,
+      outputTokens: options?.maxOutputTokens ?? 4096,
+    });
+    let baseModelName = this.pickModel(this.requestedModelFor(options));
+    // acabou o gasto do dia: a chamada segue pelo modelo padrão, que é grátis
+    if (baseModelName !== this.model && !(await this.spend.allows(worstCase(baseModelName)))) {
+      baseModelName = this.model;
+    }
     let currentModelName = baseModelName;
     let model = this.genAI.getGenerativeModel({ model: currentModelName });
     let triedFallback = false;
@@ -534,6 +595,8 @@ export class GeminiExecutorService {
     };
 
     while (attempt <= maxRetries) {
+      // fora do `try`: teto atingido não é falha para tentar de novo
+      const charge = await this.spend.reserve(worstCase(currentModelName));
       try {
         const generationConfig = buildGenerationConfig(currentModelName);
         const result = await model.generateContent({
@@ -541,10 +604,19 @@ export class GeminiExecutorService {
           generationConfig,
           safetySettings,
         });
+        const text = visibleResponseText(result.response);
+        await charge.settle({
+          model: currentModelName,
+          ...billedTokens(result.response.usageMetadata, {
+            input: inputTokens,
+            output: options?.maxOutputTokens ?? 4096,
+          }),
+        });
         this.trackModelUsage(currentModelName);
         this.logger.log(`[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)}`);
-        return visibleResponseText(result.response);
+        return text;
       } catch (err: unknown) {
+        charge.release();
         const errObj = err as { status?: number; code?: number; message?: string };
         const status = errObj.status || errObj.code;
         const message = typeof errObj.message === 'string' ? errObj.message : String(err);

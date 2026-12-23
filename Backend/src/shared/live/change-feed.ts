@@ -12,6 +12,7 @@ export type ChangeSource =
   | 'rpg'
   | 'combat'
   | 'monitoring'
+  | 'alert'
   | 'progress';
 
 export interface DataChange {

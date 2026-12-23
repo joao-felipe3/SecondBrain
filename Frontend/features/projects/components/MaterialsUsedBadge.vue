@@ -18,7 +18,7 @@
           target="_blank"
           rel="noopener noreferrer"
         >
-          {{ source.material }}
+          {{ source.title }}
         </a>
       </span>
       <span v-if="used.topics.length" data-testid="materials-used-topics">
@@ -32,6 +32,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { webLinks } from '~/features/projects/composables/usePlanResearch';
 import type { MaterialsUsed } from '~/features/projects/composables/useProjectMaterials';
 
 // `undefined`: a etapa ainda não respondeu (não mostra nada); `null`: respondeu sem usar materiais
@@ -57,7 +58,7 @@ const webSources = computed(() => {
   for (const source of props.used?.sources ?? []) {
     if (source.url) byUrl.set(source.url, source.material);
   }
-  return [...byUrl].map(([url, material]) => ({ url, material }));
+  return webLinks([...byUrl].map(([url, title]) => ({ url, title })));
 });
 
 const topicLabel = (t: { name: string; count: number }) =>

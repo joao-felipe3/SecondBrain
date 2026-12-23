@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { AiBudgetService } from '../ai/services/core/ai-budget.service';
 import { envFlag, envString, isTestEnv } from '../config/env';
 import { type BardSongLine, buildBardSongPrompt, parseTimedLyrics } from './bard-song';
 
@@ -28,6 +29,8 @@ interface LyriaPart {
 export class BardSongService {
   private readonly logger = new Logger('BardSong');
 
+  constructor(private readonly spend: AiBudgetService) {}
+
   private apiKey(): string | undefined {
     return envString('GEMINI_API_KEY') ?? envString('GOOGLE_API_KEY');
   }
@@ -41,6 +44,11 @@ export class BardSongService {
     const key = this.apiKey();
     if (!this.enabled() || !key) return null;
     const model = envString('BARD_SONG_MODEL') ?? DEFAULT_MODEL;
+    const charge = await this.spend.reserve({ model }).catch((err: unknown) => {
+      this.logger.warn(`Canto não pedido: ${err instanceof Error ? err.message : String(err)}`);
+      return null;
+    });
+    if (!charge) return null;
     let data: { candidates?: { content?: { parts?: LyriaPart[] }; finishReason?: string }[] };
     try {
       const res = await fetch(`${API}/${encodeURIComponent(model)}:generateContent`, {
@@ -52,12 +60,16 @@ export class BardSongService {
         signal: AbortSignal.timeout(TIMEOUT_MS),
       });
       if (!res.ok) {
+        charge.release();
         const detail = (await res.text().catch(() => '')).slice(0, 300);
         this.logger.warn(`Lyria respondeu ${res.status}: ${detail}`);
         return null;
       }
+      await charge.settle({ model });
       data = (await res.json()) as typeof data;
     } catch (err) {
+      // sem resposta não dá para saber se foi cobrado: na dúvida, conta
+      await charge.settle({ model });
       this.logger.warn(`Lyria não respondeu: ${err instanceof Error ? err.message : String(err)}`);
       return null;
     }

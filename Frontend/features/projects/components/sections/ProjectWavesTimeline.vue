@@ -349,7 +349,7 @@
 </template>
 
 <script setup lang="ts">
-import { apiErrorMessage } from '~/composables/api/http';
+import { apiErrorMessage, apiRequest } from '~/composables/api/http';
 import { ref, computed, onMounted } from 'vue';
 import type { Ref } from 'vue';
 import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
@@ -511,8 +511,8 @@ const regenerateWave = async (wave: ProjectWave) => {
   if (!ok) return;
   regeneratingWave.value = true;
   try {
-    const response = await $fetch<{ message: string }>(
-      `/api/projects/${props.projectId}/waves/${wave._id}/reset-detail`,
+    const response = await apiRequest<{ message: string }>(
+      `/projects/${props.projectId}/waves/${wave._id}/reset-detail`,
       { method: 'POST' },
     );
     await refreshProjectData();
@@ -632,10 +632,10 @@ const selectWave = (wave: ProjectWave) => {
 const refreshProjectData = async (providedWaves?: ProjectWave[]) => {
   const selectedWaveId = selectedWave.value?._id ?? null;
   const nextWaves =
-    providedWaves ?? (await $fetch<ProjectWave[]>(`/api/projects/${props.projectId}/waves`));
+    providedWaves ?? (await apiRequest<ProjectWave[]>(`/projects/${props.projectId}/waves`));
 
   waves.value = nextWaves || [];
-  projectTasks.value = await $fetch<ProjectTask[]>(`/api/projects/${props.projectId}/tasks`);
+  projectTasks.value = await apiRequest<ProjectTask[]>(`/projects/${props.projectId}/tasks`);
 
   if (waves.value.length === 0) {
     selectedWave.value = null;
@@ -667,7 +667,7 @@ const generateWaves = async () => {
   loading.value = true;
   try {
     if (props.beforePlan && !(await props.beforePlan())) return;
-    const response = await $fetch<ProjectWave[]>(`/api/projects/${props.projectId}/generate-waves`, {
+    const response = await apiRequest<ProjectWave[]>(`/projects/${props.projectId}/generate-waves`, {
       method: 'POST',
       body: {
         waveLengthDays: 28, // 4 semanas - duração é calculada do projeto.deadline
@@ -684,7 +684,7 @@ const generateWaves = async () => {
 
 const activateWave = async (waveId: string) => {
   try {
-    await $fetch<void>(`/api/projects/${props.projectId}/waves/${waveId}`, {
+    await apiRequest<void>(`/projects/${props.projectId}/waves/${waveId}`, {
       method: 'PATCH',
       body: { status: 'active' },
     });
@@ -697,7 +697,7 @@ const activateWave = async (waveId: string) => {
 
 const completeWave = async (waveId: string) => {
   try {
-    await $fetch<void>(`/api/projects/${props.projectId}/waves/${waveId}`, {
+    await apiRequest<void>(`/projects/${props.projectId}/waves/${waveId}`, {
       method: 'PATCH',
       body: { status: 'completed' },
     });
@@ -711,8 +711,8 @@ const completeWave = async (waveId: string) => {
 const replanTaskDeadlines = async () => {
   replanningDeadlines.value = true;
   try {
-    const response = await $fetch<ReplanTaskDeadlinesResponse>(
-      `/api/projects/${props.projectId}/waves/replan-task-deadlines`,
+    const response = await apiRequest<ReplanTaskDeadlinesResponse>(
+      `/projects/${props.projectId}/waves/replan-task-deadlines`,
       {
         method: 'POST',
       },
