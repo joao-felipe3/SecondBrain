@@ -16,7 +16,7 @@
 | Fase 4 - Refatoração & Interface RPG (Frontend)   | 114   | 114/114 ✅  | 114/114 ✅ | 114/114 ✅ | 114/114 ✅ | 🟢 100%     |
 | Fase 5 - Produtividade Avançada                   | 19    | 19/19 ✅    | 19/19 ✅   | 10/19      | 19/19 ✅   | 🟢 100%     |
 | Fase 6 - Gamificação Essencial                    | 24    | 24/24 ✅    | 24/24 ✅   | 24/24 ✅   | 24/24 ✅   | 🟢 100%     |
-| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 0/26       | 0/26       | 0/26       | ⬜ 0%       |
+| Fase 6 (extensão) - Recompensas e Fontes          | 26    | —           | 22/26      | 22/26      | 0/26       | 🟡 Falta QA |
 | Fase 7 - Feature Freeze II (EDA, DDD & CQRS)      | 14    | —           | 1/1 ✅     | 14/14 ✅   | 14/14 ✅   | 🟢 100%     |
 | Fase 8 - Criação de Projetos com Agente           | 8     | 8/8 ✅      | 8/8 ✅     | 8/8 ✅     | 8/8 ✅     | 🟢 100%     |
 | Fase 9 - Rotina Invisível, Âncoras e Desligamento | 31    | 31/31 ✅    | 31/31 ✅   | 31/31 ✅   | 31/31 ✅   | 🟢 100%     |
@@ -656,45 +656,45 @@
 
 #### Recompensa ligada a uma fonte
 
-| #   | Requisito                                                                                                                                                                                               | Tipo        | Estado |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ------ |
-| RF1 | Ao criar ou editar uma recompensa, escolher entre "fora da tela" (café especial, passeio), que continua como hoje, e "abre uma fonte", com um ou mais sites ou apps e a duração em minutos              | Funcional   | ⬜     |
-| RF2 | Só fica trancada a fonte que pertence a uma recompensa ativa: tudo o que se tranca tem um jeito de abrir. As outras fontes do Guardião seguem como hoje, com "deixar passar"                            | Funcional   | ⬜     |
-| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, inclusive os canais de estudo, até a Etapa 2 | Funcional   | ⬜     |
-| RF4 | O formulário sugere o preço pela duração (0,5 moeda por minuto: 30 min custam 15), e o usuário pode mudar                                                                                               | Gamificação | ⬜     |
+| #   | Requisito                                                                                                                                                                                               | Tipo        | Estado                 |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- | ---------------------- |
+| RF1 | Ao criar ou editar uma recompensa, escolher entre "fora da tela" (café especial, passeio), que continua como hoje, e "abre uma fonte", com um ou mais sites ou apps e a duração em minutos              | Funcional   | 🟡 no código, falta QA |
+| RF2 | Só fica trancada a fonte que pertence a uma recompensa ativa: tudo o que se tranca tem um jeito de abrir. As outras fontes do Guardião seguem como hoje, com "deixar passar"                            | Funcional   | 🟡 no código, falta QA |
+| RF3 | O cadastro recusa o que está na lista fixa da Fase 13 (sistema, chamadas, trabalho essencial) e avisa, ao incluir `youtube.com`, que o site inteiro fecha, inclusive os canais de estudo, até a Etapa 2 | Funcional   | 🟡 no código, falta QA |
+| RF4 | O formulário sugere o preço pela duração (0,5 moeda por minuto: 30 min custam 15), e o usuário pode mudar                                                                                               | Gamificação | 🟡 no código, falta QA |
 
 #### Trava das fontes
 
-| #    | Requisito                                                                                                                                                                                                                                                                    | Tipo          | Estado |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| RF5  | A trava vem **desligada**. Ligar mostra um resumo do que muda (fontes, horário, como sair) e pede confirmação. Vale por até 30 dias e depois pergunta se renova; sem resposta, desliga                                                                                       | Funcional     | ⬜     |
-| RF6  | Começa na hora de acordar da rotina (Fase 9) e termina no ritual de encerramento do dia. O ritual só abre as fontes depois do último bloco de trabalho ou aula, para encerrar cedo não virar atalho. Sem ritual, abre na hora de encerramento das Configurações (padrão 22h) | Funcional     | ⬜     |
-| RF7  | Com a fonte trancada, a tela do Guardião não tem "deixar passar" nem "5 minutos e volto". Mostra a tarefa do momento e três saídas: voltar para a tarefa, usar um passe já resgatado (ou ir à Taverna) e emergência                                                          | Funcional     | ⬜     |
-| RF8  | Emergência em um clique: pede só o motivo e abre todas as fontes até o fim do dia, com ou sem rede. Fica registrada, sem custo em moedas, XP ou vitais                                                                                                                       | Não Funcional | ⬜     |
-| RF9  | Endurecer vale na hora; afrouxar (tirar uma fonte, encurtar o horário, desligar a trava, baixar o preço ou aumentar o limite) vale a partir do dia seguinte                                                                                                                  | Funcional     | ⬜     |
-| RF10 | A trava nunca se liga sozinha nem por sugestão da IA. Com Energia ou Sanidade críticas, o app oferece abrir mão dela naquele dia                                                                                                                                             | Não Funcional | ⬜     |
+| #    | Requisito                                                                                                                                                                                                                                                                    | Tipo          | Estado                 |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------- |
+| RF5  | A trava vem **desligada**. Ligar mostra um resumo do que muda (fontes, horário, como sair) e pede confirmação. Vale por até 30 dias e depois pergunta se renova; sem resposta, desliga                                                                                       | Funcional     | 🟡 no código, falta QA |
+| RF6  | Começa na hora de acordar da rotina (Fase 9) e termina no ritual de encerramento do dia. O ritual só abre as fontes depois do último bloco de trabalho ou aula, para encerrar cedo não virar atalho. Sem ritual, abre na hora de encerramento das Configurações (padrão 22h) | Funcional     | 🟡 no código, falta QA |
+| RF7  | Com a fonte trancada, a tela do Guardião não tem "deixar passar" nem "5 minutos e volto". Mostra a tarefa do momento e três saídas: voltar para a tarefa, usar um passe já resgatado (ou ir à Taverna) e emergência                                                          | Funcional     | 🟡 no código, falta QA |
+| RF8  | Emergência em um clique: pede só o motivo e abre todas as fontes até o fim do dia, com ou sem rede. Fica registrada, sem custo em moedas, XP ou vitais                                                                                                                       | Não Funcional | 🟡 no código, falta QA |
+| RF9  | Endurecer vale na hora; afrouxar (tirar uma fonte, encurtar o horário, desligar a trava, baixar o preço ou aumentar o limite) vale a partir do dia seguinte                                                                                                                  | Funcional     | 🟡 no código, falta QA |
+| RF10 | A trava nunca se liga sozinha nem por sugestão da IA. Com Energia ou Sanidade críticas, o app oferece abrir mão dela naquele dia                                                                                                                                             | Não Funcional | 🟡 no código, falta QA |
 
 #### Passe: do resgate ao fim do tempo
 
-| #    | Requisito                                                                                                                                                                           | Tipo      | Estado |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------ |
-| RF11 | Resgatar guarda um passe (ex.: "Mangá, 30 min"). O tempo só corre depois de "Começar", na Taverna ou na tela do Guardião, e o passe não começado não vence                          | Funcional | ⬜     |
-| RF12 | O passe abre só as fontes da recompensa. O tempo que falta aparece na extensão e no app, com aviso 5 minutos antes do fim                                                           | Funcional | ⬜     |
-| RF13 | No fim, a fonte volta a se trancar. O site é coberto sem fechar a aba, para não perder a página; o app é minimizado ou recebe o pedido normal de fechamento, nunca morto à força    | Funcional | ⬜     |
-| RF14 | Sessão de foco e contrato de foco ganham do passe: a fonte fica coberta e o tempo que falta fica guardado para continuar no mesmo dia. A pausa do cronômetro não interrompe o passe | Funcional | ⬜     |
-| RF15 | Limite diário somando todos os passes pagos (padrão 60 min, ajustável), além do limite semanal que cada recompensa já tem. Ao resgatar, a Taverna mostra quanto ainda cabe hoje     | Funcional | ⬜     |
-| RF16 | Um passe grátis de 10 min por dia, para uma fonte à escolha. Não acumula, não conta no limite pago e não pede justificativa                                                         | Funcional | ⬜     |
+| #    | Requisito                                                                                                                                                                           | Tipo      | Estado                 |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ---------------------- |
+| RF11 | Resgatar guarda um passe (ex.: "Mangá, 30 min"). O tempo só corre depois de "Começar", na Taverna ou na tela do Guardião, e o passe não começado não vence                          | Funcional | 🟡 no código, falta QA |
+| RF12 | O passe abre só as fontes da recompensa. O tempo que falta aparece na extensão e no app, com aviso 5 minutos antes do fim                                                           | Funcional | 🟡 no código, falta QA |
+| RF13 | No fim, a fonte volta a se trancar. O site é coberto sem fechar a aba, para não perder a página; o app é minimizado ou recebe o pedido normal de fechamento, nunca morto à força    | Funcional | 🟡 no código, falta QA |
+| RF14 | Sessão de foco e contrato de foco ganham do passe: a fonte fica coberta e o tempo que falta fica guardado para continuar no mesmo dia. A pausa do cronômetro não interrompe o passe | Funcional | 🟡 no código, falta QA |
+| RF15 | Limite diário somando todos os passes pagos (padrão 60 min, ajustável), além do limite semanal que cada recompensa já tem. Ao resgatar, a Taverna mostra quanto ainda cabe hoje     | Funcional | 🟡 no código, falta QA |
+| RF16 | Um passe grátis de 10 min por dia, para uma fonte à escolha. Não acumula, não conta no limite pago e não pede justificativa                                                         | Funcional | 🟡 no código, falta QA |
 
 #### Garantias
 
-| #    | Requisito                                                                                                                                                                                                                 | Tipo          | Estado |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ------ |
-| RF17 | Fontes, trava e passes vivem no Backend, e o cliente do computador só sincroniza. Sem rede, ele segue com a última informação, inclusive o passe em andamento. Moedas são debitadas uma vez só, mesmo com clique repetido | Não Funcional | ⬜     |
-| RF18 | Se o Guardião ou a extensão não estiver ativo, a Taverna avisa que as fontes não estão sendo trancadas. O app continua funcionando igual sem eles                                                                         | Funcional     | ⬜     |
-| RF19 | Privacidade igual à da Fase 13: ao Backend vão categoria, duração e horário, nunca a página aberta                                                                                                                        | Não Funcional | ⬜     |
-| RF20 | Com a gamificação desligada ou pausada, a trava também para: sem moedas não haveria como abrir as fontes                                                                                                                  | Funcional     | ⬜     |
-| RF21 | O relatório semanal do Guardião ganha três números, sem julgamento: minutos com passe, passes grátis usados e emergências. Nenhuma tela nova: tudo mora na Taverna, na aba do Guardião e na tela dele                     | Usabilidade   | ⬜     |
-| RF22 | ADR nova complementando a ADR-019: a trava como acordo diário com validade, o que o passe abre e a ordem emergência → foco e contrato → passe → trava                                                                     | Não Funcional | ⬜     |
+| #    | Requisito                                                                                                                                                                                                                 | Tipo          | Estado                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ---------------------- |
+| RF17 | Fontes, trava e passes vivem no Backend, e o cliente do computador só sincroniza. Sem rede, ele segue com a última informação, inclusive o passe em andamento. Moedas são debitadas uma vez só, mesmo com clique repetido | Não Funcional | 🟡 no código, falta QA |
+| RF18 | Se o Guardião ou a extensão não estiver ativo, a Taverna avisa que as fontes não estão sendo trancadas. O app continua funcionando igual sem eles                                                                         | Funcional     | 🟡 no código, falta QA |
+| RF19 | Privacidade igual à da Fase 13: ao Backend vão categoria, duração e horário, nunca a página aberta                                                                                                                        | Não Funcional | 🟡 no código, falta QA |
+| RF20 | Com a gamificação desligada ou pausada, a trava também para: sem moedas não haveria como abrir as fontes                                                                                                                  | Funcional     | 🟡 no código, falta QA |
+| RF21 | O relatório semanal do Guardião ganha três números, sem julgamento: minutos com passe, passes grátis usados e emergências. Nenhuma tela nova: tudo mora na Taverna, na aba do Guardião e na tela dele                     | Usabilidade   | 🟡 no código, falta QA |
+| RF22 | ADR nova complementando a ADR-019: a trava como acordo diário com validade, o que o passe abre e a ordem emergência → foco e contrato → passe → trava                                                                     | Não Funcional | ✅                     |
 
 ### Etapa 2: YouTube por canal
 
