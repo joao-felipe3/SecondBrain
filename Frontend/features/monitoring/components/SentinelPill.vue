@@ -226,6 +226,11 @@ html.is-phone .sentinel-pill {
   max-width: min(310px, calc(100vw - 28px));
 }
 
+/* sala com botões fixos no rodapé (mural, Meu dia, biblioteca): sobe para não cobrir o botão */
+html.is-phone:has(.phone-room.has-dock) .sentinel-pill {
+  bottom: calc(var(--phone-bar) + 72px);
+}
+
 html.is-phone .sentinel-status-btn,
 html.is-phone .sentinel-pause-btn,
 html.is-phone .sentinel-btn-ghost,
