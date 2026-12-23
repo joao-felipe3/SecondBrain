@@ -47,6 +47,20 @@
       </article>
     </section>
 
+    <section
+      v-if="contribution"
+      class="info-card"
+      aria-label="Contribuição para o objetivo"
+      data-testid="value-contribution"
+    >
+      <ValueContributionIndicator :xp="contribution.weight" :total-xp="contribution.totalWeight" />
+      <div class="card-meta">
+        Peso pela prioridade e dificuldade, entre
+        {{ contribution.taskCount === 1 ? 'a única missão' : `as ${contribution.taskCount} missões` }}
+        do projeto
+      </div>
+    </section>
+
     <section v-if="criteriaText" class="criteria-callout" aria-label="Critério de sucesso">
       <span class="criteria-label">🎯 Pronto quando:</span>
       <span class="criteria-text">{{ criteriaText }}</span>
@@ -77,6 +91,10 @@
 import { computed } from 'vue';
 import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import LineageTab from '~/features/tasks/components/tabs/LineageTab.vue';
+import ValueContributionIndicator from '~/features/tasks/components/ui/ValueContributionIndicator.vue';
+import { valueContribution } from '~/composables/utils/taskValue';
+import type { Task } from '~/models/Task';
+import { useTaskStore } from '~/stores/task';
 
 interface ChecklistEntryObject {
   item?: string;
@@ -176,6 +194,14 @@ const projectLabel = computed(() => {
 const isRoutineProject = computed(() => {
   const name = projectLabel.value.toLowerCase();
   return !name || name === 'cotidiano' || name === 'rotina' || name === 'geral';
+});
+
+// conta com todas as tarefas da store: a lista que chega por prop pode estar filtrada pelo mural
+const taskStore = useTaskStore();
+const contribution = computed(() => {
+  if (isRoutineProject.value) return null;
+  const stored = taskStore.tasks.find((t) => String(t._id ?? t.id) === taskId.value);
+  return valueContribution(stored ?? (props.task as Partial<Task>), taskStore.tasks, props.projects);
 });
 
 const originMeta = computed(() => {
