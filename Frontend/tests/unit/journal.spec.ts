@@ -215,7 +215,8 @@ describe('a pergunta ao fim da sessão', () => {
 
   it('responder guarda a nota e fecha', async () => {
     http.patch.mockImplementation(() => ok({}));
-    offerQualityFor({ _id: 'a' }, record());
+    // outra tarefa: a 't1' foi concluída no teste anterior, talvez neste mesmo milissegundo
+    offerQualityFor({ _id: 'a' }, record({ taskId: 't2' }));
     await useSessionQuality().answer(5);
     expect(http.patch).toHaveBeenCalledWith('/journal/sessions/a/quality', { quality: 5 });
     expect(asked()).toBeNull();
