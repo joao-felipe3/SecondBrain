@@ -61,6 +61,24 @@
       <p v-if="note" class="week-note" role="status">{{ note }}</p>
     </template>
 
+    <section v-if="!failed && report?.lock" class="week-card" aria-label="Fontes trancadas">
+      <strong>Fontes trancadas</strong>
+      <ul class="week-list">
+        <li>
+          <span>Tempo aberto com passe</span>
+          <strong>{{ span(report.lock.passMinutes * 60) }}</strong>
+        </li>
+        <li>
+          <span>Passes grátis usados</span>
+          <strong>{{ report.lock.freePasses }}</strong>
+        </li>
+        <li>
+          <span>Emergências</span>
+          <strong>{{ report.lock.emergencies }}</strong>
+        </li>
+      </ul>
+    </section>
+
     <section v-if="!failed && report" class="week-card" aria-label="O que o Guardião fez">
       <strong>O que o Guardião fez</strong>
       <p v-if="!history.length" class="week-hint">
@@ -284,6 +302,7 @@ async function accept(suggestion: RuleSuggestionView) {
   gap: 10px;
 }
 .week-list li strong {
+  grid-column: 3;
   text-align: right;
 }
 .week-history li {

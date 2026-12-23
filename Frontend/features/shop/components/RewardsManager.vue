@@ -28,8 +28,33 @@
             <span>Por semana</span>
             <input v-model.number="draft.weeklyLimit" type="number" min="0" max="50" />
           </label>
+          <label class="rm-field rm-grow">
+            <span>Abre no computador (opcional)</span>
+            <input
+              v-model="draft.sources"
+              type="text"
+              maxlength="400"
+              placeholder="Ex.: mangadex.org, leitor.exe"
+            />
+          </label>
+          <label v-if="draft.sources.trim()" class="rm-field">
+            <span>Minutos</span>
+            <input v-model.number="draft.minutes" type="number" min="5" max="240" step="5" />
+          </label>
           <button type="submit" class="rm-btn rm-btn--main" :disabled="!canAdd">Cadastrar</button>
-          <p class="rm-hint">"Por semana" em 0 = sem limite.</p>
+          <p class="rm-hint">
+            "Por semana" em 0 = sem limite.
+            <template v-if="draft.sources.trim()">
+              Com a trava das fontes ligada, o que esta recompensa abre fica fechado durante o dia. Preço
+              sugerido para {{ draft.minutes }} min: {{ suggestedPrice(draft.minutes) }}
+              <button type="button" class="rm-link" @click="draft.price = suggestedPrice(draft.minutes)">
+                usar</button
+              >.
+            </template>
+          </p>
+          <p v-if="opensYouTube(parseSources(draft.sources))" class="rm-hint" role="status">
+            O YouTube fecha inteiro, inclusive os canais de estudo. A escolha por canal ainda vai chegar.
+          </p>
         </form>
 
         <p v-if="loading && !rewards.length" class="rm-empty">Abrindo o cofre…</p>
@@ -78,6 +103,29 @@
                 "
               />
             </label>
+            <label class="rm-field rm-grow">
+              <span>Abre no computador</span>
+              <input
+                :value="sourcesText(reward.sources)"
+                type="text"
+                maxlength="400"
+                placeholder="nada: é fora da tela"
+                :aria-label="`Sites e apps que ${reward.name} abre`"
+                @change="saveSources(reward, ($event.target as HTMLInputElement).value)"
+              />
+            </label>
+            <label v-if="reward.sources?.length" class="rm-field">
+              <span>Minutos</span>
+              <input
+                :value="reward.minutes"
+                type="number"
+                min="5"
+                max="240"
+                step="5"
+                :aria-label="`Minutos de ${reward.name}`"
+                @change="save(reward, { minutes: Number(($event.target as HTMLInputElement).value) })"
+              />
+            </label>
             <label class="rm-toggle">
               <input
                 type="checkbox"
@@ -89,6 +137,9 @@
             <button type="button" class="rm-btn rm-btn--danger" @click="removeReward(reward)">
               Apagar
             </button>
+            <p v-if="reward.pending" class="rm-hint" role="status">
+              {{ pendingText(reward) }}
+            </p>
           </li>
         </ul>
 
@@ -105,29 +156,44 @@ import { computed, reactive, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import { useRewards, type Reward, type RewardInput } from '~/composables/useRewards';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import {
+  opensYouTube,
+  parseSources,
+  shortDay,
+  sourcesText,
+  suggestedPrice,
+} from '~/composables/utils/lockSources';
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 
 const { rewards, loading, fetchRewards, createReward, updateReward, deleteReward } = useRewards();
-const draft = reactive({ name: '', price: 20, weeklyLimit: 0 });
+const EMPTY = { name: '', price: 20, weeklyLimit: 0, sources: '', minutes: 30 };
+const draft = reactive({ ...EMPTY });
 
 const validPrice = (n: number) => Number.isInteger(n) && n >= 1 && n <= 100_000;
 const validLimit = (n: number) => Number.isInteger(n) && n >= 0 && n <= 50;
+const validMinutes = (n: number) => Number.isInteger(n) && n >= 5 && n <= 240;
 const canAdd = computed(
-  () => draft.name.trim().length > 0 && validPrice(draft.price) && validLimit(draft.weeklyLimit),
+  () =>
+    draft.name.trim().length > 0 &&
+    validPrice(draft.price) &&
+    validLimit(draft.weeklyLimit) &&
+    (!draft.sources.trim() || validMinutes(draft.minutes)),
 );
 
 const close = () => emit('update:modelValue', false);
 
 async function add() {
   if (!canAdd.value) return;
+  const sources = parseSources(draft.sources);
   const created = await createReward({
     name: draft.name.trim(),
     price: draft.price,
     weeklyLimit: draft.weeklyLimit,
+    ...(sources.length ? { sources, minutes: draft.minutes } : {}),
   });
-  if (created) Object.assign(draft, { name: '', price: 20, weeklyLimit: 0 });
+  if (created) Object.assign(draft, EMPTY);
 }
 
 /** Salva um campo editado; valores fora da faixa são ignorados (o campo volta ao valor salvo). */
@@ -135,7 +201,26 @@ async function save(reward: Reward, change: Partial<RewardInput>) {
   if (change.name !== undefined && !change.name.trim()) return;
   if (change.price !== undefined && !validPrice(change.price)) return;
   if (change.weeklyLimit !== undefined && !validLimit(change.weeklyLimit)) return;
+  if (change.minutes !== undefined && !validMinutes(change.minutes)) return;
   await updateReward(reward.id, change);
+}
+
+const saveSources = (reward: Reward, text: string) => {
+  const sources = parseSources(text);
+  // ao ganhar a primeira fonte, o passe precisa de uma duração
+  return save(reward, { sources, ...(sources.length && !reward.minutes ? { minutes: 30 } : {}) });
+};
+
+/** Com a trava ligada, o que afrouxa espera o dia seguinte. */
+function pendingText({ pending }: Reward): string {
+  if (!pending) return '';
+  const day = shortDay(pending.fromDay);
+  if (pending.remove) return `Sai da loja em ${day}, porque tranca uma fonte.`;
+  const opens = pending.sources?.length
+    ? `abre ${sourcesText(pending.sources)} por ${pending.minutes} min`
+    : 'não abre mais nada';
+  const shelf = pending.active === false ? ', fora da loja' : '';
+  return `Muda em ${day}: ${pending.price} moedas, ${opens}${shelf}.`;
 }
 
 async function removeReward(reward: Reward) {
@@ -221,6 +306,16 @@ watch(
   font-size: 0.8rem;
   font-style: italic;
   opacity: 0.8;
+}
+
+.rm-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .rm-empty {

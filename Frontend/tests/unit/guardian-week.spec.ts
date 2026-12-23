@@ -87,6 +87,20 @@ describe('semana do Guardião (Fase 13, itens 11 e 20)', () => {
     }
   });
 
+  it('conta os passes e as emergências da trava, mesmo sem fonte vista, e se cala em quem não a usa', async () => {
+    expect((await mountTab()).text()).not.toContain('Fontes trancadas');
+    report = {
+      ...base(),
+      totalSeconds: 0,
+      categories: [],
+      lock: { passMinutes: 95, freePasses: 2, emergencies: 0 },
+    };
+    const card = (await mountTab()).get('[aria-label="Fontes trancadas"]').text();
+    expect(card).toContain('1 h 35 min');
+    expect(card).toMatch(/Passes grátis usados\s*2/);
+    expect(card).toMatch(/Emergências\s*0/);
+  });
+
   it('semana vazia explica o que falta, e uma falha deixa tentar de novo', async () => {
     report = { ...base(), totalSeconds: 0, categories: [] };
     expect((await mountTab()).text()).toContain('Nenhuma fonte vista');

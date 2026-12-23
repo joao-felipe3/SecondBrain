@@ -108,7 +108,7 @@ import type {
   FocusContractsView,
   NewFocusContract,
 } from '~/features/monitoring/composables/useFocusContracts';
-import { when } from '~/features/monitoring/utils/contractTime';
+import { when } from '~/composables/utils/timeLeft';
 
 defineProps<{ busy: boolean; stakes: FocusContractsView['stakes'] }>();
 const emit = defineEmits<{ confirm: [contract: NewFocusContract]; close: [] }>();

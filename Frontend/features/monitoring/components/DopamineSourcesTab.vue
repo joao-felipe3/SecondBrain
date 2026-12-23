@@ -6,6 +6,8 @@
 
     <p v-if="error" class="dopamine-error" role="alert">{{ error }}</p>
 
+    <SourceLockCard />
+
     <GuardianControls
       v-if="guardian"
       :schedule="guardian.schedule"
@@ -104,6 +106,7 @@
 import { onMounted, reactive, ref } from 'vue';
 import { toApiError } from '~/composables/api/http';
 import GuardianControls from '~/features/monitoring/components/GuardianControls.vue';
+import SourceLockCard from '~/features/monitoring/components/SourceLockCard.vue';
 import GuardianSoftBlockCard from '~/features/monitoring/components/GuardianSoftBlockCard.vue';
 import {
   DOPAMINE_CATEGORY_LABELS as LABELS,

@@ -187,7 +187,9 @@ describe('sala da Taverna (/shop)', () => {
     expect(rows[1]!.find('.ph-btn').attributes('disabled')).toBeDefined();
     await rows[0]!.find('.ph-btn').trigger('click');
     await flushPromises();
-    expect(http.post).toHaveBeenCalledWith(expect.stringContaining('/r1/redeem'));
+    expect(http.post).toHaveBeenCalledWith(expect.stringContaining('/r1/redeem'), {
+      requestId: expect.any(String),
+    });
     expect(rows[0]!.find('.ph-btn').text()).toBe('Limite da semana atingido');
 
     await w.findAll('.shop-link')[1]!.trigger('click');

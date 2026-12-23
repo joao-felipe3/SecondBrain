@@ -168,7 +168,7 @@ import {
   type FocusContractView,
   type NewFocusContract,
 } from '~/features/monitoring/composables/useFocusContracts';
-import { countdown, left, when } from '~/features/monitoring/utils/contractTime';
+import { countdown, left, when } from '~/composables/utils/timeLeft';
 
 const {
   contracts,
