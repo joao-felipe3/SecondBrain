@@ -159,7 +159,8 @@ async function onStart5Min() {
 .gentle-card {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  /* no celular, acima da barra de baixo */
+  bottom: calc(var(--phone-bar, 0px) + 18px);
   z-index: 960;
   width: min(350px, calc(100vw - 32px));
   background: radial-gradient(ellipse at top left, #f7dfae 0%, #e7c582 100%);

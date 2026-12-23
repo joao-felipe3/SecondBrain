@@ -175,15 +175,6 @@ function happened() {
   scrollbar-width: thin;
   scrollbar-color: rgba(106, 69, 32, 0.55) transparent;
 }
-/* No celular os botões flutuantes (Foco) ficam por cima: o painel termina antes deles */
-@media (max-width: 640px) {
-  .ap-backdrop {
-    padding-bottom: 92px;
-  }
-  .ap {
-    max-height: 100%;
-  }
-}
 .x {
   position: absolute;
   top: 8px;

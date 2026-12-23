@@ -4,6 +4,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
 import DayRoom from '~/features/day/components/DayRoom.vue';
 import { todayKey } from '~/composables/utils/quickAddParser';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { addDays } from '~/composables/utils/dayKeys';
 
 const TODAY = todayKey();
@@ -129,6 +130,31 @@ describe('Gabinete do Dia (/day)', () => {
       minutes: 30,
       atMinute: 360,
     });
+  });
+
+  it('no celular, tocar na missão e depois na janela coloca uma na outra', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    resetPhoneLayout();
+    try {
+      const w = await mountRoom();
+      expect(w.find('.stage').exists()).toBe(false);
+      expect(w.find('.budget-head').text()).toContain('Nada de 8h livres · folgado');
+      expect(w.findAll('.quest')).toHaveLength(2);
+      expect(w.find('.window-head').attributes('disabled')).toBeDefined();
+
+      await w.find('.quest[data-chip="b"]').trigger('click');
+      expect(w.find('.tray').text()).toContain('Agora toque na janela');
+      await w.find('.window-head').trigger('click');
+      expect(w.find('.placed').attributes('data-chip')).toBe('b');
+      expect(w.findAll('.quest')).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+      resetPhoneLayout();
+    }
   });
 
   it('pede o orçamento e as âncoras do dia e mostra as janelas e as fichas', async () => {

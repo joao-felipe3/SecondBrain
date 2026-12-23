@@ -92,17 +92,6 @@ vi.mock('~/features/tasks/components/modals/CompletionFeedbackModal.vue', async 
     }),
   };
 });
-vi.mock('~/features/tasks/components/kanban/FieldJournalMobile.vue', async () => {
-  const { defineComponent, h } = await import('vue');
-  return {
-    default: defineComponent({
-      name: 'FieldJournalMobile',
-      props: ['activeTab', 'todoCount', 'doingCount', 'doneCount'],
-      emits: ['update:active-tab', 'drop-on-tab'],
-      setup: () => () => h('div', { class: 'journal-stub' }),
-    }),
-  };
-});
 vi.mock('~/features/tasks/components/kanban/KanbanCardAccents.vue', async () => {
   const { defineComponent, h } = await import('vue');
   return {
@@ -440,38 +429,51 @@ describe('KanbanBoard: limite de andamento', () => {
   });
 });
 
-describe('KanbanBoard: diário (layout de celular)', () => {
-  it('mostra só a coluna ativa, da loja, e passa as contagens para as abas', () => {
-    useUiGuildStore().setMobileTaskTab('doing');
-    const w = mountBoard({
-      layout: 'journal',
-      tasks: [task('a'), task('b', { status: 'doing' }), task('c', { status: 'doing' })],
-    });
+describe('KanbanBoard: celular', () => {
+  const phone = (tasks: unknown[]) => mountBoard({ layout: 'phone', tasks });
+  const rowIds = (w: VueWrapper) => w.findAll('.task-row').map((r) => r.attributes('data-task-id'));
 
-    expect(w.findAll('.kanban-column')).toHaveLength(1);
-    expect(w.find('.kanban-column').attributes('data-status')).toBe('doing');
-    const journal = w.findComponent({ name: 'FieldJournalMobile' });
-    expect(journal.props()).toMatchObject({
-      activeTab: 'doing',
-      todoCount: 1,
-      doingCount: 2,
-      doneCount: 0,
-    });
+  it('mostra as missões da aba escolhida, uma por linha, com a contagem de cada aba', async () => {
+    useUiGuildStore().setMobileTaskTab('doing');
+    const w = phone([task('a'), task('b', { status: 'doing' }), task('c', { status: 'doing' })]);
+
+    expect(w.find('.kanban-columns').exists()).toBe(false);
+    expect(rowIds(w)).toEqual(['b', 'c']);
+    expect(w.findAll('[role="tab"]').map((t) => t.text().replace(/\s+/g, ' '))).toEqual([
+      'Contratos 1',
+      'Em combate 2',
+      'Vitórias 0',
+    ]);
+
+    await w.findAll('[role="tab"]')[0]!.trigger('click');
+    expect(useUiGuildStore().mobileTaskTab).toBe('todo');
+    expect(rowIds(w)).toEqual(['a']);
   });
 
-  it('trocar de aba muda a coluna da loja; soltar numa aba move para ela', async () => {
-    const w = mountBoard({ layout: 'journal', tasks: [task('a')] });
-    const journal = w.findComponent({ name: 'FieldJournalMobile' });
+  it('tocar na missão abre o contrato, e a situação muda por toque com as regras do quadro', async () => {
     const setStatus = vi
       .spyOn(useTaskStore(), 'setTaskStatus')
       .mockResolvedValue({ success: true } as any);
+    wip.limit.value = 1;
+    const w = phone([task('a'), task('b', { status: 'doing' })]);
+    await w.find('.row-open').trigger('click');
+    await flushPromises();
+    expect(w.find('.phone-sheet').attributes('aria-label')).toBe('Contrato');
+    expect(w.emitted('zoom-in')).toHaveLength(1);
+    const chips = () => w.findAll('.status-chip');
+    expect(chips().map((b) => b.attributes('aria-pressed'))).toEqual(['true', 'false', 'false']);
 
-    journal.vm.$emit('update:active-tab', 'done');
-    await nextTick();
-    expect(useUiGuildStore().mobileTaskTab).toBe('done');
+    // passa do limite de andamento: pergunta antes
+    confirm.askConfirm.mockResolvedValueOnce(false);
+    await chips()[1]!.trigger('click');
+    await flushPromises();
+    expect(setStatus).not.toHaveBeenCalled();
+    expect(chips()[1]!.attributes('aria-pressed')).toBe('false');
 
-    journal.vm.$emit('drop-on-tab', { event: { dataTransfer: { getData: () => 'a' } }, tab: 'doing' });
-    await vi.waitFor(() => expect(setStatus).toHaveBeenCalledWith('a', 'doing'));
+    await chips()[1]!.trigger('click');
+    await flushPromises();
+    expect(setStatus).toHaveBeenCalledWith('a', 'doing');
+    expect(chips()[1]!.attributes('aria-pressed')).toBe('true');
   });
 });
 
@@ -522,12 +524,6 @@ describe('KanbanBoard: renderização preguiçosa e tamanho das folhas', () => {
     expect(style).toContain(`repeat(${expected.perRow}, ${Math.round(cardW * (1 - overlap))}px)`);
     if (overlap > 0) expect(style).toContain('column-gap: 0px');
     width.mockRestore();
-  });
-
-  it('antes de medir, a coluna usa 2 folhas por linha na escala 0,85', () => {
-    const w = mountBoard({ tasks: [task('a')], layout: 'journal' });
-    const style = column(w, 'todo').find('.kanban-column-body').attributes('style')!;
-    expect(style).toContain('--paper-scale');
   });
 });
 

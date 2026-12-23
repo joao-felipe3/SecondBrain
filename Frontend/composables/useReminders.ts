@@ -1,6 +1,7 @@
 // Lembretes do app, com o app aberto: prazo (por dia, a partir da hora configurada) e inatividade. Usa a notificação do
 // navegador com plano B no aviso em pergaminho (`notifyUser`) e respeita "Silenciar notificações". Cada prazo é avisado
 // uma vez só no dia (registro no `localStorage`).
+import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
@@ -100,7 +101,9 @@ export function useReminders() {
     if (log.has('due')) return false;
     notifyUser({
       title: 'Revisão semanal',
-      body: 'Já faz mais de uma semana. Abra a Revisão da semana na Sala de Campanhas (tecla R).',
+      body: isPhoneLayout()
+        ? 'Já faz mais de uma semana. Toque em Mais e depois em Revisão.'
+        : 'Já faz mais de uma semana. Abra a Revisão da semana na Sala de Campanhas (tecla R).',
       tag: 'weekly-review',
       fallbackType: 'info',
     });

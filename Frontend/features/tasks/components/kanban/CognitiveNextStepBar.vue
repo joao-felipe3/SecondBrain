@@ -89,6 +89,7 @@ const props = defineProps<{
   activeChunkKey: string | null;
   dismissed: boolean;
   sceneDock?: boolean;
+  startCollapsed?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -97,7 +98,7 @@ const emit = defineEmits<{
   (e: 'dismiss', key: string): void;
 }>();
 
-const collapsed = ref(Boolean(props.sceneDock));
+const collapsed = ref(Boolean(props.sceneDock || props.startCollapsed));
 </script>
 
 <style scoped>

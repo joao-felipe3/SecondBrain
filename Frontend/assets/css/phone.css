@@ -1,0 +1,306 @@
+/* Peças comuns das telas de celular (components/phone e os Phone*.vue das salas). A classe `is-phone` do <html> vem de
+   composables/ui/usePhoneLayout.ts; no computador nada daqui aparece. */
+
+:root {
+  --phone-bar: 0px;
+}
+
+html.is-phone {
+  /* altura da barra de baixo, já com a sobra dos aparelhos sem botão */
+  --phone-bar: calc(64px + env(safe-area-inset-bottom, 0px));
+}
+
+@media (max-height: 500px) {
+  html.is-phone {
+    --phone-bar: calc(48px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+/* cartão de uma linha, sobre pergaminho */
+.ph-card {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 66px;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: linear-gradient(#f7e9c9, #ead3a3);
+  box-shadow: 0 2px 5px #0007;
+  color: #2d1a0c;
+  text-align: left;
+}
+
+.ph-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.ph-card-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.94rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ph-card-meta {
+  display: block;
+  margin-top: 1px;
+  color: #5b3d22;
+  font-size: 0.82rem;
+  line-height: 1.35;
+}
+
+.ph-card-meta .is-late {
+  color: #a01b0d;
+  font-weight: 600;
+}
+
+/* selo de cera com a prioridade */
+.ph-seal {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #5b93cd, #1d4f8c);
+  color: #fff3dd;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.ph-seal.is-red {
+  background: radial-gradient(circle at 35% 30%, #d0524a, #8e1408);
+}
+
+.ph-seal.is-green {
+  background: radial-gradient(circle at 35% 30%, #4fae7a, #1f6b40);
+}
+
+.ph-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: linear-gradient(#9c2c1c, #6b1a10);
+  color: #ffeccd;
+  font: 600 0.94rem/1.2 var(--font-guild-body);
+  text-align: center;
+  text-decoration: none;
+}
+
+.ph-btn:disabled {
+  opacity: 0.55;
+}
+
+.ph-btn.is-wood {
+  background: linear-gradient(#7a4d2c, #573319);
+}
+
+.ph-btn.is-outline {
+  border: 1.5px solid #7b5433;
+  background: none;
+  color: #3b220f;
+}
+
+.ph-btn:focus-visible,
+.ph-card:focus-visible,
+.ph-tab:focus-visible,
+.ph-chip:focus-visible,
+.ph-icon-btn:focus-visible {
+  outline: 3px solid #ffd98a;
+  outline-offset: 1px;
+}
+
+/* botão discreto dentro da faixa do título */
+.ph-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  color: #f1dcb4;
+  font: 500 0.88rem var(--font-guild-body);
+  text-shadow: 0 2px 5px #000;
+}
+
+.ph-tabs {
+  display: grid;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  margin-bottom: 10px;
+  border-bottom: 1px solid #6d4a30;
+}
+
+.ph-tab {
+  min-height: 46px;
+  padding: 0 4px;
+  color: #dcc6a0;
+  font: 500 0.88rem var(--font-guild-body);
+  white-space: nowrap;
+}
+
+.ph-tab[aria-selected='true'] {
+  color: #ffd98a;
+  font-weight: 600;
+  box-shadow: inset 0 -3px #ffd98a;
+}
+
+/* fita de opções que desliza de lado */
+.ph-chips {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.ph-chips.is-wrap {
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.ph-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1.5px solid #a98457;
+  border-radius: 22px;
+  font: 500 0.88rem var(--font-guild-body);
+}
+
+.ph-chip.is-active,
+.ph-chip[aria-pressed='true'],
+.ph-chip[aria-selected='true'] {
+  border-color: #6b1a10;
+  background: #6b1a10;
+  color: #ffeccd;
+}
+
+.ph-paper {
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: linear-gradient(#f7e9c9, #ecd6a8);
+  color: #2d1a0c;
+}
+
+.ph-empty {
+  margin: 28px 12px;
+  color: #dcc6a0;
+  font-size: 0.94rem;
+  text-align: center;
+}
+
+.ph-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 74px;
+  border: 1px solid #6d4a30;
+  border-radius: 8px;
+  background: #ffffff0d;
+  color: #f3e6cc;
+  font-size: 0.85rem;
+  text-decoration: none;
+}
+
+.ph-tile > span {
+  font-size: 1.5rem;
+  line-height: 1.1;
+}
+
+/* campos: letra de 16px, senão o iPhone amplia a página ao tocar */
+.ph-label {
+  display: block;
+  margin: 12px 0 4px;
+  color: #5b3d22;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.ph-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1.5px solid #a98457;
+  border-radius: 7px;
+  background: #fff8e6;
+  color: #2d1a0c;
+  font: 400 1rem/1.4 var(--font-guild-body);
+}
+
+.ph-input:focus {
+  border-color: #6b1a10;
+  outline: 2px solid #6b1a1055;
+}
+
+/* com uma janela aberta, a barra e o painel de foco saem da frente (as do Vuetify já cobrem tudo) */
+html.is-phone:has([aria-modal='true']:not(.v-overlay *)) :is(.phone-nav, .sentinel-pill, .pw-root) {
+  visibility: hidden;
+}
+
+/* janelas feitas para o mouse: no celular, todo botão tem altura de dedo e todo campo letra de 16px (sem o zoom do
+   iPhone ao tocar) */
+html.is-phone
+  [role='dialog']
+  :is(button, select, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+  min-height: 44px;
+}
+
+html.is-phone
+  [role='dialog']
+  :is(select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'])) {
+  font-size: 1rem;
+}
+
+html.is-phone [role='dialog'] :is(.x, .close, [aria-label^='Fechar']) {
+  min-width: 44px;
+}
+
+/* peças da versão grande que também aparecem no celular: alvo do dedo e letra */
+html.is-phone .cog-toggle {
+  min-width: 44px;
+  min-height: 40px;
+  font-size: 0.9rem;
+}
+
+html.is-phone .guild-filter-close {
+  width: 44px;
+  height: 44px;
+}
+
+html.is-phone .close-seal-btn {
+  padding: 8px;
+  margin: -8px;
+}
+
+/* painel de foco */
+html.is-phone .pw-panel {
+  font-family: var(--font-guild-body);
+}
+
+html.is-phone .pw-panel :is(.pw-kind, .pw-field, .pw-btn, .pw-input) {
+  font-family: var(--font-guild-body);
+  font-size: 1rem;
+}
+
+html.is-phone .pw-panel :is(.pw-btn, .pw-mode-tab, .check-in-option) {
+  min-height: 44px;
+  font-family: var(--font-guild-body);
+  font-size: 0.9rem;
+}

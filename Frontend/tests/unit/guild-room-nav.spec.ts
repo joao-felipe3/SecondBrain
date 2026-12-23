@@ -4,8 +4,7 @@ import { reactive } from 'vue';
 import { createPinia, setActivePinia } from 'pinia';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
-import { closeSearch, useSearchPalette } from '~/composables/ui/useSearchPalette';
-import { useBrainDump } from '~/composables/useBrainDump';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
 import { GUILD_ROOMS, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
 
@@ -62,6 +61,7 @@ describe('GuildRoomNav', () => {
 
   beforeEach(() => {
     setActivePinia(createPinia());
+    resetPhoneLayout();
     route.path = '/calendar';
     push.mockReset();
     sound.mockReset();
@@ -83,55 +83,19 @@ describe('GuildRoomNav', () => {
     expect(nav.find('.hero-link').attributes('aria-label')).toContain('1 alerta não lido');
   });
 
-  describe('em tela estreita', () => {
-    beforeEach(() => {
-      vi.stubGlobal('matchMedia', () => ({
-        matches: true,
-        addEventListener: () => undefined,
-        removeEventListener: () => undefined,
-      }));
-    });
-    afterEach(() => {
+  it('no celular não aparece: quem navega é a barra de baixo', async () => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    try {
+      const nav = mountNav();
+      await nav.vm.$nextTick();
+      expect(nav.find('.room-nav').exists()).toBe(false);
+    } finally {
       vi.unstubAllGlobals();
-      closeSearch();
-      useBrainDump().toggleOpen(false);
-    });
-
-    it('o menu traz a busca e a Descarga, que no computador saem pelo teclado, e fecha ao usar', async () => {
-      const nav = mountNav();
-      await nav.vm.$nextTick();
-      await nav.find('.room-toggle').trigger('click');
-      expect(nav.findAll('.quick-action').map((b) => b.find('.room-label').text())).toEqual([
-        'Buscar',
-        'Descarga',
-      ]);
-
-      await nav.findAll('.quick-action')[0]!.trigger('click');
-      expect(useSearchPalette().isOpen.value).toBe(true);
-      expect(nav.find('.room-toggle').attributes('aria-expanded')).toBe('false');
-
-      await nav.findAll('.quick-action')[1]!.trigger('click');
-      expect(useBrainDump().isOpen.value).toBe(true);
-    });
-
-    it('no saguão mostra só as ações: as salas já estão nos portais', async () => {
-      route.path = '/';
-      const nav = mountNav();
-      await nav.vm.$nextTick();
-      expect(nav.find('.room-toggle').attributes('aria-label')).toBe('Ações rápidas');
-      expect(nav.findAll('.quick-action')).toHaveLength(2);
-      expect(nav.findAll('.room-link')).toHaveLength(0);
-      expect(nav.find('.hero-link').exists()).toBe(false);
-    });
-  });
-
-  it('no computador não mostra as ações do menu, nem a barra no saguão', async () => {
-    const nav = mountNav();
-    await nav.vm.$nextTick();
-    expect(nav.findAll('.quick-action')).toHaveLength(0);
-    route.path = '/';
-    await nav.vm.$nextTick();
-    expect(nav.find('nav').exists()).toBe(false);
+    }
   });
 
   it('em cada sala mostra as sete salas e marca a atual', () => {
@@ -232,42 +196,6 @@ describe('GuildRoomNav', () => {
     push.mockClear();
     document.dispatchEvent(key('4')); // já está na sala de campanhas
     expect(push).not.toHaveBeenCalled();
-  });
-
-  it('em tela estreita vira um botão com a sala atual, que abre a lista e fecha ao escolher', async () => {
-    const listeners: Array<() => void> = [];
-    const mq = {
-      matches: true,
-      addEventListener: (_: string, fn: () => void) => listeners.push(fn),
-      removeEventListener: vi.fn(),
-    };
-    vi.stubGlobal('matchMedia', () => mq);
-    try {
-      const nav = mountNav();
-      await nav.vm.$nextTick();
-
-      expect(nav.find('.room-nav').classes()).toContain('is-compact');
-      const toggle = nav.find('.room-toggle');
-      expect(toggle.text()).toBe('🗺️');
-      expect(nav.find('.room-links').isVisible()).toBe(false);
-
-      await toggle.trigger('click');
-      expect(toggle.attributes('aria-expanded')).toBe('true');
-      expect(nav.find('.room-links').isVisible()).toBe(true);
-
-      await nav.findAll('.room-link')[1]!.trigger('click');
-      expect(nav.find('.room-links').isVisible()).toBe(false);
-      expect(sound).toHaveBeenCalledTimes(1);
-
-      // a tela volta a ser larga: some o botão e a barra aparece inteira
-      mq.matches = false;
-      listeners.forEach((fn) => fn());
-      await nav.vm.$nextTick();
-      expect(nav.find('.room-toggle').exists()).toBe(false);
-      expect(nav.find('.room-links').isVisible()).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-    }
   });
 
   it('para de ouvir o teclado quando sai da tela', () => {

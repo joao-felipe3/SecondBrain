@@ -21,12 +21,14 @@ por `isCompactMural()` (`composables/scene/useTasksScene.ts`):
   filtros/sinos na gaveta (botão "Filtros"). A UI **não** fica dentro de camada escalada (texto nítido,
   `position: fixed` do zoom relativo à tela). Se mudar o CSS de `.mural-bg`, atualize `TASKS_STAGE_MODE`
   (o spec `tests/unit/tasks-mural.spec.ts` confere).
-- **`journal`** (retrato, largura < 640 ou altura < 560): `FieldJournalMobile` com abas de madeira ligadas a
-  `uiGuild.mobileTaskTab`, uma coluna por vez, gaveta de filtros/lembretes e prancha inferior.
+- **`phone`** (em pé, largura < 960 ou altura < 560): sem cena. A página usa `components/phone/PhoneRoom.vue` (faixa
+  de arte que encolhe) e o `KanbanBoard` mostra abas ligadas a `uiGuild.mobileTaskTab` e uma missão por linha
+  (`phone/PhoneTaskRow.vue`). O contrato abre em tela cheia (`phone/PhoneContractSheet.vue`), com o formulário em
+  `phone/PhoneTaskForm.vue`; a lógica do formulário é a mesma do computador (`composables/useTaskForm.ts`). No toque
+  não há arrasto: a situação muda por botões na folha, com as regras de `useKanbanDrag` (`moveTask`).
 
 Peças novas: `kanban/KanbanCardAccents.vue` + `composables/features/cardAccents.ts` (selo por coluna, adaga em atrasadas,
-ampulheta de pomodoro, medalha e carimbo "CUMPRIDO"), `layout/MuralStatsLedger.vue` (livro-caixa com as
-contas do antigo `StatsCard`), `composables/features/taskFilters.ts` (filtro único; prioridade 1..4 →
+ampulheta de pomodoro, medalha e carimbo "CUMPRIDO"), `composables/features/taskFilters.ts` (filtro único; prioridade 1..4 →
 baixa/média/alta) e SFX sintetizados em `useGuildAudio` (pergaminho, cera, pena, papel rasgando).
 
 Cuidados: o overlay do zoom vai para o `<body>` (`<Teleport>`); a página sincroniza `allTasks` com a store

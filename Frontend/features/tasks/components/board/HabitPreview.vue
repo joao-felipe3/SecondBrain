@@ -79,7 +79,7 @@
 <script setup>
 import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
-import { notify } from '~/composables/ui/useNotice';
+import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { shortRuleLabel, streakUnit } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
 
@@ -94,7 +94,6 @@ const emit = defineEmits(['complete-habit', 'skip-habit']);
 const taskStore = useTaskStore();
 const titleRef = ref(null);
 const isTruncated = ref(false);
-const isLoading = ref(false);
 let resizeObserver = null;
 
 const isDone = computed(() => Boolean(habit?.isConcluded) || habit?.status === 'done');
@@ -175,40 +174,15 @@ watch(
   () => nextTick(checkTruncated),
 );
 
-async function handleComplete() {
-  isLoading.value = true;
-  try {
-    const result = await taskStore.handleRecurringCompletion(habit._id);
-    if (result.success) {
-      emit('complete-habit', habit._id);
-    }
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-async function handleResume() {
-  isLoading.value = true;
-  try {
-    const result = await taskStore.changeHabitSeries(habit._id, 'resume');
-    if (result.success) notify('Hábito retomado, de hoje em diante.', 'success');
-    else notify('Não foi possível retomar o hábito agora. Tente de novo.', 'error');
-  } finally {
-    isLoading.value = false;
-  }
-}
-
-async function handleSkip() {
-  isLoading.value = true;
-  try {
-    const result = await taskStore.skipRecurringTask(habit._id);
-    if (result.success) {
-      emit('skip-habit', habit._id);
-    }
-  } finally {
-    isLoading.value = false;
-  }
-}
+const {
+  isLoading,
+  complete: handleComplete,
+  skip: handleSkip,
+  resume: handleResume,
+} = useHabitCard(() => habit._id, {
+  onComplete: () => emit('complete-habit', habit._id),
+  onSkip: () => emit('skip-habit', habit._id),
+});
 </script>
 
 <style scoped>

@@ -1,0 +1,36 @@
+// O que uma missão mostra em uma linha, no celular: prazo em palavras, minutos e projeto (mural, agenda e saguão).
+import { dayKey, dayToDate } from '~/composables/utils/dayKeys';
+import { daysUntilDue, isTaskDone, taskDayKey } from '~/composables/utils/taskDates';
+
+const WEEKDAYS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+
+/** "Hoje", "Amanhã", "Sexta" (até 6 dias), "14/01"; atrasada diz desde quando. */
+export function dueText(task: any, now = new Date()): string {
+  const day = taskDayKey(task);
+  const left = daysUntilDue(task, dayKey(now));
+  if (!day || left === null) return 'Sem prazo';
+  const date = dayToDate(day);
+  const short = `${String(date.getDate()).padStart(2, '0')}/${String(date.getMonth() + 1).padStart(2, '0')}`;
+  if (left < 0) return isTaskDone(task) ? short : left === -1 ? 'Venceu ontem' : `Venceu em ${short}`;
+  if (left === 0) return 'Hoje';
+  if (left === 1) return 'Amanhã';
+  return left < 7 ? WEEKDAYS[date.getDay()]! : short;
+}
+
+/** 52 min · 1h30 · 4h; vazio sem estimativa. */
+export function minutesText(minutes: unknown): string {
+  const total = Math.round(Number(minutes) || 0);
+  if (total <= 0) return '';
+  if (total < 60) return `${total} min`;
+  const rest = total % 60;
+  return `${Math.floor(total / 60)}h${rest ? String(rest).padStart(2, '0') : ''}`;
+}
+
+/** O nome do projeto de uma tarefa que guarda o id, o nome ou o objeto inteiro. */
+export function projectName(task: any, projects: ReadonlyArray<{ _id?: any; name?: string }>): string {
+  const project = task?.project;
+  if (!project) return '';
+  if (typeof project === 'object') return String(project.name ?? '');
+  const found = projects.find((p) => String(p._id) === String(project) || p.name === project);
+  return found?.name ?? '';
+}

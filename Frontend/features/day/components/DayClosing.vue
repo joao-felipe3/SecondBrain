@@ -258,13 +258,13 @@ async function finish() {
   max-width: calc(100vw - 24px);
   box-sizing: border-box;
 }
-@media (max-width: 640px) {
-  .late {
-    bottom: 140px;
-    flex-wrap: wrap;
-    justify-content: center;
-    text-align: center;
-  }
+html.is-phone .late {
+  bottom: calc(var(--phone-bar) + 72px);
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 14px;
+  font-size: 0.94rem;
+  text-align: center;
 }
 .closing-backdrop {
   position: fixed;
@@ -524,16 +524,15 @@ async function finish() {
   cursor: pointer;
 }
 @media (max-width: 640px) {
-  /* as barras flutuantes (Foco, vigília) ficam por cima: o fim do painel precisa rolar acima delas */
   .closing {
-    padding: 20px 18px 120px;
+    padding: 20px 18px;
   }
   .seg {
     width: 100%;
   }
   .seg-btn {
-    flex: 1;
-    padding: 5px 4px;
+    flex: 1 1 auto;
+    padding: 5px 2px;
   }
 }
 </style>

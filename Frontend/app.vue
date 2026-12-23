@@ -7,6 +7,7 @@
       <!-- pede a senha quando a sessão falta ou vence; a página continua montada por baixo -->
       <LoginGate />
       <GuildRoomNav v-if="!isFocusMode" />
+      <PhoneBar v-if="isPhone && !isFocusMode" />
       <NoticeHost />
       <ConfirmHost />
       <SearchPalette />
@@ -57,6 +58,8 @@ import GentleInterventionCard from '~/features/monitoring/components/GentleInter
 import VigilTowerDrawer from '~/features/monitoring/components/VigilTowerDrawer.vue';
 import { useFocusMode } from '~/composables/ui/useFocusMode';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
+import PhoneBar from '~/components/phone/PhoneBar.vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useAppBootstrap } from '~/composables/ui/useAppBootstrap';
 import { useCharacter } from '~/composables/useCharacter';
 import { useAlertsStore } from '~/stores/alerts';
@@ -68,6 +71,7 @@ import { useGuardianFocus } from '~/features/monitoring/composables/useGuardianF
 import { useLootDrops } from '~/features/loot/composables/useLootDrops';
 
 const { isFocusMode } = useFocusMode();
+const { isPhone } = usePhoneLayout();
 const userId = getUserId();
 const { interventions } = useMonitoring();
 const vitalFirst = computed(() => interventions.value[0]?.origin === 'vitals');

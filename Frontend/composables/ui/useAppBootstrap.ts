@@ -5,6 +5,7 @@ import {
   preloadImage,
   preloadWithConcurrency,
 } from '~/features/hall/composables/useHallLife';
+import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { usePlayerStore } from '~/stores/player';
@@ -16,6 +17,10 @@ const SCENE_IMAGES = [
   '/imagens/Projects-expandido.webp',
   '/imagens/Calendar-expandido.webp',
 ] as const;
+/** No celular as salas usam só os recortes (`scripts/phone-art.py`): nada da cena inteira é baixado. */
+const PHONE_IMAGES = ['hall', 'mural', 'plank', 'library', 'calendar'].map(
+  (name) => `/imagens/phone/${name}.webp`,
+);
 const API_TIMEOUT_MS = 12_000;
 
 const isBootstrapping = ref(false);
@@ -101,7 +106,9 @@ export function useAppBootstrap() {
     const taskStore = useTaskStore();
     const projectStore = useProjectStore();
     const essentialImages = Array.from(
-      new Set<string>([...SCENE_IMAGES, ...preloadHallAssetPlan().essential]),
+      new Set<string>(
+        isPhoneLayout() ? PHONE_IMAGES : [...SCENE_IMAGES, ...preloadHallAssetPlan().essential],
+      ),
     );
 
     const apiStepCount = 4;

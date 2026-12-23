@@ -22,6 +22,7 @@ export default defineNuxtConfig({
     '~/assets/css/diegetic-containers.css',
     '~/assets/css/tailwind.css',
     '~/assets/main.css',
+    '~/assets/css/phone.css',
     '~/assets/styles/custom-input.css',
   ],
 

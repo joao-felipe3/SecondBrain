@@ -1,0 +1,44 @@
+"""Recortes da arte das salas para o celular (public/imagens/phone).
+
+A arte das salas foi pintada para telas deitadas. No celular cada sala mostra só um pedaço dela, na faixa do topo
+(`components/layout/PhoneRoom.vue`). Rode de `Frontend/` depois de trocar a arte de uma sala:
+
+    python scripts/phone-art.py
+"""
+
+from pathlib import Path
+
+from PIL import Image
+
+ART = Path('public/imagens')
+OUT = ART / 'phone'
+
+# nome: (arte, x, y, largura em fração da imagem, proporção largura/altura, largura final em px)
+CROPS = {
+    'hall': ('Entrada-expandida', 0.27, 0.17, 0.40, 360 / 330, 1080),
+    'mural': ('Mural-expandido', 0.14, 0.0, 0.42, 2.4, 1080),
+    'library': ('Projects-expandido', 0.29, 0.0, 0.42, 2.4, 1080),
+    'calendar': ('Calendar-expandido', 0.0, 0.44, 0.30, 2.4, 1080),
+    'day': ('Day-expandido', 0.66, 0.17, 0.33, 2.4, 1080),
+    'shop': ('Shop-expandido', 0.13, 0.43, 0.36, 2.4, 1080),
+    'chronicles': ('Chronicles-expandido', 0.29, 0.10, 0.42, 2.4, 1080),
+    'plank': ('Mural-expandido', 0.215, 0.36, 0.12, 1, 500),
+}
+
+
+def main() -> None:
+    OUT.mkdir(exist_ok=True)
+    for name, (art, x, y, w, ratio, width) in CROPS.items():
+        image = Image.open(ART / f'{art}.webp').convert('RGB')
+        left, top = x * image.width, y * image.height
+        crop_w = w * image.width
+        box = (round(left), round(top), round(left + crop_w), round(top + crop_w / ratio))
+        if box[2] > image.width or box[3] > image.height:
+            raise SystemExit(f'{name}: o recorte {box} passa da arte {image.size}')
+        target = OUT / f'{name}.webp'
+        image.crop(box).resize((width, round(width / ratio)), Image.LANCZOS).save(target, quality=76, method=6)
+        print(f'{name}: {target.stat().st_size // 1024} KB')
+
+
+if __name__ == '__main__':
+    main()

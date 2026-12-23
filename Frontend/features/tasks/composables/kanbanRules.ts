@@ -144,3 +144,14 @@ export function withoutArchivedOpenTasks<T extends { project?: unknown; isConclu
       : String(project ?? '');
   return tasks.filter((task) => task.isConcluded === true || !archived.has(projectId(task.project)));
 }
+
+/** Quantas missões há em cada situação, pela conta do mural: sem os modelos de hábito e as cumpridas antigas. */
+export function boardCounts(tasks: any[]): Record<KanbanColumnStatus, number> {
+  const counts = { todo: 0, doing: 0, done: 0 };
+  for (const task of tasks) {
+    if (task?.recurringRule && task.isRecurringInstance === false && !task.parentRecurringId) continue;
+    const status = getEffectiveStatus(task);
+    if (status !== 'done' || isDoneVisible(task)) counts[status] += 1;
+  }
+  return counts;
+}

@@ -136,11 +136,11 @@ export function boardCssVars(mode: StageMode = TASKS_STAGE_MODE): Record<string,
 }
 
 /**
- * Modo compacto (diário com abas, sem cena): retrato, largura < 640 (igual ao `useResponsive`)
- * ou altura < 560 (celular deitado não comporta o quadro de 3 colunas legível).
+ * Sem lugar para a cena (vira a lista do celular): em pé ou com menos de 960 px (a regra de `usePhoneLayout`), ou
+ * com altura < 560, em que o quadro de 3 colunas não fica legível nem no computador.
  */
 export function isCompactMural(width: number, height: number): boolean {
-  return height > width || width < 640 || height < 560;
+  return height > width || width < 960 || height < 560;
 }
 
 /**
@@ -148,7 +148,6 @@ export function isCompactMural(width: number, height: number): boolean {
  * mantém a folha legível (`minScale`), sem passar de `maxScale`. Se nem 2 cabem, 1 por linha um pouco
  * maior. A folha tem 160x200 px antes da escala.
  * - cena (padrão): até 2 por linha, no máximo o tamanho do kanban antigo (0.85);
- * - diário: até 4 por linha e escala 1, para o tablet em pé não ficar com folhas minúsculas.
  */
 export const PAPER_SIZE = { width: 160, height: 200 } as const;
 
@@ -174,9 +173,6 @@ export const SCENE_PAPER_LAYOUT: PaperLayoutOptions = {
 
 /** quanto a área das folhas avança sobre os postes, de cada lado (fração da largura do palco) */
 export const SCENE_PAPER_BLEED = 0.014;
-
-// no diário a folha é lida de perto no celular: mais colunas só se cada folha ficar >= 0.8
-export const JOURNAL_PAPER_LAYOUT: PaperLayoutOptions = { maxPerRow: 4, maxScale: 1, minScale: 0.8 };
 
 export function paperLayoutForWidth(
   panelWidth: number,

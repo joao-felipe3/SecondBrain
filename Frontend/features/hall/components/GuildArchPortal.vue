@@ -1,5 +1,5 @@
 <template>
-  <div :class="{ 'is-mobile-portal': isMobile }">
+  <div>
     <!-- CAMADA DE OVERLAY SVG PARA ALINHAMENTO PRECISO (VIEWBOX 1000 x 562.5) -->
     <svg class="guild-svg-overlay" viewBox="0 0 1000 562.5" preserveAspectRatio="none">
       <defs>
@@ -43,14 +43,11 @@
           height="562.5"
           fill="url(#portal-glow-gradient)"
           class="arch-internal-glow"
-          :class="{ 'is-hovered': isHovered, 'is-mobile-idle': isMobile && !isHovered }"
+          :class="{ 'is-hovered': isHovered }"
         />
 
         <!-- VÓRTICE DE NÉVOA RÚNICA (ATIVADO NO HOVER / TAP DO ARCO) -->
-        <g
-          class="runic-fog-group"
-          :class="{ 'is-active': isHovered, 'is-mobile-idle': isMobile && !isHovered }"
-        >
+        <g class="runic-fog-group" :class="{ 'is-active': isHovered }">
           <ellipse
             cx="144"
             cy="320"
@@ -73,7 +70,7 @@
       <!-- CONTORNO DE ENERGIA RÚNICA NÍTIDO NO PERFIL DA PEDRA -->
       <path
         class="portal-energy-contour"
-        :class="{ 'is-active': isHovered, 'is-mobile-idle': isMobile && !isHovered }"
+        :class="{ 'is-active': isHovered }"
         d="M 44 460 L 40 240 Q 52 114 128 114 Q 200 128 200 240 L 200 390"
         fill="none"
         stroke="#ffe082"
@@ -95,10 +92,7 @@
     </svg>
 
     <!-- ETIQUETA FLUTUANTE DINÂMICA (⚔️ Mural de Missões) -->
-    <div
-      class="floating-arch-tag left-arch-tag"
-      :class="{ 'is-visible': isHovered, 'is-mobile-tag': isMobile }"
-    >
+    <div class="floating-arch-tag left-arch-tag" :class="{ 'is-visible': isHovered }">
       <div class="arch-tag-content">
         <UiWaxSeal color="red" size="sm" icon="⚔️" />
         <span class="arch-tag-text">Mural de Missões</span>
@@ -111,8 +105,7 @@
 import UiWaxSeal from '~/components/ui/diegetic/UiWaxSeal.vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
-const props = defineProps<{
-  isMobile: boolean;
+defineProps<{
   isHovered: boolean;
 }>();
 
@@ -125,16 +118,11 @@ const emit = defineEmits<{
 const { playPortalHumSound } = useGuildAudio();
 
 function handleMouseEnter() {
-  if (props.isMobile) return;
   playPortalHumSound();
   emit('hover');
 }
 
 function handleClick() {
-  if (props.isMobile) {
-    playPortalHumSound();
-    emit('hover');
-  }
   emit('click');
 }
 </script>
@@ -188,11 +176,6 @@ function handleClick() {
   pointer-events: none;
 }
 
-.arch-internal-glow.is-mobile-idle {
-  opacity: 0.14;
-  animation: hoverGlowPulse 3.2s ease-in-out infinite alternate;
-}
-
 .arch-internal-glow.is-hovered {
   opacity: 0.28;
   animation: hoverGlowPulse 2.4s ease-in-out infinite alternate;
@@ -221,10 +204,6 @@ function handleClick() {
   pointer-events: none;
 }
 
-.runic-fog-group.is-mobile-idle {
-  opacity: 0.22;
-}
-
 .runic-fog-group.is-active {
   opacity: 0.45;
 }
@@ -233,13 +212,11 @@ function handleClick() {
   transform-origin: 144px 320px;
 }
 
-.runic-fog-group.is-active .mist-layer-1,
-.runic-fog-group.is-mobile-idle .mist-layer-1 {
+.runic-fog-group.is-active .mist-layer-1 {
   animation: mistSwirlOne 6s ease-in-out infinite alternate;
 }
 
-.runic-fog-group.is-active .mist-layer-2,
-.runic-fog-group.is-mobile-idle .mist-layer-2 {
+.runic-fog-group.is-active .mist-layer-2 {
   animation: mistSwirlTwo 4.5s ease-in-out infinite alternate;
 }
 
@@ -285,12 +262,6 @@ function handleClick() {
   z-index: 1;
 }
 
-.portal-energy-contour.is-mobile-idle {
-  opacity: 0.45;
-  stroke-dashoffset: 0;
-  animation: contourPulse 2.8s ease-in-out infinite alternate;
-}
-
 .portal-energy-contour.is-active {
   opacity: 0.9;
   stroke-dashoffset: 0;
@@ -325,14 +296,6 @@ function handleClick() {
 .floating-arch-tag.left-arch-tag.is-visible {
   opacity: 1;
   transform: translate(-50%, -50%);
-}
-
-.floating-arch-tag.left-arch-tag.is-mobile-tag .arch-tag-content {
-  padding: 0.35rem 0.75rem;
-}
-
-.floating-arch-tag.left-arch-tag.is-mobile-tag .arch-tag-text {
-  font-size: 0.8rem;
 }
 
 .arch-tag-content {

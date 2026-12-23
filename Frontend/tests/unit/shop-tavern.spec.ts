@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import GuildBackDoorPortal from '~/features/hall/components/GuildBackDoorPortal.vue';
-import GuildMobileJournal from '~/features/hall/components/GuildMobileJournal.vue';
 import ShopRoom from '~/features/shop/components/ShopRoom.vue';
 import { SHOP_RECTS, isCompactShop } from '~/features/shop/composables/useShopScene';
 import { useUiGuildStore } from '~/stores/uiGuild';
@@ -139,14 +138,6 @@ describe('porta do fundo do saguão (Taverna)', () => {
     const w = mount(GuildBackDoorPortal, { props: { forceOpen: true, isTransitioning: true } });
     expect(w.find('.back-door').classes()).toContain('is-lit');
     expect(w.find('.door-hit').attributes('disabled')).toBeDefined();
-  });
-
-  it('no celular, o diário tem a Taverna', async () => {
-    const w = mount(GuildMobileJournal, { props: { isMobile: true } });
-    const buttons = w.findAll('.journal-btn');
-    expect(buttons.map((b) => b.find('.journal-label').text())).toContain('Taverna');
-    await buttons.find((b) => b.find('.journal-label').text() === 'Taverna')!.trigger('click');
-    expect(w.emitted('navigateShop')).toHaveLength(1);
   });
 });
 

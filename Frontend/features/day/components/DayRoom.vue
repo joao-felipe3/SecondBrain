@@ -197,23 +197,26 @@
       </nav>
     </div>
 
-    <!-- Celular e telas estreitas: as janelas do dia em lista vertical -->
-    <DayMobile
-      v-else-if="layoutMode === 'mobile'"
+    <!-- Celular: as janelas do dia em lista, com a fita de missões à mão -->
+    <PhoneDay
+      v-else-if="layoutMode === 'phone'"
       :day="day"
-      :title="title"
+      :title="shortTitle"
       :selected="selected"
       :sortable="sortable"
+      :tray-sortable="traySortable"
       @select="toggleSelected"
       @move="place"
       @reschedule="reschedule"
       @pick-window="onPickWindow"
       @complete-anchor="onCompleteAnchor"
-      @distribute="distribute"
+      @distribute="
+        selected = null;
+        distribute();
+      "
       @close-day="closing.show(day.date.value)"
       @open-anchor="anchorPanel.show"
       @edit-routine="routine.show()"
-      @back="goBack"
     />
 
     <p v-if="notice" class="notice" role="status">
@@ -230,7 +233,7 @@
     </p>
 
     <EffortHint
-      v-else-if="forecast && !effortPrompt && (layoutMode === 'mobile' || !showNow)"
+      v-else-if="forecast && !effortPrompt && (layoutMode === 'phone' || !showNow)"
       :forecast="forecast"
       :busy="nudging"
       @nudge="onNudge"
@@ -275,7 +278,7 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
@@ -286,7 +289,6 @@ import {
   DAY_TIMELINE_CAP,
   rectStyle,
 } from '~/features/day/composables/useDayScene';
-import { isCompactCalendar } from '~/features/calendar/composables/useCalendarScene';
 import { addDays, dayToDate, dayToDeadline, deadlineDay } from '~/composables/utils/dayKeys';
 import { canEnter } from '~/composables/utils/dayMoves';
 import { clock } from '~/composables/utils/dayAllocation';
@@ -300,7 +302,7 @@ import DayTray from '~/features/day/components/DayTray.vue';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import EffortHint from '~/features/day/components/EffortHint.vue';
 import type { NudgeDirection } from '~/features/day/composables/useDayEffort';
-import DayMobile from '~/features/day/components/DayMobile.vue';
+import PhoneDay from '~/features/day/components/PhoneDay.vue';
 import DayProps from '~/features/day/components/DayProps.vue';
 import DayLights from '~/features/day/components/DayLights.vue';
 import DayFlames from '~/features/day/components/DayFlames.vue';
@@ -310,6 +312,7 @@ import DayInsightsDrawer from '~/features/day/components/DayInsightsDrawer.vue';
 import FreshStartModal from '~/features/cognitive/components/FreshStartModal.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useSettings } from '~/composables/useSettings';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { getUserId } from '~/composables/utils/userId';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import AnchorPanel from '~/features/day/components/AnchorPanel.vue';
@@ -374,7 +377,6 @@ function startClock() {
 }
 
 const route = useRoute();
-const router = useRouter();
 const uiGuild = useUiGuildStore();
 const day = useDay();
 const closing = useDayClosing();
@@ -393,9 +395,8 @@ const durability = useDurability();
 const maker = useMakerBlock();
 
 /** Só decidido no cliente (nulo no servidor), para o HTML do servidor não divergir do da hidratação. */
-const layoutMode = ref<'scene' | 'mobile' | null>(null);
-const checkLayout = () =>
-  (layoutMode.value = isCompactCalendar(window.innerWidth, window.innerHeight) ? 'mobile' : 'scene');
+const { isPhone } = usePhoneLayout();
+const layoutMode = computed(() => (isPhone.value === null ? null : isPhone.value ? 'phone' : 'scene'));
 
 const title = computed(() => {
   const text = new Intl.DateTimeFormat('pt-BR', {
@@ -405,6 +406,11 @@ const title = computed(() => {
   }).format(dayToDate(day.date.value));
   return text.charAt(0).toUpperCase() + text.slice(1);
 });
+
+/** "Quarta, 23 dez": no celular o título divide a linha com as setas. */
+const shortTitle = computed(() =>
+  title.value.replace('-feira', '').replace(/ de (\p{L}{3})\p{L}*$/u, ' $1'),
+);
 
 /** A placa tem duas linhas (dia da semana e data): numa só o texto passava da madeira. */
 const titleParts = computed(() => {
@@ -584,8 +590,6 @@ const dueAnchor = computed(
   () => day.anchors.value.filter((a) => a.status !== 'done' && a.end <= minute.value).at(-1) ?? null,
 );
 
-const goBack = () => void router.push('/');
-
 watch(
   () => [route?.query?.task, route?.query?.decompose] as const,
   ([q, decompose]) => {
@@ -604,7 +608,6 @@ watch(
 
 onMounted(() => {
   uiGuild.setActiveRoom('day');
-  checkLayout();
   startClock();
   void durability.fetchDurability();
   if (freshStartEnabled.value) {
@@ -620,11 +623,9 @@ onMounted(() => {
       })
       .catch(() => undefined);
   }
-  window.addEventListener('resize', checkLayout);
   window.addEventListener('keydown', onEscape);
 });
 onBeforeUnmount(() => {
-  window.removeEventListener('resize', checkLayout);
   window.removeEventListener('keydown', onEscape);
   if (noticeTimer) clearTimeout(noticeTimer);
   if (clockTimer) clearInterval(clockTimer);
@@ -970,12 +971,23 @@ onBeforeUnmount(() => {
   box-sizing: border-box;
 }
 /* no celular, acima dos botões flutuantes */
-@media (max-width: 640px) {
-  .notice {
-    top: auto;
-    bottom: 92px;
-  }
+/* no celular, acima do botão preso e da barra de baixo */
+html.is-phone .notice {
+  position: fixed;
+  top: auto;
+  bottom: calc(var(--phone-bar) + 72px);
+  width: calc(100vw - 28px);
+  max-width: 460px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.9rem;
 }
+
+html.is-phone .notice-action {
+  min-height: 40px;
+  padding: 4px 12px;
+}
+
 .notice-action {
   border: 1px solid #c8923a;
   border-radius: 0.3rem;

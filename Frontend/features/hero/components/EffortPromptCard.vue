@@ -68,7 +68,8 @@ onBeforeUnmount(stop);
 .effort {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  /* no celular, acima da barra de baixo */
+  bottom: calc(var(--phone-bar, 0px) + 18px);
   z-index: 965;
   width: min(430px, calc(100vw - 32px));
   box-sizing: border-box;

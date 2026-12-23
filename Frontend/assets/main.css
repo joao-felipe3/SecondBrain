@@ -1,26 +1,19 @@
 * {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-  }
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-  html, body {
-    font-family: 'Poppins', sans-serif;
-  }
+html,
+body {
+  font-family: 'Poppins', sans-serif;
+}
 
-  :root {
-    --gradient-primary: linear-gradient(45deg, #002697, #005AC9, #00C8FF);
-    --gradient-primary-dark: linear-gradient(45deg, #001A6A, #00408F, #0096CC);
-  }
-  
-  .text-shadow-white {
-    text-shadow: 0 0 6px white;
-  }
+:root {
+  --gradient-primary: linear-gradient(45deg, #002697, #005ac9, #00c8ff);
+  --gradient-primary-dark: linear-gradient(45deg, #001a6a, #00408f, #0096cc);
+}
 
-/* Telas estreitas: com uma janela aberta (ou a Descarga), os botões flutuantes saem da frente. As do Vuetify
-   ficam de fora: já cobrem os botões e, depois de fechadas, continuam no documento. */
-@media (max-width: 960px) {
-  body:has([aria-modal='true']:not(.v-overlay *), .bd-panel) :is(.pw-root, .sentinel-pill, .room-nav) {
-    visibility: hidden;
-  }
+.text-shadow-white {
+  text-shadow: 0 0 6px white;
 }

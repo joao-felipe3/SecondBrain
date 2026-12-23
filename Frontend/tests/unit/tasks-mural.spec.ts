@@ -15,7 +15,6 @@ import {
   boardCssVars,
   isCompactMural,
   paperLayoutForWidth,
-  JOURNAL_PAPER_LAYOUT,
   SCENE_PAPER_LAYOUT,
   PAPER_SIZE,
   SCENE_PAPER_BLEED,
@@ -147,7 +146,7 @@ describe('useTasksScene: geometria do quadro pintado', () => {
   });
 });
 
-describe('isCompactMural: cena x diário', () => {
+describe('isCompactMural: cena x celular', () => {
   it.each([
     [1920, 1080, false],
     [2560, 1080, false],
@@ -167,15 +166,6 @@ describe('paperLayoutForWidth', () => {
   it('nunca passa da escala antiga com 2 por linha', () => {
     expect(paperLayoutForWidth(600)).toEqual({ perRow: 2, scale: 0.85 });
   });
-  it('no diário o tablet em pé ganha mais folhas por linha e maiores', () => {
-    const tablet = paperLayoutForWidth(728, JOURNAL_PAPER_LAYOUT);
-    expect(tablet.perRow).toBe(4);
-    expect(tablet.scale).toBe(1);
-    const phone = paperLayoutForWidth(330, JOURNAL_PAPER_LAYOUT);
-    expect(phone.perRow).toBe(2);
-    expect(phone.scale).toBeGreaterThan(0.9);
-  });
-
   it('troca para 1 por linha quando 2 ficariam ilegíveis', () => {
     const l = paperLayoutForWidth(200);
     expect(l.perRow).toBe(1);

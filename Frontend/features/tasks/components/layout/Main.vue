@@ -1,5 +1,5 @@
 <template>
-  <!-- `scene`: kanban sobre os painéis pintados do mural (palco 16:9); `journal`: diário com abas -->
+  <!-- `scene`: kanban sobre os painéis pintados do mural (palco 16:9); `phone`: abas e linhas -->
   <div class="task-main" :class="`main-${layout}`">
     <ClientOnly>
       <TaskKanbanBoard
@@ -36,7 +36,7 @@
       </template>
     </ClientOnly>
 
-    <!-- botão de novo contrato sentado no trilho inferior do quadro (no diário fica na prancha da página) -->
+    <!-- botão de novo contrato sentado no trilho inferior do quadro (no celular fica acima da barra de baixo, na página) -->
     <transition name="fade" appear>
       <div v-if="!zoomed && layout === 'scene'" class="create-anchor">
         <!-- tábua de madeira com ferragens, no mesmo estilo do quadro -->
@@ -62,7 +62,6 @@ const props = defineProps({
   zoomed: { type: Boolean, default: false },
   initialZoomedTask: { type: Object, default: null },
   allTasks: { type: Array, default: () => [] },
-  isMobile: { type: Boolean, default: false },
   viewMode: { type: String, default: 'kanban' },
   projectFilter: { type: String, default: '' },
   typeFilter: { type: String, default: '' },
@@ -155,13 +154,6 @@ async function manualRefresh() {
 .main-scene {
   position: absolute;
   inset: 0;
-}
-
-.main-journal {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
 }
 
 /* centro do trilho inferior do quadro (variáveis --rail-* do palco, em cqw/cqh) */
