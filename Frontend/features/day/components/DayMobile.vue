@@ -135,6 +135,7 @@
         Atrasei, reorganizar
       </button>
       <button type="button" class="distribute" @click="$emit('close-day')">Encerrar o dia</button>
+      <button type="button" class="distribute" @click="$emit('open-insights')">Diário</button>
       <button type="button" class="distribute" @click="$emit('edit-routine')">Rotina</button>
     </section>
   </div>
@@ -161,6 +162,7 @@ defineEmits<{
   (e: 'distribute'): void;
   (e: 'close-day'): void;
   (e: 'open-anchor', blockId: string): void;
+  (e: 'open-insights'): void;
   (e: 'edit-routine'): void;
   (e: 'back'): void;
 }>();

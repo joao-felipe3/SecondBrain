@@ -169,6 +169,37 @@ export class EffortService {
     return this.estimate(facts, input.minutes, [answer, ...answers]);
   }
 
+  /** As respostas de RPE por `tarefa:dia`, para o diário de treino. */
+  async answersByDay(
+    userId: string,
+    taskIds: string[],
+    from: string,
+    to: string,
+  ): Promise<Map<string, number>> {
+    if (!taskIds.length) return new Map();
+    const rows = await this.logs
+      .find({
+        userId: { $eq: userId },
+        taskId: { $in: taskIds },
+        type: 'done',
+        day: { $gte: String(from), $lte: String(to) },
+        rpe: { $ne: null },
+      })
+      .select({ taskId: 1, day: 1, rpe: 1 })
+      .lean();
+    return new Map(rows.map((row) => [`${row.taskId}:${row.day}`, row.rpe as number]));
+  }
+
+  /** Quando a tarefa foi concluída pela última vez, se o app registrou. */
+  async doneAt(userId: string, taskId: string): Promise<Date | null> {
+    const row = await this.logs
+      .findOne({ userId: { $eq: userId }, taskId: { $eq: taskId }, type: 'done' })
+      .sort({ occurredAt: -1 })
+      .select('occurredAt')
+      .lean();
+    return row?.occurredAt ?? null;
+  }
+
   // ------------------------------------------------------------------------------------------------------ previsão
 
   /** O custo previsto das tarefas do dia e a Energia que há para elas. */

@@ -15,6 +15,7 @@ import {
   playFocusEndSound,
   playSprintEndSound,
 } from '~/composables/audio/focusSounds';
+import { offerQualityFor } from '~/composables/useSessionQuality';
 import { getUserId } from '~/composables/utils/userId';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
@@ -140,7 +141,7 @@ export function usePomodoro() {
       while (queue.value.length) {
         const item = queue.value[0]!;
         try {
-          await post(`/pomodoro/sessions/${item.userId}`, item.record);
+          offerQualityFor(await post(`/pomodoro/sessions/${item.userId}`, item.record), item.record);
           sent += 1;
         } catch (error) {
           // 400 e 422: o servidor nunca vai aceitar este registro. O resto (rede, 5xx...) fica para a próxima vez

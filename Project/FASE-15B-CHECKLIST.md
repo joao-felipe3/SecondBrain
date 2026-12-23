@@ -1,19 +1,19 @@
 # Fase 15B: checklist do Espelho, da Carga e do Plano Pessoal
 
-Ainda não começou. Os números entre parênteses são os itens da Fase 15 em [REQUISITOS.md](REQUISITOS.md). Vem depois da
+Branch `feat/phase-15b-mirror`. Os números entre parênteses são os itens da Fase 15 em [REQUISITOS.md](REQUISITOS.md). Vem depois da
 [Fase 15A](FASE-15A-CHECKLIST.md), que registra o trabalho feito sem cronômetro.
 
 Rota nova usa `@CurrentUser()` e nunca recebe `:userId` ([ADR-025](adr/025-single-owner-session.md)). O tom é sempre de
 investigação, nunca de cobrança (17), e nenhum bloco impede de encerrar o dia
 ([ADR-024](adr/024-progress-suggestions-and-city-places.md)).
 
+## Decidido em 23/12/2026
+
+- **Nota da sessão:** de 1 a 5, opcional, só em sessões de 25 min ou mais.
+
 ## A decidir antes de programar
 
 Perguntas para a pessoa dona do app. O texto entre parênteses é a sugestão, não uma decisão.
-
-**Antes da Fatia 1**
-
-- [ ] Quem dá a nota de qualidade de 1 a 5 de uma sessão, e quando? (Opcional, só em sessões de 25 min ou mais.)
 
 **Antes da Fatia 2**
 
@@ -48,10 +48,11 @@ Perguntas para a pessoa dona do app. O texto entre parênteses é a sugestão, n
 
 Vem primeiro porque as outras leem os mesmos dados.
 
-- [ ] Linha do tempo das sessões com duração, foco, interrupções, RPE e qualidade de 1 a 5 (25).
-- [ ] Deixar claro o que foi medido com cronômetro e o que foi confirmado depois (25).
-- [ ] Guardar cada adiamento com a data. Hoje a tarefa só tem o total em `postponeCount` (12).
-- [ ] Uma leitura única do histórico da tarefa: criação, início, pausas, adiamentos e conclusão (12).
+- [x] Linha do tempo das sessões com duração, foco, interrupções, RPE e qualidade de 1 a 5 (25).
+- [x] Deixar claro o que foi medido com cronômetro e o que foi confirmado depois (25).
+- [x] Guardar cada adiamento com a data, em `task_history`. Os antigos continuam só como total, porque a data deles nunca
+      foi guardada (12).
+- [x] Uma leitura única do histórico da tarefa: criação, início, pausas, adiamentos e conclusão (12).
 
 ## Fatia 2: conversa curta ao terminar
 
