@@ -7,27 +7,11 @@
     @update:model-value="handleDialogUpdate"
   >
     <v-card class="completion-feedback-modal" elevation="12">
-      <!-- fora dos dois estados: o selo bate uma vez só, enquanto o texto ainda carrega -->
-      <span v-if="sealed" class="done-seal" data-testid="done-seal" aria-hidden="true">✓</span>
-      <!-- Loading State with Skip always visible -->
-      <div v-if="loading.feedback" class="loading-section">
-        <v-progress-circular indeterminate color="#6e3208" size="48" />
-        <p class="loading-text mt-4">Consultando o escriba...</p>
-        <button
-          type="button"
-          class="skip-btn skip-btn--loading"
-          data-testid="skip-feedback-btn"
-          @click="handleClose"
-        >
-          Pular agora
-        </button>
-      </div>
-
-      <template v-else-if="feedback">
+      <template v-if="feedback">
         <!-- Header -->
         <v-card-title class="modal-header">
           <div class="header-content">
-            <span v-if="sealed" class="seal-room" />
+            <span v-if="sealed" class="done-seal" data-testid="done-seal" aria-hidden="true">✓</span>
             <span v-else class="task-emoji">🎉</span>
             <div class="header-text">
               <h2>{{ feedback.celebration || 'Tarefa Concluída!' }}</h2>
@@ -46,10 +30,6 @@
         </v-card-title>
 
         <v-card-text class="modal-content">
-          <p v-if="isLocalFallback" class="fallback-notice">
-            Resumo local — escriba de IA indisponível no momento.
-          </p>
-
           <!-- Validation Summary Section -->
           <section v-if="feedback.validation" class="section validation-summary">
             <div class="section-header">
@@ -96,6 +76,22 @@
               <h3>Próximo Passo Sugerido</h3>
             </div>
             <p class="suggestion-callout__text">{{ suggestionText }}</p>
+          </section>
+
+          <!-- o comentário da IA custa crédito: só vem quando a pessoa pede -->
+          <section v-if="canAskScribe" class="section scribe">
+            <button
+              type="button"
+              class="action-btn action-btn--ghost"
+              data-testid="ask-scribe-btn"
+              :disabled="asking"
+              @click="askScribe"
+            >
+              {{ asking ? 'Consultando o escriba…' : 'Pedir um comentário do escriba (IA)' }}
+            </button>
+            <p v-if="scribeFailed" class="scribe-note" role="status">
+              O escriba não respondeu agora. O resumo acima continua valendo.
+            </p>
           </section>
 
           <!-- Structured Next Steps Suggestions Section -->
@@ -154,6 +150,23 @@
           </section>
         </v-card-text>
 
+        <!-- fora da parte que rola: a pergunta chega um instante depois e não empurra o que está sendo lido -->
+        <section
+          v-if="effort || effortGiven"
+          class="effort-question"
+          role="group"
+          aria-label="Esforço da tarefa"
+        >
+          <p v-if="effortGiven" class="scribe-note" role="status">
+            Esforço {{ effortGiven }} de 10 registrado.
+          </p>
+          <template v-else>
+            <h3>O quanto isso drenou sua barra?</h3>
+            <EffortScale @rate="rateEffort" />
+            <WhyLink id="effort-question" text="Por que perguntar?" />
+          </template>
+        </section>
+
         <!-- Loot Drop Animation -->
         <div v-if="showLootDrop" class="loot-drop-container">
           <div v-for="i in 15" :key="i" class="loot-drop" :style="getLootDropStyle(i)" />
@@ -186,9 +199,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { useSettings } from '~/composables/useSettings';
+import { useSuggestions } from '~/composables/useSuggestions';
+import EffortScale from '~/features/hero/components/EffortScale.vue';
 
 interface Props {
   isOpen: boolean;
@@ -216,7 +233,12 @@ const sealed = computed(() => settings.value.microCelebrationEnabled);
 const feedback = ref<Feedback | null>(null);
 const suggestionText = ref('');
 const suggestedSteps = ref<SuggestedStep[]>([]);
-const isLocalFallback = ref(false);
+/** O comentário da IA: quem está esperando a resposta, se já veio e se falhou. */
+const asking = ref(false);
+let scribeRequest = 0;
+const hasScribe = ref(false);
+const scribeFailed = ref(false);
+const canAskScribe = computed(() => !!props.task?._id && !hasScribe.value);
 const impedimentsAnswer = ref('');
 const impedimentOptions = ref([
   { key: 'none', label: 'Nenhum', text: 'Nenhum impedimento', action: null },
@@ -239,14 +261,23 @@ const selectedSteps = ref<number[]>([]);
 const includeLootDrop = ref(false);
 const showLootDrop = ref(false);
 
-const loading = ref({
-  feedback: false,
-});
-
 const saving = ref(false);
 const error = ref('');
 
 const api = useApiFetch();
+
+/** O esforço desta tarefa, que antes abria outro cartão depois deste painel. */
+const { isOn } = useSuggestions();
+const { prompt: effortPrompt, openPanel, closePanel, answer: answerEffort } = useEffortPrompt();
+const panelTask = ref<string | null>(null);
+const effortGiven = ref<number | null>(null);
+const effort = computed(
+  () => !!panelTask.value && effortPrompt.value?.taskId === panelTask.value && isOn('effort-question'),
+);
+function rateEffort(value: number) {
+  effortGiven.value = value;
+  void answerEffort(value);
+}
 
 function computeChecklistPercent(task: any): { percent: number; completed: number; total: number } {
   const checklist = Array.isArray(task?.checklist) ? task.checklist : [];
@@ -434,44 +465,41 @@ function getLootDropStyle(index: number) {
   } as Record<string, string>;
 }
 
-async function loadFeedback() {
-  if (!props.task?._id) {
-    const local = buildLocalFallbackFeedback();
-    feedback.value = local;
-    applySuggestion(local.suggestion);
-    isLocalFallback.value = true;
+/** Abre na hora, com o resumo feito aqui mesmo. */
+function openFeedback() {
+  resetModal();
+  const local = buildLocalFallbackFeedback();
+  feedback.value = local;
+  applySuggestion(local.suggestion);
+  if (!props.task?._id) return;
+  panelTask.value = String(props.task._id);
+  openPanel(panelTask.value);
+}
+
+async function askScribe() {
+  const taskId = panelTask.value;
+  if (!taskId || asking.value) return;
+  const request = ++scribeRequest;
+  asking.value = true;
+  scribeFailed.value = false;
+  let comment: Feedback | null = null;
+  try {
+    comment = toFeedbackResponse(
+      await api.fetch<unknown>(`/tasks/${taskId}/completion-feedback`, { method: 'POST', body: {} }),
+    );
+  } catch (err) {
+    console.warn('[CompletionFeedbackModal] O comentário da IA não veio:', err);
+  }
+  if (request !== scribeRequest) return; // o painel fechou enquanto a resposta vinha
+  asking.value = false;
+  if (!comment) {
+    scribeFailed.value = true;
     return;
   }
-
-  try {
-    loading.value.feedback = true;
-    error.value = '';
-    isLocalFallback.value = false;
-
-    const response = await api.fetch<unknown>(`/tasks/${props.task._id}/completion-feedback`, {
-      method: 'POST',
-      body: {},
-    });
-
-    const normalizedFeedback = toFeedbackResponse(response);
-    if (normalizedFeedback) {
-      feedback.value = normalizedFeedback;
-      applySuggestion(normalizedFeedback.suggestion);
-    } else {
-      const local = buildLocalFallbackFeedback();
-      feedback.value = local;
-      applySuggestion(local.suggestion);
-      isLocalFallback.value = true;
-    }
-  } catch (err) {
-    console.warn('[CompletionFeedbackModal] Using local fallback:', err);
-    const local = buildLocalFallbackFeedback();
-    feedback.value = local;
-    applySuggestion(local.suggestion);
-    isLocalFallback.value = true;
-  } finally {
-    loading.value.feedback = false;
-  }
+  hasScribe.value = true;
+  feedback.value = comment;
+  selectedSteps.value = [];
+  applySuggestion(comment.suggestion);
 }
 
 function toggleStep(index: number) {
@@ -545,21 +573,26 @@ function resetModal() {
   feedback.value = null;
   suggestionText.value = '';
   suggestedSteps.value = [];
-  isLocalFallback.value = false;
+  scribeRequest += 1;
+  asking.value = false;
+  hasScribe.value = false;
+  scribeFailed.value = false;
+  if (panelTask.value) closePanel(panelTask.value);
+  panelTask.value = null;
+  effortGiven.value = null;
   impedimentsAnswer.value = '';
   selectedImpedimentIndex.value = null;
   selectedSteps.value = [];
   includeLootDrop.value = false;
   showLootDrop.value = false;
   error.value = '';
-  loading.value.feedback = false;
 }
 
 watch(
   () => props.isOpen,
-  async (newVal) => {
+  (newVal) => {
     if (newVal) {
-      await loadFeedback();
+      openFeedback();
     } else {
       resetModal();
     }
@@ -568,9 +601,10 @@ watch(
 
 onMounted(() => {
   if (props.isOpen) {
-    void loadFeedback();
+    openFeedback();
   }
 });
+onBeforeUnmount(resetModal);
 </script>
 
 <style scoped src="./CompletionFeedbackModal.css"></style>

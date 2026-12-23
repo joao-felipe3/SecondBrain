@@ -4,13 +4,14 @@ import { createPinia, setActivePinia } from 'pinia';
 import PomodoroWidget from '~/features/pomodoro/components/PomodoroWidget.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
-import { resetPomodoroState } from '~/composables/usePomodoro';
+import ExecutionModeOverlay from '~/features/pomodoro/components/ExecutionModeOverlay.vue';
+import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
 import { exitFocusMode, handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
-import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
+import { resetCharacterState } from '~/composables/useCharacter';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => http }));
@@ -497,60 +498,58 @@ describe('PomodoroWidget: modo foco', () => {
   });
 });
 
-describe('PomodoroWidget: check-in no fim do foco (P-02)', () => {
-  const character = (nextInMinutes: number, status = 'active') => ({
-    status,
-    mood: nextInMinutes
-      ? { value: 'neutral', label: 'Neutro', at: '', today: true, nextInMinutes }
-      : null,
-  });
-  const loadCharacter = async (snap: unknown) => {
-    http.get.mockImplementation(async (url: string) => (url.startsWith('/character/') ? snap : []));
-    await useCharacter().fetchCharacter();
-  };
-  const focusUntilBreak = async () => {
+describe('PomodoroWidget: o que a pessoa anota não se perde', () => {
+  const debrief = { progress: 'Fechei a tabela', blocker: 'Falta o anexo' };
+  const startAndDebrief = async (elapsed: number) => {
     await mountWidget();
     await openPanel();
     await choose('Tarefa', 'b');
     await click('Iniciar foco');
-    expect(wrapper!.find('.focus-check-in').exists()).toBe(false); // focando, não pergunta
+    await vi.advanceTimersByTimeAsync(elapsed);
+    wrapper!.findComponent(ExecutionModeOverlay).vm.$emit('debrief', debrief);
+    await flushPromises();
+  };
+  const messages = () => useNotices().notices.value.map((notice) => notice.text);
+
+  it('encerrar com debrief guarda o texto na sessão', async () => {
+    await startAndDebrief(10 * 60_000);
+    expect(sessions().at(-1)).toMatchObject({ kind: 'focus', completed: false, debrief });
+    expect(messages()).toContain('Debrief registrado.');
+  });
+
+  it('se o relógio terminou antes, o texto vai para a Caixa de Descarga e a pausa segue', async () => {
+    http.post.mockImplementation(async (url: string) =>
+      url.endsWith('/brain-dump') ? { _id: 'n1' } : {},
+    );
+    await startAndDebrief(25 * 60_000 + 1000);
+    expect(http.post).toHaveBeenCalledWith(
+      expect.stringMatching(/\/brain-dump$/),
+      expect.objectContaining({ text: 'Fechei a tabela · Falta o anexo' }),
+    );
+    expect(messages()).not.toContain('Debrief registrado.');
+    expect(usePomodoro().isBreak.value).toBe(true);
+  });
+
+  it('ao escolher a tarefa de novo, mostra o próximo passo anotado no último bloco', async () => {
+    http.get.mockImplementation(async (url: string) =>
+      url.endsWith('/tasks/b/next-step') ? { nextStep: { text: 'Abrir a seção 3', at: '' } } : [],
+    );
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await flushPromises();
+    expect(wrapper!.text()).toContain('você deixou anotado: “Abrir a seção 3”');
+  });
+
+  it('nem a pausa nem o painel perguntam como está o dia', async () => {
+    await mountWidget();
+    await openPanel();
+    await choose('Tarefa', 'b');
+    await click('Iniciar foco');
     await vi.advanceTimersByTimeAsync(25 * 60_000);
     expect(wrapper!.find('.focus-screen.is-break').exists()).toBe(true);
     expect(wrapper!.findComponent(CombatStage).exists()).toBe(false);
-  };
-
-  it('a pausa depois de um foco completo pergunta como está o dia; marcar faz a pergunta sumir', async () => {
-    await loadCharacter(character(0));
-    http.post.mockImplementation(async (url: string) =>
-      url.endsWith('/check-in') ? character(60) : {},
-    );
-    await focusUntilBreak();
-    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
-    const picker = wrapper!.find('.focus-check-in');
-    expect(picker.exists()).toBe(true);
-    expect(picker.text()).toContain('Foco completo');
-
-    await picker
-      .findAll('button')
-      .find((b) => b.text() === 'Produtivo')!
-      .trigger('click');
-    await flushPromises();
-    expect(http.post).toHaveBeenCalledWith('/character/default-user/check-in', { mood: 'productive' });
-    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
-  });
-
-  it('no limite de um por hora a pausa não pergunta', async () => {
-    await loadCharacter(character(30));
-    await focusUntilBreak();
-    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
-    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
-  });
-
-  it('com o jogo desligado a pausa não pergunta', async () => {
-    await loadCharacter(character(0, 'disabled'));
-    await focusUntilBreak();
-    expect(wrapper!.find('.focus-screen').exists()).toBe(true);
-    expect(wrapper!.find('.focus-check-in').exists()).toBe(false);
+    expect(wrapper!.text()).not.toContain('Como está o seu dia');
   });
 });
 

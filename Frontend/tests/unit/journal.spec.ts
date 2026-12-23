@@ -15,11 +15,12 @@ vi.mock('~/composables/useSettings', () => ({ useSettings: () => ({ effective: r
 vi.mock('~/composables/ui/useNotice', () => ({ notify: vi.fn() }));
 
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
-import { offerQualityFor, useSessionQuality } from '~/composables/useSessionQuality';
+import { offerQualityFor, skipQualityOf, useSessionQuality } from '~/composables/useSessionQuality';
 import {
   byDay,
   dayTotal,
   entryText,
+  noteLines,
   storyLines,
   type JournalEntry,
   type TaskStory,
@@ -96,6 +97,15 @@ describe('textos do diário', () => {
     expect(entryText(entry({ timed: false, kind: 'tracked', completed: false }))).toBe(
       '09:10 às 09:35 · Sem cronômetro · 25 min',
     );
+  });
+
+  it('mostra o que foi anotado ao terminar, só os campos preenchidos', () => {
+    expect(noteLines(entry())).toEqual([]);
+    const notes = { progress: 'Fechei a tabela', nextStep: 'Abrir a seção 3', blocker: null };
+    expect(noteLines(entry({ notes }))).toEqual([
+      'Avanço: Fechei a tabela',
+      'Próximo passo: Abrir a seção 3',
+    ]);
   });
 
   it('conta a história da tarefa e avisa dos adiamentos sem data', () => {
@@ -189,6 +199,18 @@ describe('a pergunta ao fim da sessão', () => {
     settings.rpePromptEnabled = true;
     offerQualityFor({ _id: 'a' }, record());
     expect(asked()).toBe('a');
+  });
+
+  it('não pergunta da sessão que terminou com a tarefa concluída, só da seguinte', () => {
+    offerQualityFor({ _id: 'a' }, record());
+    skipQualityOf('outra');
+    expect(asked()).toBe('a');
+    skipQualityOf('t1');
+    expect(asked()).toBeNull();
+    offerQualityFor({ _id: 'b' }, record({ endedAt: new Date(Date.now() - 1000).toISOString() }));
+    expect(asked()).toBeNull();
+    offerQualityFor({ _id: 'c' }, record({ endedAt: new Date(Date.now() + 1000).toISOString() }));
+    expect(asked()).toBe('c');
   });
 
   it('responder guarda a nota e fecha', async () => {

@@ -315,7 +315,7 @@ describe('estado do personagem e falas do NPC', () => {
     expect(lines[0]).toContain('Dia disperso');
     expect(lines.some((l) => l.includes('machucado'))).toBe(true);
     expect(lines.at(-1)).toBe('Nível 4! Faltam 55 XP para o próximo.');
-    expect(npcLines(snap() as any)[0]).toContain('Como está o seu dia?');
+    expect(npcLines(snap() as any)[0]).toContain('O mural tem as missões de hoje');
     expect(npcLines(snap({ status: 'paused' }) as any)).toEqual([
       'O jogo está pausado. Descanse, aventureiro: nada se perde enquanto isso.',
     ]);

@@ -81,13 +81,13 @@ export class DayEnergyService {
     return view.day === date ? view.factor : 1;
   }
 
-  /** Check-in da manhã. Repetir no mesmo dia corrige a resposta e zera a escolha do modo. */
+  /** Check-in da manhã; devolve a Energia. Repetir no mesmo dia corrige a resposta e zera a escolha do modo. */
   async checkIn(
     userId: string,
     input: { sleep?: SleepAnswer; disposition: Disposition },
     settings: GameSettings,
     now: Date = new Date(),
-  ): Promise<void> {
+  ): Promise<number> {
     const { today, previous, history } = await this.load(userId, now);
     const sleep = input.sleep ?? (await this.durability.sleepOn(userId, today));
     if (!sleep) throw new BadRequestException('Conte também como foi o sono.');
@@ -108,11 +108,29 @@ export class DayEnergyService {
       choice: null,
     });
     await this.energy.recordManual(userId, level, now);
+    await this.countCheckIn(userId, today, now);
+    return level;
+  }
+
+  /** Põe a resposta no histórico, uma por dia: é o que as missões e a conquista de check-in contam. */
+  private async countCheckIn(userId: string, day: string, at: Date): Promise<void> {
+    await this.ledger.record({
+      userId,
+      kind: 'check-in',
+      deltas: {},
+      idempotencyKey: `check-in:morning:${userId}:${day}`,
+      dayKey: day,
+      occurredAt: at,
+      source: { event: 'character.energy_reported' },
+      explanation: ['Check-in da manhã'],
+      meta: { morning: true },
+    });
   }
 
   /**
    * Check-in respondido sem internet, que só chegou agora. No mesmo dia vale como o normal, sem passar por cima de uma
-   * resposta já dada. De um dia que passou fica só o sono: a Energia daquela manhã não serve para hoje.
+   * resposta já dada. De um dia que passou fica só o sono: a Energia daquela manhã não serve para hoje, e o retorno é
+   * `null`.
    */
   async lateCheckIn(
     userId: string,
@@ -120,16 +138,17 @@ export class DayEnergyService {
     settings: GameSettings,
     answered: Date,
     now: Date = new Date(),
-  ): Promise<void> {
+  ): Promise<number | null> {
     const { today, stored, tz } = await this.load(userId, now);
     const day = localDayKey(answered, tz);
     if (day === today) {
-      if (stored?.source !== 'checkin') await this.checkIn(userId, input, settings, now);
-      return;
+      return stored?.source === 'checkin' ? null : this.checkIn(userId, input, settings, now);
     }
-    if (!input.sleep || (await this.durability.sleepOn(userId, day))) return;
+    if (!input.sleep || (await this.durability.sleepOn(userId, day))) return null;
     const value = DURABILITY_TUNING.sleep[input.sleep];
     await this.durability.recordSignal(userId, 'sleep', value, 'manual', day, now);
+    await this.countCheckIn(userId, day, answered);
+    return null;
   }
 
   /** O atalho 0 a 100: se for a primeira leitura do dia, ela também define o orçamento. */

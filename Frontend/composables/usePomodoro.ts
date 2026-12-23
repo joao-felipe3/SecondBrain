@@ -18,7 +18,7 @@ import {
 } from '~/composables/audio/focusSounds';
 import { playHourglassFlipSound } from '~/composables/audio/calendarSounds';
 import { vibrate } from '~/composables/ui/useHaptics';
-import { offerQualityFor } from '~/composables/useSessionQuality';
+import { offerQualityFor, skipQualityOf } from '~/composables/useSessionQuality';
 import { getUserId } from '~/composables/utils/userId';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
@@ -258,10 +258,23 @@ export function usePomodoro() {
   }
 
   /** Encerra a sessão atual, grava o registro e (foco completo) soma um pomodoro à tarefa. */
-  async function end(completed: boolean, switchReason: SwitchReason | null = null, early = false) {
+  async function end(
+    completed: boolean,
+    switchReason: SwitchReason | null = null,
+    early = false,
+    debrief: MakerDebrief | null = null,
+  ) {
     const now = Date.now();
     const endingFocus = isFocusKind(state.value.kind) && state.value.status !== 'idle';
-    const { record, next } = finish(state.value, now, completed, config.value, switchReason, early);
+    const { record: ended, next } = finish(
+      state.value,
+      now,
+      completed,
+      config.value,
+      switchReason,
+      early,
+    );
+    const record = ended && debrief ? { ...ended, debrief } : ended;
     nowMs.value = now;
     setState(next);
     // o fim do relógio só encerra o combate; quem derrota o inimigo é a tarefa concluída (no servidor)
@@ -494,12 +507,22 @@ export function usePomodoro() {
     await end(false);
   }
 
+  /** Encerra o foco com o que a pessoa escreveu. `false`: o relógio já tinha terminado, e não há onde guardar. */
+  async function stopWithDebrief(debrief: MakerDebrief | null): Promise<boolean> {
+    if (isIdle.value || !isFocusKind(state.value.kind)) return false;
+    await end(false, null, false, debrief);
+    return true;
+  }
+
   /** Terminou a tarefa antes do tempo: o foco conta como completo, com o tempo real, e a pausa começa. */
   async function finishEarly() {
     if (state.value.kind !== 'focus' && state.value.kind !== 'sprint' && state.value.kind !== 'maker') {
       return;
     }
-    await end(true, null, true);
+    const { taskId } = state.value;
+    const ending = end(true, null, true);
+    if (taskId) skipQualityOf(taskId);
+    await ending;
   }
 
   /**
@@ -542,6 +565,7 @@ export function usePomodoro() {
     pause,
     resume,
     skip,
+    stopWithDebrief,
     finishEarly,
     switchTask,
     flushQueue,

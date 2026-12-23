@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
+import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
@@ -118,5 +120,35 @@ describe('Bloco Maker (Frontend)', () => {
     maker.logInterruption('person', 'Chamado rápido');
     expect(maker.cooldownSuggestionMinutes.value).toBe(INTERRUPTION_COOLDOWN_MIN);
     expect(maker.phase.value).toBe('running');
+  });
+
+  it('ao preparar outro bloco, o próximo passo anotado volta e pode virar o primeiro toque', async () => {
+    const text = 'Abrir a seção 3';
+    http.get.mockImplementation(async (url: string) =>
+      url.endsWith('/tasks/task-1/next-step') ? { nextStep: { text, at: '' } } : { nextStep: null },
+    );
+    const maker = useMakerBlock();
+    maker.openForTask('task-1');
+    await flushPromises();
+    expect(maker.nextStep.value?.text).toBe(text);
+
+    const dialog = mount(MakerBlockDialog, {
+      props: {
+        phase: 'warmup',
+        duration: 90,
+        kit: [],
+        intention: '',
+        firstTouch: '',
+        warmupRemaining: 60,
+        nextStep: text,
+      },
+    });
+    expect(dialog.text()).toContain(text);
+    await dialog.find('.maker-use').trigger('click');
+    expect(dialog.emitted('update:firstTouch')).toEqual([[text]]);
+
+    maker.openForTask('task-2');
+    await flushPromises();
+    expect(maker.nextStep.value).toBeNull();
   });
 });

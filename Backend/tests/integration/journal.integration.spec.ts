@@ -113,6 +113,33 @@ describe('Diário de treino (Fase 15B, Fatia 1)', () => {
     ]);
   });
 
+  it('mostra o que foi anotado ao terminar e devolve o próximo passo mais recente da tarefa', async () => {
+    const taskId = await makeTask();
+    const nextStep = async (id: string) =>
+      (await http.get(`/pomodoro/${USER}/tasks/${id}/next-step`).expect(200)).body.nextStep;
+    expect(await nextStep(taskId)).toBeNull();
+    const early = { startedAt: new Date(noon - DAY), endedAt: new Date(noon - DAY + 60 * MIN) };
+    await session({ taskId, ...early, debrief: { nextStep: 'antigo' } });
+    await session({ taskId, debrief: { nextStep: 'Abrir a seção 3', intrusions: ['e-mail'] } });
+    await session({
+      taskId,
+      startedAt: new Date(noon + 60 * MIN),
+      endedAt: new Date(noon + 85 * MIN),
+      debrief: { progress: 'Fechei a tabela' },
+    });
+    await session({ taskId, userId: 'outra-pessoa', debrief: { nextStep: 'de outra pessoa' } });
+
+    expect((await page()).entries.map((entry) => entry.notes)).toEqual([
+      { progress: 'Fechei a tabela', nextStep: null, blocker: null },
+      { progress: null, nextStep: 'Abrir a seção 3', blocker: null },
+      { progress: null, nextStep: 'antigo', blocker: null },
+    ]);
+    expect(await nextStep(taskId)).toEqual({
+      text: 'Abrir a seção 3',
+      at: new Date(noon + 25 * MIN).toISOString(),
+    });
+  });
+
   it('vem uma semana por vez e pula semanas vazias', async () => {
     await session();
     await session({ startedAt: new Date(noon - 40 * DAY), endedAt: new Date(noon - 40 * DAY + MIN) });

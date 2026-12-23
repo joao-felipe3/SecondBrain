@@ -16,6 +16,7 @@ export interface JournalEntry {
   rpe: number | null;
   quality: number | null;
   ratable: boolean;
+  notes?: { progress: string | null; nextStep: string | null; blocker: string | null } | null;
 }
 export interface JournalPage {
   from: string;
@@ -113,6 +114,15 @@ export function entryText(entry: JournalEntry): string {
   ]
     .filter(Boolean)
     .join(' · ');
+}
+
+/** O que a pessoa anotou ao terminar a sessão. */
+export function noteLines({ notes }: JournalEntry): string[] {
+  return [
+    notes?.progress ? `Avanço: ${notes.progress}` : '',
+    notes?.nextStep ? `Próximo passo: ${notes.nextStep}` : '',
+    notes?.blocker ? `Impedimento: ${notes.blocker}` : '',
+  ].filter(Boolean);
 }
 
 /** A história da tarefa em frases curtas. */

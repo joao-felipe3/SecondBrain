@@ -8,6 +8,7 @@ import type { Task } from '~/models/Task';
 import { announcePostponed } from '~/composables/useTaskImpact';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import { offerEffortFor } from '~/composables/useEffortPrompt';
+import { skipQualityOf } from '~/composables/useSessionQuality';
 import { offerLootFor } from '~/composables/useLoot';
 import {
   cleanPayload,
@@ -284,6 +285,7 @@ export const useTaskStore = defineStore('task', {
         // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
         offerLootFor(data as unknown as Record<string, unknown>);
         void offerEffortFor(data as unknown as Record<string, unknown>);
+        skipQualityOf(id);
         this.followHabit(data);
         return data;
       } else {
@@ -354,6 +356,7 @@ export const useTaskStore = defineStore('task', {
             scheduleCharacterRefresh();
             offerLootFor(data as unknown as Record<string, unknown>);
             void offerEffortFor(data as unknown as Record<string, unknown>);
+            skipQualityOf(id);
             this.followHabit(data);
           }
           return { success: true, data };

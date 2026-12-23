@@ -32,8 +32,15 @@ export interface JournalEntry {
   /** Esforço da tarefa naquele dia (1 a 10), respondido ao concluir. */
   rpe: number | null;
   quality: number | null;
+  /** O que a pessoa anotou ao terminar; `null` se não escreveu nada. */
+  notes: { progress: string | null; nextStep: string | null; blocker: string | null } | null;
   /** Só sessões de 25 min ou mais recebem nota. */
   ratable: boolean;
+}
+
+function notesOf(debrief: PomodoroSession['debrief']): JournalEntry['notes'] {
+  const { progress = null, nextStep = null, blocker = null } = debrief ?? {};
+  return progress || nextStep || blocker ? { progress, nextStep, blocker } : null;
 }
 
 export interface JournalPage {
@@ -121,6 +128,7 @@ export class JournalService {
           switchReason: row.switchReason ?? null,
           rpe: rpes.get(`${row.taskId}:${day}`)?.rpe ?? null,
           quality: row.quality ?? null,
+          notes: notesOf(row.debrief),
           ratable: isRatable(row),
         };
       }),

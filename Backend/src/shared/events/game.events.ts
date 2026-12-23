@@ -37,6 +37,16 @@ export class CharacterCheckedInEvent extends DomainEvent {
   }
 }
 
+/** `character.energy_reported`: a pessoa disse como está a energia (0 a 100), na ficha ou no check-in da manhã. */
+export class CharacterEnergyReportedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    readonly level: number,
+  ) {
+    super(userId);
+  }
+}
+
 /**
  * `cycle.closed`: o ciclo de um projeto foi encerrado (item 13, P-05). O módulo de projetos ouve e arquiva o projeto,
  * o que tira as tarefas abertas dele do mural; a gamificação não mexe em projetos.

@@ -55,15 +55,6 @@
       </div>
     </section>
 
-    <!-- fim de um foco completo (item 2, P-02): a pausa começa e é a hora natural de marcar como está o dia -->
-    <CheckInPicker
-      v-if="showBreakCheckIn"
-      compact
-      class="focus-check-in"
-      title="Foco completo. Como está o seu dia?"
-      @checked="breakCheckedIn = true"
-    />
-
     <AdventureCamp v-if="isBreak" class="focus-camp" />
     <PanoramicBreakCard
       v-if="isBreak"
@@ -191,6 +182,8 @@
           </select>
         </label>
 
+        <p v-if="nextStep" class="pw-note">Da última vez, você deixou anotado: “{{ nextStep.text }}”</p>
+
         <template v-if="panelMode === 'sprint'">
           <label v-if="selectedTaskId" class="pw-field">
             <span>Primeiro passo do sprint (2 min)</span>
@@ -303,9 +296,6 @@
           </button>
         </div>
       </template>
-
-      <!-- check-in do jogo (item 2): marcar como está o dia sem sair do pomodoro -->
-      <CheckInPicker compact class="pw-check-in" />
     </div>
   </div>
   <MakerBlockDialog
@@ -314,6 +304,7 @@
     v-model:first-touch="maker.firstTouch.value"
     :phase="maker.phase.value"
     :kit="maker.kitItems.value"
+    :next-step="maker.nextStep.value?.text"
     :warmup-remaining="maker.warmupRemaining.value"
     @next="maker.beginWarmup()"
     @launch="onLaunchMaker"
@@ -355,13 +346,13 @@ import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { notify } from '~/composables/ui/useNotice';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { usePomodoro } from '~/composables/usePomodoro';
+import { useBrainDump } from '~/composables/useBrainDump';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
 import { regionOf } from '~/features/adventure/composables/regions';
 import QuestPicker from '~/features/adventure/components/QuestPicker.vue';
 import { useAdventure, type QuestKind } from '~/features/adventure/composables/useAdventure';
 import CombatStage from '~/features/hero/components/CombatStage.vue';
-import CheckInPicker from '~/features/pomodoro/components/CheckInPicker.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import MakerInterruptButton from '~/features/pomodoro/components/MakerInterruptButton.vue';
@@ -373,8 +364,8 @@ import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { vibrate } from '~/composables/ui/useHaptics';
 import { useSettings } from '~/composables/useSettings';
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
+import { useNextStep } from '~/features/pomodoro/composables/useNextStep';
 import { sessionMode } from '~/features/pomodoro/makerMode';
-import { useCharacter } from '~/composables/useCharacter';
 import { handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
 import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
 import { checklistWithSprintStep, suggestedSprintStep } from '~/features/tasks/composables/sprintStep';
@@ -409,6 +400,7 @@ const {
   pause,
   resume,
   skip,
+  stopWithDebrief,
   finishEarly,
   switchTask,
   refreshDeepWorkToday,
@@ -416,6 +408,7 @@ const {
   addSessionIntrusion,
   clearSessionIntrusions,
 } = usePomodoro();
+const { capture: captureThought } = useBrainDump();
 const { isFocusMode, enter, exit } = useFocusMode();
 const executionOverlayOpen = ref(false);
 const executionOverlayPhase = ref<'setup' | 'debrief'>('setup');
@@ -458,14 +451,20 @@ function openGuidedDebrief() {
 
 async function onExecutionDebrief(payload: { progress: string; blocker: string }) {
   guidedSessionActive.value = false;
-  if (payload.progress || payload.blocker || inSessionIntrusions.value.length) {
-    notify('Debrief registrado.');
-  }
+  const { progress, blocker } = payload;
+  const intrusions = [...inSessionIntrusions.value];
   clearSessionIntrusions();
-  await skip();
+  const hasDebrief = !!(progress || blocker || intrusions.length);
+  if (await stopWithDebrief(hasDebrief ? { progress, blocker, intrusions } : null)) {
+    if (hasDebrief) notify('Debrief registrado.');
+  } else if (progress || blocker) {
+    // o relógio terminou enquanto a pessoa escrevia: o texto não se perde
+    const kept = await captureThought([progress, blocker].filter(Boolean).join(' · '));
+    if (kept) notify('A sessão já tinha terminado: sua anotação foi para a Caixa de Descarga.');
+    else notify('Não foi possível guardar a anotação agora.', 'error');
+  }
   exit();
 }
-const { snapshot: character } = useCharacter();
 const maker = useMakerBlock();
 const adventure = useAdventure();
 const hasCamp = computed(() => !!(adventure.view.value?.quest && adventure.view.value.camp));
@@ -491,23 +490,8 @@ const sceneCaption = computed(() => {
     : 'A batalha avança enquanto você mantém o foco';
 });
 
-/** já marcou o check-in nesta pausa (some até o próximo foco) */
-const breakCheckedIn = ref(false);
-/**
- * Na pausa depois de um foco completo, a tela de foco pergunta como está o dia, se dá para marcar agora (o limite é
- * de um check-in por hora) e com o jogo ligado.
- */
-const showBreakCheckIn = computed(
-  () =>
-    isBreak.value &&
-    !isIdle.value &&
-    !breakCheckedIn.value &&
-    !!character.value &&
-    character.value.status !== 'disabled' &&
-    (character.value.mood?.nextInMinutes ?? 0) <= 0,
-);
-
 const { isOpen: open, taskId: selectedTaskId } = useFocusPanel();
+const nextStep = useNextStep(selectedTaskId);
 const switchTaskId = ref('');
 const switchReason = ref<SwitchReason | ''>('');
 
@@ -707,14 +691,6 @@ watch([display, isIdle], ([clock, idle]) => {
     document.title = `${clock} · ${originalTitle}`;
   }
 });
-
-// um foco novo: a próxima pausa volta a perguntar
-watch(
-  () => state.value.kind,
-  (kind) => {
-    if (kind === 'focus' || kind === 'sprint') breakCheckedIn.value = false;
-  },
-);
 
 // Sair do modo foco quando a sessão acaba
 watch(isIdle, (idle) => {
@@ -938,11 +914,6 @@ onBeforeUnmount(() => {
   font-style: italic;
 }
 
-.pw-check-in {
-  padding-top: 0.7rem;
-  border-top: 2px solid rgba(36, 16, 2, 0.25);
-}
-
 .pw-switch {
   display: flex;
   flex-direction: column;
@@ -994,19 +965,6 @@ onBeforeUnmount(() => {
     url('/sprites/adventure/acampamento-floresta.webp') center / cover no-repeat,
     #0c0e1a;
 }
-.focus-check-in {
-  width: min(420px, 90vw);
-  padding: 0.7rem 0.9rem 0.8rem;
-  border: 1px solid hsla(42, 70%, 60%, 0.55);
-  border-radius: 10px;
-  color: #3a1d0a;
-  background: linear-gradient(180deg, #f6e7c4, #e9d2a0);
-  box-shadow:
-    0 0 0 3px rgba(10, 6, 4, 0.6),
-    0 0 24px rgba(230, 170, 60, 0.25);
-  text-align: center;
-}
-
 .focus-screen > .focus-camp {
   position: fixed;
   z-index: 7;
@@ -1015,23 +973,6 @@ onBeforeUnmount(() => {
   width: min(1080px, 94vw);
   max-height: 46vh;
   transform: translateX(-50%);
-}
-
-.focus-screen > .focus-check-in {
-  position: fixed;
-  z-index: 6;
-  top: 26vh;
-  left: 50%;
-  transform: translateX(-50%);
-}
-
-/* no acampamento o meio da tela é da cena: o check-in vai para o canto */
-.focus-screen.has-camp > .focus-check-in {
-  top: clamp(24px, 4vh, 48px);
-  right: clamp(24px, 3vw, 48px);
-  left: auto;
-  width: min(300px, 26vw);
-  transform: none;
 }
 
 .pw-mode-tabs {
@@ -1649,10 +1590,6 @@ html.is-phone .pw-panel {
   .focus-screen :deep(.combat-stage.is-focus-presentation .gate-note),
   .focus-screen :deep(.combat-stage.is-focus-presentation .energy-recovery-hint) {
     display: none;
-  }
-  .focus-screen > .focus-check-in {
-    top: 300px;
-    width: calc(100vw - 40px);
   }
   .pw-mode-tabs {
     display: grid;

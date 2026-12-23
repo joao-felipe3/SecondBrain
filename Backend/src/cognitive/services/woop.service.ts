@@ -230,7 +230,7 @@ export class WoopService {
       return { type: 'focus-interrupted' };
     }
     if (/energia|ansied|desânim|desanim|humor|cansa/.test(text)) {
-      return { type: 'low-checkin', maxRating: 40 };
+      return { type: 'low-checkin', maxRating: 2 };
     }
     return { type: 'task-postponed', minPostpones: 1 };
   }
