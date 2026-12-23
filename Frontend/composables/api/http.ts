@@ -50,6 +50,11 @@ export function apiUrl(path: string): string {
   return `${apiBase()}${path.startsWith('/') ? path : `/${path}`}`;
 }
 
+/** O Socket.IO lê o caminho como sala, não como endereço: vai só a origem, mesmo com a API em `/api`. */
+export function socketUrl(namespace: string): string {
+  return `${new URL(apiBase(), window.location.origin).origin}${namespace}`;
+}
+
 function bodyMessage(data: unknown): string | null {
   const message = (data as { message?: unknown } | null)?.message;
   if (typeof message === 'string' && message.trim()) return message;

@@ -58,3 +58,34 @@ jobs:
           echo "## ✅ Build Successful" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "Build completed successfully on Node.js ${{ matrix.node-version }}" >> $GITHUB_STEP_SUMMARY
+
+  image:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:8
+        ports: ["27017:27017"]
+    steps:
+      - name: 📥 Checkout code
+        uses: actions/checkout@v7
+
+      - name: 🐳 Build image
+        run: docker build -t secondbrain .
+
+      - name: ✅ Start with 512 MB and check
+        run: |
+          docker run -d --name app --network host --memory 512m \
+            -e MONGODB_URI=mongodb://127.0.0.1:27017/ci -e GEMINI_API_KEY=unused secondbrain
+          for i in $(seq 1 60); do
+            curl -fs http://127.0.0.1:3000/api/health && break
+            sleep 2
+          done
+          curl -fs http://127.0.0.1:3000/api/health
+          curl -fs http://127.0.0.1:3000/tasks | grep -q "guild-instant-splash"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/tasks)" = 401
+          docker stats --no-stream app
+          docker stop -t 15 app
+
+      - name: 📜 Logs
+        if: failure()
+        run: docker logs app

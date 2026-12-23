@@ -75,6 +75,15 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   MONGODB_HEARTBEAT_FREQUENCY_MS: { kind: 'number', description: 'Intervalo do batimento (5000)' },
   MONGOOSE_DEBUG: { kind: 'flag', description: 'Registra as consultas do Mongoose' },
   PORT: { kind: 'number', description: 'Porta HTTP (3000)' },
+  SITE_DIR: {
+    kind: 'string',
+    description:
+      'Pasta do site pronto; com ela, o Backend entrega o site e a API fica em `/api` (só na nuvem)',
+  },
+  TRUST_PROXY_HOPS: {
+    kind: 'number',
+    description: 'Proxies na frente do Backend (0); na nuvem, 1, para saber o endereço de quem acessa',
+  },
   BODY_LIMIT: {
     kind: 'string',
     description: 'Tamanho máximo do corpo nas rotas em lote (10mb); nas outras é 1mb',

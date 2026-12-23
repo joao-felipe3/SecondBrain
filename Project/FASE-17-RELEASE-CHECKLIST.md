@@ -64,12 +64,25 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
       computador. A credencial fica cifrada pelo Windows.
 - [ ] Gerar o `.exe` novo e trocar o que está em uso (com a pessoa).
 
-## Fica para o fim da Fase 17
+## Fatia 6: pronto para a nuvem (8, 37, 39, 41)
 
-Escolher a hospedagem e o custo (37). O site e a API precisam ficar no mesmo domínio (ex.: `app.` e `api.` do mesmo
-endereço), porque o cookie `SameSite=Lax` não vai para outro. Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
-parecem vir do mesmo endereço, os erros de um estranho fariam o dono esperar para entrar, e o limite de pedidos seria um só para todos. Conferir também o `start:prod`, que aponta
-para `dist/main`, mas o build gera `dist/src/main`. Depois, ligar o backup diário (Fatia 4), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
+Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
+
+- [x] Site e API no mesmo endereço, num processo só (`SITE_DIR`, `Backend/src/common/http/site.ts`).
+- [x] Imagem Docker, com HTTPS pelo Caddy no servidor próprio. O `start:prod` apontava para o arquivo errado e foi corrigido.
+- [ ] Imagem montada e testada no GitHub (`build.yml`, trabalho `image`). Roda quando o branch subir.
+- [x] Endereço de quem acessa lido do proxy (`TRUST_PROXY_HOPS`): sem isso, os limites seriam um só para todos.
+- [x] `GET /health`, público, para a hospedagem e o aviso de queda.
+- [x] Log sem texto pessoal: sem a query dos pedidos, sem resposta da IA, sem nome de prova, tarefa ou pesquisa, e sem o nível de detalhe
+      em produção. Uma mensagem de erro ainda pode citar um trecho curto.
+- [x] Operador do banco vindo de fora (`$ne`, `$where`) é recusado em qualquer rota. As tentativas feitas antes da barreira não passaram.
+
+## Depois de escolher a hospedagem
+
+- [ ] Hospedagem e custo (37), com a pessoa. Comparadas em 23/12/2026: Azure for Students, Heroku com crédito de estudante e Lightsail.
+- [ ] Backup diário (Fatia 4).
+- [ ] Mudança para a nuvem (38). O banco já está no Atlas, então os dados não precisam sair do lugar.
+- [ ] Ambiente de teste e deploy pelo CI (39), e aviso de queda (41).
 
 ## Fechamento
 
