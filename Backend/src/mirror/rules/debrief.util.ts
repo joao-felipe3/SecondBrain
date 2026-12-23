@@ -34,7 +34,7 @@ export const WAYS = [
   'woop',
 ] as const;
 export type Way = (typeof WAYS)[number];
-export const AVOIDANCE_WAYS: readonly Way[] = ['tiny-step', 'preview', 'woop'];
+export const AVOIDANCE_WAYS = ['tiny-step', 'preview', 'woop'] as const satisfies readonly Way[];
 
 /** O que enganou a estimativa (item 20). `one-off` não vai se repetir, então não ensina nada às previsões. */
 export const ESTIMATE_MISSES = [

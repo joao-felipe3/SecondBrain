@@ -49,9 +49,11 @@
 </template>
 
 <script setup>
-import { computed, ref, onMounted, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import TaskBoard from '~/features/tasks/components/board/Board.vue';
 import TaskKanbanBoard from '~/features/tasks/components/kanban/KanbanBoard.vue';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { isStuck, taskKeyOf } from '~/features/mirror/utils/startHelp';
 import { useTaskStore } from '~/stores/task';
 import { matchesTaskFilters } from '~/composables/utils/taskFilters';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
@@ -71,6 +73,19 @@ const props = defineProps({
   createButtonWidth: { type: Number, default: 260 },
 });
 defineEmits(['zoom-in', 'zoom-out', 'remove-last-task', 'task-created', 'task-moved']);
+
+// só pergunta de novo quando muda o conjunto de tarefas adiadas
+const { load: loadStartHelps } = useStartHelps();
+const stuckTasks = computed(() =>
+  props.tasks
+    .filter(isStuck)
+    .map((task) => `${taskKeyOf(task)}:${task.postponeCount}`)
+    .sort()
+    .join(),
+);
+onMounted(() => {
+  watch(stuckTasks, () => loadStartHelps(props.tasks), { immediate: true });
+});
 
 const showMoreAvailable = ref(false);
 const showAllTasks = ref(false);
