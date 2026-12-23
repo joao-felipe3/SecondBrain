@@ -1,6 +1,8 @@
 // Sugestões de progresso (Fase 15A, item 7): o que o app percebeu e a pessoa confirma no "Encerrar o dia".
 export interface ProgressSuggestionView {
   id: string;
+  /** Todas as que viram o mesmo trabalho; respondem juntas. */
+  ids?: string[];
   kind: 'session' | 'step' | 'task';
   source: string;
   task: { id: string; name: string };
@@ -13,6 +15,18 @@ export interface ProgressSuggestionView {
   reason: string;
 }
 
+/** O que uma regra automática registrou sozinha. */
+export type AutomaticEntry = Pick<
+  ProgressSuggestionView,
+  'id' | 'kind' | 'task' | 'dayKey' | 'step' | 'startedAt' | 'endedAt' | 'minutes'
+>;
+
+export const idsOf = (item: ProgressSuggestionView): string[] => item.ids ?? [item.id];
+
+/** A certeza em palavras: um número faria a pessoa conferir a conta. */
+export const confidenceText = (value: number): string =>
+  value >= 0.75 ? 'quase certo' : value >= 0.5 ? 'provável' : 'talvez';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 /** "HH:MM" no relógio de quem usa, no formato do campo de horário. */
@@ -22,7 +36,7 @@ export const timeOf = (iso: string | null): string => {
   return `${pad(at.getHours())}:${pad(at.getMinutes())}`;
 };
 
-export function suggestionText(item: ProgressSuggestionView, day: string): string {
+export function suggestionText(item: AutomaticEntry, day: string): string {
   const [, month, date] = item.dayKey.split('-');
   const when = item.dayKey === day ? '' : `${date}/${month}, `;
   if (item.kind === 'step') return `${when}passo feito: ${item.step}`;

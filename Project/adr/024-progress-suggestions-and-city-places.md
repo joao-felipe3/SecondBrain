@@ -32,6 +32,12 @@ A Fase 15A (progresso automático) cria sugestões que as Fases 15B e 18 também
 - Ela rende metade do XP de foco, pelo evento `pomodoro.session_tracked`, e nada mais. Não publica `pomodoro.session_logged`, que
   encerraria o combate e a Aventura em andamento.
 - Sugestão sem resposta em 7 dias expira sem efeito e sem culpa.
+- Sessões da mesma tarefa que se sobrepõem viram **uma pergunta só** na leitura (`fusion.util.ts`), e respondem juntas. No banco cada
+  fonte guarda a sua, para poder crescer e aprender em separado. Começo estimado não passa por cima do que outra fonte viu de fato.
+- **Aprender é conta sobre as respostas**, sem IA: três recusas seguidas calam a fonte naquela tarefa, até a pessoa pedir para voltar;
+  recusas baixam a confiança; e o ajuste habitual do começo estimado passa a valer sozinho.
+- **Regra automática** vale para uma tarefa e uma fonte, registra tempo e passos 30 minutos depois do fim, e nunca conclui a tarefa.
+  Trabalho visto por outra fonte sem regra continua perguntando. Desfazer apaga a sessão, devolve os pomodoros e lança o XP ao contrário.
 
 ### 2.2 "Encerrar o dia" recebe blocos, um por fase
 

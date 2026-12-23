@@ -8,6 +8,7 @@ import {
   type LoggedSession,
   type PomodoroSessionLoggedEvent,
   type PomodoroSessionTrackedEvent,
+  type PomodoroSessionUntrackedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
@@ -178,6 +179,17 @@ export class GameEventsListener {
       explanation: ['Trabalho sem cronômetro (vale metade do XP)'],
       meta: { taskId: tracked.taskId, minutes: Math.round(tracked.seconds / 60) },
     });
+  }
+
+  /** O registro foi desfeito: o XP dele volta, como um lançamento novo (o razão não apaga nada). */
+  @OnDomainEvent(DomainEvents.PomodoroSessionUntracked)
+  async onSessionUntracked(event: PomodoroSessionUntrackedEvent): Promise<void> {
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    await this.ledger.revert(
+      userId,
+      `${DomainEvents.PomodoroSessionTracked}:${event.trackedId}`,
+      'Trabalho sem cronômetro desfeito',
+    );
   }
 
   private async grantFocus(userId: string, session: LoggedSession): Promise<void> {

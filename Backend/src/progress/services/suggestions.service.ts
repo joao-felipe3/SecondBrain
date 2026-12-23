@@ -9,6 +9,7 @@ import type { TaskRecord } from '../../tasks/domain/task.types';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ChecklistOperationsService } from '../../tasks/services/intelligence';
 import { TasksCompletionService } from '../../tasks/services/workflow';
+import { fuse, fusedConfidence, fusedRange, fusedReason, type FusableRow } from '../rules/fusion.util';
 import type { ProgressSource } from '../rules/progress-sources';
 import {
   SUGGESTION_TUNING,
@@ -16,8 +17,10 @@ import {
   expiredBefore,
   validRange,
   type SuggestionKind,
+  type SuggestionStatus,
 } from '../rules/suggestion.util';
 import { ProgressSuggestion } from '../schemas/progress-suggestion.schema';
+import { ProgressLearningService } from './progress-learning.service';
 
 interface ProposalBase {
   source: ProgressSource;
@@ -29,15 +32,24 @@ interface ProposalBase {
 
 export type Proposal = ProposalBase &
   (
-    | { kind: 'session'; startedAt: Date; endedAt: Date }
+    | {
+        kind: 'session';
+        startedAt: Date;
+        endedAt: Date;
+        /** Só quando o começo é estimado: desde quando há evidência de fato. */
+        observedFrom?: Date;
+      }
     | { kind: 'step'; step: string; occurredAt: Date }
     | { kind: 'task'; occurredAt: Date }
   );
 
 export interface SuggestionView {
   id: string;
+  /** Todas as que viram o mesmo trabalho, com a primeira sendo `id`. Respondem juntas. */
+  ids: string[];
   kind: SuggestionKind;
   source: ProgressSource;
+  sources: ProgressSource[];
   task: { id: string; name: string };
   dayKey: string;
   step: string | null;
@@ -54,6 +66,14 @@ export interface AcceptEdit {
   startedAt?: string;
   endedAt?: string;
 }
+
+/** O que uma regra registrou sozinha. */
+export type AutomaticView = Pick<
+  SuggestionView,
+  'id' | 'kind' | 'task' | 'dayKey' | 'step' | 'startedAt' | 'endedAt' | 'minutes'
+>;
+
+const ANSWERED = 'Esta sugestão já foi respondida ou expirou.';
 
 const isOpen = (task: TaskRecord | null): task is TaskRecord => task !== null && !task.isConcluded;
 
@@ -83,6 +103,7 @@ export class SuggestionsService {
     private readonly checklist: ChecklistOperationsService,
     private readonly pomodoro: PomodoroService,
     private readonly character: CharacterService,
+    private readonly learning: ProgressLearningService,
   ) {}
 
   /** Guarda uma sugestão. Devolve `false` quando não há o que perguntar: fonte desligada, repetida ou já registrada. */
@@ -90,8 +111,14 @@ export class SuggestionsService {
     if (!(await this.sourceOn(userId, input.source))) return false;
     const task = await this.tasks.findById(input.taskId);
     if (!isOpen(task)) return false;
+    const { muted, trust } = await this.learning.judge(userId, input.taskId, input.source, input.kind);
+    if (muted) return false;
 
+    let shiftMinutes = 0;
     if (input.kind === 'session') {
+      const learned = await this.withLearnedStart(userId, input);
+      shiftMinutes = learned.shiftMinutes;
+      input = { ...input, startedAt: learned.startedAt };
       if (!validRange(input.startedAt, input.endedAt, now)) return false;
       const free = await this.pomodoro.freeMinutes(userId, input.startedAt, input.endedAt);
       if (free < SUGGESTION_TUNING.minSessionMinutes) return false;
@@ -123,7 +150,9 @@ export class SuggestionsService {
           startedAt: input.kind === 'session' ? input.startedAt : null,
           endedAt: input.kind === 'session' ? input.endedAt : null,
           step: input.kind === 'step' ? input.step : null,
-          confidence: clampConfidence(input.confidence),
+          observedFrom: (input.kind === 'session' && input.observedFrom) || null,
+          shiftMinutes,
+          confidence: clampConfidence(input.confidence * trust),
           reason: input.reason.trim().slice(0, SUGGESTION_TUNING.maxReason),
           status: 'pending',
         },
@@ -184,13 +213,23 @@ export class SuggestionsService {
   }
 
   /** O que espera resposta até este dia. O que perdeu o sentido (tarefa concluída, tempo já registrado) sai sozinho. */
-  async pending(userId: string, day: string, now: Date = new Date()): Promise<SuggestionView[]> {
+  async pending(
+    userId: string,
+    day: string,
+    now: Date = new Date(),
+    onlyTask?: string,
+  ): Promise<SuggestionView[]> {
     await this.model.updateMany(
       { userId, status: 'pending', createdAt: { $lt: expiredBefore(now) } },
       { $set: { status: 'expired' } },
     );
     const rows = await this.model
-      .find({ userId, status: 'pending', dayKey: { $lte: String(day) } })
+      .find({
+        userId,
+        status: 'pending',
+        dayKey: { $lte: String(day) },
+        ...(onlyTask ? { taskId: String(onlyTask) } : {}),
+      })
       .sort({ dayKey: 1, startedAt: 1, _id: 1 })
       .lean();
     if (!rows.length) return [];
@@ -199,30 +238,34 @@ export class SuggestionsService {
     const byId = new Map(found.map((task) => [task.id, task]));
     const views: SuggestionView[] = [];
     const stale: string[] = [];
-    for (const row of rows) {
+    for (const group of fuse(rows)) {
+      const [row] = group;
+      const ids = group.map((member) => String(member._id));
       const task = byId.get(row.taskId) ?? null;
-      const minutes =
-        row.kind === 'session' && row.startedAt && row.endedAt
-          ? await this.pomodoro.freeMinutes(userId, row.startedAt, row.endedAt)
-          : null;
+      const range = row.kind === 'session' ? fusedRange(group) : null;
+      const minutes = range
+        ? await this.pomodoro.freeMinutes(userId, range.startedAt, range.endedAt)
+        : null;
       const gone =
         !isOpen(task) || minutes === 0 || (row.kind === 'step' && openStepIndex(task, row.step) < 0);
       if (gone) {
-        stale.push(String(row._id));
+        stale.push(...ids);
         continue;
       }
       views.push({
-        id: String(row._id),
+        id: ids[0],
+        ids,
         kind: row.kind,
         source: row.source,
+        sources: [...new Set(group.map((member) => member.source))],
         task: { id: task.id, name: task.name },
         dayKey: row.dayKey,
         step: row.step,
-        startedAt: row.startedAt?.toISOString() ?? null,
-        endedAt: row.endedAt?.toISOString() ?? null,
+        startedAt: range?.startedAt.toISOString() ?? null,
+        endedAt: range?.endedAt.toISOString() ?? null,
         minutes,
-        confidence: row.confidence,
-        reason: row.reason,
+        confidence: fusedConfidence(group),
+        reason: fusedReason(group),
       });
     }
     if (stale.length) {
@@ -234,13 +277,27 @@ export class SuggestionsService {
     return views.sort((a, b) => concludesLast(a.kind) - concludesLast(b.kind));
   }
 
+  /** O que espera resposta nestas tarefas, já juntado por trabalho. */
+  async waitingGroups(
+    userId: string,
+    taskIds: string[],
+  ): Promise<Array<Array<FusableRow & { id: string }>>> {
+    const rows = await this.model
+      .find({ userId, status: 'pending', taskId: { $in: taskIds } })
+      .sort({ startedAt: 1, _id: 1 })
+      .lean();
+    return fuse(rows.map((row) => ({ ...row, id: String(row._id) })));
+  }
+
+  /** `ids`: a sugestão e as outras que viram o mesmo trabalho. `auto`: quem aceitou foi uma regra ligada pela pessoa. */
   accept(
     userId: string,
-    id: string,
+    ids: string[],
     edit: AcceptEdit = {},
     now: Date = new Date(),
+    auto = false,
   ): Promise<{ accepted: true }> {
-    return this.enqueue(userId, () => this.acceptOne(userId, id, edit, now));
+    return this.enqueue(userId, () => this.acceptGroup(userId, ids, edit, now, auto));
   }
 
   /** Aceita uma por uma: a que não dá mais para aceitar volta em `failed` e não impede as outras. */
@@ -249,34 +306,105 @@ export class SuggestionsService {
     ids: string[],
     now: Date = new Date(),
   ): Promise<{ accepted: string[]; failed: string[] }> {
-    const accepted: string[] = [];
-    const failed: string[] = [];
     const rows = await this.model
       .find({ _id: { $in: ids }, userId })
-      .select('kind')
+      .sort({ startedAt: 1, _id: 1 })
       .lean();
-    const kinds = new Map(rows.map((row) => [String(row._id), row.kind]));
-    const ordered = [...new Set(ids)].sort(
-      (a, b) => concludesLast(kinds.get(a)) - concludesLast(kinds.get(b)),
-    );
-    for (const id of ordered) {
+    const known = new Set(rows.map((row) => String(row._id)));
+    const accepted: string[] = [];
+    const failed = [...new Set(ids)].filter((id) => !known.has(id));
+    const groups = fuse(rows).sort((a, b) => concludesLast(a[0].kind) - concludesLast(b[0].kind));
+    for (const group of groups) {
+      const members = group.map((row) => String(row._id));
       try {
-        await this.accept(userId, id, {}, now);
-        accepted.push(id);
+        await this.accept(userId, members, {}, now);
+        accepted.push(...members);
       } catch {
-        failed.push(id);
+        failed.push(...members);
       }
     }
     return { accepted, failed };
   }
 
-  async discard(userId: string, id: string, now: Date = new Date()): Promise<{ discarded: true }> {
-    const done = await this.model.findOneAndUpdate(
-      { _id: id, userId, status: 'pending' },
+  async discard(userId: string, ids: string[], now: Date = new Date()): Promise<{ discarded: true }> {
+    const { modifiedCount } = await this.model.updateMany(
+      { _id: { $in: ids }, userId, status: 'pending' },
       { $set: { status: 'discarded', answeredAt: now } },
     );
-    if (!done) throw new NotFoundException('Esta sugestão já foi respondida ou expirou.');
+    if (!modifiedCount) throw new NotFoundException(ANSWERED);
     return { discarded: true };
+  }
+
+  /** O que as regras registraram neste dia ou nas últimas 24 horas, para a pessoa ver e poder desfazer. */
+  async automatic(userId: string, day: string, now: Date = new Date()): Promise<AutomaticView[]> {
+    const rows = await this.model
+      .find({
+        userId,
+        auto: true,
+        fusedInto: null,
+        status: 'accepted',
+        $or: [
+          { dayKey: String(day), answeredAt: { $gte: expiredBefore(now) } },
+          { answeredAt: { $gte: new Date(now.getTime() - 86_400_000) } },
+        ],
+      })
+      .sort({ answeredAt: 1, _id: 1 })
+      .lean();
+    if (!rows.length) return [];
+    const names = new Map(
+      (await this.tasks.find({ ids: [...new Set(rows.map((r) => r.taskId))] })).map((task) => [
+        task.id,
+        task.name,
+      ]),
+    );
+    return rows.flatMap((row) => {
+      const name = names.get(row.taskId);
+      if (name === undefined) return [];
+      return [
+        {
+          id: String(row._id),
+          kind: row.kind,
+          task: { id: row.taskId, name },
+          dayKey: row.dayKey,
+          step: row.step,
+          startedAt: row.startedAt?.toISOString() ?? null,
+          endedAt: row.endedAt?.toISOString() ?? null,
+          minutes: row.applied?.minutes ?? null,
+        },
+      ];
+    });
+  }
+
+  /** Desfaz o que uma regra registrou. Conta como recusa: três seguidas, e a fonte para de sugerir nesta tarefa. */
+  undo(userId: string, id: string, now: Date = new Date()): Promise<{ undone: true }> {
+    return this.enqueue(userId, async () => {
+      const row = await this.model
+        .findOneAndUpdate(
+          {
+            _id: id,
+            userId,
+            auto: true,
+            fusedInto: null,
+            status: 'accepted',
+            answeredAt: { $gte: expiredBefore(now) },
+          },
+          { $set: { status: 'discarded', answeredAt: now } },
+        )
+        .lean();
+      if (!row) throw new NotFoundException('Este registro já foi desfeito ou é antigo demais.');
+      await this.model.updateMany(
+        { userId, fusedInto: String(row._id) },
+        { $set: { status: 'discarded', answeredAt: now } },
+      );
+      if (row.kind === 'step') {
+        const task = await this.tasks.findById(row.taskId);
+        if (isOpen(task)) await this.markStep(task, row.step, false);
+      } else if (row.applied) {
+        await this.pomodoro.removeTracked(userId, row.applied.sessionIds);
+        await this.completion.removePomodorosDid(row.taskId, row.applied.pomodoros);
+      }
+      return { undone: true as const };
+    });
   }
 
   /**
@@ -302,6 +430,36 @@ export class SuggestionsService {
     return last?.endedAt ?? startedAt;
   }
 
+  /** A resposta que a sugestão desta evidência teve; `null` se ela nunca foi feita. */
+  async statusOf(userId: string, evidenceKey: string): Promise<SuggestionStatus | null> {
+    const row = await this.model.findOne({ userId, evidenceKey }).select('status').lean();
+    return row?.status ?? null;
+  }
+
+  /** Quando as fontes que observam o trabalho viram esta tarefa no horário. O que a pessoa descartou não conta. */
+  async seenOn(
+    userId: string,
+    taskId: string,
+    startedAt: Date,
+    endedAt: Date,
+  ): Promise<Array<{ startedAt: Date; endedAt: Date }>> {
+    const rows = await this.model
+      .find({
+        userId,
+        taskId,
+        kind: 'session',
+        source: { $ne: 'calendar' },
+        status: { $ne: 'discarded' },
+        startedAt: { $lt: endedAt },
+        endedAt: { $gt: startedAt },
+      })
+      .select({ startedAt: 1, endedAt: 1 })
+      .lean();
+    return rows.flatMap((row) =>
+      row.startedAt && row.endedAt ? [{ startedAt: row.startedAt, endedAt: row.endedAt }] : [],
+    );
+  }
+
   async sourceOn(userId: string, source: ProgressSource): Promise<boolean> {
     return (await this.settings.getSettings(userId)).progressSources?.[source] === true;
   }
@@ -316,101 +474,160 @@ export class SuggestionsService {
     return run;
   }
 
-  private async acceptOne(
+  private async acceptGroup(
     userId: string,
-    id: string,
+    ids: string[],
     edit: AcceptEdit,
     now: Date,
+    auto: boolean,
   ): Promise<{ accepted: true }> {
-    const row = await this.model.findOne({ _id: id, userId, status: 'pending' }).lean();
-    if (!row) throw new NotFoundException('Esta sugestão já foi respondida ou expirou.');
+    const rows = await this.model
+      .find({ _id: { $in: ids }, userId, status: 'pending' })
+      .sort({ startedAt: 1, _id: 1 })
+      .lean();
+    if (!rows.length) throw new NotFoundException(ANSWERED);
+    if (fuse(rows).length !== 1) {
+      throw new ConflictException('Estas sugestões não são mais do mesmo trabalho.');
+    }
 
-    const session = this.sessionOf(row, edit, now);
+    const [row] = rows;
+    const proposed = row.kind === 'session' ? fusedRange(rows) : null;
+    const session = proposed && this.sessionOf(proposed, edit, now);
     const taskId = (session && edit.taskId) || row.taskId;
     const task = await this.tasks.findById(taskId);
     if (!isOpen(task)) throw new ConflictException('A tarefa não existe mais ou já foi concluída.');
     const edited =
       session !== null &&
       (taskId !== row.taskId ||
-        session.startedAt.getTime() !== row.startedAt?.getTime() ||
-        session.endedAt.getTime() !== row.endedAt?.getTime());
+        session.startedAt.getTime() !== proposed?.startedAt.getTime() ||
+        session.endedAt.getTime() !== proposed?.endedAt.getTime());
 
     // marca antes de aplicar: um segundo toque não aplica de novo
-    const claimed = await this.model.findOneAndUpdate(
-      { _id: row._id, status: 'pending' },
-      {
-        $set: {
-          status: edited ? 'edited' : 'accepted',
-          answeredAt: now,
-          ...(edited
-            ? {
-                taskId,
-                ...session,
-                proposed: { taskId: row.taskId, startedAt: row.startedAt, endedAt: row.endedAt },
-              }
-            : {}),
-        },
-      },
-    );
-    if (!claimed) throw new NotFoundException('Esta sugestão já foi respondida ou expirou.');
-
-    try {
-      if (session) await this.applySession(userId, taskId, session);
-      else if (row.kind === 'step') await this.applyStep(task, row.step);
-      else await this.completion.markAsConcluded(taskId);
-    } catch (error) {
-      await this.model.updateOne(
-        { _id: row._id },
-        {
-          $set: {
-            status: 'pending',
-            answeredAt: null,
-            taskId: row.taskId,
-            startedAt: row.startedAt,
-            endedAt: row.endedAt,
-            proposed: null,
+    const leadId = String(row._id);
+    await this.model.bulkWrite(
+      rows.map((member) => ({
+        updateOne: {
+          filter: { _id: member._id, status: 'pending' as const },
+          update: {
+            $set: {
+              status: edited ? ('edited' as const) : ('accepted' as const),
+              answeredAt: now,
+              auto,
+              fusedInto: member === row ? null : leadId,
+              ...(edited
+                ? {
+                    taskId,
+                    ...session,
+                    proposed: {
+                      taskId: member.taskId,
+                      startedAt: member.startedAt,
+                      endedAt: member.endedAt,
+                    },
+                  }
+                : {}),
+            },
           },
         },
+      })),
+    );
+
+    try {
+      if (session) {
+        const applied = await this.applySession(userId, taskId, session);
+        await this.model.updateOne({ _id: row._id }, { $set: { applied } });
+      } else if (row.kind === 'step') {
+        if (!(await this.markStep(task, row.step, true))) {
+          throw new ConflictException('Este passo já foi feito ou mudou.');
+        }
+      } else await this.completion.markAsConcluded(taskId);
+    } catch (error) {
+      await this.model.bulkWrite(
+        rows.map((member) => ({
+          updateOne: {
+            filter: { _id: member._id },
+            update: {
+              $set: {
+                status: 'pending' as const,
+                answeredAt: null,
+                auto: false,
+                fusedInto: null,
+                taskId: member.taskId,
+                startedAt: member.startedAt,
+                endedAt: member.endedAt,
+                proposed: null,
+              },
+            },
+          },
+        })),
       );
       throw error;
     }
     return { accepted: true };
   }
 
-  /** O horário que vai ser registrado, com o ajuste da pessoa; `null` quando a sugestão não é de tempo. */
+  /** O horário que vai ser registrado, com o ajuste da pessoa. */
   private sessionOf(
-    row: Pick<ProgressSuggestion, 'kind' | 'startedAt' | 'endedAt'>,
+    range: { startedAt: Date; endedAt: Date },
     edit: AcceptEdit,
     now: Date,
-  ): { startedAt: Date; endedAt: Date } | null {
-    if (row.kind !== 'session') return null;
-    const startedAt = edit.startedAt ? new Date(edit.startedAt) : row.startedAt;
-    const endedAt = edit.endedAt ? new Date(edit.endedAt) : row.endedAt;
-    if (!startedAt || !endedAt || !validRange(startedAt, endedAt, now)) {
+  ): { startedAt: Date; endedAt: Date } {
+    const startedAt = edit.startedAt ? new Date(edit.startedAt) : range.startedAt;
+    const endedAt = edit.endedAt ? new Date(edit.endedAt) : range.endedAt;
+    if (!validRange(startedAt, endedAt, now)) {
       throw new BadRequestException('O horário precisa ter começo antes do fim e já ter passado.');
     }
     return { startedAt, endedAt };
+  }
+
+  /** O começo estimado, movido pelo que a pessoa costuma ajustar, sem entrar no que a fonte já propôs. */
+  private async withLearnedStart(
+    userId: string,
+    input: Extract<Proposal, { kind: 'session' }>,
+  ): Promise<{ startedAt: Date; shiftMinutes: number }> {
+    const { startedAt, endedAt, observedFrom } = input;
+    const shift = await this.learning.startShift(userId, input.source);
+    const none = { startedAt, shiftMinutes: 0 };
+    if (!shift || !(endedAt > startedAt)) return none;
+    const latest = Math.max(
+      startedAt.getTime(),
+      Math.min(
+        observedFrom?.getTime() ?? Infinity,
+        endedAt.getTime() - SUGGESTION_TUNING.minSessionMinutes * 60_000,
+      ),
+    );
+    let moved = new Date(Math.min(latest, startedAt.getTime() + shift * 60_000));
+    if (moved < startedAt) {
+      const last = await this.afterLastSession(userId, input.source, moved, startedAt);
+      moved = last < startedAt ? last : startedAt;
+    }
+    const shiftMinutes = Math.round((moved.getTime() - startedAt.getTime()) / 60_000);
+    return shiftMinutes ? { startedAt: moved, shiftMinutes } : none;
   }
 
   private async applySession(
     userId: string,
     taskId: string,
     range: { startedAt: Date; endedAt: Date },
-  ): Promise<void> {
-    const seconds = await this.pomodoro.recordTracked(userId, { taskId, ...range });
+  ): Promise<{ sessionIds: string[]; pomodoros: number; minutes: number }> {
+    const { seconds, sessionIds } = await this.pomodoro.recordTracked(userId, { taskId, ...range });
     if (!seconds) throw new ConflictException('Esse horário já está registrado em outra sessão.');
     const focusMin = (await this.settings.getSettings(userId)).pomodoroFocusMin || 25;
-    const units = Math.round(seconds / 60 / focusMin);
-    for (let i = 0; i < units; i += 1) await this.completion.incrementPomodorosDid(taskId);
+    const pomodoros = Math.round(seconds / 60 / focusMin);
+    for (let i = 0; i < pomodoros; i += 1) await this.completion.incrementPomodorosDid(taskId);
+    return { sessionIds, pomodoros, minutes: Math.round(seconds / 60) };
   }
 
-  private async applyStep(task: TaskRecord, step: string | null): Promise<void> {
-    const itemIndex = openStepIndex(task, step);
-    if (itemIndex < 0) throw new ConflictException('Este passo já foi feito ou mudou.');
+  /** Marca ou desmarca o passo com este texto; `false` quando ele não está mais lá. */
+  private async markStep(task: TaskRecord, step: string | null, done: boolean): Promise<boolean> {
+    const itemIndex = (task.checklist ?? []).findIndex(
+      (entry) => typeof entry !== 'string' && Boolean(entry.completed) !== done && entry.item === step,
+    );
+    if (itemIndex < 0) return false;
     await this.checklist.updateChecklistItem({
       taskId: task.id,
       itemIndex: String(itemIndex),
-      completed: true,
+      completed: done,
     });
+    return true;
   }
 }

@@ -144,19 +144,31 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored, focus, settings, usage, contract, frozen, workLinks] =
-      await Promise.all([
-        this.signals.getStatus(userId),
-        this.guardian.get(userId),
-        this.ifThen.listForGuardian(userId),
-        this.privacy.listIgnoredByGuardian(userId),
-        this.focus.current(userId),
-        this.settings.getSettings(userId),
-        this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
-        this.contracts.forGuardian(userId),
-        this.contracts.frozenLists(userId),
-        this.work.workLinks(userId),
-      ]);
+    const [
+      status,
+      config,
+      rules,
+      ignored,
+      focus,
+      settings,
+      usage,
+      contract,
+      frozen,
+      workLinks,
+      documents,
+    ] = await Promise.all([
+      this.signals.getStatus(userId),
+      this.guardian.get(userId),
+      this.ifThen.listForGuardian(userId),
+      this.privacy.listIgnoredByGuardian(userId),
+      this.focus.current(userId),
+      this.settings.getSettings(userId),
+      this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
+      this.contracts.forGuardian(userId),
+      this.contracts.frozenLists(userId),
+      this.work.workLinks(userId),
+      this.work.documents(userId),
+    ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
@@ -169,6 +181,7 @@ export class MonitoringController {
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
       ignored: frozen?.ignored ?? ignored,
       workLinks,
+      documents,
       rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
         id: String(_id),
         name,

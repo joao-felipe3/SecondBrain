@@ -54,16 +54,16 @@ Para ligar no release: `GITHUB_WEBHOOK_SECRET` no servidor e, no GitHub, um webh
 
 ## Fatia 5: calendário e documentos
 
-- [ ] Evento vinculado conta como bloco planejado e, com atividade no horário, como bloco feito (5).
-- [ ] Palavras novas em documento ou nota vinculada, sem guardar o texto (4).
-- [ ] Páginas e flashcards ficam para a Fase 18: aqui só existe a fonte `study` (4).
+- [x] Evento vinculado conta como bloco planejado e, com atividade no horário, como bloco feito (5).
+- [x] Palavras novas em documento ou nota vinculada, sem guardar o texto (4).
+- [x] Páginas e flashcards ficam para a Fase 18: aqui só existe a fonte `study` (4).
 
 ## Fatia 6: juntar os sinais e aprender
 
-- [ ] Fontes que veem o mesmo trabalho viram uma sugestão só, com confiança e motivo curto (6).
-- [ ] Progresso estimado mostrado separado do confirmado (8).
-- [ ] Recusas e ajustes calibram vínculos e classificador (9).
-- [ ] Regras automáticas ligadas uma a uma, com desfazer (6).
+- [x] Fontes que veem o mesmo trabalho viram uma sugestão só, com confiança e motivo curto (6).
+- [x] Progresso estimado mostrado separado do confirmado (8).
+- [x] Recusas e ajustes calibram vínculos e classificador (9).
+- [x] Regras automáticas ligadas uma a uma, com desfazer (6).
 
 ## Fechamento
 
