@@ -112,10 +112,10 @@ export class PlayerService {
   }
 
   /** Check-in de humor (#2): vai para a gamificação (um por hora); o herói muda de estado (#3). */
-  async checkin(userId: string, mood: unknown): Promise<PlayerView> {
+  async checkin(userId: string, mood: unknown, late?: string): Promise<PlayerView> {
     const m = HERO_MOODS.find((x) => x === mood);
     if (!m) throw new BadRequestException('Humor inválido: use produtivo, neutro ou distracao.');
-    await this.character.checkIn(String(userId), MOOD_TO_CHARACTER[m]);
+    await this.character.checkIn(String(userId), MOOD_TO_CHARACTER[m], new Date(), late);
     return this.view(userId);
   }
 

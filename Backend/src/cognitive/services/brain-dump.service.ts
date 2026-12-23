@@ -8,6 +8,8 @@ import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ConvertBrainDumpDto, CreateBrainDumpDto } from '../dto/cognitive.dto';
 import { BrainDumpItem, type BrainDumpStatus } from '../schemas/brain-dump-item.schema';
 
+const DUPLICATE_KEY = 11000;
+
 @Injectable()
 export class BrainDumpService {
   constructor(
@@ -47,16 +49,29 @@ export class BrainDumpService {
       throw new BadRequestException('Informe um pensamento para capturar.');
     }
 
-    const doc = await this.dumpModel.create({
+    const captured = dto.capturedAt ? new Date(dto.capturedAt).getTime() : NaN;
+    const entry = {
       userId,
       text: text.slice(0, 500),
       source: dto.source ?? 'manual',
-      status: 'inbox',
+      status: 'inbox' as const,
       convertedToType: null,
       convertedToId: null,
       convertedAt: null,
-    });
-    return doc.toObject();
+      ...(dto.clientId ? { clientId: dto.clientId } : {}),
+      ...(captured < Date.now() ? { createdAt: new Date(captured) } : {}),
+    };
+    try {
+      return (await this.dumpModel.create(entry)).toObject();
+    } catch (error) {
+      // o mesmo pensamento reenviado porque a resposta se perdeu
+      const repeated =
+        dto.clientId && (error as { code?: number })?.code === DUPLICATE_KEY
+          ? await this.dumpModel.findOne({ userId, clientId: { $eq: dto.clientId } }).lean()
+          : null;
+      if (!repeated) throw error;
+      return repeated;
+    }
   }
 
   async remove(userId: string, id: string) {

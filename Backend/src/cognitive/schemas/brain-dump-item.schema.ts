@@ -30,9 +30,17 @@ export class BrainDumpItem {
   @Prop({ type: Date, default: null })
   convertedAt!: Date | null;
 
+  /** Id criado no aparelho que anotou; ausente nas anotações antigas. */
+  @Prop({ type: String })
+  clientId?: string;
+
   createdAt?: Date;
   updatedAt?: Date;
 }
 
 export const BrainDumpItemSchema = SchemaFactory.createForClass(BrainDumpItem);
 BrainDumpItemSchema.index({ userId: 1, status: 1, createdAt: -1 });
+BrainDumpItemSchema.index(
+  { userId: 1, clientId: 1 },
+  { unique: true, partialFilterExpression: { clientId: { $type: 'string' } } },
+);

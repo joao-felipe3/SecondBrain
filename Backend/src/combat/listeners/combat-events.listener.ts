@@ -41,6 +41,9 @@ export class CombatEventsListener {
     if (session.kind === 'short-break' || session.kind === 'long-break') {
       return;
     }
+    // sessão feita sem internet, que só chegou agora: o combate de hoje já é de outro foco
+    const { startedAt } = await this.combat.getState(userId);
+    if (startedAt && new Date(session.endedAt) < new Date(startedAt)) return;
 
     const quiet = session.kind === 'maker' && session.completed && !session.interruptionCount;
     // a sessão só traz o que a pessoa registrou; o que o Guardião viu está no combate

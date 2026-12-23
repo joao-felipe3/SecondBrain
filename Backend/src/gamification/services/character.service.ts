@@ -28,7 +28,9 @@ import {
 import { applySanityDelta, clampSanity } from '../rules/sanity-rules.util';
 import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
 import {
+  LATE_ANSWER_DAYS,
   MOOD_LABELS,
+  answeredAt,
   isMood,
   minutesUntilNextCheckIn,
   moodView,
@@ -358,7 +360,12 @@ export class CharacterService {
    * Check-in manual (item 2): produtivo, neutro ou distração. No máximo um por hora. Não rende XP (não é para ser
    * "farmado"); fica no razão como histórico e muda o estado do personagem.
    */
-  async checkIn(userId: string, mood: unknown, now: Date = new Date()): Promise<CharacterSnapshot> {
+  async checkIn(
+    userId: string,
+    mood: unknown,
+    now: Date = new Date(),
+    late?: string,
+  ): Promise<CharacterSnapshot> {
     if (!isMood(mood))
       throw new BadRequestException('Estado inválido: use produtivo, neutro ou distração.');
     const settings = await this.settingsOf(userId);
@@ -368,7 +375,13 @@ export class CharacterService {
     const state = await this.ledger.getState(userId);
     const extra = state.extra ?? {};
     const last = (extra.mood as Partial<StoredMood> | undefined)?.at ?? null;
-    const wait = minutesUntilNextCheckIn(last, now);
+    const when = this.answerTime(late, now);
+    if (late && last) {
+      // o mesmo envio repetido, ou outro aparelho já respondeu nessa hora: não há o que corrigir
+      const [first, second] = [new Date(last), when].sort((a, b) => a.getTime() - b.getTime());
+      if (minutesUntilNextCheckIn(first, second) > 0) return this.snapshot(userId, {}, now);
+    }
+    const wait = late ? 0 : minutesUntilNextCheckIn(last, now);
     if (wait > 0) {
       throw new HttpException(
         `Você já marcou há pouco. Dá para marcar de novo em ${wait} min.`,
@@ -377,20 +390,26 @@ export class CharacterService {
     }
 
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
-    const at = now.toISOString();
+    const at = when.toISOString();
     await this.ledger.record({
       userId,
       kind: 'check-in',
       deltas: {},
       idempotencyKey: `check-in:${userId}:${at.slice(0, 16)}`,
-      dayKey: localDayKey(now, tz),
-      occurredAt: now,
+      dayKey: localDayKey(when, tz),
+      occurredAt: when,
       source: { event: 'character.checked_in' },
       explanation: [`Check-in: ${MOOD_LABELS[mood]}`],
       meta: { mood },
     });
-    await this.ledger.setExtra(userId, { mood: { value: mood, at } });
-    this.events.publish(DomainEvents.CharacterCheckedIn, new CharacterCheckedInEvent(userId, mood, now));
+    // uma resposta antiga entra no histórico, mas não passa por cima da mais nova
+    if (!last || when.getTime() > new Date(last).getTime()) {
+      await this.ledger.setExtra(userId, { mood: { value: mood, at } });
+    }
+    this.events.publish(
+      DomainEvents.CharacterCheckedIn,
+      new CharacterCheckedInEvent(userId, mood, when),
+    );
     return this.snapshot(userId, {}, now);
   }
 
@@ -437,17 +456,28 @@ export class CharacterService {
     return this.snapshot(userId, {}, now);
   }
 
+  private answerTime(late: string | undefined, now: Date): Date {
+    const when = late ? answeredAt(late, now) : now;
+    if (!when) throw new BadRequestException(`Esta resposta tem mais de ${LATE_ANSWER_DAYS} dias.`);
+    return when;
+  }
+
   /** Check-in da manhã (sono e disposição): calcula a Energia do dia. Sem `sleep`, vale o toque da Durabilidade. */
   async dayCheckIn(
     userId: string,
     input: { sleep?: SleepAnswer; disposition: Disposition },
     now: Date = new Date(),
+    late?: string,
   ): Promise<CharacterSnapshot> {
     const settings = await this.settingsOf(userId);
     if (gameStatus(settings) === 'disabled') {
       throw new BadRequestException('A gamificação está desligada.');
     }
-    await this.dayEnergy.checkIn(userId, input, settings, now);
+    if (late) {
+      await this.dayEnergy.lateCheckIn(userId, input, settings, this.answerTime(late, now), now);
+    } else {
+      await this.dayEnergy.checkIn(userId, input, settings, now);
+    }
     return this.snapshot(userId, {}, now);
   }
 

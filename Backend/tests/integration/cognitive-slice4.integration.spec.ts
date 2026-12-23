@@ -144,4 +144,25 @@ describe('Fase 12 Fatia 4 (AppModule + MongoMemoryServer)', () => {
       .expect(201);
     expect(dismissed.body.status).toBe('dismissed');
   });
+
+  it('não duplica o pensamento reenviado pelo celular e guarda a hora em que foi anotado', async () => {
+    const url = '/cognitive/default-user/brain-dump';
+    const body = {
+      text: 'Ligar para o banco',
+      clientId: 'cel-1',
+      capturedAt: '2026-12-20T10:00:00.000Z',
+    };
+    const first = await http.post(url).send(body).expect(201);
+    const again = await http.post(url).send(body).expect(201);
+    expect(again.body._id).toBe(first.body._id);
+    expect(first.body.createdAt).toBe(body.capturedAt);
+    expect(await conn.collection('brain_dump_items').countDocuments({})).toBe(1);
+    // sem o id do aparelho, textos iguais continuam sendo duas anotações
+    await http.post(url).send({ text: 'Igual' }).expect(201);
+    await http.post(url).send({ text: 'Igual' }).expect(201);
+    await http
+      .post(url)
+      .send({ ...body, capturedAt: 'ontem' })
+      .expect(400);
+  });
 });

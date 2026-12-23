@@ -195,3 +195,7 @@ html.is-phone .bd-tab,
 html.is-phone .bd-btn {
   font-size: 0.85rem;
 }
+
+.bd-waiting {
+  opacity: 0.75;
+}

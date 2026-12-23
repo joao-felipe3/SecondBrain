@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { IsIn, IsInt, IsOptional, Max, Min } from 'class-validator';
+import { IsIn, IsInt, IsISO8601, IsOptional, Max, Min } from 'class-validator';
 import { STRESS_LEVELS, type StressLevel } from '../rules/sanity-pressure.util';
 import { MOODS, type Mood } from '../rules/check-in.util';
 import { DAY_CHOICES, DISPOSITIONS, type DayChoice, type Disposition } from '../rules/day-energy.util';
@@ -19,6 +19,11 @@ export class CharacterQueryDto {
 export class CheckInDto {
   @IsIn([...MOODS])
   mood!: Mood;
+
+  /** Quando a pessoa respondeu, se o celular estava sem internet na hora. */
+  @IsOptional()
+  @IsISO8601()
+  at?: string;
 }
 
 export class SmallWinsDto {
@@ -48,6 +53,11 @@ export class DayCheckInDto {
 
   @IsIn([...DISPOSITIONS])
   disposition!: Disposition;
+
+  /** Quando a pessoa respondeu, se o celular estava sem internet na hora. */
+  @IsOptional()
+  @IsISO8601()
+  at?: string;
 }
 
 export class DayModeDto {

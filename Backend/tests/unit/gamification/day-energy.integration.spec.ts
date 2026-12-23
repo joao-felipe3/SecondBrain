@@ -56,6 +56,22 @@ describe('Energia do dia no banco de verdade (Fase 14, Fatia 2)', () => {
     await expect(h.character.chooseDayMode(U, 'accept', at(22))).rejects.toThrow('dia normal');
   });
 
+  it('check-in que chega atrasado vale no mesmo dia, mas não passa por cima do que já foi respondido', async () => {
+    const morning = '2026-12-21T09:00:00.000Z';
+    const bad = { sleep: 'bad', disposition: 'low' } as const;
+    const view = await dayOf(h.character.dayCheckIn(U, bad, NOW, morning));
+    expect(view).toMatchObject({ checkedIn: true, level: 30 });
+    const good = { sleep: 'good', disposition: 'high' } as const;
+    expect(await dayOf(h.character.dayCheckIn(U, good, NOW, morning))).toMatchObject({ level: 30 });
+  });
+
+  it('check-in de um dia que passou guarda só o sono daquele dia, sem mexer na Energia de hoje', async () => {
+    const input = { sleep: 'good', disposition: 'high' } as const;
+    const view = await dayOf(h.character.dayCheckIn(U, input, NOW, at(20).toISOString()));
+    expect(view).toMatchObject({ checkedIn: false, level: null, sleep: null });
+    expect(await h.durability.sleepOn(U, '2026-12-20')).toBe('good');
+  });
+
   it('reaproveita o toque do sono e, sem ele, pede a resposta', async () => {
     await expect(h.character.dayCheckIn(U, { disposition: 'high' }, NOW)).rejects.toThrow('sono');
     await h.durability.recordSignal(U, 'sleep', 85, 'manual', '2026-12-21');

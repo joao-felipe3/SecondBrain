@@ -171,6 +171,7 @@
 </template>
 
 <script setup lang="ts">
+import { offline } from '~/composables/offline/connection';
 import { computed } from 'vue';
 import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import { clock } from '~/composables/utils/dayAllocation';
@@ -202,7 +203,7 @@ defineEmits<{
 const STATE = { comfortable: 'folgado', tight: 'apertado', over: 'passou do tempo livre' } as const;
 const budgetText = computed(() => {
   const budget = props.day.budget.value;
-  if (!budget) return 'Lendo a rotina do dia…';
+  if (!budget) return offline.value ? 'A rotina aparece com a conexão' : 'Lendo a rotina do dia…';
   const planned = minutesText(props.day.planned.value) || 'Nada';
   const free = minutesText(budget.freeMinutes) || '0 min';
   return `${planned} de ${free} livres · ${STATE[props.day.overcommit.value.state]}`;

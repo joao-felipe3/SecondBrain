@@ -1,6 +1,7 @@
 // Estado da tela do dia: o orçamento da rotina, as âncoras, as missões do plano e onde cada uma foi alocada.
 // A alocação (missão → janela) fica só neste aparelho, por dia: é um rascunho do dia, não um agendamento.
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch, onScopeDispose } from 'vue';
+import { onReconnect } from '~/composables/offline/connection';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
@@ -159,6 +160,9 @@ export function useDay(initialDate: string = todayKey()) {
     anchors.value = a.data && !a.error ? ((a.data.anchors ?? []) as AnchorDayItem[]) : [];
     loading.value = false;
   }
+
+  // aberto sem internet, o dia pode ter ficado sem a rotina
+  onScopeDispose(onReconnect(() => void load()));
 
   /** Os blocos de foco que já aconteceram no dia mostrado; falha silenciosa: é só um registro. */
   async function loadDone() {

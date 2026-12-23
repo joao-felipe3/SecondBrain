@@ -244,6 +244,16 @@ export class PomodoroService {
   /** Grava a sessão e avisa quem escuta (`pomodoro.session_logged`): a gamificação dá XP pelo foco. */
   async create(userId: string, input: SessionInput) {
     const clean = sanitizeSession(input);
+    // o celular reenvia quando a resposta se perde no caminho: a mesma sessão não pode render duas vezes
+    const { taskId, kind, startedAt, endedAt } = clean;
+    const repeated = await this.model.findOne({
+      userId: { $eq: String(userId) },
+      taskId: { $eq: taskId },
+      kind: { $eq: kind },
+      startedAt: { $eq: startedAt },
+      endedAt: { $eq: endedAt },
+    });
+    if (repeated) return repeated;
     const saved = await this.model.create({ userId: String(userId), ...clean });
     // a gamificação dá XP pelo foco em outro módulo; aqui só avisa
     this.events?.publish(

@@ -1,9 +1,14 @@
-import { IsIn, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { IsIn, IsISO8601, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { HERO_MOODS, type HeroMood } from '../player.levels';
 
 export class CheckinDto {
   @IsIn([...HERO_MOODS])
   mood!: HeroMood;
+
+  /** Quando a pessoa respondeu, se o celular estava sem internet na hora. */
+  @IsOptional()
+  @IsISO8601()
+  at?: string;
 }
 
 /** Texto = equipa, null = tira, ausente = não mexe. */

@@ -133,11 +133,11 @@ describe('useCharacter: check-in, nível e atualização', () => {
   });
 
   it('no limite de um por hora, mostra a mensagem do servidor', async () => {
-    http.post.mockRejectedValue({ data: { message: 'Dá para marcar de novo em 20 min.' } });
+    http.post.mockRejectedValue({ status: 429, data: { message: 'Dá para marcar de novo em 20 min.' } });
     const { checkIn } = useCharacter();
     expect(await checkIn('neutral', 'u')).toBe(false);
     expect(notice.notify).toHaveBeenCalledWith('Dá para marcar de novo em 20 min.', 'info');
-    http.post.mockRejectedValue(new Error('offline'));
+    http.post.mockRejectedValue({ status: 500 });
     await checkIn('neutral', 'u');
     expect(notice.notify).toHaveBeenLastCalledWith('Não foi possível marcar o check-in agora.', 'info');
   });

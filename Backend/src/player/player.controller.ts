@@ -17,7 +17,7 @@ export class PlayerController {
   @Post(':userId/checkin')
   @ApiOperation({ summary: 'Check-in manual de humor (produtivo, neutro, distracao)' })
   checkin(@Param('userId') userId: string, @Body() dto: CheckinDto): Promise<PlayerView> {
-    return this.playerService.checkin(userId, dto.mood);
+    return this.playerService.checkin(userId, dto.mood, dto.at);
   }
 
   @Patch(':userId/equipped')

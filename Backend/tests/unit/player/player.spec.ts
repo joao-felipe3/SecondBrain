@@ -175,7 +175,7 @@ describe('PlayerService (a fachada do herói sobre a gamificação)', () => {
   it('should send the check-in to the game with the translated mood', async () => {
     const { character, service } = makeService();
     await service.checkin('u1', 'distracao');
-    expect(character.checkIn).toHaveBeenCalledWith('u1', 'distracted');
+    expect(character.checkIn).toHaveBeenCalledWith('u1', 'distracted', expect.any(Date), undefined);
     await expect(service.checkin('u1', 'feliz')).rejects.toThrow(BadRequestException);
     expect(character.checkIn).toHaveBeenCalledTimes(1);
   });

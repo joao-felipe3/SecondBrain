@@ -1,6 +1,8 @@
 // Cliente HTTP único do Frontend (Fase 7, F-01): tudo passa por `$fetch` aqui. Antes havia o Axios (`useApi`) e o
 // `$fetch` (`useApiFetch`), cada um com o próprio formato de erro.
 import { clientIdHeaders } from '../live/clientId';
+import { checkConnection, offline, serverAnswered } from '../offline/connection';
+import { isKeptRead, loadRead, saveRead } from '../offline/readCache';
 import { sessionLocked, waitForLogin } from './session';
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -100,10 +102,57 @@ export function isAbortError(error: unknown): boolean {
   return Boolean(error) && toApiError(error).aborted;
 }
 
+/**
+ * O pedido não chegou ao Backend? É a falta de resposta, ou o 502/503/504 de quem fica na frente dele. Quando o próprio
+ * Backend responde com um desses, o corpo traz `statusCode`.
+ */
+export function isUnreachable(error: unknown): boolean {
+  const { status, data, aborted } = toApiError(error);
+  if (status === 0) return !aborted;
+  return [502, 503, 504].includes(status) && !(data as { statusCode?: unknown } | null)?.statusCode;
+}
+
+/** Quanto uma leitura espera antes de conferir se a conexão caiu (e, se caiu, mostrar a cópia guardada). */
+const SLOW_READ_MS = 5000;
+
+/** Uma leitura que fica guardada no aparelho: sem servidor, vale a última resposta. */
+async function readOrKept<T>(path: string, ask: () => Promise<T>): Promise<T> {
+  const answer = ask();
+  void answer.then(
+    (data) => saveRead(path, data),
+    () => undefined,
+  );
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  // sinal fraco: o pedido pode ficar um minuto pendurado antes de falhar
+  const keptWhenSlow = new Promise<T>((resolve) => {
+    const giveUp = async () => {
+      if (!offline.value) await checkConnection();
+      const kept = offline.value ? await loadRead<T>(path) : undefined;
+      if (kept !== undefined) resolve(kept);
+    };
+    timer = setTimeout(giveUp, offline.value ? SLOW_READ_MS / 5 : SLOW_READ_MS);
+  });
+  try {
+    return await Promise.race([answer, keptWhenSlow]);
+  } catch (error) {
+    const kept = isUnreachable(error) ? await loadRead<T>(path) : undefined;
+    if (kept === undefined) throw error;
+    return kept;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function sendRequest<T = unknown>(path: string, options: RequestOptions): Promise<T> {
   const method = options.method ?? 'GET';
+  const ask = () => callServer<T>(path, method, options);
+  const isKept = typeof window !== 'undefined' && method === 'GET' && !options.query && isKeptRead(path);
+  return isKept ? readOrKept(path, ask) : ask();
+}
+
+async function callServer<T>(path: string, method: HttpMethod, options: RequestOptions): Promise<T> {
   try {
-    return await $fetch<T>(apiUrl(path), {
+    const data = await $fetch<T>(apiUrl(path), {
       method,
       body: options.body as Record<string, unknown> | undefined,
       query: options.query,
@@ -114,7 +163,11 @@ async function sendRequest<T = unknown>(path: string, options: RequestOptions): 
       // a gravação diz de qual aba veio: o aviso ao vivo volta com ela e esta aba não busca de novo
       headers: { ...clientIdHeaders(method), ...(options.headers ?? {}) },
     });
+    serverAnswered();
+    return data as T;
   } catch (error) {
+    if (isUnreachable(error)) void checkConnection();
+    else if (!toApiError(error).aborted) serverAnswered();
     throw toApiError(error);
   }
 }
