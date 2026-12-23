@@ -35,30 +35,6 @@ const Btn = defineComponent({
         slots.default?.(),
       ),
 });
-const Alert = defineComponent({
-  props: { type: String, closable: Boolean, variant: String, density: String },
-  emits: ['click:close'],
-  setup:
-    (props, { slots, emit }) =>
-    () =>
-      h('div', { class: 'alert', 'data-type': props.type }, [
-        h('div', { class: 'alert-body' }, slots.default?.()),
-        props.closable
-          ? h('button', { class: 'alert-close', onClick: () => emit('click:close') }, 'x')
-          : null,
-      ]),
-});
-const Textarea = defineComponent({
-  props: ['modelValue'],
-  emits: ['update:modelValue'],
-  setup:
-    (props, { emit }) =>
-    () =>
-      h('textarea', {
-        value: props.modelValue,
-        onInput: (e: Event) => emit('update:modelValue', (e.target as HTMLTextAreaElement).value),
-      }),
-});
 const stubs = {
   VDialog: passthrough('div'),
   VCard: passthrough('div'),
@@ -72,8 +48,7 @@ const stubs = {
   VProgressLinear: passthrough('div'),
   VProgressCircular: passthrough('div'),
   VBtn: Btn,
-  VAlert: Alert,
-  VTextarea: Textarea,
+  VAlert: passthrough('div'),
 };
 
 // ---------- respostas do servidor ----------
@@ -158,8 +133,8 @@ const button = (w: VueWrapper, text: string) => {
 };
 const hasButton = (w: VueWrapper, text: string) =>
   w.findAll('button').some((b) => b.text().includes(text));
-const alerts = (w: VueWrapper) =>
-  w.findAll('.alert').map((a) => `${a.attributes('data-type')}: ${a.find('.alert-body').text()}`);
+const alerts = (w: VueWrapper) => w.findAll('.pl-note[role="alert"]').map((a) => a.find('span').text());
+const currentStep = (w: VueWrapper) => w.find('[aria-current="step"]').text();
 const type = async (w: VueWrapper, text: string) => w.find('textarea').setValue(text);
 
 /** abre, responde as 3 perguntas e gera o SMART */
@@ -198,7 +173,7 @@ describe('ProjectPlannerDialog: materiais (antes das perguntas)', () => {
 
     expect(w.find('[data-testid="materials-step"]').exists()).toBe(true);
     expect(w.find('[data-testid="materials-panel"]').exists()).toBe(true);
-    expect(w.text()).toContain('Materiais');
+    expect(currentStep(w)).toContain('Materiais');
     expect(calls('/plan-with-ai')).toHaveLength(0);
   });
 
@@ -210,7 +185,7 @@ describe('ProjectPlannerDialog: materiais (antes das perguntas)', () => {
 
     expect(calls('/plan-with-ai')).toHaveLength(1);
     expect(w.find('[data-testid="materials-step"]').exists()).toBe(false);
-    expect(w.text()).toContain('1. Qual é a meta?');
+    expect(w.text()).toContain('Qual é a meta?');
   });
 
   it('"Cancelar" no passo dos materiais fecha sem pedir perguntas', async () => {
@@ -263,9 +238,9 @@ describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
       midTermGoal: undefined,
       longTermGoal: 'Passar no HSK 4',
     });
-    expect(w.text()).toContain('Refinamento (Catchball)');
+    expect(currentStep(w)).toContain('Perguntas');
     expect(w.text()).toContain('Pergunta 1 de 3');
-    expect(w.text()).toContain('1. Qual é a meta?');
+    expect(w.text()).toContain('Qual é a meta?');
   });
 
   it('sem projeto salvo, avisa e não chama a IA', async () => {
@@ -274,7 +249,7 @@ describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
       await openDialog(w);
       expect(api.post).not.toHaveBeenCalled();
       expect(alerts(w)[0]).toBe(
-        'error: ❌ Erro: Project ID não definido. Salve o projeto antes de usar o planejador com IA.',
+        '❌ Erro: Project ID não definido. Salve o projeto antes de usar o planejador com IA.',
       );
       w.unmount();
     }
@@ -289,7 +264,29 @@ describe('ProjectPlannerDialog: perguntas (fase 1)', () => {
       'Erro ao gerar perguntas. Tente novamente.',
     ]);
     expect(w.text()).not.toContain('Pergunta 1');
-    expect(w.find('[data-loading]').exists()).toBe(false);
+    expect(w.find('[data-testid="planner-waiting"]').exists()).toBe(false);
+
+    // dá para pedir de novo sem fechar
+    routes = defaultRoutes();
+    await button(w, 'Tentar de novo').trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Pergunta 1 de 3');
+  });
+
+  it('enquanto a IA gera o SMART, a espera fica no lugar da pergunta e não dá para pedir duas vezes', async () => {
+    let finish: (value: unknown) => void = () => {};
+    routes['/refine-objective'] = () => new Promise((resolve) => (finish = resolve));
+    const w = mountDialog();
+    await reachSmart(w);
+
+    expect(w.find('[data-testid="planner-waiting"]').text()).toContain('gerando o objetivo SMART');
+    expect(w.find('textarea').exists()).toBe(false);
+    expect(hasButton(w, 'Gerar Objetivo SMART')).toBe(false);
+
+    finish({ data: { smart: { ...SMART } } });
+    await flushPromises();
+    expect(w.find('[data-testid="planner-waiting"]').exists()).toBe(false);
+    expect(hasButton(w, 'Salvar SMART')).toBe(true);
   });
 
   it('só avança com uma resposta escrita, guarda o que foi digitado e volta com a resposta de antes', async () => {
@@ -391,7 +388,7 @@ describe('ProjectPlannerDialog: sugestão da IA', () => {
       'O limite de uso da IA foi atingido',
     );
 
-    await w.find('[data-test="suggestion-error"] .alert-close').trigger('click');
+    await w.find('[data-test="suggestion-error"] .pl-note-close').trigger('click');
     expect(w.find('[data-test="suggestion-error"]').exists()).toBe(false);
   });
 
@@ -419,7 +416,7 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
       conversationId: 'c1',
       answers: ['a1', 'a2', 'a3'],
     });
-    expect(w.text()).toContain('Objetivo SMART');
+    expect(currentStep(w)).toContain('Objetivo SMART');
     for (const part of [
       'Resumo do plano',
       'Passar no HSK 4',
@@ -444,9 +441,9 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
     await reachSmart(w);
 
     expect(alerts(w)).toContain(
-      'error: Informe horas semanais no SMART: sem elas a WBS não pode ser gerada. Replaneje se necessário.',
+      'Informe horas semanais no SMART: sem elas a WBS não pode ser gerada. Replaneje se necessário.',
     );
-    expect(w.text()).toContain('Não informada.');
+    expect(w.text()).toContain('Não informada');
   });
 
   it('mostra a conta de esforço real × prazo quando o servidor a manda', async () => {
@@ -459,7 +456,7 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
     await reachSmart(w);
 
     expect(w.text()).toContain('Esforço real × prazo');
-    expect(w.text()).toContain('Esforço estimado:');
+    expect(w.text()).toContain('Esforço estimado');
     expect(w.text()).toContain('5h por semana → ~20 semanas de dedicação');
     expect(w.text()).toContain('Base da estimativa: HSK 4');
   });
@@ -472,7 +469,7 @@ describe('ProjectPlannerDialog: objetivo SMART (fase 2)', () => {
     expect(useNotices().notices.value.map((n) => n.text)).toEqual([
       'Erro ao gerar objetivo SMART. Tente novamente.',
     ]);
-    expect(w.text()).toContain('Refinamento (Catchball)');
+    expect(currentStep(w)).toContain('Perguntas');
   });
 
   it('"Salvar SMART" entrega o objetivo ao pai e fecha', async () => {
@@ -495,7 +492,7 @@ describe('ProjectPlannerDialog: fechar', () => {
   it('"Cancelar" fecha e limpa tudo: ao abrir de novo, recomeça pelas perguntas', async () => {
     const w = mountDialog();
     await reachSmart(w);
-    expect(w.text()).toContain('Objetivo SMART');
+    expect(currentStep(w)).toContain('Objetivo SMART');
 
     await button(w, 'Cancelar').trigger('click');
     expect(w.emitted('update:modelValue')!.at(-1)).toEqual([false]);
@@ -508,7 +505,7 @@ describe('ProjectPlannerDialog: fechar', () => {
     await w.find('[data-testid="materials-continue"]').trigger('click');
     await flushPromises();
     expect(calls('/plan-with-ai')).toHaveLength(1);
-    expect(w.text()).toContain('Refinamento (Catchball)');
+    expect(currentStep(w)).toContain('Perguntas');
     expect(w.text()).toContain('Pergunta 1 de 3');
     expect((w.find('textarea').element as HTMLTextAreaElement).value).toBe('');
   });
@@ -516,10 +513,10 @@ describe('ProjectPlannerDialog: fechar', () => {
   it('o aviso de erro pode ser fechado', async () => {
     const w = mountDialog({ projectId: '' });
     await openDialog(w);
-    expect(w.findAll('.alert')).toHaveLength(1);
+    expect(alerts(w)).toHaveLength(1);
 
-    await w.find('.alert-close').trigger('click');
-    expect(w.findAll('.alert')).toHaveLength(0);
+    await w.find('.pl-note-close').trigger('click');
+    expect(alerts(w)).toHaveLength(0);
   });
 });
 

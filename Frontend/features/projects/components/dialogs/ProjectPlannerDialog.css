@@ -1,0 +1,369 @@
+.pl {
+  --ink: #241002;
+  --ink-soft: #3f220a;
+  --seal-red: #8e1408;
+  height: 100%;
+  font-family: 'IM Fell English', Georgia, serif;
+  color: var(--ink);
+}
+
+.pl p {
+  margin: 0;
+}
+
+/* ---------- etapas ---------- */
+.pl-steps {
+  display: flex;
+  justify-content: center;
+  gap: 0.4rem 1.6rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.pl-step {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.1rem;
+  color: var(--ink-soft);
+}
+
+.pl-step-seal {
+  display: grid;
+  place-items: center;
+  width: 1.8rem;
+  height: 1.8rem;
+  border-radius: 47% 53% 45% 55% / 52% 46% 54% 48%;
+  background: radial-gradient(circle at 36% 30%, #b99b6a, #8a6a3a 60%, #4d3515);
+  box-shadow:
+    inset 0 0 0 2px rgba(60, 30, 5, 0.4),
+    0 2px 4px rgba(40, 12, 4, 0.45);
+  font-size: 1rem;
+  color: #f6e4bd;
+}
+
+.pl-step.is-done .pl-step-seal {
+  background: radial-gradient(circle at 36% 30%, #7fa468, #4f7a3a 60%, #27441a);
+}
+
+.pl-step.is-current {
+  font-weight: 700;
+  color: var(--seal-red);
+}
+
+.pl-step.is-current .pl-step-seal {
+  background: radial-gradient(circle at 36% 30%, #d25540, #96241a 55%, #5c0f0a);
+}
+
+/* ---------- espera ---------- */
+.pl-waiting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  min-height: 260px;
+  font-size: 1.35rem;
+  text-align: center;
+}
+
+.pl-waiting-seal {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  font-size: 2rem;
+}
+
+/* um traço de tinta que gira em volta da pena */
+.pl-waiting-seal::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 4px solid rgba(63, 34, 10, 0.2);
+  border-top-color: var(--seal-red);
+  border-radius: 50%;
+  animation: pl-turn 1.1s linear infinite;
+}
+
+@keyframes pl-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-waiting-seal::before {
+    animation-duration: 6s;
+  }
+}
+
+/* ---------- perguntas ---------- */
+.pl .pl-lead {
+  margin-bottom: 0.9rem;
+  font-size: 1.25rem;
+  line-height: 1.4;
+}
+
+.pl-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.pl-marks {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+}
+
+.pl-marks i {
+  flex: 1;
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(63, 34, 10, 0.22);
+}
+
+.pl-marks i.is-filled {
+  background: var(--seal-red);
+}
+
+.pl-question {
+  display: block;
+  margin: 0.8rem 0 0.7rem;
+  font-size: 1.55rem;
+  line-height: 1.25;
+}
+
+.pl-answer {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 130px;
+  padding: 0.7rem 0.85rem;
+  border: 2px solid rgba(36, 16, 2, 0.45);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.7);
+  font: inherit;
+  font-size: 1.25rem;
+  line-height: 1.4;
+  color: var(--ink);
+  resize: vertical;
+}
+
+.pl-answer::placeholder {
+  font-style: italic;
+  color: rgba(63, 34, 10, 0.75);
+}
+
+.pl-answer:focus {
+  border-color: var(--seal-red);
+  outline: none;
+}
+
+.pl-suggest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.3rem 1rem;
+  margin: 0.6rem 0;
+}
+
+.pl-hint {
+  font-size: 1.1rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+.pl-note {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.8rem;
+  margin: 0.6rem 0;
+  padding: 0.6rem 0.85rem;
+  border: 2px solid rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(214, 178, 110, 0.35);
+  font-size: 1.2rem;
+  line-height: 1.35;
+}
+
+.pl-note.is-error {
+  border-color: rgba(142, 20, 8, 0.65);
+  background: rgba(190, 70, 50, 0.2);
+  color: #6c0f06;
+}
+
+.pl-note-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.2rem;
+  margin-top: 0.5rem;
+}
+
+.pl-note-close {
+  flex: none;
+  min-width: 28px;
+  min-height: 28px;
+  border: 0;
+  background: none;
+  font-size: 1rem;
+  color: inherit;
+  cursor: pointer;
+}
+
+.pl .pl-next {
+  margin-top: 1rem;
+  font-size: 1.15rem;
+  font-style: italic;
+  color: var(--ink-soft);
+}
+
+/* ---------- botões: os mesmos da revisão da semana ---------- */
+.pl-btn {
+  padding: 0.3rem 1.4rem;
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 225, 190, 0.18), transparent 45%),
+    linear-gradient(180deg, #8f2a1b, #5a130b);
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1.2rem;
+  color: #f8e3b4;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+}
+
+.pl-btn--main {
+  padding: 0.5rem 2rem;
+  font-size: 1.4rem;
+}
+
+.pl-btn:hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+.pl-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* o recorte das pontas esconderia o contorno: o foco clareia e sublinha */
+.pl-btn:focus-visible {
+  filter: brightness(1.25);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.pl-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 1.25rem;
+  color: var(--ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.pl-link:hover:not(:disabled) {
+  color: var(--seal-red);
+}
+
+.pl-link:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.pl-link:focus-visible,
+.pl-note-close:focus-visible {
+  outline: 2px solid var(--seal-red);
+  outline-offset: 3px;
+}
+
+/* ---------- peças de outras telas, no papel daqui ---------- */
+.pl :deep(.pl-materials) {
+  margin: 0.8rem 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.05rem;
+  color: var(--ink-soft);
+}
+
+.pl :deep(.materials-panel) {
+  border: 2px dashed rgba(36, 16, 2, 0.4);
+  border-radius: 7px 11px 8px 10px;
+  background: rgba(255, 247, 222, 0.5);
+}
+
+.pl :deep(.materials-panel.is-dragging) {
+  outline: none;
+  border-color: var(--seal-red);
+  background: rgba(255, 247, 222, 0.85);
+}
+
+.pl :deep(.materials-panel .smart-label) {
+  font-size: 1.2rem;
+}
+
+.pl :deep(.materials-panel .text-caption) {
+  font-family: inherit !important;
+  font-size: 1.05rem !important;
+  line-height: 1.35;
+}
+
+/* O laranja do Vuetify mal se lê sobre o pergaminho. */
+.pl :deep(.materials-panel .v-alert) {
+  color: var(--seal-red) !important;
+}
+
+.pl :deep(.materials-panel .v-btn) {
+  --v-theme-primary: 142, 20, 8;
+}
+
+.pl :deep(.material-kind),
+.pl :deep(.materials-toggle),
+.pl :deep(.material-topics) {
+  color: var(--seal-red);
+}
+
+.pl :deep(.material-kind) {
+  background: rgba(214, 178, 110, 0.5);
+}
+
+@media (max-width: 600px) {
+  .pl-steps {
+    justify-content: space-between;
+    gap: 0.3rem;
+  }
+
+  .pl-step {
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.95rem;
+  }
+
+  .pl-question {
+    font-size: 1.35rem;
+  }
+
+  .pl-btn,
+  .pl-link {
+    min-height: 44px;
+  }
+
+  .pl-btn--main {
+    padding: 0.4rem 1.5rem;
+    font-size: 1.15rem;
+  }
+}
