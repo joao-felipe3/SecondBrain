@@ -31,6 +31,8 @@ export const REWARD_TUNING = {
 
   /** XP por minuto de foco completo. */
   focusXpPerMinute: 0.6,
+  /** Trabalho sem cronômetro, confirmado pela pessoa: metade do XP do foco, sem moedas. */
+  trackedXpFactor: 0.5,
   /** Moedas por minuto de foco completo. */
   focusCoinsPerMinute: 0.1,
   /** Foco interrompido rende esta fração, se durou pelo menos `focusMinMinutes`. */
@@ -183,6 +185,16 @@ export function rewardForFocus(
     hp: input.completed ? tuning.hpRecoverPerFocus : 0,
     explanation: [input.completed ? 'Foco completo' : 'Foco interrompido (vale metade)'],
   };
+}
+
+/** XP do tempo sem cronômetro que a pessoa confirmou (Fase 15A). */
+export function xpForTracked(
+  seconds: number,
+  weights: RewardWeights = DEFAULT_REWARD_WEIGHTS,
+  tuning: RewardTuning = REWARD_TUNING,
+): number {
+  const minutes = num(seconds, 0, 12 * 60 * 60) / 60;
+  return Math.round(minutes * tuning.focusXpPerMinute * tuning.trackedXpFactor * weight(weights.focus));
 }
 
 // ------------------------------------------------------------------------------------------------ nível

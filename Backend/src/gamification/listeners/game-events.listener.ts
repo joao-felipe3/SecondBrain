@@ -7,6 +7,7 @@ import {
   type AnchorCompletedEvent,
   type LoggedSession,
   type PomodoroSessionLoggedEvent,
+  type PomodoroSessionTrackedEvent,
   type SettingsUpdatedEvent,
   type TaskCompletedEvent,
   type TaskRecurringSkippedEvent,
@@ -31,6 +32,7 @@ import {
   isTrivialTask,
   rewardForFocus,
   rewardForTask,
+  xpForTracked,
   type TaskRewardInput,
 } from '../rules/reward-rules.util';
 
@@ -153,6 +155,29 @@ export class GameEventsListener {
     // depois do ganho, e não ao mesmo tempo: os dois mexem na Sanidade
     await this.pressure.onFocusLogged(userId, session);
     await this.effort.onFocusLogged(userId, session);
+  }
+
+  /** Trabalho sem cronômetro confirmado pela pessoa: só XP, sem moedas, Sanidade nem bônus de foco (ADR-024). */
+  @OnDomainEvent(DomainEvents.PomodoroSessionTracked)
+  async onSessionTracked(event: PomodoroSessionTrackedEvent): Promise<void> {
+    const { tracked } = event;
+    const userId = event.userId || DEFAULT_GAME_USER_ID;
+    const settings = await this.character.settingsOf(userId);
+    if (gameStatus(settings) !== 'active') return;
+    const xp = xpForTracked(tracked.seconds, CharacterService.weightsOf(settings));
+    if (!xp) return;
+    const occurredAt = new Date(tracked.endedAt);
+    await this.ledger.record({
+      userId,
+      kind: 'bonus',
+      deltas: { xp },
+      idempotencyKey: `${DomainEvents.PomodoroSessionTracked}:${tracked.id}`,
+      dayKey: localDayKey(occurredAt, await this.character.tzOf(userId)),
+      occurredAt,
+      source: { event: DomainEvents.PomodoroSessionTracked, refId: tracked.id },
+      explanation: ['Trabalho sem cronômetro (vale metade do XP)'],
+      meta: { taskId: tracked.taskId, minutes: Math.round(tracked.seconds / 60) },
+    });
   }
 
   private async grantFocus(userId: string, session: LoggedSession): Promise<void> {

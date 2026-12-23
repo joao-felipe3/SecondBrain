@@ -72,7 +72,7 @@ import {
   type AgentStepState,
 } from '~/features/projects/composables/useAgentRun';
 
-const props = defineProps<{ run: AgentRun; still?: boolean }>();
+const props = defineProps<{ run: AgentRun; still?: boolean; offline?: boolean }>();
 
 const STEP_ICON: Record<string, string> = {
   smart: '🎯',
@@ -97,7 +97,8 @@ onBeforeUnmount(() => {
 });
 
 const isRunning = computed(() => props.run.status === 'running');
-const showClock = computed(() => isRunning.value);
+// sem o servidor não se sabe se a execução anda: o relógio some em vez de contar no vazio
+const showClock = computed(() => isRunning.value && !props.offline);
 const startedAt = computed(() => {
   const created = props.run.createdAt ? Date.parse(props.run.createdAt) : NaN;
   return Number.isFinite(created) ? created : mountedAt;
@@ -120,6 +121,7 @@ const doneCount = computed(() => props.run.steps.filter((s) => s.status === 'don
 const totalCount = computed(() => props.run.steps.filter((s) => s.status !== 'skipped').length);
 
 const headline = computed(() => {
+  if (props.offline) return 'Esperando o servidor voltar';
   switch (props.run.status) {
     case 'running':
       return activeStep.value
@@ -143,7 +145,7 @@ const headline = computed(() => {
 });
 
 const flavor = computed(() => {
-  if (!isRunning.value) return '';
+  if (!isRunning.value || props.offline) return '';
   const step = activeStep.value;
   if (!step) return 'Preparando o círculo de invocação…';
   if (step.attempts > 1) {

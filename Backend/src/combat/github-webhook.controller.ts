@@ -13,6 +13,9 @@ import * as crypto from 'node:crypto';
 import type { Request } from 'express';
 import { envString } from '../config/env';
 import { Public } from '../shared/auth/public.decorator';
+import { DomainEventBus, DomainEvents, GithubActivityEvent } from '../shared/events';
+import { DEFAULT_USER_ID } from '../shared/user/default-user';
+import { githubActivityOf } from './rules/github-payload.util';
 import { CriticalStrikeService, type CriticalStrikeResult } from './services/critical-strike.service';
 
 export interface RawBodyRequest extends Request {
@@ -40,7 +43,10 @@ export function verifyGithubHmac256(
 export class GithubWebhookController {
   private readonly rateHits = new Map<string, number[]>();
 
-  constructor(private readonly criticalStrike: CriticalStrikeService) {}
+  constructor(
+    private readonly criticalStrike: CriticalStrikeService,
+    private readonly events: DomainEventBus,
+  ) {}
 
   private enforceRateLimit(key: string, maxPerMinute = 60): void {
     const now = Date.now();
@@ -62,7 +68,7 @@ export class GithubWebhookController {
     @Headers('x-hub-signature-256') signature: string | undefined,
     @Headers('x-github-delivery') deliveryId: string | undefined,
     @Headers('x-github-event') eventName: string | undefined,
-  ): Promise<CriticalStrikeResult | { ignored: true; event?: string }> {
+  ): Promise<CriticalStrikeResult | { ignored: boolean; event?: string }> {
     this.enforceRateLimit(req.ip || 'github-webhook');
     const secret = envString('GITHUB_WEBHOOK_SECRET');
     const raw = req.rawBody ?? (req.body ? JSON.stringify(req.body) : undefined);
@@ -70,8 +76,17 @@ export class GithubWebhookController {
       throw new UnauthorizedException('Assinatura GitHub inválida ou ausente.');
     }
 
+    // o progresso (Fase 15A) corre à parte: só o `push` dá o Golpe Crítico
+    const activity = githubActivityOf(eventName || 'push', req.body);
+    if (activity) {
+      this.events.publish(
+        DomainEvents.GithubActivity,
+        new GithubActivityEvent(DEFAULT_USER_ID, activity),
+      );
+    }
+
     if (eventName && eventName !== 'push') {
-      return { ignored: true, event: eventName };
+      return { ignored: activity === null, event: eventName };
     }
 
     const body = (req.body ?? {}) as Record<string, unknown>;

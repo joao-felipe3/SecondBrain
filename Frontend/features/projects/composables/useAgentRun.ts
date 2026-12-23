@@ -2,7 +2,7 @@
 // por quê, e monta a aprovação a partir do que o usuário marcou. Nada vai ao projeto antes de aprovar.
 import { computed, onScopeDispose, ref } from 'vue';
 import { useAgentApi } from '~/composables/api/useAgentApi';
-import { apiErrorMessage } from '~/composables/api/http';
+import { apiErrorMessage, toApiError } from '~/composables/api/http';
 import {
   countLeaves,
   reviewBudget,
@@ -135,12 +135,16 @@ export function agentStepResult(stepId: string, draft: Record<string, any>): str
 }
 
 const POLL_MS = 2000;
+/** Com o servidor fora do ar, a espera entre as tentativas dobra até este limite. */
+const MAX_RETRY_MS = 15000;
 
 export function useAgentRun(getProjectId: () => string | undefined, pollMs = POLL_MS) {
   const api = useAgentApi();
   const run = ref<AgentRun | null>(null);
   const busy = ref(false);
   const error = ref('');
+  /** O servidor não respondeu à última consulta: a tela segue tentando e se acerta sozinha quando ele volta. */
+  const offline = ref(false);
   const options = ref({
     useResearch: false,
     useAutonomousResearch: false,
@@ -158,6 +162,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   const chosenRisks = ref<number[]>([]);
 
   let timer: ReturnType<typeof setTimeout> | null = null;
+  let retries = 0;
   let disposed = false;
   onScopeDispose(() => {
     disposed = true;
@@ -223,6 +228,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   function adopt(next: AgentRun) {
     const becameReady = next.status === 'ready' && run.value?.status !== 'ready';
     run.value = next;
+    offline.value = false;
+    retries = 0;
     if (becameReady) {
       wbsNodes.value = structuredClone(next.draft.wbs?.nodes ?? []);
       wbsEdited.value = false;
@@ -236,18 +243,31 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     else stopPolling();
   }
 
-  function schedule() {
+  function schedule(delayMs = pollMs) {
     stopPolling();
     if (disposed) return;
-    timer = setTimeout(() => void refresh(), pollMs);
+    timer = setTimeout(() => void refresh(), delayMs);
   }
 
   async function refresh() {
     const id = getProjectId();
     if (!id || !run.value) return;
+    const runId = run.value.id;
     try {
-      adopt(await api.get<AgentRun>(id, run.value.id));
+      const next = await api.get<AgentRun>(id, runId);
+      // descartada (ou trocada) enquanto a resposta vinha: não volta para a tela
+      if (run.value?.id === runId) adopt(next);
     } catch (e) {
+      if (run.value?.id !== runId) return;
+      const { status } = toApiError(e);
+      // sem resposta (0) ou erro do servidor: ele pode estar reiniciando. A execução está guardada lá, então insiste.
+      if (status === 0 || status >= 500) {
+        offline.value = true;
+        retries += 1;
+        schedule(Math.min(MAX_RETRY_MS, pollMs * 2 ** retries));
+        return;
+      }
+      offline.value = false;
       error.value = apiErrorMessage(e, 'Não foi possível acompanhar a execução do agente.');
       stopPolling();
     }
@@ -354,6 +374,8 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
   function reset() {
     stopPolling();
     run.value = null;
+    offline.value = false;
+    retries = 0;
     error.value = '';
     wbsNodes.value = [];
     wbsEdited.value = false;
@@ -364,6 +386,7 @@ export function useAgentRun(getProjectId: () => string | undefined, pollMs = POL
     run,
     busy,
     error,
+    offline,
     options,
     status,
     isRunning,

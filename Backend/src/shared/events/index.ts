@@ -10,6 +10,7 @@ export * from './routine.events';
 export * from './adventure.events';
 export * from './vital.events';
 export * from './ai.events';
+export * from './github.events';
 export * from './domain-event-bus';
 export * from './on-domain-event.decorator';
 export * from './event-failures.service';

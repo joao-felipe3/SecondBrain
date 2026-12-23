@@ -55,6 +55,7 @@ import {
 import { buildQuickAddPrompt } from '../prompts/tasks/quick-add.prompts';
 import { buildDayPlanExplainPrompt } from '../prompts/tasks/day-plan-explain.prompts';
 import { buildSplitStepsPrompt } from '../prompts/tasks/split-steps.prompts';
+import { buildLinkSuggestPrompt } from '../prompts/tasks/link-suggest.prompts';
 import { buildTaskEnrichPrompt } from '../prompts/tasks/task-enrich.prompts';
 import { buildTaskDraftPrompt } from '../prompts/tasks/task-draft.prompts';
 import {
@@ -263,6 +264,16 @@ export const PROMPT_CATALOG = {
     build: buildSplitStepsPrompt,
     output: aiTextList(300, 1, 12),
     budget: { maxPromptTokens: 2000 },
+  }),
+  'tasks.link-suggest': definePrompt({
+    id: 'tasks.link-suggest',
+    version: 1,
+    description: 'Escolhe, entre alvos que já existem no app, onde o trabalho de uma tarefa acontece',
+    model: 'default',
+    format: 'array',
+    build: buildLinkSuggestPrompt,
+    output: z.array(z.object({ index: aiInt(0, 99), reason: aiRequiredText(160) })).max(10),
+    budget: { maxPromptTokens: 2500 },
   }),
   'tasks.enrich': definePrompt({
     id: 'tasks.enrich',

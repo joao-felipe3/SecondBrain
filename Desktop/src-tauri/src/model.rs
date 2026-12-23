@@ -1,4 +1,4 @@
-//! O contrato com o backend: `GET /monitoring/:userId/guardian/sync` e `POST /monitoring/:userId/signals`.
+//! O contrato com o backend: o que vem em `GET /monitoring/:userId/guardian/sync` e o que espera na fila de envio.
 
 use std::collections::HashMap;
 
@@ -117,6 +117,9 @@ pub struct SyncData {
     pub ignored: Vec<Pattern>,
     #[serde(default)]
     pub rules: Vec<Rule>,
+    /// O que a pessoa vinculou às tarefas; vazio com a fonte desligada no app.
+    #[serde(default)]
+    pub work_links: Vec<WorkLink>,
 }
 
 impl SyncData {
@@ -198,6 +201,26 @@ pub struct ContractEvent {
     pub reason: Option<String>,
 }
 
+/// Onde o trabalho de uma tarefa acontece: `app`, `folder` ou `site`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkLink {
+    pub kind: String,
+    pub value: String,
+    pub task_id: String,
+}
+
+/// Um período de trabalho numa tarefa. O que estava na frente não existe aqui de propósito.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WorkSpan {
+    pub client_event_id: String,
+    pub task_id: String,
+    pub started_at: String,
+    pub ended_at: String,
+    pub active_seconds: u64,
+}
+
 /// Aviso de cota que volta na resposta de um sinal.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -216,6 +239,7 @@ pub enum Outgoing {
     Signal(Signal),
     Decision(Decision),
     Contract(ContractEvent),
+    Work(WorkSpan),
 }
 
 impl Outgoing {
@@ -224,14 +248,17 @@ impl Outgoing {
             Self::Signal(signal) => &signal.client_event_id,
             Self::Decision(decision) => &decision.client_event_id,
             Self::Contract(event) => &event.client_event_id,
+            Self::Work(span) => &span.client_event_id,
         }
     }
 
-    pub fn path(&self) -> &'static str {
+    /// O caminho no backend. O usuário já foi validado e pode entrar na URL.
+    pub fn path(&self, user: &str) -> String {
         match self {
-            Self::Signal(_) => "signals",
-            Self::Decision(_) => "guardian/interventions",
-            Self::Contract(_) => "guardian/contract-events",
+            Self::Signal(_) => format!("monitoring/{user}/signals"),
+            Self::Decision(_) => format!("monitoring/{user}/guardian/interventions"),
+            Self::Contract(_) => format!("monitoring/{user}/guardian/contract-events"),
+            Self::Work(_) => format!("progress/guardian/sessions?userId={user}"),
         }
     }
 }

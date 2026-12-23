@@ -57,7 +57,7 @@ const loading = ref(false);
 const saving = ref(false);
 const failed = ref(false);
 const result = ref<ClosingResult | null>(null);
-/** De manhã, com o dia anterior aberto e com pendências: oferece a versão rápida (sem insistir). */
+/** De manhã, com o dia anterior aberto e algo a resolver nele: oferece a versão rápida (sem insistir). */
 const lateOffer = ref(false);
 
 const destinations = ref<Record<string, ClosingDestination>>({});
@@ -171,11 +171,26 @@ export function useDayClosing() {
     return result.value;
   }
 
+  /** Tarefas concluídas com o painel aberto (Fase 15A): deixam de ser pendência ou preparo. */
+  function dropTasks(ids: string[]) {
+    if (!view.value || !ids.length) return;
+    const gone = new Set(ids);
+    view.value = {
+      ...view.value,
+      pending: view.value.pending.filter((task) => !gone.has(task.id)),
+      suggestions: view.value.suggestions.filter((task) => !gone.has(task.id)),
+    };
+    prepare.value = prepare.value.filter((entry) => !entry.taskId || !gone.has(entry.taskId));
+    destinations.value = Object.fromEntries(
+      Object.entries(destinations.value).filter(([id]) => !gone.has(id)),
+    );
+  }
+
   const dismiss = () => {
     open.value = false;
   };
 
-  /** A versão rápida da manhã seguinte: só se ontem ficou aberto com pendências e ainda não foi dispensada hoje. */
+  /** A versão rápida da manhã seguinte: só se ontem ficou aberto com algo a resolver e ainda não foi dispensada hoje. */
   async function checkLate(now: Date = new Date()) {
     lateOffer.value = false;
     if (!isMorning(now)) return;
@@ -193,7 +208,13 @@ export function useDayClosing() {
     if (error || !data) return;
     const found = data as ClosingView;
     if (found.closed) markClosedHere(yesterday);
-    lateOffer.value = !found.closed && (found.pending?.length ?? 0) > 0;
+    if (found.closed) return;
+    if ((found.pending?.length ?? 0) > 0) {
+      lateOffer.value = true;
+      return;
+    }
+    const progress = await useApi(`/progress/suggestions?day=${yesterday}`).get();
+    lateOffer.value = Array.isArray(progress.data) && progress.data.length > 0;
   }
 
   function dismissLate() {
@@ -258,6 +279,7 @@ export function useDayClosing() {
     show,
     refresh,
     close,
+    dropTasks,
     dismiss,
     checkLate,
     dismissLate,

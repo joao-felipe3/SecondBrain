@@ -45,6 +45,7 @@ function describe(s) {
   const listed = [
     s.sources && count(s.sources, 'app ou título', 'apps e títulos'),
     s.domains && count(s.domains, 'site', 'sites'),
+    s.workLinks && count(s.workLinks, 'vínculo de tarefa', 'vínculos de tarefa'),
   ].filter(Boolean);
   if (!listed.length) return ['warn', 'De olho', 'Nenhuma fonte ligada. Cadastre na Torre de Vigília.'];
   return ['on', 'De olho', `${listed.join(' e ')} na lista, ${count(s.rules, 'regra', 'regras')}.`];

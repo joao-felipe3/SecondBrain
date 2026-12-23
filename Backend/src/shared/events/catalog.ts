@@ -16,12 +16,13 @@ import type {
   GameLevelUpEvent,
   GameRewardGrantedEvent,
 } from './game.events';
-import type { PomodoroSessionLoggedEvent } from './pomodoro.events';
+import type { PomodoroSessionLoggedEvent, PomodoroSessionTrackedEvent } from './pomodoro.events';
 import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
 import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
 import type { AiBudgetReachedEvent } from './ai.events';
+import type { GithubActivityEvent } from './github.events';
 
 /**
  * Catálogo dos eventos de domínio (Fase 7, item 1): um nome só por evento, em `contexto.fato_no_passado`. Antes havia
@@ -38,6 +39,7 @@ export const DomainEvents = {
   TaskRecurringSkipped: 'task.recurring_skipped',
   TasksBulkCreated: 'task.bulk_created',
   PomodoroSessionLogged: 'pomodoro.session_logged',
+  PomodoroSessionTracked: 'pomodoro.session_tracked',
   SettingsUpdated: 'settings.updated',
   GameRewardGranted: 'game.reward_granted',
   GameLevelUp: 'game.level_up',
@@ -49,6 +51,7 @@ export const DomainEvents = {
   AdventureRegionFinished: 'adventure.region_finished',
   VitalChanged: 'vital.changed',
   AiBudgetReached: 'ai.budget_reached',
+  GithubActivity: 'github.activity',
 } as const;
 
 export type DomainEventName = (typeof DomainEvents)[keyof typeof DomainEvents];
@@ -65,6 +68,7 @@ export interface DomainEventMap {
   'task.recurring_skipped': TaskRecurringSkippedEvent;
   'task.bulk_created': BulkTasksCreatedEvent;
   'pomodoro.session_logged': PomodoroSessionLoggedEvent;
+  'pomodoro.session_tracked': PomodoroSessionTrackedEvent;
   'settings.updated': SettingsUpdatedEvent;
   'game.reward_granted': GameRewardGrantedEvent;
   'game.level_up': GameLevelUpEvent;
@@ -76,6 +80,7 @@ export interface DomainEventMap {
   'adventure.region_finished': AdventureRegionFinishedEvent;
   'vital.changed': VitalChangedEvent;
   'ai.budget_reached': AiBudgetReachedEvent;
+  'github.activity': GithubActivityEvent;
 }
 
 /**

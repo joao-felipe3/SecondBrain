@@ -20,13 +20,18 @@ A Fase 15A (progresso automático) cria sugestões que as Fases 15B e 18 também
 | `evidenceKey`          | Identifica a evidência (ex.: SHA do commit). A mesma chave nunca gera duas sugestões |
 | `taskId`, `dayKey`     | A tarefa e o dia local da evidência                                                  |
 | `startedAt`, `endedAt` | Obrigatórios em `session`                                                            |
+| `step`                 | O texto do passo da checklist, só em `step`                                          |
 | `confidence`, `reason` | De 0 a 1, e uma frase curta que a pessoa entende                                     |
 | `status`               | `pending`, `accepted`, `edited`, `discarded` ou `expired`                            |
 
 - Nada muda numa tarefa antes do aceite, salvo regra automática que a pessoa ligou.
 - Aceitar usa o caminho que já existe (tarefas e Pomodoro). O módulo novo nunca grava direto nas coleções dos outros.
-- Uma sessão sugerida não pode se sobrepor a uma já registrada: o tempo conta uma vez.
-- Sugestão sem resposta expira sem efeito e sem culpa.
+- Uma sessão sugerida não pode se sobrepor a uma já registrada: o tempo conta uma vez. Só entra o pedaço livre do horário.
+- A sessão aceita é gravada com o tipo `tracked`. Quem mede tempo gasto a inclui (semana, vício de estimativa, planejado × feito). Quem
+  mede foco de verdade não a conta (portão do chefe, trabalho profundo, Sanidade).
+- Ela rende metade do XP de foco, pelo evento `pomodoro.session_tracked`, e nada mais. Não publica `pomodoro.session_logged`, que
+  encerraria o combate e a Aventura em andamento.
+- Sugestão sem resposta em 7 dias expira sem efeito e sem culpa.
 
 ### 2.2 "Encerrar o dia" recebe blocos, um por fase
 

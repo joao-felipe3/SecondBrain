@@ -226,6 +226,10 @@ export class UpdateSettingsDto {
   enabledModules?: Record<string, boolean>;
 
   @IsOptional()
+  @IsObject()
+  progressSources?: Record<string, boolean>;
+
+  @IsOptional()
   @IsIn(DEFAULT_TASKS_VIEWS)
   defaultTasksView?: (typeof DEFAULT_TASKS_VIEWS)[number];
 
