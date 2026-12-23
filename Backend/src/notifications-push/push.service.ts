@@ -16,6 +16,8 @@ export interface PushPayload {
   body: string;
   tag?: string;
   data?: Record<string, unknown>;
+  /** O que sai no lugar disto no modo privado. Obrigatório quando o texto cita algo que a pessoa escreveu. */
+  discreet?: Pick<PushPayload, 'body' | 'tag'>;
 }
 
 export interface SendPushResult {
@@ -135,7 +137,8 @@ export class PushService {
     }
 
     let sent = 0;
-    const bodyStr = JSON.stringify(payload);
+    const { discreet, ...open } = payload;
+    const bodyStr = JSON.stringify(settings.privateMode ? { ...open, ...discreet } : open);
     for (const sub of subs) {
       try {
         await webPush.sendNotification({ endpoint: sub.endpoint, keys: sub.keys }, bodyStr);

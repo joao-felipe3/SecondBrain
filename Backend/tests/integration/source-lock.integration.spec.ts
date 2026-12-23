@@ -94,6 +94,50 @@ describe('Recompensas que abrem as fontes', () => {
     });
   });
 
+  it('no modo privado, nada do que a pessoa escreveu em missões e regras chega ao Guardião', async () => {
+    const secret = 'Consulta com a psicóloga';
+    await conn
+      .collection('tasks')
+      .insertOne({ name: secret, status: 'doing', statusUpdatedAt: new Date() });
+    await http
+      .post(`/monitoring/${USER}/if-then-rules`)
+      .send({
+        name: secret,
+        trigger: { type: 'dopamine-source', category: 'social' },
+        action: { type: 'soft-block', message: secret },
+      })
+      .expect(201);
+    await http
+      .post(`/monitoring/${USER}/guardian/focus`)
+      .send({
+        phase: 'focus',
+        endsAt: new Date(Date.now() + 25 * MIN).toISOString(),
+        taskName: secret,
+      })
+      .expect(201);
+    const open = await sync();
+    expect(open).toMatchObject({
+      focus: { taskName: secret },
+      lock: { task: secret },
+      rules: [{ name: secret, action: { message: secret } }],
+    });
+
+    await http.patch(`/settings/${USER}`).send({ privateMode: true }).expect(200);
+    const hidden = await sync();
+    expect(JSON.stringify(hidden)).not.toContain(secret);
+    expect(hidden).toMatchObject({
+      focus: { phase: 'focus', endsAt: open.focus?.endsAt, taskName: null },
+      lock: { task: null, sources: open.lock?.sources },
+      rules: [
+        {
+          id: open.rules[0].id,
+          trigger: { type: 'dopamine-source', category: 'social' },
+          action: { type: 'soft-block', message: 'O que eu vim fazer aqui?' },
+        },
+      ],
+    });
+  });
+
   it('o passe grátis corre, o foco o interrompe e ele continua depois', async () => {
     const started = await http.post(`${lock}/free-pass`).send({ rewardId }).expect(201);
     expect((started.body as SourceLockView).passes[0].runningUntil).toBeGreaterThan(Date.now());

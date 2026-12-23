@@ -89,7 +89,10 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
       expect(first.alertsSent).toBe(1);
       expect(push.sendPush).toHaveBeenCalledWith(
         'default-user',
-        expect.objectContaining({ title: 'O Golem está em fúria! Defenda-se!' }),
+        expect.objectContaining({
+          title: 'O Golem está em fúria! Defenda-se!',
+          discreet: { body: '1 missão vence em menos de 24h.', tag: 'threat' },
+        }),
         now,
       );
 
@@ -173,6 +176,7 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
         })),
       };
       let settingsData = {
+        privateMode: false,
         pushNotificationsEnabled: false,
         silenceNotifications: false,
         quietHoursUseRoutineSleep: true,
@@ -222,6 +226,22 @@ describe('Threat_Level, Web Push Quiet Hours & Roguelite (Fase 10, Fatia 4)', ()
       );
       expect(sent).toEqual({ sent: 1, deferred: false });
       expect(webPush.sendNotification).toHaveBeenCalledTimes(1);
+
+      // o texto discreto só sai no modo privado, e nunca junto com o outro
+      const payload = {
+        title: 'Prazo',
+        body: '"Terapia" vence hoje.',
+        tag: 't-1',
+        discreet: { body: '1 missão vence hoje.', tag: 't' },
+      };
+      const at1400 = new Date('2026-12-10T14:00:00Z');
+      const last = () =>
+        JSON.parse(jest.mocked(webPush.sendNotification).mock.calls.at(-1)![1] as string) as unknown;
+      await service.sendPush('default-user', payload, at1400);
+      expect(last()).toEqual({ title: 'Prazo', body: '"Terapia" vence hoje.', tag: 't-1' });
+      settingsData = { ...settingsData, privateMode: true };
+      await service.sendPush('default-user', payload, at1400);
+      expect(last()).toEqual({ title: 'Prazo', body: '1 missão vence hoje.', tag: 't' });
     });
   });
 
