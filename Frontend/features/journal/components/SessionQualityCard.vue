@@ -112,4 +112,14 @@ onBeforeUnmount(stop);
   outline: 2px solid #6a4520;
   outline-offset: 1px;
 }
+
+/* no celular fica acima da barra de baixo */
+html.is-phone .card {
+  bottom: calc(var(--phone-bar) + 18px);
+}
+
+html.is-phone .close {
+  width: 44px;
+  height: 44px;
+}
 </style>

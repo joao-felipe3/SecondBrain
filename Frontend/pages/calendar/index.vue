@@ -1,10 +1,15 @@
 <template>
-  <CalendarRoom />
+  <RoomWait v-if="isPhone === null" desktop="Calendar-expandido" phone="calendar" />
+  <CalendarRoom v-else />
 </template>
 
 <script setup lang="ts">
+import RoomWait from '~/components/phone/RoomWait.vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import CalendarRoom from '~/features/calendar/components/CalendarRoom.vue';
 
-// a Sala de Campanhas é uma cena em tela cheia (como o saguão e a biblioteca): sem o layout padrão
+// cena em tela cheia, como o saguão e as outras salas: sem o layout padrão
 definePageMeta({ layout: false });
+
+const { isPhone } = usePhoneLayout();
 </script>

@@ -1,0 +1,90 @@
+<!--
+  Taverna no celular: as moedas ao lado do título e uma recompensa por cartão, com o botão de trocar embaixo do nome.
+  No computador a loja é escrita no quadro de preços da cena (`RewardShop` em `ShopRoom`).
+-->
+<template>
+  <PhoneRoom title="Taverna" art="shop" planks>
+    <template #status>{{ coins }} {{ coins === 1 ? 'moeda' : 'moedas' }}</template>
+
+    <article v-for="reward in activeRewards" :key="reward.id" class="ph-card shop-row">
+      <div class="ph-card-text">
+        <h2 class="ph-card-title">{{ reward.name }}</h2>
+        <p v-if="details(reward)" class="ph-card-meta">{{ details(reward) }}</p>
+      </div>
+      <strong class="shop-price"
+        >{{ reward.price }} {{ reward.price === 1 ? 'moeda' : 'moedas' }}</strong
+      >
+      <button
+        type="button"
+        class="ph-btn"
+        :disabled="busyId === reward.id || Boolean(purchaseBlocker(reward, coins))"
+        @click="buy(reward.id)"
+      >
+        {{ purchaseBlocker(reward, coins) ?? 'Resgatar' }}
+      </button>
+    </article>
+
+    <p v-if="!activeRewards.length" class="ph-empty">
+      {{
+        loading
+          ? 'Abrindo a loja…'
+          : 'Nenhuma recompensa no quadro ainda. Que tal uma pausa longa, um doce, um episódio?'
+      }}
+    </p>
+
+    <button type="button" class="ph-btn is-wood shop-link" @click="emit('manage')">
+      Cadastrar recompensas
+    </button>
+    <button type="button" class="ph-btn is-wood shop-link" @click="emit('loot')">🗝️ Baú de loot</button>
+  </PhoneRoom>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref } from 'vue';
+import PhoneRoom from '~/components/phone/PhoneRoom.vue';
+import { useCharacter } from '~/composables/useCharacter';
+import { purchaseBlocker, useRewards, type Reward } from '~/composables/useRewards';
+
+const emit = defineEmits<{ manage: []; loot: [] }>();
+
+const { activeRewards, loading, ensureRewards, redeemReward } = useRewards();
+const { snapshot, ensureCharacter } = useCharacter();
+const coins = computed(() => snapshot.value?.coins ?? 0);
+const busyId = ref<string | null>(null);
+
+function details(reward: Reward) {
+  const week =
+    reward.weeklyLimit > 0 ? `${reward.boughtThisWeek} de ${reward.weeklyLimit} nesta semana` : '';
+  return [reward.description, week].filter(Boolean).join(' · ');
+}
+
+async function buy(id: string) {
+  if (busyId.value) return;
+  busyId.value = id;
+  try {
+    await redeemReward(id);
+  } finally {
+    busyId.value = null;
+  }
+}
+
+onMounted(() => {
+  void ensureRewards();
+  void ensureCharacter();
+});
+</script>
+
+<style scoped>
+.shop-row {
+  flex-wrap: wrap;
+}
+
+.shop-price {
+  flex: none;
+  font-size: 0.94rem;
+}
+
+.shop-link {
+  margin-top: 8px;
+}
+</style>

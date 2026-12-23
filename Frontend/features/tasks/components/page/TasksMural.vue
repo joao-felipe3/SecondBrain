@@ -1,16 +1,18 @@
 <!--
   Mural de Contratos da Guilda (/tasks; /task e /Task são apelidos da mesma página). A página é um wrapper fino com
-  `definePageMeta({ layout: false })`; aqui fica a tela: cena pintada no desktop, diário no mobile.
+  `definePageMeta({ layout: false })`; aqui fica a tela: cena pintada no computador, lista no celular.
 -->
 <template>
   <v-app class="mural-app">
-    <div
-      class="mural-viewport"
-      :class="{ 'is-compact': layoutMode === 'journal', 'is-scene': layoutMode === 'scene' }"
-      :style="boardVars"
-    >
+    <div class="mural-viewport" :class="{ 'is-scene': layoutMode === 'scene' }" :style="boardVars">
       <!-- fundo desfocado: cobre as sobras em telas mais largas que a arte (ultrawide 32:9) -->
-      <img class="mural-backdrop" :src="backgroundUrl" alt="" aria-hidden="true" />
+      <img
+        v-if="layoutMode === 'scene'"
+        class="mural-backdrop"
+        :src="backgroundUrl"
+        alt=""
+        aria-hidden="true"
+      />
 
       <!-- ======== DESKTOP / TABLET DEITADO: quadro pintado com o kanban encaixado ======== -->
       <div
@@ -40,7 +42,6 @@
           :view-mode="viewMode"
           :zoomed="zoomed"
           :initialZoomedTask="newlyCreatedTask ?? undefined"
-          :isMobile="false"
           :create-button-width="createButtonWidth"
           @zoom-in="onZoomStart"
           @zoom-out="onZoomEnd"
@@ -93,73 +94,50 @@
         </header>
       </div>
 
-      <!-- ======== MOBILE / COMPACTO: diário de campo com abas de madeira ======== -->
-      <div v-else-if="layoutMode === 'journal'" class="mural-journal">
-        <header class="journal-sign">
-          <NuxtLink
-            to="/"
-            class="journal-back"
-            title="Retornar ao Saguão"
-            aria-label="Retornar ao Saguão"
-            >🏛️</NuxtLink
-          >
-          <div class="sign-board">
-            <span class="sign-rope rope-left" aria-hidden="true"></span>
-            <span class="sign-rope rope-right" aria-hidden="true"></span>
-            <div class="sign-text">
-              <h1 class="sign-title">Mural de Contratos</h1>
-              <span class="sign-subtitle">{{ allTasks.length }} missões</span>
-            </div>
-          </div>
+      <!-- ======== CELULAR: a sala vira a faixa do topo e as missões, linhas sobre a madeira do quadro ======== -->
+      <PhoneRoom v-else-if="layoutMode === 'phone'" art="mural" title="Mural" planks>
+        <template #status>
           <button
             type="button"
-            class="journal-sound"
-            :title="isMuted ? 'Ativar efeitos sonoros' : 'Silenciar efeitos sonoros'"
-            @click="toggleMute"
-          >
-            {{ isMuted ? '🔇' : '🔊' }}
-          </button>
-        </header>
-
-        <MuralStatsLedger inline class="journal-ledger" :tasks="allTasks" />
-
-        <div class="journal-board">
-          <TaskMain
-            layout="journal"
-            :tasks="tasks"
-            :allTasks="allTasks"
-            :projects="projects"
-            :project-filter="selectedProjectFilter"
-            :type-filter="selectedTypeFilter"
-            :priority-filter="selectedPriorityFilter"
-            :view-mode="viewMode"
-            :zoomed="zoomed"
-            :initialZoomedTask="newlyCreatedTask ?? undefined"
-            :isMobile="true"
-            @zoom-in="onZoomStart"
-            @zoom-out="onZoomEnd"
-            @remove-last-task="removeLastTask"
-            @task-moved="handleTaskMoved"
-            @task-created="handleTaskCreated"
-          />
-        </div>
-
-        <!-- prancha inferior: novo contrato + filtros/lembretes -->
-        <nav v-if="!zoomed" class="journal-plank" aria-label="Ações do mural">
-          <button type="button" class="plank-btn plank-create" @click="handleTaskCreated()">
-            <span aria-hidden="true">✒️</span> Novo Contrato
-          </button>
-          <button
-            type="button"
-            class="plank-btn plank-filters"
-            :class="{ 'has-active': activeFilterCount > 0 }"
+            class="ph-icon-btn phone-filter"
+            aria-label="Buscar e filtrar os contratos"
+            :aria-expanded="filtersOpen"
             @click="filtersOpen = true"
           >
-            <span aria-hidden="true">🔎</span> Buscar &amp; Filtros
-            <span v-if="activeFilterCount" class="filter-dot">{{ activeFilterCount }}</span>
+            <span class="phone-count">
+              {{ allTasks.length }} {{ allTasks.length === 1 ? 'missão' : 'missões' }}
+            </span>
+            <span aria-hidden="true">🔎</span>
+            <span v-if="activeFilterCount" class="phone-filter-count">{{ activeFilterCount }}</span>
           </button>
-        </nav>
-      </div>
+        </template>
+        <MuralFilterSummary
+          v-if="activeFilterLabels.length"
+          class="phone-summary"
+          :labels="activeFilterLabels"
+          @clear="clearFilters"
+        />
+        <TaskMain
+          layout="phone"
+          :tasks="tasks"
+          :allTasks="allTasks"
+          :projects="projects"
+          :project-filter="selectedProjectFilter"
+          :type-filter="selectedTypeFilter"
+          :priority-filter="selectedPriorityFilter"
+          :view-mode="viewMode"
+          :zoomed="zoomed"
+          :initialZoomedTask="newlyCreatedTask ?? undefined"
+          @zoom-in="onZoomStart"
+          @zoom-out="onZoomEnd"
+          @remove-last-task="removeLastTask"
+          @task-moved="handleTaskMoved"
+          @task-created="handleTaskCreated"
+        />
+        <template #dock>
+          <button type="button" class="ph-btn" @click="handleTaskCreated()">Novo contrato</button>
+        </template>
+      </PhoneRoom>
 
       <!-- gaveta de filtros -->
       <transition name="drawer">
@@ -211,7 +189,7 @@ import { useProjectStore } from '~/stores/project';
 import useTaskHelpers, { pickDefaultProject } from '~/features/tasks/composables/useTaskHelpers';
 import TaskMain from '~/features/tasks/components/layout/Main.vue';
 import TaskSidebar from '~/features/tasks/components/layout/Sidebar.vue';
-import MuralStatsLedger from '~/features/tasks/components/layout/MuralStatsLedger.vue';
+import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import MuralFlames from '~/features/tasks/components/page/MuralFlames.vue';
 import MuralFilterSummary from '~/features/tasks/components/page/MuralFilterSummary.vue';
 import MuralProps from '~/features/tasks/components/page/MuralProps.vue';
@@ -231,10 +209,9 @@ import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 const route = useRoute();
 const router = useRouter();
 
-// Responsive: `scene` = quadro pintado (desktop/tablet deitado); `journal` = diário com abas.
+// Responsive: `scene` = quadro pintado (desktop/tablet deitado); `phone` = lista com abas.
 // Só é decidido no cliente (null no SSR) para o HTML do servidor não divergir do da hidratação.
-const layoutMode = ref<'scene' | 'journal' | null>(null);
-const isMobile = computed(() => layoutMode.value === 'journal');
+const layoutMode = ref<'scene' | 'phone' | null>(null);
 const viewportW = ref(1920);
 const viewportH = ref(1080);
 const viewMode = ref('kanban');
@@ -242,7 +219,7 @@ const viewMode = ref('kanban');
 function checkMobile() {
   viewportW.value = window.innerWidth;
   viewportH.value = window.innerHeight;
-  layoutMode.value = isCompactMural(viewportW.value, viewportH.value) ? 'journal' : 'scene';
+  layoutMode.value = isCompactMural(viewportW.value, viewportH.value) ? 'phone' : 'scene';
 }
 
 // palco 16:9 (mesma conta do CSS de .mural-stage)

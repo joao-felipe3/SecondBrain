@@ -67,27 +67,3 @@
     right: max(2%, calc(50% - 700px));
   }
 }
-
-/* Medium screens: reduce size */
-@media (max-width: 900px) {
-  .nav-arrow {
-    width: 54px;
-    height: 54px;
-    font-size: 1.8rem;
-  }
-}
-
-/* Small screens: compact size */
-@media (max-width: 640px) {
-  .nav-arrow {
-    width: 46px;
-    height: 46px;
-    font-size: 1.5rem;
-  }
-  .nav-prev {
-    left: 0.4rem;
-  }
-  .nav-next {
-    right: 0.4rem;
-  }
-}

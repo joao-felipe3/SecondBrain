@@ -17,6 +17,9 @@ vi.mock('~/features/hall/composables/useHallLife', () => ({
   },
 }));
 
+const phone = vi.hoisted(() => ({ value: false }));
+vi.mock('~/composables/ui/usePhoneLayout', () => ({ isPhoneLayout: () => phone.value }));
+
 vi.mock('~/stores/task', () => ({
   useTaskStore: () => ({
     loadTasks: mocks.loadTasks,
@@ -62,6 +65,15 @@ describe('useAppBootstrap', () => {
     expect(mocks.loadTasks).toHaveBeenCalledTimes(1);
     expect(mocks.loadHabitsDashboard).toHaveBeenCalledTimes(1);
     expect(mocks.loadProjects).toHaveBeenCalledTimes(1);
+  });
+
+  it('no celular baixa só os recortes das salas, nunca a cena inteira', async () => {
+    phone.value = true;
+    await useAppBootstrap().runBootstrap();
+    phone.value = false;
+    const urls = mocks.preloadImage.mock.calls.map(([url]) => String(url));
+    expect(urls.length).toBeGreaterThan(0);
+    expect(urls.every((url) => url.startsWith('/imagens/phone/'))).toBe(true);
   });
 
   it('é idempotente e não refaz fetches em chamadas subsequentes', async () => {

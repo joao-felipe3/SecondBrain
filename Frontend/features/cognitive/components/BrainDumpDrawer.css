@@ -155,3 +155,43 @@
   border-color: rgba(220, 96, 80, 0.6);
   color: #ffd6cf;
 }
+
+/* celular: o botão mora no Mais da barra de baixo (PhoneBar) e a caixa abre como folha, na largura toda */
+html.is-phone .bd-pill,
+html.is-phone .bd-shortcut {
+  display: none;
+}
+
+html.is-phone .bd-panel {
+  position: fixed;
+  right: 8px;
+  bottom: calc(var(--phone-bar) + 8px);
+  left: 8px;
+  width: auto;
+  max-width: 480px;
+  max-height: min(70dvh, 520px);
+  margin: 0 auto;
+}
+
+html.is-phone .bd-close,
+html.is-phone .bd-add,
+html.is-phone .bd-tab,
+html.is-phone .bd-btn,
+html.is-phone .bd-input {
+  min-height: 44px;
+}
+
+html.is-phone .bd-close,
+html.is-phone .bd-btn--del {
+  min-width: 44px;
+}
+
+/* com letra menor que 16px o iPhone amplia a página ao tocar no campo */
+html.is-phone .bd-input {
+  font-size: 1rem;
+}
+
+html.is-phone .bd-tab,
+html.is-phone .bd-btn {
+  font-size: 0.85rem;
+}

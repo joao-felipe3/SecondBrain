@@ -1,19 +1,19 @@
 <template>
   <div class="projects-page-viewport diegetic-stone-wall">
-    <!-- CONTEÚDO PRINCIPAL (DESKTOP E MOBILE) -->
+    <!-- No celular, a lista de tomos (PhoneLibrary); no computador, a sala inteira -->
     <main class="projects-main-content">
-      <!-- Versão Mobile: Grade de Grimórios Direta -->
-      <div v-if="isMobile" class="mobile-projects-wrapper">
-        <GrimoireGridMobile
-          :projects="projects"
-          @select-project="onProjectClick"
-          @create-project="onCreateProject"
-        />
-      </div>
+      <RoomWait v-if="isPhone === null" desktop="Projects-expandido" phone="library" />
+      <PhoneLibrary
+        v-else-if="isPhone"
+        :projects="projects"
+        @select-project="onProjectClick"
+        @create-project="onCreateProject"
+      />
 
       <!-- Versão Desktop: a sala da biblioteca é o palco; as baias recebem os tomos -->
       <!-- O palco vai para o body: fica acima do layout (que captura cliques) e abaixo da navegação lateral -->
-      <Teleport v-if="!isMobile" to="body">
+      <!-- só depois de montar: o que o servidor teleporta ficaria órfão no celular, por cima da lista -->
+      <Teleport v-else to="body">
         <div class="library-canvas">
           <!-- Palco com a proporção da imagem, ampliado para cobrir toda a tela (como o saguão) -->
           <div class="library-stage">
@@ -52,7 +52,7 @@
 
     <!-- Lista de tomos (painel de pergaminho), aberta sob demanda no desktop -->
     <aside
-      v-if="!isMobile"
+      v-if="isPhone === false"
       id="projects-drawer"
       ref="drawerEl"
       class="projects-drawer"
@@ -105,14 +105,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick } from 'vue';
+import { ref, computed, onMounted, watch, nextTick } from 'vue';
 
 // Tela em tela cheia, sem o layout padrão (navegação lateral e cabeçalho)
 definePageMeta({ layout: false });
 import { useRoute } from '#imports';
 import ProjectPanel from '~/features/projects/components/ProjectPanel.vue';
 import GrimoireBayShelf from '~/features/projects/components/GrimoireBayShelf.vue';
-import GrimoireGridMobile from '~/features/projects/components/GrimoireGridMobile.vue';
+import PhoneLibrary from '~/features/projects/components/PhoneLibrary.vue';
+import RoomWait from '~/components/phone/RoomWait.vue';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GrimoireBookViewer from '~/features/projects/components/GrimoireBookViewer.vue';
 import BookModal from '~/features/projects/components/BookModal.vue';
 import LibraryLights from '~/features/projects/components/LibraryLights.vue';
@@ -123,20 +125,9 @@ import { useProjectModal } from '~/features/projects/composables/useProjectModal
 import { useProjectDelete } from '~/features/projects/composables/useProjectDelete';
 import type { Project } from '~/models/Project';
 
-// Responsive
-const MOBILE_BREAKPOINT = 960;
-const isMobile = ref(false);
-
-function checkMobile() {
-  if (typeof window !== 'undefined') {
-    isMobile.value = window.innerWidth < MOBILE_BREAKPOINT;
-  }
-}
+const { isPhone } = usePhoneLayout();
 
 onMounted(() => {
-  checkMobile();
-  window.addEventListener('resize', checkMobile);
-
   // Open project modal if URL contains projectId & focus
   const route = useRoute();
   const q = route.query;
@@ -173,12 +164,6 @@ onMounted(() => {
         unwatch();
       }
     });
-  }
-});
-
-onBeforeUnmount(() => {
-  if (typeof window !== 'undefined') {
-    window.removeEventListener('resize', checkMobile);
   }
 });
 
@@ -237,6 +222,8 @@ const onProjectHover = (project: any) => {
 };
 
 const onProjectClick = (project: Project, origin: DOMRect | null = null) => {
+  // no celular há um livro só, que lê e edita na mesma folha
+  if (isPhone.value) return openModal(project, false, 0, true);
   viewerSource.value = project;
   viewerChapter.value = 0;
   viewerOrigin.value = origin;
@@ -246,6 +233,11 @@ const onProjectClick = (project: Project, origin: DOMRect | null = null) => {
 const closeViewer = () => {
   isViewerOpen.value = false;
 };
+
+// Janela estreitada com o livro de leitura aberto: ele só existe no computador
+watch(isPhone, (phone) => {
+  if (phone && isViewerOpen.value && viewerProject.value) onOpenEditor(0);
+});
 
 // Edição: fecha o livro e abre o modal na etapa de origem
 const onOpenEditor = (chapter: number) => {
@@ -351,13 +343,6 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
   padding: 1rem 0;
 }
 
-.mobile-projects-wrapper {
-  width: 100%;
-  height: 100%;
-  /* Espaço para o botão de retorno fixo no canto */
-  padding-top: 4.5rem;
-  box-sizing: border-box;
-}
 /* Tela inteira, como o saguão: a sala é ampliada até cobrir o viewport (sem faixas).
    Fica no body, acima do layout e abaixo da navegação lateral e do cabeçalho. */
 
@@ -434,13 +419,6 @@ const onConfirmDelete = async (deleteTasks: boolean) => {
   transform: translateX(0);
   visibility: visible;
   transition: transform 0.35s ease;
-}
-
-/* Celular: a mesma sala como fundo atenuado atrás da grade de tomos */
-.mobile-projects-wrapper {
-  background:
-    linear-gradient(180deg, rgba(10, 6, 4, 0.72) 0%, rgba(10, 6, 4, 0.9) 100%),
-    url('/imagens/Projects-expandido.webp') center / cover no-repeat;
 }
 
 @media (prefers-reduced-motion: reduce) {

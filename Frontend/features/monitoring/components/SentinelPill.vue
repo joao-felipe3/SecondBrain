@@ -219,12 +219,18 @@ onBeforeUnmount(() => {
   font-size: 0.72rem;
 }
 
-/* celular: sobe junto com o botão do foco, acima da barra de salas */
-@media (max-width: 768px) {
-  .sentinel-pill {
-    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-    /* sem encostar no botão das salas, à direita */
-    max-width: calc(100vw - 192px);
-  }
+/* celular: acima da barra de baixo */
+html.is-phone .sentinel-pill {
+  left: 14px;
+  bottom: calc(var(--phone-bar) + 12px);
+  max-width: min(310px, calc(100vw - 28px));
+}
+
+html.is-phone .sentinel-status-btn,
+html.is-phone .sentinel-pause-btn,
+html.is-phone .sentinel-btn-ghost,
+html.is-phone .sentinel-btn-main,
+html.is-phone .sentinel-input {
+  min-height: 44px;
 }
 </style>

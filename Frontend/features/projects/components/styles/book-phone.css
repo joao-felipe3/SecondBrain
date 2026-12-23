@@ -1,0 +1,261 @@
+/**
+ * Livro do projeto no celular (BookModal com `is-phone-book`): sem o livro pintado, uma folha por vez na altura toda.
+ * As duas folhas de cada etapa ficam uma embaixo da outra e rolam juntas; de lado, desliza para a etapa vizinha.
+ */
+
+.is-phone-book.book-modal-overlay {
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  background: #24160e;
+  backdrop-filter: none;
+  animation: none;
+}
+
+.is-phone-book .container {
+  gap: 0;
+  max-width: none;
+  padding: 0;
+  font-family: var(--font-guild-body);
+}
+
+.is-phone-book .sprite-wrapper {
+  flex: 1;
+  display: block;
+  width: 100%;
+  max-width: none;
+  min-height: 0 !important;
+  transform-style: flat;
+}
+
+.is-phone-book .sprite-wrapper > .v-col,
+.is-phone-book .book {
+  display: block !important;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  box-shadow: none !important;
+}
+
+.is-phone-book .carousel {
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  scroll-behavior: auto;
+}
+
+.is-phone-book .carousel::before {
+  display: none;
+}
+
+.is-phone-book .carousel-item {
+  opacity: 1;
+  padding: 0 10px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  background: #24160e;
+  animation: none;
+}
+
+/* a folha: papel de ponta a ponta, com a sombra da lombada à esquerda */
+.is-phone-book .carousel-item > .page-container {
+  position: relative;
+  inset: auto;
+  flex-direction: column;
+  gap: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 720px;
+  height: auto;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border-radius: 4px 10px 0 0;
+  background: linear-gradient(#f7e9c9, #ecd6a8) !important;
+  box-shadow: inset 14px 0 18px -14px #6b431d;
+}
+
+.is-phone-book .page-container::before {
+  display: none;
+}
+
+.is-phone-book .page-container .page {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 16px 16px 20px;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+  background: none !important;
+  font-size: 1rem;
+  zoom: 1;
+}
+
+/* o segundo assunto da etapa, embaixo do primeiro */
+.is-phone-book .page-container .page + .page {
+  border-top: 1px solid #c2a06c;
+}
+
+.is-phone-book .page-container .page::after {
+  display: none;
+}
+
+.is-phone-book .page-container .page-title {
+  padding-bottom: 8px;
+  font: 400 1.35rem/1.2 var(--font-guild-title);
+}
+
+.is-phone-book .page > div {
+  text-align: left;
+  hyphens: manual;
+}
+
+/* nada empurra a folha para os lados: o que era uma linha só quebra */
+.is-phone-book .page-container .page:not(.chat-page) {
+  display: flex;
+  flex-direction: column;
+}
+
+.is-phone-book .page-container .page > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.is-phone-book .page-container .page:not(.chat-page) > * {
+  flex: none;
+}
+
+/* botões do Vuetify feitos para a coluna estreita do livro: letra de verdade, sem caixa alta */
+.is-phone-book .v-btn {
+  font-family: var(--font-guild-body);
+  font-size: 0.85rem !important;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.is-phone-book .v-btn-group {
+  height: auto;
+}
+
+/* EAP: a árvore rola com a folha e o nome do pacote aparece inteiro */
+.is-phone-book .wbs-tree-container {
+  max-height: none;
+  padding: 4px;
+  overflow: visible;
+  contain: none;
+}
+
+.is-phone-book .page-container.editing .wbs-content-wrapper {
+  width: 100%;
+}
+
+.is-phone-book .wbs-node .node-row {
+  flex-wrap: wrap;
+  min-height: 44px;
+}
+
+.is-phone-book .wbs-node .node-name {
+  flex: 1 1 0;
+  font-size: 0.9rem;
+  line-height: 1.3;
+  white-space: normal;
+}
+
+.is-phone-book .wbs-node .node-description {
+  font-size: 0.8rem;
+}
+
+.is-phone-book .wbs-node .hours-chip {
+  font-size: 0.75rem !important;
+}
+
+/* os três botões do pacote descem para a linha de baixo, do tamanho do dedo */
+.is-phone-book .wbs-node .edit-action-btns {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+}
+
+.is-phone-book .wbs-node .edit-action-btns .v-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.is-phone-book .page .header-actions {
+  flex-wrap: wrap;
+}
+
+.is-phone-book .page .wave-item :is(p, .wave-status-chip, .wave-tasks-count) {
+  font-size: 0.75rem;
+}
+
+.is-phone-book .page .wave-item .wave-subtitle {
+  text-align: center;
+  white-space: normal;
+}
+
+.is-phone-book .research-head {
+  flex-wrap: wrap;
+}
+
+.is-phone-book .research-head .research-title {
+  flex: 1 1 100%;
+  white-space: normal;
+}
+
+/* só servem para quem tem mouse */
+.is-phone-book :is(.legend-hint, .drop-hint) {
+  display: none;
+}
+
+/* a conversa ocupa a altura da folha: as falas rolam e o campo de escrever fica à vista */
+.is-phone-book .page-container.chat-spread,
+.is-phone-book .chat-spread .page.chat-page {
+  height: 100%;
+}
+
+.is-phone-book .creation-lock-hint {
+  flex: none;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  font-family: var(--font-guild-body);
+  font-size: 0.88rem;
+}
+
+.is-phone-book .book-foot {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: 100%;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  border-top: 2px solid #6d4a30;
+  background: #2b1a10;
+}
+
+.is-phone-book .book-foot button {
+  min-height: 60px;
+  color: #f3e6cc;
+  font: 500 0.94rem var(--font-guild-body);
+}
+
+.is-phone-book .book-foot button.is-main {
+  color: #ffd98a;
+  font-weight: 600;
+}
+
+.is-phone-book .book-foot button:disabled {
+  opacity: 0.4;
+}
+
+@media (max-height: 500px) {
+  .is-phone-book .book-foot button {
+    min-height: 46px;
+  }
+}

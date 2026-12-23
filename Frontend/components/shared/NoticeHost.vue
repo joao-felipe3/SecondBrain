@@ -135,6 +135,10 @@ const { notices, dismiss } = useNotices();
   flex: none;
   border: 0;
   background: none;
+  /* alvo de 44px sem engordar o papel */
+  width: 44px;
+  height: 44px;
+  margin: -0.55rem -0.6rem -0.55rem -0.5rem;
   color: #6b4f3a;
   font-size: 0.9rem;
   cursor: pointer;

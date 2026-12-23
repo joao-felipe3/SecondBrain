@@ -1,7 +1,8 @@
 <template>
   <div class="shop-viewport">
-    <!-- Desktop e tablet deitado: a Taverna pintada, com a loja escrita no quadro de preços -->
-    <div v-if="layoutMode === 'scene'" class="stage">
+    <PhoneShop v-if="isPhone" @manage="manageOpen = true" @loot="lootOpen = true" />
+    <!-- No computador: a Taverna pintada, com a loja escrita no quadro de preços -->
+    <div v-else class="stage">
       <img class="bg" :src="SHOP_BG_URL" alt="Taverna da Guilda" decoding="async" draggable="false" />
       <!-- a sala viva: luz e fogo, poeira e fagulhas, objetos do balcão e os baús de loot -->
       <ShopAmbient />
@@ -21,28 +22,16 @@
       </section>
     </div>
 
-    <!-- Celular e telas estreitas: o quadro de preços num cartão de pergaminho -->
-    <div v-else-if="layoutMode === 'mobile'" class="mobile-card">
-      <header class="mobile-head">
-        <button type="button" class="mobile-back" @click="goBack">‹ Saguão</button>
-        <h1>Taverna da Guilda</h1>
-      </header>
-      <RewardShop />
-      <button type="button" class="board-manage" @click="manageOpen = true">
-        Cadastrar recompensas
-      </button>
-      <button type="button" class="mobile-loot" @click="lootOpen = true">🗝️ Baú de loot</button>
-    </div>
-
     <RewardsManager v-model="manageOpen" />
     <LootLibrary v-model="lootOpen" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { onMounted, ref } from 'vue';
 import { useUiGuildStore } from '~/stores/uiGuild';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
+import PhoneShop from '~/features/shop/components/PhoneShop.vue';
 import RewardShop from '~/features/shop/components/RewardShop.vue';
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
@@ -51,32 +40,17 @@ import ShopParticles from '~/features/shop/components/ShopParticles.vue';
 import ShopProps from '~/features/shop/components/ShopProps.vue';
 import ShopChests from '~/features/shop/components/ShopChests.vue';
 import { rectStyle } from '~/features/calendar/composables/useCalendarScene';
-import { SHOP_BG_URL, SHOP_RECTS, isCompactShop } from '~/features/shop/composables/useShopScene';
+import { SHOP_BG_URL, SHOP_RECTS } from '~/features/shop/composables/useShopScene';
 
-const router = useRouter();
 const uiGuild = useUiGuildStore();
+const { isPhone } = usePhoneLayout();
 const manageOpen = ref(false);
-/** Biblioteca de loot: mora nos baús da Taverna (e num botão no celular) */
+/** Biblioteca de loot: mora nos baús da Taverna (e numa linha no celular) */
 const lootOpen = ref(false);
 
-/** Só decidido no cliente (null no servidor), para o HTML do servidor não divergir do da hidratação. */
-const layoutMode = ref<'scene' | 'mobile' | null>(null);
-function checkLayout() {
-  layoutMode.value = isCompactShop(window.innerWidth, window.innerHeight) ? 'mobile' : 'scene';
-}
+onMounted(() => uiGuild.setActiveRoom('shop'));
 
-function goBack() {
-  void router.push('/');
-}
-
-onMounted(() => {
-  uiGuild.setActiveRoom('shop');
-  checkLayout();
-  window.addEventListener('resize', checkLayout);
-});
-onBeforeUnmount(() => window.removeEventListener('resize', checkLayout));
-
-defineExpose({ layoutMode, manageOpen, lootOpen });
+defineExpose({ manageOpen, lootOpen });
 </script>
 
 <style scoped>
@@ -162,57 +136,5 @@ defineExpose({ layoutMode, manageOpen, lootOpen });
 /* o quadro de preços fica por cima de tudo o que se mexe na sala */
 .board {
   z-index: 2;
-}
-
-/* ---------- celular ---------- */
-.mobile-card {
-  position: absolute;
-  inset: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.8rem;
-  overflow-y: auto;
-  padding: 1rem 1rem 6rem;
-  border-radius: 8px;
-  color: #2b1608;
-  background: radial-gradient(ellipse at 50% 30%, #f4e4bc 0%, #d8bc82 100%);
-  font-family: 'IM Fell English', Georgia, serif;
-}
-
-.mobile-head {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.mobile-head h1 {
-  margin: 0;
-  font-family: var(--font-guild-title, 'Cinzel', serif);
-  font-size: 1.3rem;
-}
-
-.mobile-loot {
-  align-self: flex-start;
-  min-height: 2.6rem;
-  padding: 0 1rem;
-  border: 1px solid rgba(60, 30, 10, 0.55);
-  border-radius: 6px;
-  background: rgba(120, 70, 20, 0.12);
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.mobile-back {
-  min-height: 2.4rem;
-  padding: 0 0.7rem;
-  border: 1px solid rgba(60, 30, 10, 0.5);
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 }
 </style>

@@ -2,7 +2,6 @@
   <div
     ref="npcContainerRef"
     class="npc-hotspot-container"
-    :class="{ 'is-mobile-npc': isMobile }"
     @click="cycleDialogue"
     @mouseenter="onMouseEnter"
     @mouseleave="onMouseLeave"
@@ -18,9 +17,7 @@
         <p class="bubble-text">"{{ currentDialogue }}"</p>
 
         <div class="bubble-click-hint">
-          <span>{{
-            isMobile ? 'Toque para próxima fala... 💬' : 'Clique para próxima fala... 💬'
-          }}</span>
+          <span>Clique para próxima fala... 💬</span>
         </div>
 
         <div class="bubble-tail"></div>
@@ -41,10 +38,6 @@ import { useProjectStore } from '~/stores/project';
 import { useCharacter } from '~/composables/useCharacter';
 import { isStatus } from '~/composables/utils/taskStatus';
 import { npcLines } from '~/composables/utils/character';
-
-const props = defineProps<{
-  isMobile?: boolean;
-}>();
 
 const taskStore = useTaskStore();
 const projectStore = useProjectStore();
@@ -84,12 +77,10 @@ const currentDialogue = computed(() => {
 const isVisible = computed(() => isHovered.value || isManuallyOpened.value);
 
 function onMouseEnter() {
-  if (props.isMobile) return;
   isHovered.value = true;
 }
 
 function onMouseLeave() {
-  if (props.isMobile) return;
   isHovered.value = false;
 }
 

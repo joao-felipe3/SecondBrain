@@ -107,7 +107,7 @@ function onDate(value: string) {
 </script>
 
 <style scoped>
-/* acima da gaveta do celular (1000) e abaixo dos avisos do app (20000) */
+/* acima da barra de baixo do celular e abaixo dos avisos do app (20000) */
 .scrim {
   position: fixed;
   inset: 0;

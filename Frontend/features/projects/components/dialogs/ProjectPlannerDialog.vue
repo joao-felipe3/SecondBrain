@@ -262,15 +262,6 @@ const suggestLabel = computed(() => {
 .planner-dialog-content.is-tall {
   height: min(92dvh, 860px);
 }
-
-@media (max-width: 600px) {
-  .planner-dialog-content,
-  .planner-dialog-content.is-tall {
-    margin: 8px !important;
-    max-width: calc(100vw - 16px) !important;
-    height: calc(100dvh - 16px);
-  }
-}
 </style>
 
 <style scoped src="./ProjectPlannerDialog.css"></style>

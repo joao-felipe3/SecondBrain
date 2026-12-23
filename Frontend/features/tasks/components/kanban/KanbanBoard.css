@@ -246,56 +246,9 @@
   padding: 30px 2px 14px;
 }
 
-/* ===================== LAYOUT DIÁRIO (mobile/compacto) ===================== */
-.layout-journal {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-}
-
-.layout-journal .kanban-columns {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  padding-top: 8px;
-}
-
-.layout-journal .kanban-column {
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  border: 3px solid hsl(22, 42%, 18%);
-  /* tábuas horizontais escuras, como os painéis do mural */
-  background:
-    radial-gradient(ellipse at 50% 30%, rgba(255, 200, 140, 0.08) 0%, rgba(0, 0, 0, 0.35) 100%),
-    repeating-linear-gradient(
-      180deg,
-      hsl(22, 40%, 24%) 0 70px,
-      hsl(20, 42%, 16%) 70px 73px,
-      hsl(23, 38%, 27%) 73px 140px,
-      hsl(20, 42%, 16%) 140px 143px
-    );
-  box-shadow:
-    inset 0 0 18px rgba(0, 0, 0, 0.55),
-    0 6px 16px rgba(0, 0, 0, 0.55);
-}
-
-.layout-journal .kanban-column.is-drop-target {
-  border-color: hsl(40, 80%, 60%);
-}
-
-/* no diário as abas já dizem a coluna e a contagem */
-.layout-journal .kanban-column-header {
-  display: none;
-}
-
-.layout-journal .kanban-column-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  padding: 12px 6px 16px;
+/* ===================== CELULAR ===================== */
+.phone-more {
+  margin-bottom: 12px;
 }
 
 /* ===================== FOLHAS ===================== */

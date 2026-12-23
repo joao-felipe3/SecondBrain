@@ -92,7 +92,8 @@ onBeforeUnmount(stop);
 .vital-alert {
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  /* no celular, acima da barra de baixo */
+  bottom: calc(var(--phone-bar, 0px) + 18px);
   z-index: 960;
   width: min(350px, calc(100vw - 32px));
   padding: 12px 14px;

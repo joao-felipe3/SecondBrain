@@ -31,3 +31,6 @@
 
 /* 9. Responsive and accessibility */
 @import './book-responsive.css';
+
+/* 10. Phone: one page at a time, full height */
+@import './book-phone.css';

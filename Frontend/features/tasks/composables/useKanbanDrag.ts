@@ -147,16 +147,24 @@ export function useKanbanDrag({
     if (!taskId) return;
 
     const task = getTasks().find((t: any) => getTaskId(t) === taskId);
-    if (!task) return;
+    if (task) await moveTask(task, toStatus, draggingFromStatus.value ?? getEffectiveStatus(task));
+    onDragEnd();
+  }
+
+  /** Troca a coluna de uma missão com as mesmas regras do arrasto (no celular ela muda por um toque). */
+  async function moveTask(
+    task: Task,
+    toStatus: KanbanColumnStatus,
+    fromStatus: KanbanColumnStatus = getEffectiveStatus(task),
+  ): Promise<boolean> {
+    const taskId = getTaskId(task);
+    if (!taskId) return false;
 
     const blockReason = getMoveBlockReason(task, toStatus);
     if (blockReason) {
       showSnack(blockReason);
-      onDragEnd();
-      return;
+      return false;
     }
-
-    const fromStatus = draggingFromStatus.value ?? getEffectiveStatus(task);
 
     // Limite de andamento: aviso suave, a pessoa decide
     const wipWarning = getWipWarning(getTasks(), task, toStatus, getWipLimit?.() ?? 0);
@@ -167,10 +175,7 @@ export function useKanbanDrag({
         confirmText: 'Mover mesmo assim',
         cancelText: 'Deixar onde está',
       });
-      if (!keepGoing) {
-        onDragEnd();
-        return;
-      }
+      if (!keepGoing) return false;
     }
 
     // Use store to move task status (calls backend API)
@@ -185,8 +190,7 @@ export function useKanbanDrag({
       showSnack(String(error || 'Não foi possível mover a tarefa.'));
       console.error('Erro ao mover tarefa:', error);
     }
-
-    onDragEnd();
+    return success;
   }
 
   return {
@@ -198,5 +202,6 @@ export function useKanbanDrag({
     onDragLeaveColumn,
     onDragOverColumn,
     onDropOnColumn,
+    moveTask,
   };
 }

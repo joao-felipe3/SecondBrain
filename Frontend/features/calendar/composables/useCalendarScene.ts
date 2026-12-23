@@ -50,11 +50,6 @@ export const CALENDAR_FLAMES: LibraryFlame[] = [
 export const calendarFlameStyle = (f: LibraryFlame): Record<string, string> =>
   sceneFlameStyle(f, CALENDAR_IMAGE);
 
-/** Celular, retrato e telas estreitas não comportam a sala pintada: usam o cartão de pergaminho. */
-export function isCompactCalendar(width: number, height: number): boolean {
-  return width < 960 || height > width;
-}
-
 /** Posição e tamanho (em % do palco) de uma caixa em px da arte de 3840 (recortes dos objetos). */
 export function artBoxStyle(box: {
   x: number;

@@ -212,29 +212,12 @@
   outline: none;
   background-color: rgba(142, 20, 8, 0.09);
 }
-/* celular: a placa volta para o fluxo e sobra espaço para a barra de salas, embaixo */
-@media (max-width: 768px) {
-  .chronicles-room {
-    padding: 16px 12px 150px;
-  }
-  .chronicles-header {
-    position: static;
-    max-width: none;
-    margin-bottom: 16px;
-  }
-}
-@media (max-width: 900px) {
-  .chronicles-grid {
-    grid-template-columns: minmax(0, 460px);
-    justify-content: center;
-  }
-}
 
 /*
  * Computador: a sala é um palco 16:9 que cobre a janela, e as folhas já estão pregadas no quadro
  * (scripts/chronicles_parchments.py, mesmas frações de HUNG em 2560x1440). Aqui só entra a tinta.
  */
-@media (min-width: 901px) and (min-aspect-ratio: 5/4) {
+@media (min-width: 960px) and (min-aspect-ratio: 5/4) {
   .chronicles-room {
     height: 100dvh;
     padding: 0;

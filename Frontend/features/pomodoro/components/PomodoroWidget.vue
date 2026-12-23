@@ -128,7 +128,9 @@
       >
         Encerrar com debrief
       </button>
-      <button type="button" class="pw-btn pw-btn--main" @click="exit">Sair do foco (Esc)</button>
+      <button type="button" class="pw-btn pw-btn--main" @click="exit">
+        {{ isPhone ? 'Sair' : 'Sair do foco (Esc)' }}
+      </button>
     </div>
 
     <p class="focus-scene-caption" aria-hidden="true">
@@ -147,6 +149,8 @@
       ⏳ <span class="pw-time">{{ isIdle ? 'Foco' : display }}</span>
     </button>
 
+    <!-- no celular o painel é uma folha: tocar fora fecha -->
+    <div v-if="open" class="pw-scrim" aria-hidden="true" @click="open = false"></div>
     <div v-if="open" class="pw-panel" role="dialog" aria-label="Pomodoro">
       <DeepWorkScoreBadge
         :minutes-today="deepWorkToday.minutesToday"
@@ -347,7 +351,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { notify } from '~/composables/ui/useNotice';
+import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useCombatSocket } from '~/composables/useCombatSocket';
 import AdventureCamp from '~/features/adventure/components/AdventureCamp.vue';
@@ -379,6 +385,7 @@ const SWITCH_REASON_OPTIONS: Array<{ value: SwitchReason; label: string }> = [
   { value: 'external-interruption', label: 'Interrupção externa' },
 ];
 
+const { isPhone } = usePhoneLayout();
 const taskStore = useTaskStore();
 const { effective: appSettings } = useSettings();
 const {
@@ -498,8 +505,7 @@ const showBreakCheckIn = computed(
     (character.value.mood?.nextInMinutes ?? 0) <= 0,
 );
 
-const open = ref(false);
-const selectedTaskId = ref('');
+const { isOpen: open, taskId: selectedTaskId } = useFocusPanel();
 const switchTaskId = ref('');
 const switchReason = ref<SwitchReason | ''>('');
 
@@ -1522,13 +1528,43 @@ onBeforeUnmount(() => {
   background: linear-gradient(180deg, #a63523, #6b1a10);
 }
 
-/* celular: o botão sobe para não ficar por cima da prancha de ações e das barras de baixo (como o da navegação de salas) */
-@media (max-width: 768px) {
-  .pw-root {
-    left: 12px;
-    bottom: calc(86px + env(safe-area-inset-bottom, 0px));
-  }
+.pw-scrim {
+  display: none;
+}
 
+html.is-phone .pw-scrim {
+  display: block;
+  position: fixed;
+  inset: 0 0 var(--phone-bar);
+  background: #000000a6;
+}
+
+/* celular: quem abre o painel é o Foco da barra de baixo, e ele vira uma folha logo acima dela */
+html.is-phone .pw-root {
+  right: 0;
+  bottom: var(--phone-bar);
+  left: 0;
+  z-index: 880;
+  align-items: stretch;
+}
+
+html.is-phone .pw-toggle {
+  display: none;
+}
+
+html.is-phone .pw-panel {
+  box-sizing: border-box;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  max-width: 720px;
+  max-height: calc(100dvh - var(--phone-bar) - 24px);
+  margin: 0 auto;
+  border-width: 2px 0 0;
+  border-radius: 18px 18px 0 0;
+}
+
+@media (max-width: 768px) {
   .pw-toggle {
     height: 44px;
   }
@@ -1546,10 +1582,14 @@ onBeforeUnmount(() => {
     border-radius: 12px;
   }
 
+  /* missão e relógio um embaixo do outro: um nome de missão comprido empurra o relógio, sem cobrir */
   .focus-plaque {
-    top: 18px;
-    left: 18px;
-    width: calc(100vw - 36px);
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: none;
+    width: auto;
+    margin: 18px 18px 0;
     padding: 0.55rem 0.8rem;
   }
   .focus-plaque .focus-task {
@@ -1559,7 +1599,12 @@ onBeforeUnmount(() => {
     display: none;
   }
   .focus-clock-panel {
-    top: 112px;
+    position: relative;
+    top: auto;
+    left: auto;
+    width: max-content;
+    margin: 12px auto 0;
+    transform: none;
   }
   .focus-clock-panel .focus-kind {
     font-size: 0.72rem;
@@ -1666,5 +1711,88 @@ onBeforeUnmount(() => {
     padding: 0 0.75rem;
     font-size: 1rem;
   }
+}
+
+/* celular deitado: missão e passos à esquerda, relógio à direita */
+@media (max-height: 500px) {
+  html.is-phone .focus-plaque {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    width: calc(56vw - 28px);
+    margin: 0;
+    padding: 0.4rem 0.8rem 0.6rem;
+  }
+
+  html.is-phone .focus-clock-panel {
+    position: fixed;
+    top: 20px;
+    right: 8vw;
+    left: auto;
+    margin: 0;
+    transform: none;
+  }
+
+  html.is-phone .focus-ring {
+    width: 174px;
+  }
+
+  html.is-phone .focus-checklist {
+    top: 150px;
+    right: auto;
+    bottom: 82px;
+    left: 18px;
+    width: calc(56vw - 34px);
+    max-height: none;
+    padding: 0.5rem 0.8rem;
+    transform: none;
+  }
+
+  html.is-phone .focus-bar {
+    display: none;
+  }
+
+  html.is-phone .focus-actions {
+    bottom: 10px;
+  }
+
+  html.is-phone .focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {
+    display: none;
+  }
+}
+
+/* os botões da tela de foco numa linha só: quebrando, cobriam a barra da cena */
+html.is-phone .focus-actions .pw-btn {
+  flex: 1 1 auto;
+  padding: 0 0.4rem;
+  font: 600 0.88rem var(--font-guild-body);
+}
+
+html.is-phone .focus-task {
+  font-family: var(--font-guild-body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+html.is-phone .focus-intrusion-bar input,
+html.is-phone .focus-intrusion-bar .pw-btn,
+html.is-phone .focus-checklist label {
+  font-family: var(--font-guild-body);
+}
+
+html.is-phone .focus-intrusion-bar .pw-btn {
+  font-size: 0.88rem;
+}
+
+html.is-phone .focus-clock-caption {
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* letra miúda da cena, no celular */
+html.is-phone .focus-quest-label,
+html.is-phone .focus-clock-caption {
+  font-size: 0.75rem;
 }
 </style>

@@ -7,6 +7,7 @@ import CombatStage from '~/features/hero/components/CombatStage.vue';
 import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState } from '~/composables/useSettings';
 import { exitFocusMode, handleFocusEscape, useFocusMode } from '~/composables/ui/useFocusMode';
+import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { resetCharacterState, useCharacter } from '~/composables/useCharacter';
@@ -72,6 +73,8 @@ beforeEach(() => {
   ] as any;
   writeChecklist = vi.fn().mockResolvedValue({});
   store.updateMicroTaskChecklistFull = writeChecklist as any;
+  useFocusPanel().isOpen.value = false;
+  useFocusPanel().taskId.value = '';
   resetPomodoroState();
   resetSettingsState();
   resetCharacterState();

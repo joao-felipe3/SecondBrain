@@ -505,6 +505,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from 'vue';
+import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GameGuideDialog from '~/features/settings/components/GameGuideDialog.vue';
 import VitalsSettingsSection from '~/features/settings/components/VitalsSettingsSection.vue';
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
@@ -564,6 +565,17 @@ const SECTIONS = [
   { id: 'cognitivo', label: 'Arquitetura cognitiva', icon: '🧠' },
 ];
 const section = ref('avisos');
+// no celular as categorias ficam numa fita: a escolhida desliza para o meio
+watch(
+  section,
+  (id) => {
+    if (!isPhoneLayout()) return;
+    document
+      .getElementById(`cfg-tab-${id}`)
+      ?.scrollIntoView?.({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  },
+  { flush: 'post' },
+);
 
 const dialog = ref(false);
 const saving = ref(false);
@@ -750,14 +762,6 @@ const saveSettings = async () => {
   overflow: visible !important;
   box-shadow: none !important;
   background: transparent !important;
-}
-
-@media (max-width: 600px) {
-  .settings-dialog-content {
-    margin: 8px !important;
-    max-width: calc(100vw - 16px) !important;
-    height: calc(100dvh - 16px);
-  }
 }
 </style>
 
@@ -1039,25 +1043,5 @@ const saveSettings = async () => {
 .cfg-save:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-/* telas estreitas: as categorias viram uma fileira no topo */
-@media (max-width: 600px) {
-  .cfg-body {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .cfg-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding: 0.5rem;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .cfg-tab {
-    flex: none;
-  }
 }
 </style>

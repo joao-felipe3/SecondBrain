@@ -1,6 +1,6 @@
 <template>
   <!-- Wrapper da zona da biblioteca -->
-  <div ref="wrapperRef" class="library-portal-wrapper" :class="{ 'is-mobile': isMobile }">
+  <div ref="wrapperRef" class="library-portal-wrapper">
     <!-- CAMADA 1: Efeito de Vazamento de Luz Omnidirecional com Desvanecimento por Distância -->
     <div class="golden-light-leak" :class="{ 'is-active': currentFrame > 0 }" :style="lightLeakStyle">
       <!-- Brilho Omnidirecional Volumétrico (Radiante em 360 graus com Falloff Suave) -->
@@ -50,7 +50,6 @@ import { ref, computed, watch, onMounted, onUnmounted } from 'vue';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 const props = defineProps<{
-  isMobile?: boolean;
   isTransitioning?: boolean;
   forceOpen?: boolean;
 }>();
@@ -128,7 +127,7 @@ function startAnim(from: number, to: number, duration: number) {
   animRaf = requestAnimationFrame(tick);
 }
 
-// Dispara abertura dos 9 frames quando acionado pelo toque ou Diário Mobile
+// Dispara abertura dos 9 frames quando acionado pela transição
 watch(
   () => props.forceOpen,
   (val) => {
@@ -190,7 +189,6 @@ const lightLeakStyle = computed(() => {
 
 // ─── Handlers ───
 function onDoorHover() {
-  if (props.isMobile) return;
   isDoorHovered.value = true;
   playDoorOpenSound(OPEN_DURATION_MS);
   emit('hover');
@@ -198,7 +196,6 @@ function onDoorHover() {
 }
 
 function onDoorLeave() {
-  if (props.isMobile) return;
   isDoorHovered.value = false;
   playDoorCloseSound(CLOSE_DURATION_MS);
   emit('leave');
@@ -476,12 +473,6 @@ onUnmounted(() => {
   pointer-events: none;
   z-index: 20;
   animation: tooltipPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.library-portal-wrapper.is-mobile .portal-tooltip {
-  font-size: 0.78rem;
-  padding: 0.35rem 0.75rem;
-  right: 65%;
 }
 
 @keyframes tooltipPop {

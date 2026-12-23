@@ -4,15 +4,11 @@ import type { KanbanColumnStatus } from '~/features/tasks/composables/kanbanRule
 import {
   paperLayoutForWidth,
   PAPER_SIZE,
-  JOURNAL_PAPER_LAYOUT,
   SCENE_PAPER_LAYOUT,
 } from '~/features/tasks/composables/useTasksScene';
 
 interface Options {
   tasksByStatus: Ref<Record<KanbanColumnStatus, Task[]>>;
-  /** as colunas montadas agora (no diário, só a da aba ativa) */
-  renderedColumns: Ref<Array<{ status: KanbanColumnStatus }>>;
-  layoutMode: () => 'scene' | 'journal';
   /** total de tarefas recebidas: mudou, recalcula o lote visível */
   taskCount: () => number | undefined;
   /** limite cognitivo inicial (padrão 7±2) */
@@ -24,13 +20,7 @@ interface Options {
  * mais um lote quando a rolagem chega ao fim) e quantas folhas cabem por linha, medidas pela largura de cada painel.
  * Cuida dos próprios observadores (rolagem e tamanho) no ciclo de vida do componente que a usa.
  */
-export function useKanbanColumns({
-  tasksByStatus,
-  renderedColumns,
-  layoutMode,
-  taskCount,
-  initialLimit,
-}: Options) {
+export function useKanbanColumns({ tasksByStatus, taskCount, initialLimit }: Options) {
   // --- Lazy rendering / infinite scroll per column ---
   const getInitialBatch = () => Math.max(5, Math.min(9, initialLimit?.() ?? 7));
   const INITIAL_BATCH = getInitialBatch();
@@ -134,20 +124,16 @@ export function useKanbanColumns({
   function measureColumns() {
     const next: Partial<Record<KanbanColumnStatus, PaperLayout>> = {};
     const widths = new Map<KanbanColumnStatus, number>();
-    for (const col of renderedColumns.value) {
-      const el = columnBodyRefs.get(col.status);
-      if (el?.isConnected) widths.set(col.status, el.clientWidth);
+    for (const [status, el] of columnBodyRefs) {
+      if (el.isConnected) widths.set(status, el.clientWidth);
     }
     if (!widths.size) return;
     // na cena as 3 colunas usam a mesma escala (a do painel mais estreito): os painéis pintados têm
     // larguras um pouco diferentes e, sem isso, uma coluna podia ficar com 2 folhas pequenas por linha
     // e a vizinha com 1 folha grande
     const sceneWidth = Math.min(...widths.values());
-    for (const [status, width] of widths) {
-      next[status] =
-        layoutMode() === 'journal'
-          ? paperLayoutForWidth(width, JOURNAL_PAPER_LAYOUT)
-          : paperLayoutForWidth(sceneWidth, SCENE_PAPER_LAYOUT);
+    for (const status of widths.keys()) {
+      next[status] = paperLayoutForWidth(sceneWidth, SCENE_PAPER_LAYOUT);
     }
     paperLayouts.value = next;
   }
@@ -157,9 +143,8 @@ export function useKanbanColumns({
     if (typeof ResizeObserver === 'undefined') return;
     resizeObserver?.disconnect();
     resizeObserver = new ResizeObserver(() => measureColumns());
-    for (const col of renderedColumns.value) {
-      const el = columnBodyRefs.get(col.status);
-      if (el?.isConnected) resizeObserver.observe(el);
+    for (const el of columnBodyRefs.values()) {
+      if (el.isConnected) resizeObserver.observe(el);
     }
     measureColumns();
   }
@@ -169,8 +154,7 @@ export function useKanbanColumns({
     const cardW = Math.round(PAPER_SIZE.width * layout.scale);
     // na cena as folhas da mesma linha se sobrepõem: a coluna da grade é mais estreita que a folha e o vão
     // some; a folha (centralizada na coluna) transborda metade da sobreposição para cada lado
-    const overlap =
-      layoutMode() === 'scene' && layout.perRow > 1 ? (SCENE_PAPER_LAYOUT.overlap ?? 0) : 0;
+    const overlap = layout.perRow > 1 ? (SCENE_PAPER_LAYOUT.overlap ?? 0) : 0;
     const style: Record<string, string> = {
       '--paper-scale': String(layout.scale),
       '--card-w': `${cardW}px`,
@@ -183,12 +167,6 @@ export function useKanbanColumns({
 
   onMounted(() => {
     clampVisibleCounts();
-    setupObservers();
-    observeColumnSizes();
-  });
-
-  // trocar de aba no diário monta outra coluna: refaz observadores de rolagem e de tamanho
-  watch(renderedColumns, () => {
     setupObservers();
     observeColumnSizes();
   });

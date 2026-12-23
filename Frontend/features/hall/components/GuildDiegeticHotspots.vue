@@ -24,7 +24,6 @@
 
     <!-- HOTSPOT DIREITO: PORTAL ANIMADO DA BIBLIOTECA DA GUILDA (/projects) -->
     <GuildLibraryPortal
-      :is-mobile="isMobile"
       :is-transitioning="isTransitioning"
       :force-open="isRightDoorHovered"
       @hover="onLibraryHover"
@@ -52,7 +51,6 @@ import GuildStaircasePennant from '~/features/hall/components/GuildStaircasePenn
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 
 const props = defineProps<{
-  isMobile: boolean;
   isTransitioning?: boolean;
   isRightDoorHovered?: boolean;
   isStairsHovered?: boolean;
@@ -75,7 +73,6 @@ const isStairsHoveredLocal = ref(false);
 const isStairsActive = computed(() => isStairsHoveredLocal.value || Boolean(props.isStairsHovered));
 
 function onStairsHover() {
-  if (props.isMobile) return;
   isStairsHoveredLocal.value = true;
   playPennantFlutterSound();
   emit('updateTooltip', '📜 Mezanino da Guilda: Calendário & Cartografia');
@@ -83,7 +80,6 @@ function onStairsHover() {
 }
 
 function onStairsLeave() {
-  if (props.isMobile) return;
   isStairsHoveredLocal.value = false;
   emit('updateTooltip', null);
   emit('stairsLeave');
@@ -96,13 +92,11 @@ function onStairsClick() {
 }
 
 function onLibraryHover() {
-  if (props.isMobile) return;
   emit('updateTooltip', '📜 Acessar Biblioteca de Arquivos e Projetos');
   emit('rightDoorHover');
 }
 
 function onLibraryLeave() {
-  if (props.isMobile) return;
   emit('updateTooltip', null);
   emit('rightDoorLeave');
 }

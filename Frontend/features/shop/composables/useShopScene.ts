@@ -15,11 +15,6 @@ export const SHOP_RECTS = {
   list: { x: 0.394, y: 0.306, w: 0.199, h: 0.205 },
 } as const satisfies Record<string, SceneRect>;
 
-/** Celular, retrato e telas estreitas não comportam a sala pintada: usam o cartão de pergaminho. */
-export function isCompactShop(width: number, height: number): boolean {
-  return width < 960 || height > width;
-}
-
 export interface ArtBox {
   x: number;
   y: number;

@@ -1,34 +1,78 @@
 <template>
   <div class="kanban-root" :class="[`layout-${layout}`, { locked: isLocked }]">
+    <!-- celular: abas e uma missão por linha; o contrato abre em tela cheia -->
+    <template v-if="layout === 'phone'">
+      <div class="ph-tabs" role="tablist" aria-label="Situação das missões">
+        <button
+          v-for="tab in PHONE_TABS"
+          :key="tab.status"
+          type="button"
+          role="tab"
+          class="ph-tab"
+          :aria-selected="activeColumn === tab.status"
+          @click="selectColumn(tab.status)"
+        >
+          {{ tab.label }}
+          {{
+            tab.status === 'doing'
+              ? wipCounterLabel(tasksByStatus.doing.length, wipLimit)
+              : tasksByStatus[tab.status].length
+          }}
+        </button>
+      </div>
+      <p v-if="!tasksByStatus[activeColumn].length" class="ph-empty">
+        {{ columns.find((c) => c.status === activeColumn)?.empty }}
+      </p>
+      <PhoneTaskRow
+        v-for="task in visibleTasksByStatus[activeColumn]"
+        :key="getTaskId(task) ?? undefined"
+        :task="task"
+        :projects="projects"
+        @open="openSheet(task)"
+        @habit-complete="handleHabitComplete"
+        @habit-skip="handleHabitSkip"
+      />
+      <button
+        v-if="tasksByStatus[activeColumn].length > visibleTasksByStatus[activeColumn].length"
+        type="button"
+        class="ph-btn is-wood phone-more"
+        @click="bumpVisible(activeColumn)"
+      >
+        Ver mais {{ tasksByStatus[activeColumn].length - visibleTasksByStatus[activeColumn].length }}
+      </button>
+      <PhoneContractSheet
+        v-if="zoomedTask"
+        :key="getTaskId(zoomedTask) ?? 'novo'"
+        :task="zoomedTask"
+        :tasks="props.tasks"
+        :projects="projects"
+        :create="create"
+        :move="moveOpenTask"
+        @close="zoomOutTask"
+        @save="handleEdit(zoomedTask)"
+        @delete="handleDelete(getTaskId(zoomedTask) ?? '')"
+        @navigate-task="handleNavigateTask"
+        @navigate-context="handleNavigateContext"
+      />
+    </template>
+
     <CognitiveNextStepBar
       v-show="!isLocked"
       :scene-dock="layout === 'scene'"
+      :start-collapsed="layout === 'phone'"
       :next-step="nextStep"
       :zeigarnik-items="zeigarnikItems"
       :project-chunks="projectChunks"
       :active-chunk-key="activeChunkKey"
       :dismissed="dismissedLocal.has('next-step-bar')"
-      @open-task="openCognitiveTask($event)"
+      @open-task="openSheet($event)"
       @select-chunk="activeChunkKey = $event"
       @dismiss="dismissSuggestion($event)"
     />
 
-    <!-- Mobile/compacto: diário com abas de madeira, uma coluna por vez -->
-    <FieldJournalMobile
-      v-if="layout === 'journal'"
-      v-show="!isLocked"
-      class="kanban-journal-tabs"
-      :active-tab="activeColumn"
-      :todo-count="tasksByStatus.todo.length"
-      :doing-count="tasksByStatus.doing.length"
-      :done-count="tasksByStatus.done.length"
-      @update:active-tab="selectColumn"
-      @drop-on-tab="({ event, tab }) => onDropOnColumn(event, tab)"
-    />
-
-    <div class="kanban-columns" :class="{ 'kanban-columns-hidden': isLocked }">
+    <div v-if="layout === 'scene'" class="kanban-columns" :class="{ 'kanban-columns-hidden': isLocked }">
       <section
-        v-for="col in renderedColumns"
+        v-for="col in columns"
         :key="col.status"
         class="kanban-column"
         :class="{ 'is-drop-target': dragOverStatus === col.status }"
@@ -129,7 +173,7 @@
     <!-- Zoom overlay reutiliza o mesmo Paper/ZoomedContent existente.
          Vai para o <body>: o mural é posicionado sobre a cena e um ancestral com transform
          prenderia o `position: fixed` dentro dele. -->
-    <Teleport to="body">
+    <Teleport v-if="layout === 'scene'" to="body">
       <!-- véu escuro atrás da folha: entra junto com o zoom (zoomed) e sai junto com a volta (zoomed = false) -->
       <transition name="zoom-backdrop-fade">
         <div v-if="zoomed || zoomedTask" class="zoom-backdrop" aria-hidden="true" />
@@ -180,7 +224,8 @@ import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import type { Task } from '~/models/Task';
 import TaskPaper from '~/features/tasks/components/board/Paper.vue';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
-import FieldJournalMobile from '~/features/tasks/components/kanban/FieldJournalMobile.vue';
+import PhoneContractSheet from '~/features/tasks/components/phone/PhoneContractSheet.vue';
+import PhoneTaskRow from '~/features/tasks/components/phone/PhoneTaskRow.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import CognitiveNextStepBar from '~/features/tasks/components/kanban/CognitiveNextStepBar.vue';
 import { useCognitiveSummary } from '~/features/tasks/composables/useCognitiveSummary';
@@ -216,9 +261,9 @@ interface Props {
   initialZoomedTask?: Task | null;
   /**
    * `scene`: as 3 colunas ficam sobre os painéis pintados do mural (posições em variáveis CSS do
-   * palco, ver useTasksScene). `journal`: diário com abas, uma coluna por vez (mobile/compacto).
+   * palco, ver useTasksScene). `phone`: abas com uma missão por linha.
    */
-  layout?: 'scene' | 'journal';
+  layout?: 'scene' | 'phone';
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -250,15 +295,17 @@ const columns: Array<{ status: KanbanColumnStatus; label: string; empty: string 
   { status: 'done', label: 'Missões Cumpridas', empty: 'Nenhuma vitória nas últimas 24 h.' },
 ];
 
-// Diário mobile: a aba ativa vive na store para sobreviver ao remount do board (`:key` no Main).
+const PHONE_TABS: ReadonlyArray<{ status: KanbanColumnStatus; label: string }> = [
+  { status: 'todo', label: 'Contratos' },
+  { status: 'doing', label: 'Em combate' },
+  { status: 'done', label: 'Vitórias' },
+];
+// Celular: a aba ativa vive na store para sobreviver ao remount do board (`:key` no Main).
 const uiGuild = useUiGuildStore();
 const activeColumn = computed<KanbanColumnStatus>(() => uiGuild.mobileTaskTab);
 function selectColumn(tab: KanbanColumnStatus) {
   uiGuild.setMobileTaskTab(tab);
 }
-const renderedColumns = computed(() =>
-  props.layout === 'journal' ? columns.filter((c) => c.status === activeColumn.value) : columns,
-);
 
 const { playWaxStampSound, playQuillScratchSound, playPaperTearSound } = useGuildAudio();
 
@@ -275,6 +322,24 @@ const { zoomIntoTask, zoomOutTask } = useZoomController({
 function openTask(event: MouseEvent, task: Task) {
   zoomState.create.value = false;
   return zoomIntoTask(event, task);
+}
+
+/** Abre a folha direto, sem a animação do cartão até ela (o celular e o guia cognitivo). */
+function openSheet(task: Task) {
+  zoomState.zoomedTask.value = task as any;
+  zoomState.zoomed.value = true;
+  zoomState.create.value = false;
+  zoomState.createRef.value = false;
+  emit('zoom-in');
+}
+
+async function moveOpenTask(toStatus: KanbanColumnStatus) {
+  const task = zoomedTask.value;
+  if (!task || !(await moveTask(task, toStatus))) return false;
+  // cumprida: a folha fecha e o feedback de conclusão assume; nas outras a pessoa segue editando
+  if (toStatus === 'done') await zoomOutTask();
+  else (task as any).status = toStatus;
+  return true;
 }
 
 // Watch para abrir automaticamente tarefa recém-criada
@@ -403,14 +468,6 @@ const { zeigarnikItems, nextStep, projectChunks, dismissedLocal, dismissSuggesti
     computed(() => appSettings.value.chunkingThreshold ?? 7),
   );
 
-function openCognitiveTask(task: Task) {
-  zoomState.zoomedTask.value = task as any;
-  zoomState.zoomed.value = true;
-  zoomState.create.value = false;
-  zoomState.createRef.value = false;
-  emit('zoom-in');
-}
-
 const filteredTasks = computed(() => {
   const filtered = (props.tasks || []).filter((task: any) => {
     if (
@@ -455,8 +512,6 @@ const tasksByStatus = computed<Record<KanbanColumnStatus, Task[]>>(() => {
 const { visibleTasksByStatus, setColumnBodyRef, setSentinelRef, columnBodyStyle, bumpVisible } =
   useKanbanColumns({
     tasksByStatus,
-    renderedColumns,
-    layoutMode: () => props.layout,
     taskCount: () => props.tasks?.length,
     initialLimit: () => appSettings.value.cognitiveVisibleLimit ?? 7,
   });
@@ -475,6 +530,7 @@ const {
   onDragLeaveColumn,
   onDragOverColumn,
   onDropOnColumn,
+  moveTask,
 } = useKanbanDrag({
   isLocked,
   getTasks: () => props.tasks || [],

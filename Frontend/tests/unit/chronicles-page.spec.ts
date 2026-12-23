@@ -1,6 +1,7 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ApiError } from '~/composables/api/http';
+import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import ChroniclesPage from '~/pages/chronicles/index.vue';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
@@ -17,7 +18,13 @@ const bardEntry = (extra = {}) => ({
   ...extra,
 });
 
-const mountPage = async () => {
+const mountPage = async (phone = false) => {
+  resetPhoneLayout();
+  vi.stubGlobal('matchMedia', () => ({
+    matches: phone,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   const wrapper = mount(ChroniclesPage, {
     // a folha do Mestre tem os próprios testes (mentor-sheet.spec.ts)
     global: { stubs: { ChroniclesFlames: true, ChroniclesLife: true, MentorSheet: true } },
@@ -25,6 +32,7 @@ const mountPage = async () => {
   await flushPromises();
   return wrapper;
 };
+afterEach(() => vi.unstubAllGlobals());
 const bardSeal = (w: Awaited<ReturnType<typeof mountPage>>) => w.findAll('.wax-seal')[0]!;
 
 describe('Salão de Crônicas: recados do Bardo', () => {
@@ -125,5 +133,31 @@ describe('Salão de Crônicas: memórias', () => {
     await w.findAll('.diary-tabs button')[1]!.trigger('click');
     expect(w.findAll('.entry')).toHaveLength(1);
     expect(w.find('.entry').text()).toContain('Memória do nível 5');
+  });
+});
+
+describe('Crônicas no celular', () => {
+  it('mostra uma folha de cada vez, e o recado do Bardo sai na aba dele', async () => {
+    http.get.mockReset().mockImplementation(async (path: string) => ({
+      entries: path.includes('milestone')
+        ? [{ _id: 'm', kind: 'milestone', title: 'Nível 5', body: '…', generationSource: 'local' }]
+        : [bardEntry()],
+    }));
+    http.post.mockReset().mockRejectedValue(new ApiError('fetch failed', 0));
+    const w = await mountPage(true);
+    const tabs = w.findAll('.ph-tab');
+    expect(tabs.map((t) => t.text())).toEqual(['Diário', 'Memórias', 'Bardo', 'Mestre']);
+    expect(w.findAll('.entry-title').map((t) => t.text())).toEqual(['Canto']);
+
+    await tabs[1]!.trigger('click');
+    expect(w.findAll('.entry-title').map((t) => t.text())).toEqual(['Nível 5']);
+
+    await tabs[2]!.trigger('click');
+    expect(w.find('.entry-title').exists()).toBe(false);
+    await w.find('.chronicle-bard .wax-seal').trigger('click');
+    await flushPromises();
+    expect(w.find('.bard-verse').text()).toBe(
+      'O Bardo não conseguiu compor agora. Tente de novo mais tarde.',
+    );
   });
 });

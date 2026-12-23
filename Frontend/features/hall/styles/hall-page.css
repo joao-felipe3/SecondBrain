@@ -12,7 +12,7 @@
   z-index: 100;
 }
 
-/* CÂMERA: no desktop só centraliza o palco; no mobile vira o mundo arrastável (estilo inline) */
+/* CÂMERA: no desktop só centraliza o palco */
 .hall-camera {
   position: absolute;
   inset: 0;
@@ -69,21 +69,10 @@
   }
 }
 
-/* MOBILE: a tela não rola; o dedo arrasta a câmera (useHallPan) */
-.viewport.is-mobile-view {
-  display: block;
-  height: 100dvh;
-  touch-action: none;
-}
-
 /* ESTADO DE ZOOM GPU LEVE NO CLIQUE DO PORTAL */
 .safe-zone.is-camera-zooming {
   transform: scale(2.15) translate3d(0, 0, 0);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.viewport.is-mobile-view .safe-zone.is-camera-zooming {
-  transform: scale(1.85) translate3d(0, 0, 0);
 }
 
 /* CAMADA 3: HUD ANCORADO NA TELA FÍSICA (SCREEN SPACE) */
@@ -144,34 +133,6 @@
   font-weight: bold;
 }
 
-/* DICA DE ARRASTE (MOBILE) */
-.pan-hint {
-  position: absolute;
-  left: 50%;
-  bottom: calc(128px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.45rem 1rem;
-  border-radius: 999px;
-  background: rgba(28, 20, 14, 0.82);
-  border: 1px solid rgba(212, 175, 55, 0.6);
-  color: var(--guild-parchment-base, #f4e4bc);
-  font-family: var(--font-guild-title, serif);
-  font-size: 0.85rem;
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.pan-hint-arrow {
-  font-size: 1.3rem;
-  line-height: 1;
-  color: var(--guild-gold-glow, #ffc83d);
-  animation: panHintNudge 1.2s ease-in-out infinite alternate;
-}
-
 .hall-asset-loader {
   position: absolute;
   left: 50%;
@@ -195,25 +156,6 @@
   width: 100%;
   height: 4px;
   accent-color: var(--guild-gold-glow, #ffc83d);
-}
-
-.pan-hint-arrow:first-child {
-  animation-direction: alternate-reverse;
-}
-
-@keyframes panHintNudge {
-  from {
-    transform: translateX(-3px);
-  }
-  to {
-    transform: translateX(3px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pan-hint-arrow {
-    animation: none;
-  }
 }
 
 .fade-tooltip-enter-active,

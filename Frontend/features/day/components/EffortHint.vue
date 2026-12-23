@@ -68,14 +68,13 @@ defineEmits<{ (e: 'nudge', direction: NudgeDirection): void }>();
   opacity: 0.5;
 }
 
-/* no celular, acima dos botões flutuantes */
-@media (max-width: 640px) {
-  .forecast {
-    bottom: 140px;
-  }
+/* no celular, acima do botão preso e da barra de baixo */
+html.is-phone .forecast {
+  position: fixed;
+  bottom: calc(var(--phone-bar) + 72px);
+}
 
-  .act {
-    min-height: 2.5rem;
-  }
+html.is-phone .act {
+  min-height: 2.75rem;
 }
 </style>
