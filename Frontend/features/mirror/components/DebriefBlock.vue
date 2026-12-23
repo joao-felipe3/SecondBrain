@@ -1,6 +1,6 @@
 <template>
   <!-- sem conversa, o bloco não aparece; e uma falha aqui nunca impede de encerrar o dia -->
-  <section v-if="conversation" class="debrief" aria-labelledby="debrief-title">
+  <section v-if="conversation && isOn('debrief')" class="debrief" aria-labelledby="debrief-title">
     <h3 id="debrief-title">Uma conversa rápida <small>opcional</small></h3>
     <p v-if="done" class="hint" role="status">Guardado. Isso ajuda a prever e a escolher melhor.</p>
     <template v-else>
@@ -37,6 +37,7 @@
         <button type="button" class="link" :disabled="busy" @click="finish">
           {{ Object.keys(answers).length ? 'Parar por aqui' : 'Hoje não' }}
         </button>
+        <WhyLink id="debrief" text="Por que perguntar?" />
       </div>
       <p v-if="failed" class="hint" role="status">Não foi possível guardar agora.</p>
     </template>
@@ -45,6 +46,8 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
 import { storyLines } from '~/features/journal/utils/journal';
 import {
@@ -54,6 +57,8 @@ import {
   type Answers,
   type Conversation,
 } from '~/features/mirror/utils/debrief';
+
+const { isOn } = useSuggestions();
 
 /** `refresh` muda quando uma tarefa é concluída com o painel aberto. */
 const props = defineProps<{ day: string; refresh?: number }>();

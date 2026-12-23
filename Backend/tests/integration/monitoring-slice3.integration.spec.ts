@@ -127,6 +127,17 @@ describe('Monitoramento Fatia 3 ponta a ponta (Fase 11)', () => {
     expect(pending.body).toHaveLength(0);
   });
 
+  it('com a sugestão desligada, os mesmos sinais não criam nada', async () => {
+    const patch = { monitoringEnabled: true, mutedSuggestions: ['distraction-streak'] };
+    await http.patch(`/settings/${USER}`).send(patch).expect(200);
+    for (const appOrSite of ['instagram.com', 'netflix.com']) {
+      const signal = { text: 'Vendo vídeos fora de foco', appOrSite };
+      await http.post(`/monitoring/${USER}/signals`).send(signal).expect(201);
+    }
+    const pending = await http.get(`/monitoring/${USER}/interventions`).expect(200);
+    expect(pending.body).toHaveLength(0);
+  });
+
   it('detecta 2 sinais seguidos de distração, cria sugestão leve e permite aceitar/dispensar sem combo-breaker', async () => {
     await http
       .post('/tasks')

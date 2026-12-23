@@ -146,6 +146,8 @@ export interface InterventionLogView {
   _id: string;
   /** Ausente nas intervenções gravadas antes da ADR-023. */
   origin?: 'app' | 'os-guardian' | 'vitals';
+  /** A regra Se-Então da pessoa que gerou o aviso; vazio nos automáticos. */
+  ruleId?: string | null;
   triggerType: InterventionTriggerType;
   actionType: InterventionActionType;
   title: string;

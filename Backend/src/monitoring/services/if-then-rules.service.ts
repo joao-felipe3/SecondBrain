@@ -182,7 +182,14 @@ export class IfThenRulesService {
    */
   async evaluateQuota(
     userId: string,
-    ctx: { category: DopamineCategoryId; usedBefore: number; used: number; quota: number },
+    ctx: {
+      category: DopamineCategoryId;
+      usedBefore: number;
+      used: number;
+      quota: number;
+      /** A pessoa desligou o aviso padrão; as regras dela continuam valendo. */
+      isDefaultMuted?: boolean;
+    },
   ) {
     const { category, usedBefore, used, quota } = ctx;
     const quotaPercentBefore = (usedBefore / quota) * 100;
@@ -200,6 +207,7 @@ export class IfThenRulesService {
         quotaPercent,
       });
     }
+    if (ctx.isDefaultMuted) return [];
     if (quotaPercentBefore >= DEFAULT_QUOTA_PERCENT || quotaPercent < DEFAULT_QUOTA_PERCENT) return [];
     return [
       await this.interventions.createIntervention({

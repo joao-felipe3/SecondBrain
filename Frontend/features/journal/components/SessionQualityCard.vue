@@ -13,6 +13,7 @@
     <div class="text">
       <strong id="quality-title">Como foi esta sessão?</strong>
       <span v-if="taskName">{{ taskName }}</span>
+      <WhyLink id="effort-question" text="Por que perguntar?" />
     </div>
     <QualityScale :value="null" label="Qualidade da sessão" @rate="answer" />
     <button type="button" class="close" aria-label="Agora não" @click="dismiss">✕</button>
@@ -22,6 +23,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import QualityScale from './QualityScale.vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
 import { FRESH_MS, useSessionQuality } from '~/composables/useSessionQuality';
 import { isLootDropOpen } from '~/features/loot/composables/useLootDrops';
@@ -29,10 +32,13 @@ import { useTaskStore } from '~/stores/task';
 
 const HIDE_AFTER_MS = 30_000;
 
+const { isOn } = useSuggestions();
 const { prompt, answer, dismiss } = useSessionQuality();
 const { prompt: effort } = useEffortPrompt();
 const taskStore = useTaskStore();
-const visible = computed(() => !!prompt.value && !effort.value && !isLootDropOpen.value);
+const visible = computed(
+  () => !!prompt.value && !effort.value && !isLootDropOpen.value && isOn('effort-question'),
+);
 const taskName = computed(() => {
   const id = prompt.value?.taskId;
   return id ? (taskStore.tasks.find((task) => String(task._id) === id)?.name ?? '') : '';

@@ -147,8 +147,9 @@
             </ul>
           </section>
 
-          <section class="did-section">
+          <section v-if="isOn('task-flow')" class="did-section">
             <h4>Radar de Flow (Ansiosas &amp; Entediantes)</h4>
+            <WhyLink id="task-flow" />
             <p v-if="!flow.anxious.length && !flow.bored.length" class="did-hint">
               Nenhuma missão fora da zona de equilíbrio no momento.
             </p>
@@ -196,12 +197,16 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
 import { useSettings } from '~/composables/useSettings';
 import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
+
+const { isOn } = useSuggestions();
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{ close: [] }>();

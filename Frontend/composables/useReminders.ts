@@ -7,6 +7,7 @@ import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
 import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
 import { deadlineCount, dueReminders, idleDue } from '~/composables/utils/reminders';
+import { isSuggestionOn } from '~/composables/utils/suggestions';
 import { reviewDue } from '~/composables/utils/weeklyReview';
 import {
   CLOSING_NOTICE_LOG_KEY,
@@ -109,7 +110,8 @@ export function useReminders() {
   /** Passados 7 dias da última revisão semanal, lembra uma vez por dia de fazê-la (tecla R). */
   function checkWeeklyReview(now: Date = new Date()): boolean {
     const s = effective.value;
-    if (s.silenceNotifications || !reviewDue(s.lastWeeklyReviewAt, now)) return false;
+    if (s.silenceNotifications || !isSuggestionOn(s, 'weekly-review')) return false;
+    if (!reviewDue(s.lastWeeklyReviewAt, now)) return false;
     const log = createDailyLog(REVIEW_LOG_KEY, () => now);
     if (log.has('due')) return false;
     notifyUser({

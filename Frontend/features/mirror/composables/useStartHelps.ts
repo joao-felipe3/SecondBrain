@@ -2,6 +2,8 @@
 // linha do celular usam o mesmo estado.
 import { ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { useSettings } from '~/composables/useSettings';
+import { isSuggestionOn } from '~/composables/utils/suggestions';
 import {
   isStuck,
   taskKeyOf,
@@ -15,6 +17,8 @@ let requested: string | null = null;
 let turn = 0;
 
 export function useStartHelps() {
+  const { effective } = useSettings();
+
   async function load(tasks: any[]) {
     const mine = ++turn;
     if (!tasks.some(isStuck)) {
@@ -27,8 +31,9 @@ export function useStartHelps() {
     views.value = Object.fromEntries(data.map(({ taskId, ...view }) => [taskId, view]));
   }
 
-  /** A ajuda desta tarefa, ou `null` se não há o que mostrar. */
+  /** A ajuda desta tarefa, ou `null` se não há o que mostrar ou a pessoa desligou esta sugestão. */
   function helpOf(task: any): StartHelpView | null {
+    if (!isSuggestionOn(effective.value, 'start-help')) return null;
     const view = views.value[taskKeyOf(task)];
     return view && view.status !== 'hidden' && !task?.isConcluded ? view : null;
   }

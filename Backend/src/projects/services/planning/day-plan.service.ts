@@ -5,6 +5,7 @@ import { Model } from 'mongoose';
 
 import { TaskRepository } from '../../../tasks/repositories/task.repository';
 import { TaskDependency, TaskDependencyDocument } from '../../../tasks/schemas/task-dependency.schema';
+import { isMuted } from '../../../settings/muted-suggestions';
 import { AlertsService } from '../../../tasks/services/monitoring';
 import {
   DayPlanExplainAiService,
@@ -133,8 +134,11 @@ export class DayPlanService {
     // meia-noite local do cliente, em UTC
     const since = new Date(Date.UTC(y, m - 1, d) + tzOffset * 60_000);
 
+    const settings = await this.settings.getSettings(userIdOr(query.userId)).catch(() => null);
+    // o plano continua mostrando o que está em risco; só o alerta deixa de ser criado
+    const alerting = isMuted(settings, 'risk-alerts') ? [] : plan.risks;
     let created = 0;
-    for (const risk of plan.risks) {
+    for (const risk of alerting) {
       const shortDay = `${risk.suggestedDay.slice(8, 10)}/${risk.suggestedDay.slice(5, 7)}`;
       const alert = await this.alerts.createUnique(
         {

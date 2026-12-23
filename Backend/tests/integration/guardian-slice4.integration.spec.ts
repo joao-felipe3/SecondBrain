@@ -332,6 +332,14 @@ describe('Guardião do OS, Fatia 4 (Fase 13)', () => {
       expect(JSON.stringify(notices)).not.toMatch(/Metade|Respira/);
     });
 
+    it('o aviso padrão desligado se cala, e a regra da pessoa continua', async () => {
+      const patch = { mutedSuggestions: ['quota-notice', 'inventada'] };
+      const saved = await http.patch(`/settings/${USER}`).send(patch).expect(200);
+      expect(saved.body).toMatchObject({ mutedSuggestions: ['quota-notice'] });
+      await quota(10);
+      expect((await spend(9)).notices).toBeUndefined();
+    });
+
     it('sem cota, só conta', async () => {
       await quota(null);
       expect((await spend(60)).notices).toBeUndefined();

@@ -15,7 +15,12 @@ vi.mock('~/features/cognitive/components/WoopCard.vue', () => ({
 
 import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
 import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { DEFAULT_SETTINGS, resetSettingsState, useSettings } from '~/composables/useSettings';
+import { useSuggestions } from '~/composables/useSuggestions';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
+
+const settingsHttp = vi.hoisted(() => ({ get: vi.fn(), patch: vi.fn() }));
+vi.mock('~/composables/useApiFetch', () => ({ useApiFetch: () => settingsHttp }));
 
 const ok = (data: unknown) => ({ data, error: null });
 const task = { _id: 't1', name: 'Relatório', status: 'todo', postponeCount: 2 };
@@ -89,6 +94,30 @@ describe('quais tarefas mostram a ajuda', () => {
     expect(label()).toContain('Decompor');
     await open({ status: 'offer' });
     expect(label()).not.toContain('Decompor');
+  });
+});
+
+describe('painel "Por que isto foi sugerido"', () => {
+  it('desligada, some do mural e a etiqueta volta; o link leva a esta sugestão', async () => {
+    resetSettingsState();
+    settingsHttp.get.mockResolvedValue({ ...DEFAULT_SETTINGS });
+    settingsHttp.patch.mockImplementation(async (_url: string, patch: object) => ({
+      ...DEFAULT_SETTINGS,
+      ...patch,
+    }));
+    await useSettings().fetchSettings();
+    const { asked, setOn } = useSuggestions();
+    await open({ status: 'offer' });
+    await wrapper!.find('.why-link').trigger('click');
+    expect(asked.value).toEqual({ id: 'start-help', detail: 'Relatório: adiada 2 vezes.' });
+    asked.value = null;
+    await setOn('start-help', false);
+    expect(settingsHttp.patch.mock.lastCall?.[1]).toEqual({ mutedSuggestions: ['start-help'] });
+    expect(helps.helpOf(task)).toBeNull();
+    const card = mount(KanbanCardAccents, { props: { task, column: 'todo' } });
+    expect(card.text()).toContain('Decompor');
+    card.unmount();
+    resetSettingsState();
   });
 });
 

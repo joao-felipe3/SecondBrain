@@ -1,7 +1,8 @@
 <template>
-  <p v-if="repeats && vague" class="vague-notice" role="status">
+  <p v-if="repeats && vague && isOn('vague-task')" class="vague-notice" role="status">
     Falta de clareza tem travado as suas tarefas. Como você vai saber que esta está pronta?
     <button type="button" @click="emit('write')">Escrever agora</button>
+    <WhyLink id="vague-task" />
   </p>
 </template>
 
@@ -9,8 +10,12 @@
 // Aviso ao criar uma tarefa vaga (Fase 15B, item 16). Só aparece quando "Não estava claro o que fazer" virou padrão, e
 // nunca impede de salvar.
 import { computed, onMounted, ref } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
 import { isVagueTask } from '~/features/mirror/utils/vagueTask';
+
+const { isOn } = useSuggestions();
 
 const props = defineProps<{ task: Record<string, any> }>();
 const emit = defineEmits<{ write: [] }>();

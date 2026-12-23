@@ -59,16 +59,23 @@ describe('ouvintes das tarefas (Fase 7, item 3)', () => {
   });
 
   describe('DeviationAlertListener', () => {
+    const settingsOf = (settings: object) => ({ getSettings: async () => settings }) as never;
+
     it('confere o desvio ao concluir e a cada pomodoro', async () => {
-      const listener = new DeviationAlertListener(completion as never);
+      const settings = { mutedSuggestions: [] as string[] };
+      const listener = new DeviationAlertListener(completion as never, settingsOf(settings));
       await listener.onTaskCompleted(new TaskCompletedEvent({ _id: taskId }));
       await listener.onTaskProgress(new TaskProgressUpdatedEvent(taskId, 'p1', 2, 0.5));
       expect(completion.createDeviationAlertForTask).toHaveBeenCalledTimes(2);
       expect(completion.createDeviationAlertForTask).toHaveBeenCalledWith(taskId);
+
+      settings.mutedSuggestions = ['time-deviation'];
+      await listener.onTaskProgress(new TaskProgressUpdatedEvent(taskId, 'p1', 3, 0.5));
+      expect(completion.createDeviationAlertForTask).toHaveBeenCalledTimes(2);
     });
 
     it('pedido só de recalcular o projeto (sem tarefa) não confere nada', async () => {
-      const listener = new DeviationAlertListener(completion as never);
+      const listener = new DeviationAlertListener(completion as never, settingsOf({}));
       await listener.onTaskProgress(new TaskProgressUpdatedEvent('', 'p1'));
       await listener.onTaskCompleted(new TaskCompletedEvent({}));
       expect(completion.createDeviationAlertForTask).not.toHaveBeenCalled();

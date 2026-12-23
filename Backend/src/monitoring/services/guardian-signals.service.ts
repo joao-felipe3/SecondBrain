@@ -5,6 +5,7 @@ import { CombatService } from '../../combat/services/combat.service';
 import { localDayKey, normalizeTzOffset } from '../../gamification/rules/game-days.util';
 import { GameLedgerService } from '../../gamification/services/game-ledger.service';
 import { PomodoroService } from '../../pomodoro/pomodoro.service';
+import { isMuted } from '../../settings/muted-suggestions';
 import { SettingsService } from '../../settings/settings.service';
 import type { RecordSignalDto } from '../dto/monitoring.dto';
 import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '../rules/dopamine-sources.util';
@@ -136,6 +137,7 @@ export class GuardianSignalsService {
             usedBefore: used - durationSeconds,
             used,
             quota: configured.dailyQuotaMinutes * 60,
+            isDefaultMuted: isMuted(settings, 'quota-notice'),
           });
           for (const { title, message } of crossed) {
             notices.push({

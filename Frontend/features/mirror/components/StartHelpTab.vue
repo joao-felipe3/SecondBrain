@@ -18,6 +18,11 @@
         <span>{{ START_WAYS[way].hint }}</span>
       </button>
       <button type="button" class="link" :disabled="busy" @click="choose('not-now')">Agora não</button>
+      <WhyLink
+        id="start-help"
+        class="why"
+        :detail="`${task.name}: adiada ${task.postponeCount} vezes.`"
+      />
     </template>
 
     <template v-else-if="view.status === 'asking'">
@@ -66,6 +71,7 @@
 // Aba "Começar" da tarefa que vem sendo adiada (Fase 15B, item 18). Não bloqueia nada, e o passo escrito aqui não é
 // guardado em lugar nenhum. A folha é recriada a cada tarefa.
 import { computed, onBeforeUnmount, ref } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
@@ -245,6 +251,9 @@ async function choose(choice: StartWay | 'helped' | 'not-helped' | 'not-now') {
   font-size: 0.9rem;
   text-decoration: underline;
   cursor: pointer;
+}
+.why {
+  align-self: center;
 }
 .start-tab button:disabled {
   opacity: 0.6;

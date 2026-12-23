@@ -19,6 +19,7 @@ formas já eram oferecidas na conversa do fim do dia, mas não na hora em que a 
 - Depois vem uma pergunta: "Ajudou a começar?". Se a pessoa fechar a tarefa antes, o botão da folha passa a perguntar isso.
 - Quando ajuda, ou quando a pessoa dispensa, o botão só volta se a tarefa for **adiada de novo**. Se não ajudou, a aba oferece
   outro jeito.
+- Ela está no painel "Por que o app sugeriu isso?", com o motivo e a caixa de desligar. Desligada, a etiqueta "Decompor" volta.
 - Só a categoria e a resposta são guardadas. O passo que a pessoa escreve não sai da tela.
 - Ela não bloqueia nada, não muda a tarefa e não mexe no jogo. Os 2 minutos são um relógio na própria aba, e não um sprint
   do Pomodoro, que contaria como sessão.

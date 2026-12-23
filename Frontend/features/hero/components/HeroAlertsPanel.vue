@@ -3,7 +3,8 @@
   <section aria-labelledby="hero-alerts-title">
     <h3 id="hero-alerts-title" class="alerts-title">Alertas</h3>
     <p v-if="alerts.length === 0" class="alerts-empty">Nenhum alerta por enquanto.</p>
-    <ul v-else class="alerts-list">
+    <WhyLink v-if="alerts.length" id="risk-alerts" text="Por que estes alertas?" />
+    <ul v-if="alerts.length" class="alerts-list">
       <li v-for="alert in alerts" :key="alert._id">
         <button
           type="button"
@@ -26,6 +27,7 @@
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { useAlertsStore } from '~/stores/alerts';
 import type { AlertItem } from '~/models/Alert';
 
