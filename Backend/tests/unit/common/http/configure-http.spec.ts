@@ -3,6 +3,9 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { configureHttp } from '@src/common/http/configure-http';
 
 @Controller()
@@ -10,6 +13,10 @@ class EchoController {
   @Get('ping')
   ping() {
     return { ok: true };
+  }
+  @Get('tasks')
+  tasks(@Req() req: { ip: string }) {
+    return { api: true, ip: req.ip };
   }
   @Post('note')
   note(@Body() body: { text: string }, @Req() req: { rawBody?: Buffer }) {
@@ -82,6 +89,73 @@ describe('configureHttp', () => {
     const refused = await ping().expect(429);
     expect(Number(refused.headers['retry-after'])).toBeGreaterThan(0);
     expect(refused.headers['access-control-allow-origin']).toBe('https://app.exemplo.com');
+  });
+
+  it('recusa operador do banco no corpo e na query, em qualquer nível', async () => {
+    const server = await start({});
+    const post = (body: string) =>
+      request(server).post('/note').set('Content-Type', 'application/json').send(body);
+    await post('{"text":{"$ne":null}}').expect(400);
+    await post('{"text":"a","lista":[{"x":{"$where":"1"}}]}').expect(400);
+    await post('{"text":"a","__proto__":{"admin":true}}').expect(400);
+    await request(server).get('/ping?$where=1').expect(400);
+    // no valor, o cifrão é só texto
+    await post('{"text":"custa $10"}').expect(201);
+  });
+
+  describe('com o site na mesma porta', () => {
+    let dir: string;
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), 'site-'));
+      mkdirSync(join(dir, '_nuxt'));
+      mkdirSync(join(dir, 'tasks'));
+      writeFileSync(join(dir, '200.html'), '<html>casca</html>');
+      writeFileSync(join(dir, '_nuxt', 'a.js'), 'x=1');
+      writeFileSync(join(dir, 'sw.js'), 'y=1');
+    });
+    afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+    it('`/api` vai para as rotas e o resto é o site', async () => {
+      const server = await start({ SITE_DIR: dir, AUTH_REQUIRED: 'true' });
+      expect((await request(server).get('/api/tasks?a=1').expect(200)).body.api).toBe(true);
+      await request(server).post('/api/note').send({ text: 'oi' }).expect(201);
+      for (const page of ['/', '/tasks', '/tasks/', '/qualquer/coisa']) {
+        const { text, headers } = await request(server).get(page).expect(200);
+        expect(text).toContain('casca');
+        expect(headers['cache-control']).toBe('no-cache');
+        expect(headers['content-security-policy']).not.toContain("default-src 'none'");
+        expect(headers['x-frame-options']).toBe('DENY');
+      }
+      // sem o prefixo a API não atende: só há um caminho até ela
+      await request(server).post('/note').send({ text: 'oi' }).expect(404);
+    });
+
+    it('guarda no navegador só o que muda de nome, e arquivo que falta é 404', async () => {
+      const server = await start({ SITE_DIR: dir });
+      const hashed = await request(server).get('/_nuxt/a.js').expect(200);
+      expect(hashed.headers['cache-control']).toContain('immutable');
+      const worker = await request(server).get('/sw.js').expect(200);
+      expect(worker.headers['cache-control']).toBe('no-cache');
+      await request(server).get('/_nuxt/antigo.js').expect(404);
+      await request(server)
+        .get('/..%2f..%2fpackage.json')
+        .expect((response) => {
+          expect(response.text).not.toContain('dependencies');
+        });
+    });
+
+    it('sem o site na pasta, avisa em vez de subir vazio', async () => {
+      await expect(start({ SITE_DIR: join(dir, 'tasks') })).rejects.toThrow('200.html');
+    });
+  });
+
+  it('só acredita no endereço dito pelo proxy quando há um configurado', async () => {
+    const ip = async (server: Parameters<typeof request>[0]) =>
+      (await request(server).get('/tasks').set('X-Forwarded-For', '9.9.9.9, 203.0.113.7')).body.ip;
+    expect(await ip(await start({}))).not.toContain('203');
+    await app.close();
+    // o último é o que o próprio proxy viu; o primeiro, qualquer um pode inventar
+    expect(await ip(await start({ TRUST_PROXY_HOPS: '1' }))).toBe('203.0.113.7');
   });
 
   it('no computador não há limite', async () => {

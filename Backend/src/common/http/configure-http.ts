@@ -4,6 +4,8 @@ import type { NextFunction, Request, Response } from 'express';
 import { envNumber, envString } from '../../config/env';
 import { authRequired } from '../../shared/auth/auth-required';
 import { corsOptions } from '../config/cors.config';
+import { refuseOperators } from './refuse-operators';
+import { serveSite } from './site';
 
 /** Tamanho máximo do corpo fora das rotas em lote. O material enviado como arquivo tem limite próprio. */
 export const BODY_LIMIT = '1mb';
@@ -74,10 +76,16 @@ export function requestLimiter(now: () => number = Date.now) {
 /** Tudo o que vem antes das rotas. O app precisa ser criado com `bodyParser: false`. */
 export function configureHttp(app: NestExpressApplication): void {
   app.disable('x-powered-by');
+  // sem isto, atrás de um proxy todos os acessos parecem vir do mesmo endereço, e os limites seriam um só para todos
+  const hops = envNumber('TRUST_PROXY_HOPS') ?? 0;
+  if (hops > 0) app.set('trust proxy', hops);
   app.use(securityHeaders());
+  const site = envString('SITE_DIR');
+  if (site) serveSite(app, site);
   // antes do limite: o navegador só lê a recusa se ela vier com os cabeçalhos do CORS
   app.enableCors(corsOptions);
   app.use(requestLimiter());
   app.use(bodyParsers());
   app.use(express.urlencoded({ extended: true, limit: BODY_LIMIT }));
+  app.use(refuseOperators());
 }

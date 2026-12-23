@@ -20,6 +20,7 @@ const PASSWORD = 'uma senha comprida';
 /** As únicas rotas abertas. Aumentar esta lista é uma decisão de segurança. */
 const PUBLIC = [
   'get /auth/me',
+  'get /health', // só diz se funciona
   'post /auth/login',
   'post /auth/logout',
   'post /webhooks/github', // confere a própria assinatura

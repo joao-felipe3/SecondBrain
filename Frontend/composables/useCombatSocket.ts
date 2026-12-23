@@ -1,5 +1,5 @@
 import { io, type Socket } from 'socket.io-client';
-import { apiBase } from '~/composables/api/http';
+import { socketUrl } from '~/composables/api/http';
 import { waitForLogin } from '~/composables/api/session';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
@@ -55,8 +55,7 @@ export function useCombatSocket() {
     }
 
     const userId = getUserId();
-    const base = apiBase().replace(/\/$/, '');
-    const client = socketFactory(`${base}/combat`, {
+    const client = socketFactory(socketUrl('/combat'), {
       transports: ['websocket', 'polling'],
       reconnection: true,
       withCredentials: true,

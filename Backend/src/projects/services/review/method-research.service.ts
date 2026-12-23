@@ -247,9 +247,7 @@ export class MethodResearchService {
             });
         const method = found.text.trim();
         if (!method) {
-          this.logger.warn(
-            `[method-research] pesquisa sem texto para ${kind}${focus ? ` (${focus})` : ''}`,
-          );
+          this.logger.warn(`[method-research] pesquisa sem texto para ${kind}`);
           continue;
         }
         await this.reviews.create({
@@ -267,7 +265,7 @@ export class MethodResearchService {
         lastSources = found.sources;
       } catch (error) {
         this.logger.warn(
-          `[method-research] falha na pesquisa ${kind}${focus ? ` (${focus})` : ''}: ${error instanceof Error ? error.message : String(error)}`,
+          `[method-research] falha na pesquisa ${kind}: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
     }

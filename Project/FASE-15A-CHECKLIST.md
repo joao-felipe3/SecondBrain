@@ -67,6 +67,7 @@ Para ligar no release: `GITHUB_WEBHOOK_SECRET` no servidor e, no GitHub, um webh
 
 ## Fechamento
 
-- [ ] `Backend`, `Frontend` e `Desktop`: testes, lint e build.
+- [x] `Backend`, `Frontend` e `Desktop`: testes, lint e build.
 - [ ] QA com uma semana de uso real: quantas sugestões foram aceitas, editadas e recusadas por fonte.
-- [ ] Tabela da Fase 15 em `REQUISITOS.md` atualizada e ADR-024 "Aceita".
+- [x] Tabela da Fase 15 em `REQUISITOS.md` atualizada, com o QA em aberto.
+- [ ] ADR-024 "Aceita", depois do QA.

@@ -28,7 +28,9 @@ export class MaterialTopicsService {
         );
         await this.materials.saveTopics(exam.id, result.topics);
       } catch (error) {
-        this.logger.warn(`Sem tópicos para "${exam.name}": ${(error as Error)?.message ?? error}`);
+        this.logger.warn(
+          `Sem tópicos para o material ${exam.id}: ${(error as Error)?.message ?? error}`,
+        );
       }
     }
   }

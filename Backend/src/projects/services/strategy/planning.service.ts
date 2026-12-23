@@ -363,7 +363,7 @@ ${projectData.materialsContext}`
         'Erro ao fazer parse das perguntas:',
         error instanceof Error ? error.stack : error,
       );
-      this.logger.warn(`Resposta recebida que falhou no parse: ${response}`);
+      this.logger.warn(`A resposta que falhou no parse tinha ${String(response).length} caracteres`);
 
       // Fallback: uma pergunta por dimensão do SMART, sem jargão de nenhum tipo de projeto
       return [...FALLBACK_QUESTIONS];
@@ -400,7 +400,9 @@ ${projectData.materialsContext}`
         'Erro ao fazer parse do objetivo SMART:',
         error instanceof Error ? error.stack : error,
       );
-      this.logger.warn(`Resposta recebida que falhou no parse do SMART: ${response}`);
+      this.logger.warn(
+        `A resposta do SMART que falhou no parse tinha ${String(response).length} caracteres`,
+      );
       throw new Error('Não foi possível processar o objetivo SMART');
     }
   }
