@@ -45,7 +45,10 @@ describe('game settings', () => {
   });
 
   describe('updateSettings', () => {
-    const model = { findOneAndUpdate: jest.fn().mockResolvedValue({}) };
+    const model = {
+      findOne: jest.fn().mockResolvedValue({}),
+      findOneAndUpdate: jest.fn().mockResolvedValue({}),
+    };
     const service = new SettingsService(model as any);
     const setOf = async (dto: any) => {
       await service.updateSettings('u1', dto);
@@ -103,6 +106,7 @@ describe('game settings', () => {
     const make = (stored: Record<string, unknown> | null) => {
       const model = {
         findOne: jest.fn().mockResolvedValue(stored),
+        create: jest.fn((doc: object) => Promise.resolve(doc)),
         findOneAndUpdate: jest.fn().mockResolvedValue({}),
       };
       const emitter = { emit: jest.fn() };
@@ -123,13 +127,12 @@ describe('game settings', () => {
     });
 
     it('should stay quiet when the whole form is saved with the same values', async () => {
-      const { model, emitter, service } = make({ gamificationPaused: false, gentleMode: false });
+      const { emitter, service } = make({ gamificationPaused: false, gentleMode: false });
       await service.updateSettings('u1', { gamificationPaused: false, gentleMode: false });
       expect(emitter.emit).not.toHaveBeenCalled();
-      // sem campo do jogo no PATCH, nem consulta o valor anterior
-      model.findOne.mockClear();
+      // sem campo do jogo no PATCH, também não há o que avisar
       await service.updateSettings('u1', { wipLimit: 2 });
-      expect(model.findOne).not.toHaveBeenCalled();
+      expect(emitter.emit).not.toHaveBeenCalled();
     });
 
     it('should compare with the defaults when the user has no settings yet', async () => {
