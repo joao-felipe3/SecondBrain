@@ -12,7 +12,8 @@ export type LiveView =
   | 'character'
   | 'pomodoro'
   | 'rpg'
-  | 'monitoring';
+  | 'monitoring'
+  | 'alerts';
 
 export interface ViewUpdatedMessage {
   type: 'view.updated';

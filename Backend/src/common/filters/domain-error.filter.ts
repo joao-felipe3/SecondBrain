@@ -1,6 +1,6 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpStatus } from '@nestjs/common';
 import type { Response } from 'express';
-import { AiRateLimitError, DomainError, DomainErrorKind } from '../../shared/errors';
+import { AiBudgetError, AiRateLimitError, DomainError, DomainErrorKind } from '../../shared/errors';
 
 const STATUS: Record<DomainErrorKind, { status: HttpStatus; error: string }> = {
   not_found: { status: HttpStatus.NOT_FOUND, error: 'Not Found' },
@@ -37,5 +37,6 @@ export function bodyOf(error: DomainError): Record<string, unknown> {
       model: error.model,
     };
   }
+  if (error instanceof AiBudgetError) return { message: error.message, code: error.code };
   return { message: error.message };
 }

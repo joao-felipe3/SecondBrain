@@ -15,7 +15,8 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 - **Um guard em toda rota.** Com `AUTH_REQUIRED` ligado, só passa quem tem sessão ou a rota marcada com `@Public()`.
 - **Rota antiga não é reescrita.** O guard recusa o pedido que cita um `userId` diferente do da sessão, no endereço, na query ou no corpo.
 - **Rota nova usa `@CurrentUser()`** e nunca recebe `:userId`.
-- **Na dúvida, fecha.** Valor desconhecido em `AUTH_REQUIRED` liga a exigência. Sem ela, nada muda no uso local.
+- **Na dúvida, fecha.** Valor desconhecido em `AUTH_REQUIRED` liga a exigência. Sem ela, nada muda no uso local, e na nuvem o
+  Backend nem sobe (`assertAuthInCloud()`).
 - **No navegador, cookie `HttpOnly`, `Secure` e `SameSite`.** Cabeçalho não serve, porque o `EventSource` dos avisos ao vivo não envia um.
 - **No Guardião, credencial do aparelho** no cabeçalho `Authorization`, guardada no servidor só como hash. A extensão conversa apenas com
   o Guardião, dentro do computador, e não precisa de credencial.

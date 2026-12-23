@@ -33,11 +33,18 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 3: segredos e abusos (7, 8, 40)
 
-- [ ] Procurar segredo no histórico do Git, porque o repositório é público. Achando, trocar a chave.
-- [ ] Cabeçalhos de segurança, limite geral de pedidos e corpo máximo menor fora das rotas em lote.
-- [ ] Revisar todo `v-html` e texto da IA mostrado na tela.
-- [ ] Teto diário de gasto com IA, somando todos os modelos. Ao atingir, o app segue sem IA e avisa.
-- [ ] Na nuvem, o Backend se recusa a subir sem `AUTH_REQUIRED`.
+- [x] Procurar segredo no histórico do Git, porque o repositório é público. Os branches e PRs do GitHub só têm chaves de
+      teste.
+- [ ] Trocar a senha do MongoDB Atlas: ela aparece num commit que existe só num branch local e nunca foi enviado.
+- [x] Cabeçalhos de segurança, limite geral de pedidos (600 por minuto e por endereço, `REQUESTS_PER_MINUTE`) e corpo
+      máximo de 1 MB fora das rotas em lote (`Backend/src/common/http/configure-http.ts`).
+- [x] Revisar todo `v-html` e texto da IA mostrado na tela. Não há `v-html`, e todo link vindo de pesquisa só abre se for
+      http(s).
+- [x] Teto diário de gasto com IA, somando todos os modelos: US$ 1 por dia (`AI_DAILY_BUDGET_USD`; 0 desliga a IA paga).
+      Ao atingir, o app segue com o modelo grátis e as regras locais, e cria um alerta. O gasto é uma estimativa pela
+      tabela de `ai-pricing.ts`, e o dia vira à meia-noite UTC (21h em Brasília). Os scripts rodados à mão no terminal
+      ficam fora da conta.
+- [x] Na nuvem, o Backend se recusa a subir sem `AUTH_REQUIRED` (`NODE_ENV=production` ou variável da hospedagem).
 
 ## Fatia 4: backup (6)
 
@@ -55,7 +62,7 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 Escolher a hospedagem e o custo (37). O site e a API precisam ficar no mesmo domínio (ex.: `app.` e `api.` do mesmo
 endereço), porque o cookie `SameSite=Lax` não vai para outro. Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
-parecem vir do mesmo endereço, e os erros de um estranho fariam o dono esperar para entrar. Conferir também o `start:prod`, que aponta
+parecem vir do mesmo endereço, os erros de um estranho fariam o dono esperar para entrar, e o limite de pedidos seria um só para todos. Conferir também o `start:prod`, que aponta
 para `dist/main`, mas o build gera `dist/src/main`. Depois, migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
 
 ## Fechamento

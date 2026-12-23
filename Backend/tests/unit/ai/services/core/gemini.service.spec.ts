@@ -3,6 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { GeminiService } from '../../../../../src/ai/services/core/gemini.service';
 import { GeminiExecutorService } from '../../../../../src/ai/services/core/gemini-executor.service';
+import { AiBudgetService } from '../../../../../src/ai/services/core/ai-budget.service';
+import { freeSpend } from '../../../../support/free-spend';
 import { ChecklistAiService } from '../../../../../src/ai/services/tasks/checklist-ai.service';
 import { PertAiService } from '../../../../../src/ai/services/tasks/pert-ai.service';
 import { SuggestionsAiService } from '../../../../../src/ai/services/tasks/suggestions-ai.service';
@@ -32,6 +34,7 @@ describe('GeminiService', () => {
       providers: [
         GeminiService,
         GeminiExecutorService,
+        { provide: AiBudgetService, useFactory: freeSpend },
         ChecklistAiService,
         PertAiService,
         SuggestionsAiService,

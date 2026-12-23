@@ -421,6 +421,8 @@ import { useAgentQuestions } from '~/features/projects/composables/useAgentQuest
 import AgentRitual from '~/features/projects/components/AgentRitual.vue';
 import ResearchText from '~/features/projects/components/ResearchText.vue';
 import WbsReviewPanel from '~/features/projects/components/WbsReviewPanel.vue';
+import { webLinks } from '~/features/projects/composables/usePlanResearch';
+import type { AutonomousResearchSource } from '~/features/projects/composables/useAgentRun';
 import { useAgentRun } from '~/features/projects/composables/useAgentRun';
 
 const props = defineProps<{ modelValue: boolean; projectId: string }>();
@@ -435,7 +437,7 @@ const interview = useAgentQuestions(() => props.projectId);
 const showAllAutonomousSources = ref(false);
 const autonomousSourceCount = computed(() => agent.autonomousResearch.value?.sources?.length ?? 0);
 const visibleAutonomousSources = computed(() => {
-  const sources = agent.autonomousResearch.value?.sources ?? [];
+  const sources = webLinks<AutonomousResearchSource>(agent.autonomousResearch.value?.sources);
   return showAllAutonomousSources.value ? sources : sources.slice(0, INITIAL_VISIBLE_SOURCES);
 });
 

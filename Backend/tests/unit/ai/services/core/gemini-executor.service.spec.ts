@@ -3,6 +3,7 @@ import {
   GeminiExecutorService,
   visibleResponseText,
 } from '@src/ai/services/core/gemini-executor.service';
+import { freeSpend } from '../../../../support/free-spend';
 
 describe('GeminiExecutorService', () => {
   let service: GeminiExecutorService;
@@ -22,7 +23,7 @@ describe('GeminiExecutorService', () => {
       }),
     };
 
-    service = new GeminiExecutorService(mockConfigService);
+    service = new GeminiExecutorService(mockConfigService, freeSpend());
   });
 
   afterEach(() => {
@@ -80,7 +81,7 @@ describe('GeminiExecutorService', () => {
     delete process.env.GEMINI_API_KEY;
     delete process.env.GOOGLE_API_KEY;
 
-    expect(() => new GeminiExecutorService(emptyConfig)).toThrow(
+    expect(() => new GeminiExecutorService(emptyConfig, freeSpend())).toThrow(
       'GEMINI_API_KEY or GOOGLE_API_KEY não está definida no .env',
     );
 
@@ -98,7 +99,7 @@ describe('GeminiExecutorService', () => {
       }),
     };
 
-    const s = new GeminiExecutorService(customConfig);
+    const s = new GeminiExecutorService(customConfig, freeSpend());
     expect(s.supportsJsonMode()).toBe(false);
   });
 

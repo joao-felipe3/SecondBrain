@@ -132,7 +132,11 @@ export function classifyAiFailure(error: unknown): Exclude<QuickAddUnavailableRe
   const e = error as { status?: number; code?: string | number; message?: string } | undefined;
   const text = `${e?.status ?? ''} ${e?.code ?? ''} ${e?.message ?? ''}`;
   if (/\b402\b|payment required|billing|insufficient/i.test(text)) return 'credits';
-  if (e?.code === 'RATE_LIMIT' || /\b429\b|rate limit|quota|resource.?exhausted/i.test(text))
+  if (
+    e?.code === 'RATE_LIMIT' ||
+    e?.code === 'DAILY_BUDGET' ||
+    /\b429\b|rate limit|quota|resource.?exhausted/i.test(text)
+  )
     return 'rate-limit';
   return 'ai-error';
 }

@@ -1,4 +1,5 @@
 import { Schema, Document, Types } from 'mongoose';
+import { trackChanges } from '../../shared/live/change-feed';
 
 export interface TaskAlertDocument extends Document {
   userId?: Types.ObjectId | string;
@@ -28,3 +29,4 @@ export const TaskAlertSchema = new Schema<TaskAlertDocument>({
 
 TaskAlertSchema.index({ userId: 1, isRead: 1, createdAt: -1 });
 TaskAlertSchema.index({ task: 1, createdAt: -1 });
+TaskAlertSchema.plugin(trackChanges('alert'));
