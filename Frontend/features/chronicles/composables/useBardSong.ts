@@ -7,6 +7,7 @@
  * Respeita o mudo da guilda: mudo, o Bardo canta sem som (a boca continua).
  */
 import { onBeforeUnmount, ref, watch } from 'vue';
+import { apiRequest } from '~/composables/api/http';
 import { getAudioContext, isMuted } from '~/composables/audio/audioEngine';
 
 export interface BardSongLine {
@@ -16,6 +17,7 @@ export interface BardSongLine {
 }
 
 export interface BardSong {
+  /** caminho na API (o pedido leva a sessão) ou endereço completo, na prova em desenvolvimento */
   src: string;
   lines: BardSongLine[];
 }
@@ -93,12 +95,10 @@ export function useBardSong() {
   const load = (c: AudioContext, src: string) => {
     let p = buffers.get(src);
     if (!p) {
-      p = fetch(src)
-        .then((r) => {
-          if (!r.ok) throw new Error(`canto ${r.status}`);
-          return r.arrayBuffer();
-        })
-        .then((b) => c.decodeAudioData(b));
+      const bytes = /^https?:/.test(src)
+        ? fetch(src).then((r) => r.arrayBuffer())
+        : apiRequest<ArrayBuffer>(src, { responseType: 'arrayBuffer' });
+      p = bytes.then((b) => c.decodeAudioData(b));
       p.catch(() => buffers.delete(src));
       buffers.set(src, p);
     }

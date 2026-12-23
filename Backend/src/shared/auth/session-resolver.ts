@@ -1,16 +1,15 @@
-import { Injectable } from '@nestjs/common';
-import type { Request } from 'express';
+import type { IncomingHttpHeaders } from 'node:http';
 
-/** Descobre de quem é o pedido. É o que o login implementa (ADR-025). */
-export abstract class SessionResolver {
-  /** O id do usuário da sessão, ou `null` quando não há sessão válida. */
-  abstract resolve(request: Request): Promise<string | null>;
+/** O que identifica a sessão: os cabeçalhos, que tanto o pedido HTTP quanto a conexão do socket têm. */
+export interface SessionSource {
+  headers: IncomingHttpHeaders;
 }
 
-/** Enquanto o login não existe, ninguém tem sessão: ligar `AUTH_REQUIRED` fecha tudo o que não é público. */
-@Injectable()
-export class NoSessionResolver extends SessionResolver {
-  resolve(): Promise<string | null> {
-    return Promise.resolve(null);
-  }
+/** Descobre de quem é o pedido (ADR-025). Quem implementa é o `AuthService`, pelo cookie da sessão. */
+export abstract class SessionResolver {
+  /** O id do usuário da sessão, ou `null` quando não há sessão válida. */
+  abstract resolve(source: SessionSource): Promise<string | null>;
+
+  /** O dono da credencial de aparelho do pedido, ou `null`. Só vale nas rotas `@GuardianDevice()`. */
+  abstract resolveDevice(source: SessionSource): Promise<string | null>;
 }

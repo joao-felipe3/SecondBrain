@@ -13,6 +13,7 @@ export type LiveView =
   | 'rpg'
   | 'combat'
   | 'monitoring'
+  | 'alerts'
   | 'progress';
 
 /** Que visões cada gravação deixa velhas. Na dúvida, a visão entra: buscar de novo à toa é barato. */
@@ -26,6 +27,7 @@ export const VIEWS_BY_SOURCE: Record<ChangeSource, readonly LiveView[]> = {
   rpg: ['rpg'],
   combat: ['combat', 'rpg'],
   monitoring: ['monitoring'],
+  alert: ['alerts'],
   progress: ['progress'],
 };
 

@@ -4,6 +4,8 @@
       <NuxtPage />
     </NuxtLayout>
     <ClientOnly>
+      <!-- pede a senha quando a sessão falta ou vence; a página continua montada por baixo -->
+      <LoginGate />
       <GuildRoomNav v-if="!isFocusMode" />
       <NoticeHost />
       <ConfirmHost />
@@ -33,6 +35,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from 'vue';
+import LoginGate from '~/features/session/components/LoginGate.vue';
 import NoticeHost from '~/components/shared/NoticeHost.vue';
 import ConfirmHost from '~/components/shared/ConfirmHost.vue';
 import SearchPalette from '~/components/shared/SearchPalette.vue';

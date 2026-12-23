@@ -57,6 +57,18 @@ describe('MaterialsUsedBadge', () => {
     expect(wrapper.find('a').attributes('href')).toBe(url);
     expect(wrapper.find('a').attributes('rel')).toContain('noopener');
   });
+
+  it('endereço que não é http(s) não vira link', () => {
+    const wrapper = mount(MaterialsUsedBadge, {
+      props: {
+        used: {
+          sources: [{ material: 'Armadilha', kind: 'outro', page: 1, url: 'javascript:alert(1)' }],
+          topics: [],
+        },
+      },
+    });
+    expect(wrapper.find('a').exists()).toBe(false);
+  });
 });
 
 const Btn = defineComponent({

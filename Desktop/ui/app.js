@@ -16,6 +16,13 @@ function describe(s) {
     const until = s.pausedUntilMs ? ` Volto às ${clock(s.pausedUntilMs)}.` : '';
     return ['', 'Pausado neste computador', `Nenhuma janela está sendo observada.${until}`];
   }
+  if (s.needsLogin) {
+    return [
+      'warn',
+      s.hasCredential ? 'Preciso entrar de novo' : 'Preciso de uma credencial',
+      'No SecondBrain, crie uma em Configurações, Vigília, e cole abaixo em Conexão. Até lá, os registros esperam aqui.',
+    ];
+  }
   if (!s.connected) {
     const why = s.error ?? 'conectando';
     const rest = s.activeInApp
@@ -133,6 +140,10 @@ function render(s) {
     $('user').value = s.userId;
     $('app-url').value = s.appUrl;
   }
+  $('token-hint').textContent = s.hasCredential
+    ? 'Já há uma guardada neste computador. Preencha só para trocar.'
+    : 'Só é preciso se o servidor pedir senha para entrar.';
+  if (s.needsLogin && !current?.needsLogin) $('connection').open = true;
   current = s;
 }
 
@@ -175,7 +186,9 @@ $('form').addEventListener('submit', async (event) => {
       url: $('url').value,
       user: $('user').value,
       appUrl: $('app-url').value,
+      token: $('token').value,
     });
+    $('token').value = '';
     $('message').textContent = 'Salvo.';
     await refresh();
   } catch (error) {

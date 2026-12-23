@@ -16,7 +16,7 @@ export interface ResearchUsed {
 }
 
 /** Só links http(s) viram link na tela; qualquer outro esquema (javascript:, data:) é descartado. */
-export function webLinks(sources: { title: string; url: string }[] | undefined) {
+export function webLinks<T extends { title: string; url: string }>(sources: T[] | undefined): T[] {
   return (sources ?? []).filter((s) => /^https?:\/\//i.test(s?.url ?? ''));
 }
 

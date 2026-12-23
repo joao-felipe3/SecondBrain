@@ -9,9 +9,11 @@ import { QuickAddAiService } from './services/tasks/quick-add-ai.service';
 import { DayPlanExplainAiService } from './services/tasks/day-plan-explain-ai.service';
 import { TaskEnrichAiService } from './services/tasks/task-enrich-ai.service';
 import { TaskDraftAiService } from './services/tasks/task-draft-ai.service';
+import { AiBudgetModule } from './ai-budget.module';
 import { GeminiExecutorService } from './services/core/gemini-executor.service';
 
 @Module({
+  imports: [AiBudgetModule],
   providers: [
     GeminiExecutorService,
     ChecklistAiService,

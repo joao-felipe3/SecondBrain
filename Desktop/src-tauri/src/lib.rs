@@ -12,6 +12,7 @@ mod intention;
 mod matcher;
 mod model;
 mod quota;
+mod secret;
 mod store;
 mod visits;
 mod work;
@@ -80,9 +81,10 @@ fn set_connection(
     url: String,
     user: String,
     app_url: String,
+    token: String,
     guardian: State<'_, Arc<Guardian>>,
 ) -> Result<(), String> {
-    guardian.set_connection(&url, &user, &app_url)
+    guardian.set_connection(&url, &user, &app_url, &token)
 }
 
 #[tauri::command]

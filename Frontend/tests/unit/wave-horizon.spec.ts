@@ -235,7 +235,7 @@ describe('ProjectWavesTimeline', () => {
       await flushPromises();
 
       const call = fetchMock.mock.calls.find((c) => String(c[0]).endsWith('/reset-detail'))!;
-      expect(call[0]).toBe('/api/projects/p1/waves/w1/reset-detail');
+      expect(call[0]).toBe('http://localhost:3000/projects/p1/waves/w1/reset-detail');
       expect(call[1]).toMatchObject({ method: 'POST' });
       expect(
         (wrapper.findComponent({ name: 'InteractiveConversionDialog' }).props() as any).modelValue,

@@ -60,6 +60,16 @@
         <label>Endereço do servidor <input id="url" required spellcheck="false" /></label>
         <label>Endereço da tela <input id="app-url" required spellcheck="false" /></label>
         <label>Usuário <input id="user" required spellcheck="false" /></label>
+        <label
+          >Credencial deste aparelho
+          <input
+            id="token"
+            type="password"
+            autocomplete="off"
+            spellcheck="false"
+            aria-describedby="token-hint"
+        /></label>
+        <p id="token-hint" class="note"></p>
         <button type="submit">Salvar e conectar</button>
         <p id="message" role="status"></p>
       </form>
