@@ -78,7 +78,7 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 ## Fatia 5: plano pessoal
 
 - [x] Mostrar o que o app já sabe da pessoa e o que ainda não sabe (27).
-- [ ] Perguntar só o que falta do diagnóstico inicial (27).
+- [x] Três perguntas opcionais para o que o app não observa ([ADR-030](adr/030-self-reported-baseline.md)) (27).
 - [ ] Plano de 4 a 8 semanas: uma habilidade principal, uma de apoio, uma rotina de manutenção e as métricas (28).
 - [x] Coleção de técnicas "quando eu travo, eu faço X" (29).
 - [x] Um padrão confirmado pode virar uma nota de técnica, ligada ao contexto e sugerida em tarefas parecidas (30).

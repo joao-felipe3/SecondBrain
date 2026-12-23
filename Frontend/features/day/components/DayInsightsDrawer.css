@@ -166,6 +166,13 @@
   cursor: pointer;
 }
 
+.did-evolution {
+  padding: 0.5rem 0.8rem;
+  font-size: 0.95rem;
+  text-align: center;
+  text-decoration: none;
+}
+
 .did-btn--ghost {
   border-color: rgba(36, 16, 2, 0.35);
   background: rgba(255, 248, 228, 0.65);

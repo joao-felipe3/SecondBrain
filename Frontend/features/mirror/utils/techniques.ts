@@ -1,5 +1,6 @@
 // Técnicas pessoais e retrato (Fase 15B, Fatia 5): tipos e textos, sem Vue.
 import { duration } from '~/features/journal/utils/journal';
+import type { SelfProfile } from '~/features/mirror/utils/selfProfile';
 
 export interface TechniqueView {
   id: string;
@@ -50,6 +51,8 @@ export interface PortraitView {
   focusMinutesPerWeek: number | null;
   concluded: number;
   postponed: number;
+  /** O que a pessoa contou de si. */
+  said: SelfProfile | null;
 }
 
 const PERIODS = ['de madrugada', 'de manhã', 'à tarde', 'à noite'];

@@ -12,6 +12,7 @@ import { LightWeekModule } from './light-week.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
 import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
+import { SelfProfile, SelfProfileSchema } from './schemas/self-profile.schema';
 import { StartHelp, StartHelpSchema } from './schemas/start-help.schema';
 import { Technique, TechniqueSchema } from './schemas/technique.schema';
 import { DebriefService } from './services/debrief.service';
@@ -36,6 +37,7 @@ import { TechniquesService } from './services/techniques.service';
     MongooseModule.forFeature([
       { name: Debrief.name, schema: DebriefSchema },
       { name: PatternChoice.name, schema: PatternChoiceSchema },
+      { name: SelfProfile.name, schema: SelfProfileSchema },
       { name: StartHelp.name, schema: StartHelpSchema },
       { name: Technique.name, schema: TechniqueSchema },
     ]),

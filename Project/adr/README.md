@@ -33,6 +33,7 @@
 | **ADR-027** | Trava das fontes, aberta por recompensas (extensão da Fase 6)                           | Backend, Frontend e cliente desktop | 📝 Proposto | [027-source-lock-opened-by-rewards.md](027-source-lock-opened-by-rewards.md)                                             |
 | **ADR-028** | Semana leve como sugestão (Fase 15B)                                                    | Backend e Frontend                  |  ✅ Aceito  | [028-light-week-suggestion.md](028-light-week-suggestion.md)                                                             |
 | **ADR-029** | Ajuda para começar a tarefa adiada, pelo mural (Fase 15B)                               | Backend e Frontend                  |  ✅ Aceito  | [029-start-help-on-stuck-tasks.md](029-start-help-on-stuck-tasks.md)                                                     |
+| **ADR-030** | Diagnóstico inicial com três perguntas opcionais (Fase 15B)                             | Backend e Frontend                  |  ✅ Aceito  | [030-self-reported-baseline.md](030-self-reported-baseline.md)                                                           |
 
 ---
 

@@ -144,7 +144,13 @@ describe('Fase 12 Fatia 3: Micro-celebração, Flow, Diário e Relatório de Vi�
 
     const w = mount(DayInsightsDrawer, {
       props: { open: false },
-      global: { stubs: { teleport: true, TrainingLog: true } },
+      global: {
+        stubs: {
+          teleport: true,
+          TrainingLog: true,
+          NuxtLink: { template: '<a :href="to" @click.prevent><slot /></a>', props: ['to'] },
+        },
+      },
     });
     await w.setProps({ open: true });
     await flushPromises();
@@ -157,6 +163,9 @@ describe('Fase 12 Fatia 3: Micro-celebração, Flow, Diário e Relatório de Vi�
       .trigger('click');
     expect(w.text()).toContain('4d');
     expect(w.text()).toContain('Vogais simples');
+    // daqui se chega à tela Evolução (Fase 17), e a gaveta fecha
+    await w.find('a[href="/evolution"]').trigger('click');
+    expect(w.emitted('close')).toHaveLength(1);
 
     const biasTab = w.findAll('.did-tab').find((b) => b.text().includes('Viés'))!;
     await biasTab.trigger('click');

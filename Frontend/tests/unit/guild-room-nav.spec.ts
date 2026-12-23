@@ -6,7 +6,7 @@ import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import GuildRoomNav from '~/components/layout/GuildRoomNav.vue';
-import { GUILD_ROOMS, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
+import { GUILD_ROOMS, guildPathOf, roomOf, roomOfShortcut } from '~/composables/ui/useRoomNav';
 
 const route = reactive({ path: '/calendar' });
 const push = vi.hoisted(() => vi.fn());
@@ -31,6 +31,13 @@ describe('salas da guilda', () => {
     expect(roomOf('/day')!.id).toBe('day');
     expect(roomOf('/chronicles')!.id).toBe('chronicles');
     expect(roomOf('/outra-coisa')).toBeNull();
+  });
+
+  it('a Evolução não é uma sala, mas tem a navegação delas', () => {
+    expect(roomOf('/evolution')).toBeNull();
+    expect(guildPathOf('/Evolution/')).toBe('/evolution');
+    expect(guildPathOf('/task')).toBe('/tasks');
+    expect(guildPathOf('/outra-coisa')).toBeNull();
   });
 
   it('Alt+1..7 escolhem a sala pela ordem; outras combinações não', () => {
