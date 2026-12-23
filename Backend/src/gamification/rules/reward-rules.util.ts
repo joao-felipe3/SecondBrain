@@ -3,7 +3,7 @@
 // pelo código.
 
 /** Sobe quando uma regra muda o resultado de um mesmo evento; cada lançamento guarda a versão que o gerou. */
-export const RULES_VERSION = 1;
+export const RULES_VERSION = 2;
 
 /** Números de balanceamento (provisórios). Os testes verificam comportamento, não estes valores exatos. */
 export const REWARD_TUNING = {

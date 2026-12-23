@@ -3,6 +3,7 @@ import {
   LOOT_RARITIES,
   deservesLootDrop,
   minRarityFor,
+  LOOT_TUNING,
   rollDrop,
 } from '@src/gamification/rules/loot-drop.util';
 
@@ -43,7 +44,7 @@ describe('rollDrop', () => {
     }
   });
 
-  it('should drop items the player does not own yet, and turn into coins or xp once all are owned', () => {
+  it('should drop items the player does not own yet, and turn into xp, never coins, once all are owned', () => {
     const all = DROPPABLE_ITEMS.map((i) => i.id);
     let sawItem = false;
     for (let i = 0; i < 300; i += 1) {
@@ -53,8 +54,7 @@ describe('rollDrop', () => {
         expect(all).toContain(fresh.itemId);
       }
       const owned = roll(`seed:${i}`, { difficulty: 5, ownedItemIds: all });
-      expect(owned.kind).not.toBe('item');
-      expect((owned.coins ?? 0) + (owned.xp ?? 0)).toBeGreaterThan(0);
+      expect(owned).toEqual({ rarity: owned.rarity, kind: 'xp', xp: LOOT_TUNING.xp[owned.rarity] });
     }
     expect(sawItem).toBe(true);
   });

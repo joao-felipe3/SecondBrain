@@ -1,5 +1,5 @@
 <template>
-  <!-- Coleção de butins: tudo o que já caiu das missões difíceis (itens, moedas, XP) e os itens do herói que ainda
+  <!-- Coleção de butins: tudo o que já caiu das missões difíceis (itens, XP e, até 12/2026, moedas) e os itens do herói que ainda
        faltam, como silhuetas com a dica de como conseguir. -->
   <div class="lc-root">
     <div class="lc-stats">

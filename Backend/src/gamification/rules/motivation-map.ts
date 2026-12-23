@@ -194,7 +194,7 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
     id: 'loot',
     name: 'Butim da missão',
     description:
-      'Tarefa difícil, de marco ou de prevenção sempre rende um prêmio sorteado: item do herói, moedas ou XP.',
+      'Tarefa difícil, de marco ou de prevenção sempre rende um prêmio sorteado: item do herói ou XP.',
     drives: [4, 7],
     hat: 'black',
     intensity: 'medium',
