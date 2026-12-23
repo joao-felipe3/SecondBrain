@@ -98,7 +98,7 @@ export class JournalService {
     const taskIds = [...new Set(rows.flatMap((row) => row.taskId ?? []))];
     const [names, rpes] = await Promise.all([
       this.namesOf(taskIds),
-      this.effort.answersByDay(userId, taskIds, from, to),
+      this.effort.effortByDay(userId, taskIds, from, to),
     ]);
     return {
       from,
@@ -119,7 +119,7 @@ export class JournalService {
           completed: row.completed,
           interruptions: row.interruptions?.length ?? 0,
           switchReason: row.switchReason ?? null,
-          rpe: (row.taskId && rpes.get(`${row.taskId}:${day}`)) || null,
+          rpe: rpes.get(`${row.taskId}:${day}`)?.rpe ?? null,
           quality: row.quality ?? null,
           ratable: isRatable(row),
         };
@@ -146,7 +146,9 @@ export class JournalService {
       task: { id: task.id, name: task.name },
       createdAt: iso(task.createdAt),
       startedAt: starts.length ? new Date(Math.min(...starts)).toISOString() : null,
-      concludedAt: task.isConcluded ? await this.concludedAt(userId, taskId) : null,
+      concludedAt: task.isConcluded
+        ? iso(history.completed.at(-1)?.at ?? (await this.effort.doneAt(userId, taskId)))
+        : null,
       plannedMinutes: await this.plannedMinutes(userId, task.pomodorosPlanned ?? 0),
       minutes: Math.round(rows.reduce((sum, row) => sum + row.actualSeconds, 0) / 60),
       sessions: rows.length,
@@ -157,8 +159,8 @@ export class JournalService {
       postponeCount: Math.max(task.postponeCount ?? 0, history.postponed.length),
       postpones: history.postponed.map((moment: TaskMoment) => ({
         at: moment.at.toISOString(),
-        from: moment.from,
-        to: moment.to,
+        from: moment.from ?? null,
+        to: moment.to ?? null,
       })),
     };
   }
@@ -166,10 +168,6 @@ export class JournalService {
   private async plannedMinutes(userId: string, pomodoros: number): Promise<number> {
     const { pomodoroFocusMin } = await this.settings.getSettings(userId);
     return Math.round(pomodoros * (pomodoroFocusMin || 25));
-  }
-
-  private async concludedAt(userId: string, taskId: string): Promise<string | null> {
-    return (await this.effort.doneAt(userId, taskId))?.toISOString() ?? null;
   }
 
   private async namesOf(ids: string[]): Promise<Map<string, string>> {

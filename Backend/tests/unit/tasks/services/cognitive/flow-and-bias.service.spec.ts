@@ -125,7 +125,9 @@ describe('FlowAdvisorService & EstimationBiasService (Fatia 3)', () => {
       }),
     } as any;
 
-    const bias = new EstimationBiasService(taskRepository, sessionModel, settingsService);
+    const bias = new EstimationBiasService(taskRepository, sessionModel, settingsService, {
+      distinct: async () => [],
+    } as any);
     const report = await bias.getEstimationBias('u1');
 
     expect(report.minSamples).toBe(BIAS_MIN_SAMPLES);

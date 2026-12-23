@@ -621,6 +621,7 @@ const localSettings = reactive({
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
   rpePromptEnabled: true,
+  debriefEnabled: true,
   ultradianBreakEnabled: true,
   ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,

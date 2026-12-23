@@ -177,6 +177,9 @@
             </template>
           </div>
 
+          <!-- 4. a conversa curta, só quando uma tarefa fugiu do plano (Fase 15B) -->
+          <DebriefBlock :day="closing.day.value" :refresh="concludedHere" />
+
           <div class="actions">
             <button type="button" class="link" @click="closing.dismiss()">Agora não</button>
             <button type="button" class="btn main" :disabled="closing.saving.value" @click="finish">
@@ -202,12 +205,15 @@ import { todayKey } from '~/composables/utils/quickAddParser';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import { CLOSING_PROMPT, DESTINATIONS } from '~/composables/utils/dayClosing';
 import { clock } from '~/composables/utils/dayAllocation';
+import DebriefBlock from '~/features/mirror/components/DebriefBlock.vue';
 import ProgressConfirmBlock from '~/features/progress/components/ProgressConfirmBlock.vue';
 
 const emit = defineEmits<{ (e: 'closed'): void; (e: 'progress'): void }>();
 
 const closing = useDayClosing();
 const free = ref('');
+/** Quantas vezes algo foi concluído com o painel aberto: a conversa do dia pode ter mudado. */
+const concludedHere = ref(0);
 
 const isPrepared = (id: string) => closing.prepare.value.some((p) => p.taskId === id);
 const freeEntries = computed(() => closing.prepare.value.filter((p) => !p.taskId));
@@ -230,6 +236,7 @@ onMounted(() => void closing.checkLate());
 
 function onProgress(concluded: string[]) {
   closing.dropTasks(concluded);
+  if (concluded.length) concludedHere.value += 1;
   emit('progress');
 }
 

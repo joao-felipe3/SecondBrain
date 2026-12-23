@@ -1,0 +1,39 @@
+import { Module } from '@nestjs/common';
+import { MongooseModule } from '@nestjs/mongoose';
+import { GamificationModule } from '../gamification/gamification.module';
+import { JournalModule } from '../journal/journal.module';
+import { MonitoringModule } from '../monitoring/monitoring.module';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
+import { RoutineModule } from '../routine/routine.module';
+import { SettingsModule } from '../settings/settings.module';
+import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { MirrorController } from './mirror.controller';
+import { Debrief, DebriefSchema } from './schemas/debrief.schema';
+import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
+import { Technique, TechniqueSchema } from './schemas/technique.schema';
+import { DebriefService } from './services/debrief.service';
+import { LoadService } from './services/load.service';
+import { PatternsService } from './services/patterns.service';
+import { PortraitService } from './services/portrait.service';
+import { TechniquesService } from './services/techniques.service';
+
+/** Espelho Metacognitivo (Fase 15B): a conversa curta ao terminar e o que se aprende com ela. */
+@Module({
+  imports: [
+    GamificationModule,
+    JournalModule,
+    MonitoringModule,
+    PomodoroModule,
+    RoutineModule,
+    SettingsModule,
+    TaskStoreModule,
+    MongooseModule.forFeature([
+      { name: Debrief.name, schema: DebriefSchema },
+      { name: PatternChoice.name, schema: PatternChoiceSchema },
+      { name: Technique.name, schema: TechniqueSchema },
+    ]),
+  ],
+  controllers: [MirrorController],
+  providers: [DebriefService, LoadService, PatternsService, PortraitService, TechniquesService],
+})
+export class MirrorModule {}

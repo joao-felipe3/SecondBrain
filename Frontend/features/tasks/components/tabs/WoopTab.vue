@@ -1,5 +1,6 @@
 <template>
   <div class="woop-tab">
+    <TaskTechniques v-if="taskId" :task-id="taskId" />
     <WoopCard
       v-if="taskId"
       :task-id="taskId"
@@ -15,6 +16,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import WoopCard from '~/features/cognitive/components/WoopCard.vue';
+import TaskTechniques from '~/features/mirror/components/TaskTechniques.vue';
 
 const props = defineProps<{ task?: Record<string, unknown> }>();
 

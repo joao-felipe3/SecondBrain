@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import { Debrief } from '../../../mirror/schemas/debrief.schema';
 import { PomodoroSession, TRACKED_KIND } from '../../../pomodoro/pomodoro-session.schema';
 import { TaskRepository } from '../../repositories/task.repository';
 import { SettingsService } from '../../../settings/settings.service';
@@ -39,10 +40,11 @@ export class EstimationBiasService {
     private readonly taskRepository: TaskRepository,
     @InjectModel(PomodoroSession.name) private readonly sessionModel: Model<PomodoroSession>,
     private readonly settingsService: SettingsService,
+    @InjectModel(Debrief.name) private readonly debriefModel: Model<Debrief>,
   ) {}
 
   async getEstimationBias(userId: string): Promise<EstimationBiasResponse> {
-    const [settings, sessions] = await Promise.all([
+    const [settings, sessions, oneOffs] = await Promise.all([
       this.settingsService.getSettings(userId),
       this.sessionModel
         .find({
@@ -52,6 +54,8 @@ export class EstimationBiasService {
           taskId: { $ne: null },
         })
         .lean(),
+      // a pessoa disse que o desvio foi só daquela vez: não serve para prever as próximas
+      this.debriefModel.distinct('taskId', { userId: { $eq: String(userId) }, estimate: 'one-off' }),
     ]);
 
     const secondsByTask = new Map<string, number>();
@@ -110,7 +114,7 @@ export class EstimationBiasService {
     for (const task of completedTasks) {
       const tid = String(task.id || task._id);
       const actualSeconds = secondsByTask.get(tid) ?? 0;
-      if (actualSeconds <= 0) continue;
+      if (actualSeconds <= 0 || oneOffs.includes(tid)) continue;
 
       const estimatedMinutes =
         task.pertExpectedMinutes && task.pertExpectedMinutes > 0

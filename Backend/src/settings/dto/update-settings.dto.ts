@@ -299,6 +299,10 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsBoolean()
+  debriefEnabled?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   ultradianBreakEnabled?: boolean;
 
   @IsOptional()

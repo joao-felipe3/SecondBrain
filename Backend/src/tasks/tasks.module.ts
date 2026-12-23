@@ -1,6 +1,7 @@
 import { ConfigModule } from '@nestjs/config';
 import { tasksConfig } from './config/tasks.config';
 import { QuickAddController } from './controllers/quick-add.controller';
+import { Debrief, DebriefSchema } from '../mirror/schemas/debrief.schema';
 import { SettingsModule } from '../settings/settings.module';
 import { Module } from '@nestjs/common';
 import { TasksService } from './tasks.service';
@@ -59,6 +60,8 @@ const mongooseFeature = MongooseModule.forFeature([
   { name: ProjectBuffer.name, schema: ProjectBufferSchema },
   { name: 'TaskCompletionFeedback', schema: TaskCompletionFeedbackSchema },
   { name: 'TaskAlert', schema: TaskAlertSchema },
+  // só leitura: o motivo do desvio ajusta as previsões (Fase 15B, item 20)
+  { name: Debrief.name, schema: DebriefSchema },
 ]);
 
 @Module({

@@ -244,6 +244,9 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.rpePromptEnabled })
   rpePromptEnabled: boolean;
 
+  @Prop({ default: SETTINGS_DEFAULTS.debriefEnabled })
+  debriefEnabled: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.ultradianBreakEnabled })
   ultradianBreakEnabled: boolean;
 
