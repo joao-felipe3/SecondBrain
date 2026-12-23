@@ -108,10 +108,15 @@ describe('SessionGuard', () => {
     await http.get('/me').set('Authorization', 'Bearer errado').expect(401);
   });
 
-  it('ligado, mensagem de socket fica fechada', async () => {
+  it('ligado, mensagem de socket só passa em conexão com sessão', async () => {
     process.env.AUTH_REQUIRED = 'true';
     const guard = new SessionGuard(new Reflector(), new HeaderResolver());
-    const context = { getType: () => 'ws' } as unknown as ExecutionContext;
-    await expect(guard.canActivate(context)).resolves.toBe(false);
+    const from = (data: object) =>
+      ({
+        getType: () => 'ws',
+        switchToWs: () => ({ getClient: () => ({ data }) }),
+      }) as unknown as ExecutionContext;
+    await expect(guard.canActivate(from({}))).resolves.toBe(false);
+    await expect(guard.canActivate(from({ sessionUserId: 'dono' }))).resolves.toBe(true);
   });
 });

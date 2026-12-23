@@ -23,5 +23,6 @@ import { SessionResolver } from './session-resolver';
     { provide: SessionResolver, useExisting: AuthService },
     { provide: APP_GUARD, useClass: SessionGuard },
   ],
+  exports: [SessionResolver],
 })
 export class AuthModule {}

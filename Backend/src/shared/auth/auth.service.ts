@@ -1,14 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { createHash, randomBytes } from 'node:crypto';
-import type { Request } from 'express';
 import type { Model } from 'mongoose';
 import { DEFAULT_USER_ID } from '../user/default-user';
 import { AuthSession, type AuthSessionDocument } from './auth-session.schema';
 import { OwnerCredential, type OwnerCredentialDocument } from './owner-credential.schema';
 import { hashPassword, verifyPassword } from './password-hash';
 import { SESSION_MS, sessionTokenOf } from './session-cookie';
-import { SessionResolver } from './session-resolver';
+import { SessionResolver, type SessionSource } from './session-resolver';
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -47,12 +46,12 @@ export class AuthService extends SessionResolver {
     return token;
   }
 
-  async logout(request: Pick<Request, 'headers'>): Promise<void> {
+  async logout(request: SessionSource): Promise<void> {
     const token = sessionTokenOf(request);
     if (token) await this.sessions.deleteOne({ tokenHash: hashToken(token) });
   }
 
-  async resolve(request: Pick<Request, 'headers'>): Promise<string | null> {
+  async resolve(request: SessionSource): Promise<string | null> {
     const token = sessionTokenOf(request);
     if (!token) return null;
     // a limpeza do MongoDB passa de minuto em minuto: a validade é conferida aqui

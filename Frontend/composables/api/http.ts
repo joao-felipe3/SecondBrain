@@ -11,6 +11,8 @@ export interface RequestOptions {
   query?: Record<string, unknown>;
   headers?: Record<string, string>;
   signal?: AbortSignal;
+  /** Para arquivo (som, imagem); sem isto, a resposta é lida como JSON. */
+  responseType?: 'arrayBuffer';
 }
 
 /**
@@ -101,6 +103,7 @@ async function sendRequest<T = unknown>(path: string, options: RequestOptions): 
       body: options.body as Record<string, unknown> | undefined,
       query: options.query,
       signal: options.signal,
+      responseType: options.responseType as 'json' | undefined,
       // a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
       credentials: 'include',
       // a gravação diz de qual aba veio: o aviso ao vivo volta com ela e esta aba não busca de novo

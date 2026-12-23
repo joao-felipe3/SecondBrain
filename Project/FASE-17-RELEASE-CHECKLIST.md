@@ -21,12 +21,15 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 2: o resto do app com sessão (35)
 
-- [ ] `http.ts` e o `EventSource` enviam o cookie. A página montada no servidor (SSR) repassa o cookie ou busca só no navegador.
-- [ ] O socket do combate confere a sessão ao conectar e ignora o `userId` da mensagem. Falta também liberar as mensagens no guard, que
-      hoje recusa todas.
-- [ ] Origens do CORS por variável de ambiente, em vez da lista fixa de `localhost`.
-- [ ] Teste que percorre todas as rotas e falha se uma sem `@Public()` responder sem sessão.
-- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`.
+- [x] `http.ts`, o `EventSource`, as ondas do projeto e o canto do Bardo enviam o cookie. A página montada no servidor (SSR) não busca
+      nada da API: quem busca é o navegador.
+- [x] O socket do combate confere a sessão antes de aceitar a conexão e ignora o `userId` da mensagem.
+- [x] Conexão já aberta também cai quando a sessão acaba: o socket confere a cada minuto e os avisos ao vivo a cada 25 s.
+- [x] Origens do CORS em `CORS_ORIGINS`, separadas por vírgula. Sem ela, vale a lista do computador.
+- [x] `auth-everywhere.integration.spec.ts` percorre todas as rotas: sem sessão, só as quatro públicas respondem; com sessão, rota com
+      `:userId` recusa o id de outra pessoa.
+- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`. **Só depois da Fatia 5 ou com o Guardião fechado:** hoje ele descarta os
+      registros recusados com 401.
 
 ## Fatia 3: segredos e abusos (7, 8, 40)
 
@@ -50,7 +53,8 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fica para o fim da Fase 17
 
-Escolher a hospedagem e o custo (37). Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
+Escolher a hospedagem e o custo (37). O site e a API precisam ficar no mesmo domínio (ex.: `app.` e `api.` do mesmo
+endereço), porque o cookie `SameSite=Lax` não vai para outro. Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
 parecem vir do mesmo endereço, e os erros de um estranho fariam o dono esperar para entrar. Conferir também o `start:prod`, que aponta
 para `dist/main`, mas o build gera `dist/src/main`. Depois, migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
 

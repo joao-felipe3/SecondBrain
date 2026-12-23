@@ -1,7 +1,13 @@
 import { flushPromises, mount } from '@vue/test-utils';
+import { createPinia, setActivePinia } from 'pinia';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiRequest } from '~/composables/api/http';
 import { sessionLocked, unlockSession } from '~/composables/api/session';
+import {
+  disconnectCombatSocket,
+  setCombatSocketFactory,
+  useCombatSocket,
+} from '~/composables/useCombatSocket';
 import LoginGate from '~/features/session/components/LoginGate.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 
@@ -125,11 +131,51 @@ describe('sessão do dono (ADR-025)', () => {
     gate.unmount();
   });
 
-  it('o cookie vai em todo pedido', async () => {
+  it('o cookie vai em todo pedido, inclusive no de arquivo', async () => {
     const { state, fetchMock } = fakeServer();
     state.authenticated = true;
     await apiRequest('/tasks');
     expect(fetchMock.mock.calls[0]![1]).toMatchObject({ credentials: 'include' });
+    await apiRequest('/song', { responseType: 'arrayBuffer' });
+    expect(fetchMock.mock.calls[1]![1]).toMatchObject({
+      credentials: 'include',
+      responseType: 'arrayBuffer',
+    });
+  });
+
+  it('socket recusado pede a senha e reconecta depois dela', async () => {
+    const { state } = fakeServer();
+    setActivePinia(createPinia());
+    const handlers = new Map<string, (arg: unknown) => void>();
+    const socket = {
+      connected: false,
+      on: (event: string, handler: (arg: unknown) => void) => handlers.set(event, handler),
+      connect: vi.fn(),
+      disconnect: vi.fn(),
+    };
+    const factory = vi.fn(() => socket as never);
+    setCombatSocketFactory(factory);
+    useCombatSocket().connect();
+    expect(factory.mock.calls[0]).toMatchObject([expect.any(String), { withCredentials: true }]);
+
+    // servidor fora do ar não é falta de sessão
+    handlers.get('connect_error')!(new Error('websocket error'));
+    expect(sessionLocked.value).toBe(false);
+
+    handlers.get('connect_error')!(new Error('unauthorized'));
+    expect(sessionLocked.value).toBe(true);
+    expect(socket.connect).not.toHaveBeenCalled();
+    state.authenticated = true;
+    unlockSession();
+    await flushPromises();
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+
+    handlers.get('disconnect')!('io server disconnect');
+    expect(socket.connect).toHaveBeenCalledTimes(2);
+    handlers.get('disconnect')!('transport close');
+    expect(socket.connect).toHaveBeenCalledTimes(2);
+    disconnectCombatSocket();
+    setCombatSocketFactory(null);
   });
 
   it('"Sair do app" só aparece quando a sessão é exigida', async () => {

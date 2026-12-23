@@ -72,6 +72,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
     kind: 'flag',
     description: 'Exige sessão em toda rota não pública (desligado; ligado na nuvem)',
   },
+  CORS_ORIGINS: {
+    kind: 'string',
+    description: 'Endereços do site que podem usar a API, separados por vírgula (os do computador)',
+  },
   NODE_ENV: { kind: 'string', description: 'Ambiente; `test` desliga a IA' },
 
   // Fase 10: webhook do GitHub e Web Push (sem as chaves, os dois ficam desligados)

@@ -1,4 +1,5 @@
-import type { CookieOptions, Request } from 'express';
+import type { CookieOptions } from 'express';
+import type { SessionSource } from './session-resolver';
 
 export const SESSION_COOKIE = 'sb_session';
 export const SESSION_DAYS = 30;
@@ -15,7 +16,7 @@ export const SESSION_COOKIE_OPTIONS: CookieOptions = {
   path: '/',
 };
 
-export function sessionTokenOf(request: Pick<Request, 'headers'>): string | null {
+export function sessionTokenOf(request: SessionSource): string | null {
   for (const part of (request.headers.cookie ?? '').split(';')) {
     const at = part.indexOf('=');
     if (at > 0 && part.slice(0, at).trim() === SESSION_COOKIE) return part.slice(at + 1).trim() || null;

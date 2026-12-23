@@ -31,7 +31,8 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 - `Backend/scripts/set-owner-password.ts`: cria ou troca a senha do dono.
 - `Frontend/composables/api/session.ts` e `features/session/`: a tela de entrada e a espera dos pedidos recusados.
 - `Backend/src/shared/user/current-user.decorator.ts`: quem está pedindo.
-- `Backend/src/combat/combat.gateway.ts`: o guard não cobre a conexão do socket, então ela confere por conta própria.
+- `Backend/src/combat/combat.gateway.ts`: o guard não cobre a conexão do socket, então ela confere por conta própria, e de novo a cada
+  minuto.
 - `Backend/src/main.ts`: o Swagger também não passa pelo guard e some quando a sessão é exigida.
 
 ## 5. Consequências
@@ -42,7 +43,7 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 
 ## 6. Validação
 
-`session.guard.spec.ts` e `combat.gateway-auth.spec.ts`: desligado nada muda; ligado sem login só o público responde; id de outro usuário
+`session.guard.spec.ts`, `auth-login.integration.spec.ts` e `auth-everywhere.integration.spec.ts` (todas as rotas, socket e avisos): desligado nada muda; ligado sem login só o público responde; id de outro usuário
 é recusado.
 
 ## 7. ADRs relacionadas

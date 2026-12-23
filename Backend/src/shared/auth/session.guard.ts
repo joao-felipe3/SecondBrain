@@ -38,8 +38,11 @@ export class SessionGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (!authRequired()) return true;
-    // o socket é aceito na conexão, não por mensagem; até o gateway conferir a sessão, fica fechado
-    if (context.getType() !== 'http') return false;
+    if (context.getType() !== 'http') {
+      // o gateway confere a sessão ao aceitar a conexão e guarda o usuário nela
+      const client = context.switchToWs().getClient<{ data?: { sessionUserId?: string } }>();
+      return Boolean(client?.data?.sessionUserId);
+    }
 
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
