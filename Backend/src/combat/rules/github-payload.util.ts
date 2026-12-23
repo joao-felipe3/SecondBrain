@@ -7,7 +7,7 @@ const MAX_MESSAGE = 2_000;
 const objectOf = (value: unknown): Json =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Json) : {};
 const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
-const sameLogin = (a: unknown, b: unknown): boolean =>
+const sameName = (a: unknown, b: unknown): boolean =>
   textOf(a) !== '' && textOf(a).toLowerCase() === textOf(b).toLowerCase();
 
 function commitsOf(value: unknown): GithubCommit[] {
@@ -44,7 +44,7 @@ export function githubActivityOf(event: string, payload: unknown): GithubActivit
       kind: 'push',
       repo,
       branch: ref.slice('refs/heads/'.length),
-      byOwner: sameLogin(objectOf(body.sender).login, owner),
+      byOwner: sameName(objectOf(body.sender).login, owner),
       forced: body.forced === true,
       commits,
     };
@@ -58,7 +58,7 @@ export function githubActivityOf(event: string, payload: unknown): GithubActivit
     kind: 'merge',
     repo,
     branch: textOf(objectOf(pull.head).ref),
-    byOwner: sameLogin(objectOf(pull.user).login, owner),
+    byOwner: sameName(objectOf(pull.user).login, owner),
     number: pull.number,
     title: textOf(pull.title).slice(0, 300),
     body: textOf(pull.body).slice(0, 10_000),

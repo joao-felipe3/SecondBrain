@@ -94,10 +94,18 @@ export class TaskLinksService {
     if (links.length >= MAX_LINKS_PER_TASK) {
       throw new ConflictException(`Uma tarefa aceita até ${MAX_LINKS_PER_TASK} vínculos.`);
     }
-    const filter = { userId, taskId, kind: input.kind, value, branch };
+    // `$eq`: o que veio do pedido é sempre um valor, nunca um operador do Mongo
+    const filter = {
+      userId: { $eq: userId },
+      taskId: { $eq: taskId },
+      kind: { $eq: input.kind },
+      value: { $eq: value },
+      branch: { $eq: branch },
+    };
+    // a branch vai aqui também: com `$eq`, o Mongoose poria o valor padrão no lugar dela
     const row = await this.model.findOneAndUpdate(
       filter,
-      { $setOnInsert: { label } },
+      { $setOnInsert: { label, branch } },
       { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
     );
     return toView(row);
