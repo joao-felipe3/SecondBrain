@@ -13,19 +13,10 @@ investigação, nunca de cobrança (17), e nenhum bloco impede de encerrar o dia
 - **Conversa ao terminar:** aparece no "Encerrar o dia". Desvio é levar o dobro do planejado ou mais, metade ou menos, ou
   3 adiamentos. Uma conversa por dia, até 3 perguntas com opções prontas, sem IA na primeira versão.
 
-## A decidir antes de programar
+## O que espera uma decisão
 
-Perguntas para a pessoa dona do app. O texto entre parênteses é a sugestão, não uma decisão.
-
-**Antes da Fatia 3**
-
-- [ ] Com quantas repetições um motivo vira padrão? (4 em 30 dias, e mais do que nos outros horários ou tipos.)
-- [ ] Com "Definição Ruim" recorrente, o app avisa ou bloqueia ao criar uma tarefa vaga? (Só avisa.)
-
-**Antes da Fatia 4**
-
-- [ ] A semana leve é uma sugestão ou muda o plano sozinha? (Sugestão, com 1 toque para aceitar.)
-- [ ] Os "atributos cognitivos" são os quatro do requisito (escrita, estudo, execução e manutenção)? De onde sai o de cada tarefa?
+As perguntas em aberto, as opções e os números provisórios estão em [FASE-15B-PENDENCIAS.md](FASE-15B-PENDENCIAS.md). Os
+itens sem marca nas fatias abaixo dependem delas.
 
 ## O que já existe e será reaproveitado
 
@@ -83,7 +74,8 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 
 ## Fatia 5: plano pessoal
 
-- [ ] Diagnóstico inicial a partir do que o app já sabe, perguntando só o que falta (27).
+- [x] Mostrar o que o app já sabe da pessoa e o que ainda não sabe (27).
+- [ ] Perguntar só o que falta do diagnóstico inicial (27).
 - [ ] Plano de 4 a 8 semanas: uma habilidade principal, uma de apoio, uma rotina de manutenção e as métricas (28).
 - [x] Coleção de técnicas "quando eu travo, eu faço X" (29).
 - [x] Um padrão confirmado pode virar uma nota de técnica, ligada ao contexto e sugerida em tarefas parecidas (30).
@@ -92,4 +84,4 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 
 - [ ] `Backend` e `Frontend`: testes, lint e build.
 - [ ] QA com uso real: a conversa ajuda ou incomoda? Quantas foram puladas?
-- [ ] Tabela da Fase 15 em `REQUISITOS.md` atualizada.
+- [x] Tabela da Fase 15 em `REQUISITOS.md` atualizada.

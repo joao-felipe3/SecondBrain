@@ -100,7 +100,7 @@ describe('PatternsPanel', () => {
   });
 
   it('guardar como técnica avisa a lista de técnicas', async () => {
-    const wrapper = await open(view([pattern()]));
+    const wrapper = await open(view([pattern({ ruleActive: true })]));
     await press(wrapper, 'Guardar como técnica');
     expect(http.post).toHaveBeenCalledWith('/mirror/patterns/technique', { key: 'fatigue@period:3' });
     expect(wrapper.find('techniques-section-stub').attributes('refresh')).toBe('1');

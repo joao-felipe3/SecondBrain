@@ -8,8 +8,8 @@
     <div v-else-if="view.status === 'learning'" class="block">
       <h4>Ainda não sei</h4>
       <p>
-        Para comparar a sua semana com o seu costume, falta pelo menos {{ missingText(view) }}. Até lá,
-        qualquer número enganaria.
+        Para comparar a sua semana com o seu costume, ainda preciso de pelo menos
+        {{ missingText(view) }}. Até lá, qualquer número enganaria.
       </p>
     </div>
     <template v-else>
@@ -50,8 +50,8 @@
       </p>
     </template>
     <p v-if="view" class="hint">
-      Isto compara você com você mesmo. Não é uma avaliação de saúde: se o cansaço não passa, procure um
-      profissional.
+      Isto compara a sua semana só com o seu próprio costume. Não é uma avaliação de saúde: se o cansaço
+      não passa, procure um profissional.
     </p>
   </section>
 </template>

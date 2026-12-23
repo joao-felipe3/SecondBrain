@@ -23,13 +23,15 @@
             <p v-if="pattern.ruleActive" class="active">
               ✓ Regra ativa. Dá para mudar ou desligar na Torre de Vigília.
             </p>
-            <div v-else class="actions">
-              <button type="button" class="btn" :disabled="busy" @click="choose(pattern, 'rule')">
-                Usar esta regra
-              </button>
-              <button type="button" class="link" :disabled="busy" @click="choose(pattern, 'dismiss')">
-                Deixar pra lá
-              </button>
+            <div class="actions">
+              <template v-if="!pattern.ruleActive">
+                <button type="button" class="btn" :disabled="busy" @click="choose(pattern, 'rule')">
+                  Usar esta regra
+                </button>
+                <button type="button" class="link" :disabled="busy" @click="choose(pattern, 'dismiss')">
+                  Deixar pra lá
+                </button>
+              </template>
               <button type="button" class="link" :disabled="busy" @click="keep(pattern)">
                 Guardar como técnica
               </button>
