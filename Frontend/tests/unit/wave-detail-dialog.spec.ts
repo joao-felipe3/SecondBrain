@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
 import InteractiveConversionDialog from '~/features/projects/components/dialogs/InteractiveConversionDialog.vue';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
@@ -19,6 +19,14 @@ const item = (sliceId: string, hours: number) => ({
   node: { _id: 'anki', name: 'Anki básico', estimatedHours: hours, level: 2 },
 });
 
+/** A forja só começa depois da escolha do modelo; aqui, o padrão. */
+async function forge(wrapper: VueWrapper) {
+  expect(api.post).not.toHaveBeenCalled();
+  const button = wrapper.findAll('button, v-btn').find((b) => b.text() === 'Forjar missões');
+  await button!.trigger('click');
+  await flushPromises();
+}
+
 describe('InteractiveConversionDialog (detalhar onda)', () => {
   beforeEach(() => {
     api.get.mockReset();
@@ -26,7 +34,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     clearNotices();
   });
 
-  it('carrega as fatias da onda e gera a primeira pelo endpoint da fatia, pré-carregando a próxima', async () => {
+  it('carrega as fatias da onda e, escolhido o modelo, gera a primeira pelo endpoint da fatia, pré-carregando a próxima', async () => {
     api.get.mockResolvedValue({ data: { items: [item('s1', 10), item('s2', 8)] } });
     api.post.mockResolvedValue({
       data: { tasks: [{ name: 'T1', pomodorosPlanned: 2 }], generatedHours: 1 },
@@ -40,6 +48,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await flushPromises();
 
     expect(api.get).toHaveBeenCalledWith('/projects/p1/waves/w1/detail-items');
+    await forge(wrapper);
     const [url, body] = api.post.mock.calls[0]!;
     expect(url).toBe('/projects/p1/waves/w1/slices/s1/generate-tasks');
     expect(body.prefetchSliceIds).toEqual(['s2']);
@@ -82,6 +91,7 @@ describe('InteractiveConversionDialog (detalhar onda)', () => {
     await wrapper.setProps({ modelValue: true });
     await flushPromises();
 
+    await forge(wrapper);
     expect(wrapper.text()).toContain('Salvar todas (1 missão)');
     const saving = (wrapper.vm as any).$.setupState.handleSaveAll();
     expect(useConfirmState().question.value?.title).toBe('Salvar 1 missão?');

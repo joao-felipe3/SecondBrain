@@ -20,7 +20,7 @@
       <div class="crest-wrapper" title="Hábito recorrente">
         <span class="crest-wing" aria-hidden="true" />
         <div class="crest-frame">
-          <CrestIcon kind="habit" />
+          <CrestIcon kind="habit" :faded="isDone" />
         </div>
         <span class="crest-wing" aria-hidden="true" />
       </div>
