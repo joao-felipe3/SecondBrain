@@ -143,6 +143,5 @@ export function findPatterns(
   }
   return found
     .sort((a, b) => b.strength - a.strength || b.count - a.count || a.key.localeCompare(b.key))
-    .slice(0, PATTERN_TUNING.maxShown)
     .map(({ key, topic, context, count, total }) => ({ key, topic, context, count, total }));
 }

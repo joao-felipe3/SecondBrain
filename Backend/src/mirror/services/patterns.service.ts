@@ -62,6 +62,8 @@ export class PatternsService {
       conversations: answered.length,
       patterns: patterns
         .filter((pattern) => !hidden(pattern.key))
+        // o corte vem depois: um padrão dispensado não ocupa o lugar de outro
+        .slice(0, PATTERN_TUNING.maxShown)
         .map((pattern) => ({
           ...pattern,
           rule: copingRuleFor(pattern).text,

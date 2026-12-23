@@ -117,6 +117,18 @@ describe('Padrões do Espelho (Fase 15B, Fatia 3)', () => {
     expect(await rules()).toHaveLength(0);
   });
 
+  it('mostra 6 por vez, e um dispensado dá lugar ao seguinte', async () => {
+    const tags = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    for (const days of [1, 2, 3, 4]) await talk(days, { facts: facts({ tags }) });
+    for (const days of [5, 6, 7, 8]) await talk(days, { bottleneck: 'fatigue' });
+    const first = (await view()).patterns.map((pattern) => pattern.key);
+    expect(first).toHaveLength(6);
+    await http.post('/mirror/patterns/dismiss').send({ key: first[0] }).expect(201);
+    const next = (await view()).patterns.map((pattern) => pattern.key);
+    expect(next).toHaveLength(6);
+    expect(next).not.toContain(first[0]);
+  });
+
   it('compara os adiamentos com as conclusões, contando a mesma tarefa uma vez por dia', async () => {
     for (const days of [1, 2, 3]) await moment('postponed', 'a', days, { vague: true });
     for (let i = 0; i < 3; i += 1) await moment('postponed', 'a', 1, { vague: true });
