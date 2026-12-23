@@ -10,9 +10,14 @@ import { ProgressEventsListener } from './listeners/progress-events.listener';
 import { ProgressController } from './progress.controller';
 import { ProgressSuggestion, ProgressSuggestionSchema } from './schemas/progress-suggestion.schema';
 import { TaskLink, TaskLinkSchema } from './schemas/task-link.schema';
+import { AutoRule, AutoRuleSchema } from './schemas/auto-rule.schema';
+import { AutoRulesService } from './services/auto-rules.service';
+import { CalendarProgressService } from './services/calendar-progress.service';
 import { GithubProgressService } from './services/github-progress.service';
 import { GuardianProgressService } from './services/guardian-progress.service';
+import { ProgressLearningService } from './services/progress-learning.service';
 import { SuggestionsService } from './services/suggestions.service';
+import { TaskProgressService } from './services/task-progress.service';
 import { TaskLinksService } from './services/task-links.service';
 
 /** Progresso automático (Fase 15A): vínculos das tarefas e sugestões deduzidas deles (ADR-024). */
@@ -25,12 +30,17 @@ import { TaskLinksService } from './services/task-links.service';
     SettingsModule,
     TasksModule,
     MongooseModule.forFeature([
+      { name: AutoRule.name, schema: AutoRuleSchema },
       { name: ProgressSuggestion.name, schema: ProgressSuggestionSchema },
       { name: TaskLink.name, schema: TaskLinkSchema },
     ]),
   ],
   controllers: [ProgressController],
   providers: [
+    AutoRulesService,
+    ProgressLearningService,
+    TaskProgressService,
+    CalendarProgressService,
     GithubProgressService,
     GuardianProgressService,
     ProgressEventsListener,

@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
@@ -21,7 +22,21 @@ export class SuggestionsQueryDto {
   day!: string;
 }
 
-export class AcceptSuggestionDto {
+/** As outras sugestões que viram o mesmo trabalho e respondem junto. */
+export class FusedDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  with?: string[];
+}
+
+export class SourceRuleDto {
+  @IsBoolean()
+  automatic!: boolean;
+}
+
+export class AcceptSuggestionDto extends FusedDto {
   @IsOptional()
   @IsMongoId()
   taskId?: string;
@@ -58,6 +73,23 @@ export class WorkSpanDto {
   @Min(0)
   @Max(86_400)
   activeSeconds!: number;
+}
+
+/** Palavras novas num arquivo vinculado: nem o nome do arquivo nem o texto. */
+export class WritingSpanDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsISO8601()
+  startedAt!: string;
+
+  @IsISO8601()
+  endedAt!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  newWords!: number;
 }
 
 export class CreateLinkDto {

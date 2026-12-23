@@ -223,6 +223,24 @@ export class GameLedgerService {
     });
   }
 
+  /** Desfaz um lançamento com outro de sinal contrário, uma vez só. Sem o original, não faz nada. */
+  async revert(userId: string, idempotencyKey: string, explanation: string): Promise<void> {
+    const entry = await this.ledger.findOne({ userId, idempotencyKey }).lean();
+    if (!entry) return;
+    const { xp = 0, coins = 0, hp = 0 } = entry.deltas;
+    await this.record({
+      userId,
+      kind: 'adjustment',
+      deltas: { xp: -xp, coins: -coins, hp: -hp },
+      idempotencyKey: `revert:${idempotencyKey}`,
+      dayKey: entry.dayKey,
+      occurredAt: entry.occurredAt,
+      source: entry.source,
+      explanation: [explanation],
+      meta: entry.meta,
+    });
+  }
+
   private async recordNow(input: RecordInput): Promise<RecordResult | null> {
     if (await this.has(input.idempotencyKey)) return null;
     const deltas = clean(input.deltas);

@@ -25,6 +25,8 @@ export class TaskLink extends Document {
   /** Nome para mostrar quando o valor é um id (bloco da rotina). */
   @Prop({ type: String, default: null, maxlength: 120 })
   label!: string | null;
+
+  createdAt!: Date;
 }
 
 export const TaskLinkSchema = SchemaFactory.createForClass(TaskLink);

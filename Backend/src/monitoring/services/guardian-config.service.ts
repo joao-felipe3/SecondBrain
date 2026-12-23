@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import type { WorkLinkView } from '../../progress/services/guardian-progress.service';
+import type { DocumentView, WorkLinkView } from '../../progress/services/guardian-progress.service';
 import type { UpdateGuardianConfigDto } from '../dto/guardian.dto';
 import {
   defaultDopamineCategories,
@@ -52,6 +52,8 @@ export interface GuardianSyncView extends GuardianConfigView {
   ignored: Array<{ matchType: PrivacyMatchType; pattern: string }>;
   /** Vínculos de tarefa que ele reconhece; vazio com a fonte "Guardião" desligada (Fase 15A). */
   workLinks: WorkLinkView[];
+  /** Arquivos em que ele conta palavras; vazio com a fonte "Documentos" desligada. */
+  documents: DocumentView[];
   rules: Array<{
     id: string;
     name: string;

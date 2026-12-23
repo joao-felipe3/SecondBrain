@@ -60,10 +60,35 @@ export class ProgressSuggestion extends Document {
   @Prop({ type: Object, default: null })
   proposed!: { taskId: string; startedAt: Date; endedAt: Date } | null;
 
+  /** Só quando o começo é estimado: desde quando há evidência de fato (o primeiro commit). */
+  @Prop({ type: Date, default: null })
+  observedFrom!: Date | null;
+
+  /** Quanto o começo foi movido pelo que a pessoa costuma ajustar (item 9). */
+  @Prop({ type: Number, default: 0 })
+  shiftMinutes!: number;
+
+  /** Respondida junto com esta outra, que viu o mesmo trabalho (item 6). */
+  @Prop({ type: String, default: null })
+  fusedInto!: string | null;
+
+  /** Registrada por uma regra que a pessoa ligou. */
+  @Prop({ type: Boolean, default: false })
+  auto!: boolean;
+
+  /** O que o aceite gravou, para poder desfazer. */
+  @Prop({ type: Object, default: null })
+  applied!: { sessionIds: string[]; pomodoros: number; minutes: number } | null;
+
+  /** A pessoa pediu para voltar a sugerir: esta recusa não conta mais. */
+  @Prop({ type: Boolean, default: false })
+  forgotten!: boolean;
+
   createdAt?: Date;
 }
 
 export const ProgressSuggestionSchema = SchemaFactory.createForClass(ProgressSuggestion);
 ProgressSuggestionSchema.index({ userId: 1, evidenceKey: 1 }, { unique: true });
 ProgressSuggestionSchema.index({ userId: 1, status: 1, dayKey: 1 });
+ProgressSuggestionSchema.index({ userId: 1, taskId: 1, source: 1, answeredAt: -1 });
 ProgressSuggestionSchema.plugin(trackChanges('progress'));

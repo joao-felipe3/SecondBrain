@@ -7,6 +7,7 @@ mod block;
 mod bridge;
 mod clock;
 mod contract;
+mod documents;
 mod foreground;
 mod intention;
 mod matcher;

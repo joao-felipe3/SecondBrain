@@ -14,6 +14,7 @@ use crate::{
     bridge::{Browser, Reply, TabReport, Tabs},
     clock::{now_ms, tz_offset_minutes},
     contract::{event, Pulse, Watcher},
+    documents::{look, Memory, LOOK_MS},
     foreground::Foreground,
     intention::{message, rule_for, Choice, Prompt, PromptView, Quiet, SNOOZE_MS, TIMEOUT_MS},
     matcher::{classify, is_fixed, Front},
@@ -31,6 +32,7 @@ const LAST_SYNC: &str = "last-sync.json";
 const QUEUE: &str = "queue.json";
 const QUIET: &str = "quiet.json";
 const CONTRACT_FILE: &str = "contract.json";
+const DOCUMENTS: &str = "documents.json";
 const SYNC_EVERY: Duration = Duration::from_secs(30);
 /// Com um contrato valendo, uma emergência apertada no app não pode demorar a chegar aqui.
 const SYNC_IN_CONTRACT: Duration = Duration::from_secs(10);
@@ -49,6 +51,8 @@ struct State {
     queue: Vec<Outgoing>,
     tracker: Tracker,
     work: Work,
+    documents: Memory,
+    looked_ms: Option<u64>,
     last_sync_ms: Option<u64>,
     error: Option<String>,
     /// O servidor pede uma credencial, ou não aceita mais a guardada.
@@ -196,6 +200,8 @@ pub struct Status {
     domains: usize,
     /// Quantos vínculos de tarefa ele reconhece.
     work_links: usize,
+    /// Em quantos arquivos ele conta palavras.
+    documents: usize,
     /// Navegador em uso sem a extensão ativa.
     missing_extension: Option<&'static str>,
     bridge_error: Option<String>,
@@ -222,6 +228,7 @@ impl Guardian {
             queue: store.load(QUEUE),
             quiet: store.load(QUIET),
             watcher: Watcher::new(store.load(CONTRACT_FILE)),
+            documents: store.load(DOCUMENTS),
             ..Default::default()
         };
         store.save(SETTINGS, &state.settings);
@@ -586,7 +593,54 @@ impl Guardian {
                 }
             }
         }
+        self.look_at_documents(now_ms());
         self.flush(&settings);
+    }
+
+    /// Conta as palavras fora da trava: ler um arquivo grande não pode parar a leitura da janela.
+    fn look_at_documents(&self, now: u64) {
+        let (mut memory, documents, user) = {
+            let mut state = lock(&self.state);
+            if state.settings.paused || !state.sync.active {
+                // o que for escrito na pausa não é contado depois
+                if !state.documents.is_empty() {
+                    state.documents.clear();
+                    self.store.save(DOCUMENTS, &state.documents);
+                }
+                state.looked_ms = None;
+                return;
+            }
+            if state.looked_ms.is_some_and(|at| now >= at && now - at < LOOK_MS) {
+                return;
+            }
+            state.looked_ms = Some(now);
+            (state.documents.clone(), state.sync.documents.clone(), state.settings.user_id.clone())
+        };
+        let found = look(&mut memory, &documents, now);
+        let mut state = lock(&self.state);
+        if state.settings.paused || state.settings.user_id != user {
+            return;
+        }
+        if memory != state.documents {
+            state.documents = memory;
+            self.store.save(DOCUMENTS, &state.documents);
+        }
+        if found.is_empty() {
+            return;
+        }
+        for writing in found {
+            self.store.log(&format!(
+                "{} escrita na tarefa {} {} palavras",
+                writing.ended_at, writing.task_id, writing.new_words
+            ));
+            // o mesmo período, maior: o pedido anterior não serve mais
+            state.queue.retain(|item| {
+                !matches!(item, Outgoing::Writing(old)
+                    if old.task_id == writing.task_id && old.started_at == writing.started_at)
+            });
+            state.queue.push(Outgoing::Writing(writing));
+        }
+        self.save_queue(&mut state);
     }
 
     fn flush(&self, settings: &Settings) {
@@ -667,10 +721,13 @@ impl Guardian {
             state.recent.clear();
             state.tracker = Tracker::default();
             state.work = Work::default();
+            state.documents.clear();
+            state.looked_ms = None;
             state.prompt = None;
             state.sync = SyncData::default();
             self.store.save(QUEUE, &state.queue);
             self.store.save(LAST_SYNC, &state.sync);
+            self.store.save(DOCUMENTS, &state.documents);
         }
         state.settings = settings;
         state.last_sync_ms = None;
@@ -723,6 +780,7 @@ impl Guardian {
             sources: sources(false),
             domains: sources(true),
             work_links: state.sync.work_links.len(),
+            documents: state.sync.documents.len(),
             missing_extension: state
                 .browser
                 .filter(|&browser| !state.tabs.is_alive(browser, now_ms()))
@@ -804,7 +862,7 @@ mod tests {
         block::tests::session,
         contract::tests::contract,
         intention::tests::rule,
-        model::{Category, Pattern, Window, WorkLink},
+        model::{Category, Document, Pattern, Window, WorkLink},
     };
 
     const WATCHING: Reply = Reply { state: "watching", leave: None, block: None, again: false };
@@ -905,6 +963,51 @@ mod tests {
         (3_000..=3_700).for_each(|s| g.tick(s * 1000, front(0)));
         g.finish();
         assert_eq!(work(&g).len(), 1);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_escrita_vai_sem_dizer_qual_e_o_arquivo_e_a_pausa_recomeca_a_conta() {
+        let (g, dir) = guardian("escrita", true);
+        let file = dir.join("segredo.md");
+        let write = |words: usize| std::fs::write(&file, "palavra ".repeat(words)).unwrap();
+        lock(&g.state).sync.documents =
+            vec![Document { path: file.to_str().unwrap().into(), task_id: "t1".into() }];
+        // cada olhada acontece bem depois da gravação, sem esperar de verdade
+        let look = |minutes: u64| g.look_at_documents(now_ms() + minutes * 60_000);
+        let sent = || -> Vec<u64> {
+            let words = |item: &Outgoing| match item {
+                Outgoing::Writing(writing) => Some(writing.new_words),
+                _ => None,
+            };
+            lock(&g.state).queue.iter().filter_map(words).collect()
+        };
+        let pause = || std::thread::sleep(std::time::Duration::from_millis(30));
+        write(100);
+        look(1);
+        pause();
+        write(150);
+        look(2);
+        assert!(sent().is_empty(), "ainda não é hora de olhar de novo");
+        look(4);
+        assert_eq!(sent(), [50]);
+        pause();
+        write(180);
+        look(7);
+        assert_eq!(sent(), [80], "o período maior toma o lugar do anterior");
+        for name in [QUEUE, "guardian.log"] {
+            let text = std::fs::read_to_string(dir.join(name)).unwrap();
+            assert!(text.contains("t1") && !text.contains("segredo"), "{text}");
+        }
+
+        g.set_paused(true, None);
+        pause();
+        write(900);
+        look(10);
+        g.set_paused(false, None);
+        look(13);
+        assert_eq!(sent(), [80]);
         std::fs::remove_dir_all(dir).unwrap();
     }
 

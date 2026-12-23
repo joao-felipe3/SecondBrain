@@ -120,6 +120,9 @@ pub struct SyncData {
     /// O que a pessoa vinculou às tarefas; vazio com a fonte desligada no app.
     #[serde(default)]
     pub work_links: Vec<WorkLink>,
+    /// Arquivos em que ele conta palavras; vazio com a fonte desligada no app.
+    #[serde(default)]
+    pub documents: Vec<Document>,
 }
 
 impl SyncData {
@@ -210,6 +213,25 @@ pub struct WorkLink {
     pub task_id: String,
 }
 
+/// Um arquivo vinculado a uma tarefa.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Document {
+    pub path: String,
+    pub task_id: String,
+}
+
+/// Palavras novas num arquivo vinculado. O nome do arquivo não existe aqui de propósito.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Writing {
+    pub client_event_id: String,
+    pub task_id: String,
+    pub started_at: String,
+    pub ended_at: String,
+    pub new_words: u64,
+}
+
 /// Um período de trabalho numa tarefa. O que estava na frente não existe aqui de propósito.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -240,6 +262,7 @@ pub enum Outgoing {
     Decision(Decision),
     Contract(ContractEvent),
     Work(WorkSpan),
+    Writing(Writing),
 }
 
 impl Outgoing {
@@ -249,6 +272,7 @@ impl Outgoing {
             Self::Decision(decision) => &decision.client_event_id,
             Self::Contract(event) => &event.client_event_id,
             Self::Work(span) => &span.client_event_id,
+            Self::Writing(writing) => &writing.client_event_id,
         }
     }
 
@@ -259,6 +283,7 @@ impl Outgoing {
             Self::Decision(_) => format!("monitoring/{user}/guardian/interventions"),
             Self::Contract(_) => format!("monitoring/{user}/guardian/contract-events"),
             Self::Work(_) => format!("progress/guardian/sessions?userId={user}"),
+            Self::Writing(_) => format!("progress/guardian/writing?userId={user}"),
         }
     }
 }

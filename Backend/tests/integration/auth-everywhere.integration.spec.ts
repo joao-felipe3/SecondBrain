@@ -32,6 +32,7 @@ const GUARDIAN = [
   'post /monitoring/:userId/guardian/interventions',
   'post /monitoring/:userId/signals',
   'post /progress/guardian/sessions',
+  'post /progress/guardian/writing',
 ];
 
 interface Route {

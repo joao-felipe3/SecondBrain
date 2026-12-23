@@ -41,15 +41,19 @@ const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
     id: 'calendar',
     name: 'Rotina do app',
     collects: 'O horário dos blocos da rotina vinculados e se houve atividade nele.',
-    ready: false,
+    ready: true,
   },
   {
     id: 'document',
     name: 'Documentos',
-    collects: 'Quantas palavras novas há nos documentos vinculados. O texto não é guardado.',
-    ready: false,
+    collects:
+      'Quantas palavras novas há nos arquivos vinculados, contadas pelo Guardião no computador. O texto não sai dele.',
+    ready: true,
   },
 ];
+
+export const sourceName = (id: ProgressSource): string =>
+  PROGRESS_SOURCE_CATALOG.find((source) => source.id === id)?.name ?? id;
 
 /** O GitHub só funciona depois que o webhook tem segredo (Fase 17): antes disso, ligar não faria nada. */
 export const progressSourceCatalog = (configured: { github: boolean }): ProgressSourceInfo[] =>

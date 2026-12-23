@@ -3,7 +3,7 @@
     <h2 id="task-links-title" class="heading">🔗 Onde o trabalho acontece</h2>
     <p class="hint">
       O que você fizer nestes lugares pode virar uma sugestão de progresso. Nada muda na tarefa sem o seu
-      ok.
+      ok, a não ser pelas regras que você ligar abaixo.
     </p>
 
     <p v-if="loadFailed" class="hint" role="alert">
@@ -12,11 +12,19 @@
     </p>
 
     <template v-else-if="view">
+      <div v-if="estimate" class="estimate">
+        <div class="bar" aria-hidden="true">
+          <span class="is-estimated" :style="{ width: `${estimate.estimated}%` }" />
+          <span class="is-confirmed" :style="{ width: `${estimate.confirmed}%` }" />
+        </div>
+        <p class="hint">{{ estimate.text }}</p>
+      </div>
       <ul v-if="view.links.length" class="list" aria-label="Vínculos da tarefa">
         <li v-for="link in view.links" :key="link.id" class="row">
           <span class="target" :title="linkText(link)">
             <span aria-hidden="true">{{ linkOption(link.kind).icon }}</span>
             <span>{{ linkText(link) }}</span>
+            <small v-if="plans.has(link.id)">{{ plans.get(link.id) }}</small>
           </span>
           <button
             type="button"
@@ -92,6 +100,11 @@
         />
         <button type="submit" class="btn" :disabled="busy || !value.trim()">Adicionar</button>
       </form>
+      <p v-if="kind === 'document'" class="hint">
+        O Guardião conta as palavras novas em arquivos .docx, .odt, .md, .txt e .tex deste computador.
+        Documento na web fica só como referência.
+      </p>
+      <TaskSourceRules v-if="view.sources?.length" :task-id="taskId" :sources="view.sources" />
       <button type="button" class="link-btn ask" :disabled="busy" @click="askAi">
         {{ asking ? 'Pensando…' : '✨ Pedir sugestão à IA' }}
       </button>
@@ -102,14 +115,17 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import TaskSourceRules from './TaskSourceRules.vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import {
   LINK_KIND_OPTIONS,
   SUGGEST_PROBLEM,
+  estimateOf,
   linkKey,
   linkOption,
   linkText,
+  planText,
   type LinkKind,
   type LinkSuggestion,
   type LinkTarget,
@@ -130,6 +146,10 @@ const branch = ref('');
 const blocks = ref<Array<{ id: string; name: string }>>([]);
 let blocksLoaded = false;
 
+const plans = computed(
+  () => new Map((view.value?.plans ?? []).map((plan) => [plan.linkId, planText(plan)])),
+);
+const estimate = computed(() => estimateOf(view.value?.progress));
 const copied = ref(false);
 const hasRepo = computed(() => view.value?.links.some((link) => link.kind === 'repo') ?? false);
 async function copyCode() {
@@ -202,10 +222,13 @@ async function add(target: Pick<LinkTarget, 'kind' | 'value' | 'branch'>): Promi
     added = true;
     const key = linkKey(data);
     view.value = {
+      ...view.value!,
       links: [...view.value!.links.filter((link) => link.id !== data.id), data],
       suggestions: view.value!.suggestions.filter((link) => linkKey(link) !== key),
     };
   });
+  // o horário do bloco e as fontes da tarefa vêm do servidor
+  if (added) await load();
   return added;
 }
 
@@ -299,6 +322,26 @@ const askAi = () =>
   padding: 0.35rem 0.5rem;
   border: 1px dashed rgba(92, 58, 30, 0.5);
   border-radius: 8px;
+}
+.bar {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(92, 58, 30, 0.2);
+}
+.bar span {
+  position: absolute;
+  inset: 0 auto 0 0;
+}
+.is-estimated {
+  background: repeating-linear-gradient(45deg, #b98a4a 0 4px, #dcbc86 4px 8px);
+}
+.is-confirmed {
+  background: #5f7a3a;
+}
+.estimate .hint {
+  margin-top: 0.3rem;
 }
 .target {
   display: grid;

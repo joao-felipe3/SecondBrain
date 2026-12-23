@@ -44,14 +44,17 @@ const pendingTask = (id: string) => ({ id, name: `Pendência ${id}`, kind: 'ques
 let suggestions: unknown;
 let pending: unknown[];
 let acceptMany: unknown;
+let automatic: unknown[];
 beforeEach(() => {
   setActivePinia(createPinia());
   vi.spyOn(useTaskStore(), 'loadTasks').mockResolvedValue();
   window.localStorage.clear();
   suggestions = [session(), done()];
+  automatic = [];
   pending = [pendingTask('t1'), pendingTask('t2')];
   acceptMany = { accepted: ['s1', 's2'], failed: [] };
   api.get.mockReset().mockImplementation((path: string) => {
+    if (path.startsWith('/progress/automatic')) return Promise.resolve({ data: automatic, error: null });
     if (path.startsWith('/progress')) {
       return Promise.resolve(
         suggestions ? { data: suggestions, error: null } : { data: null, error: { status: 500 } },
@@ -144,6 +147,27 @@ describe('bloco "O que você fez" no Encerrar o dia', () => {
     expect(api.post).toHaveBeenCalledWith('/progress/suggestions/s2/discard', {});
     expect(wrapper.findAll('.confirm .item')).toHaveLength(1);
     expect(useDayClosing().view.value!.pending).toHaveLength(2);
+    wrapper.unmount();
+  });
+
+  it('o que várias fontes viram responde junto, com a certeza em palavras', async () => {
+    suggestions = [session({ ids: ['s1', 's9'], confidence: 0.9 })];
+    const wrapper = await open();
+    expect(wrapper.find('.confirm').text()).toContain('quase certo: Tempo na pasta do projeto');
+    await press(wrapper, 'Aceitar: Escrever o módulo');
+    expect(api.post).toHaveBeenCalledWith('/progress/suggestions/s1/accept', { with: ['s9'] });
+    wrapper.unmount();
+  });
+
+  it('o que uma regra registrou aparece mesmo sem sugestão, e dá para desfazer', async () => {
+    suggestions = [];
+    automatic = [session({ id: 'a1' })];
+    const wrapper = await open();
+    expect(wrapper.find('.confirm').text()).toContain('Registrado pelas regras');
+    expect(wrapper.find('.confirm').text()).not.toContain('Tudo respondido');
+    await press(wrapper, 'Desfazer: Escrever o módulo');
+    expect(api.post).toHaveBeenCalledWith('/progress/suggestions/a1/undo', {});
+    expect(wrapper.find('.confirm').exists()).toBe(false);
     wrapper.unmount();
   });
 
