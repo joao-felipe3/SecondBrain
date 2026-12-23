@@ -132,6 +132,46 @@ describe('scoreTask', () => {
   });
 });
 
+describe('plano de algumas semanas', () => {
+  const cycleFocus = new Map([
+    ['tcc', 'main' as const],
+    ['ingles', 'support' as const],
+  ]);
+  const inPlan = (id: string, day: string | null, extra = {}) =>
+    task(id, day, { projectId: 'tcc', ...extra });
+
+  it('sobe menos do que qualquer prazo, e diz o motivo', () => {
+    const base = scoreTask(inPlan('a', TODAY), ctx()).score;
+    const main = scoreTask(inPlan('a', TODAY), ctx({ cycleFocus }));
+    expect(main.score).toBe(base + DAY_PLAN_WEIGHTS.cycleMain);
+    expect(main.reasons).toContain('Do seu plano');
+    expect(DAY_PLAN_WEIGHTS.cycleMain).toBeLessThan(DAY_PLAN_WEIGHTS.dueIn7Days);
+    expect(DAY_PLAN_WEIGHTS.cycleMain).toBeLessThan(DAY_PLAN_WEIGHTS.projectDeadlineSoon);
+    expect(DAY_PLAN_WEIGHTS.cycleSupport).toBeLessThan(DAY_PLAN_WEIGHTS.cycleMain);
+  });
+
+  it('sem nada na lista, uma tarefa de cada projeto entra no fim, sem tirar nenhuma outra', () => {
+    const due = Array.from({ length: 6 }, (_, i) => task(`d${i}`, TODAY));
+    const tasks = [
+      inPlan('normal', null),
+      inPlan('urgente', null, { priority: 4 }),
+      inPlan('travada', null, { priority: 4 }),
+      inPlan('verbos', null, { projectId: 'ingles' }),
+      ...due,
+    ];
+    const blockedBy = new Map([['travada', ['Outra']]]);
+    const ids = topForToday(tasks, ctx({ cycleFocus, blockedBy })).map((item) => item.task.id);
+    expect(ids.slice(0, 5)).toEqual(topForToday(tasks, ctx()).map((item) => item.task.id));
+    expect(ids.slice(5)).toEqual(['urgente', 'verbos']);
+    // já há uma tarefa do projeto na lista: não precisa de outra
+    expect(
+      topForToday([inPlan('hoje', TODAY), ...tasks.slice(0, 2)], ctx({ cycleFocus })).map(
+        (i) => i.task.id,
+      ),
+    ).toEqual(['hoje']);
+  });
+});
+
 describe('topForToday e minimalToday', () => {
   it('só entra quem tem prazo em até 7 dias, está atrasada ou em andamento; sem prazo e longe, não', () => {
     const tasks = [

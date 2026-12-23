@@ -5,6 +5,7 @@ import { useApi } from '~/composables/api/useApi';
 import { currentCharacter } from '~/composables/useCharacter';
 import { capacityFactorFor } from '~/composables/utils/dayEnergy';
 import { lightDayFor, type LightDayReason } from '~/composables/utils/effort';
+import { cyclePlanVersion } from '~/composables/useCyclePlan';
 import { currentLightWeek, withLightWeek } from '~/composables/useLightWeek';
 import { useSettings } from '~/composables/useSettings';
 import { useAlertsStore } from '~/stores/alerts';
@@ -242,6 +243,9 @@ export function useDayPlan(date: Ref<string>) {
       effective.value.planWeightPriority,
       effective.value.planWeightWave,
       effective.value.planWeightDependencies,
+      // o plano de algumas semanas: mudou, ou a pessoa desligou o empurrão dele
+      cyclePlanVersion.value,
+      effective.value.mutedSuggestions?.includes('cycle-plan'),
       taskStore.tasks,
       taskStore.tasks.length,
     ],

@@ -2,6 +2,7 @@
 // pomodoros. Funções puras: o "hoje" e o fuso vêm do cliente (`date`, `tzOffsetMinutes`), nunca do relógio do servidor.
 // Os pesos ficam num único objeto para ajustar sem caçar números pelo código.
 
+import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
 import { inLightWeek, type LightWeekPeriod } from '../../../mirror/rules/light-week.util';
 
 export const DAY_PLAN_WEIGHTS = {
@@ -30,6 +31,9 @@ export const DAY_PLAN_WEIGHTS = {
   unlocksCap: 24,
   /** O projeto vence em até `projectDeadlineWindowDays`. */
   projectDeadlineSoon: 10,
+  /** Do plano de algumas semanas (Fase 15B): pesa menos que qualquer prazo. */
+  cycleMain: 9,
+  cycleSupport: 5,
 } as const;
 
 export const MINUTES_PER_POMODORO = 30;
@@ -77,6 +81,8 @@ export interface PlanContext {
   todayCapacityMinutes?: number;
   /** Semana leve aceita (Fase 15B): encolhe também os outros dias dela. */
   lightWeek?: LightWeekPeriod | null;
+  /** Projetos do plano de algumas semanas que ainda não cumpriram a meta da semana. */
+  cycleFocus?: Map<string, PlanRole>;
   /** Nomes das tarefas abertas das quais a tarefa depende. */
   blockedBy?: Map<string, string[]>;
   /** Quantas tarefas abertas dependem desta. */
@@ -260,6 +266,12 @@ export function scoreTask(task: PlanTask, ctx: PlanContext): ScoredTask {
     reasons.push(projectDays === 0 ? 'O projeto vence hoje' : `O projeto vence em ${projectDays} dias`);
   }
 
+  const cycleRole = task.projectId ? ctx.cycleFocus?.get(task.projectId) : undefined;
+  if (cycleRole) {
+    score += cycleRole === 'main' ? W.cycleMain : W.cycleSupport;
+    reasons.push('Do seu plano');
+  }
+
   const unlocked = ctx.unlocks?.get(task.id) ?? 0;
   if (unlocked > 0) {
     add(Math.min(W.unlocksCap, unlocked * W.unlocksEach), kDeps);
@@ -298,7 +310,25 @@ export function topForToday(
   const relevant = open.filter((task) => isRelevantToday(task, ctx));
   const kept = relevant.filter((task) => !isHeldBack(task, ctx));
   const ranked = kept.map((task) => scoreTask(task, ctx)).sort(byScore);
-  return [...ranked, ...lightSwaps(open, relevant.length - kept.length, ctx)].slice(0, limit);
+  const top = [...ranked, ...lightSwaps(open, relevant.length - kept.length, ctx)].slice(0, limit);
+  return [...top, ...cyclePicks(open, top, ctx)];
+}
+
+/**
+ * Projeto do plano sem nenhuma tarefa na lista: a melhor dele entra no fim, mesmo sem prazo. Ela vem além do limite, para
+ * nenhuma outra sair por causa do plano.
+ */
+function cyclePicks(open: PlanTask[], top: ScoredTask[], ctx: PlanContext): ScoredTask[] {
+  const listed = new Set(top.map(({ task }) => task.projectId));
+  return [...(ctx.cycleFocus?.keys() ?? [])]
+    .filter((projectId) => !listed.has(projectId))
+    .flatMap((projectId) =>
+      open
+        .filter((task) => task.projectId === projectId && !isHeldBack(task, ctx))
+        .map((task) => scoreTask(task, ctx))
+        .sort(byScore)
+        .slice(0, 1),
+    );
 }
 
 /** Missão pesada num dia leve sai das sugestões, a não ser que vença hoje ou já esteja atrasada. */

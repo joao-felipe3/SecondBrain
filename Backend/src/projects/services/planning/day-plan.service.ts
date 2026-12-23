@@ -23,6 +23,8 @@ import {
   lightWeekFactor,
   type LightWeekPeriod,
 } from '../../../mirror/rules/light-week.util';
+import type { PlanRole } from '../../../mirror/rules/cycle-plan.util';
+import { CyclePlanService } from '../../../mirror/services/cycle-plan.service';
 import { LightWeekService } from '../../../mirror/services/light-week.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
@@ -95,6 +97,7 @@ export class DayPlanService {
     private readonly dayEnergy?: DayEnergyService,
     private readonly effort?: EffortService,
     private readonly lightWeeks?: LightWeekService,
+    private readonly cyclePlans?: CyclePlanService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -233,6 +236,7 @@ export class DayPlanService {
       capacityMinutes: capacity.minutes,
       todayCapacityMinutes: Math.round(capacity.minutes * (await this.dayFactor(query, week))),
       lightWeek: week,
+      cycleFocus: await this.cycleFocus(query),
       weightPercent: {
         deadline: query.weightDeadline,
         priority: query.weightPriority,
@@ -247,6 +251,14 @@ export class DayPlanService {
       projectDeadlineDays: await this.loadProjectDeadlines(tasks, query.date, tzOffsetMinutes),
     };
     return { tasks, context, capacitySource: capacity.source };
+  }
+
+  /** O plano de algumas semanas (Fase 15B), se a pessoa não desligou o empurrão. */
+  private async cycleFocus(query: DayPlanQueryDto): Promise<Map<string, PlanRole> | undefined> {
+    const userId = userIdOr(query.userId);
+    const settings = await this.settings.getSettings(userId).catch(() => null);
+    if (isMuted(settings, 'cycle-plan')) return undefined;
+    return this.cyclePlans?.focusOn(userId, query.date, query.tzOffsetMinutes ?? 0);
   }
 
   /** A habilidade "Radar de Ameaça" está desbloqueada? */

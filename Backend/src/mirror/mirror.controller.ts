@@ -4,6 +4,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
 import {
   ConversationQueryDto,
+  CyclePlanDto,
   DebriefAnswerDto,
   LightWeekChoiceDto,
   PatternKeyDto,
@@ -11,6 +12,7 @@ import {
   StartHelpDto,
   TechniqueDto,
 } from './dto/mirror.dto';
+import { CyclePlanService } from './services/cycle-plan.service';
 import { DebriefService } from './services/debrief.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
@@ -29,6 +31,7 @@ export class MirrorController {
     private readonly techniques: TechniquesService,
     private readonly portrait: PortraitService,
     private readonly startHelp: StartHelpService,
+    private readonly cyclePlan: CyclePlanService,
   ) {}
 
   @Get('conversation')
@@ -53,6 +56,30 @@ export class MirrorController {
   @ApiOperation({ summary: 'Guardar as três respostas; sem nenhuma, apaga o que havia' })
   savePortrait(@CurrentUser() userId: string, @Body() body: SelfProfileDto) {
     return this.portrait.save(userId, body);
+  }
+
+  @Get('plan')
+  @ApiOperation({ summary: 'O plano de algumas semanas e o andamento dele; `null` sem plano' })
+  planView(@CurrentUser() userId: string) {
+    return this.cyclePlan.view(userId);
+  }
+
+  @Get('plan/options')
+  @ApiOperation({ summary: 'Projetos e hábitos que podem entrar no plano, com a meta que já é costume' })
+  planOptions(@CurrentUser() userId: string) {
+    return this.cyclePlan.options(userId);
+  }
+
+  @Post('plan')
+  @ApiOperation({ summary: 'Montar ou mudar o plano; trocar o principal recomeça as semanas' })
+  savePlan(@CurrentUser() userId: string, @Body() body: CyclePlanDto) {
+    return this.cyclePlan.save(userId, body);
+  }
+
+  @Delete('plan')
+  @ApiOperation({ summary: 'Parar o plano; o que já foi feito continua no diário' })
+  stopPlan(@CurrentUser() userId: string) {
+    return this.cyclePlan.stop(userId);
   }
 
   @Get('techniques')

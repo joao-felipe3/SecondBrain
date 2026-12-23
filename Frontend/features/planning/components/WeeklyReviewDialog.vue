@@ -108,6 +108,7 @@
         <!-- 2. metas e ritmo dos projetos -->
         <section v-else-if="step === 'rhythm'" class="wr-section" aria-label="Metas e ritmo">
           <h3>2. Metas e ritmo dos projetos</h3>
+          <CyclePlanReview @open="openPlan" />
           <p v-if="loading && !summary" class="wr-empty">Medindo o ritmo…</p>
           <p v-else-if="failed || !summary" class="wr-empty">
             Não foi possível carregar o ritmo dos projetos agora.
@@ -258,9 +259,12 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useRouter } from 'vue-router';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import PlanReviewDialog from '~/features/projects/components/dialogs/PlanReviewDialog.vue';
 import ProjectObserver from '~/features/planning/components/ProjectObserver.vue';
+import CyclePlanReview from '~/features/mirror/components/CyclePlanReview.vue';
+import { cyclePlanRequested } from '~/composables/useCyclePlan';
 import { useWeeklyReviewSummary } from '~/composables/useWeeklyReviewSummary';
 import { useShelf, type ShelfItem } from '~/composables/useShelf';
 import {
@@ -286,6 +290,7 @@ import {
 } from '~/composables/ui/useWeeklyReviewDialog';
 
 const taskStore = useTaskStore();
+const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 const { effective, ensureSettings, updateSettings } = useSettings();
 const { isOpen } = useWeeklyReviewDialog();
 
@@ -380,6 +385,12 @@ watch(isOpen, (open) => {
 });
 
 const close = () => closeWeeklyReview();
+/** O plano mora na gaveta do Gabinete do Dia. */
+function openPlan() {
+  close();
+  cyclePlanRequested.value = true;
+  void router?.push('/day');
+}
 const onToggle = (open: boolean) => {
   if (!open) close();
 };

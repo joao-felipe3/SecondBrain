@@ -30,6 +30,8 @@
       />
     </details>
 
+    <CyclePlanLine class="ph-paper plan-line" @open="$emit('open-plan')" />
+
     <section class="tray" aria-label="Missões para distribuir">
       <h2 class="heading">
         {{
@@ -178,6 +180,7 @@ import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import { clock } from '~/composables/utils/dayAllocation';
 import { minutesText } from '~/features/tasks/composables/taskRow';
 import DayBudgetSheet from '~/features/day/components/DayBudgetSheet.vue';
+import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import type { useDay } from '~/features/day/composables/useDay';
 import { vDaySortable, type DaySortableOptions } from '~/features/day/composables/vDaySortable';
 
@@ -198,6 +201,7 @@ defineEmits<{
   (e: 'close-day'): void;
   (e: 'open-anchor', blockId: string): void;
   (e: 'open-insights'): void;
+  (e: 'open-plan'): void;
   (e: 'edit-routine'): void;
 }>();
 
@@ -218,6 +222,17 @@ const budgetText = computed(() => {
 
 .day-steps .ph-icon-btn {
   font-size: 1.9rem;
+}
+
+.plan-line {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 0.94rem;
+  font-weight: 600;
+  text-align: left;
 }
 
 .budget {

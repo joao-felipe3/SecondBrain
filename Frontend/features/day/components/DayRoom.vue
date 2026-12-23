@@ -61,6 +61,7 @@
           :can-reschedule="hasPlaced"
           @reschedule="reschedule"
           @close-day="closing.show(day.date.value)"
+          @open-plan="openInsights('plan')"
         />
         <template v-else>
           <DayTimeline
@@ -176,7 +177,7 @@
         <button type="button" class="plaque" @click="closing.show(day.date.value)">
           <span class="plaque-text">Encerrar o dia</span>
         </button>
-        <button type="button" class="plaque" @click="insightsOpen = true">
+        <button type="button" class="plaque" @click="openInsights()">
           <span class="plaque-text">📜 Diário &amp; Viés</span>
         </button>
         <button v-if="freshStartEnabled" type="button" class="plaque" @click="freshStartOpen = true">
@@ -219,7 +220,8 @@
       "
       @close-day="closing.show(day.date.value)"
       @open-anchor="anchorPanel.show"
-      @open-insights="insightsOpen = true"
+      @open-insights="openInsights()"
+      @open-plan="openInsights('plan')"
       @edit-routine="routine.show()"
     />
 
@@ -274,7 +276,7 @@
       :remaining="maker.cooldownRemaining.value"
       @submit="maker.finishCooldown($event)"
     />
-    <DayInsightsDrawer :open="insightsOpen" @close="insightsOpen = false" />
+    <DayInsightsDrawer :open="insightsOpen" :start="insightsTab" @close="insightsOpen = false" />
     <FreshStartModal
       :open="freshStartOpen"
       @close="freshStartOpen = false"
@@ -334,9 +336,16 @@ import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
+import { cyclePlanRequested } from '~/composables/useCyclePlan';
 import { useHelpOffer } from '~/composables/useHelpOffer';
 
 const insightsOpen = ref(false);
+/** Em que aba a gaveta abre; sem escolha, na última usada. */
+const insightsTab = ref<'plan' | undefined>();
+function openInsights(tab?: 'plan') {
+  insightsTab.value = tab;
+  insightsOpen.value = true;
+}
 const freshStartOpen = ref(false);
 const { effective: daySettings } = useSettings();
 const freshStartEnabled = computed(() => daySettings.value.enabledModules?.freshStart !== false);
@@ -620,7 +629,16 @@ watch(
   { immediate: true },
 );
 
+// a revisão semanal abre o plano por aqui, esteja a sala já aberta ou não
+function openRequestedPlan() {
+  if (!cyclePlanRequested.value) return;
+  cyclePlanRequested.value = false;
+  openInsights('plan');
+}
+watch(cyclePlanRequested, openRequestedPlan);
+
 onMounted(() => {
+  openRequestedPlan();
   uiGuild.setActiveRoom('day');
   startClock();
   void durability.fetchDurability();
