@@ -63,6 +63,7 @@
           Que tal uma missão profunda? <strong>{{ character.noise.suggestion.name }}</strong>
           <button type="button" class="mini-btn" @click="startSuggestion">Encarar agora</button>
         </p>
+        <WhyLink id="noise" />
       </div>
 
       <!-- modo vitórias pequenas (item 20): oferta opt-in depois de dias difíceis -->
@@ -73,7 +74,11 @@
         </p>
         <button type="button" class="mini-btn" @click="stopSmallWins()">Encerrar agora</button>
       </div>
-      <div v-else-if="character.smallWins?.offered" class="callout is-wins" role="status">
+      <div
+        v-else-if="character.smallWins?.offered && isOn('small-wins')"
+        class="callout is-wins"
+        role="status"
+      >
         <p>
           Os últimos dias foram difíceis. Quer ligar o modo vitórias pequenas? Missões bem fáceis e
           tarefas fáceis valendo o dobro, por um tempo.
@@ -89,6 +94,7 @@
             {{ hours }} h
           </button>
           <button type="button" class="mini-btn is-quiet" @click="stopSmallWins()">Agora não</button>
+          <WhyLink id="small-wins" />
         </div>
       </div>
     </section>
@@ -168,6 +174,8 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import DurabilityPanel from '~/features/durability/components/DurabilityPanel.vue';
 import HeroClassSelector from '~/features/hero/components/HeroClassSelector.vue';
@@ -177,6 +185,8 @@ import { playTask } from '~/composables/usePlayTask';
 import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { deltaLabel, hpPercent, untilLabel, type LedgerEntryView } from '~/composables/utils/character';
+
+const { isOn } = useSuggestions();
 
 /**
  * `part`: mostra só um pedaço (a ficha usa uma aba por pedaço, para não precisar rolar). Sem `part`, mostra tudo.

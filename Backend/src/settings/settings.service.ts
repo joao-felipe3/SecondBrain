@@ -25,6 +25,7 @@ import {
   type ProductivityNumericKey,
   type SavedView,
 } from './settings.defaults';
+import { sanitizeMutedSuggestions } from './muted-suggestions';
 
 const PRODUCTIVITY_NUMERIC_KEYS = Object.keys(PRODUCTIVITY_LIMITS) as ProductivityNumericKey[];
 
@@ -305,6 +306,9 @@ export class SettingsService {
         if (cleaned.length >= 30) break;
       }
       sanitizedUpdate.breakBlockedDomains = cleaned;
+    }
+    if (Array.isArray(updateDto?.mutedSuggestions)) {
+      sanitizedUpdate.mutedSuggestions = sanitizeMutedSuggestions(updateDto.mutedSuggestions);
     }
     const tier = VARIABLE_REWARD_TIERS.find((t) => t === updateDto?.variableRewardsTier);
     if (tier) sanitizedUpdate.variableRewardsTier = tier;

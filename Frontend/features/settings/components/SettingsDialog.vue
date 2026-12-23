@@ -116,6 +116,9 @@
             >
               Permitir notificações do navegador
             </button>
+            <button type="button" class="cfg-link" @click="openWhy()">
+              Ver por que o app sugere cada coisa e desligar
+            </button>
             <InstallAppSettings />
           </section>
 
@@ -515,6 +518,7 @@ import CognitiveSettingsSection from '~/features/settings/components/CognitiveSe
 import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
+import { openWhy } from '~/composables/useSuggestions';
 import { useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
@@ -708,6 +712,14 @@ onMounted(async () => {
   if (settings.value) {
     Object.assign(localSettings, settings.value);
     isSilenced.value = settings.value.silenceNotifications;
+  }
+});
+
+// o que muda fora daqui (o painel das sugestões) entra na cópia, sem desfazer o que ainda não foi salvo
+watch(settings, (now, before) => {
+  if (!now || !before) return;
+  for (const key of Object.keys(now)) {
+    if (JSON.stringify(now[key]) !== JSON.stringify(before[key])) localSettings[key] = now[key];
   }
 });
 

@@ -272,6 +272,13 @@ describe('DayPlanService', () => {
       expect(await service.syncRiskAlerts(query())).toEqual({ created: 0, risks: 1 });
     });
 
+    it('desligado pela pessoa, o plano mostra o risco e nenhum alerta é criado', async () => {
+      tasks = [row('a', '2026-12-01')];
+      settings.getSettings.mockResolvedValue({ mutedSuggestions: ['risk-alerts'] });
+      expect(await service.syncRiskAlerts(query())).toEqual({ created: 0, risks: 1 });
+      expect(alerts.createUnique).not.toHaveBeenCalled();
+    });
+
     it('sem tarefas em risco, não cria nada', async () => {
       tasks = [row('a', '2026-12-30')];
       expect(await service.syncRiskAlerts(query())).toEqual({ created: 0, risks: 0 });

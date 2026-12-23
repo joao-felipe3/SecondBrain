@@ -1,6 +1,7 @@
 import { computed, ref, type Ref } from 'vue';
 import type { Task } from '~/models/Task';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { getUserId } from '~/composables/utils/userId';
 
 export interface CognitiveTaskItem {
@@ -169,7 +170,8 @@ export function useCognitiveSummary(
   const { post } = useApiFetch();
   const dismissedLocal = ref<Set<string>>(new Set());
 
-  const scoredAll = computed(() => computeZeigarnikItems(tasks.value));
+  const { isOn } = useSuggestions();
+  const scoredAll = computed(() => (isOn('next-step') ? computeZeigarnikItems(tasks.value) : []));
   const zeigarnikItems = computed(() =>
     scoredAll.value.filter(
       (i) => i.status === 'doing' || i.postponeCount >= 1 || i.reason.startsWith('Checklist '),

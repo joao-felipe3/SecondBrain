@@ -13,6 +13,7 @@ import {
   type VariableRewardTier,
 } from './settings.defaults';
 import { Document } from 'mongoose';
+import type { MutableSuggestion } from './muted-suggestions';
 import type { ProgressSourcesMap } from '../progress/rules/progress-sources';
 
 @Schema({ collection: 'settings', timestamps: true })
@@ -209,6 +210,10 @@ export class Settings extends Document {
 
   @Prop({ type: [Object], default: [] })
   dismissedSuggestions: DismissedSuggestionEntry[];
+
+  /** Fase 17: sugestões que a pessoa desligou de vez (as de cima só ficam quietas por um tempo). */
+  @Prop({ type: [String], default: [] })
+  mutedSuggestions: MutableSuggestion[];
 
   @Prop({
     type: Object,

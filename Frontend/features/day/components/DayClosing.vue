@@ -66,7 +66,8 @@
               </template>
               <template v-else>Amanhã não tem âncora: os itens ficam só com prazo para amanhã.</template>
             </p>
-            <ul v-if="closing.view.value.suggestions.length" class="chips" aria-label="Sugestões">
+            <WhyLink v-if="hasSuggestions" id="closing-prep" />
+            <ul v-if="hasSuggestions" class="chips" aria-label="Sugestões">
               <li v-for="task in closing.view.value.suggestions" :key="task.id">
                 <button
                   type="button"
@@ -200,6 +201,8 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import WhyLink from '~/components/shared/WhyLink.vue';
+import { useSuggestions } from '~/composables/useSuggestions';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import { CLOSING_PROMPT, DESTINATIONS } from '~/composables/utils/dayClosing';
@@ -207,9 +210,14 @@ import { clock } from '~/composables/utils/dayAllocation';
 import DebriefBlock from '~/features/mirror/components/DebriefBlock.vue';
 import ProgressConfirmBlock from '~/features/progress/components/ProgressConfirmBlock.vue';
 
+const { isOn } = useSuggestions();
+
 const emit = defineEmits<{ (e: 'closed'): void; (e: 'progress'): void }>();
 
 const closing = useDayClosing();
+const hasSuggestions = computed(
+  () => isOn('closing-prep') && Boolean(closing.view.value?.suggestions.length),
+);
 const free = ref('');
 /** Quantas vezes algo foi concluído com o painel aberto: a conversa do dia pode ter mudado. */
 const concludedHere = ref(0);

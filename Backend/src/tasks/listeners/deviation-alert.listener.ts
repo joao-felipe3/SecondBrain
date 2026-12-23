@@ -7,6 +7,8 @@ import {
   type TaskCompletedEvent,
   type TaskProgressUpdatedEvent,
 } from '../../shared/events';
+import { isMuted } from '../../settings/muted-suggestions';
+import { SettingsService } from '../../settings/settings.service';
 import { TasksCompletionService } from '../services/workflow/completion.service';
 
 /**
@@ -19,21 +21,25 @@ import { TasksCompletionService } from '../services/workflow/completion.service'
  */
 @Injectable()
 export class DeviationAlertListener {
-  constructor(private readonly completion: TasksCompletionService) {}
+  constructor(
+    private readonly completion: TasksCompletionService,
+    private readonly settings: SettingsService,
+  ) {}
 
   @OnDomainEvent(DomainEvents.TaskCompleted)
   async onTaskCompleted(event: TaskCompletedEvent): Promise<void> {
-    await this.check(idText(event.task?._id));
+    await this.check(event.userId, idText(event.task?._id));
   }
 
   @OnDomainEvent(DomainEvents.TaskProgressUpdated)
   async onTaskProgress(event: TaskProgressUpdatedEvent): Promise<void> {
     // `taskId` vazio é só um pedido de recalcular o projeto
-    await this.check(event.taskId);
+    await this.check(event.userId, event.taskId);
   }
 
-  private async check(taskId: string): Promise<void> {
+  private async check(userId: string, taskId: string): Promise<void> {
     if (!taskId || !Types.ObjectId.isValid(taskId)) return;
+    if (isMuted(await this.settings.getSettings(userId), 'time-deviation')) return;
     await this.completion.createDeviationAlertForTask(taskId);
   }
 }

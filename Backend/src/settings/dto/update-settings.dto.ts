@@ -247,6 +247,13 @@ export class UpdateSettingsDto {
   @IsString({ each: true })
   breakBlockedDomains?: string[];
 
+  /** A lista inteira das sugestões desligadas (substitui a anterior). */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsString({ each: true })
+  mutedSuggestions?: string[];
+
   @IsOptional()
   @IsObject()
   learnedPreferences?: Record<string, unknown>;

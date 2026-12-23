@@ -102,6 +102,8 @@ export interface Settings {
   defaultTasksView: DefaultTasksView;
   microCelebrationEnabled: boolean;
   breakBlockedDomains: string[];
+  /** Fase 17: sugestões desligadas que não têm chave própria (ver `utils/suggestions.ts`). */
+  mutedSuggestions: string[];
   learnedPreferences?: LearnedPreferences;
 }
 
@@ -207,6 +209,7 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultTasksView: 'mural',
   microCelebrationEnabled: true,
   breakBlockedDomains: ['instagram.com', 'tiktok.com', 'x.com', 'reddit.com', 'youtube.com'],
+  mutedSuggestions: [],
   learnedPreferences: {
     tagMultipliers: {},
     peakHour: null,

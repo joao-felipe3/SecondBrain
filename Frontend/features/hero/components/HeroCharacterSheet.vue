@@ -305,6 +305,7 @@ import { deriveActorParams } from '~/features/hero/composables/heroActor';
 import { useWellbeingStore } from '~/stores/wellbeing';
 import { openWellbeingLog } from '~/composables/ui/useWellbeingDialog';
 import { askConfirm } from '~/composables/ui/useConfirm';
+import { isWhyOpen } from '~/composables/useSuggestions';
 import { openSettings, useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import { isPhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { isTypingTarget } from '~/composables/ui/useSearchPalette';
@@ -430,7 +431,8 @@ const progress = computed(() => levelProgress(player.xp, player.xpForNext));
 
 function onKeydown(event: KeyboardEvent) {
   // a biblioteca de loot aberta por cima tem o seu próprio Esc
-  if (event.key === 'Escape' && !lootOpen.value && !settingsActive.value) player.closeSheet();
+  if (event.key === 'Escape' && !lootOpen.value && !settingsActive.value && !isWhyOpen())
+    player.closeSheet();
 }
 
 const lootOpen = ref(false);
@@ -445,7 +447,7 @@ function openSettingsFromSheet() {
 function onGlobalKey(event: KeyboardEvent) {
   if (event.defaultPrevented || event.isComposing || event.repeat) return;
   if (event.key.toLowerCase() !== 'c' || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (isTypingTarget(event.target) || settingsActive.value) return;
+  if (isTypingTarget(event.target) || settingsActive.value || isWhyOpen()) return;
   event.preventDefault();
   if (player.isSheetOpen) player.closeSheet();
   else player.openSheet();
