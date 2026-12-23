@@ -2,7 +2,7 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
-import type { Way } from '../rules/debrief.util';
+import { AVOIDANCE_WAYS, type Way } from '../rules/debrief.util';
 import { startHelpView, type StartHelpChoice, type StartHelpView } from '../rules/start-help.util';
 import { StartHelp } from '../schemas/start-help.schema';
 
@@ -44,13 +44,15 @@ export class StartHelpService {
     if (answer && view.status !== 'asking') {
       throw new ConflictException('Escolha primeiro um jeito de começar.');
     }
-    if (answer) await this.helps.updateOne({ _id: last!._id }, { helped: choice === 'helped' });
+    if (answer)
+      await this.helps.updateOne({ _id: last!._id }, { $set: { helped: choice === 'helped' } });
     else {
-      const way: Way | null = choice === 'not-now' ? null : choice;
+      // só um valor da lista fixa vai para o banco; `not-now` não está nela e dispensa a ajuda
+      const way: Way | null = AVOIDANCE_WAYS.find((known) => known === choice) ?? null;
       // trocar de ideia antes de responder substitui a escolha; o que já teve resposta fica guardado
       const pending = view.status === 'asking' ? last!._id : null;
       const next = { way, helped: null, postponeCount, chosenAt: now };
-      if (pending) await this.helps.updateOne({ _id: pending }, next);
+      if (pending) await this.helps.updateOne({ _id: pending }, { $set: next });
       else await this.helps.create({ userId, taskId, ...next });
     }
     return (await this.read(userId, taskId)).view;
