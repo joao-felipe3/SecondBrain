@@ -16,6 +16,7 @@
         >
           <strong>{{ entry.task?.name ?? 'Sem tarefa' }}</strong>
           <span class="hint">{{ entryText(entry) }}</span>
+          <span v-for="line in noteLines(entry)" :key="line" class="note">{{ line }}</span>
           <div class="tools">
             <QualityScale
               v-if="entry.ratable"
@@ -58,6 +59,7 @@ import {
   byDay,
   dayTotal,
   entryText,
+  noteLines,
   storyLines,
   type JournalEntry,
   type JournalPage,
@@ -159,6 +161,9 @@ ul {
 }
 .entry.is-confirmed {
   border-left: 4px dashed #8a6a3a;
+}
+.note {
+  font-size: 0.86rem;
 }
 .tools {
   display: flex;

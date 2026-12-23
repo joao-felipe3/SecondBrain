@@ -33,6 +33,12 @@ export class PomodoroController {
     return this.pomodoro.list(userId, query);
   }
 
+  @Get(':userId/tasks/:taskId/next-step')
+  @ApiOperation({ summary: 'O próximo passo que a pessoa deixou anotado no último bloco desta tarefa' })
+  async nextStep(@Param('userId') userId: string, @Param('taskId') taskId: string) {
+    return { nextStep: await this.pomodoro.nextStep(userId, taskId) };
+  }
+
   @Get(':userId/deep-work-today')
   @ApiOperation({ summary: 'Placar diário de Deep Work (focus + maker concluídos hoje vs meta de 4h)' })
   deepWorkToday(@Param('userId') userId: string, @Query() query: DeepWorkTodayQueryDto) {

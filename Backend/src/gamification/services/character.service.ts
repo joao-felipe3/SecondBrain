@@ -26,7 +26,12 @@ import {
   type CharacterClassId,
 } from '../rules/character-classes';
 import { applySanityDelta, clampSanity } from '../rules/sanity-rules.util';
-import { CharacterCheckedInEvent, DomainEventBus, DomainEvents } from '../../shared/events';
+import {
+  CharacterCheckedInEvent,
+  CharacterEnergyReportedEvent,
+  DomainEventBus,
+  DomainEvents,
+} from '../../shared/events';
 import {
   LATE_ANSWER_DAYS,
   MOOD_LABELS,
@@ -453,7 +458,16 @@ export class CharacterService {
     }
     await this.dayEnergy.fromSlider(userId, n, now);
     await this.energy.recordManual(userId, n, now);
+    this.reportEnergy(userId, n);
     return this.snapshot(userId, {}, now);
+  }
+
+  /** Avisa as regras de "energia baixa". */
+  private reportEnergy(userId: string, level: number): void {
+    this.events.publish(
+      DomainEvents.CharacterEnergyReported,
+      new CharacterEnergyReportedEvent(userId, level),
+    );
   }
 
   private answerTime(late: string | undefined, now: Date): Date {
@@ -473,11 +487,10 @@ export class CharacterService {
     if (gameStatus(settings) === 'disabled') {
       throw new BadRequestException('A gamificação está desligada.');
     }
-    if (late) {
-      await this.dayEnergy.lateCheckIn(userId, input, settings, this.answerTime(late, now), now);
-    } else {
-      await this.dayEnergy.checkIn(userId, input, settings, now);
-    }
+    const level = late
+      ? await this.dayEnergy.lateCheckIn(userId, input, settings, this.answerTime(late, now), now)
+      : await this.dayEnergy.checkIn(userId, input, settings, now);
+    if (level !== null) this.reportEnergy(userId, level);
     return this.snapshot(userId, {}, now);
   }
 

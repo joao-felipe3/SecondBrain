@@ -11,6 +11,7 @@ import type {
 } from './task.events';
 import type {
   CharacterCheckedInEvent,
+  CharacterEnergyReportedEvent,
   CycleClosedEvent,
   CycleReopenedEvent,
   GameLevelUpEvent,
@@ -49,6 +50,7 @@ export const DomainEvents = {
   GameRewardGranted: 'game.reward_granted',
   GameLevelUp: 'game.level_up',
   CharacterCheckedIn: 'character.checked_in',
+  CharacterEnergyReported: 'character.energy_reported',
   CycleClosed: 'cycle.closed',
   CycleReopened: 'cycle.reopened',
   AnchorCompleted: 'anchor.completed',
@@ -79,6 +81,7 @@ export interface DomainEventMap {
   'game.reward_granted': GameRewardGrantedEvent;
   'game.level_up': GameLevelUpEvent;
   'character.checked_in': CharacterCheckedInEvent;
+  'character.energy_reported': CharacterEnergyReportedEvent;
   'cycle.closed': CycleClosedEvent;
   'cycle.reopened': CycleReopenedEvent;
   'anchor.completed': AnchorCompletedEvent;

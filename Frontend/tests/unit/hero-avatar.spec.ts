@@ -341,17 +341,11 @@ describe('componentes', () => {
     ).toContain('Check-in de hoje feito');
   });
 
-  it('o medalhão lembra do check-in só com o servidor e só se ainda não houve hoje', async () => {
-    const p = usePlayerStore();
+  it('o medalhão não cobra o check-in: a pergunta fica só na ficha', async () => {
+    usePlayerStore().synced = true;
     wrapper = mount(HeroPortraitMedallion, { attachTo: document.body });
     await nextTick();
-    expect(wrapper.find('.medallion-nudge').exists()).toBe(false); // sem servidor: não cobra
-    p.synced = true;
-    await nextTick();
-    expect(wrapper.find('.medallion-nudge').exists()).toBe(true);
-    expect(wrapper.attributes('aria-label')).toContain('Sem check-in de humor hoje');
-    p.moodAt = new Date().toISOString();
-    await nextTick();
-    expect(wrapper.find('.medallion-nudge').exists()).toBe(false);
+    expect(wrapper.text()).not.toContain('?');
+    expect(wrapper.attributes('aria-label')).not.toContain('check-in');
   });
 });

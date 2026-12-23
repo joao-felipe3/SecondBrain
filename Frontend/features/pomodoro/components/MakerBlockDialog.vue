@@ -26,6 +26,18 @@
         </button>
       </div>
 
+      <p v-if="nextStep" class="maker-note">
+        Da última vez, você deixou anotado: “{{ nextStep }}”
+        <button
+          v-if="phase === 'warmup' && firstTouch !== nextStep"
+          type="button"
+          class="maker-use"
+          @click="emit('update:firstTouch', nextStep.slice(0, 200))"
+        >
+          Usar como primeiro toque
+        </button>
+      </p>
+
       <template v-if="phase === 'kit'">
         <p class="maker-note">
           Kit sugerido para esta missão profunda. Você pode preparar agora ou começar mesmo assim.
@@ -89,6 +101,8 @@ const props = defineProps<{
   intention: string;
   firstTouch: string;
   warmupRemaining: number;
+  /** O próximo passo anotado no último bloco desta tarefa. */
+  nextStep?: string;
 }>();
 
 const emit = defineEmits<{
@@ -176,6 +190,16 @@ const hasIncompleteKit = computed(() => props.kit.some((item) => !item.ready));
   margin: 0;
   font-size: 0.85rem;
   opacity: 0.9;
+}
+
+.maker-use {
+  cursor: pointer;
+  padding: 2px 0;
+  border: none;
+  background: transparent;
+  color: #fbbf24;
+  font: inherit;
+  text-decoration: underline;
 }
 
 .kit-list {

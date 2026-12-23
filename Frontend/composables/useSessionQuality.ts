@@ -17,6 +17,13 @@ export interface QualityPrompt {
 }
 
 const prompt = ref<QualityPrompt | null>(null);
+let concluded: { taskId: string; at: number } | null = null;
+
+/** A tarefa terminou: o painel de feedback já pergunta sobre ela, então a sessão que a concluiu não pede nota. */
+export function skipQualityOf(taskId: string): void {
+  concluded = { taskId, at: Date.now() };
+  if (prompt.value?.taskId === taskId) prompt.value = null;
+}
 
 /** Chamado quando o servidor confirma uma sessão. */
 export function offerQualityFor(saved: unknown, record: SessionRecord): void {
@@ -24,6 +31,7 @@ export function offerQualityFor(saved: unknown, record: SessionRecord): void {
   if (typeof sessionId !== 'string' || record.kind.endsWith('break')) return;
   if (record.actualSeconds < RATABLE_SECONDS) return;
   if (Date.now() - Date.parse(record.endedAt) > FRESH_MS) return;
+  if (record.taskId === concluded?.taskId && Date.parse(record.endedAt) <= concluded.at) return;
   if (useSettings().effective.value.rpePromptEnabled === false) return;
   prompt.value = { sessionId, taskId: record.taskId, at: Date.now() };
 }

@@ -100,4 +100,32 @@ describe('Monitoramento Fatia 4 ponta a ponta (Fase 11)', () => {
     expect(summary.body.sampleCount).toBe(5);
     expect(summary.body.sufficientSample).toBe(true);
   });
+
+  it('a energia baixa marcada na ficha também dispara a regra; a boa, não', async () => {
+    // 40 é o limite que os planos antigos guardaram: numa escala de 1 a 5, valeria para qualquer resposta
+    await http
+      .post(`/monitoring/${USER}/if-then-rules`)
+      .send({
+        name: 'Acolher energia baixa',
+        trigger: { type: 'low-checkin', maxRating: 2 },
+        action: { type: 'gentle-nudge', message: 'Tente só 5 min leves.' },
+      })
+      .expect(201);
+    await conn.collection('if_then_rules').updateMany({}, { $set: { 'trigger.maxRating': 40 } });
+    const pending = async () =>
+      (await http.get(`/monitoring/${USER}/interventions`).expect(200)).body as unknown[];
+
+    await http.post(`/character/${USER}/energy`).send({ level: 55 }).expect(201);
+    await new Promise((done) => setTimeout(done, 300));
+    expect(await pending()).toHaveLength(0);
+
+    await http
+      .post(`/character/${USER}/day-checkin`)
+      .send({ sleep: 'bad', disposition: 'low' })
+      .expect(201);
+    for (let i = 0; i < 40 && !(await pending()).length; i += 1) {
+      await new Promise((done) => setTimeout(done, 50));
+    }
+    expect(await pending()).toMatchObject([{ triggerType: 'low-checkin' }]);
+  });
 });

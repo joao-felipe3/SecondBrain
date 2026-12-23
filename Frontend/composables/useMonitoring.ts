@@ -2,6 +2,7 @@ import { getActivePinia } from 'pinia';
 import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
+import type { SourceLockView } from '~/composables/useSourceLock';
 import { useSettings, type EmaQuestionKey, type Settings } from '~/composables/useSettings';
 import { getUserId } from '~/composables/utils/userId';
 import { useWellbeingStore } from '~/stores/wellbeing';
@@ -277,7 +278,19 @@ export function useMonitoring() {
   const isEnabled = computed(() => effective.value.monitoringEnabled === true);
   const isPaused = computed(() => effective.value.monitoringPaused === true);
 
-  function checkPromptDue(nowMs = Date.now()): boolean {
+  /** O Guardião já vê o app e o site em uso: enquanto ele observa, não há o que perguntar. Na dúvida, pergunta. */
+  async function isGuardianWatching(): Promise<boolean> {
+    try {
+      const view = await get<Pick<SourceLockView, 'guardian'>>(
+        `/monitoring/${encodeURIComponent(getUserId())}/guardian/lock`,
+      );
+      return view?.guardian?.connected === true && !view.guardian.paused;
+    } catch {
+      return false;
+    }
+  }
+
+  async function checkPromptDue(nowMs = Date.now()): Promise<boolean> {
     const s = effective.value;
     if (!s.monitoringEnabled || s.monitoringPaused || s.silenceNotifications) {
       promptDue.value = false;
@@ -302,9 +315,12 @@ export function useMonitoring() {
       lastPromptAt.value = nowMs;
       return false;
     }
-    if (nowMs - lastPromptAt.value >= intervalMs) {
-      promptDue.value = true;
-      return true;
+    if (!promptDue.value && nowMs - lastPromptAt.value >= intervalMs) {
+      if (await isGuardianWatching()) {
+        dismissPrompt(nowMs);
+        return false;
+      }
+      promptDue.value = isEnabled.value && !isPaused.value;
     }
     return promptDue.value;
   }

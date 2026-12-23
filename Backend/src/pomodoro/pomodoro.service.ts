@@ -158,7 +158,7 @@ export function sanitizeSession(input: SessionInput): CleanSession {
     switchReason,
     intention: isMaker ? (cleanText(input?.intention, 200) ?? null) : null,
     firstTouch: isMaker ? (cleanText(input?.firstTouch, 200) ?? null) : null,
-    debrief: isMaker ? sanitizeDebrief(input?.debrief) : null,
+    debrief: acceptsTask ? sanitizeDebrief(input?.debrief) : null,
     interruptions: isMaker ? sanitizeInterruptions(input?.interruptions) : [],
     startedAt,
     endedAt,
@@ -410,6 +410,21 @@ export class PomodoroService {
     }
     if (query.taskId) filter.taskId = String(query.taskId);
     return this.model.find(filter).sort({ startedAt: -1 }).limit(MAX_QUERY_RESULTS);
+  }
+
+  /** O "próximo passo ao retomar" mais recente da tarefa; `null` se ela não tem nenhum. */
+  async nextStep(userId: string, taskId: string): Promise<{ text: string; at: string } | null> {
+    const last = await this.model
+      .findOne({
+        userId: { $eq: String(userId) },
+        taskId: { $eq: String(taskId) },
+        'debrief.nextStep': { $exists: true },
+      })
+      .sort({ startedAt: -1 })
+      .select('debrief endedAt')
+      .lean();
+    const text = last?.debrief?.nextStep;
+    return text ? { text, at: last.endedAt.toISOString() } : null;
   }
 
   /** Guarda (ou apaga, com `null`) a nota de uma sessão de 25 min ou mais. */

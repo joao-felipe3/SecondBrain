@@ -62,18 +62,20 @@ describe('Bloco Maker (Fase 9, Fatia 5)', () => {
     expect(clean.interruptions[1].note).toBe('chamado rápido');
   });
 
-  it('strips maker-only fields on standard focus sessions', () => {
+  it('strips maker-only fields on standard focus sessions, but keeps what the person wrote', () => {
     const clean = sanitizeSession({
       ...baseInput,
       kind: 'focus',
       plannedSeconds: 25 * 60,
       intention: 'não deveria ficar',
-      debrief: { progress: 'algo' },
+      debrief: { progress: 'algo', intrusions: [] },
       interruptions: [{ at: '2026-12-09T14:20:00.000Z', reason: 'other' }],
     });
 
     expect(clean.intention).toBeNull();
-    expect(clean.debrief).toBeNull();
+    expect(clean.debrief).toEqual({ progress: 'algo' });
+    const pause = { ...baseInput, kind: 'short-break', debrief: { progress: 'algo' } } as const;
+    expect(sanitizeSession(pause).debrief).toBeNull();
     expect(clean.interruptions).toEqual([]);
   });
 

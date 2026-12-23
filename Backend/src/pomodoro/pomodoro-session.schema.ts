@@ -88,7 +88,7 @@ export class PomodoroSession extends Document {
   @Prop({ type: String, default: null })
   firstTouch: string | null;
 
-  /** Debrief do esfriamento de 45 s (progresso, próximo passo, impedimento, intrusões). */
+  /** O que a pessoa anotou ao terminar: no Bloco Maker e na Execução Guiada (progresso, próximo passo, impedimento). */
   @Prop({ type: Object, default: null })
   debrief: MakerDebrief | null;
 
