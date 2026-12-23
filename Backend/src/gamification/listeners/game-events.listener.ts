@@ -349,7 +349,7 @@ export class GameEventsListener {
 
   /**
    * Butim da missão difícil, de marco ou de prevenção: um segundo lançamento (`bonus`) com o prêmio sorteado pela semente da tarefa.
-   * Item que já caiu não cai de novo; sem item livre, o prêmio vira moedas ou XP. A chave é única por tarefa.
+   * Item que já caiu não cai de novo; sem item livre, o prêmio vira XP. A chave é única por tarefa.
    */
   private async grantLoot(
     userId: string,
@@ -372,16 +372,11 @@ export class GameEventsListener {
       milestone,
       ownedItemIds: await this.ledger.lootItemIds(userId),
     });
-    const prize =
-      drop.kind === 'item'
-        ? `item ${drop.itemId}`
-        : drop.kind === 'coins'
-          ? `+${drop.coins} moedas`
-          : `+${drop.xp} XP`;
+    const prize = drop.kind === 'item' ? `item ${drop.itemId}` : `+${drop.xp} XP`;
     await this.ledger.record({
       userId,
       kind: 'bonus',
-      deltas: { xp: drop.xp ?? 0, coins: drop.coins ?? 0 },
+      deltas: { xp: drop.xp ?? 0 },
       idempotencyKey: key,
       dayKey,
       occurredAt,

@@ -258,8 +258,6 @@ describe('variable reward, deep focus and noise in the real flow', () => {
 });
 
 describe('butim da missão difícil', () => {
-  const coinsOf = async () => (await h.ledger.getState(U)).coins;
-
   it('should grant one drop for a hard task, once, and show it in the snapshot', async () => {
     const task = { _id: new Types.ObjectId(), difficult: 4, pomodorosPlanned: 1 };
     const event = () => new TaskCompletedEvent(task, undefined, 0, NOW);
@@ -296,13 +294,15 @@ describe('butim da missão difícil', () => {
     expect(await h.ledgerModel.countDocuments({ kind: 'bonus' })).toBe(0);
   });
 
-  it('should add the prize to the totals and never repeat an owned item', async () => {
-    const before = await coinsOf();
+  it('should pay the prize in XP or items, never in coins, and never repeat an owned item', async () => {
     for (let i = 0; i < 12; i += 1) await complete({ difficult: 5 });
     const snapshot = await h.character.snapshot(U, {}, NOW);
     const items = snapshot.lootItems as string[];
     expect(new Set(items).size).toBe(items.length);
-    expect((await coinsOf()) - before).toBeGreaterThan(0);
+    const prizes = await h.ledgerModel.find({ kind: 'bonus', 'meta.loot': { $exists: true } }).lean();
+    expect(prizes).toHaveLength(12);
+    expect(prizes.every((p) => p.deltas.coins === 0)).toBe(true);
+    expect(prizes.reduce((sum, p) => sum + p.deltas.xp, 0)).toBeGreaterThan(0);
   });
 });
 
@@ -314,7 +314,7 @@ describe('coleção de butins', () => {
     expect(drops.map((d) => d.taskName)).toEqual(['Missão 2', 'Missão 1', 'Missão 0']);
     for (const drop of drops) {
       expect(drop.id).toMatch(/^loot\.drop:/);
-      expect(['item', 'coins', 'xp']).toContain(drop.kind);
+      expect(['item', 'xp']).toContain(drop.kind);
     }
   });
 });

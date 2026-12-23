@@ -5,7 +5,8 @@ import { seededUnit } from './bonus-rules.util';
 
 export const LOOT_RARITIES = ['comum', 'incomum', 'raro', 'epico', 'lendario'] as const;
 export type LootRarity = (typeof LOOT_RARITIES)[number];
-export type LootKind = 'item' | 'coins' | 'xp';
+/** Moedas não entram: elas compram as recompensas da Taverna e vêm só do trabalho (até 23/12/2026 também caíam). */
+export type LootKind = 'item' | 'xp';
 
 export const LOOT_TUNING = {
   /** Dificuldade a partir da qual a conclusão rende butim (ou qualquer tarefa de marco). */
@@ -17,8 +18,7 @@ export const LOOT_TUNING = {
     LootRarity,
     number
   >,
-  /** Moedas e XP do prêmio, por raridade. */
-  coins: { comum: 15, incomum: 30, raro: 60, epico: 120, lendario: 250 } as Record<LootRarity, number>,
+  /** XP do prêmio, por raridade. */
   xp: { comum: 10, incomum: 20, raro: 40, epico: 80, lendario: 160 } as Record<LootRarity, number>,
 } as const;
 
@@ -42,7 +42,6 @@ export interface LootDrop {
   rarity: LootRarity;
   kind: LootKind;
   itemId?: string;
-  coins?: number;
   xp?: number;
 }
 
@@ -84,8 +83,6 @@ export function rollDrop(input: LootDropInput): LootDrop {
     return { rarity, kind: 'item', itemId: item.id };
   }
 
-  // duplicata ou prêmio comum: moedas ou XP
-  return seededUnit(`${input.seed}:loot:coin`) < 0.5
-    ? { rarity, kind: 'coins', coins: LOOT_TUNING.coins[rarity] }
-    : { rarity, kind: 'xp', xp: LOOT_TUNING.xp[rarity] };
+  // sem item desta vez, ou todos já são da pessoa: XP
+  return { rarity, kind: 'xp', xp: LOOT_TUNING.xp[rarity] };
 }

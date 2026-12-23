@@ -1,6 +1,6 @@
 <template>
-  <!-- Butim da missão: ao concluir uma tarefa difícil ou de marco, o servidor sorteia o prêmio (item do herói, moedas
-       ou XP) e esta tela o revela. Guardar o caminho como modelo é opcional, por um link discreto. -->
+  <!-- Butim da missão: ao concluir uma tarefa difícil ou de marco, o servidor sorteia o prêmio (item do herói ou XP)
+       e esta tela o revela; as moedas são de butins antigos. Guardar o caminho como modelo é opcional, por um link discreto. -->
   <!-- acima da tela de foco (9000): o Vuetify empilha o próximo diálogo a partir deste valor -->
   <v-dialog
     :model-value="Boolean(drop)"
