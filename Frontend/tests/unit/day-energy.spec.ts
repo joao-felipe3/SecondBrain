@@ -127,5 +127,9 @@ describe('Capacidade pelo modo do dia', () => {
     };
     const w = mount(DayBudgetSheet, { props: { ...props, dayFactor: 0.6 } as any });
     expect(w.text()).toContain('Survival: cabe 60%');
+    const light = mount(DayBudgetSheet, {
+      props: { ...props, dayFactor: 0.7, lightWeek: true } as any,
+    });
+    expect(light.text()).toContain('Semana leve: 70%');
   });
 });

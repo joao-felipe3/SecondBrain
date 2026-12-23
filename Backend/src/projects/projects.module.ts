@@ -108,6 +108,7 @@ import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RoutineModule } from '../routine/routine.module';
+import { LightWeekModule } from '../mirror/light-week.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
 import { CycleEventsListener } from './listeners/cycle-events.listener';
@@ -141,6 +142,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     RoutineModule,
     // o Radar de Ameaça (Skill Tree) muda a ordem do plano do dia
     GamificationModule,
+    // a semana leve aceita no painel de carga encolhe o plano (Fase 15B)
+    LightWeekModule,
     projectMongooseFeature,
   ],
   controllers: [

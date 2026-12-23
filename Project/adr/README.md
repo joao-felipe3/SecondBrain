@@ -31,6 +31,7 @@
 | **ADR-025** | Sessão de um dono só e API fechada por padrão (release da Fase 17)                      | Backend, Frontend e cliente desktop | 📝 Proposto | [025-single-owner-session.md](025-single-owner-session.md)                                                               |
 | **ADR-026** | Tipo de trabalho herdado do projeto (Fase 15B)                                          | Backend e Frontend                  |  ✅ Aceito  | [026-work-types-from-projects.md](026-work-types-from-projects.md)                                                       |
 | **ADR-027** | Trava das fontes, aberta por recompensas (extensão da Fase 6)                           | Backend, Frontend e cliente desktop | 📝 Proposto | [027-source-lock-opened-by-rewards.md](027-source-lock-opened-by-rewards.md)                                             |
+| **ADR-028** | Semana leve como sugestão (Fase 15B)                                                    | Backend e Frontend                  |  ✅ Aceito  | [028-light-week-suggestion.md](028-light-week-suggestion.md)                                                             |
 
 ---
 

@@ -26,6 +26,7 @@ describe('DayPlanService', () => {
   let settings: { getSettings: jest.Mock };
   let routine: { capacityFor: jest.Mock };
   let dayEnergy: { factorFor: jest.Mock };
+  let lightWeeks: { accepted: jest.Mock };
 
   const build = () => {
     alerts = { createUnique: jest.fn().mockResolvedValue({}) };
@@ -34,6 +35,7 @@ describe('DayPlanService', () => {
     };
     settings = { getSettings: jest.fn().mockResolvedValue({ dayPlanAiEnabled: true }) };
     routine = { capacityFor: jest.fn().mockResolvedValue(null) }; // sem rotina: vale a capacidade do pedido
+    lightWeeks = { accepted: jest.fn().mockResolvedValue(null) };
     dayEnergy = { factorFor: jest.fn().mockResolvedValue(1) };
     // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
     const taskRepo = new InMemoryTaskRepository();
@@ -59,6 +61,8 @@ describe('DayPlanService', () => {
       routine as any,
       undefined,
       dayEnergy as any,
+      undefined,
+      lightWeeks as any,
     );
   };
 
@@ -283,5 +287,14 @@ describe('DayPlanService', () => {
     expect(plan).toMatchObject({ capacityMinutes: 60, baseCapacityMinutes: 100 });
     expect(plan.risks[0].suggestedDay).toBe('2026-01-11');
     expect(plan.blocks[0].pomodoros).toBe(2);
+  });
+
+  it('a semana leve encolhe também os outros dias dela', async () => {
+    lightWeeks.accepted.mockResolvedValue({ from: '2026-01-10', to: '2026-01-12', factor: 0.7 });
+    // 90 min não cabem nos 70 min da semana leve; cabem nos 100 min do dia 13
+    tasks = [row('atrasada', '2026-01-01', { pomodorosPlanned: 3 })];
+    const plan = await service.getPlan({ date: '2026-01-10', capacityMinutes: 100 });
+    expect(plan).toMatchObject({ capacityMinutes: 70, baseCapacityMinutes: 100 });
+    expect(plan.risks[0].suggestedDay).toBe('2026-01-13');
   });
 });

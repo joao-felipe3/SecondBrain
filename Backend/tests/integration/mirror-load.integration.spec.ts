@@ -4,6 +4,7 @@ import { INestApplication } from '@nestjs/common';
 import { getConnectionToken } from '@nestjs/mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { Connection } from 'mongoose';
+import { DayPlanService } from '@src/projects/services/planning/day-plan.service';
 import { LoadService } from '@src/mirror/services/load.service';
 
 jest.setTimeout(120_000);
@@ -36,7 +37,9 @@ describe('Carga (Fase 15B, Fatia 4)', () => {
   });
 
   beforeEach(async () => {
-    for (const name of ['pomodoro_sessions', 'effort_logs']) await conn.collection(name).deleteMany({});
+    for (const name of ['pomodoro_sessions', 'effort_logs', 'light_weeks']) {
+      await conn.collection(name).deleteMany({});
+    }
   });
 
   /** Uma hora de foco, `ago` dias antes de NOW. */
@@ -62,6 +65,7 @@ describe('Carga (Fase 15B, Fatia 4)', () => {
     expect(await load.view(USER, NOW)).toEqual({
       status: 'learning',
       byType: [{ type: null, minutes: 180 }],
+      lightWeek: { active: null, offer: null },
       days: 3,
       worked: 3,
       needDays: 28,
@@ -95,5 +99,59 @@ describe('Carga (Fase 15B, Fatia 4)', () => {
       occurredAt: new Date(NOW.getTime() - DAY),
     });
     expect(await load.view(USER, NOW)).toMatchObject({ chronic: 48, acute: 48, rated: 1 });
+  });
+
+  describe('semana leve', () => {
+    const later = (days: number) => new Date(NOW.getTime() + days * DAY);
+    const plan = (date: string) =>
+      app.get(DayPlanService).getPlan({ date, capacityMinutes: 200, userId: USER });
+
+    /** Um mês de uma hora por dia e a última semana com quatro. */
+    beforeEach(async () => {
+      for (let ago = 1; ago <= 35; ago += 1) await work(ago, ago <= 7 ? { actualSeconds: 14_400 } : {});
+    });
+
+    it('é só sugerida; aceita, encolhe o plano dos 7 dias e não mexe nas tarefas', async () => {
+      const offered = await load.view(USER, NOW);
+      expect(offered.lightWeek).toEqual({
+        active: null,
+        offer: { reason: 'excess', days: 7, factor: 0.7 },
+      });
+      expect((await plan('2026-03-31')).capacityMinutes).toBe(200);
+
+      const active = { from: '2026-03-31', to: '2026-04-06', factor: 0.7 };
+      expect(await load.chooseLightWeek(USER, 'accept', NOW)).toEqual({ active, offer: null });
+      // o segundo toque, no dia seguinte, não estica o período
+      expect((await load.chooseLightWeek(USER, 'accept', later(1))).active).toEqual(active);
+      expect((await load.view(USER, NOW)).lightWeek).toEqual({ active, offer: null });
+      expect(await plan('2026-04-06')).toMatchObject({
+        capacityMinutes: 140,
+        baseCapacityMinutes: 200,
+        lightWeek: active,
+      });
+      expect((await plan('2026-04-07')).capacityMinutes).toBe(200);
+      expect((await load.view(USER, later(7))).lightWeek.active).toBeNull();
+    });
+
+    it('encerrada antes, o plano volta na hora e a sugestão não reaparece na mesma semana', async () => {
+      await load.chooseLightWeek(USER, 'accept', NOW);
+      const none = { active: null, offer: null };
+      expect(await load.chooseLightWeek(USER, 'end', NOW)).toEqual(none);
+      expect(await plan('2026-04-01')).toMatchObject({ capacityMinutes: 200, lightWeek: null });
+      expect((await load.view(USER, NOW)).lightWeek).toEqual(none);
+    });
+
+    it('recusada, fica 7 dias sem aparecer e não muda o plano', async () => {
+      await load.chooseLightWeek(USER, 'decline', NOW);
+      expect((await plan('2026-03-31')).capacityMinutes).toBe(200);
+      for (let ago = -6; ago <= 0; ago += 1) await work(ago, { actualSeconds: 28_800 });
+      expect((await load.view(USER, later(6))).lightWeek.offer).toBeNull();
+      expect((await load.view(USER, later(7))).lightWeek.offer?.reason).toBe('excess');
+    });
+
+    it('sem sugestão, não dá para aceitar', async () => {
+      await conn.collection('pomodoro_sessions').deleteMany({});
+      await expect(load.chooseLightWeek(USER, 'accept', NOW)).rejects.toThrow('não está mais');
+    });
   });
 });

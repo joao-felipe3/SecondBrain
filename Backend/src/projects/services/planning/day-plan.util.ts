@@ -2,6 +2,8 @@
 // pomodoros. Funções puras: o "hoje" e o fuso vêm do cliente (`date`, `tzOffsetMinutes`), nunca do relógio do servidor.
 // Os pesos ficam num único objeto para ajustar sem caçar números pelo código.
 
+import { inLightWeek, type LightWeekPeriod } from '../../../mirror/rules/light-week.util';
+
 export const DAY_PLAN_WEIGHTS = {
   /** Atrasada: base + por dia de atraso (até o teto). */
   overdueBase: 100,
@@ -73,6 +75,8 @@ export interface PlanContext {
   capacityMinutes: number;
   /** Capacidade só de hoje, já com o modo do dia (Fase 14). Sem ela, vale `capacityMinutes`. */
   todayCapacityMinutes?: number;
+  /** Semana leve aceita (Fase 15B): encolhe também os outros dias dela. */
+  lightWeek?: LightWeekPeriod | null;
   /** Nomes das tarefas abertas das quais a tarefa depende. */
   blockedBy?: Map<string, string[]>;
   /** Quantas tarefas abertas dependem desta. */
@@ -129,6 +133,8 @@ export interface DayPlan {
   today: { shown: ScoredTask[]; hidden: ScoredTask[] };
   /** Por que o plano está leve e quantas missões pesadas saíram das sugestões; `null` num dia comum. */
   lightDay: { reason: LightDayContext['reason']; heldBack: number } | null;
+  /** A última semana leve aceita, mesmo que não cubra `date`. */
+  lightWeek: LightWeekPeriod | null;
 }
 
 // ------------------------------------------------------------------------------------------------ dias
@@ -343,6 +349,13 @@ export function minimalToday(
 
 const capacityToday = (ctx: PlanContext) => ctx.todayCapacityMinutes ?? ctx.capacityMinutes;
 
+/** O modo do dia vale só para hoje; a semana leve, para todos os dias dela. */
+function capacityOn(day: string, ctx: PlanContext): number {
+  if (day === ctx.today) return capacityToday(ctx);
+  const week = ctx.lightWeek;
+  return week && inLightWeek(week, day) ? ctx.capacityMinutes * week.factor : ctx.capacityMinutes;
+}
+
 /** Minutos de trabalho já marcados para cada dia (o que ainda falta das tarefas abertas com prazo no dia). */
 export function loadByDay(tasks: PlanTask[], ctx: PlanContext): Map<string, number> {
   const load = new Map<string, number>();
@@ -367,8 +380,7 @@ export function suggestDay(task: PlanTask, tasks: PlanTask[], from: string, ctx:
   const need = remainingPomodoros(task) * MINUTES_PER_POMODORO;
   for (let i = 0; i < SEARCH_DAYS; i++) {
     const day = addDays(from, i);
-    const capacity = day === ctx.today ? capacityToday(ctx) : ctx.capacityMinutes;
-    if ((load.get(day) ?? 0) + need <= capacity) return day;
+    if ((load.get(day) ?? 0) + need <= capacityOn(day, ctx)) return day;
   }
   return from;
 }
@@ -432,5 +444,6 @@ export function buildDayPlan(tasks: PlanTask[], ctx: PlanContext): DayPlan {
     risks: atRisk(tasks, ctx),
     today: minimalToday(tasks, ctx, ctx.todayMax ?? MINIMAL_TODAY_MAX),
     lightDay: ctx.lightDay ? { reason: ctx.lightDay.reason, heldBack: heldBackCount(tasks, ctx) } : null,
+    lightWeek: ctx.lightWeek ?? null,
   };
 }

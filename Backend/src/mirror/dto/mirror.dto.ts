@@ -26,6 +26,14 @@ export class PatternKeyDto {
   key!: string;
 }
 
+export const LIGHT_WEEK_CHOICES = ['accept', 'decline', 'end'] as const;
+export type LightWeekChoice = (typeof LIGHT_WEEK_CHOICES)[number];
+
+export class LightWeekChoiceDto {
+  @IsIn(LIGHT_WEEK_CHOICES)
+  choice!: LightWeekChoice;
+}
+
 /** "Quando X, eu faço Y". */
 export class TechniqueDto {
   @Transform(trimmed)

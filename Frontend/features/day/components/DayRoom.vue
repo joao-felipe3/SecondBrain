@@ -139,6 +139,7 @@
           :planned="day.planned.value"
           :overcommit="day.overcommit.value"
           :day-factor="day.dayFactor.value"
+          :light-week="day.lightWeek.value"
           :energy="day.energyFit.value"
         />
       </aside>

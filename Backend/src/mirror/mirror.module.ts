@@ -8,6 +8,7 @@ import { ProjectStoreModule } from '../projects/repositories/project-store.modul
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { LightWeekModule } from './light-week.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
 import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
@@ -23,6 +24,7 @@ import { TechniquesService } from './services/techniques.service';
   imports: [
     GamificationModule,
     JournalModule,
+    LightWeekModule,
     MonitoringModule,
     PomodoroModule,
     ProjectStoreModule,

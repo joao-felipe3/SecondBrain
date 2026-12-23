@@ -17,6 +17,12 @@ import { effortFacts } from '../../../gamification/rules/effort.util';
 import type { GameSettings } from '../../../gamification/game-settings.types';
 import { SettingsService } from '../../../settings/settings.service';
 import { RoutineService } from '../../../routine/routine.service';
+import {
+  inLightWeek,
+  lightWeekFactor,
+  type LightWeekPeriod,
+} from '../../../mirror/rules/light-week.util';
+import { LightWeekService } from '../../../mirror/services/light-week.service';
 import { ProjectWave, ProjectWaveDocument } from '../../schemas/project-wave.schema';
 import { DayPlanQueryDto } from '../../dto/day-plan.dto';
 import { userIdOr } from '../../../shared/user/default-user';
@@ -87,6 +93,7 @@ export class DayPlanService {
     private readonly ledger?: GameLedgerService,
     private readonly dayEnergy?: DayEnergyService,
     private readonly effort?: EffortService,
+    private readonly lightWeeks?: LightWeekService,
   ) {}
 
   async getPlan(query: DayPlanQueryDto): Promise<DayPlan> {
@@ -158,11 +165,16 @@ export class DayPlanService {
     return { minutes: DEFAULT_CAPACITY_MINUTES, source: 'default' };
   }
 
-  /** Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. */
-  private async dayFactor(query: DayPlanQueryDto): Promise<number> {
-    if (!this.dayEnergy) return 1;
+  /**
+   * Modo do dia (Fase 14): Survival encolhe a capacidade de hoje e o Berserk aceito a aumenta. A semana leve (Fase 15B)
+   * também a encolhe.
+   */
+  private async dayFactor(query: DayPlanQueryDto, week: LightWeekPeriod | null): Promise<number> {
     const userId = userIdOr(query.userId);
-    return this.dayEnergy.factorFor(userId, query.date, await this.gameSettings(userId));
+    const mode = this.dayEnergy
+      ? await this.dayEnergy.factorFor(userId, query.date, await this.gameSettings(userId))
+      : 1;
+    return week && inLightWeek(week, query.date) ? lightWeekFactor(mode, week) : mode;
   }
 
   private async gameSettings(userId: string): Promise<GameSettings> {
@@ -210,11 +222,13 @@ export class DayPlanService {
     }));
 
     const capacity = await this.capacityOf(query);
+    const week = (await this.lightWeeks?.accepted(userIdOr(query.userId))) ?? null;
     const context: PlanContext = {
       today: query.date,
       tzOffsetMinutes,
       capacityMinutes: capacity.minutes,
-      todayCapacityMinutes: Math.round(capacity.minutes * (await this.dayFactor(query))),
+      todayCapacityMinutes: Math.round(capacity.minutes * (await this.dayFactor(query, week))),
+      lightWeek: week,
       weightPercent: {
         deadline: query.weightDeadline,
         priority: query.weightPriority,

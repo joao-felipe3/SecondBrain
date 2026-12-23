@@ -6,6 +6,7 @@ import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
 import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { useDayPlan } from '~/composables/useDayPlan';
+import { lightWeekOn } from '~/composables/useLightWeek';
 import {
   allocateDay,
   chipsFrom,
@@ -101,6 +102,11 @@ export function useDay(initialDate: string = todayKey()) {
   const assignments = ref<Assignments>({});
 
   const { plan, dayFactor } = useDayPlan(date);
+  /** É a semana leve que está mudando a capacidade? Num dia de Survival, o menor número é o dele. */
+  const lightWeek = computed(() => {
+    const week = lightWeekOn(date.value);
+    return !!week && dayFactor.value >= week.factor;
+  });
   const taskStore = useTaskStore();
   /** A Quest presa traz a duração da tarefa de verdade; sem ela carregada, vale um pomodoro. */
   const prepared = computed(() =>
@@ -294,6 +300,7 @@ export function useDay(initialDate: string = todayKey()) {
     freeMinutes,
     capacityMinutes,
     dayFactor,
+    lightWeek,
     energyFit,
     forecastOf,
     nudge,
