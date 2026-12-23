@@ -1,4 +1,5 @@
-import { IsIn, IsMongoId, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsIn, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -7,7 +8,9 @@ import {
   type EstimateMiss,
   type Way,
 } from '../rules/debrief.util';
+import { TECHNIQUE_LIMITS } from '../rules/technique.util';
 
+const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
 const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 export class ConversationQueryDto {
@@ -21,6 +24,27 @@ export class PatternKeyDto {
   @IsString()
   @MaxLength(200)
   key!: string;
+}
+
+/** "Quando X, eu faço Y". */
+export class TechniqueDto {
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(TECHNIQUE_LIMITS.when)
+  when!: string;
+
+  @Transform(trimmed)
+  @IsString()
+  @MinLength(3)
+  @MaxLength(TECHNIQUE_LIMITS.then)
+  action!: string;
+
+  /** Só sugerir em tarefas com esta etiqueta; vazio tira a situação. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  tag?: string | null;
 }
 
 /** Só categorias. Sem nenhuma resposta, a conversa conta como pulada. */

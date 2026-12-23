@@ -54,7 +54,7 @@ function contextsOf(facts: MomentFacts): PatternContext[] {
 }
 
 /** A observação está nesta situação? `null` quando não dá para saber. */
-function matches({ type, value }: PatternContext, facts: MomentFacts): boolean | null {
+export function matches({ type, value }: PatternContext, facts: MomentFacts): boolean | null {
   switch (type) {
     case 'tag':
       return facts.tags.includes(value!);

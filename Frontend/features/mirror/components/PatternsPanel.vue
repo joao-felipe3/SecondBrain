@@ -30,6 +30,9 @@
               <button type="button" class="link" :disabled="busy" @click="choose(pattern, 'dismiss')">
                 Deixar pra lá
               </button>
+              <button type="button" class="link" :disabled="busy" @click="keep(pattern)">
+                Guardar como técnica
+              </button>
             </div>
           </li>
         </ul>
@@ -44,6 +47,8 @@
         <p>{{ helpedText(view.helped) }}</p>
       </div>
     </template>
+    <TechniquesSection :refresh="kept" />
+    <PortraitSection />
   </section>
 </template>
 
@@ -51,6 +56,8 @@
 import { computed, onMounted, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
+import PortraitSection from '~/features/mirror/components/PortraitSection.vue';
+import TechniquesSection from '~/features/mirror/components/TechniquesSection.vue';
 import {
   helpedText,
   patternBasis,
@@ -63,6 +70,8 @@ const { effective } = useSettings();
 const view = ref<PatternsView | null>(null);
 const failed = ref(false);
 const busy = ref(false);
+/** Quantos padrões viraram técnica aqui: a lista de baixo se atualiza. */
+const kept = ref(0);
 const hasRule = computed(() => view.value?.patterns.some((pattern) => pattern.ruleActive));
 
 async function load() {
@@ -70,6 +79,14 @@ async function load() {
   const { data, error } = await useApi('/mirror/patterns').get<PatternsView>();
   failed.value = !!error || !Array.isArray(data?.patterns);
   if (!failed.value) view.value = data;
+}
+
+async function keep(pattern: PatternView) {
+  busy.value = true;
+  const { error } = await useApi('/mirror/patterns/technique').post({ key: pattern.key });
+  busy.value = false;
+  failed.value = !!error;
+  if (!error) kept.value += 1;
 }
 
 async function choose(pattern: PatternView, choice: 'rule' | 'dismiss') {

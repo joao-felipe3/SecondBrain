@@ -43,7 +43,9 @@ const view = (patterns: PatternView[], extra: object = {}) => ({
 });
 const open = async (data: unknown) => {
   http.get.mockImplementation(() => ok(data));
-  const wrapper = mount(PatternsPanel);
+  const wrapper = mount(PatternsPanel, {
+    global: { stubs: { TechniquesSection: true, PortraitSection: true } },
+  });
   await flushPromises();
   return wrapper;
 };
@@ -95,6 +97,13 @@ describe('PatternsPanel', () => {
     expect(http.post).toHaveBeenCalledWith('/mirror/patterns/rule', { key: 'fatigue@period:3' });
     expect(wrapper.text()).toContain('Regra ativa');
     expect(wrapper.text()).toContain('O monitoramento está desligado');
+  });
+
+  it('guardar como técnica avisa a lista de técnicas', async () => {
+    const wrapper = await open(view([pattern()]));
+    await press(wrapper, 'Guardar como técnica');
+    expect(http.post).toHaveBeenCalledWith('/mirror/patterns/technique', { key: 'fatigue@period:3' });
+    expect(wrapper.find('techniques-section-stub').attributes('refresh')).toBe('1');
   });
 
   it('deixar pra lá tira o padrão da lista; no erro, avisa e mantém', async () => {

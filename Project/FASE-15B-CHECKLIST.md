@@ -85,8 +85,8 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 
 - [ ] Diagnóstico inicial a partir do que o app já sabe, perguntando só o que falta (27).
 - [ ] Plano de 4 a 8 semanas: uma habilidade principal, uma de apoio, uma rotina de manutenção e as métricas (28).
-- [ ] Coleção de técnicas "quando eu travo, eu faço X" (29).
-- [ ] Um padrão confirmado pode virar uma nota de técnica, ligada ao contexto e sugerida em tarefas parecidas (30).
+- [x] Coleção de técnicas "quando eu travo, eu faço X" (29).
+- [x] Um padrão confirmado pode virar uma nota de técnica, ligada ao contexto e sugerida em tarefas parecidas (30).
 
 ## Fechamento
 

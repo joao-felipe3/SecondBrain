@@ -1,10 +1,13 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import { ParseObjectIdPipe } from '@nestjs/mongoose';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
-import { ConversationQueryDto, DebriefAnswerDto, PatternKeyDto } from './dto/mirror.dto';
+import { ConversationQueryDto, DebriefAnswerDto, PatternKeyDto, TechniqueDto } from './dto/mirror.dto';
 import { DebriefService } from './services/debrief.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
+import { PortraitService } from './services/portrait.service';
+import { TechniquesService } from './services/techniques.service';
 
 /** Espelho Metacognitivo (Fase 15B). Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
 @ApiTags('mirror')
@@ -14,6 +17,8 @@ export class MirrorController {
     private readonly debrief: DebriefService,
     private readonly patterns: PatternsService,
     private readonly load: LoadService,
+    private readonly techniques: TechniquesService,
+    private readonly portrait: PortraitService,
   ) {}
 
   @Get('conversation')
@@ -26,6 +31,49 @@ export class MirrorController {
   @ApiOperation({ summary: 'Guardar as respostas da conversa; sem nenhuma, ela conta como pulada' })
   answer(@CurrentUser() userId: string, @Body() body: DebriefAnswerDto) {
     return this.debrief.answer(userId, body);
+  }
+
+  @Get('portrait')
+  @ApiOperation({ summary: 'O que o app já sabe da pessoa, sem perguntar nada' })
+  portraitView(@CurrentUser() userId: string) {
+    return this.portrait.view(userId);
+  }
+
+  @Get('techniques')
+  @ApiOperation({ summary: 'As técnicas pessoais: "quando X, eu faço Y"' })
+  listTechniques(@CurrentUser() userId: string) {
+    return this.techniques.list(userId);
+  }
+
+  @Get('techniques/for-task/:taskId')
+  @ApiOperation({ summary: 'Até 2 técnicas que combinam com esta tarefa agora' })
+  techniquesFor(@CurrentUser() userId: string, @Param('taskId', ParseObjectIdPipe) taskId: string) {
+    return this.techniques.forTask(userId, String(taskId));
+  }
+
+  @Post('techniques')
+  createTechnique(@CurrentUser() userId: string, @Body() body: TechniqueDto) {
+    return this.techniques.create(userId, body);
+  }
+
+  @Patch('techniques/:id')
+  updateTechnique(
+    @CurrentUser() userId: string,
+    @Param('id', ParseObjectIdPipe) id: string,
+    @Body() body: TechniqueDto,
+  ) {
+    return this.techniques.update(userId, String(id), body);
+  }
+
+  @Delete('techniques/:id')
+  removeTechnique(@CurrentUser() userId: string, @Param('id', ParseObjectIdPipe) id: string) {
+    return this.techniques.remove(userId, String(id));
+  }
+
+  @Post('patterns/technique')
+  @ApiOperation({ summary: 'Guardar um padrão como técnica, ligada à situação dele' })
+  techniqueFromPattern(@CurrentUser() userId: string, @Body() body: PatternKeyDto) {
+    return this.techniques.createFromPattern(userId, body.key);
   }
 
   @Get('load')
