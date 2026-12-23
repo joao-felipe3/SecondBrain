@@ -1,0 +1,90 @@
+/* Painéis do Espelho dentro da gaveta "Diário, Flow & Viés" */
+.patterns,
+.load,
+.techniques,
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.patterns,
+.load,
+.techniques {
+  gap: 1.1rem;
+  font-family: 'Poppins', sans-serif; /* a fonte antiga desenha o 1 como um i */
+  font-size: 0.9rem;
+}
+h4 {
+  margin: 0;
+  font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif;
+  font-size: 1rem;
+  color: #3f220a;
+}
+p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hint {
+  color: #5c3a1e;
+  font-size: 0.82rem;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid rgba(36, 16, 2, 0.22);
+  border-radius: 8px;
+  background: rgba(255, 249, 232, 0.72);
+  overflow-wrap: anywhere;
+}
+.active {
+  color: #35531a;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3rem 1rem;
+}
+.btn {
+  min-height: 2.1rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid #3f0c05;
+  border-radius: 6px;
+  background: linear-gradient(180deg, #982817, #611209);
+  color: #f8e3b4;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.link {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #6e1a0c;
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.btn:focus-visible,
+.link:focus-visible {
+  outline: 2px solid #8b2615;
+  outline-offset: 2px;
+}

@@ -1,14 +1,18 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
-import { ConversationQueryDto, DebriefAnswerDto } from './dto/mirror.dto';
+import { ConversationQueryDto, DebriefAnswerDto, PatternKeyDto } from './dto/mirror.dto';
 import { DebriefService } from './services/debrief.service';
+import { PatternsService } from './services/patterns.service';
 
 /** Espelho Metacognitivo (Fase 15B). Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
 @ApiTags('mirror')
 @Controller('mirror')
 export class MirrorController {
-  constructor(private readonly debrief: DebriefService) {}
+  constructor(
+    private readonly debrief: DebriefService,
+    private readonly patterns: PatternsService,
+  ) {}
 
   @Get('conversation')
   @ApiOperation({ summary: 'A conversa do dia, se alguma tarefa concluída fugiu do plano' })
@@ -20,5 +24,23 @@ export class MirrorController {
   @ApiOperation({ summary: 'Guardar as respostas da conversa; sem nenhuma, ela conta como pulada' })
   answer(@CurrentUser() userId: string, @Body() body: DebriefAnswerDto) {
     return this.debrief.answer(userId, body);
+  }
+
+  @Get('patterns')
+  @ApiOperation({ summary: 'O que se repete nos últimos 30 dias, e o que tem ajudado' })
+  patternsView(@CurrentUser() userId: string) {
+    return this.patterns.view(userId);
+  }
+
+  @Post('patterns/rule')
+  @ApiOperation({ summary: 'Confirmar a regra "se X, então Y" proposta para um padrão' })
+  confirmRule(@CurrentUser() userId: string, @Body() body: PatternKeyDto) {
+    return this.patterns.confirmRule(userId, body.key);
+  }
+
+  @Post('patterns/dismiss')
+  @ApiOperation({ summary: 'Deixar um padrão de lado por 30 dias' })
+  dismissPattern(@CurrentUser() userId: string, @Body() body: PatternKeyDto) {
+    return this.patterns.dismiss(userId, body.key);
   }
 }

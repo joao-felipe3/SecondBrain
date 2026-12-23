@@ -1,4 +1,4 @@
-import { IsIn, IsMongoId, IsOptional, Matches } from 'class-validator';
+import { IsIn, IsMongoId, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -15,6 +15,12 @@ export class ConversationQueryDto {
   @IsOptional()
   @Matches(DAY)
   day?: string;
+}
+
+export class PatternKeyDto {
+  @IsString()
+  @MaxLength(200)
+  key!: string;
 }
 
 /** Só categorias. Sem nenhuma resposta, a conversa conta como pulada. */

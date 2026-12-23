@@ -48,7 +48,7 @@
 
 .did-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(6.4rem, 1fr));
   gap: 0.35rem;
   padding: 0.22rem;
   border-radius: 8px;
