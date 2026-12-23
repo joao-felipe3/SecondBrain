@@ -16,3 +16,11 @@
   .text-shadow-white {
     text-shadow: 0 0 6px white;
   }
+
+/* Telas estreitas: com uma janela aberta (ou a Descarga), os botões flutuantes saem da frente. As do Vuetify
+   ficam de fora: já cobrem os botões e, depois de fechadas, continuam no documento. */
+@media (max-width: 960px) {
+  body:has([aria-modal='true']:not(.v-overlay *), .bd-panel) :is(.pw-root, .sentinel-pill, .room-nav) {
+    visibility: hidden;
+  }
+}

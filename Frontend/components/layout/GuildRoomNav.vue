@@ -1,10 +1,11 @@
 <template>
-  <!-- Barra global das salas: de qualquer sala (menos o saguão, que tem os portais) dá para ir a outra direto -->
+  <!-- Barra global das salas: de qualquer sala (menos o saguão, que tem os portais) dá para ir a outra direto.
+       Em telas estreitas ela também guarda as ações que no computador saem pelo teclado, e por isso vale no saguão -->
   <nav
-    v-if="current && current.id !== 'hall'"
+    v-if="current && (!inHall || compact)"
     class="room-nav"
-    :class="{ 'is-compact': compact, 'is-open': open }"
-    aria-label="Salas da guilda"
+    :class="{ 'is-compact': compact, 'is-open': open, 'in-hall': inHall }"
+    :aria-label="navLabel"
   >
     <!-- telas estreitas: um botão redondo com a sala atual abre a lista -->
     <button
@@ -12,15 +13,28 @@
       type="button"
       class="room-toggle"
       :aria-expanded="open"
-      aria-label="Salas da guilda"
+      :aria-label="navLabel"
       @click="open = !open"
     >
-      <span aria-hidden="true">{{ open ? '✕' : current.icon }}</span>
+      <span aria-hidden="true">{{ open ? '✕' : inHall ? '✒️' : current.icon }}</span>
     </button>
 
     <div v-show="!compact || open" class="room-links">
+      <template v-if="compact">
+        <button
+          v-for="action in quickActions"
+          :key="action.label"
+          type="button"
+          class="quick-action"
+          @click="runAction(action.run)"
+        >
+          <span class="room-icon" aria-hidden="true">{{ action.icon }}</span>
+          <span class="room-label">{{ action.label }}</span>
+        </button>
+      </template>
+
       <NuxtLink
-        v-for="(room, index) in GUILD_ROOMS"
+        v-for="(room, index) in inHall ? [] : GUILD_ROOMS"
         :key="room.id"
         :to="room.path"
         class="room-link"
@@ -36,6 +50,7 @@
 
       <!-- o herói e o inventário, de qualquer sala (tecla C) -->
       <button
+        v-if="!inHall"
         type="button"
         class="hero-link"
         :title="heroTitle"
@@ -56,6 +71,8 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { openSearch } from '~/composables/ui/useSearchPalette';
+import { useBrainDump } from '~/composables/useBrainDump';
 import { currentCharacter } from '~/composables/useCharacter';
 import { useAlertsStore } from '~/stores/alerts';
 import { usePlayerStore } from '~/stores/player';
@@ -88,6 +105,23 @@ const router = useRouter();
 const { playFootstepsStoneSound } = useGuildAudio();
 
 const current = computed(() => roomOf(route.path));
+/** no saguão as salas já estão nos portais e no diário: o botão só guarda as ações */
+const inHall = computed(() => current.value?.id === 'hall');
+const navLabel = computed(() => (inHall.value ? 'Ações rápidas' : 'Salas e ações da guilda'));
+
+/** no computador saem por `/` e Ctrl+Shift+B; no toque, por aqui */
+const brainDump = useBrainDump();
+const quickActions = computed(() => [
+  { icon: '🔎', label: 'Buscar', run: openSearch },
+  ...(brainDump.isEnabled.value
+    ? [{ icon: '🧠', label: 'Descarga', run: () => brainDump.toggleOpen(true) }]
+    : []),
+]);
+function runAction(run: () => void) {
+  open.value = false;
+  run();
+}
+
 /** telas estreitas: a barra vira um botão no canto, para não cobrir as barras de baixo das salas */
 const compact = ref(false);
 let narrow: MediaQueryList | null = null;
@@ -155,6 +189,7 @@ onBeforeUnmount(() => {
 }
 
 .room-link,
+.quick-action,
 .hero-link {
   display: inline-flex;
   align-items: center;
@@ -214,6 +249,13 @@ onBeforeUnmount(() => {
   color: hsl(25, 55%, 12%);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
   cursor: default;
+}
+
+.quick-action {
+  border: 0;
+  background: none;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .hero-link {
@@ -290,11 +332,56 @@ onBeforeUnmount(() => {
   border-radius: 8px;
   background: linear-gradient(180deg, hsl(24, 35%, 24%) 0%, hsl(20, 40%, 14%) 100%);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.55);
+  max-height: calc(100dvh - 9.5rem);
+  overflow-y: auto;
 }
 
-.room-nav.is-compact .room-link {
+.room-nav.is-compact .room-link,
+.room-nav.is-compact .quick-action,
+.room-nav.is-compact .hero-link {
+  flex: none;
   min-height: 2.75rem;
+  margin-left: 0;
   padding: 0 0.7rem;
+}
+
+.room-nav.is-compact .hero-link {
+  border-left: 0;
+}
+
+/* a última ação separa as ações das salas */
+.room-nav.is-compact:not(.in-hall) .quick-action:nth-last-child(1 of .quick-action) {
+  border-bottom: 1px solid hsla(38, 55%, 85%, 0.3);
+  border-radius: 4px 4px 0 0;
+}
+
+/* saguão: do lado do piso vazio, acima do diário de navegação e do aviso de arrastar */
+.room-nav.is-compact.in-hall {
+  right: auto;
+  left: 12px;
+  bottom: calc(186px + env(safe-area-inset-bottom));
+  align-items: flex-start;
+  /* a cena do saguão é uma camada fixa em 100 */
+  z-index: 110;
+}
+
+/* celular deitado: quase não há altura; o botão desce e a lista vira três colunas */
+@media (max-height: 500px) and (max-width: 960px) {
+  .room-nav.is-compact,
+  .room-nav.is-compact.in-hall {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  .room-nav.is-compact .room-links {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    max-height: calc(100dvh - 8.5rem);
+  }
+
+  .room-nav.is-compact:not(.in-hall) .quick-action:nth-last-child(1 of .quick-action) {
+    border-bottom: 0;
+    border-radius: 4px;
+  }
 }
 
 /* na lista aberta todos mostram o nome */

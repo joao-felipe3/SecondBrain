@@ -100,7 +100,7 @@ export function useReminders() {
     if (log.has('due')) return false;
     notifyUser({
       title: 'Revisão semanal',
-      body: 'Já faz mais de uma semana. Aperte R para revisar as tarefas.',
+      body: 'Já faz mais de uma semana. Abra a Revisão da semana na Sala de Campanhas (tecla R).',
       tag: 'weekly-review',
       fallbackType: 'info',
     });

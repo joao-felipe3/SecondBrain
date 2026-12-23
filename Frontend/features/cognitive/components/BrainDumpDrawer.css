@@ -155,3 +155,45 @@
   border-color: rgba(220, 96, 80, 0.6);
   color: #ffd6cf;
 }
+
+/* telas estreitas: o botão mora no menu das salas (GuildRoomNav) e a caixa abre como folha, na largura toda */
+@media (max-width: 960px) {
+  .bd-pill,
+  .bd-shortcut {
+    display: none;
+  }
+
+  .bd-panel {
+    position: fixed;
+    right: 8px;
+    bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    left: 8px;
+    width: auto;
+    max-width: 480px;
+    max-height: min(70dvh, 520px);
+    margin: 0 auto;
+  }
+
+  .bd-close,
+  .bd-add,
+  .bd-tab,
+  .bd-btn,
+  .bd-input {
+    min-height: 44px;
+  }
+
+  .bd-close,
+  .bd-btn--del {
+    min-width: 44px;
+  }
+
+  /* com letra menor que 16px o iPhone amplia a página ao tocar no campo */
+  .bd-input {
+    font-size: 1rem;
+  }
+
+  .bd-tab,
+  .bd-btn {
+    font-size: 0.85rem;
+  }
+}

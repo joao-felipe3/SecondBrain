@@ -70,7 +70,7 @@ Branch `feat/cloud-ready`. Guia em [DEPLOY.md](DEPLOY.md).
 
 - [x] Site e API no mesmo endereço, num processo só (`SITE_DIR`, `Backend/src/common/http/site.ts`).
 - [x] Imagem Docker, com HTTPS pelo Caddy no servidor próprio. O `start:prod` apontava para o arquivo errado e foi corrigido.
-- [ ] Imagem montada e testada no GitHub (`build.yml`, trabalho `image`). Roda quando o branch subir.
+- [x] Imagem montada e testada no GitHub (`build.yml`, trabalho `image`), no PR #82: 92,5 MB de memória em uso, de 512 MB.
 - [x] Endereço de quem acessa lido do proxy (`TRUST_PROXY_HOPS`): sem isso, os limites seriam um só para todos.
 - [x] `GET /health`, público, para a hospedagem e o aviso de queda.
 - [x] Log sem texto pessoal: sem a query dos pedidos, sem resposta da IA, sem nome de prova, tarefa ou pesquisa, e sem o nível de detalhe

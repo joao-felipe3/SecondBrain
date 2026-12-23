@@ -560,7 +560,7 @@ describe('lembrete da revisão semanal', () => {
     setReview(null);
     expect(useReminders().checkWeeklyReview(NOW)).toBe(true);
     expect(notices()).toEqual([
-      'Revisão semanal: Já faz mais de uma semana. Aperte R para revisar as tarefas.',
+      'Revisão semanal: Já faz mais de uma semana. Abra a Revisão da semana na Sala de Campanhas (tecla R).',
     ]);
     expect(useReminders().checkWeeklyReview(NOW)).toBe(false);
     expect(JSON.parse(window.localStorage.getItem(REVIEW_LOG_KEY)!).ids).toEqual(['due']);

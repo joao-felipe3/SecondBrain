@@ -13,7 +13,8 @@
 
       <!-- Versão Desktop: a sala da biblioteca é o palco; as baias recebem os tomos -->
       <!-- O palco vai para o body: fica acima do layout (que captura cliques) e abaixo da navegação lateral -->
-      <Teleport v-if="!isMobile" to="body">
+      <!-- só depois de montar: o que o servidor teleporta ficaria órfão no celular, por cima da grade -->
+      <Teleport v-if="mounted && !isMobile" to="body">
         <div class="library-canvas">
           <!-- Palco com a proporção da imagem, ampliado para cobrir toda a tela (como o saguão) -->
           <div class="library-stage">
@@ -126,6 +127,7 @@ import type { Project } from '~/models/Project';
 // Responsive
 const MOBILE_BREAKPOINT = 960;
 const isMobile = ref(false);
+const mounted = ref(false);
 
 function checkMobile() {
   if (typeof window !== 'undefined') {
@@ -135,6 +137,7 @@ function checkMobile() {
 
 onMounted(() => {
   checkMobile();
+  mounted.value = true;
   window.addEventListener('resize', checkMobile);
 
   // Open project modal if URL contains projectId & focus

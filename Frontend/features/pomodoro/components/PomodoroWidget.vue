@@ -1522,13 +1522,21 @@ onBeforeUnmount(() => {
   background: linear-gradient(180deg, #a63523, #6b1a10);
 }
 
-/* celular: o botão sobe para não ficar por cima da prancha de ações e das barras de baixo (como o da navegação de salas) */
-@media (max-width: 768px) {
+/* telas estreitas: o botão sobe para não ficar por cima da prancha de ações e das barras de baixo (como o da navegação de salas) */
+@media (max-width: 960px) {
   .pw-root {
     left: 12px;
     bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   }
+}
 
+@media (max-width: 960px) and (max-height: 500px) {
+  .pw-root {
+    bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 768px) {
   .pw-toggle {
     height: 44px;
   }
