@@ -31,7 +31,7 @@ export class ConflictError extends DomainError {
 
 /**
  * A IA recusou por limite de uso ou quota (vira 429, com o tempo de espera quando se sabe). Mantém `code: 'RATE_LIMIT'`
- * porque quem já tratava o erro antigo (ex.: o Quick Add) olha esse campo.
+ * porque quem já tratava o erro antigo (ex.: o Plano do dia) olha esse campo.
  */
 export class AiRateLimitError extends DomainError {
   readonly kind = 'ai_rate_limited' as const;

@@ -2,6 +2,8 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { ChroniclesService } from '../../chronicles/chronicles.service';
+import { ensureRoutineProject } from '../../projects/domain/routine-project';
+import { ProjectRepository } from '../../projects/repositories/project.repository';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { ConvertBrainDumpDto, CreateBrainDumpDto } from '../dto/cognitive.dto';
 import { BrainDumpItem, type BrainDumpStatus } from '../schemas/brain-dump-item.schema';
@@ -13,6 +15,7 @@ export class BrainDumpService {
     private readonly dumpModel: Model<BrainDumpItem>,
     private readonly tasks: TaskRepository,
     private readonly chronicles: ChroniclesService,
+    private readonly projects: ProjectRepository,
   ) {}
 
   async list(userId: string, status?: string) {
@@ -90,6 +93,8 @@ export class BrainDumpService {
     let nextStatus: BrainDumpStatus = 'converted';
 
     if (dto.target === 'task') {
+      // sem projeto pedido, vai para o Cotidiano, como a tarefa avulsa criada no mural
+      const project = dto.projectId?.trim() || (await ensureRoutineProject(this.projects)).id;
       const createdTask = await this.tasks.create({
         userId,
         name: existing.text.slice(0, 140),
@@ -106,7 +111,7 @@ export class BrainDumpService {
         recurrency: 'no-recurrence',
         isRecurringInstance: false,
         recurringState: 'pending',
-        project: dto.projectId?.trim() || undefined,
+        project,
       });
       createdId = String(createdTask.id || createdTask._id);
     } else if (dto.target === 'note') {

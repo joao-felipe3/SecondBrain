@@ -3,9 +3,8 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import DayClosing from '~/features/day/components/DayClosing.vue';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
-import { addDays } from '~/composables/utils/dayKeys';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { useTaskStore } from '~/stores/task';
-import { todayKey } from '~/composables/utils/quickAddParser';
 import {
   editedRange,
   suggestionText,

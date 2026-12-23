@@ -41,12 +41,13 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       const chronicles: any = {
         createQuickNote: jest.fn(async (_u: string, input: any) => ({ _id: 'note-77', ...input })),
       };
-      const service = new BrainDumpService(dumpModel, tasks, chronicles);
-      return { service, tasks, chronicles };
+      const projects: any = { findOrCreate: jest.fn(async () => ({ id: 'cotidiano' })) };
+      const service = new BrainDumpService(dumpModel, tasks, chronicles, projects);
+      return { service, tasks, chronicles, projects };
     }
 
     it('recusa captura vazia e converte para tarefa, nota e parking-lot', async () => {
-      const { service, tasks, chronicles } = makeDumpHarness();
+      const { service, tasks, chronicles, projects } = makeDumpHarness();
       await expect(service.create('u1', { text: '   ' })).rejects.toThrow(BadRequestException);
 
       const validId = '507f1f77bcf86cd799439011';
@@ -69,6 +70,11 @@ describe('Fase 12 Fatia 4 — Serviços Cognitivos (Unitário)', () => {
       const resTask = await service.convert('u1', validId, { target: 'task' });
       expect(resTask.createdId).toBe('task-99');
       expect(tasks.create).toHaveBeenCalledTimes(1);
+      // sem projeto pedido, a tarefa vai para o Cotidiano; com projeto, para ele
+      expect(tasks.create.mock.calls[0][0].project).toBe('cotidiano');
+      await service.convert('u1', validId, { target: 'task', projectId: 'p1' });
+      expect(tasks.create.mock.calls[1][0].project).toBe('p1');
+      expect(projects.findOrCreate).toHaveBeenCalledTimes(1);
 
       const resNote = await service.convert('u1', validId2, { target: 'note' });
       expect(resNote.createdId).toBe('note-77');

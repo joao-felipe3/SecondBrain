@@ -18,8 +18,6 @@ export const PRODUCTIVITY_LIMITS = {
   idleMinutes: { min: 1, max: 240 },
   /** Minutos de trabalho que cabem num dia (base dos blocos e do replanejamento). */
   dailyCapacityMinutes: { min: 30, max: 1440 },
-  /** Chamadas de IA por dia no Quick Add (os créditos são finitos); 0 desliga a IA e deixa só as regras locais. */
-  quickAddAiMaxPerDay: { min: 0, max: 500 },
   /** Chamadas de IA por dia no Gerador de Masmorras (Fase 10); 0 usa só geração procedural local. */
   rpgAiMaxPerDay: { min: 0, max: 500 },
   /** Hora do dia (0 a 23) a partir da qual o lembrete de prazo pode aparecer. */
@@ -156,7 +154,6 @@ export const SETTINGS_DEFAULTS = {
   pomodoroLongBreakMin: 15,
   idleMinutes: 30,
   dailyCapacityMinutes: 240,
-  quickAddAiMaxPerDay: 30,
   rpgAiMaxPerDay: 20,
   deadlineReminderHour: 9,
   shutdownHour: 22,
@@ -167,6 +164,8 @@ export const SETTINGS_DEFAULTS = {
   planWeightDependencies: 100,
   /** A lista "Hoje" mostra só as 7 mais importantes (o resto fica em "mais N"). */
   minimalToday: true,
+  /** O botão "Explicar com IA" do Plano do dia (só roda quando a pessoa pede). */
+  dayPlanAiEnabled: true,
   notifyDeadline: true,
   notifyIdle: false,
   notifyShutdown: true,

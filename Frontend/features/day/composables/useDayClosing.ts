@@ -3,8 +3,7 @@
 import { computed, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
-import { todayKey } from '~/composables/utils/quickAddParser';
-import { addDays } from '~/composables/utils/dayKeys';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import {
   DEFAULT_DESTINATION,
   LATE_DISMISSED_KEY,

@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
 import { buildDayPlanExplainPrompt } from '../../prompts/tasks/day-plan-explain.prompts';
 import { generateValidated } from '../../guardrails/validated-generation';
-import { classifyAiFailure } from './quick-add-ai.service';
+import { classifyAiFailure } from '../core/ai-failure.util';
 
 export interface ExplainTask {
   id: string;

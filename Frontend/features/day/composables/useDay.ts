@@ -3,8 +3,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
-import { addDays } from '~/composables/utils/dayKeys';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { useDayPlan } from '~/composables/useDayPlan';
 import {
   allocateDay,

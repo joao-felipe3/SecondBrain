@@ -10,6 +10,9 @@ export function dayKey(date: Date): DayKey {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
+/** Hoje, como dia local. */
+export const todayKey = (now: Date = new Date()): DayKey => dayKey(now);
+
 /** Data (meio-dia local, longe das viradas de horário de verão) de um dia. */
 export function dayToDate(key: DayKey): Date {
   const [y, m, d] = key.split('-').map(Number);

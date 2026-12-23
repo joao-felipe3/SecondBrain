@@ -10,8 +10,7 @@ import { resetPomodoroState } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { exitFocusMode } from '~/composables/ui/useFocusMode';
 import { clearNotices, useNotices } from '~/composables/ui/useNotice';
-import { todayKey } from '~/composables/utils/quickAddParser';
-import { dayToDeadline } from '~/composables/utils/dayKeys';
+import { dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
 import { useTaskStore } from '~/stores/task';
 
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), alertsLoad: vi.fn() }));
@@ -452,6 +451,16 @@ describe('useDayPlan: explicar com IA', () => {
     const top = wrapper.find('[aria-label="Para o dia"]');
     expect(top.find('.note').text()).toContain('Comece pelo que vence hoje.');
     expect(top.find('.why').text()).toBe('Libera outras duas tarefas.');
+  });
+
+  it('com a IA do plano desligada nas configurações, o botão some e o plano continua', async () => {
+    useSettings().settings.value = { dayPlanAiEnabled: false } as any;
+    api.get.mockResolvedValue({ data: serverPlan(), error: null });
+    wrapper = mount(AgendaPlan, { props: { day: TODAY } });
+    await flushPromises();
+    const top = wrapper.find('[aria-label="Para o dia"]');
+    expect(top.find('.card').exists()).toBe(true);
+    expect(top.find('.more').exists()).toBe(false);
   });
 });
 

@@ -102,7 +102,7 @@ export class DayPlanService {
     const plan = await this.getPlan(query);
     const userId = userIdOr(query.userId);
     const settings = await this.settings.getSettings(userId).catch(() => null);
-    const aiEnabled = (settings?.quickAddAiMaxPerDay ?? 30) > 0;
+    const aiEnabled = settings?.dayPlanAiEnabled !== false;
     return this.explainAi.explain(
       {
         userId,

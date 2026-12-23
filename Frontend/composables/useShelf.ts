@@ -2,7 +2,7 @@
 import { ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { getUserId } from '~/composables/utils/userId';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { todayKey } from '~/composables/utils/dayKeys';
 
 export interface ShelfItem {
   id: string;

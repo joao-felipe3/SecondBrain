@@ -9,7 +9,7 @@ escolha de produto ou de tela. As recomendações não foram aplicadas. O que j�
 ### 1. Tarefa vaga: avisar ou bloquear? (16) — decidida em 23/12/2026
 
 Só avisar. O aviso aparece ao criar uma tarefa pelo formulário, quando "Não estava claro o que fazer" virou padrão, e leva ao
-critério de sucesso. Nunca impede de salvar. O "adicionar rápido" fica sem aviso, para continuar rápido.
+critério de sucesso. Nunca impede de salvar. A Caixa de Descarga fica sem aviso, para continuar rápida.
 
 ### 2. Ansiedade ou vontade de evitar: onde a ajuda começa? (18)
 

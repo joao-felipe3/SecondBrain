@@ -101,10 +101,8 @@ async function onRemove(template: TaskTemplate) {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  max-height: 200px;
   margin: 0;
   padding: 0;
-  overflow-y: auto;
   list-style: none;
 }
 
@@ -160,5 +158,30 @@ async function onRemove(template: TaskTemplate) {
 
 .tm-link--danger {
   color: hsl(355, 55%, 38%);
+}
+
+/* no celular o nome fica com a linha inteira e as ações vão juntas para a de baixo, altas o bastante para o dedo */
+@media (max-width: 768px) {
+  .tm-item {
+    gap: 0 1rem;
+  }
+
+  .tm-item + .tm-item {
+    padding-top: 0.5rem;
+    border-top: 1px dashed hsl(30, 40%, 70%);
+  }
+
+  .tm-name,
+  .tm-input {
+    flex-basis: 100%;
+  }
+
+  .tm-input {
+    margin-bottom: 0.4rem;
+  }
+
+  .tm-link {
+    min-height: 40px;
+  }
 }
 </style>

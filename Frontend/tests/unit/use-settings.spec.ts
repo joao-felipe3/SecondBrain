@@ -112,13 +112,13 @@ describe('useSettings', () => {
   });
 });
 
-describe('useSettings: limite de IA do Quick Add', () => {
-  it('o padrão é 30 por dia e o que o servidor mandou vale', async () => {
+describe('useSettings: IA do Plano do dia', () => {
+  it('começa ligada e o que o servidor mandou vale', async () => {
     resetSettingsState();
-    expect(DEFAULT_SETTINGS.quickAddAiMaxPerDay).toBe(30);
-    http.get.mockResolvedValue({ quickAddAiMaxPerDay: 0 });
+    expect(DEFAULT_SETTINGS.dayPlanAiEnabled).toBe(true);
+    http.get.mockResolvedValue({ dayPlanAiEnabled: false });
     const { fetchSettings, effective } = useSettings();
     await fetchSettings('u');
-    expect(effective.value.quickAddAiMaxPerDay).toBe(0); // 0 desliga a IA e não vira o padrão
+    expect(effective.value.dayPlanAiEnabled).toBe(false);
   });
 });

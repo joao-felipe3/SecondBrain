@@ -97,10 +97,8 @@ describe('SettingsDialog.vue', () => {
     expect(vmOf(wrapper).isSilenced).toBe(true);
   });
 
-  it('should start the Quick Add AI limit at 30 per day and send it when saving', async () => {
-    expect(vmOf(wrapper).localSettings.quickAddAiMaxPerDay).toBe(30);
-    vmOf(wrapper).localSettings.quickAddAiMaxPerDay = 0;
-    expect(vmOf(wrapper).localSettings.quickAddAiMaxPerDay).toBe(0);
+  it('should start with the day plan AI on', async () => {
+    expect(vmOf(wrapper).localSettings.dayPlanAiEnabled).toBe(true);
   });
 
   it('should start the reminder settings with their defaults and let the permission be asked', async () => {

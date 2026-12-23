@@ -205,7 +205,6 @@ describe('SettingsService', () => {
         pomodoroLongBreakMin: 15,
         idleMinutes: 30,
         dailyCapacityMinutes: 240,
-        quickAddAiMaxPerDay: 30,
         deadlineReminderHour: 9,
         shutdownHour: 22,
         deadlineReminderLeadDays: 0,
@@ -214,6 +213,7 @@ describe('SettingsService', () => {
         planWeightWave: 100,
         planWeightDependencies: 100,
         minimalToday: true,
+        dayPlanAiEnabled: true,
         notifyDeadline: true,
         notifyIdle: false,
         notifyShutdown: true,
@@ -244,9 +244,15 @@ describe('SettingsService', () => {
         planWeightDeadline: 300,
         planWeightWave: 50,
         minimalToday: false,
+        dayPlanAiEnabled: false,
       });
-      expect(out).toEqual({ planWeightDeadline: 200, planWeightWave: 50, minimalToday: false });
-      const bad = await service.updateSettings('u', { minimalToday: 'não' } as any);
+      expect(out).toEqual({
+        planWeightDeadline: 200,
+        planWeightWave: 50,
+        minimalToday: false,
+        dayPlanAiEnabled: false,
+      });
+      const bad = await service.updateSettings('u', { minimalToday: 'não', dayPlanAiEnabled: 0 } as any);
       expect(bad).toEqual({});
     });
   });
@@ -261,10 +267,10 @@ describe('SettingsService', () => {
       expect(clampSetting('idleMinutes', 241)).toBe(240);
     });
 
-    it('should accept 0 for the Quick Add AI limit (it turns the AI off) and cap it at 500', () => {
-      expect(clampSetting('quickAddAiMaxPerDay', 0)).toBe(0);
-      expect(clampSetting('quickAddAiMaxPerDay', -3)).toBe(0);
-      expect(clampSetting('quickAddAiMaxPerDay', 501)).toBe(500);
+    it('should accept 0 for the dungeon AI limit (it turns the AI off) and cap it at 500', () => {
+      expect(clampSetting('rpgAiMaxPerDay', 0)).toBe(0);
+      expect(clampSetting('rpgAiMaxPerDay', -3)).toBe(0);
+      expect(clampSetting('rpgAiMaxPerDay', 501)).toBe(500);
     });
 
     it('should keep the reminder hour in 0 to 23 and the lead days in 0 or 1', () => {

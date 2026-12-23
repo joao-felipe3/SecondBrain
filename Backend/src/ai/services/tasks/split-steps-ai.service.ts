@@ -5,7 +5,7 @@ import {
   type SplitStepsPromptParams,
 } from '../../prompts/tasks/split-steps.prompts';
 import { generateValidated } from '../../guardrails/validated-generation';
-import { classifyAiFailure } from './quick-add-ai.service';
+import { classifyAiFailure } from '../core/ai-failure.util';
 
 export type SplitStepsUnavailableReason = 'daily-limit' | 'credits' | 'rate-limit' | 'ai-error';
 

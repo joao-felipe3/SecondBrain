@@ -3,9 +3,8 @@ import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import { computed } from 'vue';
 import DayRoom from '~/features/day/components/DayRoom.vue';
-import { todayKey } from '~/composables/utils/quickAddParser';
 import { resetPhoneLayout } from '~/composables/ui/usePhoneLayout';
-import { addDays } from '~/composables/utils/dayKeys';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 
 const TODAY = todayKey();
 const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
