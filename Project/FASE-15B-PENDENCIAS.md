@@ -44,12 +44,11 @@ Três perguntas opcionais, por um botão "Completar" no fim da aba "Padrões": o
 pessoa acha que rende mais ([ADR-030](adr/030-self-reported-baseline.md)). As respostas não vão para a IA e ainda não mudam nada
 no plano.
 
-### 7. Como é o plano de 4 a 8 semanas? (28)
+### 7. Como é o plano de 4 a 8 semanas? (23, 28) — decidida em 23/12/2026
 
-- **Ficou de fora:** o plano inteiro.
-- **Pergunta:** quem escolhe a habilidade principal e a de apoio, a pessoa ou o app? E onde o plano mora?
-- **Recomendação:** a pessoa escolhe, com o app sugerindo. Um plano por vez, na mesma gaveta.
-- **Falta:** grande.
+Um plano por vez, criado só pela pessoa: um projeto principal com meta de horas por semana, um de apoio e um hábito opcionais
+([ADR-031](adr/031-cycle-plan.md)). As tarefas dele sobem um pouco no Plano do dia, abaixo de qualquer prazo, e dá para desligar.
+O plano fica na aba "Plano" da gaveta, com uma linha no Gabinete do Dia e um bloco na revisão semanal.
 
 ## Escolhas de tela a confirmar
 
@@ -77,6 +76,8 @@ Cada grupo está num lugar só do código. Precisam de uso real para acertar.
 | Esforço quando não há resposta nem previsão           | 5 de 10                             | `LOAD_TUNING`       |
 | Semana leve: duração e quanto cabe no plano           | 7 dias, 70%                         | `LIGHT_WEEK_TUNING` |
 | Semanas pesadas seguidas para sugerir a leve          | 3, cada uma 1,3 vez o costume       | `LIGHT_WEEK_TUNING` |
+| Plano: limites da meta e dias por trás da sugestão    | 30 min a 40 h por semana, 28 dias   | `CYCLE_TUNING`      |
+| Plano: quanto a tarefa sobe no Plano do dia           | 9 no principal, 5 no apoio          | `DAY_PLAN_WEIGHTS`  |
 | Diferença mínima de tempo para propor a conversa      | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`    |
 | Foco necessário para dizer a melhor parte do dia      | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING`   |
 | Adiamentos para sugerir uma técnica sem etiqueta      | 2                                   | `STUCK_POSTPONES`   |

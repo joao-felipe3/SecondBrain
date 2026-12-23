@@ -111,6 +111,11 @@ const TELAS = {
     why: () =>
       'A sua carga recente está bem acima do seu costume, ou ficou acima dele por três semanas seguidas. Espera se outra ajuda já estiver na vez.',
   },
+  'cycle-plan': {
+    name: 'Tarefas do seu plano',
+    why: () =>
+      'Você montou um plano de algumas semanas, e a meta desta semana ainda não foi cumprida. O plano pesa menos que qualquer prazo, e nenhuma tarefa sai da lista por causa dele.',
+  },
   'small-wins': {
     name: 'Modo vitórias pequenas',
     why: () =>
