@@ -1,6 +1,12 @@
 // Textos e contas da aba Foco (dados de GET /evolution/focus; ver Backend/src/evolution/rules/focus.util.ts).
 import { DOPAMINE_CATEGORY_LABELS, type DopamineCategoryId } from '~/composables/useMonitoring';
-import { clock, type EvolutionPeriod, type RankedRow } from '~/features/evolution/utils/evolution';
+import {
+  clock,
+  plural,
+  type EvolutionPeriod,
+  type RankedRow,
+  type Reading,
+} from '~/features/evolution/utils/evolution';
 
 const TROUBLE_LABELS = {
   notification: 'Avisos e notificações',
@@ -46,15 +52,9 @@ export interface EvolutionFocusView {
   };
 }
 
-/** O que um gráfico tem a dizer: a frase, ou o que falta para haver uma. */
-export interface Reading {
-  finding: string;
-  unknown: string;
-}
 const known = (finding: string): Reading => ({ finding, unknown: '' });
 const missing = (unknown: string): Reading => ({ finding: '', unknown });
 
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0);
 const percent = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
 

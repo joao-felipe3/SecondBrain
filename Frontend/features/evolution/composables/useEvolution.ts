@@ -6,9 +6,10 @@ import type {
   EvolutionTimeView,
 } from '~/features/evolution/utils/evolution';
 import type { EvolutionFocusView } from '~/features/evolution/utils/focus';
+import type { EvolutionTasksView } from '~/features/evolution/utils/tasks';
 
 export type LoadState = 'loading' | 'failed' | 'ready';
-export type EvolutionTab = 'time' | 'focus';
+export type EvolutionTab = 'time' | 'focus' | 'tasks';
 
 /** Uma leitura da tela. `isValid` recusa uma resposta que não tem o formato esperado. */
 function useReading<T>(path: () => string, isValid: (data: T) => boolean) {
@@ -52,12 +53,17 @@ export function useEvolution() {
     ({ troubles }) => Array.isArray(troubles),
   );
 
-  const loadTab = () =>
-    tab.value === 'time' ? Promise.all([time.ensure(), projects.ensure()]) : focus.ensure();
+  const tasks = useReading<EvolutionTasksView>(
+    () => `/evolution/tasks?weeks=${period.value}`,
+    ({ stuck }) => Array.isArray(stuck),
+  );
+
+  const readings = { time: [time, projects], focus: [focus], tasks: [tasks] };
+  const loadTab = () => Promise.all(readings[tab.value].map((reading) => reading.ensure()));
   watch([tab, period], loadTab);
   onMounted(loadTab);
 
-  /** O último dia que entra nas contas, igual nas duas abas. */
-  const until = computed(() => (time.data.value ?? focus.data.value)?.until ?? null);
-  return { tab, period, time, projects, focus, until };
+  /** O último dia que entra nas contas, igual em todas as abas. */
+  const until = computed(() => (time.data.value ?? focus.data.value ?? tasks.data.value)?.until ?? null);
+  return { tab, period, time, projects, focus, tasks, until };
 }

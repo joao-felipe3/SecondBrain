@@ -47,7 +47,13 @@
           @retry="projects.load"
         />
       </template>
-      <FocusPanels v-else :view="focus.data.value" :state="focus.state.value" @retry="focus.load" />
+      <FocusPanels
+        v-else-if="tab === 'focus'"
+        :view="focus.data.value"
+        :state="focus.state.value"
+        @retry="focus.load"
+      />
+      <TasksPanels v-else :view="tasks.data.value" :state="tasks.state.value" @retry="tasks.load" />
     </main>
     <ChartTip />
   </div>
@@ -59,16 +65,18 @@ import ChartTip from '~/features/evolution/components/ChartTip.vue';
 import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue';
 import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
 import ProjectsPanel from '~/features/evolution/components/ProjectsPanel.vue';
+import TasksPanels from '~/features/evolution/components/TasksPanels.vue';
 import TimePanel from '~/features/evolution/components/TimePanel.vue';
 import WherePanel from '~/features/evolution/components/WherePanel.vue';
 import { useEvolution } from '~/features/evolution/composables/useEvolution';
 import { PERIODS, longDay } from '~/features/evolution/utils/evolution';
 
-const { tab, period, time, projects, focus, until } = useEvolution();
+const { tab, period, time, projects, focus, tasks, until } = useEvolution();
 
 const TABS = [
   { value: 'time', label: 'Tempo' },
   { value: 'focus', label: 'Foco' },
+  { value: 'tasks', label: 'Tarefas' },
 ] as const;
 
 /** Recorte da prateleira de poções da Taverna: `Shop-expandido.webp`, caixa (0, 575, 1345, 1135), qualidade 84. */

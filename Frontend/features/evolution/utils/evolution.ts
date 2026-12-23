@@ -75,6 +75,14 @@ export function clock(minutes: number): string {
   return rest ? `${hours}h${String(rest).padStart(2, '0')}` : `${hours}h`;
 }
 
+export const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
+
+/** O que um gráfico tem a dizer: a frase, ou o que falta para haver uma. */
+export interface Reading {
+  finding: string;
+  unknown: string;
+}
+
 export const decimal = (n: number): string => String(Math.round(n * 10) / 10).replace('.', ',');
 
 const shortDay = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`;
@@ -85,31 +93,40 @@ const WEEKS_PER_BLOCK = 4;
 /** Mais colunas do que isto não cabem com folga no celular. */
 const MAX_WEEK_COLUMNS = 16;
 
-/** As colunas do gráfico, da mais antiga para a mais nova. Os blocos contam a partir da semana mais recente. */
-export function timePoints(weeks: readonly EvolutionWeek[]): TimePoint[] {
-  if (weeks.length <= MAX_WEEK_COLUMNS) {
-    return weeks.map((week) => ({
-      label: shortDay(week.from),
-      title: `Semana de ${weekLabel(week)}`,
-      quest: week.quest,
-      upkeep: week.upkeep,
-    }));
+interface Week {
+  from: string;
+  to: string;
+}
+export interface ChartBlock<T extends Week> {
+  label: string;
+  span: Week;
+  weeks: T[];
+}
+
+/** Uma semana por coluna, ou blocos de quatro quando não caberiam. Os blocos contam a partir da semana mais recente. */
+export function chartBlocks<T extends Week>(weeks: readonly T[]): ChartBlock<T>[] {
+  const size = weeks.length > MAX_WEEK_COLUMNS ? WEEKS_PER_BLOCK : 1;
+  const blocks: ChartBlock<T>[] = [];
+  for (let end = weeks.length; end > 0; end -= size) {
+    const block = weeks.slice(Math.max(0, end - size), end);
+    const span = { from: block[0]!.from, to: block.at(-1)!.to };
+    blocks.unshift({ label: shortDay(span.from), span, weeks: block });
   }
-  const points: TimePoint[] = [];
-  for (let end = weeks.length; end > 0; end -= WEEKS_PER_BLOCK) {
-    const block = weeks.slice(Math.max(0, end - WEEKS_PER_BLOCK), end);
-    const [first, last] = [block[0]!, block[block.length - 1]!];
+  return blocks;
+}
+
+/** As colunas do gráfico de tempo, da mais antiga para a mais nova. */
+export const timePoints = (weeks: readonly EvolutionWeek[]): TimePoint[] =>
+  chartBlocks(weeks).map(({ label, span, weeks: block }) => {
     const mean = (key: 'quest' | 'upkeep') =>
       Math.round(block.reduce((sum, week) => sum + week[key], 0) / block.length);
-    points.unshift({
-      label: shortDay(first.from),
-      title: `Média por semana de ${weekLabel({ from: first.from, to: last.to })}`,
+    return {
+      label,
+      title: `${block.length > 1 ? 'Média por semana' : 'Semana'} de ${weekLabel(span)}`,
       quest: mean('quest'),
       upkeep: mean('upkeep'),
-    });
-  }
-  return points;
-}
+    };
+  });
 
 const STEPS = [15, 30, 60, 120, 180, 240, 300, 600, 900, 1200, 1800, 2400];
 
@@ -120,7 +137,6 @@ export function timeTicks(max: number): number[] {
   return Array.from({ length: count + 1 }, (_, i) => i * step);
 }
 
-const weeksText = (n: number) => (n === 1 ? '1 semana' : `${n} semanas`);
 const inPeriod = (n: number) => (n === 52 ? 'no último ano' : `nas últimas ${n} semanas`);
 const inBefore = (n: number) => (n === 52 ? 'no ano anterior' : `nas ${n} anteriores`);
 
@@ -131,7 +147,7 @@ export function timeFinding(view: EvolutionTimeView): string {
     const before = clock(view.before.minutes / view.period);
     return `Média de ${mean} por semana ${inPeriod(view.period)}. Eram ${before} ${inBefore(view.period)}.`;
   }
-  const start = `Média de ${mean} por semana em ${weeksText(view.weeks.length)}.`;
+  const start = `Média de ${mean} por semana em ${plural(view.weeks.length, 'semana', 'semanas')}.`;
   return view.usual === null
     ? `${start} O seu normal aparece depois de 4 semanas.`
     : `${start} Ainda não há um período anterior completo para comparar.`;
