@@ -6,6 +6,7 @@ import { MongoMemoryServer } from 'mongodb-memory-server';
 import { Types, type Connection } from 'mongoose';
 import * as request from 'supertest';
 import { EvolutionFocusService } from '@src/evolution/services/evolution-focus.service';
+import { EvolutionTasksService } from '@src/evolution/services/evolution-tasks.service';
 import { EvolutionTimeService } from '@src/evolution/services/evolution-time.service';
 
 jest.setTimeout(120_000);
@@ -21,6 +22,7 @@ describe('Evolução (Fase 17)', () => {
   let conn: Connection;
   let time: EvolutionTimeService;
   let focus: EvolutionFocusService;
+  let tasks: EvolutionTasksService;
 
   beforeAll(async () => {
     mongo = await MongoMemoryServer.create();
@@ -34,6 +36,7 @@ describe('Evolução (Fase 17)', () => {
     conn = app.get<Connection>(getConnectionToken());
     time = app.get(EvolutionTimeService);
     focus = app.get(EvolutionFocusService);
+    tasks = app.get(EvolutionTasksService);
   });
 
   afterAll(async () => {
@@ -42,7 +45,14 @@ describe('Evolução (Fase 17)', () => {
   });
 
   beforeEach(async () => {
-    for (const name of ['pomodoro_sessions', 'tasks', 'projects', 'context_signals', 'ema_checkins']) {
+    for (const name of [
+      'pomodoro_sessions',
+      'tasks',
+      'projects',
+      'context_signals',
+      'ema_checkins',
+      'debriefs',
+    ]) {
       await conn.collection(name).deleteMany({});
     }
   });
@@ -171,6 +181,65 @@ describe('Evolução (Fase 17)', () => {
     expect(view.needs.minInterruptions).toBe(8);
   });
 
+  it('compara o previsto com o tempo da tarefa inteira, e lê só as respostas desta pessoa', async () => {
+    const done = (at: string, extra: object = {}) =>
+      task({
+        isConcluded: true,
+        status: 'done',
+        statusUpdatedAt: new Date(at),
+        pomodorosPlanned: 2,
+        ...extra,
+      });
+    const essay = await done('2026-12-15T18:00:00.000Z');
+    await work('2026-11-23T12:00:00.000Z', 30, { taskId: essay }); // antes da semana em que terminou
+    await work('2026-12-15T12:00:00.000Z', 45, { taskId: essay });
+    const quick = await done('2026-12-16T18:00:00.000Z', { pertExpectedMinutes: 100 });
+    await work('2026-12-16T12:00:00.000Z', 90, { taskId: quick });
+    await done('2026-12-16T18:00:00.000Z'); // sem tempo registrado
+    const dishes = await done('2026-12-16T18:00:00.000Z', { kind: 'upkeep' });
+    await work('2026-12-16T13:00:00.000Z', 99, { taskId: dishes });
+    const odd = await done('2026-12-17T18:00:00.000Z');
+    await work('2026-12-17T12:00:00.000Z', 300, { taskId: odd });
+    const running = await done('2026-12-22T18:00:00.000Z'); // semana em curso
+    await work('2026-12-22T12:00:00.000Z', 300, { taskId: running });
+    const talk = (day: string, extra: object) =>
+      conn
+        .collection('debriefs')
+        .insertOne({ userId: USER, taskId: day, day, skipped: false, ...extra });
+    await talk('2026-12-17', { taskId: odd, bottleneck: 'fatigue', estimate: 'one-off', fix: 'split' });
+    await talk('2026-12-16', { bottleneck: 'too-big', worked: 'split' });
+    await talk('2026-12-15', { bottleneck: 'too-big', worked: null });
+    await talk('2026-12-14', { bottleneck: null, skipped: true });
+    await talk('2026-12-22', { bottleneck: 'unclear' }); // semana em curso
+    await talk('2026-12-18', { userId: 'outra-pessoa', bottleneck: 'unclear' });
+
+    const totals = { tasks: 2, close: 1, planned: 150, actual: 165 };
+    const view = await tasks.view(USER, 12, NOW);
+    expect(view.estimates.weeks).toHaveLength(4);
+    expect(view.estimates.weeks[3]).toEqual({ from: '2026-12-14', to: '2026-12-20', ...totals });
+    expect(view.estimates).toMatchObject({ now: totals, before: null });
+    expect(view.stuck).toEqual([
+      { id: 'too-big', count: 2 },
+      { id: 'fatigue', count: 1 },
+    ]);
+    expect(view.helped).toEqual([{ id: 'split', count: 1 }]);
+  });
+
+  it('a previsão só tem período anterior quando o histórico cobre os dois', async () => {
+    await work('2026-10-26T12:00:00.000Z', 5);
+    const old = await task({
+      isConcluded: true,
+      status: 'done',
+      statusUpdatedAt: new Date('2026-11-10T12:00:00.000Z'),
+      pomodorosPlanned: 1,
+    });
+    await work('2026-11-10T10:00:00.000Z', 50, { taskId: old });
+    const { estimates } = await tasks.view(USER, 4, NOW);
+    expect(estimates.weeks).toHaveLength(4);
+    expect(estimates.now.tasks).toBe(0);
+    expect(estimates.before).toEqual({ tasks: 1, close: 0, planned: 25, actual: 50 });
+  });
+
   it('as rotas respondem e recusam um período que não existe', async () => {
     const http = request(app.getHttpServer());
     const ok = await http.get('/evolution/time').expect(200);
@@ -181,6 +250,12 @@ describe('Evolução (Fase 17)', () => {
       period: 4,
       troubles: [],
       screens: { weeks: 0, categories: [] },
+    });
+    expect((await http.get('/evolution/tasks').expect(200)).body).toMatchObject({
+      period: 12,
+      estimates: { weeks: [], before: null },
+      stuck: [],
+      helped: [],
     });
     expect((await http.get('/evolution/projects').expect(200)).body).toEqual({
       projects: [],

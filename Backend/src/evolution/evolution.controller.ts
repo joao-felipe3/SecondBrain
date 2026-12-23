@@ -4,6 +4,7 @@ import { CurrentUser } from '../shared/user/current-user.decorator';
 import { EvolutionPeriodDto } from './dto/evolution.dto';
 import { EvolutionFocusService } from './services/evolution-focus.service';
 import { EvolutionProjectsService } from './services/evolution-projects.service';
+import { EvolutionTasksService } from './services/evolution-tasks.service';
 import { EvolutionTimeService } from './services/evolution-time.service';
 
 /** Tela Evolução (Fase 17, item 3). Só leitura. Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
@@ -13,6 +14,7 @@ export class EvolutionController {
   constructor(
     private readonly time: EvolutionTimeService,
     private readonly focus: EvolutionFocusService,
+    private readonly tasks: EvolutionTasksService,
     private readonly projects: EvolutionProjectsService,
   ) {}
 
@@ -28,6 +30,12 @@ export class EvolutionController {
   })
   focusView(@CurrentUser() userId: string, @Query() query: EvolutionPeriodDto) {
     return this.focus.view(userId, query.weeks);
+  }
+
+  @Get('tasks')
+  @ApiOperation({ summary: 'Previsão contra tempo registrado, onde travou e o que funcionou' })
+  tasksView(@CurrentUser() userId: string, @Query() query: EvolutionPeriodDto) {
+    return this.tasks.view(userId, query.weeks);
   }
 
   @Get('projects')
