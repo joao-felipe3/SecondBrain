@@ -9,7 +9,7 @@ import { getPrompt } from '@src/ai/registry/prompt-registry';
 import { AiRateLimitError } from '@src/shared/errors';
 
 const pert = getPrompt('tasks.pert-estimate');
-const quickAdd = getPrompt('tasks.quick-add');
+const draft = getPrompt('tasks.draft');
 
 /** Gerador falso: devolve as respostas na ordem. */
 const generatorOf = (...answers: Array<string | Error>) => {
@@ -59,7 +59,7 @@ describe('guardrails da saída da IA (Fase 7, Onda D, item 10)', () => {
     it('número fora da faixa e enum fora da lista são rejeitados', () => {
       expect(parseAiOutput(pert, '{"optimistic": -5, "likely": 60, "pessimistic": 90}').ok).toBe(false);
       expect(parseAiOutput(pert, '{"optimistic": 90, "likely": 60, "pessimistic": 30}').ok).toBe(false);
-      expect(parseAiOutput(quickAdd, '{"name": "x", "confidence": "total"}').ok).toBe(false);
+      expect(parseAiOutput(draft, '{"name": "x", "kind": "total"}').ok).toBe(false);
     });
 
     it('resposta que não é JSON, ou vazia, é rejeitada com o motivo', () => {
@@ -108,7 +108,7 @@ describe('guardrails da saída da IA (Fase 7, Onda D, item 10)', () => {
     });
 
     it('a saída validada já vem saneada', () => {
-      const result = parseAiOutput(quickAdd, '{"name": "<i>Estudar</i> chinês"}');
+      const result = parseAiOutput(draft, '{"name": "<i>Estudar</i> chinês"}');
       expect(result).toMatchObject({ ok: true, value: { name: 'Estudar chinês' } });
     });
   });

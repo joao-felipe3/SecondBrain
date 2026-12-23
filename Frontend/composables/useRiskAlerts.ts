@@ -2,7 +2,7 @@
 // tarefa e por dia, ver `useDayPlan`). Chamado uma vez, no app.
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useDayPlan } from '~/composables/useDayPlan';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { todayKey } from '~/composables/utils/dayKeys';
 
 export function useRiskAlerts() {
   const today = ref(todayKey());

@@ -65,6 +65,10 @@ describe('Fase 12 Fatia 4 (AppModule + MongoMemoryServer)', () => {
       .expect(201);
     expect(convTask.body.target).toBe('task');
     expect(convTask.body.createdId).toBeTruthy();
+    const routine = await conn.collection('projects').findOne({ kind: 'routine' });
+    const converted = await conn.collection('tasks').findOne({ name: 'Criar checklist de deploy' });
+    expect(routine?.name).toBe('Cotidiano');
+    expect(String(converted?.project)).toBe(String(routine?._id));
 
     const dumpNote = await http
       .post(`/cognitive/${userId}/brain-dump`)

@@ -902,30 +902,6 @@
         "tags": ["tasks"]
       }
     },
-    "/tasks/quick-add/parse": {
-      "post": {
-        "description": "Devolve um rascunho de tarefa. Se a IA não puder ser usada (limite diário, crédito ou erro), responde `available: false` com o motivo e o cliente segue com as regras locais. A IA nunca cria a tarefa.",
-        "operationId": "QuickAddController_parse",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/QuickAddParseDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": ""
-          }
-        },
-        "summary": "Interpretar uma frase do Quick Add com IA",
-        "tags": ["tasks"]
-      }
-    },
     "/tasks/projects/{projectId}/dependencies/auto-infer": {
       "post": {
         "description": "Gera dependências sugeridas para tarefas do projeto (por leaf/WBS). Pode retornar preview ou persistir (apply=true).",
@@ -5774,10 +5750,6 @@
           }
         },
         "required": ["expectedTime", "variance", "standardDeviation", "formula", "estimate"]
-      },
-      "QuickAddParseDto": {
-        "type": "object",
-        "properties": {}
       },
       "AutoInferDependenciesDto": {
         "type": "object",

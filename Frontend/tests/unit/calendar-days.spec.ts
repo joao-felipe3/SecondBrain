@@ -19,6 +19,7 @@ import {
   weekTitle,
   type CalendarWave,
 } from '~/features/calendar/composables/calendarDays';
+import { todayKey } from '~/composables/utils/dayKeys';
 
 describe('dias do calendário', () => {
   it('conta dias e meses sem depender do fuso', () => {
@@ -240,5 +241,11 @@ describe('marcas dos dias', () => {
       't4', // hábito
       't3', // concluída
     ]);
+  });
+});
+
+describe('todayKey', () => {
+  it('é o dia local', () => {
+    expect(todayKey(new Date(2026, 11, 3, 23, 59))).toBe('2026-12-03');
   });
 });

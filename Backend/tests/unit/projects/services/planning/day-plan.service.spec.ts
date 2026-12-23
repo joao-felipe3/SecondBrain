@@ -32,7 +32,7 @@ describe('DayPlanService', () => {
     explainAi = {
       explain: jest.fn().mockResolvedValue({ available: true, summary: 'ok', items: [], cached: false }),
     };
-    settings = { getSettings: jest.fn().mockResolvedValue({ quickAddAiMaxPerDay: 30 }) };
+    settings = { getSettings: jest.fn().mockResolvedValue({ dayPlanAiEnabled: true }) };
     routine = { capacityFor: jest.fn().mockResolvedValue(null) }; // sem rotina: vale a capacidade do pedido
     dayEnergy = { factorFor: jest.fn().mockResolvedValue(1) };
     // os repositórios em memória leem as listas do teste na hora da consulta (o teste as troca depois do build)
@@ -198,9 +198,9 @@ describe('DayPlanService', () => {
       expect(aiEnabled).toBe(true);
     });
 
-    it('IA desligada nas configurações (limite 0) avisa o serviço; sem configurações, segue ligada', async () => {
+    it('IA desligada nas configurações avisa o serviço; sem configurações, segue ligada', async () => {
       tasks = [row('a', TODAY)];
-      settings.getSettings.mockResolvedValue({ quickAddAiMaxPerDay: 0 });
+      settings.getSettings.mockResolvedValue({ dayPlanAiEnabled: false });
       await service.explain(query());
       expect(explainAi.explain.mock.calls[0]![1]).toBe(false);
 

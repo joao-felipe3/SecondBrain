@@ -186,17 +186,17 @@ describe('GeminiExecutorService', () => {
       process.env.NODE_ENV = 'development';
       fakeModel();
       const log = jest.spyOn((service as any).logger, 'log').mockImplementation(() => undefined);
-      await service.generateContent('oi', { promptId: 'tasks.quick-add' });
-      expect(log).toHaveBeenCalledWith('[tasks.quick-add@v1] model=gemma-4-31b-it');
+      await service.generateContent('oi', { promptId: 'tasks.split-steps' });
+      expect(log).toHaveBeenCalledWith('[tasks.split-steps@v1] model=gemma-4-31b-it');
     });
 
     it('avisa o prompt acima do orçamento, mesmo em teste (antes de recusar a chamada)', async () => {
       process.env.NODE_ENV = 'test';
       const warn = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
       await expect(
-        service.generateContent('x'.repeat(4 * 3000 + 40), { promptId: 'tasks.quick-add' }),
+        service.generateContent('x'.repeat(4 * 2000 + 40), { promptId: 'tasks.split-steps' }),
       ).rejects.toThrow('desabilitado');
-      expect(warn).toHaveBeenCalledWith(expect.stringContaining('acima do orçamento de 3000'));
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('acima do orçamento de 2000'));
     });
 
     it('prompt `strong` sem modelo pedido usa o modelo forte; com modelo pedido, o pedido', async () => {
@@ -206,7 +206,7 @@ describe('GeminiExecutorService', () => {
       expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'gemini-2.5-pro' });
       await service.generateContent('oi', { promptId: 'projects.risk-assessment', model: 'outro' });
       expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'outro' });
-      await service.generateContent('oi', { promptId: 'tasks.quick-add' });
+      await service.generateContent('oi', { promptId: 'tasks.split-steps' });
       expect(getGenerativeModel).toHaveBeenLastCalledWith({ model: 'gemma-4-31b-it' });
     });
 

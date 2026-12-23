@@ -36,3 +36,32 @@ it('pedidos juntos no primeiro uso criam uma configuração só, e a escolha da 
     await mongo.stop();
   }
 });
+
+it('quem desligou a IA no limite antigo do Quick Add continua com a IA do plano desligada até escolher de novo', async () => {
+  const mongo = await MongoMemoryServer.create();
+  const module = await Test.createTestingModule({
+    imports: [
+      MongooseModule.forRoot(mongo.getUri('settings-plan-ai')),
+      MongooseModule.forFeature([{ name: Settings.name, schema: SettingsSchema }]),
+    ],
+    providers: [SettingsService],
+  }).compile();
+  const service = module.get(SettingsService);
+  const rows = module.get<Connection>(getConnectionToken()).collection('settings');
+  try {
+    await rows.insertMany([
+      { userId: 'off', quickAddAiMaxPerDay: 0 },
+      { userId: 'on', quickAddAiMaxPerDay: 30 },
+    ]);
+    expect((await service.getSettings('off')).dayPlanAiEnabled).toBe(false);
+    expect((await service.getSettings('on')).dayPlanAiEnabled).toBe(true);
+    expect((await service.getSettings('novo')).dayPlanAiEnabled).toBe(true);
+    // mudar outra coisa não religa; escolher de novo vale
+    expect((await service.updateSettings('off', { wipLimit: 5 })).dayPlanAiEnabled).toBe(false);
+    await service.updateSettings('off', { dayPlanAiEnabled: true });
+    expect((await service.getSettings('off')).dayPlanAiEnabled).toBe(true);
+  } finally {
+    await module.close();
+    await mongo.stop();
+  }
+});

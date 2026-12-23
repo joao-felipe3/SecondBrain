@@ -1,6 +1,5 @@
 import { ConfigModule } from '@nestjs/config';
 import { tasksConfig } from './config/tasks.config';
-import { QuickAddController } from './controllers/quick-add.controller';
 import { Debrief, DebriefSchema } from '../mirror/schemas/debrief.schema';
 import { SettingsModule } from '../settings/settings.module';
 import { Module } from '@nestjs/common';
@@ -77,7 +76,6 @@ const mongooseFeature = MongooseModule.forFeature([
   controllers: [
     CognitiveTasksController,
     TasksController,
-    QuickAddController,
     CPMController,
     TaskImpactController,
     BufferController,

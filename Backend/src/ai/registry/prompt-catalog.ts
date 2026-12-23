@@ -52,7 +52,6 @@ import {
   buildScopeCreatePrompt,
   buildScopeLinkPrompt,
 } from '../prompts/tasks/rtm.prompts';
-import { buildQuickAddPrompt } from '../prompts/tasks/quick-add.prompts';
 import { buildDayPlanExplainPrompt } from '../prompts/tasks/day-plan-explain.prompts';
 import { buildSplitStepsPrompt } from '../prompts/tasks/split-steps.prompts';
 import { buildLinkSuggestPrompt } from '../prompts/tasks/link-suggest.prompts';
@@ -233,26 +232,6 @@ export const PROMPT_CATALOG = {
     format: 'object',
     build: buildFeedbackPrompt,
     output: feedbackFields,
-    budget: { maxPromptTokens: 3000 },
-  }),
-  'tasks.quick-add': definePrompt({
-    id: 'tasks.quick-add',
-    version: 1,
-    description: 'Rascunho de tarefa a partir de uma frase (Quick Add)',
-    model: 'default',
-    format: 'object',
-    build: buildQuickAddPrompt,
-    output: aiLooseObject({
-      name: aiText(500).nullish(),
-      deadline: aiText(40).nullish(),
-      priority: aiNumber.nullish(),
-      difficulty: aiNumber.nullish(),
-      pomodorosPlanned: aiNumber.nullish(),
-      project: aiText(200).nullish(),
-      checklist: z.array(z.string()).nullish(),
-      confidence: aiEnum(['high', 'medium', 'low']).nullish(),
-      reasons: z.array(z.string()).nullish(),
-    }),
     budget: { maxPromptTokens: 3000 },
   }),
   'tasks.split-steps': definePrompt({

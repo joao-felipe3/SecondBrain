@@ -5,7 +5,7 @@ import {
   type LinkSuggestPromptParams,
 } from '../../prompts/tasks/link-suggest.prompts';
 import { GeminiExecutorService } from '../core/gemini-executor.service';
-import { classifyAiFailure } from './quick-add-ai.service';
+import { classifyAiFailure } from '../core/ai-failure.util';
 
 export type LinkSuggestUnavailableReason = 'daily-limit' | 'credits' | 'rate-limit' | 'ai-error';
 

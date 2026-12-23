@@ -21,7 +21,7 @@ import {
   type RiskItem,
   type ScoredTask,
 } from '~/composables/utils/dayPlan';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { todayKey } from '~/composables/utils/dayKeys';
 
 export interface DayPlanView {
   date: string;
@@ -44,8 +44,7 @@ const RELOAD_DELAY_MS = 500;
 /** O que dizer quando a IA não pôde explicar; o plano das regras continua valendo. */
 const EXPLAIN_NOTES: Record<string, string> = {
   'no-tasks': 'Não há tarefas no plano para explicar.',
-  'daily-limit':
-    'O limite de explicações da IA de hoje acabou (ou a IA está desligada nas configurações).',
+  'daily-limit': 'O limite de explicações da IA de hoje acabou.',
   credits: 'A IA está sem crédito agora. O plano das regras continua valendo.',
   'rate-limit': 'A IA está ocupada. Tente de novo daqui a pouco.',
   'ai-error': 'A IA não respondeu agora. O plano das regras continua valendo.',

@@ -267,25 +267,13 @@
                 persistent-hint
               />
             </div>
-            <div class="cfg-field">
-              <label class="cfg-label">
-                IA no Quick Add:
-                <strong>{{
-                  localSettings.quickAddAiMaxPerDay === 0
-                    ? 'desligada'
-                    : `até ${localSettings.quickAddAiMaxPerDay} chamadas por dia`
-                }}</strong>
-              </label>
-              <v-slider
-                v-model="localSettings.quickAddAiMaxPerDay"
-                :min="0"
-                :max="100"
-                :step="5"
-                :color="ACCENT"
-                hint="Cada chamada usa créditos do Gemini. Com 0, o Quick Add usa só as regras locais."
-                persistent-hint
-              />
-            </div>
+            <v-checkbox
+              v-model="localSettings.dayPlanAiEnabled"
+              label="Explicar o plano do dia com IA"
+              hint="Mostra o botão “Explicar com IA” no Plano. A IA só roda quando você clica, até 10 vezes por dia."
+              persistent-hint
+              :color="ACCENT"
+            />
           </section>
 
           <section
@@ -583,7 +571,6 @@ const localSettings = reactive({
   silenceNotifications: false,
   soundEnabled: true,
   notificationTimeBeforeDueMinutes: 10,
-  quickAddAiMaxPerDay: 30,
   wipLimit: 3,
   dailyCapacityMinutes: 240,
   notifyDeadline: true,
@@ -594,6 +581,7 @@ const localSettings = reactive({
   deadlineReminderLeadDays: 0,
   idleMinutes: 30,
   minimalToday: true,
+  dayPlanAiEnabled: true,
   planWeightDeadline: 100,
   planWeightPriority: 100,
   planWeightWave: 100,

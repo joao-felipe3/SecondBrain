@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
+import { answerConfirm, useConfirmState } from '~/composables/ui/useConfirm';
 import { resetTemplatesState } from '~/composables/useTemplates';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
@@ -172,5 +173,39 @@ describe('TaskFormTemplates', () => {
     await dup.find('.tft-btn').trigger('click');
     await flushPromises();
     expect(dup.find('.tft-message').text()).toBe('Já existe um modelo com esse nome.');
+  });
+
+  it('gerenciar, também ao editar: renomear grava o nome novo e apagar pede confirmação', async () => {
+    http.get.mockResolvedValue([habito]);
+    http.patch.mockResolvedValue({ ...habito, name: 'Alongar bem' });
+    http.remove.mockResolvedValue({ deleted: true });
+    const w = await mountIt({ name: 'X' }, false);
+    const list = () => w.find('[aria-label="Modelos salvos"]');
+    expect(list().exists()).toBe(false);
+    expect(w.find('.tft-link').text()).toBe('Gerenciar modelos (1)');
+    await w.find('.tft-link').trigger('click');
+
+    await list().find('[aria-label="Renomear Alongar"]').trigger('click');
+    await list().find('[aria-label="Novo nome de Alongar"]').setValue('Alongar bem');
+    await list().find('.tm-btn').trigger('click');
+    await flushPromises();
+    expect(http.patch).toHaveBeenCalledWith('/templates/default-user/h1', { name: 'Alongar bem' });
+
+    await list().find('[aria-label="Apagar Alongar bem"]').trigger('click');
+    expect(useConfirmState().question.value?.title).toBe('Apagar o modelo?');
+    expect(http.remove).not.toHaveBeenCalled();
+    answerConfirm(true);
+    await flushPromises();
+    expect(http.remove).toHaveBeenCalledWith('/templates/default-user/h1');
+    // apagou o último: a lista vazia continua aberta até a pessoa fechar
+    expect(list().text()).toContain('Nenhum modelo salvo');
+    await w.find('.tft-link').trigger('click');
+    expect(w.find('.tft-link').exists()).toBe(false);
+  });
+
+  it('sem modelos salvos, não oferece gerenciar', async () => {
+    http.get.mockResolvedValue([]);
+    const w = await mountIt({ name: 'X' }, false);
+    expect(w.find('.tft-link').exists()).toBe(false);
   });
 });

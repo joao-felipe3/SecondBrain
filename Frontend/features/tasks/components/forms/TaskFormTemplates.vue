@@ -1,5 +1,5 @@
 <template>
-  <!-- Modelos no formulário da tarefa: usar um (ao criar) e salvar o que está preenchido -->
+  <!-- Modelos no formulário da tarefa: usar um (ao criar), salvar o que está preenchido, renomear e apagar -->
   <div class="tft">
     <label v-if="isCreate && usableTemplates.length" class="tft-field">
       <span>Usar modelo</span>
@@ -29,12 +29,20 @@
       <button type="button" class="tft-btn" @click="onSave">Salvar como modelo</button>
     </div>
     <p v-if="message" class="tft-message" role="status">{{ message }}</p>
+
+    <template v-if="usableTemplates.length || managing">
+      <button type="button" class="tft-link" :aria-expanded="managing" @click="managing = !managing">
+        {{ managing ? 'Fechar modelos' : `Gerenciar modelos (${usableTemplates.length})` }}
+      </button>
+      <TemplatesManager v-if="managing" />
+    </template>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { MAX_TEMPLATE_NAME, useTemplates } from '~/composables/useTemplates';
+import TemplatesManager from '~/features/tasks/components/forms/TemplatesManager.vue';
 import { applyTemplateToTask, taskToTemplateFields } from '~/composables/utils/templateFields';
 
 const props = defineProps<{
@@ -47,6 +55,7 @@ const props = defineProps<{
 const { usableTemplates, ensureLoaded, save } = useTemplates();
 const templateName = ref('');
 const message = ref('');
+const managing = ref(false);
 
 onMounted(() => void ensureLoaded());
 
@@ -121,6 +130,19 @@ async function onSave() {
 
 .tft-btn:hover {
   filter: brightness(1.15);
+}
+
+.tft-link {
+  align-self: flex-start;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .tft-message {

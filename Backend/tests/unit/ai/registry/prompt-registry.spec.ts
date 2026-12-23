@@ -85,8 +85,8 @@ describe('registro de prompts (Fase 7, Onda D, item 9)', () => {
   });
 
   it('a etiqueta é id@versão e o id desconhecido é recusado', () => {
-    expect(promptTag('tasks.quick-add')).toBe('tasks.quick-add@v1');
-    expect(isPromptId('tasks.quick-add')).toBe(true);
+    expect(promptTag('tasks.split-steps')).toBe('tasks.split-steps@v1');
+    expect(isPromptId('tasks.split-steps')).toBe(true);
     expect(isPromptId('nao.existe')).toBe(false);
     expect(isPromptId('toString')).toBe(false);
     expect(() => getPrompt('nao.existe' as never)).toThrow('Prompt desconhecido');

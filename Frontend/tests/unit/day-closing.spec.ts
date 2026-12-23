@@ -15,8 +15,7 @@ import {
   stepsFromText,
   wasClosedHere,
 } from '~/composables/utils/dayClosing';
-import { todayKey } from '~/composables/utils/quickAddParser';
-import { addDays } from '~/composables/utils/dayKeys';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 
 const TODAY = todayKey();
 const YESTERDAY = addDays(TODAY, -1);

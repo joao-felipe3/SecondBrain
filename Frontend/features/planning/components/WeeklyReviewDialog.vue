@@ -277,8 +277,7 @@ import { useTaskStore } from '~/stores/task';
 import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
 import { getUserId } from '~/composables/utils/userId';
-import { dayToDeadline } from '~/composables/utils/dayKeys';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { dayToDeadline, todayKey } from '~/composables/utils/dayKeys';
 import { reviewSections } from '~/composables/utils/weeklyReview';
 import {
   closeWeeklyReview,

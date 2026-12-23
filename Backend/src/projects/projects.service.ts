@@ -6,6 +6,7 @@ import { TaskRecord } from '../tasks/domain/task.types';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { ProjectPatch, ProjectRecord } from './domain/project.types';
 import { ProjectRepository } from './repositories/project.repository';
+import { ensureRoutineProject } from './domain/routine-project';
 import type { GanttDataResponse } from './dto/gantt.dto';
 import type { PertDiagramDataResponse } from './dto/pert-diagram.dto';
 import { GanttService, PertDiagramService } from './services/visualization';
@@ -65,30 +66,9 @@ export class ProjectsService {
     return this.projects.create(dto);
   }
 
-  /**
-   * O projeto padrão das tarefas do dia a dia ("lavar a louça"): um só, criado na primeira vez que é pedido.
-   * Não tem prazo de verdade, ondas nem WBS; as telas de metas o escondem.
-   */
-  async ensureRoutineProject(): Promise<ProjectRecord> {
-    const now = new Date();
-    const farAway = new Date(now);
-    farAway.setFullYear(farAway.getFullYear() + 100);
-    return this.projects.findOrCreate(
-      { kind: 'routine' },
-      {
-        kind: 'routine',
-        name: 'Cotidiano',
-        description: 'Tarefas do dia a dia, sem prazo próprio.',
-        color: '#8a6d3b',
-        startDate: now,
-        deadline: farAway,
-        plannedHours: 0,
-        shortTermGoal: '-',
-        midTermGoal: '-',
-        longTermGoal: '-',
-        status: 'active',
-      },
-    );
+  /** O Cotidiano, projeto padrão das tarefas avulsas (criado na primeira vez que é pedido). */
+  ensureRoutineProject(): Promise<ProjectRecord> {
+    return ensureRoutineProject(this.projects);
   }
 
   async findAll(): Promise<ProjectRecord[]> {

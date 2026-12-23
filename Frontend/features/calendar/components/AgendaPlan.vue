@@ -16,7 +16,13 @@
           </span>
         </li>
       </ul>
-      <button type="button" class="more" :disabled="explaining" @click="explain">
+      <button
+        v-if="settings.dayPlanAiEnabled"
+        type="button"
+        class="more"
+        :disabled="explaining"
+        @click="explain"
+      >
         {{ explaining ? 'Pensando…' : '✨ Explicar com IA' }}
       </button>
     </section>
@@ -44,6 +50,7 @@
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { useDayPlan } from '~/composables/useDayPlan';
+import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
 import { dayToDeadline } from '~/composables/utils/dayKeys';
 import type { RiskItem } from '~/composables/utils/dayPlan';
@@ -52,6 +59,7 @@ import { useTaskStore } from '~/stores/task';
 const props = defineProps<{ day: string }>();
 
 const taskStore = useTaskStore();
+const { effective: settings } = useSettings();
 // o plano completo (janelas, orçamento, alocação) mora na tela do dia; aqui fica só o resumo
 const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 const { plan, explanation, explainNote, explaining, explain } = useDayPlan(toRef(props, 'day'));

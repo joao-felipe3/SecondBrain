@@ -50,9 +50,6 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.dailyCapacityMinutes })
   dailyCapacityMinutes: number;
 
-  @Prop({ default: SETTINGS_DEFAULTS.quickAddAiMaxPerDay })
-  quickAddAiMaxPerDay: number;
-
   @Prop({ default: SETTINGS_DEFAULTS.rpgAiMaxPerDay })
   rpgAiMaxPerDay: number;
 
@@ -83,6 +80,9 @@ export class Settings extends Document {
 
   @Prop({ default: SETTINGS_DEFAULTS.minimalToday })
   minimalToday: boolean;
+
+  @Prop({ default: SETTINGS_DEFAULTS.dayPlanAiEnabled })
+  dayPlanAiEnabled: boolean;
 
   @Prop({ default: SETTINGS_DEFAULTS.notifyDeadline })
   notifyDeadline: boolean;

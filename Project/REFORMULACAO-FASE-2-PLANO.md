@@ -6,7 +6,7 @@
 ## Decisões tomadas
 
 1. **Fluxo único de criação (sem Quick Add):** o usuário decidiu remover a UI do Quick Add (`QuickAddDialog` global e o botão `Rápida n` do Mural), pois o formulário completo na ficha (`ZoomedContent` + `TaskForm`) já é mais claro e evita duplicação.
-   - Os utilitários compartilhados (`quickAddParser.ts` para `todayKey` e `quickAddAiMaxPerDay` nas configurações) permanecem para não quebrar `/day`, `WeeklyReviewDialog` e `SettingsDialog`.
+   - Em 23/12/2026 saiu também o código que tinha ficado: `todayKey` foi para `dayKeys.ts` e `quickAddAiMaxPerDay` virou `dayPlanAiEnabled`.
 2. **Geração com LLM completa e sob demanda:** botão **✨** dentro de cada aba relevante (Descrição / Critério de Sucesso, Checklist, PERT e Sub-passos), aproveitando `PromptRegistry` + Zod + fallback determinístico local.
 3. **Revisão visual completa da Fase 2 (exceto Kanban):** padronização estética (pergaminho/madeira/alto contraste) de todas as abas e componentes da ficha da tarefa.
 4. **Estrutura da ficha da tarefa (`ZoomedContent.vue`) consolidada em 5 abas focadas:**

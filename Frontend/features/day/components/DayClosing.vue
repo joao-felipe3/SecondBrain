@@ -200,8 +200,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { addDays } from '~/composables/utils/dayKeys';
-import { todayKey } from '~/composables/utils/quickAddParser';
+import { addDays, todayKey } from '~/composables/utils/dayKeys';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';
 import { CLOSING_PROMPT, DESTINATIONS } from '~/composables/utils/dayClosing';
 import { clock } from '~/composables/utils/dayAllocation';

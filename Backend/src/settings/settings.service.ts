@@ -36,6 +36,20 @@ export const WATCHED_SETTING_KEYS = [
   'gentleMode',
 ] as const;
 
+/**
+ * O limite de IA do Quick Add (que saiu do app) também ligava o "Explicar com IA": quem o deixou em 0 continua com a
+ * IA do plano desligada até escolher de novo.
+ */
+export function keepPlanAiChoice<T extends Settings | null>(settings: T): T {
+  if (
+    settings?.$isDefault?.('dayPlanAiEnabled') &&
+    (settings.get('quickAddAiMaxPerDay') as unknown) === 0
+  ) {
+    settings.dayPlanAiEnabled = false;
+  }
+  return settings;
+}
+
 /** Arredonda e limita o valor à faixa do campo; `undefined` quando não é um número finito. */
 export function clampSetting(key: ProductivityNumericKey, value: unknown): number | undefined {
   if (typeof value !== 'number' || !Number.isFinite(value)) return undefined;
@@ -202,7 +216,7 @@ export class SettingsService {
   ) {}
 
   async getSettings(userId: string): Promise<Settings> {
-    return (await this.settingsModel.findOne({ userId })) ?? this.createOnce(userId);
+    return keepPlanAiChoice(await this.settingsModel.findOne({ userId })) ?? this.createOnce(userId);
   }
 
   /** No primeiro uso vários pedidos chegam juntos: só um cria, e os outros esperam por ele. */
@@ -236,6 +250,9 @@ export class SettingsService {
     }
     if (typeof updateDto?.minimalToday === 'boolean') {
       sanitizedUpdate.minimalToday = updateDto.minimalToday;
+    }
+    if (typeof updateDto?.dayPlanAiEnabled === 'boolean') {
+      sanitizedUpdate.dayPlanAiEnabled = updateDto.dayPlanAiEnabled;
     }
     if (typeof updateDto?.notifyDeadline === 'boolean') {
       sanitizedUpdate.notifyDeadline = updateDto.notifyDeadline;
@@ -335,7 +352,7 @@ export class SettingsService {
         );
       }
     }
-    return settings;
+    return keepPlanAiChoice(settings);
   }
 
   async toggleSilenceNotifications(userId: string): Promise<Settings> {

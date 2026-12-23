@@ -503,26 +503,6 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
-  '/tasks/quick-add/parse': {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    get?: never;
-    put?: never;
-    /**
-     * Interpretar uma frase do Quick Add com IA
-     * @description Devolve um rascunho de tarefa. Se a IA não puder ser usada (limite diário, crédito ou erro), responde `available: false` com o motivo e o cliente segue com as regras locais. A IA nunca cria a tarefa.
-     */
-    post: operations['QuickAddController_parse'];
-    delete?: never;
-    options?: never;
-    head?: never;
-    patch?: never;
-    trace?: never;
-  };
   '/tasks/projects/{projectId}/dependencies/auto-infer': {
     parameters: {
       query?: never;
@@ -3092,7 +3072,6 @@ export interface components {
       /** @description Valores originais da estimativa */
       estimate: components['schemas']['PertEstimateDto'];
     };
-    QuickAddParseDto: Record<string, never>;
     AutoInferDependenciesDto: {
       /** @description IDs específicos de tarefas a serem processadas (opcional) */
       taskIds?: string[];
@@ -4600,27 +4579,6 @@ export interface operations {
       };
       /** @description Tarefa não encontrada. */
       404: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
-      };
-    };
-  };
-  QuickAddController_parse: {
-    parameters: {
-      query?: never;
-      header?: never;
-      path?: never;
-      cookie?: never;
-    };
-    requestBody: {
-      content: {
-        'application/json': components['schemas']['QuickAddParseDto'];
-      };
-    };
-    responses: {
-      201: {
         headers: {
           [name: string]: unknown;
         };

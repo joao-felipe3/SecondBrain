@@ -52,10 +52,6 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsInt()
-  quickAddAiMaxPerDay?: number;
-
-  @IsOptional()
-  @IsInt()
   rpgAiMaxPerDay?: number;
 
   @IsOptional()
@@ -93,6 +89,10 @@ export class UpdateSettingsDto {
   @IsOptional()
   @IsBoolean()
   minimalToday?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  dayPlanAiEnabled?: boolean;
 
   @IsOptional()
   @IsBoolean()
