@@ -99,6 +99,13 @@
   max-height: 68vh;
   overflow-y: auto;
 }
+/* numa coluna flexível com rolagem, o v-alert encolhia até virar uma faixa sem texto */
+.agent-body > * {
+  flex-shrink: 0;
+}
+.agent-offline {
+  margin-bottom: 0.75rem;
+}
 /* folhas de pergaminho sobre o céu: onde o usuário lê e decide */
 .agent-parchment {
   padding: 0.9rem 1rem;

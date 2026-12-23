@@ -1,263 +1,186 @@
 <template>
-  <v-dialog v-model="isOpen" width="800" max-height="90vh" persistent>
-    <v-card>
-      <v-card-title class="d-flex align-center justify-space-between">
-        <span>🤖 Planejamento com IA - {{ phaseTitle }}</span>
-        <v-btn icon="mdi-close" variant="text" @click="handleClose" />
-      </v-card-title>
+  <v-dialog
+    v-model="isOpen"
+    max-width="820"
+    persistent
+    scrim="rgba(8, 4, 2, 0.6)"
+    :content-class="['planner-dialog-content', { 'is-tall': phase === 2 || materialsStep }]"
+  >
+    <div class="pl" role="dialog" aria-label="Planejamento com IA">
+      <ScrollPanel title="Planejamento com IA" :subtitle="projectName" @close="handleClose">
+        <ol class="pl-steps" aria-label="Etapas do planejamento">
+          <li
+            v-for="(label, index) in STEPS"
+            :key="label"
+            class="pl-step"
+            :class="{ 'is-current': index === stepIndex, 'is-done': index < stepIndex }"
+            :aria-current="index === stepIndex ? 'step' : undefined"
+          >
+            <span class="pl-step-seal" aria-hidden="true">{{
+              index < stepIndex ? '✓' : index + 1
+            }}</span>
+            <span>{{ label }}</span>
+          </li>
+        </ol>
 
-      <v-card-text class="pa-6">
-        <v-alert
-          v-if="showError"
-          type="error"
-          variant="tonal"
-          class="mb-4"
-          closable
-          @click:close="showError = false"
-        >
-          {{ errorMessage }}
-        </v-alert>
+        <div v-if="showError" class="pl-note is-error" role="alert">
+          <span>{{ errorMessage }}</span>
+          <button
+            type="button"
+            class="pl-note-close"
+            aria-label="Fechar aviso"
+            @click="showError = false"
+          >
+            ✕
+          </button>
+        </div>
 
-        <!-- Fase 1: Perguntas Catchball (uma por vez) -->
-        <!-- Passo 0: materiais (opcional). Vêm antes das perguntas porque direcionam o que a IA pergunta -->
-        <div v-if="phase === 1 && materialsStep" data-testid="materials-step">
-          <p class="text-body-2 mb-3">
+        <!-- A espera ocupa o lugar da etapa: aparece sem rolar a folha e não deixa pedir duas vezes -->
+        <div v-if="loading" class="pl-waiting" role="status" data-testid="planner-waiting">
+          <span class="pl-waiting-seal" aria-hidden="true">✒️</span>
+          <p>{{ loadingMessage }}</p>
+        </div>
+
+        <!-- 1. materiais (opcional): vêm antes das perguntas porque direcionam o que a IA pergunta -->
+        <section v-else-if="phase === 1 && materialsStep" data-testid="materials-step">
+          <p class="pl-lead">
             Tem PDFs de aula, provas antigas ou anotações sobre este projeto? Envie agora: a IA lê o
             texto e faz perguntas melhores, e depois monta o plano em cima do que eles cobram.
           </p>
           <ProjectMaterialsPanel :project-id="projectId" />
-          <div class="d-flex justify-end mt-3">
-            <v-btn color="primary" data-testid="materials-continue" @click="startQuestions">
-              Continuar
-              <v-icon end>mdi-arrow-right</v-icon>
-            </v-btn>
-          </div>
-        </div>
+        </section>
 
-        <div v-if="phase === 1 && !materialsStep">
-          <div v-if="questions.length > 0">
-            <MaterialsUsedBadge :used="questionsMaterials" />
-            <!-- Indicador de progresso -->
-            <v-progress-linear
-              :model-value="((currentQuestionIndex + 1) / questions.length) * 100"
-              color="primary"
-              height="6"
-              class="mb-4"
-            />
-            <p class="text-caption text-medium-emphasis mb-4">
-              Pergunta {{ currentQuestionIndex + 1 }} de {{ questions.length }}
-            </p>
-
-            <!-- Pergunta atual -->
-            <div class="mb-4">
-              <p class="font-weight-medium text-body-1 mb-3">
-                {{ currentQuestionIndex + 1 }}. {{ questions[currentQuestionIndex] }}
-              </p>
-
-              <!-- Campo de resposta: sempre editável, com ou sem sugestão da IA -->
-              <v-textarea
-                v-model="currentAnswer"
-                label="Sua resposta"
-                placeholder="Digite sua resposta ou peça uma sugestão à IA..."
-                variant="outlined"
-                rows="4"
-                auto-grow
-                hide-details
-                class="mb-3"
-                @input="onAnswerInput"
+        <!-- 2. perguntas, uma por vez -->
+        <section v-else-if="phase === 1 && questions.length > 0">
+          <div class="pl-progress">
+            <span>Pergunta {{ currentQuestionIndex + 1 }} de {{ questions.length }}</span>
+            <span class="pl-marks" aria-hidden="true">
+              <i
+                v-for="(_, index) in questions"
+                :key="index"
+                :class="{ 'is-filled': index <= currentQuestionIndex }"
               />
+            </span>
+          </div>
 
-              <!-- Sugestão da IA: só quando o usuário pede -->
-              <div class="d-flex align-center flex-wrap mb-3" style="gap: 0.5rem">
-                <v-btn
-                  variant="tonal"
-                  color="primary"
-                  size="small"
-                  prepend-icon="mdi-creation"
-                  :loading="suggesting"
-                  :disabled="suggesting || loading"
-                  data-test="suggest-answer"
-                  @click="suggestWithAi"
-                >
-                  {{
-                    currentAnswer.trim() ? 'Sugerir outra resposta com IA' : 'Sugerir resposta com IA'
-                  }}
-                </v-btn>
-                <v-chip
-                  v-if="aiFilled && !answerEdited"
-                  size="small"
-                  color="info"
-                  variant="tonal"
-                  prepend-icon="mdi-lightbulb-on"
-                  data-test="ai-filled-hint"
-                >
-                  Sugerido pela IA — edite à vontade
-                </v-chip>
+          <label class="pl-question" for="planner-answer">{{ questions[currentQuestionIndex] }}</label>
+
+          <!-- a resposta é sempre editável, com ou sem sugestão da IA -->
+          <textarea
+            id="planner-answer"
+            v-model="currentAnswer"
+            class="pl-answer"
+            rows="5"
+            placeholder="Escreva sua resposta ou peça uma sugestão à IA…"
+            @input="onAnswerInput"
+          />
+
+          <div class="pl-suggest">
+            <button
+              type="button"
+              class="pl-link"
+              :disabled="suggesting"
+              data-test="suggest-answer"
+              @click="suggestWithAi"
+            >
+              {{ suggestLabel }}
+            </button>
+            <span v-if="aiFilled && !answerEdited" class="pl-hint" data-test="ai-filled-hint">
+              Sugerido pela IA — edite à vontade
+            </span>
+          </div>
+
+          <!-- já existe texto na resposta: a sugestão não sobrescreve, o usuário escolhe -->
+          <div v-if="pendingSuggestion" class="pl-note" data-test="pending-suggestion">
+            <div>
+              <strong>Sugestão da IA</strong>
+              <p>{{ pendingSuggestion }}</p>
+              <div class="pl-note-actions">
+                <button type="button" class="pl-btn" @click="usePendingSuggestion">
+                  Substituir minha resposta
+                </button>
+                <button type="button" class="pl-link" @click="pendingSuggestion = ''">Descartar</button>
               </div>
-
-              <!-- Já existe texto na resposta: a sugestão não sobrescreve, o usuário escolhe -->
-              <v-alert
-                v-if="pendingSuggestion"
-                type="info"
-                variant="tonal"
-                density="comfortable"
-                class="mb-3"
-                data-test="pending-suggestion"
-              >
-                <strong>Sugestão da IA:</strong>
-                <p class="mb-2 mt-1">{{ pendingSuggestion }}</p>
-                <div class="d-flex" style="gap: 0.5rem">
-                  <v-btn size="small" color="primary" @click="usePendingSuggestion">
-                    Substituir minha resposta
-                  </v-btn>
-                  <v-btn size="small" variant="text" @click="pendingSuggestion = ''">Descartar</v-btn>
-                </div>
-              </v-alert>
-
-              <v-alert
-                v-if="suggestionError"
-                type="warning"
-                variant="tonal"
-                density="comfortable"
-                closable
-                class="mb-3"
-                data-test="suggestion-error"
-                @click:close="clearSuggestionError"
-              >
-                {{ suggestionError }}
-              </v-alert>
             </div>
+          </div>
 
-            <!-- Botões de navegação -->
-            <div class="d-flex justify-space-between">
-              <v-btn v-if="currentQuestionIndex > 0" @click="previousQuestion" variant="text">
-                <v-icon start>mdi-arrow-left</v-icon>
+          <div v-if="suggestionError" class="pl-note is-error" role="alert" data-test="suggestion-error">
+            <span>{{ suggestionError }}</span>
+            <button
+              type="button"
+              class="pl-note-close"
+              aria-label="Fechar aviso"
+              @click="clearSuggestionError"
+            >
+              ✕
+            </button>
+          </div>
+
+          <MaterialsUsedBadge :used="questionsMaterials" class="pl-materials" />
+        </section>
+
+        <p v-else-if="phase === 1" class="pl-lead" data-testid="questions-failed">
+          As perguntas não chegaram. Você pode pedir de novo.
+        </p>
+
+        <!-- 3. o objetivo pronto, para conferir -->
+        <section v-else-if="smartObjective">
+          <SmartObjectiveSheet :objective="smartObjective" :reality="smartReality" />
+          <p class="pl-next">Próximo passo: gerar a WBS, na página da WBS do livro.</p>
+        </section>
+
+        <template #footer>
+          <button type="button" class="pl-link" @click="handleClose">Cancelar</button>
+          <template v-if="!loading">
+            <button
+              v-if="phase === 1 && materialsStep"
+              type="button"
+              class="pl-btn pl-btn--main"
+              data-testid="materials-continue"
+              @click="startQuestions"
+            >
+              Continuar
+            </button>
+            <template v-else-if="phase === 1 && questions.length > 0">
+              <button
+                v-if="currentQuestionIndex > 0"
+                type="button"
+                class="pl-link"
+                @click="previousQuestion"
+              >
                 Anterior
-              </v-btn>
-              <v-spacer />
-              <v-btn
-                v-if="currentQuestionIndex < questions.length - 1"
-                @click="nextQuestion"
-                color="primary"
+              </button>
+              <button
+                type="button"
+                class="pl-btn pl-btn--main"
                 :disabled="!currentAnswer.trim()"
+                @click="isLastQuestion ? finishQuestions() : nextQuestion()"
               >
-                Próxima
-                <v-icon end>mdi-arrow-right</v-icon>
-              </v-btn>
-              <v-btn v-else @click="finishQuestions" color="primary" :disabled="!currentAnswer.trim()">
-                Gerar Objetivo SMART
-                <v-icon end>mdi-check</v-icon>
-              </v-btn>
-            </div>
-          </div>
-        </div>
-
-        <!-- Fase 2: Objetivo SMART -->
-        <div v-if="phase === 2">
-          <v-alert type="success" variant="tonal" class="mb-4">
-            ✅ Objetivo SMART gerado com sucesso!
-            <span class="text-caption d-block mt-1"
-              >Próximo passo: gerar a WBS, na página da WBS do livro.</span
+                {{ isLastQuestion ? 'Gerar Objetivo SMART' : 'Próxima' }}
+              </button>
+            </template>
+            <button
+              v-else-if="phase === 1"
+              type="button"
+              class="pl-btn pl-btn--main"
+              @click="startQuestions"
             >
-          </v-alert>
-
-          <div v-if="smartObjective">
-            <div class="smart-card mb-3">
-              <div class="smart-label">📌 Resumo Executivo</div>
-              <p class="smart-content">{{ smartObjective.summary }}</p>
-            </div>
-
-            <v-alert
-              v-if="smartReality"
-              :type="smartReality.adjusted ? 'warning' : 'info'"
-              variant="tonal"
-              class="mb-3 smart-reality"
-            >
-              <div class="smart-label">📐 Esforço real × prazo</div>
-              <div>
-                <strong>Esforço estimado:</strong> {{ smartReality.effortText }}
-                <span v-if="smartReality.paceText"> · {{ smartReality.paceText }}</span>
-              </div>
-              <div v-if="smartReality.deadlineText">
-                <strong>Prazo {{ smartReality.adjusted ? 'ajustado' : 'final' }}:</strong>
-                {{ smartReality.deadlineText }}
-              </div>
-              <div v-if="smartReality.adjustmentText" class="mt-1">
-                {{ smartReality.adjustmentText }}
-              </div>
-              <div v-if="smartReality.basis" class="text-caption mt-1">
-                Base da estimativa: {{ smartReality.basis }}
-              </div>
-            </v-alert>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">🎯 Específico (Specific)</div>
-              <p class="smart-content">{{ smartObjective.specific }}</p>
-            </div>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">📊 Mensurável (Measurable)</div>
-              <p class="smart-content">{{ smartObjective.measurable }}</p>
-            </div>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">✅ Atingível (Achievable)</div>
-              <p class="smart-content">{{ smartObjective.achievable }}</p>
-            </div>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">💡 Relevante (Relevant)</div>
-              <p class="smart-content">{{ smartObjective.relevant }}</p>
-            </div>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">⏰ Temporal (Time-bound)</div>
-              <p class="smart-content">{{ smartObjective.temporal }}</p>
-            </div>
-
-            <div class="smart-card mb-3">
-              <div class="smart-label">🕒 Capacidade Semanal</div>
-              <p class="smart-content">
-                <span v-if="smartObjective.weeklyHours && smartObjective.weeklyHours > 0">
-                  {{ smartObjective.weeklyHours }}h por semana
-                </span>
-                <span v-else>
-                  Não informada. Gere/replaneje o SMART para incluir horas por semana: elas são
-                  necessárias para gerar a WBS.
-                </span>
-              </p>
-            </div>
-
-            <div v-if="smartObjective.risks && smartObjective.risks.length > 0" class="smart-card">
-              <div class="smart-label">⚠️ Riscos Identificados</div>
-              <ul class="risks-list">
-                <li v-for="(risk, index) in smartObjective.risks" :key="index">
-                  {{ risk }}
-                </li>
-              </ul>
-            </div>
-          </div>
-        </div>
-
-        <!-- Loading -->
-        <div v-if="loading" class="text-center py-8">
-          <v-progress-circular indeterminate color="primary" size="64" />
-          <p class="mt-4 text-body-1">{{ loadingMessage }}</p>
-        </div>
-      </v-card-text>
-
-      <v-card-actions class="pa-4">
-        <v-spacer />
-        <v-btn @click="handleClose" variant="text"> Cancelar </v-btn>
-        <v-btn v-if="phase === 2" @click="saveAndClose" color="success" :disabled="loading">
-          Salvar SMART
-        </v-btn>
-      </v-card-actions>
-    </v-card>
+              Tentar de novo
+            </button>
+            <button v-else type="button" class="pl-btn pl-btn--main" @click="saveAndClose">
+              Salvar SMART
+            </button>
+          </template>
+        </template>
+      </ScrollPanel>
+    </div>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
+import SmartObjectiveSheet from '~/features/projects/components/SmartObjectiveSheet.vue';
 import MaterialsUsedBadge from '~/features/projects/components/MaterialsUsedBadge.vue';
 import ProjectMaterialsPanel from '~/features/projects/components/ProjectMaterialsPanel.vue';
 import {
@@ -312,42 +235,42 @@ const {
   showError,
   errorMessage,
   isOpen,
-  phaseTitle,
   saveAndClose,
   handleClose,
 } = useProjectPlanner(props, emit);
+
+const STEPS = ['Materiais', 'Perguntas', 'Objetivo SMART'];
+const stepIndex = computed(() => (phase.value === 2 ? 2 : materialsStep.value ? 0 : 1));
+
+const isLastQuestion = computed(() => currentQuestionIndex.value >= questions.value.length - 1);
+const suggestLabel = computed(() => {
+  if (suggesting.value) return 'Pedindo uma sugestão…';
+  return currentAnswer.value.trim() ? 'Sugerir outra resposta com IA' : 'Sugerir resposta com IA';
+});
 </script>
 
-<style scoped>
-.smart-card {
-  background: #f8fafc;
-  border-left: 4px solid #3b82f6;
-  padding: 1rem;
-  border-radius: 6px;
+<style>
+/* o diálogo é teleportado: o tamanho da folha vem de uma regra sem escopo */
+.planner-dialog-content {
+  height: min(92dvh, 680px);
+  overflow: visible !important;
+  box-shadow: none !important;
+  background: transparent !important;
 }
 
-.smart-label {
-  font-weight: 600;
-  font-size: 0.95rem;
-  color: #1e293b;
-  margin-bottom: 0.5rem;
+/* materiais e objetivo pronto têm mais o que ler */
+.planner-dialog-content.is-tall {
+  height: min(92dvh, 860px);
 }
 
-.smart-content {
-  margin: 0;
-  color: #475569;
-  font-size: 0.9rem;
-  line-height: 1.6;
-}
-
-.risks-list {
-  margin: 0;
-  padding-left: 1.5rem;
-  color: #475569;
-  font-size: 0.9rem;
-}
-
-.risks-list li {
-  margin-bottom: 0.5rem;
+@media (max-width: 600px) {
+  .planner-dialog-content,
+  .planner-dialog-content.is-tall {
+    margin: 8px !important;
+    max-width: calc(100vw - 16px) !important;
+    height: calc(100dvh - 16px);
+  }
 }
 </style>
+
+<style scoped src="./ProjectPlannerDialog.css"></style>

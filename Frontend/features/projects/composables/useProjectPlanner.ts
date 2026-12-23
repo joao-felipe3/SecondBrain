@@ -98,17 +98,6 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     set: (value) => emit('update:modelValue', value),
   });
 
-  const phaseTitle = computed(() => {
-    switch (phase.value) {
-      case 1:
-        return materialsStep.value ? 'Materiais' : 'Refinamento (Catchball)';
-      case 2:
-        return 'Objetivo SMART';
-      default:
-        return '';
-    }
-  });
-
   async function finishQuestions() {
     // Salva última resposta
     questionsState.saveCurrentAnswer();
@@ -220,7 +209,6 @@ export function useProjectPlanner(props: PlannerProps, emit: PlannerEmits) {
     showError,
     errorMessage,
     isOpen,
-    phaseTitle,
     finishQuestions,
     saveAndClose,
     handleClose,

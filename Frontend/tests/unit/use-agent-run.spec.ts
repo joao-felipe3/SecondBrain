@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { effectScope } from 'vue';
+import { ApiError } from '~/composables/api/http';
 import {
   useAgentRun,
   type AgentRun,
@@ -237,6 +238,57 @@ describe('useAgentRun', () => {
     expect(agent.run.value).toBeNull();
     expect(await agent.start()).toBe(false);
     expect(agent.error.value).toBeTruthy();
+  });
+
+  it('servidor fora do ar: avisa, insiste com espera crescente e retoma sozinha quando ele volta', async () => {
+    const down = new ApiError('fetch failed', 0);
+    api.request
+      .mockResolvedValueOnce(run('running'))
+      .mockRejectedValueOnce(down)
+      .mockRejectedValueOnce(down)
+      .mockResolvedValueOnce(run('interrupted'));
+    const { agent } = setup();
+    await agent.start();
+
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(agent.offline.value).toBe(true);
+    expect(agent.error.value).toBe('');
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(api.request).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(7000);
+    expect(api.request).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(1000);
+
+    expect(agent.offline.value).toBe(false);
+    expect(agent.isStopped.value).toBe(true);
+  });
+
+  it('execução que não existe mais: mostra o motivo e para de consultar', async () => {
+    api.request
+      .mockResolvedValueOnce(run('running'))
+      .mockRejectedValueOnce(
+        new ApiError('Execução não encontrada', 404, null, false, 'Execução não encontrada'),
+      );
+    const { agent } = setup();
+    await agent.start();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(agent.offline.value).toBe(false);
+    expect(agent.error.value).toBe('Execução não encontrada');
+    expect(api.request).toHaveBeenCalledTimes(2);
+  });
+
+  it('descartar com o servidor fora para as tentativas', async () => {
+    api.request
+      .mockResolvedValueOnce(run('running'))
+      .mockRejectedValueOnce(new ApiError('fetch failed', 0))
+      .mockResolvedValueOnce({});
+    const { agent } = setup();
+    await agent.start();
+    await vi.advanceTimersByTimeAsync(2000);
+    await agent.discard();
+    await vi.advanceTimersByTimeAsync(60000);
+    expect(api.request).toHaveBeenCalledTimes(3);
+    expect(agent.run.value).toBeNull();
   });
 
   it('sair da tela para de acompanhar', async () => {
