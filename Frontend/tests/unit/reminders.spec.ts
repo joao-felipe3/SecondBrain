@@ -54,6 +54,30 @@ describe('dueReminders', () => {
     expect(ids(dueReminders(tasks, TODAY, 0, 0, 0))).toEqual(['hoje']);
   });
 
+  describe('hábito com lembrete próprio', () => {
+    const habit = (reminder: unknown, day = TODAY) => [task('h', day, { habitReminder: reminder })];
+
+    it('a hora dele vale no lugar da geral, no próprio dia', () => {
+      const own = { enabled: true, hour: 7 };
+      expect(dueReminders(habit(own), TODAY, 6, 9, 1)).toEqual([]);
+      expect(dueReminders(habit(own), TODAY, 7, 9, 1)[0]).toMatchObject({ when: 'today' });
+      expect(dueReminders(habit(own, '2026-12-04'), TODAY, 10, 9, 1)).toEqual([]);
+    });
+
+    it('desligado nele, não avisa; o geral desligado não cala o dele', () => {
+      expect(dueReminders(habit({ enabled: false }), TODAY, 10, 9, 0)).toEqual([]);
+      expect(ids(dueReminders(habit({ enabled: true, hour: 7 }), TODAY, 10, 9, 0, false))).toEqual([
+        'h',
+      ]);
+      expect(dueReminders(habit(null), TODAY, 10, 9, 0, false)).toEqual([]);
+    });
+
+    it('pausado, não avisa', () => {
+      const paused = task('h', TODAY, { shelf: 'paused', habitReminder: { enabled: true, hour: 7 } });
+      expect(dueReminders([paused], TODAY, 10, 9, 0)).toEqual([]);
+    });
+  });
+
   it('listas vazias ou ausentes não quebram', () => {
     expect(dueReminders([], TODAY, 10, 9, 0)).toEqual([]);
     expect(dueReminders(undefined as any, TODAY, 10, 9, 0)).toEqual([]);

@@ -825,7 +825,7 @@ describe('KanbanBoard: hábitos e feedback de conclusão', () => {
     paper.vm.$emit('habit-complete', 'h');
     await vi.waitFor(() => expect(w.emitted('habit-completed')).toHaveLength(1));
     expect(w.emitted('habit-completed')![0]![0]).toMatchObject({ habitId: 'h' });
-    expect(snack(w)).toBe('🎉 Hábito completado! Próxima ocorrência agendada.');
+    expect(snack(w)).toBe('🎉 Hábito completado!');
 
     paper.vm.$emit('habit-skip', 'h');
     await vi.waitFor(() => expect(w.emitted('habit-skipped')).toHaveLength(1));

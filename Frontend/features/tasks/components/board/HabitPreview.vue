@@ -28,15 +28,31 @@
 
     <div class="card-footer">
       <div class="habit-stats-row">
-        <span class="streak-pill" :class="{ 'is-hot': currentStreak > 0 }">
-          🔥 {{ currentStreak }}d<template v-if="adherencePercent > 0"> · {{ adherencePercent }}%</template>
+        <span
+          class="streak-pill"
+          :class="{ 'is-hot': currentStreak > 0 }"
+          title="Vezes seguidas e aderência"
+        >
+          🔥 {{ currentStreak }}{{ streakUnit(habit.recurringRule)
+          }}<template v-if="adherencePercent > 0"> · {{ adherencePercent }}%</template>
         </span>
         <span v-if="checklistTotal > 0" class="checklist-pill">
           ✓ {{ checklistCompleted }}/{{ checklistTotal }}
         </span>
       </div>
 
-      <div class="habit-actions">
+      <div v-if="isPaused" class="habit-actions">
+        <button
+          type="button"
+          class="habit-btn is-complete"
+          :disabled="isLoading"
+          title="Retomar o hábito, de hoje em diante"
+          @click.stop="handleResume"
+        >
+          Retomar
+        </button>
+      </div>
+      <div v-else-if="!isDone" class="habit-actions">
         <button
           type="button"
           class="habit-btn is-complete"
@@ -63,6 +79,8 @@
 <script setup>
 import { ref, onMounted, nextTick, watch, onBeforeUnmount, computed } from 'vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
+import { notify } from '~/composables/ui/useNotice';
+import { shortRuleLabel, streakUnit } from '~/composables/utils/habitRule';
 import { useTaskStore } from '~/stores/task';
 
 const { habit } = defineProps({
@@ -81,14 +99,20 @@ let resizeObserver = null;
 
 const isDone = computed(() => Boolean(habit?.isConcluded) || habit?.status === 'done');
 
-const streakData = computed(() => habit?.streakData || { currentStreak: 0, aderencePercent: 0 });
+const isPaused = computed(() => habit?.shelf === 'paused' && !isDone.value);
+
+// a sequência é da série e vem do painel de hábitos
+const streakData = computed(
+  () => taskStore.getHabitSummary(habit?.parentRecurringId) ?? habit?.streakData,
+);
 const currentStreak = computed(() => Number(streakData.value?.currentStreak) || 0);
 const adherencePercent = computed(() => Number(streakData.value?.aderencePercent) || 0);
 
 const checklistTotal = computed(() => (Array.isArray(habit?.checklist) ? habit.checklist.length : 0));
 const checklistCompleted = computed(() => {
   if (!Array.isArray(habit?.checklist)) return 0;
-  return habit.checklist.filter((it) => (typeof it === 'object' ? Boolean(it?.completed) : false)).length;
+  return habit.checklist.filter((it) => (typeof it === 'object' ? Boolean(it?.completed) : false))
+    .length;
 });
 
 const deadlineDayDiff = computed(() => {
@@ -101,9 +125,12 @@ const deadlineDayDiff = computed(() => {
   return Math.round((d.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
 });
 
-const isLate = computed(() => deadlineDayDiff.value !== null && deadlineDayDiff.value < 0);
+const isLate = computed(
+  () => !isPaused.value && deadlineDayDiff.value !== null && deadlineDayDiff.value < 0,
+);
 
 const displayDeadline = computed(() => {
+  if (isPaused.value) return 'Em pausa';
   if (!habit?.deadline) return 'Sem data';
   const diff = deadlineDayDiff.value;
   if (diff === null) return '—';
@@ -118,17 +145,7 @@ const displayDeadline = computed(() => {
   return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
 });
 
-const recurrenceLabel = computed(() => {
-  const freq = String(habit?.recurringRule?.frequency || 'daily').toLowerCase();
-  const map = {
-    daily: 'Diário',
-    weekdays: 'Dias úteis',
-    weekly: 'Semanal',
-    biweekly: 'Quinzenal',
-    monthly: 'Mensal',
-  };
-  return map[freq] || 'Recorrente';
-});
+const recurrenceLabel = computed(() => shortRuleLabel(habit?.recurringRule));
 
 function checkTruncated() {
   const el = titleRef.value;
@@ -165,6 +182,17 @@ async function handleComplete() {
     if (result.success) {
       emit('complete-habit', habit._id);
     }
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function handleResume() {
+  isLoading.value = true;
+  try {
+    const result = await taskStore.changeHabitSeries(habit._id, 'resume');
+    if (result.success) notify('Hábito retomado, de hoje em diante.', 'success');
+    else notify('Não foi possível retomar o hábito agora. Tente de novo.', 'error');
   } finally {
     isLoading.value = false;
   }
@@ -324,7 +352,9 @@ async function handleSkip() {
   font-size: 10px;
   line-height: 1.1;
   cursor: pointer;
-  transition: filter 0.15s ease, transform 0.12s ease;
+  transition:
+    filter 0.15s ease,
+    transform 0.12s ease;
 }
 
 .habit-btn:hover:not(:disabled) {

@@ -13,7 +13,7 @@ import {
   shutdownDue,
   wasClosedHere,
 } from '~/composables/utils/dayClosing';
-import { getEffectiveStatus } from '~/features/tasks/composables/kanbanRules';
+import { getEffectiveStatus, isHabitTask } from '~/features/tasks/composables/kanbanRules';
 
 export const DEADLINE_LOG_KEY = 'secondbrain:deadline-reminders';
 export const REVIEW_LOG_KEY = 'secondbrain:weekly-review-reminder';
@@ -41,7 +41,7 @@ export function useReminders() {
   /** Avisa os prazos do dia que ainda não foram avisados. Devolve quantos avisos saíram. */
   function checkDeadlines(now: Date = new Date()): number {
     const s = effective.value;
-    if (!s.notifyDeadline || s.silenceNotifications) return 0;
+    if (s.silenceNotifications) return 0;
     const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
     let sent = 0;
     for (const { task, deadlineDay, when } of dueReminders(
@@ -50,11 +50,12 @@ export function useReminders() {
       now.getHours(),
       s.deadlineReminderHour,
       s.deadlineReminderLeadDays,
+      s.notifyDeadline,
     )) {
       const key = `${task._id}:${deadlineDay}`;
       if (log.has(key)) continue;
       notifyUser({
-        title: 'Prazo chegando',
+        title: isHabitTask(task) ? 'Lembrete de hábito' : 'Prazo chegando',
         body: `${task.name || 'Uma missão'} vence ${when === 'today' ? 'hoje' : 'amanhã'}.`,
         tag: `deadline-${key}`,
         fallbackType: 'info',

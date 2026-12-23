@@ -37,9 +37,14 @@ function listNames(names: string[]): string {
 }
 
 /** Pergunta antes de excluir, dizendo quem depende da tarefa. */
-export async function confirmTaskDeletion(taskId: string, name?: string): Promise<boolean> {
+export async function confirmTaskDeletion(
+  taskId: string,
+  name?: string,
+  note?: string,
+): Promise<boolean> {
   const impact = await fetchImpact(taskId);
   const lines = [`${name ? `“${name}”` : 'Esta missão'} será excluída. Não dá para desfazer.`];
+  if (note) lines.push(note);
 
   if (!impact) {
     lines.push('Não foi possível verificar se outras missões dependem dela.');

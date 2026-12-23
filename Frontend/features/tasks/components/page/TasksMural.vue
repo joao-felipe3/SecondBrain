@@ -224,7 +224,6 @@ import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { describeActiveFilters } from '~/composables/utils/taskFilterOptions';
 import { notify } from '~/composables/ui/useNotice';
 import { createDailyLog } from '~/composables/ui/browserNotify';
-import { notifyDueHabits } from '~/features/tasks/composables/habitReminders';
 import { TASKS_BG_URL, boardCssVars, isCompactMural } from '~/features/tasks/composables/useTasksScene';
 import { zoomedPaperSize } from '~/features/tasks/composables/useZoomAnimation';
 
@@ -264,9 +263,6 @@ const { isMuted, toggleMute } = useGuildAudio();
 const zoomed = ref(false);
 const activeIcon = ref('goal');
 const newlyCreatedTask = ref<Record<string, any> | null>(null); // Garante que o Board nunca inicie com zoom
-const silenceHabitNotifications = ref(false);
-const habitNotificationStateKey = 'secondbrain:habit-notifications:sent';
-const habitSilenceStateKey = 'secondbrain:habit-notifications:silenced';
 
 // Store
 const taskStore = useTaskStore();
@@ -307,58 +303,12 @@ function clearFilters() {
   });
 }
 
-const habitsDueToday = computed(() => {
-  const startOfToday = new Date();
-  startOfToday.setHours(0, 0, 0, 0);
-
-  return taskStore.tasks.filter((task) => {
-    if (task?.microTaskType !== 'habit') return false;
-    if (task?.isConcluded || task?.status === 'done') return false;
-    if (!task?.deadline) return false;
-
-    const deadline = new Date(task.deadline);
-    if (Number.isNaN(deadline.getTime())) return false;
-    deadline.setHours(0, 0, 0, 0);
-
-    return deadline.getTime() === startOfToday.getTime();
-  });
-});
-
-function loadHabitNotificationPreferences() {
-  if (typeof window === 'undefined') return;
-  silenceHabitNotifications.value = window.localStorage.getItem(habitSilenceStateKey) === 'true';
-}
-
-watch(silenceHabitNotifications, (value) => {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(habitSilenceStateKey, String(value));
-
-  if (!value) {
-    sendHabitBrowserNotifications();
-  }
-});
-
-const habitLog = createDailyLog(habitNotificationStateKey);
-const { effective: appSettings, ensureSettings } = useSettings();
-
-function sendHabitBrowserNotifications() {
-  // "Silenciar" das configurações vale para tudo; a chave local dos hábitos é um silêncio só deles
-  const silenced = silenceHabitNotifications.value || appSettings.value.silenceNotifications;
-  notifyDueHabits(habitsDueToday.value, habitLog, silenced);
-}
-
 async function refreshHabitsDashboard() {
-  // as configurações vêm junto: sem elas não dá para saber se o usuário silenciou as notificações
-  await Promise.all([
-    taskStore.loadHabitsDashboard(selectedProjectFilter.value || undefined),
-    ensureSettings(),
-  ]);
-  sendHabitBrowserNotifications();
+  await taskStore.loadHabitsDashboard(selectedProjectFilter.value || undefined);
 }
 
 onMounted(() => {
   newlyCreatedTask.value = null; // Garante que o Board nunca inicie com zoom
-  loadHabitNotificationPreferences();
   checkMobile();
   window.addEventListener('resize', checkMobile);
 });

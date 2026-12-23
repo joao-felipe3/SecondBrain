@@ -12,7 +12,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
     </div>
   </div>
   <div data-v-3afa931a="" class="card-footer">
-    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 7d · 85%</span>
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot" title="Vezes seguidas e aderência"> 🔥 7d · 85%</span>
       <!--v-if-->
     </div>
     <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
@@ -32,7 +32,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
     </div>
   </div>
   <div data-v-3afa931a="" class="card-footer">
-    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 45d · 100%</span>
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot" title="Vezes seguidas e aderência"> 🔥 45d · 100%</span>
       <!--v-if-->
     </div>
     <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
@@ -43,7 +43,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with no streak data 1`] = `
 "<div data-v-3afa931a="" class="card-content">
   <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">New Habit</strong></div>
-  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Semanal</span>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">seg, qua, sex</span>
     <!--v-if-->
   </div>
   <div data-v-3afa931a="" class="center-zone">
@@ -52,7 +52,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
     </div>
   </div>
   <div data-v-3afa931a="" class="card-footer">
-    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill"> 🔥 0d<!--v-if--></span>
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill" title="Vezes seguidas e aderência"> 🔥 0x<!--v-if--></span>
       <!--v-if-->
     </div>
     <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>
@@ -63,7 +63,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
 exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render with weekly schedule 1`] = `
 "<div data-v-3afa931a="" class="card-content">
   <div data-v-3afa931a="" class="title" title=""><strong data-v-3afa931a="">Gym Days</strong></div>
-  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">Semanal</span>
+  <div data-v-3afa931a="" class="meta-line"><span data-v-3afa931a="" class="deadline-text is-late">Atrasado</span><span data-v-3afa931a="" class="meta-sep">·</span><span data-v-3afa931a="">seg, qua, sex</span>
     <!--v-if-->
   </div>
   <div data-v-3afa931a="" class="center-zone">
@@ -72,7 +72,7 @@ exports[`Component Snapshots - Sprint 5 Habits > HabitPreview > should render wi
     </div>
   </div>
   <div data-v-3afa931a="" class="card-footer">
-    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot"> 🔥 5d · 78%</span>
+    <div data-v-3afa931a="" class="habit-stats-row"><span data-v-3afa931a="" class="streak-pill is-hot" title="Vezes seguidas e aderência"> 🔥 5x · 78%</span>
       <!--v-if-->
     </div>
     <div data-v-3afa931a="" class="habit-actions"><button data-v-3afa931a="" type="button" class="habit-btn is-complete" title="Concluir hoje"> ✓ Feito </button><button data-v-3afa931a="" type="button" class="habit-btn is-skip" title="Pular hoje"> Pular </button></div>

@@ -45,6 +45,7 @@
       </div>
 
       <button
+        v-if="!isSeries"
         type="button"
         class="habit-toggle-pill"
         :class="{ 'is-active': isHabitLocal }"
@@ -93,10 +94,16 @@
         <CommonSelect
           v-model="task.recurringRule.frequency"
           label="Frequência"
-          :items="frequencyOptions"
+          :items="HABIT_FREQUENCIES"
+          :disabled="isSeries && task.seriesScope !== 'series'"
         />
       </v-col>
     </v-row>
+
+    <template v-if="isHabitLocal">
+      <HabitSeriesControls v-if="isSeries" :task="task" @changed="emit('close')" />
+      <HabitRuleFields :task="task" :is-series="isSeries" />
+    </template>
 
     <CommonEffortSelect class="mt-n1" v-model="task.pomodorosPlanned" />
 
@@ -115,9 +122,12 @@ import CommonDatePickerField from '~/components/shared/fields/DatePickerField.vu
 import CommonSelect from '~/components/shared/fields/Select.vue';
 import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
+import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
+import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import { useSettings } from '~/composables/useSettings';
 import { useApi } from '~/composables/api/useApi';
+import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
 
 const props = defineProps({
   task: {
@@ -141,7 +151,7 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['update:is-valid']);
+const emit = defineEmits(['update:is-valid', 'close']);
 
 // Derived list of project names for the select
 const projectNames = computed(() => (props.projects || []).map((p) => p.name).filter(Boolean));
@@ -279,13 +289,10 @@ async function enrichWithAi() {
   }
 }
 
-const frequencyOptions = [
-  { title: 'Diário', value: 'daily' },
-  { title: 'Dias úteis (seg–sex)', value: 'weekdays' },
-  { title: 'Semanal', value: 'weekly' },
-  { title: 'Quinzenal', value: 'biweekly' },
-  { title: 'Mensal', value: 'monthly' },
-];
+/** Uma ocorrência de um hábito que já existe (e não uma tarefa nova, ou comum virando hábito). */
+const isSeries = computed(
+  () => Boolean(props.task._id ?? props.task.id) && Boolean(props.task.parentRecurringId),
+);
 
 const microTaskTypeUi = ref(
   props.task.microTaskType === 'habit' || props.isHabit ? 'habit' : props.task.microTaskType || 'None',

@@ -362,9 +362,8 @@ async function handleHabitComplete(habitId: string) {
   const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
   if (!habit) return;
 
-  // TODO: Chamar `taskStore.handleRecurringCompletion(habitId)`
-  // Por enquanto, apenas mostrar mensagem
-  showSnack('🎉 Hábito completado! Próxima ocorrência agendada.');
+  // quem conclui é o próprio cartão (`HabitPreview`); aqui só o aviso
+  showSnack('🎉 Hábito completado!');
   emit('habit-completed', { habitId, completedAt: new Date() });
 }
 
@@ -377,8 +376,6 @@ async function handleHabitSkip(habitId: string) {
   const habit = (props.tasks || []).find((t: any) => getTaskId(t) === habitId);
   if (!habit) return;
 
-  // TODO: Chamar `taskStore.skipRecurringTask(habitId)`
-  // Por enquanto, apenas mostrar mensagem
   showSnack('⏭️ Hábito pulado! Streak não quebrada.');
   emit('habit-skipped', { habitId, skippedAt: new Date() });
 }

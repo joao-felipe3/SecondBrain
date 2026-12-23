@@ -38,6 +38,7 @@
               @navigate-task="$emit('navigate-task', $event)"
               @navigate-context="$emit('navigate-context', $event)"
               @form-valid="onFormValid"
+              @close="$emit('close')"
             />
           </div>
         </div>
@@ -473,8 +474,7 @@ onBeforeUnmount(() => {
 }
 
 /* Notebooks / telas menores: reduz o zoom interno para caber mais conteúdo no papel sem cobrir o selo nem os botões. */
-@media (min-width: 769px) and (max-height: 880px),
-  (min-width: 769px) and (max-width: 1600px) {
+@media (min-width: 769px) and (max-height: 880px), (min-width: 769px) and (max-width: 1600px) {
   .pergaminho-folha {
     --form-zoom: 0.88;
   }
@@ -485,8 +485,7 @@ onBeforeUnmount(() => {
   }
 }
 
-@media (min-width: 769px) and (max-height: 760px),
-  (min-width: 769px) and (max-width: 1366px) {
+@media (min-width: 769px) and (max-height: 760px), (min-width: 769px) and (max-width: 1366px) {
   .pergaminho-folha {
     --form-zoom: 0.8;
   }

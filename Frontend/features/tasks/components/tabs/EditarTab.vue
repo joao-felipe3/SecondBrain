@@ -8,6 +8,7 @@
       :create-or-edit="props.createOrEdit || 'Edit'"
       class="editar-form"
       @update:is-valid="(v) => emit('form-valid', v)"
+      @close="emit('close')"
     />
     <div v-else class="empty-state">
       <p>Nenhuma tarefa selecionada</p>
@@ -31,7 +32,7 @@ const props = withDefaults(defineProps<Props>(), {
   createOrEdit: 'Edit',
 });
 
-const emit = defineEmits(['form-valid']);
+const emit = defineEmits(['form-valid', 'close']);
 
 const isHabit = computed(() => {
   const t = props.task;

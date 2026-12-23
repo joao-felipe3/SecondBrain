@@ -8,8 +8,15 @@ export interface RecurringRule {
   frequency: string;
   interval: number;
   daysOfWeek?: number[];
-  endDate?: Date;
-  exceptions?: Date[];
+  dayOfMonth?: number;
+  endDate?: Date | string;
+  exceptions?: Array<Date | string | { date: Date | string; reason?: string }>;
+}
+
+/** Lembrete próprio do hábito; sem ele, valem as configurações gerais. */
+export interface HabitReminder {
+  enabled: boolean;
+  hour?: number;
 }
 
 export interface Task {
@@ -63,6 +70,10 @@ export interface Task {
   parentRecurringId?: string;
   isRecurringInstance?: boolean;
   recurringRule?: RecurringRule;
+  recurringState?: 'pending' | 'completed' | 'skipped';
+  habitReminder?: HabitReminder | null;
+  /** Fora do jogo: guardada ou arquivada no "Encerrar o dia", ou de um hábito pausado. */
+  shelf?: 'parked' | 'archived' | 'paused';
   cognitiveMode?: string;
   contextTag?: string;
   themeTag?: string[];

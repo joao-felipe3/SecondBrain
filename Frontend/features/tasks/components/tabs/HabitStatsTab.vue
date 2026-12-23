@@ -6,7 +6,7 @@
       <div class="stat-card" :class="{ 'is-hot': currentStreak > 0 }">
         <span class="stat-label">🔥 Sequência Atual</span>
         <span class="stat-value">{{ currentStreak }}</span>
-        <span class="stat-sub">dia{{ currentStreak === 1 ? '' : 's' }} consecutivo{{ currentStreak === 1 ? '' : 's' }}</span>
+        <span class="stat-sub">{{ currentStreak === 1 ? 'vez seguida' : 'vezes seguidas' }}</span>
       </div>
 
       <div class="stat-card">
@@ -26,19 +26,19 @@
       <div class="stat-card">
         <span class="stat-label">✓ Concluídos</span>
         <span class="stat-value">{{ totalCompletions }}</span>
-        <span class="stat-sub">dia{{ totalCompletions === 1 ? '' : 's' }} cumprido{{ totalCompletions === 1 ? '' : 's' }}</span>
+        <span class="stat-sub">{{ totalCompletions === 1 ? 'vez' : 'vezes' }}</span>
       </div>
 
       <div class="stat-card">
         <span class="stat-label">⊘ Pulados</span>
         <span class="stat-value">{{ totalSkips }}</span>
-        <span class="stat-sub">dia{{ totalSkips === 1 ? '' : 's' }} pulado{{ totalSkips === 1 ? '' : 's' }}</span>
+        <span class="stat-sub">{{ totalSkips === 1 ? 'vez' : 'vezes' }}</span>
       </div>
 
       <div class="stat-card">
-        <span class="stat-label">📅 Dias Ativos</span>
+        <span class="stat-label">📅 Registros</span>
         <span class="stat-value">{{ activeDays }}</span>
-        <span class="stat-sub">com registro</span>
+        <span class="stat-sub">feitos e pulados</span>
       </div>
     </div>
 
@@ -67,6 +67,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { useTaskStore } from '~/stores/task';
 
 interface Props {
   task?: any;
@@ -110,9 +111,9 @@ const counts = computed(() => {
   const today = startOfDay(new Date());
 
   for (const occ of relatedOccurrences.value) {
-    const isDone =
-      occ?.recurringState === 'completed' || Boolean(occ?.isConcluded) || occ?.status === 'done';
+    // a pulada também fica concluída no servidor: o que a distingue é o `recurringState`
     const isSkipped = occ?.recurringState === 'skipped';
+    const isDone = !isSkipped && (Boolean(occ?.isConcluded) || occ?.status === 'done');
     if (isDone) {
       completed++;
     } else if (isSkipped) {
@@ -127,16 +128,18 @@ const counts = computed(() => {
   return { completed, skipped, missed };
 });
 
-const currentStreak = computed(() => Number(props.task?.currentStreak) || 0);
-const longestStreak = computed(() => Number(props.task?.longestStreak) || 0);
-const totalCompletions = computed(() =>
-  Math.max(Number(props.task?.completedCount) || 0, counts.value.completed),
-);
-const totalSkips = computed(() => Math.max(Number(props.task?.skippedCount) || 0, counts.value.skipped));
+const taskStore = useTaskStore();
+/** Os números da série vêm do servidor, que conhece também as datas que passaram em branco. */
+const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId));
+const currentStreak = computed(() => summary.value?.currentStreak ?? 0);
+const longestStreak = computed(() => summary.value?.longestStreak ?? 0);
+const totalCompletions = computed(() => summary.value?.completedCount ?? counts.value.completed);
+const totalSkips = computed(() => summary.value?.skippedCount ?? counts.value.skipped);
 const activeDays = computed(() => totalCompletions.value + totalSkips.value);
 
 const adherenceRate = computed(() => {
-  const tracked = Number(props.task?.totalDaysTracked) || totalCompletions.value + counts.value.missed;
+  if (summary.value) return summary.value.aderencePercent;
+  const tracked = totalCompletions.value + counts.value.missed;
   if (tracked <= 0) return 0;
   return Math.min(100, Math.round((totalCompletions.value / tracked) * 100));
 });
@@ -179,14 +182,15 @@ const trendWeeks = computed(() => {
 
 const hasTrendData = computed(() => trendWeeks.value.some((w) => w.total > 0));
 
+const times = (n: number) => `${n} ${n === 1 ? 'vez' : 'vezes'}`;
 const summaryMessage = computed(() => {
   if (totalCompletions.value === 0 && totalSkips.value === 0) {
-    return 'Este hábito está pronto para começar. Conclua o primeiro dia para iniciar sua sequência!';
+    return 'Este hábito está pronto para começar. Conclua a primeira vez para iniciar sua sequência!';
   }
   if (currentStreak.value === 0) {
-    return `Você já concluiu ${totalCompletions.value} dia(s) com ${adherenceRate.value}% de aderência. Retome hoje para reacender a sequência!`;
+    return `Você já concluiu ${times(totalCompletions.value)}, com ${adherenceRate.value}% de aderência. Retome para reacender a sequência!`;
   }
-  return `Você está em uma sequência de ${currentStreak.value} dia(s) (recorde: ${longestStreak.value}), com ${adherenceRate.value}% de aderência.`;
+  return `Você está com ${times(currentStreak.value)} em sequência (recorde: ${longestStreak.value}), com ${adherenceRate.value}% de aderência.`;
 });
 </script>
 

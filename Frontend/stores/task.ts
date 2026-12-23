@@ -79,6 +79,7 @@ export const useTaskStore = defineStore('task', {
 
     async loadHabitsDashboard(projectId?: string) {
       this.isHabitsLoading = true;
+      this.habitsProjectId = projectId;
 
       try {
         const tasksApi = useTasksApi();
@@ -238,6 +239,7 @@ export const useTaskStore = defineStore('task', {
         if (updatedData.deadline && (saved.postponeCount ?? 0) > postponesBefore) {
           announcePostponed({ id: String(id), name: saved.name, deadline: saved.deadline });
         }
+        this.followHabit(saved);
         return saved;
       } else {
         console.error('Erro ao atualizar tarefa:', error);
@@ -256,7 +258,9 @@ export const useTaskStore = defineStore('task', {
       const { error } = await remove();
 
       if (!error) {
+        const removed = this.tasks.find((t) => taskKey(t) === taskId);
         this.tasks = this.tasks.filter((t) => (t._id || t.id) !== taskId);
+        if (removed) this.followHabit(removed);
         return true;
       } else {
         console.error('Erro ao remover tarefa:', error);
@@ -279,6 +283,7 @@ export const useTaskStore = defineStore('task', {
         // tarefa difícil ou de marco: a guilda oferece guardar o loot de conhecimento
         offerLootFor(data as unknown as Record<string, unknown>);
         void offerEffortFor(data as unknown as Record<string, unknown>);
+        this.followHabit(data);
         return data;
       } else {
         console.error('Erro ao concluir tarefa:', error);
@@ -340,6 +345,7 @@ export const useTaskStore = defineStore('task', {
             scheduleCharacterRefresh();
             offerLootFor(data as unknown as Record<string, unknown>);
             void offerEffortFor(data as unknown as Record<string, unknown>);
+            this.followHabit(data);
           }
           return { success: true, data };
         } else {
@@ -371,14 +377,7 @@ export const useTaskStore = defineStore('task', {
           this.tasks[index] = withBothIds(data);
         }
 
-        if (this.habitsDashboard?.habits) {
-          const dashboardHabit = this.habitsDashboard.habits.find((habit) => habit.id === id);
-          if (dashboardHabit) {
-            dashboardHabit.status = data.status || dashboardHabit.status;
-            dashboardHabit.currentStreak = Math.max(0, dashboardHabit.currentStreak);
-          }
-        }
-
+        await this.refreshHabits();
         return { success: true, data };
       }
 
@@ -409,47 +408,45 @@ export const useTaskStore = defineStore('task', {
       };
     },
 
-    /**
-     * Completa um hábito recorrente:
-     * 1. Move o status para "done"
-     * 2. Gera próxima ocorrência (se configurado no backend)
-     * 3. Atualiza streak e aderência
-     */
+    /** Conclui a ocorrência; a próxima, que o servidor já criou, chega pelo `followHabit`. */
     async handleRecurringCompletion(id: string) {
-      // Primeiro, mover para status "done"
-      const moveResult = await this.setTaskStatus(id, 'done');
-      if (!moveResult.success) {
-        return moveResult;
+      return this.setTaskStatus(id, 'done');
+    },
+
+    /** Busca de novo as tarefas (a próxima ocorrência) e o painel (sequência e aderência). */
+    async refreshHabits() {
+      // uma lista pedida antes da mudança ainda não traz a próxima ocorrência
+      if (loadTasksPromise) await loadTasksPromise;
+      await Promise.all([this.loadTasks(true), this.loadHabitsDashboard(this.habitsProjectId)]);
+    },
+
+    /** Concluir ou mudar a ocorrência de um hábito, de qualquer tela, mexe na série inteira. */
+    followHabit(task: Partial<Task>) {
+      if (task.parentRecurringId) void this.refreshHabits();
+    },
+
+    /** Edita toda a série: as ocorrências abertas e as próximas. O histórico não muda. */
+    async updateHabitSeries(id: string, changes: Partial<Task>) {
+      const { patch } = useApi(`/tasks/${id}/series`);
+      const { data, error } = await patch(changes);
+      if (error || !data) {
+        console.error('Erro ao editar a série do hábito:', error);
+        return { success: false, error: toApiError(error).message || 'Unknown error' };
       }
+      await this.refreshHabits();
+      return { success: true, data };
+    },
 
-      // Se moveu com sucesso, tentar gerar próxima ocorrência
-      const { post } = useApi(`/tasks/${id}/generate-next-occurrence`);
-      const { data: nextOccurrence, error } = await post({});
-
-      if (!error && nextOccurrence) {
-        // Adicionar próxima ocorrência à lista de tasks
-        this.upsertTask(nextOccurrence);
-
-        // Atualizar aderência no dashboard se existir
-        if (this.habitsDashboard?.habits) {
-          const dashboardHabit = this.habitsDashboard.habits.find(
-            (habit) => habit.id === id || habit.id === nextOccurrence.parentRecurringId,
-          );
-          if (dashboardHabit && nextOccurrence.streakData) {
-            dashboardHabit.currentStreak = nextOccurrence.streakData.currentStreak || 0;
-            dashboardHabit.aderencePercent = nextOccurrence.streakData.aderencePercent || 0;
-          }
-        }
-
-        return {
-          success: true,
-          data: { completed: moveResult.data, nextOccurrence },
-        };
+    /** Pausa, retoma ou encerra a série de um hábito. */
+    async changeHabitSeries(id: string, action: 'pause' | 'resume' | 'end') {
+      const { post } = useApi(`/tasks/${id}/series/${action}`);
+      const { data, error } = await post({});
+      if (error || !data) {
+        console.error(`Erro ao mudar o hábito (${action}):`, error);
+        return { success: false, error: toApiError(error).message || 'Unknown error' };
       }
-
-      // Se não conseguiu gerar próxima, ainda assim a conclusão foi bem-sucedida
-      console.warn('Não foi possível gerar próxima ocorrência:', error?.message);
-      return { success: true, data: moveResult.data };
+      await this.refreshHabits();
+      return { success: true, data };
     },
 
     async deleteRecurringSeries(parentRecurringId: string) {

@@ -22,6 +22,7 @@ vi.mock('~/composables/api/useApi', () => {
         get: () => apiHandlers.get(path),
       };
     },
+    useApiResource: (base: string) => ({ list: () => apiHandlers.get(base) }),
   };
 });
 
@@ -35,112 +36,107 @@ describe('Task Store - recurring actions', () => {
     apiHandlers.get.mockReset();
   });
 
-  it('skipRecurringTask should update task and dashboard status', async () => {
-    const store = useTaskStore();
+  const occurrence = (id: string, extra: Partial<Task> = {}) =>
+    ({
+      _id: id,
+      name: 'Alongar',
+      status: 'todo',
+      microTaskType: 'habit',
+      parentRecurringId: 'series-1',
+      ...extra,
+    }) as Task;
 
-    // Seed a fake habit occurrence
-    const habit = { _id: 'h1', name: 'Habit 1', status: 'todo', microTaskType: 'habit' } as Task;
-    store.tasks = [habit];
-    store.habitsDashboard = {
-      totalHabits: 1,
-      activeHabits: 1,
-      averageAderencePercent: 0,
-      streaksOver7Days: 0,
-      dueTodayCount: 0,
-      dueTodayHabits: [],
-      habits: [
-        {
-          id: 'h1',
-          name: 'Habit 1',
-          status: 'todo',
-          currentStreak: 2,
-          longestStreak: 10,
-          aderencePercent: 90,
-          lastCompletedDate: null,
-          deadline: null,
-        },
-      ],
-    };
-
-    apiHandlers.post.mockImplementation(async (path: string) => {
-      if (path === '/tasks/h1/skip') {
-        return {
-          data: { ...habit, status: 'done', recurringState: 'skipped', isConcluded: true },
-          error: null,
-        };
-      }
-      return { data: null, error: new Error(`Unhandled POST ${path}`) };
-    });
-
-    const result = await store.skipRecurringTask('h1');
-
-    expect(result.success).toBe(true);
-    expect(store.tasks[0]!.status).toBe('done');
-    expect(store.habitsDashboard?.habits[0]!.status).toBe('done');
-    expect(apiHandlers.post).toHaveBeenCalledWith('/tasks/h1/skip', {});
+  const dashboard = (over: Record<string, unknown> = {}) => ({
+    habits: [
+      { id: 'series-1', taskId: 'h2', name: 'Alongar', state: 'active', currentStreak: 3, ...over },
+    ],
   });
 
-  it('handleRecurringCompletion should conclude and push next occurrence', async () => {
+  /** O servidor depois da mudança: a lista com a próxima ocorrência e o painel recalculado. */
+  const serverNow = (tasks: Task[], summary = dashboard()) =>
+    apiHandlers.get.mockImplementation(async (path: string) => ({
+      data: path?.includes('habits') ? summary : tasks,
+      error: null,
+    }));
+
+  const ids = () => useTaskStore().tasks.map((t) => t._id);
+
+  beforeEach(() => serverNow([occurrence('h1', { status: 'done' }), occurrence('h2')]));
+
+  it('pular: a próxima ocorrência e a sequência chegam do servidor', async () => {
     const store = useTaskStore();
-
-    // Seed a fake habit occurrence
-    const habit = {
-      _id: 'h-complete',
-      name: 'Habit Complete',
-      status: 'todo',
-      microTaskType: 'habit',
-      parentRecurringId: 'series-1',
-    } as Task;
-    store.tasks = [habit];
-    store.habitsDashboard = {
-      totalHabits: 1,
-      activeHabits: 1,
-      averageAderencePercent: 0,
-      streaksOver7Days: 0,
-      dueTodayCount: 0,
-      dueTodayHabits: [],
-      habits: [
-        {
-          id: 'series-1',
-          name: 'Habit Series',
-          status: 'todo',
-          currentStreak: 1,
-          longestStreak: 1,
-          aderencePercent: 50,
-          lastCompletedDate: null,
-          deadline: null,
-        },
-      ],
-    };
-
-    // Spy on setTaskStatus to simulate success
-    const spySet = vi.spyOn(store, 'setTaskStatus');
-    spySet.mockResolvedValue({ success: true, data: { ...habit, status: 'done' } });
-
-    const nextOccurrence = {
-      _id: 'h-next',
-      name: 'Habit Complete',
-      status: 'todo',
-      microTaskType: 'habit',
-      parentRecurringId: 'series-1',
-      streakData: { currentStreak: 2, aderencePercent: 60 },
-    };
-
-    apiHandlers.post.mockImplementation(async (path: string) => {
-      if (path === '/tasks/h-complete/generate-next-occurrence') {
-        return { data: nextOccurrence, error: null };
-      }
-      return { data: null, error: new Error(`Unhandled POST ${path}`) };
+    store.tasks = [occurrence('h1')];
+    apiHandlers.post.mockResolvedValue({
+      data: occurrence('h1', { status: 'done', recurringState: 'skipped' }),
+      error: null,
     });
 
-    // Call the action
-    const res = await store.handleRecurringCompletion('h-complete');
+    expect((await store.skipRecurringTask('h1')).success).toBe(true);
 
-    expect(res.success).toBe(true);
-    expect(spySet).toHaveBeenCalledWith('h-complete', 'done');
-    expect(apiHandlers.post).toHaveBeenCalledWith('/tasks/h-complete/generate-next-occurrence', {});
-    expect(store.tasks.some((t: any) => t._id === 'h-next')).toBe(true);
-    expect(store.habitsDashboard?.habits[0]!.currentStreak).toBe(2);
-    expect(store.habitsDashboard?.habits[0]!.aderencePercent).toBe(60);
+    expect(apiHandlers.post).toHaveBeenCalledExactlyOnceWith('/tasks/h1/skip', {});
+    expect(ids()).toEqual(['h1', 'h2']);
+    expect(store.getHabitSummary('series-1')?.currentStreak).toBe(3);
+  });
+
+  it('concluir, de qualquer tela: busca a próxima em vez de pedir para gerar', async () => {
+    const store = useTaskStore();
+    apiHandlers.patch.mockResolvedValue({ data: occurrence('h1', { status: 'done' }), error: null });
+
+    for (const conclude of [store.handleRecurringCompletion, store.concludeTask, store.setTaskStatus]) {
+      store.tasks = [occurrence('h1')];
+      await conclude('h1', 'done');
+      await vi.waitFor(() => expect(ids()).toEqual(['h1', 'h2']));
+    }
+    expect(apiHandlers.post).not.toHaveBeenCalled();
+  });
+
+  it('uma tarefa comum concluída não recarrega a lista', async () => {
+    const store = useTaskStore();
+    store.tasks = [occurrence('t1', { parentRecurringId: undefined })];
+    apiHandlers.patch.mockResolvedValue({
+      data: occurrence('t1', { parentRecurringId: undefined, status: 'done' }),
+      error: null,
+    });
+    const refresh = vi.spyOn(store, 'refreshHabits');
+    await store.concludeTask('t1');
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it('uma lista pedida antes da conclusão não apaga a próxima ocorrência', async () => {
+    const store = useTaskStore();
+    let answerOld!: (value: unknown) => void;
+    const old = new Promise((resolve) => (answerOld = resolve));
+    apiHandlers.get.mockImplementationOnce(() => old);
+    const loading = store.loadTasks(true);
+
+    const refreshing = store.refreshHabits();
+    answerOld({ data: [occurrence('h1')], error: null });
+    await Promise.all([loading, refreshing]);
+
+    expect(ids()).toEqual(['h1', 'h2']);
+  });
+
+  it('pausar, retomar e encerrar chamam a série e atualizam o painel', async () => {
+    const store = useTaskStore();
+    apiHandlers.post.mockResolvedValue({ data: { ok: true }, error: null });
+    serverNow([], dashboard({ state: 'paused' }));
+
+    for (const action of ['pause', 'resume', 'end'] as const) {
+      expect((await store.changeHabitSeries('h1', action)).success).toBe(true);
+      expect(apiHandlers.post).toHaveBeenLastCalledWith(`/tasks/h1/series/${action}`, {});
+    }
+    expect(store.getHabitSummary('series-1')?.state).toBe('paused');
+  });
+
+  it('editar a série usa a rota da série; recusada, devolve o erro e não recarrega', async () => {
+    const store = useTaskStore();
+    apiHandlers.patch.mockResolvedValue({ data: occurrence('h1'), error: null });
+    expect((await store.updateHabitSeries('h1', { name: 'Novo' })).success).toBe(true);
+    expect(apiHandlers.patch).toHaveBeenCalledWith('/tasks/h1/series', { name: 'Novo' });
+
+    apiHandlers.get.mockClear();
+    apiHandlers.patch.mockResolvedValue({ data: null, error: new Error('Data final inválida') });
+    expect((await store.updateHabitSeries('h1', {})).success).toBe(false);
+    expect(apiHandlers.get).not.toHaveBeenCalled();
   });
 });

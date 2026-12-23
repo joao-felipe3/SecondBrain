@@ -1,7 +1,15 @@
 import { confirmTaskDeletion } from '~/composables/useTaskImpact';
 import { useTaskStore } from '~/stores/task';
+import { notify } from '~/composables/ui/useNotice';
+import { isHabitTask } from '~/features/tasks/composables/kanbanRules';
 import type { Task } from '~/models/Task';
 import type { Ref } from 'vue';
+
+/** `seriesScope` vem do formulário do hábito: para onde vai a edição (não é um campo da tarefa). */
+type EditedTask = Task & { id?: string; seriesScope?: 'one' | 'series' };
+
+const HABIT_DELETE_NOTE =
+  'É a ocorrência aberta de um hábito: sem ela, ele para de se repetir. Para deixar passar só esta vez, use “Pular”; para parar e poder retomar depois, “Encerrar hábito”.';
 
 export function useTaskActions(params: {
   emit: (event: string, payload?: any) => void;
@@ -14,14 +22,18 @@ export function useTaskActions(params: {
 
   async function handleEdit(task: Task) {
     // a API pode devolver só `id`: sem olhar para ele, editar uma tarefa existente virava criar uma nova
-    const { _id: rawId, id: legacyId, ...data } = task as Task & { id?: string };
+    const { _id: rawId, id: legacyId, seriesScope, ...data } = task as EditedTask;
     const _id = rawId ?? legacyId;
     const isCreate = create.value || !_id;
 
     if (isCreate) {
       const type = (task as any)?.microTaskType;
       if (type === 'habit') {
-        await taskStore.createHabit(data as any);
+        // a folha fica aberta quando falha: fechar jogaria fora o que foi preenchido
+        if ((await taskStore.createHabit(data as any)) === null) {
+          notify('Não foi possível criar o hábito. Confira a repetição e tente de novo.', 'error');
+          return;
+        }
       } else if (type) {
         await taskStore.createMicroTask(data as any);
       } else {
@@ -29,8 +41,20 @@ export function useTaskActions(params: {
       }
       emit('remove-last-task');
       createRef.value = false;
+    } else if (seriesScope === 'series') {
+      const result = await taskStore.updateHabitSeries(_id, data as Partial<Task>);
+      if (!result.success) {
+        notify('Não foi possível editar a série. Confira a repetição e tente de novo.', 'error');
+        return;
+      }
     } else {
-      await taskStore.updateTask(_id as any, task);
+      const changes = { ...data, _id } as Task;
+      if (task.parentRecurringId) {
+        // só esta vez: a repetição e o lembrete são da série
+        delete changes.recurringRule;
+        delete changes.habitReminder;
+      }
+      await taskStore.updateTask(_id as any, changes);
     }
     zoomOutTask();
   }
@@ -43,8 +67,12 @@ export function useTaskActions(params: {
       return;
     }
 
-    const name = taskStore.tasks?.find((t) => (t._id || t.id) === id)?.name;
-    if (!(await confirmTaskDeletion(id, name))) return;
+    const task = taskStore.tasks?.find((t) => (t._id || t.id) === id);
+    const stopsHabit = task && isHabitTask(task) && !task.isConcluded;
+    const confirmed = stopsHabit
+      ? await confirmTaskDeletion(id, task.name, HABIT_DELETE_NOTE)
+      : await confirmTaskDeletion(id, task?.name);
+    if (!confirmed) return;
     onConfirmed?.();
 
     await zoomOutTask();

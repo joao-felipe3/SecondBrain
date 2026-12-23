@@ -6,6 +6,25 @@ import { isRecurringTemplate } from '~/stores/task.helpers';
  * concluir) ficam em `task.ts`, que monta a store com estas peças (F-04 da Fase 7).
  */
 
+/** Um hábito (a série inteira) no painel: sequência, aderência e situação. */
+export interface HabitSummary {
+  /** Id da série (`parentRecurringId` das ocorrências). */
+  id: string;
+  /** A ocorrência aberta, se houver. */
+  taskId: string | null;
+  name: string;
+  status: string;
+  state: 'active' | 'paused' | 'ended';
+  currentStreak: number;
+  longestStreak: number;
+  aderencePercent: number;
+  completedCount: number;
+  skippedCount: number;
+  missedCount: number;
+  lastCompletedDate: string | Date | null;
+  deadline: string | Date | null;
+}
+
 export const taskState = () => ({
   tasks: [] as Task[],
   isLoading: false,
@@ -21,17 +40,10 @@ export const taskState = () => ({
       name: string;
       deadline: string | Date | null;
     }>;
-    habits: Array<{
-      id: string;
-      name: string;
-      status: string;
-      currentStreak: number;
-      longestStreak: number;
-      aderencePercent: number;
-      lastCompletedDate: string | Date | null;
-      deadline: string | Date | null;
-    }>;
+    habits: HabitSummary[];
   },
+  /** O projeto do último painel pedido: atualizar o painel não pode trocar o filtro da tela. */
+  habitsProjectId: undefined as string | undefined,
   isHabitsLoading: false,
 });
 
@@ -132,6 +144,10 @@ export const taskGetters = {
     }
     return list;
   },
+
+  /** O resumo de uma série, ou `null` se o painel ainda não chegou ou não a tem. */
+  getHabitSummary: (state: TaskState) => (seriesId: string) =>
+    state.habitsDashboard?.habits?.find((habit) => String(habit.id) === String(seriesId)) ?? null,
 
   /**
    * Return streak data for a recurring series from the dashboard if available

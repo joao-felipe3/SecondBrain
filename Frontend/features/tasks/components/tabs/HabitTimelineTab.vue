@@ -63,11 +63,11 @@
     <div class="timeline-stats">
       <div class="stat">
         <span class="stat-label">Sequência Atual</span>
-        <span class="stat-value">{{ currentStreak }} dias</span>
+        <span class="stat-value">{{ currentStreak }}</span>
       </div>
       <div class="stat">
         <span class="stat-label">Melhor Sequência</span>
-        <span class="stat-value">{{ longestStreak }} dias</span>
+        <span class="stat-value">{{ longestStreak }}</span>
       </div>
       <div class="stat">
         <span class="stat-label">Taxa de Aderência</span>
@@ -79,6 +79,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
+import { useTaskStore } from '~/stores/task';
 
 interface Props {
   task?: any;
@@ -135,9 +136,9 @@ const statusByDay = computed(() => {
   for (const occ of relatedOccurrences.value) {
     const key = toDayKey(occ?.deadline || occ?.dueDate || occ?.createdAt);
     if (!key) continue;
-    const isDone =
-      occ?.recurringState === 'completed' || Boolean(occ?.isConcluded) || occ?.status === 'done';
+    // a pulada também fica concluída no servidor: o que a distingue é o `recurringState`
     const isSkipped = occ?.recurringState === 'skipped';
+    const isDone = !isSkipped && (Boolean(occ?.isConcluded) || occ?.status === 'done');
 
     if (isDone) {
       map.set(key, 'completed');
@@ -233,9 +234,13 @@ const weeks = computed(() => {
   return list;
 });
 
-const currentStreak = computed(() => Number(props.task?.currentStreak) || 0);
-const longestStreak = computed(() => Number(props.task?.longestStreak) || 0);
+const taskStore = useTaskStore();
+/** Os números da série vêm do servidor, que conhece também as datas que passaram em branco. */
+const summary = computed(() => taskStore.getHabitSummary(props.task?.parentRecurringId));
+const currentStreak = computed(() => summary.value?.currentStreak ?? 0);
+const longestStreak = computed(() => summary.value?.longestStreak ?? 0);
 const adherenceRate = computed(() => {
+  if (summary.value) return summary.value.aderencePercent;
   let done = 0;
   let total = 0;
   for (const status of statusByDay.value.values()) {
@@ -300,7 +305,9 @@ const goToNextPeriod = () => {
   font-family: 'Irish Grover', cursive;
   font-size: 0.78rem;
   cursor: pointer;
-  transition: background 0.15s ease, opacity 0.15s ease;
+  transition:
+    background 0.15s ease,
+    opacity 0.15s ease;
 }
 
 .btn-period:hover:not(:disabled) {
