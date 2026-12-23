@@ -4,6 +4,7 @@ import { GamificationModule } from '../gamification/gamification.module';
 import { JournalModule } from '../journal/journal.module';
 import { MonitoringModule } from '../monitoring/monitoring.module';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
+import { ProjectStoreModule } from '../projects/repositories/project-store.module';
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
@@ -24,6 +25,7 @@ import { TechniquesService } from './services/techniques.service';
     JournalModule,
     MonitoringModule,
     PomodoroModule,
+    ProjectStoreModule,
     RoutineModule,
     SettingsModule,
     TaskStoreModule,

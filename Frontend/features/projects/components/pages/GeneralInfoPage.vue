@@ -57,6 +57,19 @@
           </label>
         </div>
         <label class="field">
+          <span>Tipo de trabalho das tarefas</span>
+          <select
+            class="field-input edit-work-type"
+            :value="local.workType || ''"
+            @change="emitField('workType', inputValue($event) || null)"
+          >
+            <option value="">Sem tipo</option>
+            <option v-for="type in WORK_TYPES" :key="type.value" :value="type.value">
+              {{ type.title }}
+            </option>
+          </select>
+        </label>
+        <label class="field">
           <span>Repositório GitHub (opcional — projetos técnicos)</span>
           <input
             type="text"
@@ -87,6 +100,7 @@
           <span class="cover-chip"
             >Prazo {{ formatDateBr(forecast?.deadline ?? project.deadline) }}</span
           >
+          <span v-if="project.workType" class="cover-chip">{{ workTypeTitle(project.workType) }}</span>
         </p>
 
         <div v-if="loading" class="cover-loading">
@@ -230,6 +244,7 @@ const endingDialogOpen = ref(false);
 const endingSealed = ref(false);
 const autoEndingPrompted = ref(false);
 import { useApi } from '~/composables/api';
+import { WORK_TYPES, workTypeTitle } from '~/composables/utils/workType';
 import { getUserId } from '~/composables/utils/userId';
 import GoalsSection from '~/features/projects/components/sections/GoalsSection.vue';
 import ProjectCyclePanel from '~/features/projects/components/ProjectCyclePanel.vue';
@@ -262,6 +277,9 @@ const FIELDS = [
   'deadline',
   'color',
   'status',
+  'workType',
+  'githubRepo',
+  'narrativeMode',
   'shortTermGoal',
   'midTermGoal',
   'longTermGoal',

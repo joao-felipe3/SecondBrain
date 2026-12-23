@@ -29,11 +29,13 @@
 ## Fatias de Execução
 
 ### Fatia A — Remoção da UI do Quick Add ✅
+
 - Removido `<QuickAddDialog />` de `Frontend/app.vue`.
 - Removidos os botões `Rápida n` (desktop) e `Rápida` (mobile) e o watcher `setQuickAddDefaultProject` de `Frontend/features/tasks/components/page/TasksMural.vue`.
 - Removidos `QuickAddInlineBar.vue`, `QuickAddInlineBar.css` e `quick-add-inline-bar.spec.ts`.
 
 ### Fatia B — Endpoints & Prompts de IA sob demanda (Backend) ✅
+
 - Reutilizar `ChecklistAiService` (`tasks.checklist` / `tasks.checklist-with-history`) e `SplitStepsAiService` (`tasks.split-steps`), mais o novo prompt `tasks.enrich` com schema Zod.
 - Incluir helper determinístico para derivar a granularidade efetiva (`habit` | `quick` | `complex` | `subtask`) a partir de `kind`, `pomodorosPlanned`, `difficult` e `microTaskType` legado.
 - Adicionar endpoints limpos em `tasks`:
@@ -41,6 +43,7 @@
   - `POST /tasks/:id/ai/enrich`: gera/refina **descrição**, **critério observável (`successCriteria`) / definição de pronto (`definitionOfDone`)** e **sub-passos** (com Zod + fallback local determinístico). Aceita `hint` e `apply`.
 
 ### Fatia C — Consolidação das 5 Abas e Revisão Visual (`ZoomedContent.vue`) ✅
+
 - Consolidar `taskTabs` em 5 abas focadas (`Geral`, `Checklist`, `Tempo & PERT`, `Contexto`, `Histórico & Foco`), mantendo suporte a hábitos (`habitTabs`).
 - Substituir o select `Task Type` em `TaskForm.vue` pelo toggle limpo **Hábito recorrente** ao lado/abaixo de `Quest / Upkeep` (+ `Pilar da Durabilidade` quando `Upkeep`).
 - Padronizar visual em pergaminho quente/tinta escura de alto contraste:
@@ -51,5 +54,6 @@
   - **`Histórico & Foco` (`HistoryFocusTab.vue`):** unir `HistoryTab.vue`, `FeedbackTab.vue` e `WoopTab.vue`.
 
 ### Fatia D — `CompletionFeedbackModal.vue` Resiliente ✅
+
 - Backend: garantir em `FeedbackService` que `generateCompletionFeedback` nunca retorne JSON vazio/inválido; em erro ou resposta malformada da IA, devolver fallback determinístico local estruturado.
 - Frontend: redesenhar `CompletionFeedbackModal.vue` no tema pergaminho/madeira com botão **"Pular agora"** sempre visível e fallback local caso o servidor falhe.

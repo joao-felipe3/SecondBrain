@@ -1,4 +1,5 @@
 import { Schema, Document } from 'mongoose';
+import { WORK_TYPES, type WorkType } from '../../shared/domain/work-type';
 import {
   TaskChecklistItem,
   TaskRecurringRule,
@@ -30,6 +31,7 @@ export interface TaskDocument extends Document, TaskContexts {
   userId?: string;
   postponeCount?: number;
   successCriteria?: string;
+  workType?: WorkType;
 }
 
 export const TaskSchema = new Schema<TaskDocument>({
@@ -69,6 +71,8 @@ export const TaskSchema = new Schema<TaskDocument>({
   // Fase 9: Quest (progresso) ou Upkeep (manutenção); tarefa antiga, sem o campo, vale Quest
   kind: { type: String, enum: ['quest', 'upkeep'], default: 'quest' },
   pillar: { type: String, enum: ['sleep', 'food', 'order'] },
+  // tipo de trabalho escolhido só para esta tarefa; sem ele, vale o do projeto (ADR-026)
+  workType: { type: String, enum: WORK_TYPES },
   // Fase 9: âncora da rotina a que a tarefa está presa (bloco da rotina ou `manual:...`) e o dia dela
   anchorBlockId: { type: String },
   anchorDay: { type: String },

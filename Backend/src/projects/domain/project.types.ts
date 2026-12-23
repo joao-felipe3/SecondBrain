@@ -5,6 +5,8 @@
  * os lê nem grava: eram a soma da recompensa das tarefas, que agora sai só do jogo (P-06).
  */
 
+import type { WorkType } from '../../shared/domain/work-type';
+
 export type ProjectKind = 'goal' | 'routine';
 
 export interface SmartObjectiveRecord {
@@ -53,6 +55,8 @@ export interface ProjectCoreContext {
   archivedByCycle?: CycleArchiveMark;
   githubRepo?: string;
   narrativeMode?: 'journey' | 'training-arc';
+  /** Tipo de trabalho que as tarefas do projeto herdam (ADR-026). */
+  workType?: WorkType;
 }
 
 /** O que o usuário planejou: objetivo SMART, metas de prazo curto, médio e longo, e metas por ano. */

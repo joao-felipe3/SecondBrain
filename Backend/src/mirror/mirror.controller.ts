@@ -88,6 +88,12 @@ export class MirrorController {
     return this.patterns.view(userId);
   }
 
+  @Get('patterns/unclear')
+  @ApiOperation({ summary: 'Tarefa sem definição clara virou padrão? Liga o aviso ao criar uma tarefa' })
+  unclearRepeats(@CurrentUser() userId: string) {
+    return this.patterns.unclearRepeats(userId);
+  }
+
   @Post('patterns/rule')
   @ApiOperation({ summary: 'Confirmar a regra "se X, então Y" proposta para um padrão' })
   confirmRule(@CurrentUser() userId: string, @Body() body: PatternKeyDto) {

@@ -1,3 +1,5 @@
+import type { WorkType } from '~/composables/utils/workType';
+
 export interface ChecklistItem {
   item: string;
   completed: boolean;
@@ -52,6 +54,8 @@ export interface Task {
   kind?: 'quest' | 'upkeep';
   /** Pilar da Durabilidade que o Upkeep restaura (só vale em Upkeep). */
   pillar?: 'sleep' | 'food' | 'order';
+  /** Tipo de trabalho só desta tarefa; sem ele, vale o do projeto. `null` desfaz a escolha. */
+  workType?: WorkType | null;
   /** Kit opcional de equipamento para Quests profundas (Fase 9, item 16). */
   kit?: Array<{ label: string; ready: boolean }>;
   project?: string;

@@ -1,6 +1,7 @@
 import { IsString, IsOptional, IsNumber, IsDate, IsIn } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { WORK_TYPES, type WorkType } from '../../shared/domain/work-type';
 
 export class CreateProjectDto {
   @ApiProperty({ description: 'Project name' })
@@ -83,4 +84,13 @@ export class CreateProjectDto {
   @IsOptional()
   @IsIn(['journey', 'training-arc'])
   narrativeMode?: 'journey' | 'training-arc';
+
+  @ApiPropertyOptional({
+    enum: WORK_TYPES,
+    nullable: true,
+    description: 'Tipo de trabalho que as tarefas do projeto herdam',
+  })
+  @IsOptional()
+  @IsIn([...WORK_TYPES])
+  workType?: WorkType;
 }

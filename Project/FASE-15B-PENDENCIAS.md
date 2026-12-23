@@ -6,15 +6,10 @@ escolha de produto ou de tela. As recomendações não foram aplicadas. O que j�
 
 ## Decisões
 
-### 1. Tarefa vaga: avisar ou bloquear? (16)
+### 1. Tarefa vaga: avisar ou bloquear? (16) — decidida em 23/12/2026
 
-- **Ficou de fora:** qualquer reação ao criar uma tarefa vaga quando "Não estava claro o que fazer" se repete.
-- **Opções:** (a) um aviso na criação, com um atalho para escrever quando a tarefa está pronta; (b) não deixar criar sem
-  isso; (c) nada na criação, só o padrão na gaveta.
-- **Recomendação:** (a). Bloquear atrapalha justamente quem quer anotar rápido.
-- **Já pronto:** o app reconhece uma tarefa vaga (sem critério, sem definição de pronto, sem passos e com descrição curta) e
-  sabe quando esse motivo virou padrão.
-- **Falta:** pouco. O aviso no formulário e o teste.
+Só avisar. O aviso aparece ao criar uma tarefa pelo formulário, quando "Não estava claro o que fazer" virou padrão, e leva ao
+critério de sucesso. Nunca impede de salvar. A Caixa de Descarga fica sem aviso, para continuar rápida.
 
 ### 2. Ansiedade ou vontade de evitar: onde a ajuda começa? (18)
 
@@ -31,17 +26,13 @@ escolha de produto ou de tela. As recomendações não foram aplicadas. O que j�
 - **Opções:** (a) sugestão que se aceita com um toque; (b) o app ajusta sozinho e avisa; (c) só o texto do painel.
 - **Recomendação:** (a).
 - **Já pronto:** a carga de cada semana, a comparação com o costume e o conselho em texto.
-- **Falta:** grande. Depende também da decisão 4.
+- **Falta:** grande.
 
-### 4. O que é um "atributo cognitivo", e de onde ele sai? (22, 23, 28)
+### 4. O que é um "atributo cognitivo", e de onde ele sai? (22, 23, 28) — decidida em 23/12/2026
 
-- **Ficou de fora:** tudo o que separa o trabalho por tipo: foco em um ou dois atributos e o plano de 4 a 8 semanas.
-- **Opções para a lista:** (a) os quatro do requisito (escrita, estudo, execução e manutenção); (b) uma lista feita pela
-  pessoa.
-- **Opções para a origem:** (a) uma etiqueta ligada a cada atributo; (b) um campo novo na tarefa; (c) a IA classifica.
-- **Recomendação:** os quatro, ligados a etiquetas uma vez só. Não pede nada a cada tarefa e não gasta crédito de IA.
-- **Já pronto:** as etiquetas de cada momento ficam guardadas em `task_history`.
-- **Falta:** grande. É a base das decisões 3 e 7.
+Os quatro do requisito, com o nome "tipo de trabalho", herdados do projeto e com troca opcional na tarefa
+([ADR-026](adr/026-work-types-from-projects.md)). A escolha e a soma por tipo estão prontas. As decisões 3 e 7 já podem ser
+tomadas.
 
 ### 5. Quando a semana não sai como esperado, o que o app pode mudar? (24)
 
@@ -65,7 +56,7 @@ escolha de produto ou de tela. As recomendações não foram aplicadas. O que j�
 - **Ficou de fora:** o plano inteiro.
 - **Pergunta:** quem escolhe a habilidade principal e a de apoio, a pessoa ou o app? E onde o plano mora?
 - **Recomendação:** a pessoa escolhe, com o app sugerindo. Um plano por vez, na mesma gaveta.
-- **Falta:** grande. Depende da decisão 4.
+- **Falta:** grande.
 
 ## Escolhas de tela a confirmar
 
@@ -74,7 +65,9 @@ Foram feitas para as fatias poderem ser usadas, e são fáceis de mudar.
 - "Padrões" e "Carga" são duas abas novas na gaveta "Diário, Flow & Viés" do Gabinete do Dia.
 - As técnicas e "O que o app já sabe de você" ficam no fim da aba "Padrões".
 - Na ficha da tarefa, as técnicas que combinam aparecem na aba WOOP, no máximo duas. Sem técnica que combine, nada aparece.
-- "Deixar pra lá" esconde um padrão por 30 dias.
+- "Deixar pra lá" esconde um padrão por 30 dias. O de falta de clareza, escondido, também desliga o aviso de tarefa vaga.
+- O tipo de trabalho fica ao lado do projeto no formulário da tarefa e nos dados do projeto, na primeira página do livro.
+- O tempo por tipo aparece na aba "Carga", dos últimos 7 dias, mesmo antes de haver histórico para comparar.
 
 ## Números provisórios
 

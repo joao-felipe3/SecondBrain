@@ -40,8 +40,17 @@ export class PatternsService {
     private readonly character: CharacterService,
   ) {}
 
+  /** "Não estava claro o que fazer" virou padrão, e a pessoa não o deixou de lado? (item 16) */
+  async unclearRepeats(userId: string, now: Date = new Date()): Promise<{ repeats: boolean }> {
+    const [{ patterns }, choices] = await Promise.all([
+      this.find(userId, now),
+      this.choices.find({ userId: { $eq: userId } }).lean(),
+    ]);
+    const hidden = hiddenKeys(choices, this.since(now));
+    return { repeats: patterns.some(({ topic, key }) => topic === 'unclear' && !hidden.has(key)) };
+  }
+
   async view(userId: string, now: Date = new Date()): Promise<PatternsView> {
-    const since = this.since(now);
     const [{ patterns, answered }, choices, rules] = await Promise.all([
       this.find(userId, now),
       this.choices.find({ userId: { $eq: userId } }).lean(),
@@ -49,11 +58,7 @@ export class PatternsService {
     ]);
     const activeRules = new Set(rules.filter((rule) => rule.enabled).map((rule) => String(rule._id)));
     const byKey = new Map(choices.map((choice) => [choice.key, choice]));
-    // "deixar pra lá" vale por um período inteiro; depois, se continuar acontecendo, aparece de novo
-    const hidden = (key: string) => {
-      const choice = byKey.get(key);
-      return choice?.status === 'dismissed' && choice.chosenAt >= since;
-    };
+    const hidden = hiddenKeys(choices, this.since(now));
     const helped = new Map<Way, number>();
     for (const { worked } of answered) if (worked) helped.set(worked, (helped.get(worked) ?? 0) + 1);
     return {
@@ -61,7 +66,7 @@ export class PatternsService {
       minCount: PATTERN_TUNING.minCount,
       conversations: answered.length,
       patterns: patterns
-        .filter((pattern) => !hidden(pattern.key))
+        .filter((pattern) => !hidden.has(pattern.key))
         // o corte vem depois: um padrão dispensado não ocupa o lugar de outro
         .slice(0, PATTERN_TUNING.maxShown)
         .map((pattern) => ({
@@ -139,6 +144,17 @@ export class PatternsService {
     };
   }
 }
+
+/** "Deixar pra lá" vale por um período inteiro; depois, se continuar acontecendo, o padrão aparece de novo. */
+const hiddenKeys = (
+  choices: ReadonlyArray<Pick<PatternChoice, 'key' | 'status' | 'chosenAt'>>,
+  since: Date,
+): Set<string> =>
+  new Set(
+    choices.flatMap(({ key, status, chosenAt }) =>
+      status === 'dismissed' && chosenAt >= since ? [key] : [],
+    ),
+  );
 
 /** Mexer três vezes na mesma data, no mesmo dia, é um adiamento só. */
 function onePerDay(entries: readonly TaskEntry[], tz: number): MomentFacts[] {

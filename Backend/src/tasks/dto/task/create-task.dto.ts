@@ -15,6 +15,7 @@ import {
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { WORK_TYPES, type WorkType } from '../../../shared/domain/work-type';
 
 export class ChecklistItemDto {
   @ApiProperty({ description: 'Item text' })
@@ -222,6 +223,15 @@ export class CreateTaskDto {
   @IsOptional()
   @IsIn(['sleep', 'food', 'order'])
   pillar?: 'sleep' | 'food' | 'order';
+
+  @ApiPropertyOptional({
+    enum: WORK_TYPES,
+    nullable: true,
+    description: 'Tipo de trabalho desta tarefa; null volta a valer o do projeto',
+  })
+  @IsOptional()
+  @IsIn([...WORK_TYPES])
+  workType?: WorkType;
 
   @ApiPropertyOptional({ description: 'Kit opcional de equipamento da Quest profunda' })
   @IsOptional()
