@@ -47,6 +47,18 @@ export function dueReminders(
   return result;
 }
 
+const countText = (count: number, day: string) =>
+  count === 1 ? `1 missão vence ${day}` : `${count} missões vencem ${day}`;
+
+/** O aviso do modo privado: quantas vencem, sem dizer quais. */
+export function deadlineCount(due: Array<Pick<DeadlineReminder, 'when'>>): string {
+  const today = due.filter(({ when }) => when === 'today').length;
+  const tomorrow = due.length - today;
+  return `${[today && countText(today, 'hoje'), tomorrow && countText(tomorrow, 'amanhã')]
+    .filter(Boolean)
+    .join(' e ')}.`;
+}
+
 /** Parada há `idleMinutes` ou mais, e ainda sem ter sido avisada neste período parado. */
 export function idleDue(
   lastActivityMs: number,
