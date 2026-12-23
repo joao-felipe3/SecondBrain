@@ -31,15 +31,16 @@ verdade: a vibração só foi conferida até o pedido que o app faz ao navegador
 O aviso "Missão Cumprida!" da Fase 12, que nunca foi ligado a uma tela, saiu do código. O bônus surpresa de XP continua igual: quem
 o decide é o servidor.
 
-## Limite conhecido
+## A folha edita um rascunho
 
-- O cartão do mural mostra o que você digita na folha antes de salvar. Fechar sem salvar deixa o texto novo no cartão até recarregar
-  a página. Já era assim antes desta entrega.
+O cartão do mural só muda quando o servidor aceita. Fechar sem salvar descarta o que foi escrito, sem perguntar. Ir a outra tarefa
+pela própria folha e voltar mantém o texto.
 
 ## QA
 
 - [ ] Desligar a internet, editar um contrato e salvar: aparece o aviso e o texto continua na folha
 - [ ] Ligar a internet e salvar de novo: a folha fecha e a pena risca
+- [ ] Mudar o título de um contrato e fechar sem salvar: o cartão continua com o título antigo
 - [ ] Concluir uma missão no mural e outra pelo Foco: o selo bate e o carimbo toca
 - [ ] Concluir uma missão na Agenda: continua como antes
 - [ ] Silenciar no 🔊 e recarregar a página: continua silenciado
