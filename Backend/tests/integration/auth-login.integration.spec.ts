@@ -115,7 +115,10 @@ describe('Login do dono (ADR-025)', () => {
 
   it('trocar a senha encerra as sessões e a senha antiga deixa de valer', async () => {
     const cookie = await enter();
-    await expect(auth.setPassword('outra senha comprida')).resolves.toEqual({ closedSessions: 1 });
+    await expect(auth.setPassword('outra senha comprida')).resolves.toEqual({
+      closedSessions: 1,
+      revokedDevices: 0,
+    });
     await http().get('/private').set('Cookie', cookie).expect(401);
     await login(PASSWORD).expect(401);
     await login('outra senha comprida').expect(204);

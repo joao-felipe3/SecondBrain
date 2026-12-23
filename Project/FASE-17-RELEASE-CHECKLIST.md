@@ -28,8 +28,8 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 - [x] Origens do CORS em `CORS_ORIGINS`, separadas por vírgula. Sem ela, vale a lista do computador.
 - [x] `auth-everywhere.integration.spec.ts` percorre todas as rotas: sem sessão, só as quatro públicas respondem; com sessão, rota com
       `:userId` recusa o id de outra pessoa.
-- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`. **Só depois da Fatia 5 ou com o Guardião fechado:** hoje ele descarta os
-      registros recusados com 401.
+- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`. **Só com o
+      Guardião novo ou com ele fechado:** a versão antiga descarta os registros recusados.
 
 ## Fatia 3: segredos e abusos (7, 8, 40)
 
@@ -56,10 +56,13 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 5: Guardião (36), depois da Fatia 4 da 15A
 
-- [ ] Credencial por aparelho, criada no app já logado, mostrada uma vez e revogável.
-- [ ] **Resposta 401 volta para a fila.** Hoje o Guardião trata qualquer 4xx como recusa definitiva e descarta o registro
-      (`Desktop/src-tauri/src/backend.rs`): uma credencial vencida perderia dados.
-- [ ] O Guardião avisa que precisa entrar de novo e só aceita servidor sem HTTPS se for o próprio computador.
+- [x] Credencial por aparelho, criada no app já logado, mostrada uma vez e revogável (Configurações, Vigília). Ela só abre as
+      5 rotas do Guardião, e trocar a senha do dono cancela todas.
+- [x] **Resposta 401 volta para a fila.** Antes o Guardião descartava o registro em qualquer 4xx. Agora 401, 403 e desvios (3xx)
+      esperam na fila.
+- [x] O Guardião avisa que precisa entrar de novo (cartão, bandeja e janela) e só aceita servidor sem HTTPS se for o próprio
+      computador. A credencial fica cifrada pelo Windows.
+- [ ] Gerar o `.exe` novo e trocar o que está em uso (com a pessoa).
 
 ## Fica para o fim da Fase 17
 

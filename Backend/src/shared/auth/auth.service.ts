@@ -4,10 +4,30 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Model } from 'mongoose';
 import { DEFAULT_USER_ID } from '../user/default-user';
 import { AuthSession, type AuthSessionDocument } from './auth-session.schema';
+import { DeviceCredential, type DeviceCredentialDocument } from './device-credential.schema';
 import { OwnerCredential, type OwnerCredentialDocument } from './owner-credential.schema';
 import { hashPassword, verifyPassword } from './password-hash';
 import { SESSION_MS, sessionTokenOf } from './session-cookie';
 import { SessionResolver, type SessionSource } from './session-resolver';
+
+/** O começo diz o que é: ajuda a pessoa a colar a coisa certa e as varreduras de segredo a reconhecer. */
+const DEVICE_PREFIX = 'sbg_';
+/** De quanto em quanto tempo o "último uso" é gravado: o Guardião fala com o servidor a cada 30 s. */
+const LAST_USED_EVERY_MS = 10 * 60_000;
+
+export interface DeviceView {
+  id: string;
+  name: string;
+  createdAt?: Date;
+  lastUsedAt?: Date;
+}
+
+const viewOf = (device: DeviceCredentialDocument): DeviceView => ({
+  id: String(device._id),
+  name: device.name,
+  createdAt: device.createdAt,
+  lastUsedAt: device.lastUsedAt,
+});
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -17,12 +37,16 @@ export class AuthService extends SessionResolver {
   constructor(
     @InjectModel(OwnerCredential.name) private readonly owners: Model<OwnerCredentialDocument>,
     @InjectModel(AuthSession.name) private readonly sessions: Model<AuthSessionDocument>,
+    @InjectModel(DeviceCredential.name) private readonly devices: Model<DeviceCredentialDocument>,
   ) {
     super();
   }
 
-  /** Cria ou troca a senha e encerra todas as sessões. Só o comando do servidor chama. */
-  async setPassword(password: string): Promise<{ closedSessions: number }> {
+  /**
+   * Cria ou troca a senha, encerra as sessões e cancela os aparelhos: quem entrou sem permissão pode ter criado uma
+   * credencial. Só o comando do servidor chama.
+   */
+  async setPassword(password: string): Promise<{ closedSessions: number; revokedDevices: number }> {
     const passwordHash = await hashPassword(password);
     await this.owners.updateOne(
       { userId: DEFAULT_USER_ID },
@@ -30,7 +54,8 @@ export class AuthService extends SessionResolver {
       { upsert: true },
     );
     const { deletedCount } = await this.sessions.deleteMany({ userId: DEFAULT_USER_ID });
-    return { closedSessions: deletedCount };
+    const devices = await this.devices.deleteMany({ userId: DEFAULT_USER_ID });
+    return { closedSessions: deletedCount, revokedDevices: devices.deletedCount };
   }
 
   /** O token da sessão nova, ou `null` se a senha não confere. */
@@ -59,5 +84,31 @@ export class AuthService extends SessionResolver {
       .findOne({ tokenHash: hashToken(token), expiresAt: { $gt: new Date() } })
       .lean();
     return session?.userId ?? null;
+  }
+
+  override async resolveDevice(request: SessionSource): Promise<string | null> {
+    const token = /^Bearer (sbg_[\w-]{43})$/.exec(request.headers.authorization ?? '')?.[1];
+    if (!token) return null;
+    const device = await this.devices.findOne({ tokenHash: hashToken(token) }).lean();
+    if (!device) return null;
+    const now = Date.now();
+    if (now - (device.lastUsedAt?.getTime() ?? 0) > LAST_USED_EVERY_MS) {
+      await this.devices.updateOne({ _id: device._id }, { $set: { lastUsedAt: new Date(now) } });
+    }
+    return device.userId;
+  }
+
+  async listDevices(userId: string): Promise<DeviceView[]> {
+    return (await this.devices.find({ userId }).sort({ createdAt: -1 })).map(viewOf);
+  }
+
+  async createDevice(userId: string, name: string): Promise<DeviceView & { token: string }> {
+    const token = DEVICE_PREFIX + randomBytes(32).toString('base64url');
+    const device = await this.devices.create({ tokenHash: hashToken(token), userId, name });
+    return { ...viewOf(device), token };
+  }
+
+  async revokeDevice(userId: string, id: string): Promise<void> {
+    await this.devices.deleteOne({ _id: id, userId });
   }
 }

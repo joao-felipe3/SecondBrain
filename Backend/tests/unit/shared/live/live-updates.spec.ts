@@ -158,7 +158,10 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
     });
 
     it('o fluxo SSE começa com ready e só leva avisos do usuário ou sem dono', async () => {
-      const controller = new LiveUpdatesController(live, { resolve: jest.fn() });
+      const controller = new LiveUpdatesController(live, {
+        resolve: jest.fn(),
+        resolveDevice: jest.fn(),
+      });
       const request = { headers: {} } as Request;
       const firstThree = firstValueFrom(controller.stream('u1', request).pipe(take(3), toArray()));
       live.onChange({ source: 'game', userId: 'outro' });
@@ -181,7 +184,7 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
         const resolve = jest.fn().mockResolvedValueOnce('u1').mockResolvedValue(null);
         const seen: unknown[] = [];
         let ended = false;
-        new LiveUpdatesController(live, { resolve })
+        new LiveUpdatesController(live, { resolve, resolveDevice: jest.fn() })
           .stream('u1', { headers: {} } as Request)
           .subscribe({ next: (m) => seen.push(m.data), complete: () => (ended = true) });
         await jest.advanceTimersByTimeAsync(HEARTBEAT_MS);

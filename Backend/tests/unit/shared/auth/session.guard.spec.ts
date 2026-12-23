@@ -36,12 +36,18 @@ class ProbeController {
 }
 
 class NoSessionResolver extends SessionResolver {
+  resolveDevice(): Promise<string | null> {
+    return Promise.resolve(null);
+  }
   resolve(): Promise<string | null> {
     return Promise.resolve(null);
   }
 }
 
 class HeaderResolver extends SessionResolver {
+  resolveDevice(): Promise<string | null> {
+    return Promise.resolve(null);
+  }
   resolve(req: Request): Promise<string | null> {
     return Promise.resolve(req.headers.authorization === 'Bearer certo' ? 'dono' : null);
   }

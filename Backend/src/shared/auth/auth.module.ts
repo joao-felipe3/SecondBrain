@@ -4,6 +4,8 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { AuthSession, AuthSessionSchema } from './auth-session.schema';
+import { DeviceCredential, DeviceCredentialSchema } from './device-credential.schema';
+import { DeviceCredentialsController } from './device-credentials.controller';
 import { LoginThrottle } from './login-throttle';
 import { OwnerCredential, OwnerCredentialSchema } from './owner-credential.schema';
 import { SessionGuard } from './session.guard';
@@ -14,9 +16,10 @@ import { SessionResolver } from './session-resolver';
     MongooseModule.forFeature([
       { name: OwnerCredential.name, schema: OwnerCredentialSchema },
       { name: AuthSession.name, schema: AuthSessionSchema },
+      { name: DeviceCredential.name, schema: DeviceCredentialSchema },
     ]),
   ],
-  controllers: [AuthController],
+  controllers: [AuthController, DeviceCredentialsController],
   providers: [
     AuthService,
     LoginThrottle,

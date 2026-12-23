@@ -455,6 +455,7 @@
               :active="section === 'vigilia'"
               :accent="ACCENT"
             />
+            <GuardianDevices :active="dialog && section === 'vigilia'" />
             <ProgressSourcesSection
               v-model:sources="localSettings.progressSources"
               :active="dialog && section === 'vigilia'"
@@ -509,6 +510,7 @@ import VitalsSettingsSection from '~/features/settings/components/VitalsSettings
 import DurabilitySettingsSection from '~/features/settings/components/DurabilitySettingsSection.vue';
 import RpgPushSettingsSection from '~/features/settings/components/RpgPushSettingsSection.vue';
 import MonitoringSettingsSection from '~/features/settings/components/MonitoringSettingsSection.vue';
+import GuardianDevices from '~/features/session/components/GuardianDevices.vue';
 import LogoutButton from '~/features/session/components/LogoutButton.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
 import CognitiveSettingsSection from '~/features/settings/components/CognitiveSettingsSection.vue';

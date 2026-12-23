@@ -18,7 +18,8 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 - **Na dúvida, fecha.** Valor desconhecido em `AUTH_REQUIRED` liga a exigência. Sem ela, nada muda no uso local, e na nuvem o
   Backend nem sobe (`assertAuthInCloud()`).
 - **No navegador, cookie `HttpOnly`, `Secure` e `SameSite`.** Cabeçalho não serve, porque o `EventSource` dos avisos ao vivo não envia um.
-- **No Guardião, credencial do aparelho** no cabeçalho `Authorization`, guardada no servidor só como hash. A extensão conversa apenas com
+- **No Guardião, credencial do aparelho** no cabeçalho `Authorization`, guardada no servidor só como hash. Ela só vale nas rotas marcadas com
+  `@GuardianDevice()`, para uma cópia dela não abrir tarefas e notas. A extensão conversa apenas com
   o Guardião, dentro do computador, e não precisa de credencial.
 
 ## 3. Drivers
@@ -34,6 +35,7 @@ o app é de uma pessoa só. Cadastro, convite e recuperação de senha por e-mai
 - `Backend/src/shared/user/current-user.decorator.ts`: quem está pedindo.
 - `Backend/src/combat/combat.gateway.ts`: o guard não cobre a conexão do socket, então ela confere por conta própria, e de novo a cada
   minuto.
+- `Desktop/src-tauri/src/secret.rs`, `store.rs` e `backend.rs`: a credencial cifrada, a exigência de HTTPS e o 401 que volta para a fila.
 - `Backend/src/main.ts`: o Swagger também não passa pelo guard e some quando a sessão é exigida.
 
 ## 5. Consequências

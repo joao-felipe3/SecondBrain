@@ -1,5 +1,5 @@
 /**
- * Cria ou troca a senha do dono e encerra todas as sessões (ADR-025).
+ * Cria ou troca a senha do dono, encerra todas as sessões e cancela as credenciais do Guardião (ADR-025).
  *
  *   npm run auth:password
  *
@@ -74,8 +74,10 @@ async function main(): Promise<void> {
       );
     }
     if (password !== repeated) throw new Error('As duas senhas não são iguais.');
-    const { closedSessions } = await app.get(AuthService).setPassword(password);
-    console.log(`Senha gravada. Sessões encerradas: ${closedSessions}.`);
+    const { closedSessions, revokedDevices } = await app.get(AuthService).setPassword(password);
+    console.log(
+      `Senha gravada. Sessões encerradas: ${closedSessions}. Credenciais do Guardião canceladas: ${revokedDevices}.`,
+    );
   } finally {
     await app.close();
   }

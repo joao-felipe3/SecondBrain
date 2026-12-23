@@ -9,4 +9,7 @@ export interface SessionSource {
 export abstract class SessionResolver {
   /** O id do usuário da sessão, ou `null` quando não há sessão válida. */
   abstract resolve(source: SessionSource): Promise<string | null>;
+
+  /** O dono da credencial de aparelho do pedido, ou `null`. Só vale nas rotas `@GuardianDevice()`. */
+  abstract resolveDevice(source: SessionSource): Promise<string | null>;
 }

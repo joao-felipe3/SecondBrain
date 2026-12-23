@@ -25,6 +25,15 @@ const PUBLIC = [
   'post /webhooks/github', // confere a própria assinatura
 ];
 
+/** O que a credencial do Guardião abre. Aumentar esta lista também é uma decisão de segurança. */
+const GUARDIAN = [
+  'get /monitoring/:userId/guardian/sync',
+  'post /monitoring/:userId/guardian/contract-events',
+  'post /monitoring/:userId/guardian/interventions',
+  'post /monitoring/:userId/signals',
+  'post /progress/guardian/sessions',
+];
+
 interface Route {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
@@ -109,6 +118,73 @@ describe('Sessão exigida no app inteiro (ADR-025)', () => {
       if (status !== 403) open.push(`${route.method} ${route.path} -> ${status}`);
     }
     expect(open).toEqual([]);
+  });
+
+  it('a credencial do Guardião só abre as rotas dele, e só para o dono', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/auth/devices')
+      .set('Cookie', cookie)
+      .send({ name: ' PC da sala ' })
+      .expect(201);
+    const device = created.body as { id: string; name: string; token: string };
+    expect(device).toMatchObject({
+      name: 'PC da sala',
+      token: expect.stringMatching(/^sbg_[\w-]{43}$/),
+    });
+    const bearer = `Bearer ${device.token}`;
+
+    const reached: string[] = [];
+    for (const route of routes) {
+      const name = `${route.method} ${route.path}`;
+      if (PUBLIC.includes(name)) continue;
+      const { status } = await send(route).set('Authorization', bearer);
+      if (status !== 401) reached.push(name);
+    }
+    expect(reached.sort()).toEqual(GUARDIAN);
+    for (const name of GUARDIAN.filter((route) => route.includes(':userId'))) {
+      const [method, path] = name.split(' ') as [Route['method'], string];
+      const { status } = await send({ method, path }, 'outra-pessoa').set('Authorization', bearer);
+      expect(status).toBe(403);
+    }
+
+    const sync = () =>
+      request(app.getHttpServer())
+        .get('/monitoring/default-user/guardian/sync')
+        .set('Authorization', bearer);
+    await sync().expect(200);
+    const list = await request(app.getHttpServer())
+      .get('/auth/devices')
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(list.body).toEqual([
+      {
+        id: device.id,
+        name: 'PC da sala',
+        createdAt: expect.any(String),
+        lastUsedAt: expect.any(String),
+      },
+    ]);
+    await request(app.getHttpServer())
+      .delete(`/auth/devices/${device.id}`)
+      .set('Cookie', cookie)
+      .expect(204);
+    await sync().expect(401);
+  });
+
+  it('trocar a senha cancela os aparelhos, e com o app aberto não se cria credencial', async () => {
+    const auth = app.get(AuthService);
+    const { token } = await auth.createDevice('default-user', 'PC');
+    const headers = { authorization: `Bearer ${token}` };
+    expect(await auth.resolveDevice({ headers })).toBe('default-user');
+    expect((await auth.setPassword('outra senha comprida')).revokedDevices).toBe(1);
+    expect(await auth.resolveDevice({ headers })).toBeNull();
+
+    process.env.AUTH_REQUIRED = 'false';
+    try {
+      await request(app.getHttpServer()).post('/auth/devices').send({ name: 'PC' }).expect(409);
+    } finally {
+      process.env.AUTH_REQUIRED = 'true';
+    }
   });
 
   /** Cliente mínimo do Socket.IO: `40` conecta no namespace, `42` leva evento, `44` recusa e `41` encerra. */
