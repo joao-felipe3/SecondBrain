@@ -213,9 +213,9 @@ export class GameLedgerService {
   }
 
   /** Lançamentos usados na verificação de evidência real da Skill Tree. */
-  evidenceEntries(userId: string) {
+  async evidenceEntries(userId: string) {
     return this.ledger
-      .find({ userId, kind: { $in: ['task-completed', 'focus-session'] } })
+      .find({ ...(await this.actionFilter(userId)), userId })
       .select({ kind: 1, dayKey: 1, meta: 1 })
       .lean();
   }
