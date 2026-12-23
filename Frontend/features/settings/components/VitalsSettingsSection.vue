@@ -56,6 +56,13 @@
       persistent-hint
       :color="accent"
     />
+    <v-checkbox
+      v-model="settings.debriefEnabled"
+      label="Conversa curta no “Encerrar o dia”"
+      hint="No máximo uma por dia, só quando uma tarefa levou o dobro ou a metade do plano, ou foi adiada 3 vezes. São até 3 perguntas com opções prontas, e pular não custa nada."
+      persistent-hint
+      :color="accent"
+    />
     <div class="cfg-slider">
       <label class="cfg-slider-label" for="cfg-longFocusMinutes">
         Foco sem pausa pesa na Sanidade depois de: <strong>{{ settings.longFocusMinutes }} min</strong>
@@ -121,6 +128,7 @@ interface VitalsSettings {
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
   rpePromptEnabled: boolean;
+  debriefEnabled: boolean;
   ultradianBreakEnabled: boolean;
   ultradianBreakMinutes: number;
 }

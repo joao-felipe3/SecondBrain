@@ -74,6 +74,8 @@ export interface Settings {
   longFocusMinutes: number;
   vitalAlertsEnabled: boolean;
   rpePromptEnabled: boolean;
+  /** Fase 15B: a conversa curta no "Encerrar o dia". */
+  debriefEnabled: boolean;
   ultradianBreakEnabled: boolean;
   /** Minutos de foco até sugerir a pausa; 0 usa o ritmo aprendido. */
   ultradianBreakMinutes: number;
@@ -168,6 +170,7 @@ export const DEFAULT_SETTINGS: Settings = {
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
   rpePromptEnabled: true,
+  debriefEnabled: true,
   ultradianBreakEnabled: true,
   ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,

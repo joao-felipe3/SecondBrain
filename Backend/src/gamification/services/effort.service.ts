@@ -169,13 +169,13 @@ export class EffortService {
     return this.estimate(facts, input.minutes, [answer, ...answers]);
   }
 
-  /** As respostas de RPE por `tarefa:dia`, para o diário de treino. */
-  async answersByDay(
+  /** O esforço de cada conclusão, por `tarefa:dia` e, só pela tarefa, o mais recente. */
+  async effortByDay(
     userId: string,
     taskIds: string[],
     from: string,
     to: string,
-  ): Promise<Map<string, number>> {
+  ): Promise<Map<string, { rpe: number | null; estimate: number }>> {
     if (!taskIds.length) return new Map();
     const rows = await this.logs
       .find({
@@ -183,11 +183,16 @@ export class EffortService {
         taskId: { $in: taskIds },
         type: 'done',
         day: { $gte: String(from), $lte: String(to) },
-        rpe: { $ne: null },
       })
-      .select({ taskId: 1, day: 1, rpe: 1 })
+      .select({ taskId: 1, day: 1, rpe: 1, estimate: 1 })
+      .sort({ occurredAt: 1 })
       .lean();
-    return new Map(rows.map((row) => [`${row.taskId}:${row.day}`, row.rpe as number]));
+    return new Map(
+      rows.flatMap(({ taskId, day, rpe, estimate }) => [
+        [`${taskId}:${day}`, { rpe, estimate }],
+        [taskId, { rpe, estimate }],
+      ]),
+    );
   }
 
   /** Quando a tarefa foi concluída pela última vez, se o app registrou. */

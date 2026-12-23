@@ -21,6 +21,6 @@ import { TaskHistoryService } from './services/task-history.service';
   ],
   controllers: [JournalController],
   providers: [JournalEventsListener, JournalService, TaskHistoryService],
-  exports: [JournalService],
+  exports: [JournalService, TaskHistoryService],
 })
 export class JournalModule {}

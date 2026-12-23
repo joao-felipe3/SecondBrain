@@ -91,6 +91,7 @@ export const GAME_BOOLEAN_KEYS = [
   'vitalInteractionsEnabled',
   'vitalAlertsEnabled',
   'rpePromptEnabled',
+  'debriefEnabled',
   'ultradianBreakEnabled',
 ] as const;
 export type GameBooleanKey = (typeof GAME_BOOLEAN_KEYS)[number];
@@ -235,6 +236,8 @@ export const SETTINGS_DEFAULTS = {
   longFocusMinutes: 90,
   vitalAlertsEnabled: true,
   rpePromptEnabled: true,
+  /** Fase 15B: a conversa curta no "Encerrar o dia". */
+  debriefEnabled: true,
   ultradianBreakEnabled: true,
   ultradianBreakMinutes: 0,
 };
