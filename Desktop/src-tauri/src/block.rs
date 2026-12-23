@@ -1,5 +1,6 @@
 //! Bloqueio suave nas sessões do cronômetro e nos contratos (Fase 13, itens 9 e 12): a tela da intenção cobre a fonte, e
-//! "deixar passar" continua a um clique. Nos sites, quem cobre é a extensão.
+//! "deixar passar" continua a um clique, menos na trava das fontes, que se abre com um passe. Nos sites, quem cobre é a
+//! extensão.
 
 use std::collections::HashMap;
 
@@ -7,6 +8,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     intention::{message, rule_for, Choice, SNOOZE_MS},
+    lock::{hold, Cover, Hold, Offer, LOCK},
     matcher::{classify, is_fixed, listed_domain, Front},
     model::{FocusPhase, SyncData, CONTRACT},
 };
@@ -54,6 +56,9 @@ pub struct SiteBlock {
     pub phase: String,
     pub ends_at: u64,
     pub message: String,
+    /// Só na trava das fontes, que não tem "deixar passar".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub offer: Option<Offer>,
 }
 
 /// A escolha feita na página da extensão. Traz tudo, então vale mesmo se o Guardião reabriu no meio.
@@ -78,13 +83,24 @@ pub fn reminder(sync: &SyncData, phase: &FocusPhase, category: Option<&str>) -> 
         .map(message)
         .or_else(|| phase.task_name.clone())
         .unwrap_or_else(|| {
-            let rest = if phase.phase == CONTRACT {
-                "Cumprir o contrato que você fez"
-            } else {
-                "Terminar a sessão de foco"
+            let rest = match phase.phase.as_str() {
+                CONTRACT => "Cumprir o contrato que você fez",
+                LOCK => "Voltar ao que você planejou para hoje",
+                _ => "Terminar a sessão de foco",
             };
             rest.into()
         })
+}
+
+/// A sessão que a tela da trava mostra: a tarefa do cronômetro ou, sem ele, a que está em andamento no app.
+pub fn lock_phase(sync: &SyncData, cover: &Cover, now: u64) -> FocusPhase {
+    let session = sync.focus.as_ref().filter(|phase| now < phase.ends_at && !phase.is_break());
+    let task = session.and_then(|phase| phase.task_name.clone());
+    FocusPhase {
+        phase: LOCK.into(),
+        ends_at: cover.ends_at,
+        task_name: task.or_else(|| sync.lock.as_ref()?.task.clone()),
+    }
 }
 
 /// A fonte que o domínio representa nesta sessão: `(categoria, domínio da lista)`.
@@ -97,6 +113,22 @@ pub fn source_of(sync: &SyncData, exe: &str, host: &str, in_break: bool) -> Opti
 }
 
 pub fn site_block(sync: &SyncData, allowed: &Allowed, exe: &str, host: &str, now: u64) -> Option<SiteBlock> {
+    match hold(sync, &Front { exe, title: "", host: Some(host) }, now) {
+        Hold::Free => {}
+        Hold::Opened => return None,
+        Hold::Covered(cover) => {
+            let phase = lock_phase(sync, &cover, now);
+            let category = source_of(sync, exe, host, false).and_then(|(category, _)| category);
+            return Some(SiteBlock {
+                message: reminder(sync, &phase, category.as_deref()),
+                place: cover.place,
+                category,
+                phase: phase.phase,
+                ends_at: phase.ends_at,
+                offer: Some(cover.offer),
+            });
+        }
+    }
     let in_break = sync.soft_phase(now).is_some_and(FocusPhase::is_break);
     let (category, place) = source_of(sync, exe, host, in_break)?;
     let fixed = is_fixed(sync, &Front { exe, title: "", host: Some(host) });
@@ -105,7 +137,7 @@ pub fn site_block(sync: &SyncData, allowed: &Allowed, exe: &str, host: &str, now
         return None;
     }
     let message = reminder(sync, &phase, category.as_deref());
-    Some(SiteBlock { place, category, phase: phase.phase, ends_at: phase.ends_at, message })
+    Some(SiteBlock { place, category, phase: phase.phase, ends_at: phase.ends_at, message, offer: None })
 }
 
 #[cfg(test)]
@@ -113,6 +145,7 @@ pub mod tests {
     use super::*;
     use crate::{
         intention::tests::rule,
+        lock::tests::{locked, pass},
         model::{Category, Pattern, SoftBlock},
     };
 
@@ -185,6 +218,28 @@ pub mod tests {
         // fora das categorias do contrato, a sessão do cronômetro continua valendo
         sync.focus.as_mut().unwrap().ends_at = 1_000;
         assert_eq!(block(&sync, "x.com", 100).unwrap().phase, "focus");
+    }
+
+    #[test]
+    fn a_trava_cobre_mesmo_com_deixar_passar_e_o_passe_abre_ate_na_pausa() {
+        let mut sync = session("focus", 1_000);
+        sync.lock = locked(vec![pass("p1", Some(2_000))]).lock;
+        sync.lock.as_mut().unwrap().sources[0].source.pattern = "x.com".into();
+        sync.lock.as_mut().unwrap().passes[0].sources[0].pattern = "x.com".into();
+        // o que se liberou numa sessão não abre a fonte trancada
+        let mut allowed = Allowed::default();
+        allowed.after("x.com", Choice::Pass, 1_000_000, 0);
+        let found = site_block(&sync, &allowed, "chrome.exe", "m.x.com", 0).unwrap();
+        assert_eq!((found.phase.as_str(), found.category.as_deref()), (LOCK, Some("social")));
+        assert_eq!((found.message.as_str(), found.offer.unwrap().held_by), ("Capítulo 3", Some("focus")));
+
+        sync.focus.as_mut().unwrap().phase = "break".into();
+        sync.break_domains = vec!["x.com".into()];
+        assert_eq!(block(&sync, "x.com", 0), None);
+        assert!(block(&sync, "x.com", 2_000).is_some());
+        // fora da trava, tudo volta a ser como antes
+        sync.lock = None;
+        assert_eq!(block(&sync, "x.com", 0).unwrap().offer, None);
     }
 
     #[test]

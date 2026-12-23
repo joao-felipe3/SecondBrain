@@ -10,6 +10,7 @@ mod contract;
 mod documents;
 mod foreground;
 mod intention;
+mod lock;
 mod matcher;
 mod model;
 mod quota;
@@ -30,6 +31,7 @@ use agent::{Guardian, Status};
 use autostart::Autostart;
 use clock::{now_ms, pulse};
 use intention::{Choice, PromptView};
+use lock::PassAsk;
 use model::Notice;
 use store::Store;
 
@@ -38,6 +40,8 @@ const INTENTION: &str = "intention";
 const NOTICE: &str = "notice";
 /// Distância do cartão da cota até a borda da tela.
 const NOTICE_MARGIN: f64 = 16.0;
+const END_CONTRACT: &str = "Emergência: encerrar o contrato";
+const OPEN_ALL: &str = "Emergência: abrir as fontes até o fim do dia";
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// Pasta de dados alternativa, para testar sem tocar nos dados de uso nem no Guardião que já está aberto.
 const DIR_ENV: &str = "SECONDBRAIN_GUARDIAN_DIR";
@@ -48,7 +52,7 @@ fn test_dir() -> Option<PathBuf> {
     std::env::var_os(DIR_ENV).map(PathBuf::from)
 }
 
-/// O menu da bandeja, que muda com um contrato valendo.
+/// O menu da bandeja, que muda com um contrato ou a trava das fontes valendo.
 struct Tray {
     pause: CheckMenuItem<Wry>,
     hour: MenuItem<Wry>,
@@ -57,13 +61,18 @@ struct Tray {
 }
 
 impl Tray {
-    /// Quem escolhe precisa saber antes que aquilo quebra o contrato.
-    fn show_contract(&self, active: bool) {
-        let note = if active { " (quebra o contrato)" } else { "" };
+    /// Quem escolhe precisa saber antes que aquilo quebra o contrato ou deixa as fontes abertas.
+    fn show_deal(&self, contract: bool, locked: bool) {
+        let note = match (contract, locked) {
+            (true, _) => " (quebra o contrato)",
+            (false, true) => " (deixa as fontes abertas)",
+            (false, false) => "",
+        };
         let _ = self.pause.set_text(format!("Pausar neste computador{note}"));
         let _ = self.hour.set_text(format!("Pausar por 1 hora{note}"));
         let _ = self.quit.set_text(format!("Sair{note}"));
-        let _ = self.emergency.set_enabled(active);
+        let _ = self.emergency.set_text(if locked { OPEN_ALL } else { END_CONTRACT });
+        let _ = self.emergency.set_enabled(contract || locked);
     }
 }
 
@@ -124,6 +133,17 @@ fn emergency(reason: Option<String>, app: AppHandle, guardian: State<'_, Arc<Gua
         close(&app, INTENTION);
     }
     ended
+}
+
+/// Fora da linha principal: começar um passe espera o servidor.
+#[tauri::command(async)]
+fn start_pass(ask: PassAsk, app: AppHandle, guardian: State<'_, Arc<Guardian>>) -> Result<(), String> {
+    guardian.start_pass(&ask, now_ms())?;
+    if let Some(back) = guardian.release_prompt(now_ms()) {
+        foreground::hand_back(back.window, back.minimize);
+    }
+    close(&app, INTENTION);
+    Ok(())
 }
 
 #[tauri::command]
@@ -213,8 +233,7 @@ fn build_tray(app: &tauri::App, guardian: Arc<Guardian>) -> tauri::Result<()> {
     )?;
     let hour = MenuItem::with_id(app, "pause-hour", "Pausar por 1 hora", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
-    let emergency =
-        MenuItem::with_id(app, "emergency", "Emergência: encerrar o contrato", false, None::<&str>)?;
+    let emergency = MenuItem::with_id(app, "emergency", END_CONTRACT, false, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &hour, &pause_item, &emergency, &quit])?;
     app.manage(Tray { pause: pause_item, hour, emergency, quit });
 
@@ -278,6 +297,7 @@ pub fn run() {
             intention,
             choose,
             emergency,
+            start_pass,
             notice,
             dismiss_notice
         ])
@@ -305,14 +325,15 @@ pub fn run() {
             let watcher = guardian.clone();
             let handle = app.handle().clone();
             let mut shown = String::new();
-            let mut in_contract = false;
+            let mut deal = (false, false);
             thread::spawn(move || loop {
                 watcher.pulse(pulse());
                 watcher.tick(now_ms(), foreground::read);
                 let tray = handle.state::<Tray>();
-                if watcher.in_contract(now_ms()) != in_contract {
-                    in_contract = !in_contract;
-                    tray.show_contract(in_contract);
+                let current = (watcher.in_contract(now_ms()), watcher.is_locked(now_ms()));
+                if current != deal {
+                    deal = current;
+                    tray.show_deal(current.0, current.1);
                 }
                 let item = &tray.pause;
                 if !watcher.is_paused() && item.is_checked().unwrap_or(false) {

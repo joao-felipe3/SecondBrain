@@ -49,13 +49,13 @@ export const STATES = {
 };
 
 /** Um pedido ao cliente; `null` se ele não respondeu direito. */
-async function ask(path, body, fetcher) {
+async function ask(path, body, fetcher, timeout = 3000) {
   try {
     const response = await fetcher(ENDPOINT + path, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(3000),
+      signal: AbortSignal.timeout(timeout),
     });
     return response.ok ? await response.json() : null;
   } catch {
@@ -65,17 +65,18 @@ async function ask(path, body, fetcher) {
 
 /**
  * Conta ao cliente a aba atual. Volta o estado dele e, conforme o caso, o endereço para onde sair (`leave`), o que pôr
- * no lugar do site (`block`) ou o pedido de perguntar de novo (`again`).
+ * no lugar do site (`block`), o passe que está correndo (`pass`) ou o pedido de perguntar de novo (`again`).
  */
 export async function send(report, fetcher = fetch) {
   const reply = await ask('/tab', report, fetcher);
   if (!Object.hasOwn(STATES, reply?.state ?? '')) {
-    return { state: 'unreachable', leave: null, block: null, again: false };
+    return { state: 'unreachable', leave: null, block: null, pass: null, again: false };
   }
   return {
     state: reply.state,
     leave: originOf(reply.leave) ? reply.leave : null,
     block: reply.block ?? null,
+    pass: reply.pass ?? null,
     again: reply.again === true,
   };
 }
@@ -87,9 +88,32 @@ export async function choose(block, choice, fetcher = fetch) {
   return originOf(reply?.home) ? reply.home : null;
 }
 
-/** Encerra o contrato de foco na hora. `false` se o Guardião não respondeu. */
-export async function emergency(fetcher = fetch) {
-  return (await ask('/emergency', {}, fetcher)) !== null;
+/** Encerra o contrato de foco e abre as fontes trancadas na hora. `false` se o Guardião não respondeu. */
+export async function emergency(reason = '', fetcher = fetch) {
+  return (await ask('/emergency', reason.trim() ? { reason: reason.trim() } : {}, fetcher)) !== null;
+}
+
+/** O site ainda precisa ficar coberto? `undefined` se o Guardião não respondeu; `null` se já está aberto. */
+export async function look(browser, host, fetcher = fetch) {
+  const reply = await ask('/look', { browser, host }, fetcher);
+  return reply ? (reply.block ?? null) : undefined;
+}
+
+/** Começa um passe guardado (`{ passId }`) ou o grátis do dia (`{ rewardId }`). Volta o motivo, se não deu. */
+export async function startPass(pass, fetcher = fetch) {
+  // o Guardião espera o servidor por até 10 s
+  const reply = await ask('/pass', pass, fetcher, 12_000);
+  return reply ? (reply.error ?? null) : 'O Guardião não respondeu. Tente de novo.';
+}
+
+/** O selo do ícone: o tempo que falta do passe ou, sem ele, o estado do Guardião. */
+export function badgeOf({ state, pass }, now = Date.now()) {
+  if (!pass || pass.until <= now) return { text: STATES[state].badge, title: STATES[state].title };
+  const time = new Date(pass.until).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return {
+    text: `${Math.ceil((pass.until - now) / 60_000)}m`,
+    title: `${pass.name} aberto até ${time}`,
+  };
 }
 
 /** O bloqueio e o endereço original viajam no `#` da página, que não sai do navegador. */

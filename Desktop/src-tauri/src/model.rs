@@ -78,6 +78,41 @@ impl Contract {
     }
 }
 
+/// A trava das fontes das recompensas (extensão da Fase 6), com os passes que as abrem.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SourceLock {
+    /// De ontem a amanhã, para seguir sem rede.
+    pub windows: Vec<Window>,
+    pub sources: Vec<LockedSource>,
+    pub passes: Vec<Pass>,
+    /// O passe grátis de hoje ainda não foi usado.
+    pub free_available: bool,
+    /// A tarefa em andamento no app, para a tela lembrar dela fora do cronômetro.
+    pub task: Option<String>,
+}
+
+/// Uma fonte trancada e a recompensa que a abre.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LockedSource {
+    #[serde(flatten)]
+    pub source: Pattern,
+    pub reward_id: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Pass {
+    pub id: String,
+    pub name: String,
+    pub sources: Vec<Pattern>,
+    pub remaining_ms: u64,
+    /// `None`: guardado, ou parado pelo foco.
+    #[serde(default)]
+    pub running_until: Option<u64>,
+}
+
 /// A `phase` de uma fonte coberta por um contrato, e não pelo cronômetro.
 pub const CONTRACT: &str = "contract";
 
@@ -100,6 +135,9 @@ pub struct SyncData {
     pub soft_block: SoftBlock,
     #[serde(default)]
     pub contract: Option<Contract>,
+    /// A trava das fontes e os passes, ou `None` sem trava nestes dias.
+    #[serde(default)]
+    pub lock: Option<SourceLock>,
     /// O que um contrato nunca cobre.
     #[serde(default)]
     pub fixed_allowlist: Vec<Pattern>,
@@ -254,6 +292,16 @@ pub struct Notice {
     pub quota_minutes: f64,
 }
 
+/// A emergência da trava, que já valeu aqui. O backend registra a hora em que foi apertada.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LockRelease {
+    pub client_event_id: String,
+    pub occurred_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
 /// O que espera na fila de envio.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(untagged)]
@@ -263,6 +311,8 @@ pub enum Outgoing {
     Contract(ContractEvent),
     Work(WorkSpan),
     Writing(Writing),
+    /// Por último: a fila é lida do disco pelo formato, e este é o que pede menos campos.
+    Release(LockRelease),
 }
 
 impl Outgoing {
@@ -273,6 +323,7 @@ impl Outgoing {
             Self::Contract(event) => &event.client_event_id,
             Self::Work(span) => &span.client_event_id,
             Self::Writing(writing) => &writing.client_event_id,
+            Self::Release(release) => &release.client_event_id,
         }
     }
 
@@ -284,6 +335,7 @@ impl Outgoing {
             Self::Contract(_) => format!("monitoring/{user}/guardian/contract-events"),
             Self::Work(_) => format!("progress/guardian/sessions?userId={user}"),
             Self::Writing(_) => format!("progress/guardian/writing?userId={user}"),
+            Self::Release(_) => format!("monitoring/{user}/guardian/lock/emergency"),
         }
     }
 }

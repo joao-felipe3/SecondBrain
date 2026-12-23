@@ -3,15 +3,18 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import {
+  badgeOf,
   browserOf,
   choose,
   emergency,
   ENDPOINT,
   hostOf,
   latestOnly,
+  look,
   originOf,
   packBlock,
   send,
+  startPass,
   STATES,
   unpackBlock,
 } from '../lib.js';
@@ -43,7 +46,7 @@ test('o endereço e o id são os que o cliente espera', () => {
 
 test('cada resposta do cliente tem um texto, e o resto é "fechado"', async () => {
   const agent = read('../../Desktop/src-tauri/src/agent.rs');
-  const closed = { state: 'unreachable', leave: null, block: null, again: false };
+  const closed = { state: 'unreachable', leave: null, block: null, pass: null, again: false };
   for (const state of Object.keys(STATES)) {
     if (state !== 'unreachable') assert.ok(agent.includes(`"${state}"`), state);
     assert.deepEqual(await send({}, async () => Response.json({ state })), { ...closed, state });
@@ -97,14 +100,52 @@ test('a escolha manda só o que o Guardião precisa, sem o endereço da página'
 
 test('a emergência só diz que valeu se o Guardião respondeu', async () => {
   let asked;
-  const ok = async (url) => {
-    asked = url;
+  const ok = async (url, init) => {
+    asked = [url, JSON.parse(init.body)];
     return Response.json({ ended: true });
   };
-  assert.equal(await emergency(ok), true);
-  assert.equal(asked, `${ENDPOINT}/emergency`);
+  assert.equal(await emergency('  ', ok), true);
+  assert.deepEqual(asked, [`${ENDPOINT}/emergency`, {}]);
+  await emergency(' visita ', ok);
+  assert.deepEqual(asked[1], { reason: 'visita' });
   assert.ok(bridge.includes('"/emergency"'));
-  assert.equal(await emergency(() => Promise.reject(new TypeError('fetch'))), false);
+  assert.equal(await emergency('', () => Promise.reject(new TypeError('fetch'))), false);
+});
+
+test('a trava: pergunta se ainda cobre, começa o passe e diz por que não deu', async () => {
+  const asked = [];
+  const answer = (body) => async (url, init) => {
+    asked.push([url.replace(ENDPOINT, ''), JSON.parse(init.body)]);
+    return Response.json(body);
+  };
+  const down = () => Promise.reject(new TypeError('fetch'));
+  const block = { place: 'manga.com', phase: 'lock' };
+  assert.deepEqual(await look('chrome', 'manga.com', answer({ block })), block);
+  assert.equal(await look('chrome', 'manga.com', answer({ block: null })), null);
+  // sem o Guardião, não dá para dizer que abriu
+  assert.equal(await look('chrome', 'manga.com', down), undefined);
+  assert.equal(await startPass({ passId: 'p1' }, answer({ error: null })), null);
+  assert.equal(
+    await startPass({ rewardId: 'r1' }, answer({ error: 'O limite acabou.' })),
+    'O limite acabou.',
+  );
+  assert.match(await startPass({ passId: 'p1' }, down), /não respondeu/);
+  assert.deepEqual(asked, [
+    ['/look', { browser: 'chrome', host: 'manga.com' }],
+    ['/look', { browser: 'chrome', host: 'manga.com' }],
+    ['/pass', { passId: 'p1' }],
+    ['/pass', { rewardId: 'r1' }],
+  ]);
+  for (const path of ['"/look"', '"/pass"']) assert.ok(bridge.includes(path), path);
+});
+
+test('o ícone conta os minutos do passe e depois volta ao estado', () => {
+  const pass = { name: 'Mangá', until: 600_000 };
+  assert.equal(badgeOf({ state: 'watching', pass }, 0).text, '10m');
+  assert.equal(badgeOf({ state: 'watching', pass }, 599_000).text, '1m');
+  assert.match(badgeOf({ state: 'watching', pass }, 0).title, /^Mangá aberto até \d\d:\d\d$/);
+  assert.deepEqual(badgeOf({ state: 'watching', pass }, 600_000), { text: '', title: 'De olho' });
+  assert.equal(badgeOf({ state: 'paused', pass: null }).text, 'II');
 });
 
 test('trocas rápidas de aba viram uma execução a mais, com o dado mais novo', async () => {
