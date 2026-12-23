@@ -247,10 +247,11 @@ pub mod tests {
     #[test]
     fn o_passe_abre_a_fonte_dele_ate_a_hora_e_depois_nao_e_oferecido() {
         let mut sync = locked(vec![pass("p1", Some(30 * MIN))]);
-        sync.lock.as_mut().unwrap().sources.push(LockedSource {
-            source: pattern("domain", "videos.com"),
-            reward_id: "r2".into(),
-        });
+        sync.lock
+            .as_mut()
+            .unwrap()
+            .sources
+            .push(LockedSource { source: pattern("domain", "videos.com"), reward_id: "r2".into() });
         assert_eq!(hold(&sync, &site("manga.com"), 0), Hold::Opened);
         assert!(matches!(hold(&sync, &site("videos.com"), 0), Hold::Covered(_)));
         assert_eq!(cover(&sync, 30 * MIN).unwrap().offer.passes, []);

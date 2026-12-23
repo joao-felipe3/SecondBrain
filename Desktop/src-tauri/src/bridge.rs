@@ -161,9 +161,8 @@ fn answer(
         }
         (Method::Post, "/choose") => serde_json::from_slice(body)
             .map(|choice| json!({ "home": guardian.choose_site(choice, now_ms()) })),
-        (Method::Post, "/look") => serde_json::from_slice(body).map(|ask: SiteAsk| {
-            json!({ "block": guardian.look_at_site(ask.browser, &ask.host, now_ms()) })
-        }),
+        (Method::Post, "/look") => serde_json::from_slice(body)
+            .map(|ask: SiteAsk| json!({ "block": guardian.look_at_site(ask.browser, &ask.host, now_ms()) })),
         (Method::Post, PASS) => serde_json::from_slice(body)
             .map(|ask: PassAsk| json!({ "error": guardian.start_pass(&ask, now_ms()).err() })),
         (Method::Post, "/emergency") => {
