@@ -3,12 +3,14 @@ import { MongooseModule } from '@nestjs/mongoose';
 import { GamificationModule } from '../gamification/gamification.module';
 import { JournalModule } from '../journal/journal.module';
 import { MonitoringModule } from '../monitoring/monitoring.module';
+import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
 import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
 import { DebriefService } from './services/debrief.service';
+import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
 
 /** Espelho Metacognitivo (Fase 15B): a conversa curta ao terminar e o que se aprende com ela. */
@@ -17,6 +19,7 @@ import { PatternsService } from './services/patterns.service';
     GamificationModule,
     JournalModule,
     MonitoringModule,
+    PomodoroModule,
     SettingsModule,
     TaskStoreModule,
     MongooseModule.forFeature([
@@ -25,6 +28,6 @@ import { PatternsService } from './services/patterns.service';
     ]),
   ],
   controllers: [MirrorController],
-  providers: [DebriefService, PatternsService],
+  providers: [DebriefService, LoadService, PatternsService],
 })
 export class MirrorModule {}

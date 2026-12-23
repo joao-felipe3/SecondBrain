@@ -98,7 +98,7 @@ export class JournalService {
     const taskIds = [...new Set(rows.flatMap((row) => row.taskId ?? []))];
     const [names, rpes] = await Promise.all([
       this.namesOf(taskIds),
-      this.effort.answersByDay(userId, taskIds, from, to),
+      this.effort.effortByDay(userId, taskIds, from, to),
     ]);
     return {
       from,
@@ -119,7 +119,7 @@ export class JournalService {
           completed: row.completed,
           interruptions: row.interruptions?.length ?? 0,
           switchReason: row.switchReason ?? null,
-          rpe: (row.taskId && rpes.get(`${row.taskId}:${day}`)) || null,
+          rpe: rpes.get(`${row.taskId}:${day}`)?.rpe ?? null,
           quality: row.quality ?? null,
           ratable: isRatable(row),
         };

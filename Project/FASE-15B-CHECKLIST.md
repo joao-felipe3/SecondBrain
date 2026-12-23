@@ -74,9 +74,9 @@ Precisa de algumas semanas de respostas da Fatia 2.
 
 Também precisa de histórico: a carga crônica olha cerca de 6 semanas para trás.
 
-- [ ] Carga do dia a partir de duração e RPE, com fadiga recente, carga de base e o saldo entre as duas (26).
-- [ ] Painel semanal com aviso de excesso e sugestão de descanso. Não é diagnóstico de saúde, e a tela diz isso (26).
-- [ ] Sem histórico suficiente, dizer que ainda não sabe, em vez de mostrar um número (26).
+- [x] Carga do dia a partir de duração e RPE, com fadiga recente, carga de base e o saldo entre as duas (26).
+- [x] Painel semanal com aviso de excesso e sugestão de descanso. Não é diagnóstico de saúde, e a tela diz isso (26).
+- [x] Sem histórico suficiente, dizer que ainda não sabe, em vez de mostrar um número (26).
 - [ ] Semanas pesadas, médias e leves, com dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22).
 - [ ] Um ou dois atributos em foco e os outros em manutenção (23).
 - [ ] Ajuste do plano quando a semana não sai como esperado, com o motivo e a opção de ignorar (24).

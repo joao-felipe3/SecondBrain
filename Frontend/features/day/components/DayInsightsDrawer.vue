@@ -33,6 +33,16 @@
             type="button"
             role="tab"
             class="did-tab"
+            :class="{ 'is-active': tab === 'load' }"
+            :aria-selected="tab === 'load'"
+            @click="tab = 'load'"
+          >
+            Carga
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="did-tab"
             :class="{ 'is-active': tab === 'progress' }"
             :aria-selected="tab === 'progress'"
             @click="tab = 'progress'"
@@ -53,6 +63,7 @@
 
         <TrainingLog v-if="tab === 'sessions'" />
         <PatternsPanel v-else-if="tab === 'patterns'" />
+        <LoadPanel v-else-if="tab === 'load'" />
 
         <p v-else-if="loading" class="did-hint">Consultando registros da guilda…</p>
 
@@ -188,6 +199,7 @@ import { ref, watch } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
 import { useSettings } from '~/composables/useSettings';
+import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
 
@@ -196,7 +208,7 @@ const emit = defineEmits<{ close: [] }>();
 
 const { get, post, remove } = useApiFetch();
 const { fetchSettings } = useSettings();
-const tab = ref<'sessions' | 'patterns' | 'progress' | 'bias'>('sessions');
+const tab = ref<'sessions' | 'patterns' | 'load' | 'progress' | 'bias'>('sessions');
 const loading = ref(false);
 
 const summary = ref({

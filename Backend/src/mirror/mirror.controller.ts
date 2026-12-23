@@ -3,6 +3,7 @@ import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../shared/user/current-user.decorator';
 import { ConversationQueryDto, DebriefAnswerDto, PatternKeyDto } from './dto/mirror.dto';
 import { DebriefService } from './services/debrief.service';
+import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
 
 /** Espelho Metacognitivo (Fase 15B). Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
@@ -12,6 +13,7 @@ export class MirrorController {
   constructor(
     private readonly debrief: DebriefService,
     private readonly patterns: PatternsService,
+    private readonly load: LoadService,
   ) {}
 
   @Get('conversation')
@@ -24,6 +26,12 @@ export class MirrorController {
   @ApiOperation({ summary: 'Guardar as respostas da conversa; sem nenhuma, ela conta como pulada' })
   answer(@CurrentUser() userId: string, @Body() body: DebriefAnswerDto) {
     return this.debrief.answer(userId, body);
+  }
+
+  @Get('load')
+  @ApiOperation({ summary: 'Carga de base, fadiga recente e saldo, ou quanto falta para saber' })
+  loadView(@CurrentUser() userId: string) {
+    return this.load.view(userId);
   }
 
   @Get('patterns')
