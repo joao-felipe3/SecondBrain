@@ -1,5 +1,6 @@
 import {
   firstFullWeek,
+  fullWeeksSince,
   median,
   mondayOf,
   percentOf,
@@ -16,6 +17,9 @@ describe('regras da tela Evolução', () => {
   it('quem começou no meio da semana tem a primeira inteira na segunda seguinte', () => {
     expect(firstFullWeek('2026-12-03')).toBe('2026-12-07');
     expect(firstFullWeek('2026-12-07')).toBe('2026-12-07');
+    expect(fullWeeksSince('2026-12-03', '2026-12-21')).toBe(2);
+    expect(fullWeeksSince('2026-12-22', '2026-12-21')).toBe(0);
+    expect(fullWeeksSince(null, '2026-12-21')).toBe(0);
   });
 
   it('o normal é a semana do meio, só com um mês, e uma semana fora da curva não o puxa', () => {

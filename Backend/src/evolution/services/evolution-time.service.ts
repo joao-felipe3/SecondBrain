@@ -10,8 +10,9 @@ import { resolveWorkType, type WorkType } from '../../shared/domain/work-type';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
 import {
   USUAL_TUNING,
-  firstFullWeek,
+  fullWeeksSince,
   mondayOf,
+  uniqueByStart,
   usualMinutes,
   type EvolutionPeriod,
 } from '../rules/evolution.util';
@@ -83,9 +84,7 @@ export class EvolutionTimeService {
       .sort({ startedAt: 1 })
       .select({ startedAt: 1 })
       .lean();
-    const recorded = first
-      ? Math.max(0, diffDays(firstFullWeek(localDayKey(first.startedAt, tz)), thisMonday) / 7)
-      : 0;
+    const recorded = fullWeeksSince(first ? localDayKey(first.startedAt, tz) : null, thisMonday);
     const count = Math.min(recorded, Math.max(period * 2, USUAL_TUNING.window));
     const shown = Math.min(recorded, period);
     const empty: EvolutionTotals = { minutes: 0, tasks: 0, activeDays: 0 };
@@ -111,8 +110,7 @@ export class EvolutionTimeService {
         .lean<SessionRow[]>(),
       this.tasks.find({ finishedBetween: { from: start, to: end } }),
     ]);
-    // a fila de reenvio pode ter gravado a mesma sessão duas vezes
-    const rows = [...new Map(found.map((row) => [row.startedAt.getTime(), row])).values()];
+    const rows = uniqueByStart(found);
     const known = await this.tasksOf(rows);
 
     const weekOf = (instant: Date) => Math.floor(diffDays(oldest, localDayKey(instant, tz)) / 7);

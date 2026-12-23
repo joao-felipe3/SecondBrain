@@ -1,4 +1,4 @@
-import { addDays } from '../../gamification/rules/game-days.util';
+import { addDays, diffDays } from '../../gamification/rules/game-days.util';
 
 // Tela Evolução (Fase 17, item 3): regras puras. A semana vai de segunda a domingo e só entra depois de terminar.
 
@@ -38,4 +38,14 @@ export function usualMinutes(totals: readonly number[]): number | null {
 export function percentOf(part: number, whole: number): number | null {
   if (!(whole > 0)) return null;
   return Math.max(0, Math.min(100, Math.round((part / whole) * 100)));
+}
+
+/** Quantas semanas inteiras há entre o primeiro registro e a segunda-feira desta semana. */
+export function fullWeeksSince(firstDay: string | null, thisMonday: string): number {
+  return firstDay ? Math.max(0, diffDays(firstFullWeek(firstDay), thisMonday) / 7) : 0;
+}
+
+/** A fila de reenvio pode ter gravado a mesma sessão duas vezes. */
+export function uniqueByStart<T extends { startedAt: Date }>(rows: readonly T[]): T[] {
+  return [...new Map(rows.map((row) => [row.startedAt.getTime(), row])).values()];
 }
