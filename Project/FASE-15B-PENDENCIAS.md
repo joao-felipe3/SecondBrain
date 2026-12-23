@@ -20,13 +20,12 @@ critério de sucesso. Nunca impede de salvar. A Caixa de Descarga fica sem aviso
 - **Já pronto:** as três formas são oferecidas na conversa, e "O que tem ajudado" conta as que a pessoa diz que funcionaram.
 - **Falta:** médio. O começo guiado e a pergunta "funcionou?" depois dele.
 
-### 3. A semana leve é uma sugestão ou muda o plano? (22)
+### 3. A semana leve é uma sugestão ou muda o plano? (22) — decidida em 23/12/2026
 
-- **Ficou de fora:** semanas pesadas, médias e leves, e os dias de recuperação.
-- **Opções:** (a) sugestão que se aceita com um toque; (b) o app ajusta sozinho e avisa; (c) só o texto do painel.
-- **Recomendação:** (a).
-- **Já pronto:** a carga de cada semana, a comparação com o costume e o conselho em texto.
-- **Falta:** grande.
+Sugestão que se aceita com um toque, na aba "Carga" ([ADR-028](adr/028-light-week-suggestion.md)). Aceita, cabe 30% menos
+trabalho no Plano do dia por 7 dias, sem mexer em tarefa nenhuma.
+
+- **Ainda em aberto:** semanas pesadas e médias planejadas, e os dias de recuperação.
 
 ### 4. O que é um "atributo cognitivo", e de onde ele sai? (22, 23, 28) — decidida em 23/12/2026
 
@@ -73,18 +72,20 @@ Foram feitas para as fatias poderem ser usadas, e são fáceis de mudar.
 
 Cada grupo está num lugar só do código. Precisam de uso real para acertar.
 
-| O que                                                 | Valor                               | Onde              |
-| ----------------------------------------------------- | ----------------------------------- | ----------------- |
-| Vezes para virar padrão, e período                    | 4 em 30 dias                        | `PATTERN_TUNING`  |
-| Quanto mais frequente do que nas outras situações     | 1,5 vez, com 4 casos para comparar  | `PATTERN_TUNING`  |
-| Energia baixa                                         | menos de 40 de 100                  | `PATTERN_TUNING`  |
-| Padrões mostrados de uma vez                          | 6                                   | `PATTERN_TUNING`  |
-| Histórico mínimo para mostrar a carga                 | 28 dias, 10 deles com trabalho      | `LOAD_TUNING`     |
-| Últimos dias sobre o costume: leve, acima e bem acima | 0,7 · 1,3 · 1,5                     | `LOAD_TUNING`     |
-| Esforço quando não há resposta nem previsão           | 5 de 10                             | `LOAD_TUNING`     |
-| Diferença mínima de tempo para propor a conversa      | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`  |
-| Foco necessário para dizer a melhor parte do dia      | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING` |
-| Adiamentos para sugerir uma técnica sem etiqueta      | 2                                   | `STUCK_POSTPONES` |
+| O que                                                 | Valor                               | Onde                |
+| ----------------------------------------------------- | ----------------------------------- | ------------------- |
+| Vezes para virar padrão, e período                    | 4 em 30 dias                        | `PATTERN_TUNING`    |
+| Quanto mais frequente do que nas outras situações     | 1,5 vez, com 4 casos para comparar  | `PATTERN_TUNING`    |
+| Energia baixa                                         | menos de 40 de 100                  | `PATTERN_TUNING`    |
+| Padrões mostrados de uma vez                          | 6                                   | `PATTERN_TUNING`    |
+| Histórico mínimo para mostrar a carga                 | 28 dias, 10 deles com trabalho      | `LOAD_TUNING`       |
+| Últimos dias sobre o costume: leve, acima e bem acima | 0,7 · 1,3 · 1,5                     | `LOAD_TUNING`       |
+| Esforço quando não há resposta nem previsão           | 5 de 10                             | `LOAD_TUNING`       |
+| Semana leve: duração e quanto cabe no plano           | 7 dias, 70%                         | `LIGHT_WEEK_TUNING` |
+| Semanas pesadas seguidas para sugerir a leve          | 3, cada uma 1,3 vez o costume       | `LIGHT_WEEK_TUNING` |
+| Diferença mínima de tempo para propor a conversa      | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`    |
+| Foco necessário para dizer a melhor parte do dia      | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING`   |
+| Adiamentos para sugerir uma técnica sem etiqueta      | 2                                   | `STUCK_POSTPONES`   |
 
 ## Limites conhecidos
 
