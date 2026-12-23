@@ -143,11 +143,11 @@ describe('PomodoroService', () => {
     model.findOne.mockResolvedValue({ _id: 's1' });
     expect(await service.create('ana', focus())).toEqual({ _id: 's1' });
     expect(model.findOne).toHaveBeenCalledWith({
-      userId: 'ana',
-      taskId: 't1',
-      kind: 'focus',
-      startedAt: new Date(T0),
-      endedAt: new Date(T1),
+      userId: { $eq: 'ana' },
+      taskId: { $eq: 't1' },
+      kind: { $eq: 'focus' },
+      startedAt: { $eq: new Date(T0) },
+      endedAt: { $eq: new Date(T1) },
     });
     expect(model.create).not.toHaveBeenCalled();
     expect(emitter.emit).not.toHaveBeenCalled();
