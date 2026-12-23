@@ -142,10 +142,19 @@ describe('Fase 12 Fatia 3: Micro-celebração, Flow, Diário e Relatório de Vi�
       updatedAt: null,
     });
 
-    const w = mount(DayInsightsDrawer, { props: { open: false } });
+    const w = mount(DayInsightsDrawer, {
+      props: { open: false },
+      global: { stubs: { teleport: true, TrainingLog: true } },
+    });
     await w.setProps({ open: true });
     await flushPromises();
 
+    // abre nas sessões (Fase 15B); o progresso é a segunda aba
+    expect(w.findComponent({ name: 'TrainingLog' }).exists()).toBe(true);
+    await w
+      .findAll('.did-tab')
+      .find((b) => b.text().includes('Progresso'))!
+      .trigger('click');
     expect(w.text()).toContain('4d');
     expect(w.text()).toContain('Vogais simples');
 

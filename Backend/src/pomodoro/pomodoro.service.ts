@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, Optional } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import {
@@ -16,6 +16,7 @@ import {
   INTERRUPTION_SOURCES,
   MAKER_DURATIONS_MIN,
   PomodoroSession,
+  RATABLE_SECONDS,
   SESSION_KINDS,
   SWITCH_REASONS,
   TRACKED_KIND,
@@ -399,6 +400,21 @@ export class PomodoroService {
     }
     if (query.taskId) filter.taskId = String(query.taskId);
     return this.model.find(filter).sort({ startedAt: -1 }).limit(MAX_QUERY_RESULTS);
+  }
+
+  /** Guarda (ou apaga, com `null`) a nota de uma sessão de 25 min ou mais. */
+  async rate(userId: string, id: string, quality: number | null): Promise<void> {
+    const { matchedCount } = await this.model.updateOne(
+      {
+        _id: { $eq: id },
+        userId: { $eq: userId },
+        kind: { $nin: ['short-break', 'long-break'] },
+        actualSeconds: { $gte: RATABLE_SECONDS },
+      },
+      { $set: { quality } },
+    );
+    if (!matchedCount)
+      throw new NotFoundException('Esta sessão não existe ou é curta demais para nota.');
   }
 
   /** Placar diário de Deep Work (`focus` + `maker` concluídos hoje no fuso do usuário vs meta de 4h). */
