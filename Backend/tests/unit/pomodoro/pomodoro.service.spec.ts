@@ -144,6 +144,7 @@ describe('PomodoroService', () => {
     expect(await service.create('ana', focus())).toEqual({ _id: 's1' });
     expect(model.findOne).toHaveBeenCalledWith({
       userId: 'ana',
+      taskId: 't1',
       kind: 'focus',
       startedAt: new Date(T0),
       endedAt: new Date(T1),
