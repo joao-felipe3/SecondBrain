@@ -69,6 +69,9 @@
 
         <!-- Aba 1: Progresso Significativo + Valor Armazenado -->
         <template v-else-if="tab === 'progress'">
+          <NuxtLink to="/evolution" class="did-btn did-evolution" @click="emit('close')">
+            ⚗️ Ver os gráficos da minha evolução
+          </NuxtLink>
           <div class="did-metrics">
             <div class="did-metric">
               <strong>🔥 {{ summary.currentStreakDays }}d</strong>
