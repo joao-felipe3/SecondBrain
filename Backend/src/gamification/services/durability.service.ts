@@ -216,7 +216,7 @@ export class DurabilityService {
     const picked: DebtSuggestion[] = [];
     for (const task of rows) {
       if (picked.length >= 3) break;
-      if (task.kind !== 'upkeep' || isRecurringTemplate(task) || task.shelf === 'paused') continue;
+      if (task.kind !== 'upkeep' || isRecurringTemplate(task) || task.shelf) continue;
       const pillar = normalizePillar(task.pillar);
       if (!weakestPillars.includes(pillar)) continue;
       const id = (task._id as { toString?: () => string } | undefined)?.toString?.() ?? null;

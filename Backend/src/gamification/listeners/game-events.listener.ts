@@ -127,6 +127,7 @@ export class GameEventsListener {
     const completedAt = new Date(event.completedAt ?? Date.now());
     if (task?.kind === 'upkeep') {
       await this.durability.recordUpkeep(userId, task.pillar, completedAt);
+      await this.markUpkeep(userId, taskId, completedAt);
     }
     // `new Date`: no reprocessamento o evento volta do Mongo, e a data pode vir como texto
     await this.grantTask(userId, task!, completedAt);
@@ -232,6 +233,21 @@ export class GameEventsListener {
         .restoreSanity(userId, SANITY_TUNING.recoveryOnFocus, { source: 'app', cause: 'focus' })
         .catch(() => undefined);
     }
+  }
+
+  /** Manutenção feita não rende nada (Fase 9, item 5), mas o dia foi de ação: não quebra a sequência nem custa vida. */
+  private async markUpkeep(userId: string, taskId: string, completedAt: Date): Promise<void> {
+    if (gameStatus(await this.character.settingsOf(userId)) !== 'active') return;
+    await this.ledger.record({
+      userId,
+      kind: 'upkeep-completed',
+      deltas: {},
+      idempotencyKey: `upkeep.completed:${taskId}`,
+      dayKey: localDayKey(completedAt, await this.character.tzOf(userId)),
+      occurredAt: completedAt,
+      source: { event: DomainEvents.TaskCompleted, refId: taskId },
+      explanation: ['Manutenção concluída: conta como dia com ação'],
+    });
   }
 
   /** Lança o ganho de uma tarefa concluída (usado pelo evento e pela migração retroativa). */

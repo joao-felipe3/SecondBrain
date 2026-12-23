@@ -11,7 +11,7 @@ import {
   normalizeTzOffset,
 } from '../rules/game-days.util';
 import { daysToSettle, MAX_SETTLE_DAYS } from '../rules/hp-rules.util';
-import { weekStart } from '../rules/bonus-rules.util';
+import { DEEP_FOCUS_TUNING, weekStart } from '../rules/bonus-rules.util';
 import { levelForXp } from '../rules/reward-rules.util';
 import { smallWinsActive } from '../rules/active-modifiers';
 import {
@@ -79,7 +79,37 @@ export interface SmallWinsView {
   durations: number[];
 }
 
-const ACTION_KINDS = [...GameLedgerService.ACTION_KINDS];
+/** O período do modo vitórias pequenas, guardado em `extra.smallWins`. */
+interface StoredSmallWins {
+  until?: string | null;
+  startedAt?: string;
+  hours?: number;
+  /** Quando a pessoa encerrou antes da hora. */
+  endedAt?: string;
+}
+
+/** O modo vitórias pequenas valeu em algum momento deste dia local? */
+function smallWinsCovered(stored: StoredSmallWins | undefined, day: string, tz: number): boolean {
+  const end = stored?.until ?? stored?.endedAt;
+  if (!stored?.startedAt || !end) return false;
+  return localDayKey(new Date(stored.startedAt), tz) <= day && localDayKey(new Date(end), tz) >= day;
+}
+
+/** Um foco completo é o pomodoro comum ou o Bloco Maker; o sprint é curto demais. */
+const FULL_FOCUS_KINDS = ['focus', 'maker'];
+
+/** Trabalho profundo pelos fatos do lançamento (as contas de `isDeepWork`): vale mesmo com o bônus em 0%. */
+const DEEP_WORK_ENTRIES = [
+  // lançamentos antigos que ganharam o bônus
+  { modifiers: 'deep-focus' },
+  { kind: 'task-completed', 'meta.pomodorosDid': { $gte: DEEP_FOCUS_TUNING.minPomodorosOnTask } },
+  {
+    kind: 'focus-session',
+    'meta.sessionKind': { $in: FULL_FOCUS_KINDS },
+    'meta.completed': true,
+    'meta.minutes': { $gte: DEEP_FOCUS_TUNING.minFocusMinutes },
+  },
+];
 
 /**
  * Consistência (Onda C): métricas por evidência, streak diário (fonte única) com congelamento automático, missões do
@@ -119,15 +149,17 @@ export class ConsistencyService {
         return this.ledger.count(userId, {
           ...r,
           kind: 'focus-session',
-          'meta.sessionKind': 'focus',
+          'meta.sessionKind': { $in: FULL_FOCUS_KINDS },
           'meta.completed': true,
         });
       case 'deepWork':
-        return this.ledger.count(userId, { ...r, modifiers: 'deep-focus' });
+        return this.ledger.count(userId, { ...r, $or: DEEP_WORK_ENTRIES });
       case 'checkIns':
         return this.ledger.count(userId, { ...r, kind: 'check-in' });
       case 'activeDays':
-        return (await this.ledger.distinctDays(userId, { ...r, kind: { $in: ACTION_KINDS } })).length;
+        return (
+          await this.ledger.distinctDays(userId, { ...r, ...(await this.ledger.actionFilter(userId)) })
+        ).length;
       case 'hardTaskDays':
         return (
           await this.ledger.distinctDays(userId, {
@@ -268,10 +300,8 @@ export class ConsistencyService {
     const state = await this.ledger.getState(userId);
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
-    const small = smallWinsActive({
-      smallWinsUntil: (state.extra?.smallWins as { until?: string } | undefined)?.until ?? null,
-      now,
-    });
+    const stored = state.extra?.smallWins as StoredSmallWins | undefined;
+    const small = smallWinsActive({ smallWinsUntil: stored?.until ?? null, now });
     const active = gameStatus(settings) === 'active';
 
     const grant = async (mission: MissionDef, periodKey: string, dayKey: string) => {
@@ -291,7 +321,9 @@ export class ConsistencyService {
 
     // ontem e a semana passada (só para pagar o que ficou para trás)
     const yesterday = addDays(today, -1);
-    const past = this.missionsFor(userId, yesterday, false);
+    const normal = this.missionsFor(userId, yesterday, false).daily;
+    // as missões fáceis também, se o modo valeu em algum momento de ontem
+    const past = smallWinsCovered(stored, yesterday, tz) ? [...normal, ...SMALL_WINS_MISSIONS] : normal;
     const lastWeekEnd = addDays(weekStart(today), -1);
     const lastWeek = weekStart(lastWeekEnd);
     const previous = this.missionsFor(userId, lastWeek, false);
@@ -302,7 +334,7 @@ export class ConsistencyService {
     // As medidas saem todas de uma vez: missão e conquista pagas não entram em métrica nenhuma, então pagar antes
     // ou depois de medir dá o mesmo número. Os pagamentos seguem um a um, na ordem de antes.
     const [pastDaily, pastWeekly, daily, weekly] = await Promise.all([
-      Promise.all(past.daily.map((m) => this.progressOf(userId, m, { from: yesterday, to: yesterday }))),
+      Promise.all(past.map((m) => this.progressOf(userId, m, { from: yesterday, to: yesterday }))),
       Promise.all(
         previous.weekly.map((m) => this.progressOf(userId, m, { from: lastWeek, to: lastWeekEnd })),
       ),
@@ -310,7 +342,7 @@ export class ConsistencyService {
       Promise.all(current.weekly.map((m) => this.progressOf(userId, m, weekRange))),
     ]);
 
-    for (const [i, mission] of past.daily.entries()) {
+    for (const [i, mission] of past.entries()) {
       if (pastDaily[i].done) await grant(mission, yesterday, yesterday);
     }
     for (const [i, mission] of previous.weekly.entries()) {
@@ -407,7 +439,7 @@ export class ConsistencyService {
     const tz = normalizeTzOffset(state.tzOffsetMinutes);
     const today = localDayKey(now, tz);
     const extra = state.extra ?? {};
-    const until = (extra.smallWins as { until?: string } | undefined)?.until ?? null;
+    const until = (extra.smallWins as StoredSmallWins | undefined)?.until ?? null;
     const active = smallWinsActive({ smallWinsUntil: until, now });
     const durations = [...SMALL_WINS_TUNING.durations];
     if (active) return { active, until, offered: false, durations };
@@ -422,7 +454,12 @@ export class ConsistencyService {
       const days: string[] = [];
       for (let back = SMALL_WINS_TUNING.lowDays; back >= 1; back -= 1) days.push(addDays(today, -back));
       const counts = await Promise.all(
-        days.map((day) => this.metric(userId, 'tasks', { from: day, to: day })),
+        days.map((day) =>
+          this.ledger.count(userId, {
+            dayKey: day,
+            kind: { $in: ['task-completed', 'upkeep-completed'] },
+          }),
+        ),
       );
       offered = shouldOfferSmallWins(counts);
     }
@@ -444,7 +481,13 @@ export class ConsistencyService {
   async stopSmallWins(userId: string, now: Date = new Date()): Promise<void> {
     const state = await this.ledger.getState(userId);
     const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
-    await this.ledger.setExtra(userId, { smallWins: { until: null }, smallWinsDeclinedOn: today });
+    const stored = state.extra?.smallWins as StoredSmallWins | undefined;
+    const running = smallWinsActive({ smallWinsUntil: stored?.until ?? null, now });
+    await this.ledger.setExtra(userId, {
+      // recusar a oferta não mexe no período anterior
+      ...(running ? { smallWins: { ...stored, until: null, endedAt: now.toISOString() } } : {}),
+      smallWinsDeclinedOn: today,
+    });
   }
 
   /** Nível atual a partir do XP do estado (para as conquistas de nível). */
