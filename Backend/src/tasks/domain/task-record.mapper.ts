@@ -1,3 +1,4 @@
+import { workTypeOf } from '../../shared/domain/work-type';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import {
   compact,
@@ -94,6 +95,7 @@ const PLANNING_FIELDS = [
 const CLASSIFICATION_FIELDS = [
   'kind',
   'pillar',
+  'workType',
   'anchorBlockId',
   'anchorDay',
   'shelf',
@@ -242,17 +244,19 @@ export function toTaskClassification(raw: Raw): TaskClassificationContext {
   const anchorBlockId = textOf(raw.anchorBlockId);
   const anchorDay = textOf(raw.anchorDay);
   const shelvedDay = textOf(raw.shelvedDay);
-  const anchor = {
+  const workType = workTypeOf(raw.workType);
+  const extras = {
+    ...(workType ? { workType } : {}),
     ...(anchorBlockId && anchorDay ? { anchorBlockId, anchorDay } : {}),
     ...(TASK_SHELVES.includes(raw.shelf as TaskShelf)
       ? { shelf: raw.shelf as TaskShelf, ...(shelvedDay ? { shelvedDay } : {}) }
       : {}),
   };
-  if (raw.kind !== 'upkeep') return { kind: 'quest', ...anchor };
+  if (raw.kind !== 'upkeep') return { kind: 'quest', ...extras };
   const pillar = TASK_PILLARS.includes(raw.pillar as TaskPillar)
     ? (raw.pillar as TaskPillar)
     : DEFAULT_UPKEEP_PILLAR;
-  return { kind: 'upkeep', pillar, ...anchor };
+  return { kind: 'upkeep', pillar, ...extras };
 }
 
 export function toTaskTraceability(raw: Raw): TaskTraceabilityContext {

@@ -6,6 +6,9 @@ import { CharacterService } from '../../gamification/services/character.service'
 import { EffortService } from '../../gamification/services/effort.service';
 import { JOURNAL_KINDS, dayBounds } from '../../journal/rules/journal.util';
 import { PomodoroSession } from '../../pomodoro/pomodoro-session.schema';
+import { ProjectRepository } from '../../projects/repositories/project.repository';
+import { resolveWorkType, type WorkType } from '../../shared/domain/work-type';
+import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { LOAD_TUNING, loadNumbers, sessionLoad, type LoadNumbers } from '../rules/load.util';
 
 /** Bem além da carga de base: o que aconteceu antes disto quase não pesa mais. */
@@ -18,7 +21,13 @@ export interface LoadWeek {
   minutes: number;
 }
 
-export type LoadView =
+/** Tempo dos últimos 7 dias, do maior para o menor. `null`: sem tipo. */
+export interface TypeMinutes {
+  type: WorkType | null;
+  minutes: number;
+}
+
+export type LoadView = { byType: TypeMinutes[] } & (
   | { status: 'learning'; days: number; worked: number; needDays: number; needWorked: number }
   | ({
       status: 'ready';
@@ -26,7 +35,8 @@ export type LoadView =
       weeks: LoadWeek[];
       /** Parte do tempo (0 a 1) com esforço respondido pela pessoa; o resto é estimado. */
       rated: number;
-    } & LoadNumbers);
+    } & LoadNumbers)
+);
 
 @Injectable()
 export class LoadService {
@@ -34,6 +44,8 @@ export class LoadService {
     @InjectModel(PomodoroSession.name) private readonly sessions: Model<PomodoroSession>,
     private readonly effort: EffortService,
     private readonly character: CharacterService,
+    private readonly tasks: TaskRepository,
+    private readonly projects: ProjectRepository,
   ) {}
 
   /** A conta vai até ontem: o dia de hoje pela metade pareceria descanso. */
@@ -76,10 +88,13 @@ export class LoadService {
       allMinutes += worked;
       if (known?.rpe) ratedMinutes += worked;
     }
+    const { start: weekStart } = dayBounds(addDays(last, -6), last, tz);
+    const byType = await this.byType(unique.filter((row) => row.startedAt >= weekStart));
     const numbers = loadNumbers(load);
     if (!numbers) {
       return {
         status: 'learning',
+        byType,
         days: length,
         worked: load.filter((value) => value > 0).length,
         needDays: LOAD_TUNING.minHistoryDays,
@@ -88,10 +103,32 @@ export class LoadService {
     }
     return {
       status: 'ready',
+      byType,
       ...numbers,
       weeks: weeksOf(load, minutes, last),
       rated: Math.round((ratedMinutes / allMinutes) * 100) / 100,
     };
+  }
+
+  /** Uma tarefa apagada, ou uma sessão sem tarefa, conta como "sem tipo". */
+  private async byType(
+    rows: ReadonlyArray<{ taskId?: string | null; actualSeconds: number }>,
+  ): Promise<TypeMinutes[]> {
+    const ids = [...new Set(rows.flatMap((row) => row.taskId ?? []))];
+    const tasks = ids.length ? await this.tasks.find({ ids }) : [];
+    const projectIds = [...new Set(tasks.flatMap((task) => task.project ?? []))];
+    const projects = projectIds.length ? await this.projects.find({ ids: projectIds }) : [];
+    const taskById = new Map(tasks.map((task) => [task.id, task]));
+    const projectById = new Map(projects.map((project) => [project.id, project]));
+    const seconds = new Map<WorkType | null, number>();
+    for (const { taskId, actualSeconds } of rows) {
+      const task = taskById.get(taskId ?? '');
+      const type = resolveWorkType(task, projectById.get(task?.project ?? ''));
+      seconds.set(type, (seconds.get(type) ?? 0) + actualSeconds);
+    }
+    return [...seconds]
+      .sort(([, a], [, b]) => b - a)
+      .map(([type, total]) => ({ type, minutes: Math.round(total / 60) }));
   }
 }
 

@@ -61,6 +61,7 @@ describe('Carga (Fase 15B, Fatia 4)', () => {
     // o dia de hoje, pela metade, não conta
     expect(await load.view(USER, NOW)).toEqual({
       status: 'learning',
+      byType: [{ type: null, minutes: 180 }],
       days: 3,
       worked: 3,
       needDays: 28,

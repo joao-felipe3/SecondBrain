@@ -33,11 +33,13 @@
     <label class="ph-label" for="contract-criteria">Critério de sucesso</label>
     <input
       id="contract-criteria"
+      ref="criteria"
       v-model="task.successCriteria"
       class="ph-input"
       type="text"
       placeholder="Como saber que deu certo?"
     />
+    <VagueTaskNotice v-if="create" :task="task" @write="criteria?.focus()" />
 
     <span class="ph-label">Tipo</span>
     <div class="ph-chips is-wrap" role="group" aria-label="Tipo de missão">
@@ -125,6 +127,13 @@
         <option v-for="name in projectNames" :key="name" :value="name">{{ name }}</option>
       </select>
 
+      <label class="ph-label" for="contract-work-type">Tipo de trabalho</label>
+      <select id="contract-work-type" v-model="workType" class="ph-input">
+        <option v-for="option in workTypeOptions" :key="option.title" :value="option.value">
+          {{ option.title }}
+        </option>
+      </select>
+
       <template v-for="level in LEVELS" :key="level.field">
         <span class="ph-label">{{ level.label }}</span>
         <div class="levels" role="group" :aria-label="level.label">
@@ -159,6 +168,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
@@ -181,6 +191,7 @@ const LEVELS = [
 ] as const;
 
 const more = ref(false);
+const criteria = ref<HTMLInputElement | null>(null);
 /** um projeto pode planejar mais que 6 pomodoros: o valor da missão nunca some da lista */
 const effortOptions = computed(() => {
   const planned = Math.round(Number(props.task.pomodorosPlanned)) || 1;
@@ -201,6 +212,8 @@ const {
   pillarOptions,
   taskKind,
   taskPillar,
+  workType,
+  workTypeOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: isHabitTask(props.task),

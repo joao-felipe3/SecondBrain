@@ -16,11 +16,18 @@
 
     <CommonTextField v-model="task.name" label="Quest Title" :required="true" />
     <CommonDescriptionField v-model="task.description" class="grow-field mb-3" />
-    <CommonTextField
-      v-model="task.successCriteria"
-      label="Critério de sucesso"
-      class="mt-1"
-      placeholder="Como saber que deu certo?"
+    <div ref="criteria">
+      <CommonTextField
+        v-model="task.successCriteria"
+        label="Critério de sucesso"
+        class="mt-1"
+        placeholder="Como saber que deu certo?"
+      />
+    </div>
+    <VagueTaskNotice
+      v-if="createOrEdit === 'Create'"
+      :task="task"
+      @write="criteria?.querySelector('input')?.focus()"
     />
     <p v-if="enrichNotice" class="ai-notice">{{ enrichNotice }}</p>
 
@@ -87,10 +94,13 @@
     </v-row>
 
     <v-row dense class="mt-n3 mb-n4">
-      <v-col :cols="isHabitLocal ? 6 : 12">
+      <v-col cols="6">
         <CommonSelect v-model="task.project" label="Project" :items="projectNames" :required="true" />
       </v-col>
-      <v-col v-if="isHabitLocal" cols="6">
+      <v-col cols="6">
+        <CommonSelect v-model="workType" label="Tipo de trabalho" :items="workTypeOptions" />
+      </v-col>
+      <v-col v-if="isHabitLocal" cols="12">
         <CommonSelect
           v-model="task.recurringRule.frequency"
           label="Frequência"
@@ -114,6 +124,7 @@
 </template>
 
 <script setup>
+import { ref } from 'vue';
 import CommonTextField from '~/components/shared/fields/TextField.vue';
 import CommonDescriptionField from '~/components/shared/fields/DescriptionField.vue';
 import CommonSlider from '~/components/shared/fields/Slider.vue';
@@ -123,6 +134,7 @@ import CommonEffortSelect from '~/components/shared/fields/EffortSelect.vue';
 import TaskFormTemplates from '~/features/tasks/components/forms/TaskFormTemplates.vue';
 import HabitRuleFields from '~/features/tasks/components/forms/HabitRuleFields.vue';
 import HabitSeriesControls from '~/features/tasks/components/forms/HabitSeriesControls.vue';
+import VagueTaskNotice from '~/features/mirror/components/VagueTaskNotice.vue';
 import TaskFormKit from '~/features/tasks/components/forms/TaskFormKit.vue';
 import { useTaskForm } from '~/features/tasks/composables/useTaskForm';
 import { HABIT_FREQUENCIES } from '~/composables/utils/habitRule';
@@ -150,6 +162,7 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['update:is-valid', 'close']);
+const criteria = ref(null);
 
 const {
   projectNames,
@@ -168,6 +181,8 @@ const {
   pillarOptions,
   taskKind,
   taskPillar,
+  workType,
+  workTypeOptions,
   isDeepQuest,
 } = useTaskForm(props, {
   isHabit: props.isHabit,

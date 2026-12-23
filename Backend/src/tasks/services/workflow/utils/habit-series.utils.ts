@@ -34,6 +34,7 @@ export const SERIES_CONTENT_FIELDS = [
   'cognitiveMode',
   'contextTag',
   'themeTag',
+  'workType',
   'habitReminder',
 ] as const;
 
