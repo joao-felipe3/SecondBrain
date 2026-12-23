@@ -169,7 +169,7 @@ export class TasksCompletionService {
     if (movedForward) {
       const incremented = await this.tasks.incrementPostponeCount(taskId);
       if (incremented) updatedTask = incremented;
-      this.events.publish(
+      await this.events.publishAndWait(
         DomainEvents.TaskPostponed,
         new TaskPostponedEvent(
           updatedTask,

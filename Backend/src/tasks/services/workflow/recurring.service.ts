@@ -275,15 +275,15 @@ export class TasksRecurringService {
     // a regra é conferida antes de gravar qualquer coisa: uma regra inválida não deixa a série pela metade
     if (recurringRule) this.editedRule(recurringRule, task);
 
-    if (!task.isConcluded) await this.tasksWriteService!.update(id, { ...own });
-
     const shared = seriesContentOf(own) as Partial<CreateTaskDto>;
     const others = series.filter((t) => t.id !== id && !t.isConcluded && !isSeriesTemplate(t));
     for (const target of [template, ...others]) {
       await this.tasksWriteService!.update(target.id, { ...shared });
     }
 
-    if (recurringRule) return this.updateRecurringRule(id, recurringRule);
+    if (recurringRule) await this.updateRecurringRule(id, recurringRule);
+    // por último: adiar esta ocorrência já cria a seguinte, que precisa nascer do modelo e da regra novos
+    if (!task.isConcluded) await this.tasksWriteService!.update(id, { ...own });
     return (await this.tasks!.findById(id)) ?? task;
   }
 

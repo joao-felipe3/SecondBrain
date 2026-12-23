@@ -148,23 +148,24 @@ Nomes em `src/shared/events/catalog.ts` (`contexto.fato_no_passado`); as classes
 "síncrono". Falha de ouvinte vai para `event_failures` e pode ser reprocessada (P-04). Com `REDIS_URL`, todo evento
 também sai no canal do Redis para consumidores de fora.
 
-| Evento                    | Quem publica                                 | Quem ouve                                                                                                     |
-| :------------------------ | :------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
-| `task.created`            | `TasksWriteService`                          | projetos (`TaskEventsListener`: estatísticas)                                                                 |
-| `task.bulk_created`       | `TasksWriteService`                          | projetos (estatísticas)                                                                                       |
-| `task.updated`            | `TasksWriteService`                          | projetos (estatísticas)                                                                                       |
-| `task.status_moved`       | `TasksCompletionService`                     | projetos (estatísticas)                                                                                       |
-| `task.progress_updated`   | `TasksCompletionService`, `TasksService`     | projetos (horas trabalhadas); tarefas (`DeviationAlertListener`)                                              |
-| `task.completed`          | `TasksCompletionService`                     | jogo (XP e moedas no livro-razão); projetos (horas e progresso); tarefas (alerta de desvio; hábito, síncrono) |
-| `task.recurring_skipped`  | `TasksCompletionService`                     | jogo (quebra da sequência); tarefas (hábito, síncrono)                                                        |
-| `task.deleted`            | `TasksWriteService`, `TasksRecurringService` | projetos (estatísticas)                                                                                       |
-| `pomodoro.session_logged` | `PomodoroService`                            | jogo                                                                                                          |
-| `settings.updated`        | `SettingsService`                            | jogo                                                                                                          |
-| `cycle.closed`            | `CyclesService` (jogo)                       | projetos (`CycleEventsListener`, síncrono: arquiva)                                                           |
-| `cycle.reopened`          | `CyclesService` (jogo)                       | projetos (síncrono: desarquiva)                                                                               |
-| `game.reward_granted`     | `GameLedgerService`                          | ninguém: auditoria e o WebSocket da Fase 10                                                                   |
-| `game.level_up`           | `GameLedgerService`                          | ninguém: auditoria                                                                                            |
-| `character.checked_in`    | `CharacterService`                           | ninguém: auditoria                                                                                            |
+| Evento                    | Quem publica                                  | Quem ouve                                                                                                     |
+| :------------------------ | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------ |
+| `task.created`            | `TasksWriteService`                           | projetos (`TaskEventsListener`: estatísticas)                                                                 |
+| `task.bulk_created`       | `TasksWriteService`                           | projetos (estatísticas)                                                                                       |
+| `task.updated`            | `TasksWriteService`                           | projetos (estatísticas)                                                                                       |
+| `task.status_moved`       | `TasksCompletionService`                      | projetos (estatísticas)                                                                                       |
+| `task.progress_updated`   | `TasksCompletionService`, `TasksService`      | projetos (horas trabalhadas); tarefas (`DeviationAlertListener`)                                              |
+| `task.completed`          | `TasksCompletionService`                      | jogo (XP e moedas no livro-razão); projetos (horas e progresso); tarefas (alerta de desvio; hábito, síncrono) |
+| `task.recurring_skipped`  | `TasksCompletionService`                      | jogo (registro; a sequência continua); tarefas (hábito, síncrono)                                             |
+| `task.postponed`          | `TasksWriteService`, `TasksCompletionService` | monitoramento (regras se-então); tarefas (hábito, síncrono)                                                   |
+| `task.deleted`            | `TasksWriteService`, `TasksRecurringService`  | projetos (estatísticas)                                                                                       |
+| `pomodoro.session_logged` | `PomodoroService`                             | jogo                                                                                                          |
+| `settings.updated`        | `SettingsService`                             | jogo                                                                                                          |
+| `cycle.closed`            | `CyclesService` (jogo)                        | projetos (`CycleEventsListener`, síncrono: arquiva)                                                           |
+| `cycle.reopened`          | `CyclesService` (jogo)                        | projetos (síncrono: desarquiva)                                                                               |
+| `game.reward_granted`     | `GameLedgerService`                           | ninguém: auditoria e o WebSocket da Fase 10                                                                   |
+| `game.level_up`           | `GameLedgerService`                           | ninguém: auditoria                                                                                            |
+| `character.checked_in`    | `CharacterService`                            | ninguém: auditoria                                                                                            |
 
 Um teste falha se um evento fora da lista de auditoria (`AUDIT_ONLY_EVENTS`) ficar sem ouvinte. O teste de carga
 (`npm run test:load`) confere que 500 `task.completed` seguidos chegam todos ao livro-razão, sem falha de ouvinte.

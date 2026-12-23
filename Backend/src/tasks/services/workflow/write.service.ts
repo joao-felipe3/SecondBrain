@@ -125,7 +125,7 @@ export class TasksWriteService {
       if (nextDay && oldDay && nextDay > oldDay) {
         const incremented = await this.tasks.incrementPostponeCount(String(id));
         if (incremented) updatedTask = incremented;
-        this.events.publish(
+        await this.events.publishAndWait(
           DomainEvents.TaskPostponed,
           new TaskPostponedEvent(
             updatedTask,

@@ -482,10 +482,8 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
         .patch(`/tasks/${first._id}`)
         .send({ deadline: dayOffset(3) })
         .expect(200);
-      const occurrences = await eventually(
-        () => occurrencesOf(seriesId),
-        (o) => o.length === 2,
-      );
+      // sem esperar: a tela recarrega assim que a resposta chega
+      const occurrences = await occurrencesOf(seriesId);
       expect(occurrences.map((o) => dayOf(o.deadline))).toEqual([
         dayOf(dayOffset(3)),
         dayOf(dayOffset(4)),
@@ -538,6 +536,22 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
         ['Nova série', 'weekly'],
       ]);
       expect(+new Date(after[2].deadline) - +new Date(after[1].deadline)).toBe(7 * 86_400_000);
+    });
+
+    it('editar a série e adiar no mesmo pedido: a seguinte já nasce com o nome e a repetição novos', async () => {
+      const first = await createHabit('Antes');
+      await http
+        .patch(`/tasks/${first._id}/series`)
+        .send({
+          name: 'Depois',
+          deadline: dayOffset(2),
+          recurringRule: { frequency: 'daily', interval: 5 },
+        })
+        .expect(200);
+      const [edited, next] = await occurrencesOf(String(first.parentRecurringId));
+      expect(edited.name).toBe('Depois');
+      expect(next.name).toBe('Depois');
+      expect(dayOf(next.deadline)).toBe(dayOf(dayOffset(5)));
     });
 
     it('série antiga: o modelo parado recebe o conteúdo da ocorrência atual antes de gerar a próxima', async () => {
