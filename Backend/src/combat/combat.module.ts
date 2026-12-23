@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
+import { AuthModule } from '../shared/auth/auth.module';
 import { GamificationModule } from '../gamification/gamification.module';
 import { NotificationsPushModule } from '../notifications-push/notifications-push.module';
 import { ProjectStoreModule } from '../projects/repositories/project-store.module';
@@ -20,6 +21,7 @@ import { ThreatScannerService } from './services/threat-scanner.service';
 
 @Module({
   imports: [
+    AuthModule,
     GamificationModule,
     NotificationsPushModule,
     ProjectStoreModule,

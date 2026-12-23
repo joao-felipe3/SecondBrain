@@ -4,6 +4,7 @@ import { onLiveView } from './useLiveUpdates';
 import { scheduleCharacterRefresh } from '../useCharacter';
 import { useRpgEntities } from '../useRpgEntities';
 import { refreshMonitoringIfLoaded } from '../useMonitoring';
+import { useAlertsStore } from '../../stores/alerts';
 import { useTaskStore } from '../../stores/task';
 import { useProjectStore } from '../../stores/project';
 
@@ -16,6 +17,7 @@ export function registerLiveStores(): () => void {
     onLiveView('character', () => scheduleCharacterRefresh(0)),
     onLiveView('rpg', () => void useRpgEntities().refresh()),
     onLiveView('monitoring', () => refreshMonitoringIfLoaded()),
+    onLiveView('alerts', () => void useAlertsStore().loadAlerts()),
   ];
   return () => offs.forEach((off) => off());
 }

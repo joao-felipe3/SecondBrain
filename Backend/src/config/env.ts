@@ -54,6 +54,14 @@ interface EnvEntry {
 export const ENV_CATALOG: Record<string, EnvEntry> = {
   // Servidor e banco
   MONGODB_URI: { kind: 'secret', required: true, description: 'Conexão do MongoDB' },
+  // Backup (`npm run backup`, guia em Project/BACKUP.md)
+  BACKUP_DIR: { kind: 'string', description: 'Pasta onde os backups são guardados' },
+  BACKUP_PASSPHRASE: {
+    kind: 'secret',
+    description: 'Senha dos backups (16 caracteres ou mais); sem ela não há como abri-los',
+  },
+  BACKUP_KEEP_DAYS: { kind: 'number', description: 'Dias que um backup é guardado (30)' },
+  RESTORE_MONGODB_URI: { kind: 'secret', description: 'Banco vazio que recebe a restauração' },
   MONGODB_MAX_POOL_SIZE: { kind: 'number', description: 'Conexões máximas no pool (10)' },
   MONGODB_MIN_POOL_SIZE: { kind: 'number', description: 'Conexões mínimas no pool (1)' },
   MONGODB_SERVER_SELECTION_TIMEOUT_MS: {
@@ -67,10 +75,21 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   MONGODB_HEARTBEAT_FREQUENCY_MS: { kind: 'number', description: 'Intervalo do batimento (5000)' },
   MONGOOSE_DEBUG: { kind: 'flag', description: 'Registra as consultas do Mongoose' },
   PORT: { kind: 'number', description: 'Porta HTTP (3000)' },
-  BODY_LIMIT: { kind: 'string', description: 'Tamanho máximo do corpo da requisição (10mb)' },
+  BODY_LIMIT: {
+    kind: 'string',
+    description: 'Tamanho máximo do corpo nas rotas em lote (10mb); nas outras é 1mb',
+  },
+  REQUESTS_PER_MINUTE: {
+    kind: 'number',
+    description: 'Pedidos por minuto e por endereço, com a sessão exigida (600)',
+  },
   AUTH_REQUIRED: {
     kind: 'flag',
     description: 'Exige sessão em toda rota não pública (desligado; ligado na nuvem)',
+  },
+  CORS_ORIGINS: {
+    kind: 'string',
+    description: 'Endereços do site que podem usar a API, separados por vírgula (os do computador)',
   },
   NODE_ENV: { kind: 'string', description: 'Ambiente; `test` desliga a IA' },
 
@@ -93,6 +112,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   },
 
   // IA (Gemini)
+  AI_DAILY_BUDGET_USD: {
+    kind: 'number',
+    description: 'Teto diário de gasto com IA em dólares, somando os modelos (1); 0 desliga a IA paga',
+  },
   GEMINI_API_KEY: { kind: 'secret', description: 'Chave da IA (ou GOOGLE_API_KEY)' },
   GOOGLE_API_KEY: { kind: 'secret', description: 'Chave da IA (alternativa)' },
   GEMINI_MODEL: { kind: 'string', description: 'Modelo padrão (gemma-4-31b-it)' },

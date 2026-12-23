@@ -14,6 +14,7 @@
       :aria-valuenow="percentRounded"
       aria-valuemin="0"
       aria-valuemax="100"
+      aria-label="Contribuição para o objetivo do projeto"
       :title="tooltipBreakdown"
     >
       <div class="vci-bar-fill" :style="{ width: percentRounded + '%' }"></div>
@@ -38,11 +39,15 @@ const percentRounded = computed(() => {
   return Math.round(percent.value);
 });
 
-const displayPercent = computed(() => (percent.value === null ? '—' : percentRounded.value + '%'));
+const displayPercent = computed(() => {
+  if (percent.value === null) return '—';
+  if (percent.value > 0 && percent.value < 1) return 'menos de 1%';
+  return `${percentRounded.value}%`;
+});
 
 const tooltipBreakdown = computed(() => {
   if (percent.value === null) return 'Total desconhecido';
-  return `XP desta tarefa: ${props.xp} | XP total: ${props.totalXp} | Porcentagem: ${percentRounded.value}%`;
+  return `Peso desta tarefa: ${props.xp} | Peso total do projeto: ${props.totalXp}`;
 });
 </script>
 
@@ -51,7 +56,7 @@ const tooltipBreakdown = computed(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: inherit;
 }
 
 .vci-header {
@@ -68,7 +73,7 @@ const tooltipBreakdown = computed(() => {
 
 .vci-text strong {
   font-weight: 700;
-  color: #d18b3a;
+  color: #8b3f0c;
 }
 
 .vci-bar {

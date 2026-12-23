@@ -53,7 +53,7 @@
           </summary>
           <div class="material-details">
             <a
-              v-if="m.origin === 'web' && m.sourceUrl"
+              v-if="m.origin === 'web' && webLinks([{ title: m.name, url: m.sourceUrl ?? '' }]).length"
               class="material-source-link"
               :href="m.sourceUrl"
               target="_blank"
@@ -109,6 +109,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { webLinks } from '~/features/projects/composables/usePlanResearch';
 import {
   useProjectMaterials,
   type MaterialKind,

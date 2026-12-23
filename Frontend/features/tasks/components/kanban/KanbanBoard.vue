@@ -310,8 +310,7 @@ async function handleEdit(task: Task) {
 }
 
 async function handleDelete(taskId: string) {
-  playPaperTearSound();
-  return taskActions.handleDelete(taskId);
+  return taskActions.handleDelete(taskId, playPaperTearSound);
 }
 
 function handleNavigateTask(taskId: string) {

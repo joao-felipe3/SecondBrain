@@ -1,5 +1,6 @@
 import { io, type Socket } from 'socket.io-client';
 import { apiBase } from '~/composables/api/http';
+import { waitForLogin } from '~/composables/api/session';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
 import {
@@ -17,6 +18,9 @@ export interface FocusPayload {
   focusKind?: 'focus' | 'maker' | 'sprint';
   reason?: string;
 }
+
+/** Recusa do Backend por falta de sessão (`combat.gateway.ts`). */
+const SOCKET_UNAUTHORIZED = 'unauthorized';
 
 export type SocketFactory = (url: string, opts: Record<string, unknown>) => Socket;
 
@@ -55,14 +59,23 @@ export function useCombatSocket() {
     const client = socketFactory(`${base}/combat`, {
       transports: ['websocket', 'polling'],
       reconnection: true,
+      withCredentials: true,
       query: { userId },
     });
 
     client.on('connect', () => {
       store.setConnected(true);
     });
-    client.on('disconnect', () => {
+    client.on('disconnect', (reason: string) => {
       store.setConnected(false);
+      // o servidor encerrou (sessão vencida): o Socket.IO só tenta de novo sozinho quando a rede cai
+      if (reason === 'io server disconnect') client.connect();
+    });
+    client.on('connect_error', (error: Error) => {
+      if (error.message !== SOCKET_UNAUTHORIZED) return;
+      void waitForLogin().then(() => {
+        if (socket === client) client.connect();
+      });
     });
     client.on('combat:state', (payload: CombatSnapshot) => {
       store.applySnapshot(payload);

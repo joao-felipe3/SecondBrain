@@ -219,8 +219,13 @@ export function useDayPlan(date: Ref<string>) {
     }, RELOAD_DELAY_MS);
   };
 
-  void ensureSettings();
-  void load();
+  if (import.meta.server) {
+    // a página montada no servidor não tem o cookie da sessão (ADR-025): quem busca é o navegador
+    loading.value = true;
+  } else {
+    void ensureSettings();
+    void load();
+  }
   // outra data, outra capacidade ou mudança nas tarefas: pede de novo (com pausa para juntar várias mudanças)
   watch(
     () => [

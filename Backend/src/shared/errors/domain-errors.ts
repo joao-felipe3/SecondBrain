@@ -56,3 +56,17 @@ export class AiRateLimitError extends DomainError {
     return this.details.model;
   }
 }
+
+/** O teto diário de gasto com IA foi atingido (vira 429). O modelo grátis e as regras locais continuam. */
+export class AiBudgetError extends DomainError {
+  readonly kind = 'ai_rate_limited' as const;
+  readonly code = 'DAILY_BUDGET' as const;
+
+  constructor(readonly limitUsd: number) {
+    super(
+      limitUsd > 0
+        ? 'O limite de gasto com IA de hoje foi atingido. A IA paga volta amanhã.'
+        : 'A IA paga está desligada nas configurações do servidor.',
+    );
+  }
+}

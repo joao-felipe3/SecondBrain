@@ -4,6 +4,7 @@ import { useApi } from '~/composables/api/useApi';
 import { useTasksApi } from '~/composables/api/useTasksApi';
 import { usePlayerStore } from '~/stores/player';
 import type { Task } from '~/models/Task';
+import { announcePostponed } from '~/composables/useTaskImpact';
 import { scheduleCharacterRefresh } from '~/composables/useCharacter';
 import { offerEffortFor } from '~/composables/useEffortPrompt';
 import { offerLootFor } from '~/composables/useLoot';
@@ -225,6 +226,7 @@ export const useTaskStore = defineStore('task', {
     },
 
     async updateTask(id: string, updatedData: Partial<Task>) {
+      const postponesBefore = this.tasks.find((t) => taskKey(t) === String(id))?.postponeCount ?? 0;
       const { patch } = useApi(`/tasks/${id}`);
       const { data, error } = await patch(updatedData);
 
@@ -232,6 +234,10 @@ export const useTaskStore = defineStore('task', {
         // troca todas as cópias do mesmo id (uma lista com a tarefa repetida não deixa uma delas velha)
         const saved = withBothIds(data);
         this.tasks = this.tasks.map((t) => (taskKey(t) === String(id) ? saved : t));
+        // o servidor conta o adiamento; se contou agora, avisa quem espera por esta tarefa
+        if (updatedData.deadline && (saved.postponeCount ?? 0) > postponesBefore) {
+          announcePostponed({ id: String(id), name: saved.name, deadline: saved.deadline });
+        }
         return saved;
       } else {
         console.error('Erro ao atualizar tarefa:', error);

@@ -3,6 +3,7 @@ import {
   onLiveView,
   reconnectDelay,
   resetLiveHandlers,
+  retryLiveUpdates,
   startLiveUpdates,
   stopLiveUpdates,
   RECONNECT_MAX_MS,
@@ -55,6 +56,18 @@ describe('avisos ao vivo (Fase 7, Onda C)', () => {
 
     expect(tasks).toHaveBeenCalledWith({ type: 'view.updated', view: 'tasks', origin: 'outra-aba' });
     expect(character).not.toHaveBeenCalled();
+  });
+
+  it('depois de entrar, reconecta na hora em vez de esperar o intervalo', () => {
+    open();
+    latest().fail();
+    expect(FakeSource.all).toHaveLength(1);
+    retryLiveUpdates();
+    expect(FakeSource.all).toHaveLength(2);
+    // com a conexão aberta, não abre outra
+    retryLiveUpdates();
+    vi.advanceTimersByTime(RECONNECT_MAX_MS);
+    expect(FakeSource.all).toHaveLength(2);
   });
 
   it('não busca de novo o que esta aba acabou de mudar', () => {

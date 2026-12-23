@@ -27,9 +27,21 @@ no Gerenciador de Tarefas. O registro aponta para o `.exe` que estava aberto: se
 
 - **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
   `guardian.log`, com horário, categoria, app ou domínio da lista e duração. Os vínculos das tarefas vêm na configuração.
+- **A credencial do aparelho**, quando o servidor pede sessão, fica em `credential.bin`, cifrada pelo Windows (DPAPI) para este
+  usuário. Nunca vai para os ajustes nem para o log.
 - **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigília.
 - **Nunca:** título de janela, nem em arquivo nem na rede.
 - Pausado, na bandeja ou no SecondBrain, ele nem consulta a janela ativa. A pausa feita no app chega em até 30 s.
+
+## Credencial do aparelho (ADR-025)
+
+Só com `AUTH_REQUIRED` ligado no servidor. A pessoa cria a credencial no SecondBrain, em Configurações, Vigília, e cola em Conexão,
+na janela do Guardião. Ela abre só as rotas que o Guardião usa e pode ser cancelada no app.
+
+- Se o servidor não a aceita mais (401), nada se perde: a fila espera, um cartão avisa uma vez, e a bandeja e a janela dizem que é
+  preciso entrar de novo.
+- Trocar o endereço do servidor descarta a credencial, para ela não ir para outro lugar.
+- Sem HTTPS, só o próprio computador (`localhost`). Qualquer outro endereço é recusado antes de mandar algo.
 
 ## Como conta uma visita
 

@@ -11,45 +11,65 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 
 ## Fatia 1: login (34)
 
-- [ ] Senha do dono criada por um comando no servidor e guardada só como hash (`scrypt`, que já vem no Node). Trocar a senha encerra as
-      sessões. Esqueceu a senha: roda o comando de novo.
-- [ ] `POST /auth/login`, `POST /auth/logout` e `GET /auth/me`. A sessão fica no banco com o token em hash e prazo de validade.
-- [ ] Implementar o `SessionResolver` com o cookie `HttpOnly`, `Secure` e `SameSite`.
-- [ ] Limite de tentativas no login, com espera crescente e a mesma resposta para qualquer erro.
-- [ ] Tela de login. Sessão vencida leva a ela e volta para onde a pessoa estava, sem perder o que estava sendo escrito.
+- [x] Senha do dono criada por `npm run auth:password`, no `Backend`, e guardada só como hash (`scrypt`). Trocar a senha encerra as
+      sessões. Esqueceu a senha: roda o comando de novo. Mínimo de 12 caracteres.
+- [x] `POST /auth/login`, `POST /auth/logout` e `GET /auth/me`. A sessão fica no banco com o token em hash e vale 30 dias.
+- [x] O `AuthService` implementa o `SessionResolver` com o cookie `HttpOnly`, `Secure` e `SameSite=Lax`.
+- [x] Cinco erros livres por endereço, depois espera de 30 s que dobra até 15 min, com a mesma resposta para qualquer erro.
+- [x] Tela de login por cima da página, que continua montada. O pedido recusado espera a senha e é refeito, então nada se perde.
+- [x] "Sair do app" nas configurações, só quando a sessão é exigida.
 
 ## Fatia 2: o resto do app com sessão (35)
 
-- [ ] `http.ts` e o `EventSource` enviam o cookie. A página montada no servidor (SSR) repassa o cookie ou busca só no navegador.
-- [ ] O socket do combate confere a sessão ao conectar e ignora o `userId` da mensagem. Falta também liberar as mensagens no guard, que
-      hoje recusa todas.
-- [ ] Origens do CORS por variável de ambiente, em vez da lista fixa de `localhost`.
-- [ ] Teste que percorre todas as rotas e falha se uma sem `@Public()` responder sem sessão.
-- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`.
+- [x] `http.ts`, o `EventSource`, as ondas do projeto e o canto do Bardo enviam o cookie. A página montada no servidor (SSR) não busca
+      nada da API: quem busca é o navegador.
+- [x] O socket do combate confere a sessão antes de aceitar a conexão e ignora o `userId` da mensagem.
+- [x] Conexão já aberta também cai quando a sessão acaba: o socket confere a cada minuto e os avisos ao vivo a cada 25 s.
+- [x] Origens do CORS em `CORS_ORIGINS`, separadas por vírgula. Sem ela, vale a lista do computador.
+- [x] `auth-everywhere.integration.spec.ts` percorre todas as rotas: sem sessão, só as quatro públicas respondem; com sessão, rota com
+      `:userId` recusa o id de outra pessoa.
+- [ ] Rodar um dia no computador com `AUTH_REQUIRED=true`. **Só com o
+      Guardião novo ou com ele fechado:** a versão antiga descarta os registros recusados.
 
 ## Fatia 3: segredos e abusos (7, 8, 40)
 
-- [ ] Procurar segredo no histórico do Git, porque o repositório é público. Achando, trocar a chave.
-- [ ] Cabeçalhos de segurança, limite geral de pedidos e corpo máximo menor fora das rotas em lote.
-- [ ] Revisar todo `v-html` e texto da IA mostrado na tela.
-- [ ] Teto diário de gasto com IA, somando todos os modelos. Ao atingir, o app segue sem IA e avisa.
-- [ ] Na nuvem, o Backend se recusa a subir sem `AUTH_REQUIRED`.
+- [x] Procurar segredo no histórico do Git, porque o repositório é público. Os branches e PRs do GitHub só têm chaves de
+      teste.
+- [ ] Trocar a senha do MongoDB Atlas: ela aparece num commit que existe só num branch local e nunca foi enviado.
+- [x] Cabeçalhos de segurança, limite geral de pedidos (600 por minuto e por endereço, `REQUESTS_PER_MINUTE`) e corpo
+      máximo de 1 MB fora das rotas em lote (`Backend/src/common/http/configure-http.ts`).
+- [x] Revisar todo `v-html` e texto da IA mostrado na tela. Não há `v-html`, e todo link vindo de pesquisa só abre se for
+      http(s).
+- [x] Teto diário de gasto com IA, somando todos os modelos: US$ 1 por dia (`AI_DAILY_BUDGET_USD`; 0 desliga a IA paga).
+      Ao atingir, o app segue com o modelo grátis e as regras locais, e cria um alerta. O gasto é uma estimativa pela
+      tabela de `ai-pricing.ts`, e o dia vira à meia-noite UTC (21h em Brasília). Os scripts rodados à mão no terminal
+      ficam fora da conta.
+- [x] Na nuvem, o Backend se recusa a subir sem `AUTH_REQUIRED` (`NODE_ENV=production` ou variável da hospedagem).
 
 ## Fatia 4: backup (6)
 
-- [ ] Backup diário automático, criptografado e fora do servidor do app, com prazo de guarda.
-- [ ] Restauração testada num banco vazio, conferindo a contagem de cada coleção.
+- [x] Backup criptografado com prazo de guarda: `npm run backup` (guia em [BACKUP.md](BACKUP.md)).
+- [ ] **Na ida para a nuvem:** rodar o backup todo dia sozinho, com a cópia fora do servidor do app, e escolher o lugar. Até
+      lá, rodar `npm run backup` à mão antes de qualquer mudança grande no banco.
+- [x] Restauração testada num banco vazio, conferindo a contagem e o conteúdo de cada coleção. Feita em 22/12/2026 com os
+      dados reais: 60 coleções e 240 registros (`npm run backup:test`).
 
 ## Fatia 5: Guardião (36), depois da Fatia 4 da 15A
 
-- [ ] Credencial por aparelho, criada no app já logado, mostrada uma vez e revogável.
-- [ ] **Resposta 401 volta para a fila.** Hoje o Guardião trata qualquer 4xx como recusa definitiva e descarta o registro
-      (`Desktop/src-tauri/src/backend.rs`): uma credencial vencida perderia dados.
-- [ ] O Guardião avisa que precisa entrar de novo e só aceita servidor sem HTTPS se for o próprio computador.
+- [x] Credencial por aparelho, criada no app já logado, mostrada uma vez e revogável (Configurações, Vigília). Ela só abre as
+      5 rotas do Guardião, e trocar a senha do dono cancela todas.
+- [x] **Resposta 401 volta para a fila.** Antes o Guardião descartava o registro em qualquer 4xx. Agora 401, 403 e desvios (3xx)
+      esperam na fila.
+- [x] O Guardião avisa que precisa entrar de novo (cartão, bandeja e janela) e só aceita servidor sem HTTPS se for o próprio
+      computador. A credencial fica cifrada pelo Windows.
+- [ ] Gerar o `.exe` novo e trocar o que está em uso (com a pessoa).
 
 ## Fica para o fim da Fase 17
 
-Escolher a hospedagem e o custo (37), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
+Escolher a hospedagem e o custo (37). O site e a API precisam ficar no mesmo domínio (ex.: `app.` e `api.` do mesmo
+endereço), porque o cookie `SameSite=Lax` não vai para outro. Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
+parecem vir do mesmo endereço, os erros de um estranho fariam o dono esperar para entrar, e o limite de pedidos seria um só para todos. Conferir também o `start:prod`, que aponta
+para `dist/main`, mas o build gera `dist/src/main`. Depois, ligar o backup diário (Fatia 4), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
 
 ## Fechamento
 

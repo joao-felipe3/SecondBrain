@@ -7,6 +7,7 @@ import {
 } from '../../../src/chronicles/bard-song';
 import { BardSongService } from '../../../src/chronicles/bard-song.service';
 import { ChroniclesService, MAX_SONG_ATTEMPTS } from '../../../src/chronicles/chronicles.service';
+import { freeSpend } from '../../support/free-spend';
 
 const LYRICS = [
   'Na guilda acesa a chama não se apagou,',
@@ -65,7 +66,7 @@ describe('BardSongService', () => {
 
   it('fica desligado em teste: nenhum pedido pago sai daqui', async () => {
     const fetchSpy = jest.spyOn(global, 'fetch');
-    const service = new BardSongService();
+    const service = new BardSongService(freeSpend());
     expect(service.enabled()).toBe(false);
     await expect(service.compose(LYRICS)).resolves.toBeNull();
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -94,7 +95,7 @@ describe('BardSongService', () => {
         { status: 200 },
       ),
     );
-    const service = new BardSongService();
+    const service = new BardSongService(freeSpend());
     const song = await service.compose(LYRICS);
     expect(song?.audio.toString()).toBe('mp3');
     expect(song?.mime).toBe('audio/mpeg');

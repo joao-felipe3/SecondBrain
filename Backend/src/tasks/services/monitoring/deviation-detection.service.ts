@@ -11,6 +11,9 @@ export interface DeviationResult {
   recommendation?: string;
 }
 
+/** Um pomodoro completo são 25 min de foco, a mesma conta do EVM e do feedback de conclusão. */
+const FOCUS_MINUTES = 25;
+
 @Injectable()
 export class DeviationDetectionService {
   constructor(private readonly tasks: TaskRepository) {}
@@ -25,7 +28,7 @@ export class DeviationDetectionService {
       throw new NotFoundException(`Task with id ${taskId} not found`);
     }
 
-    const expectedMinutes = Number(task.pertExpectedMinutes || 0);
+    const expectedMinutes = this.getExpectedMinutes(task);
     const actualMinutes = this.getActualMinutes(task);
 
     if (!Number.isFinite(expectedMinutes) || expectedMinutes <= 0) {
@@ -34,7 +37,7 @@ export class DeviationDetectionService {
         percentOver: 0,
         actualMinutes,
         expectedMinutes: 0,
-        message: 'Missing PERT expected time',
+        message: 'Tarefa sem tempo esperado',
       };
     }
 
@@ -55,8 +58,8 @@ export class DeviationDetectionService {
       percentOver,
       actualMinutes,
       expectedMinutes,
-      message: `Actual time exceeded estimate by ${Math.round(percentOver)}%`,
-      recommendation: 'Consider adjusting estimates or splitting the task.',
+      message: `O tempo gasto passou ${Math.round(percentOver)}% do esperado`,
+      recommendation: 'Ajuste a estimativa ou divida a tarefa.',
     };
   }
 
@@ -73,7 +76,13 @@ export class DeviationDetectionService {
   // ===========================================================================
 
   private getActualMinutes(task: TaskRecord): number {
-    const pomodorosDid = Math.max(0, Number(task.pomodorosDid || 0));
-    return pomodorosDid * 30;
+    return Math.max(0, Number(task.pomodorosDid || 0)) * FOCUS_MINUTES;
+  }
+
+  /** O TE do PERT; sem PERT, o tempo dos pomodoros planejados. */
+  private getExpectedMinutes(task: TaskRecord): number {
+    const pert = Number(task.pertExpectedMinutes || 0);
+    if (pert > 0) return Math.round(pert);
+    return Math.max(0, Number(task.pomodorosPlanned || 0)) * FOCUS_MINUTES;
   }
 }

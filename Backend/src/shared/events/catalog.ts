@@ -25,6 +25,7 @@ import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
 import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
 import type { VitalChangedEvent } from './vital.events';
+import type { AiBudgetReachedEvent } from './ai.events';
 import type { GithubActivityEvent } from './github.events';
 
 /**
@@ -54,6 +55,7 @@ export const DomainEvents = {
   DayClosed: 'day.closed',
   AdventureRegionFinished: 'adventure.region_finished',
   VitalChanged: 'vital.changed',
+  AiBudgetReached: 'ai.budget_reached',
   GithubActivity: 'github.activity',
 } as const;
 
@@ -83,6 +85,7 @@ export interface DomainEventMap {
   'day.closed': DayClosedEvent;
   'adventure.region_finished': AdventureRegionFinishedEvent;
   'vital.changed': VitalChangedEvent;
+  'ai.budget_reached': AiBudgetReachedEvent;
   'github.activity': GithubActivityEvent;
 }
 

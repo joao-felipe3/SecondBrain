@@ -151,8 +151,8 @@ tasks/
 
 **API:**
 
-- `POST /tasks/:id/check-deviation`
-- `PATCH /tasks/:id/pert` (ao salvar ajuste)
+- `GET /tasks/:id/deviation`
+- `PATCH /tasks/:id` (ao salvar ajuste)
 
 ### CompletionFeedbackModal.vue
 
@@ -189,7 +189,7 @@ tasks/
 
 ### Backend Endpoints (Sprint 6)
 
-- `POST /tasks/:id/check-deviation` → DeviationWarningAlert
+- `GET /tasks/:id/deviation` → DeviationWarningAlert
 - `GET /tasks/:id/validation-errors` → ValidationErrorBanner
 - `GET /alerts` → useAlertsStore
 - `PATCH /alerts/:id/read` → HeroAlertsPanel (aba Alertas da ficha do herói)

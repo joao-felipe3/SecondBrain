@@ -13,6 +13,7 @@ import {
   WorkSpanDto,
   WritingSpanDto,
 } from './dto/progress.dto';
+import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
 import { PROGRESS_SOURCES, progressSourceCatalog, type ProgressSource } from './rules/progress-sources';
 import { AutoRulesService } from './services/auto-rules.service';
 import { CalendarProgressService } from './services/calendar-progress.service';
@@ -92,12 +93,14 @@ export class ProgressController {
     return this.suggestions.discard(userId, [String(id), ...(body?.with ?? [])]);
   }
 
+  @GuardianDevice()
   @Post('guardian/sessions')
   @ApiOperation({ summary: 'Um período de trabalho visto pelo Guardião: vira uma sessão sugerida' })
   guardianSession(@CurrentUser() userId: string, @Body() body: WorkSpanDto) {
     return this.guardian.record(userId, body);
   }
 
+  @GuardianDevice()
   @Post('guardian/writing')
   @ApiOperation({
     summary: 'Palavras novas num arquivo vinculado: viram uma sessão de escrita sugerida',

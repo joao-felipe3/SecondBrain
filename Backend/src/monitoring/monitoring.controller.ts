@@ -33,6 +33,7 @@ import { FocusContractService } from './services/focus-contract.service';
 import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
+import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
 import { GuardianProgressService } from '../progress/services/guardian-progress.service';
 import { SettingsService } from '../settings/settings.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
@@ -109,6 +110,7 @@ export class MonitoringController {
     >;
   }
 
+  @GuardianDevice()
   @Post(':userId/signals')
   @ApiOperation({ summary: 'Registrar sinal de contexto sanitizado (manual, app ou os-guardian)' })
   recordSignal(
@@ -135,6 +137,7 @@ export class MonitoringController {
     return this.guardian.get(userId);
   }
 
+  @GuardianDevice()
   @Get(':userId/guardian/sync')
   @ApiOperation({ summary: 'Tudo o que o cliente do Guardião precisa, numa leitura só' })
   async syncGuardian(
@@ -227,6 +230,7 @@ export class MonitoringController {
     return { focus: await this.focus.announce(userId, body) };
   }
 
+  @GuardianDevice()
   @Post(':userId/guardian/interventions')
   @ApiOperation({ summary: 'Registrar o que a pessoa escolheu na tela da intenção do Guardião' })
   recordGuardianChoice(

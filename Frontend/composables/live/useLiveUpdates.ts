@@ -13,6 +13,7 @@ export type LiveView =
   | 'pomodoro'
   | 'rpg'
   | 'monitoring'
+  | 'alerts'
   | 'progress';
 
 export interface ViewUpdatedMessage {
@@ -43,7 +44,9 @@ let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let attempts = 0;
 let connectedBefore = false;
 let streamUrl = '';
-let createSource: EventSourceFactory = (url) => new EventSource(url);
+// a sessão vai no cookie, e a API fica em outra porta ou endereço (ADR-025)
+const openSource: EventSourceFactory = (url) => new EventSource(url, { withCredentials: true });
+let createSource = openSource;
 
 /**
  * Chama `handler` quando a visão mudar por outra aba (ou pelo servidor). Devolve a função que desfaz a assinatura.
@@ -116,6 +119,14 @@ export function startLiveUpdates(url: string, factory?: EventSourceFactory) {
   connect();
 }
 
+/** A pessoa entrou de novo: reconecta já, sem esperar o próximo intervalo. */
+export function retryLiveUpdates() {
+  if (!reconnectTimer) return;
+  clearTimeout(reconnectTimer);
+  attempts = 0;
+  connect();
+}
+
 /** Fecha a conexão e esquece o estado (troca de usuário, testes). As assinaturas ficam. */
 export function stopLiveUpdates() {
   if (reconnectTimer) clearTimeout(reconnectTimer);
@@ -124,7 +135,7 @@ export function stopLiveUpdates() {
   source = null;
   attempts = 0;
   connectedBefore = false;
-  createSource = (url) => new EventSource(url);
+  createSource = openSource;
 }
 
 /** Só para os testes: tira todas as assinaturas. */

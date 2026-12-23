@@ -6,6 +6,7 @@ import {
   CreateFocusContractDto,
   EmergencyDto,
 } from './dto/focus-contract.dto';
+import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
 import { FocusContractService, type FocusContractsView } from './services/focus-contract.service';
 
 /** Contratos de foco do modo Carrasco (Fase 13). As rotas usadas pelo app devolvem o estado novo. */
@@ -67,6 +68,7 @@ export class FocusContractController {
     return this.contracts.emergency(userId, id, body?.reason);
   }
 
+  @GuardianDevice()
   @Post('contract-events')
   @ApiOperation({ summary: 'Quebra ou emergência percebida pelo cliente do computador' })
   recordEvent(

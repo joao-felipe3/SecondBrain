@@ -17,7 +17,7 @@ describe('TasksCompletionService', () => {
   let mockEventEmitter: { emit: jest.Mock; emitAsync: jest.Mock };
   let mockMetricsService: { applyEvmMetrics: jest.Mock };
   let mockDeviationDetectionService: { generateDeviationAlert: jest.Mock };
-  let mockAlertsService: { createAlert: jest.Mock };
+  let mockAlertsService: { upsertForTask: jest.Mock };
   let mockTasksRecurringService: {
     normalizeRecurringRule: jest.Mock;
     calculateNextRecurringDate: jest.Mock;
@@ -33,7 +33,7 @@ describe('TasksCompletionService', () => {
     mockEventEmitter = { emit: jest.fn(), emitAsync: jest.fn().mockResolvedValue([]) };
     mockMetricsService = { applyEvmMetrics: jest.fn() };
     mockDeviationDetectionService = { generateDeviationAlert: jest.fn().mockResolvedValue(null) };
-    mockAlertsService = { createAlert: jest.fn().mockResolvedValue({ _id: 'alert-1' }) };
+    mockAlertsService = { upsertForTask: jest.fn().mockResolvedValue({ _id: 'alert-1' }) };
     mockTasksRecurringService = {
       normalizeRecurringRule: jest.fn().mockReturnValue({ frequency: 'daily', interval: 1 }),
       calculateNextRecurringDate: jest.fn().mockReturnValue(new Date('2026-05-01')),
@@ -213,7 +213,7 @@ describe('TasksCompletionService', () => {
 
       const result = await service.createDeviationAlertForTask(validTaskId);
       expect(result.alertCreated).toBe(true);
-      expect(mockAlertsService.createAlert).toHaveBeenCalledWith(
+      expect(mockAlertsService.upsertForTask).toHaveBeenCalledWith(
         expect.objectContaining({
           taskId: validTaskId,
           projectId: validProjectId,

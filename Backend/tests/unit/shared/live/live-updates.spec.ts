@@ -1,3 +1,4 @@
+import type { Request } from 'express';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import mongoose, { type Connection, type Model } from 'mongoose';
 import { firstValueFrom, take, toArray } from 'rxjs';
@@ -6,7 +7,7 @@ import { ViewCache } from '@src/shared/cache/view-cache.service';
 import { dataChanges, type DataChange } from '@src/shared/live/change-feed';
 import { runWithRequestContext } from '@src/shared/live/request-context';
 import { LiveUpdatesService, type ViewUpdatedMessage } from '@src/shared/live/live-updates.service';
-import { LiveUpdatesController } from '@src/shared/live/live-updates.controller';
+import { HEARTBEAT_MS, LiveUpdatesController } from '@src/shared/live/live-updates.controller';
 import { TaskSchema } from '@src/tasks/schemas/task.schema';
 import { ProjectWaveSchema } from '@src/projects/schemas/project-wave.schema';
 
@@ -157,8 +158,12 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
     });
 
     it('o fluxo SSE começa com ready e só leva avisos do usuário ou sem dono', async () => {
-      const controller = new LiveUpdatesController(live);
-      const firstThree = firstValueFrom(controller.stream('u1').pipe(take(3), toArray()));
+      const controller = new LiveUpdatesController(live, {
+        resolve: jest.fn(),
+        resolveDevice: jest.fn(),
+      });
+      const request = { headers: {} } as Request;
+      const firstThree = firstValueFrom(controller.stream('u1', request).pipe(take(3), toArray()));
       live.onChange({ source: 'game', userId: 'outro' });
       live.flush();
       live.onChange({ source: 'game', userId: 'u1' });
@@ -170,6 +175,27 @@ describe('Avisos ao vivo (Onda C, item 8)', () => {
         { type: 'view.updated', view: 'character', userId: 'u1' },
         { type: 'view.updated', view: 'pomodoro' },
       ]);
+    });
+
+    it('o fluxo termina quando a sessão acaba', async () => {
+      jest.useFakeTimers();
+      process.env.AUTH_REQUIRED = 'true';
+      try {
+        const resolve = jest.fn().mockResolvedValueOnce('u1').mockResolvedValue(null);
+        const seen: unknown[] = [];
+        let ended = false;
+        new LiveUpdatesController(live, { resolve, resolveDevice: jest.fn() })
+          .stream('u1', { headers: {} } as Request)
+          .subscribe({ next: (m) => seen.push(m.data), complete: () => (ended = true) });
+        await jest.advanceTimersByTimeAsync(HEARTBEAT_MS);
+        expect(ended).toBe(false);
+        await jest.advanceTimersByTimeAsync(HEARTBEAT_MS);
+        expect(ended).toBe(true);
+        expect(seen).toEqual([{ type: 'ready' }, { type: 'heartbeat' }]);
+      } finally {
+        delete process.env.AUTH_REQUIRED;
+        jest.useRealTimers();
+      }
     });
   });
 });

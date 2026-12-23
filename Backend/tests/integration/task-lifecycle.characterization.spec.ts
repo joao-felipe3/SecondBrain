@@ -241,6 +241,65 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
     });
   });
 
+  describe('desvio de tempo e impacto (Fase 2, requisitos 12 e 18)', () => {
+    it('vários pomodoros além do limite deixam um alerta só, e a ficha lê o desvio', async () => {
+      const task = await createTask({ name: 'Passou do tempo', pomodorosPlanned: 1 });
+      for (let i = 0; i < 3; i += 1) {
+        await http.patch(`/tasks/${task._id}/increment-pomodoro`).expect(200);
+      }
+      const read = () =>
+        conn
+          .collection('taskalerts')
+          .find({ task: Types.ObjectId.createFromHexString(task._id) })
+          .toArray();
+      await eventually(read, (a) => a.length > 0);
+      await settle();
+      const alerts = await read();
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]).toMatchObject({ kind: 'deviation', isRead: false });
+      expect(alerts[0].message).toContain('O tempo gasto passou');
+
+      const deviation = (await http.get(`/tasks/${task._id}/deviation`).expect(200)).body;
+      expect(deviation).toMatchObject({ isDeviated: true, actualMinutes: 75 });
+
+      await http
+        .patch(`/tasks/${task._id}`)
+        .send({ pertOptimisticMinutes: 60, pertMostLikelyMinutes: 80, pertPessimisticMinutes: 100 })
+        .expect(200);
+      const adjusted = (await http.get(`/tasks/${task._id}/deviation`).expect(200)).body;
+      expect(adjusted).toMatchObject({ isDeviated: false, expectedMinutes: 80 });
+      // ajustar a estimativa não mexe no prazo
+      expect((await http.get(`/tasks/${task._id}`).expect(200)).body.deadline).toBe(task.deadline);
+    });
+
+    it('mostra quem depende da tarefa e, ao excluir, apaga os vínculos', async () => {
+      const project = await createProject();
+      const [a, b, c] = [
+        await createTask({ name: 'A', project }),
+        await createTask({ name: 'B', project }),
+        await createTask({ name: 'C', project }),
+      ];
+      const links = conn.collection('taskdependencies');
+      await links.insertMany([
+        { taskId: b._id, dependsOnTaskId: a._id, projectId: project },
+        { taskId: c._id, dependsOnTaskId: b._id, projectId: project },
+      ]);
+
+      const impact = (await http.get(`/tasks/${a._id}/impact`).expect(200)).body;
+      expect(impact.dependents.map((d: any) => [d.name, d.direct])).toEqual([
+        ['B', true],
+        ['C', false],
+      ]);
+
+      await http.delete(`/tasks/item/${a._id}`).expect(200);
+      const left = await eventually(
+        () => links.find().toArray(),
+        (l) => l.length === 1,
+      );
+      expect(left.map((l) => l.taskId)).toEqual([c._id]);
+    });
+  });
+
   // ---------------------------------------------------------------------------------------------------------------
   describe('mover no kanban (PATCH /tasks/:id/status)', () => {
     it('todo → doing muda status e data do status, sem XP', async () => {

@@ -4,12 +4,16 @@ import {
   currentCallBudget,
   runWithCallBudget,
 } from '@src/ai/services/core/call-budget';
+import { freeSpend } from '../../../../support/free-spend';
 import { GeminiExecutorService } from '@src/ai/services/core/gemini-executor.service';
 
 const executor = () =>
-  new GeminiExecutorService({
-    get: (key: string) => (key === 'GEMINI_API_KEY' ? 'chave' : undefined),
-  } as never);
+  new GeminiExecutorService(
+    {
+      get: (key: string) => (key === 'GEMINI_API_KEY' ? 'chave' : undefined),
+    } as never,
+    freeSpend(),
+  );
 
 describe('CallBudget', () => {
   it('conta chamadas e para ao passar do teto', () => {
