@@ -93,6 +93,8 @@ export interface Settings {
   cognitiveVisibleLimit: number;
   chunkingThreshold: number;
   enabledModules: EnabledModulesMap;
+  /** Fase 15A: de onde o app pode deduzir progresso. */
+  progressSources: ProgressSourcesMap;
   defaultTasksView: DefaultTasksView;
   microCelebrationEnabled: boolean;
   breakBlockedDomains: string[];
@@ -109,6 +111,10 @@ export interface LearnedPreferences {
 export type CognitiveModuleKey =
   'woop' | 'brainDump' | 'deepWorkScore' | 'variableRewards' | 'freshStart';
 export type EnabledModulesMap = Record<CognitiveModuleKey, boolean>;
+export type ProgressSourcesMap = Record<
+  'github' | 'guardian' | 'calendar' | 'document' | 'study',
+  boolean
+>;
 export type DefaultTasksView = 'mural' | 'day' | 'list';
 
 export type EmaQuestionKey = 'energy' | 'mood' | 'anxiety' | 'clarity';
@@ -184,6 +190,13 @@ export const DEFAULT_SETTINGS: Settings = {
     deepWorkScore: true,
     variableRewards: true,
     freshStart: true,
+  },
+  progressSources: {
+    github: false,
+    guardian: false,
+    calendar: false,
+    document: false,
+    study: false,
   },
   defaultTasksView: 'mural',
   microCelebrationEnabled: true,

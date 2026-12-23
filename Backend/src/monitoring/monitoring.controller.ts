@@ -33,6 +33,7 @@ import { FocusContractService } from './services/focus-contract.service';
 import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
+import { GuardianProgressService } from '../progress/services/guardian-progress.service';
 import { SettingsService } from '../settings/settings.service';
 import { IfThenRulesService } from './services/if-then-rules.service';
 import { InterventionEngineService } from './services/intervention-engine.service';
@@ -59,6 +60,7 @@ export class MonitoringController {
     private readonly guardianReport: GuardianReportService,
     private readonly contracts: FocusContractService,
     private readonly settings: SettingsService,
+    private readonly work: GuardianProgressService,
   ) {}
 
   @Get(':userId/status')
@@ -139,8 +141,8 @@ export class MonitoringController {
     @Param('userId') userId: string,
     @Query() query: GuardianSyncQueryDto,
   ): Promise<GuardianSyncView> {
-    const [status, config, rules, ignored, focus, settings, usage, contract, frozen] = await Promise.all(
-      [
+    const [status, config, rules, ignored, focus, settings, usage, contract, frozen, workLinks] =
+      await Promise.all([
         this.signals.getStatus(userId),
         this.guardian.get(userId),
         this.ifThen.listForGuardian(userId),
@@ -150,8 +152,8 @@ export class MonitoringController {
         this.guardianSignals.usageOf(userId, query.tzOffsetMinutes ?? 0),
         this.contracts.forGuardian(userId),
         this.contracts.frozenLists(userId),
-      ],
-    );
+        this.work.workLinks(userId),
+      ]);
     return {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
@@ -163,6 +165,7 @@ export class MonitoringController {
       breakDomains: settings.breakBlockedDomains ?? [],
       activeWindows: await this.guardian.windowsFor(userId, config.schedule, query.tzOffsetMinutes ?? 0),
       ignored: frozen?.ignored ?? ignored,
+      workLinks,
       rules: rules.map(({ _id, name, trigger, action, cooldownMinutes }) => ({
         id: String(_id),
         name,

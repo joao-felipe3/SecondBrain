@@ -190,7 +190,7 @@ export class ClosingService {
           deadline: new Date(dayStartMs(tomorrow.day, tz) + 1439 * 60_000),
         });
       }
-      if (!task) continue;
+      if (!task || task.isConcluded) continue;
       const anchored = await attach(task.id);
       prepared.push({ taskId: task.id, name: task.name, anchored });
     }
@@ -202,7 +202,8 @@ export class ClosingService {
       if (seen.has(entry.taskId)) continue;
       seen.add(entry.taskId);
       const task = await this.tasks.findById(entry.taskId);
-      if (!task) continue;
+      // concluída com o painel aberto (outra aba, uma sugestão aceita): não vai para a estante
+      if (!task || task.isConcluded) continue;
       let destination: ClosingDestination = destinationOf(entry.destination);
       if (destination === 'anchor' && !(await attach(task.id))) {
         notAnchored.push(task.id);

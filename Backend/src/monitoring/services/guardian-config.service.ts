@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
+import type { WorkLinkView } from '../../progress/services/guardian-progress.service';
 import type { UpdateGuardianConfigDto } from '../dto/guardian.dto';
 import {
   defaultDopamineCategories,
@@ -49,6 +50,8 @@ export interface GuardianSyncView extends GuardianConfigView {
   activeWindows: ActiveWindow[] | null;
   /** Whitelist: o que as regras de privacidade mandam não gravar ou marcam como produtivo. */
   ignored: Array<{ matchType: PrivacyMatchType; pattern: string }>;
+  /** Vínculos de tarefa que ele reconhece; vazio com a fonte "Guardião" desligada (Fase 15A). */
+  workLinks: WorkLinkView[];
   rules: Array<{
     id: string;
     name: string;

@@ -75,7 +75,10 @@ export const ENV_CATALOG: Record<string, EnvEntry> = {
   NODE_ENV: { kind: 'string', description: 'Ambiente; `test` desliga a IA' },
 
   // Fase 10: webhook do GitHub e Web Push (sem as chaves, os dois ficam desligados)
-  GITHUB_WEBHOOK_SECRET: { kind: 'secret', description: 'Segredo do webhook `push` do GitHub' },
+  GITHUB_WEBHOOK_SECRET: {
+    kind: 'secret',
+    description: 'Segredo do webhook do GitHub (`push` e `pull_request`)',
+  },
   VAPID_PUBLIC_KEY: { kind: 'string', description: 'Chave pública do Web Push' },
   VAPID_PRIVATE_KEY: { kind: 'secret', description: 'Chave privada do Web Push' },
   VAPID_SUBJECT: { kind: 'string', description: 'Contato do Web Push (mailto:)' },

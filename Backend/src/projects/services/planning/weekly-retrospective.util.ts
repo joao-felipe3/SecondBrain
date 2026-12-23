@@ -14,7 +14,7 @@ export interface RetroTask {
 
 export interface RetroSession {
   taskId?: string | null;
-  kind: 'focus' | 'short-break' | 'long-break' | 'sprint';
+  kind: 'focus' | 'short-break' | 'long-break' | 'sprint' | 'tracked';
   actualSeconds: number;
   completed: boolean;
   startedAt: Date | string;
@@ -57,7 +57,7 @@ export interface Retrospective {
   days: RetroDay[];
   completedCount: number;
   completed: Array<{ id: string; name: string; projectId: string | null; day: string }>;
-  /** Minutos de foco e de sprint. */
+  /** Minutos de foco, de sprint e de trabalho confirmado sem cronômetro. */
   focusMinutes: number;
   /** Pomodoros de foco que chegaram ao fim. */
   pomodoros: number;
@@ -114,7 +114,7 @@ export function buildRetrospective(input: RetroInput): Retrospective {
   let pomodoros = 0;
   let interrupted = 0;
   for (const session of input.sessions) {
-    if (session.kind !== 'focus' && session.kind !== 'sprint') continue;
+    if (session.kind !== 'focus' && session.kind !== 'sprint' && session.kind !== 'tracked') continue;
     const day = deadlineDayKey(session.startedAt, input.tzOffsetMinutes);
     if (!day || !inWeek.has(day)) continue;
     const minutes = Math.max(0, Number(session.actualSeconds) || 0) / 60;

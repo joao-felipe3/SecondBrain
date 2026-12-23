@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { PomodoroSession } from '../../../pomodoro/pomodoro-session.schema';
+import { PomodoroSession, TRACKED_KIND } from '../../../pomodoro/pomodoro-session.schema';
 import { TaskRepository } from '../../repositories/task.repository';
 import { SettingsService } from '../../../settings/settings.service';
 import {
@@ -47,7 +47,7 @@ export class EstimationBiasService {
       this.sessionModel
         .find({
           userId: String(userId),
-          kind: { $in: ['focus', 'maker'] },
+          kind: { $in: ['focus', 'maker', TRACKED_KIND] },
           actualSeconds: { $gt: 0 },
           taskId: { $ne: null },
         })
@@ -64,7 +64,8 @@ export class EstimationBiasService {
       if (tid) {
         secondsByTask.set(tid, (secondsByTask.get(tid) ?? 0) + secs);
       }
-      if (s.completed) {
+      // o tempo sem cronômetro mede a tarefa, mas não diz nada sobre como a pessoa foca
+      if (s.completed && s.kind !== TRACKED_KIND) {
         const hour = new Date(s.startedAt).getUTCHours();
         secondsByHour.set(hour, (secondsByHour.get(hour) ?? 0) + secs);
         if (s.kind === 'focus') {
@@ -74,7 +75,8 @@ export class EstimationBiasService {
     }
 
     let peakHour: number | null = null;
-    if (sessions.filter((s) => s.completed).length >= BIAS_MIN_SAMPLES && secondsByHour.size) {
+    const focused = sessions.filter((s) => s.completed && s.kind !== TRACKED_KIND).length;
+    if (focused >= BIAS_MIN_SAMPLES && secondsByHour.size) {
       let bestHour = 0;
       let bestSecs = -1;
       for (const [h, sec] of secondsByHour.entries()) {

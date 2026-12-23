@@ -5,6 +5,13 @@ import { trackChanges } from '../shared/live/change-feed';
 export const SESSION_KINDS = ['focus', 'short-break', 'long-break', 'sprint', 'maker'] as const;
 export type SessionKind = (typeof SESSION_KINDS)[number];
 
+/**
+ * Tempo sem cronômetro que a pessoa confirmou (Fase 15A). Fica fora de `SESSION_KINDS` de propósito: quem mede foco
+ * de verdade (portão do chefe, Sanidade, trabalho profundo) não o conta; quem mede tempo gasto o inclui.
+ */
+export const TRACKED_KIND = 'tracked';
+export type StoredSessionKind = SessionKind | typeof TRACKED_KIND;
+
 /** Durações aceitas de Bloco Maker em minutos (Fase 9, item 12). */
 export const MAKER_DURATIONS_MIN = [60, 90, 120] as const;
 export type MakerDurationMin = (typeof MAKER_DURATIONS_MIN)[number];
@@ -52,8 +59,8 @@ export class PomodoroSession extends Document {
   @Prop({ type: String, default: null })
   taskId: string | null;
 
-  @Prop({ required: true, enum: SESSION_KINDS })
-  kind: SessionKind;
+  @Prop({ type: String, required: true, enum: [...SESSION_KINDS, TRACKED_KIND] })
+  kind: StoredSessionKind;
 
   @Prop({ required: true })
   plannedSeconds: number;

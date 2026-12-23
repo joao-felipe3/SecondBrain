@@ -284,3 +284,20 @@ describe('ClosingService.suggestSteps', () => {
     expect(stepsAi.suggest).not.toHaveBeenCalled();
   });
 });
+
+describe('ClosingService.close com o painel aberto há um tempo', () => {
+  it('a tarefa concluída nesse meio tempo não vai para a estante nem para o preparo', async () => {
+    const { service, tasks } = setup();
+    const [a, b] = open(tasks, { name: 'Concluída' }, { name: 'Preparada' });
+    await tasks.update(a.id, { isConcluded: true, status: 'done' });
+    await tasks.update(b.id, { isConcluded: true, status: 'done' });
+    const result = await service.close(
+      U,
+      { day: WED, prepare: [{ taskId: b.id }], items: [{ taskId: a.id, destination: 'park' }] },
+      NOW,
+    );
+    expect(result.items).toEqual([]);
+    expect(result.prepared).toEqual([]);
+    expect((await tasks.findById(a.id))?.shelf).toBeFalsy();
+  });
+});

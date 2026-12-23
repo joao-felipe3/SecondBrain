@@ -1,7 +1,12 @@
 import { BadRequestException, Injectable, Optional } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
-import { DomainEventBus, DomainEvents, PomodoroSessionLoggedEvent } from '../shared/events';
+import {
+  DomainEventBus,
+  DomainEvents,
+  PomodoroSessionLoggedEvent,
+  PomodoroSessionTrackedEvent,
+} from '../shared/events';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { SettingsService } from '../settings/settings.service';
 import { SETTINGS_DEFAULTS } from '../settings/settings.defaults';
@@ -12,11 +17,13 @@ import {
   PomodoroSession,
   SESSION_KINDS,
   SWITCH_REASONS,
+  TRACKED_KIND,
   type MakerDebrief,
   type MakerInterruption,
   type SessionKind,
   type SwitchReason,
 } from './pomodoro-session.schema';
+import { freeRanges, type TimeRange } from './free-ranges.util';
 
 export const MAX_SESSION_SECONDS = 3 * 60 * 60;
 export const MAX_QUERY_RESULTS = 500;
@@ -252,6 +259,63 @@ export class PomodoroService {
       }),
     );
     return saved;
+  }
+
+  /** O que sobra de um horário depois de tirar o trabalho já registrado nele, com ou sem cronômetro. */
+  private async freeRangesIn(userId: string, startedAt: Date, endedAt: Date): Promise<TimeRange[]> {
+    const taken = await this.model
+      .find({
+        userId: String(userId),
+        kind: { $in: ['focus', 'sprint', 'maker', TRACKED_KIND] },
+        startedAt: { $lt: endedAt },
+        endedAt: { $gt: startedAt },
+      })
+      .select({ startedAt: 1, endedAt: 1 })
+      .lean();
+    return freeRanges({ startedAt, endedAt }, taken, MAX_SESSION_SECONDS);
+  }
+
+  async freeMinutes(userId: string, startedAt: Date, endedAt: Date): Promise<number> {
+    const ranges = await this.freeRangesIn(userId, startedAt, endedAt);
+    return Math.round(ranges.reduce((sum, r) => sum + +r.endedAt - +r.startedAt, 0) / 60_000);
+  }
+
+  /**
+   * Grava o tempo sem cronômetro que a pessoa confirmou (ADR-024), pulando o que já estava registrado: o tempo conta
+   * uma vez. Devolve quantos segundos entraram. Não publica `pomodoro.session_logged`, que encerraria o combate e a
+   * Aventura em andamento.
+   */
+  async recordTracked(
+    userId: string,
+    input: { taskId: string; startedAt: Date; endedAt: Date },
+  ): Promise<number> {
+    const ranges = await this.freeRangesIn(userId, input.startedAt, input.endedAt);
+    if (!ranges.length) return 0;
+    const saved = await this.model.insertMany(
+      ranges.map((range) => {
+        const seconds = Math.round((+range.endedAt - +range.startedAt) / 1000);
+        return {
+          userId: String(userId),
+          taskId: input.taskId,
+          kind: TRACKED_KIND,
+          plannedSeconds: seconds,
+          actualSeconds: seconds,
+          completed: true,
+          ...range,
+        };
+      }),
+    );
+    const total = saved.reduce((sum, session) => sum + session.actualSeconds, 0);
+    this.events?.publish(
+      DomainEvents.PomodoroSessionTracked,
+      new PomodoroSessionTrackedEvent(String(userId), {
+        id: String(saved[0]._id),
+        taskId: input.taskId,
+        seconds: total,
+        endedAt: input.endedAt,
+      }),
+    );
+    return total;
   }
 
   /**

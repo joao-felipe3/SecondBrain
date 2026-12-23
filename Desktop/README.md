@@ -26,7 +26,7 @@ no Gerenciador de Tarefas. O registro aponta para o `.exe` que estava aberto: se
 ## O que ele guarda e o que ele envia
 
 - **No computador** (`%APPDATA%\br.secondbrain.guardian`): ajustes, última configuração, fila de envio e
-  `guardian.log`, com horário, categoria, app ou domínio da lista e duração.
+  `guardian.log`, com horário, categoria, app ou domínio da lista e duração. Os vínculos das tarefas vêm na configuração.
 - **Ao backend:** categoria, duração, horário e fuso. O nome do app ou o domínio da lista só com a opção ligada na Torre de Vigília.
 - **Nunca:** título de janela, nem em arquivo nem na rede.
 - Pausado, na bandeja ou no SecondBrain, ele nem consulta a janela ativa. A pausa feita no app chega em até 30 s.
@@ -37,6 +37,21 @@ no Gerenciador de Tarefas. O registro aponta para o `.exe` que estava aberto: se
 - A cada 5 minutos sai uma parte com `continuation: true`: soma na cota, mas não é outra distração.
 - Se o computador dormir, a visita termina na última leitura.
 - Sem o backend, até 500 sinais esperam na fila.
+
+## Trabalho nas tarefas (Fase 15A)
+
+Só com a fonte "Guardião do computador" ligada em Configurações, Vigília. O backend manda os programas, pastas e sites
+vinculados às tarefas abertas, e a comparação acontece aqui, em `work.rs`.
+
+- **Vai ao backend** (`POST /progress/guardian/sessions`): tarefa, começo, fim e segundos de uso. Nem o programa, nem a pasta, nem
+  o site, nem o título. Lá vira uma sugestão, que a pessoa confirma no "Encerrar o dia".
+- **Pasta** é reconhecida pelo título da janela: o caminho inteiro ou o nome dela, como no VS Code. Não vale para navegador. Nomes de
+  menos de 3 letras não contam. O diretório do processo não é lido: exigiria abrir a memória de outro programa (ADR-019).
+- **Site** precisa da extensão. O vínculo mais específico vence; empate entre duas tarefas não conta para nenhuma.
+- Sair por até 5 minutos continua o mesmo período, e o uso conta só o tempo na frente. Outra tarefa só toma o lugar depois de 1 minuto.
+- Sem teclado nem mouse por 5 minutos, para de contar. Um vídeo longo assistido sem tocar em nada fica de fora.
+- Com o cronômetro ligado, na sessão ou na pausa, nada é deduzido. Pausado, também não.
+- Manda a cada 5 minutos de uso o período que cresceu, para o desligar do computador não perder o trabalho do dia.
 
 ## Tela da intenção
 

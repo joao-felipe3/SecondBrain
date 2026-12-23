@@ -1,5 +1,7 @@
 // Padrões e limites das configurações de produtividade (Fase 5). Usados pelo schema, pelo serviço e pelos testes.
 
+import { PROGRESS_SOURCES_OFF } from '../progress/rules/progress-sources';
+
 export interface NumericLimit {
   min: number;
   max: number;
@@ -212,6 +214,7 @@ export const SETTINGS_DEFAULTS = {
     variableRewards: true,
     freshStart: true,
   } as EnabledModulesMap,
+  progressSources: PROGRESS_SOURCES_OFF,
   defaultTasksView: 'mural' as DefaultTasksView,
   microCelebrationEnabled: true,
   breakBlockedDomains: [...DEFAULT_BREAK_BLOCKED_DOMAINS] as string[],
