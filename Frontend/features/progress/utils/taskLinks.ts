@@ -17,6 +17,31 @@ export interface LinkSuggestion extends LinkTarget {
 export interface TaskLinksView {
   links: LinkView[];
   suggestions: LinkSuggestion[];
+  /** O horário reservado de cada bloco da rotina vinculado. */
+  plans?: BlockPlan[];
+}
+export interface BlockPlan {
+  linkId: string;
+  startsAt: string;
+  endsAt: string;
+  done: boolean;
+}
+
+/** "Planejado: hoje, 19:00 às 21:00", no relógio de quem usa. */
+export function planText(plan: BlockPlan, now: Date = new Date()): string {
+  const [start, end] = [new Date(plan.startsAt), new Date(plan.endsAt)];
+  const midnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((midnight(start) - midnight(now)) / 86_400_000);
+  const day =
+    days === 0
+      ? 'hoje'
+      : days === 1
+        ? 'amanhã'
+        : days === -1
+          ? 'ontem'
+          : start.toLocaleDateString('pt-BR', { weekday: 'long' });
+  const time = (d: Date) => d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  return `${plan.done ? 'Feito' : 'Planejado'}: ${day}, ${time(start)} às ${time(end)}`;
 }
 
 export const LINK_KIND_OPTIONS: ReadonlyArray<{
@@ -29,7 +54,7 @@ export const LINK_KIND_OPTIONS: ReadonlyArray<{
   { id: 'repo', icon: '🐙', label: 'Repositório', placeholder: 'dono/repositorio' },
   { id: 'site', icon: '🌐', label: 'Site', placeholder: 'exemplo.com' },
   { id: 'app', icon: '🖥️', label: 'Programa', placeholder: 'blender.exe' },
-  { id: 'document', icon: '📄', label: 'Documento', placeholder: 'Caminho ou endereço do documento' },
+  { id: 'document', icon: '📄', label: 'Documento', placeholder: 'C:\\Textos\\capitulo-1.docx' },
   { id: 'event', icon: '🕰️', label: 'Bloco da rotina', placeholder: '' },
 ];
 

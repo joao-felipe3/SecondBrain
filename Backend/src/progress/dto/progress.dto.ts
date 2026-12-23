@@ -60,6 +60,23 @@ export class WorkSpanDto {
   activeSeconds!: number;
 }
 
+/** Palavras novas num arquivo vinculado: nem o nome do arquivo nem o texto. */
+export class WritingSpanDto {
+  @IsMongoId()
+  taskId!: string;
+
+  @IsISO8601()
+  startedAt!: string;
+
+  @IsISO8601()
+  endedAt!: string;
+
+  @IsInt()
+  @Min(1)
+  @Max(1_000_000)
+  newWords!: number;
+}
+
 export class CreateLinkDto {
   @IsIn(LINK_KINDS)
   kind!: LinkKind;

@@ -117,19 +117,20 @@ export class TaskLinksService {
     return rows.map((row) => ({ taskId: row.taskId, branch: row.branch ?? '' }));
   }
 
-  /** Os vínculos que dá para ver no computador. */
-  async ofComputer(
+  /** Todos os vínculos da pessoa destes tipos, do mais antigo ao mais novo. */
+  async ofKinds<K extends LinkKind>(
     userId: string,
-  ): Promise<Array<{ taskId: string; kind: 'app' | 'folder' | 'site'; value: string }>> {
-    const kinds = ['app', 'folder', 'site'] as const;
+    kinds: readonly K[],
+  ): Promise<Array<{ taskId: string; kind: K; value: string; createdAt: Date }>> {
     const rows = await this.model
       .find({ userId, kind: { $in: kinds } })
       .sort({ _id: 1 })
       .lean();
     return rows.map((row) => ({
       taskId: row.taskId,
-      kind: row.kind as (typeof kinds)[number],
+      kind: row.kind as K,
       value: row.value,
+      createdAt: row.createdAt,
     }));
   }
 

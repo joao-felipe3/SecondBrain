@@ -10,6 +10,7 @@ import { ProgressEventsListener } from './listeners/progress-events.listener';
 import { ProgressController } from './progress.controller';
 import { ProgressSuggestion, ProgressSuggestionSchema } from './schemas/progress-suggestion.schema';
 import { TaskLink, TaskLinkSchema } from './schemas/task-link.schema';
+import { CalendarProgressService } from './services/calendar-progress.service';
 import { GithubProgressService } from './services/github-progress.service';
 import { GuardianProgressService } from './services/guardian-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
@@ -31,6 +32,7 @@ import { TaskLinksService } from './services/task-links.service';
   ],
   controllers: [ProgressController],
   providers: [
+    CalendarProgressService,
     GithubProgressService,
     GuardianProgressService,
     ProgressEventsListener,

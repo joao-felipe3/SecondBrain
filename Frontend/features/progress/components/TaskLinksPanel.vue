@@ -17,6 +17,7 @@
           <span class="target" :title="linkText(link)">
             <span aria-hidden="true">{{ linkOption(link.kind).icon }}</span>
             <span>{{ linkText(link) }}</span>
+            <small v-if="plans.has(link.id)">{{ plans.get(link.id) }}</small>
           </span>
           <button
             type="button"
@@ -92,6 +93,10 @@
         />
         <button type="submit" class="btn" :disabled="busy || !value.trim()">Adicionar</button>
       </form>
+      <p v-if="kind === 'document'" class="hint">
+        O Guardião conta as palavras novas em arquivos .docx, .odt, .md, .txt e .tex deste computador.
+        Documento na web fica só como referência.
+      </p>
       <button type="button" class="link-btn ask" :disabled="busy" @click="askAi">
         {{ asking ? 'Pensando…' : '✨ Pedir sugestão à IA' }}
       </button>
@@ -110,6 +115,7 @@ import {
   linkKey,
   linkOption,
   linkText,
+  planText,
   type LinkKind,
   type LinkSuggestion,
   type LinkTarget,
@@ -130,6 +136,9 @@ const branch = ref('');
 const blocks = ref<Array<{ id: string; name: string }>>([]);
 let blocksLoaded = false;
 
+const plans = computed(
+  () => new Map((view.value?.plans ?? []).map((plan) => [plan.linkId, planText(plan)])),
+);
 const copied = ref(false);
 const hasRepo = computed(() => view.value?.links.some((link) => link.kind === 'repo') ?? false);
 async function copyCode() {
@@ -202,10 +211,13 @@ async function add(target: Pick<LinkTarget, 'kind' | 'value' | 'branch'>): Promi
     added = true;
     const key = linkKey(data);
     view.value = {
+      ...view.value!,
       links: [...view.value!.links.filter((link) => link.id !== data.id), data],
       suggestions: view.value!.suggestions.filter((link) => linkKey(link) !== key),
     };
   });
+  // o horário planejado do bloco vem do servidor
+  if (added && target.kind === 'event') await load();
   return added;
 }
 

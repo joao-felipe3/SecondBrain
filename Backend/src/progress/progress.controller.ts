@@ -9,8 +9,10 @@ import {
   CreateLinkDto,
   SuggestionsQueryDto,
   WorkSpanDto,
+  WritingSpanDto,
 } from './dto/progress.dto';
 import { progressSourceCatalog } from './rules/progress-sources';
+import { CalendarProgressService } from './services/calendar-progress.service';
 import { GuardianProgressService } from './services/guardian-progress.service';
 import { SuggestionsService } from './services/suggestions.service';
 import { TaskLinksService } from './services/task-links.service';
@@ -23,6 +25,7 @@ export class ProgressController {
     private readonly suggestions: SuggestionsService,
     private readonly links: TaskLinksService,
     private readonly guardian: GuardianProgressService,
+    private readonly calendar: CalendarProgressService,
   ) {}
 
   @Get('sources')
@@ -33,7 +36,8 @@ export class ProgressController {
 
   @Get('suggestions')
   @ApiOperation({ summary: 'Sugestões que esperam resposta até um dia' })
-  pending(@CurrentUser() userId: string, @Query() query: SuggestionsQueryDto) {
+  async pending(@CurrentUser() userId: string, @Query() query: SuggestionsQueryDto) {
+    await this.calendar.refresh(userId);
     return this.suggestions.pending(userId, query.day);
   }
 
@@ -65,10 +69,18 @@ export class ProgressController {
     return this.guardian.record(userId, body);
   }
 
+  @Post('guardian/writing')
+  @ApiOperation({
+    summary: 'Palavras novas num arquivo vinculado: viram uma sessão de escrita sugerida',
+  })
+  guardianWriting(@CurrentUser() userId: string, @Body() body: WritingSpanDto) {
+    return this.guardian.recordWriting(userId, body);
+  }
+
   @Get('tasks/:taskId/links')
   @ApiOperation({ summary: 'Vínculos de uma tarefa e os alvos prováveis, sem IA' })
   taskLinks(@CurrentUser() userId: string, @Param('taskId', ParseObjectIdPipe) taskId: string) {
-    return this.links.view(userId, String(taskId));
+    return this.calendar.linksWithPlans(userId, String(taskId));
   }
 
   @Post('tasks/:taskId/links')

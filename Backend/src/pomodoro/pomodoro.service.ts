@@ -275,6 +275,21 @@ export class PomodoroService {
     return freeRanges({ startedAt, endedAt }, taken, MAX_SESSION_SECONDS);
   }
 
+  /** Os períodos de trabalho registrados nesta tarefa que tocam o horário. */
+  async workedOn(userId: string, taskId: string, startedAt: Date, endedAt: Date): Promise<TimeRange[]> {
+    const rows = await this.model
+      .find({
+        userId: String(userId),
+        taskId: String(taskId),
+        kind: { $in: ['focus', 'sprint', 'maker', TRACKED_KIND] },
+        startedAt: { $lt: endedAt },
+        endedAt: { $gt: startedAt },
+      })
+      .select({ startedAt: 1, endedAt: 1 })
+      .lean();
+    return rows.map((row) => ({ startedAt: row.startedAt, endedAt: row.endedAt }));
+  }
+
   async freeMinutes(userId: string, startedAt: Date, endedAt: Date): Promise<number> {
     const ranges = await this.freeRangesIn(userId, startedAt, endedAt);
     return Math.round(ranges.reduce((sum, r) => sum + +r.endedAt - +r.startedAt, 0) / 60_000);

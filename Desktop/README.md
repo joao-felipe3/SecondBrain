@@ -53,6 +53,19 @@ vinculados às tarefas abertas, e a comparação acontece aqui, em `work.rs`.
 - Com o cronômetro ligado, na sessão ou na pausa, nada é deduzido. Pausado, também não.
 - Manda a cada 5 minutos de uso o período que cresceu, para o desligar do computador não perder o trabalho do dia.
 
+## Documentos (Fase 15A)
+
+Só com a fonte "Documentos" ligada. A cada 2 minutos, `documents.rs` olha a hora de gravação dos arquivos vinculados às tarefas abertas
+e, no que mudou, conta as palavras.
+
+- **Vai ao backend** (`POST /progress/guardian/writing`): tarefa, começo, fim e quantas palavras entraram. Nem o texto, nem o nome do
+  arquivo. O texto também não é guardado aqui: `documents.json` tem o caminho, a contagem e o horário.
+- Lê `.docx`, `.odt`, `.md`, `.txt`, `.tex`, `.org` e `.rst` de um disco deste computador, até 20 MB. Endereço da web e pasta de rede
+  ficam de fora.
+- A primeira olhada só guarda a contagem. Apagar não conta, e menos de 20 palavras é correção.
+- O começo é estimado (20 palavras por minuto, de 5 a 30 minutos). Gravações com até 30 minutos entre si são a mesma sessão.
+- O que foi escrito com o Guardião fechado entra quando ele abre. O que foi escrito na pausa, não.
+
 ## Tela da intenção
 
 - Vale para regras "Se abrir uma fonte, mostrar a intenção" ou "bloqueio suave". A regra da categoria vence a geral.

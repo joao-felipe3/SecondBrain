@@ -2,6 +2,7 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
+import { planText } from '~/features/progress/utils/taskLinks';
 import { DEFAULT_SETTINGS } from '~/composables/useSettings';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
@@ -52,6 +53,27 @@ describe('TaskLinksPanel', () => {
     });
     expect(wrapper.find('[aria-label="Vínculos da tarefa"]').text()).toContain('dono/app');
     expect(wrapper.find('[aria-label="Vínculos sugeridos"]').exists()).toBe(false);
+  });
+
+  it('o bloco da rotina mostra o horário planejado, vindo do servidor depois de vincular', async () => {
+    const event = { id: 'l3', kind: 'event', value: 'b1', branch: '', label: 'Estudo' };
+    const wrapper = await open();
+    http.get.mockImplementation((path: string) =>
+      path.startsWith('/routine/')
+        ? ok([{ id: 'b1', name: 'Estudo' }])
+        : ok({ links: [folder], suggestions: [] }),
+    );
+    await wrapper.find('select').setValue('event');
+    await flushPromises();
+    await wrapper.find('[aria-label="Bloco da rotina"]').setValue('b1');
+    const at = (hour: number) => new Date(new Date().setHours(hour, 0, 0, 0)).toISOString();
+    const plan = { linkId: 'l3', startsAt: at(19), endsAt: at(21), done: false };
+    http.post.mockImplementation(() => ok(event));
+    http.get.mockImplementation(() => ok({ links: [folder, event], suggestions: [], plans: [plan] }));
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.text()).toContain('Planejado: hoje, 19:00 às 21:00');
+    expect(planText({ ...plan, done: true })).toBe('Feito: hoje, 19:00 às 21:00');
   });
 
   it('com um repositório vinculado, mostra o código da tarefa para citar no commit', async () => {

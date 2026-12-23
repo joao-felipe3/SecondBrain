@@ -16,6 +16,7 @@ import {
   expiredBefore,
   validRange,
   type SuggestionKind,
+  type SuggestionStatus,
 } from '../rules/suggestion.util';
 import { ProgressSuggestion } from '../schemas/progress-suggestion.schema';
 
@@ -300,6 +301,36 @@ export class SuggestionsService {
       .sort({ endedAt: -1 })
       .lean();
     return last?.endedAt ?? startedAt;
+  }
+
+  /** A resposta que a sugestão desta evidência teve; `null` se ela nunca foi feita. */
+  async statusOf(userId: string, evidenceKey: string): Promise<SuggestionStatus | null> {
+    const row = await this.model.findOne({ userId, evidenceKey }).select('status').lean();
+    return row?.status ?? null;
+  }
+
+  /** Quando as fontes que observam o trabalho viram esta tarefa no horário. O que a pessoa descartou não conta. */
+  async seenOn(
+    userId: string,
+    taskId: string,
+    startedAt: Date,
+    endedAt: Date,
+  ): Promise<Array<{ startedAt: Date; endedAt: Date }>> {
+    const rows = await this.model
+      .find({
+        userId,
+        taskId,
+        kind: 'session',
+        source: { $ne: 'calendar' },
+        status: { $ne: 'discarded' },
+        startedAt: { $lt: endedAt },
+        endedAt: { $gt: startedAt },
+      })
+      .select({ startedAt: 1, endedAt: 1 })
+      .lean();
+    return rows.flatMap((row) =>
+      row.startedAt && row.endedAt ? [{ startedAt: row.startedAt, endedAt: row.endedAt }] : [],
+    );
   }
 
   async sourceOn(userId: string, source: ProgressSource): Promise<boolean> {
