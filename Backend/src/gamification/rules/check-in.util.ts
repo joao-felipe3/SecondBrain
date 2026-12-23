@@ -25,6 +25,16 @@ export function minutesUntilNextCheckIn(lastAt: Date | string | null | undefined
   return Math.max(0, Math.ceil(CHECK_IN_COOLDOWN_MINUTES - elapsed));
 }
 
+/** Até quando uma resposta dada sem internet ainda é aceita. */
+export const LATE_ANSWER_DAYS = 7;
+
+/** A hora de uma resposta que chegou atrasada: relógio adiantado vira agora, e a velha demais devolve `null`. */
+export function answeredAt(at: string, now: Date): Date | null {
+  const time = new Date(at).getTime();
+  if (Number.isNaN(time) || now.getTime() - time > LATE_ANSWER_DAYS * 86_400_000) return null;
+  return new Date(Math.min(time, now.getTime()));
+}
+
 export interface StoredMood {
   value: Mood;
   at: string;

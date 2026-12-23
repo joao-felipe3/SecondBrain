@@ -110,6 +110,28 @@ export class DayEnergyService {
     await this.energy.recordManual(userId, level, now);
   }
 
+  /**
+   * Check-in respondido sem internet, que só chegou agora. No mesmo dia vale como o normal, sem passar por cima de uma
+   * resposta já dada. De um dia que passou fica só o sono: a Energia daquela manhã não serve para hoje.
+   */
+  async lateCheckIn(
+    userId: string,
+    input: { sleep?: SleepAnswer; disposition: Disposition },
+    settings: GameSettings,
+    answered: Date,
+    now: Date = new Date(),
+  ): Promise<void> {
+    const { today, stored, tz } = await this.load(userId, now);
+    const day = localDayKey(answered, tz);
+    if (day === today) {
+      if (stored?.source !== 'checkin') await this.checkIn(userId, input, settings, now);
+      return;
+    }
+    if (!input.sleep || (await this.durability.sleepOn(userId, day))) return;
+    const value = DURABILITY_TUNING.sleep[input.sleep];
+    await this.durability.recordSignal(userId, 'sleep', value, 'manual', day, now);
+  }
+
   /** O atalho 0 a 100: se for a primeira leitura do dia, ela também define o orçamento. */
   async fromSlider(userId: string, level: number, now: Date = new Date()): Promise<void> {
     const { today, stored, previous, history } = await this.load(userId, now);
@@ -143,13 +165,15 @@ export class DayEnergyService {
 
   private async load(userId: string, now: Date) {
     const state = await this.ledger.getState(userId);
-    const today = localDayKey(now, normalizeTzOffset(state.tzOffsetMinutes));
+    const tz = normalizeTzOffset(state.tzOffsetMinutes);
+    const today = localDayKey(now, tz);
     const last = (state.extra?.dayEnergy as StoredDayEnergy | undefined) ?? null;
     const saved = Array.isArray(state.extra?.dayEnergyHistory)
       ? (state.extra.dayEnergyHistory as MorningEnergy[])
       : [];
     const previous = last && last.day !== today ? last : null;
     return {
+      tz,
       today,
       stored: last?.day === today ? last : null,
       previous,

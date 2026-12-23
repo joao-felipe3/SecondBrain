@@ -63,6 +63,30 @@ describe('check-in (item 2)', () => {
     expect(later.mood).toMatchObject({ value: 'distracted' });
   });
 
+  it('should keep the time of an answer given without internet, and never replace a newer one', async () => {
+    const now = at('2026-12-04', 18);
+    const late = await h.character.checkIn(U, 'neutral', now, '2026-12-04T09:00:00.000Z');
+    expect(late.mood).toMatchObject({ value: 'neutral', at: '2026-12-04T09:00:00.000Z' });
+
+    // o mesmo envio de novo não vira 429 nem um segundo lançamento
+    await h.character.checkIn(U, 'neutral', now, '2026-12-04T09:00:00.000Z');
+    expect(await h.ledgerModel.countDocuments({ kind: 'check-in' })).toBe(1);
+
+    const older = await h.character.checkIn(U, 'distracted', now, '2026-12-03T09:00:00.000Z');
+    expect(older.mood).toMatchObject({ value: 'neutral' });
+    const days = await h.ledgerModel.distinct('dayKey', { kind: 'check-in' });
+    expect(days.sort()).toEqual(['2026-12-03', '2026-12-04']);
+  });
+
+  it('should refuse a late answer older than a week and treat a clock ahead as now', async () => {
+    const now = at('2026-12-20', 10);
+    await expect(h.character.checkIn(U, 'neutral', now, '2026-12-01T10:00:00.000Z')).rejects.toThrow(
+      BadRequestException,
+    );
+    const ahead = await h.character.checkIn(U, 'neutral', now, '2027-01-01T10:00:00.000Z');
+    expect(ahead.mood).toMatchObject({ at: now.toISOString() });
+  });
+
   it('should not show yesterday mood as today', async () => {
     await h.character.checkIn(U, 'productive', at('2026-12-03', 10));
     const next = await snap('2026-12-04');

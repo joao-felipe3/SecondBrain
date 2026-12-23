@@ -1,4 +1,13 @@
-import { IsArray, IsBoolean, IsIn, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import {
+  IsArray,
+  IsBoolean,
+  IsIn,
+  IsISO8601,
+  IsNumber,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateBrainDumpDto {
   @IsString()
@@ -8,6 +17,17 @@ export class CreateBrainDumpDto {
   @IsOptional()
   @IsIn(['manual', 'focus-intrusion'])
   source?: 'manual' | 'focus-intrusion';
+
+  /** Id criado no aparelho: o mesmo pensamento reenviado não entra duas vezes. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  clientId?: string;
+
+  /** Quando foi anotado, se o celular estava sem internet na hora. */
+  @IsOptional()
+  @IsISO8601()
+  capturedAt?: string;
 }
 
 export class ConvertBrainDumpDto {

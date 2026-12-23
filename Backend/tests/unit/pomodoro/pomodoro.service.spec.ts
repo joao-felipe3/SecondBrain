@@ -102,7 +102,7 @@ describe('sanitizeSession', () => {
 });
 
 describe('PomodoroService', () => {
-  let model: { create: jest.Mock; find: jest.Mock };
+  let model: { create: jest.Mock; find: jest.Mock; findOne: jest.Mock };
   let service: PomodoroService;
   let emitter: { emit: jest.Mock };
   const limit = jest.fn();
@@ -114,6 +114,7 @@ describe('PomodoroService', () => {
     model = {
       create: jest.fn().mockImplementation(async (doc) => ({ _id: 's1', ...doc })),
       find: jest.fn().mockReturnValue({ sort }),
+      findOne: jest.fn().mockResolvedValue(null),
     };
     emitter = { emit: jest.fn() };
     service = new PomodoroService(model as any, busOver(emitter));
@@ -136,6 +137,19 @@ describe('PomodoroService', () => {
       endedAt: new Date(T1),
       interruptionCount: 0,
     });
+  });
+
+  it('should return the saved session when the phone sends it again, without announcing it twice', async () => {
+    model.findOne.mockResolvedValue({ _id: 's1' });
+    expect(await service.create('ana', focus())).toEqual({ _id: 's1' });
+    expect(model.findOne).toHaveBeenCalledWith({
+      userId: 'ana',
+      kind: 'focus',
+      startedAt: new Date(T0),
+      endedAt: new Date(T1),
+    });
+    expect(model.create).not.toHaveBeenCalled();
+    expect(emitter.emit).not.toHaveBeenCalled();
   });
 
   it('should not announce an invalid session', async () => {
