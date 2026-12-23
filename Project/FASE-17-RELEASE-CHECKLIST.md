@@ -49,7 +49,8 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 ## Fatia 4: backup (6)
 
 - [x] Backup criptografado com prazo de guarda: `npm run backup` (guia em [BACKUP.md](BACKUP.md)).
-- [ ] Rodar o backup todo dia sozinho, com a cópia fora do servidor do app. Falta escolher o lugar.
+- [ ] **Na ida para a nuvem:** rodar o backup todo dia sozinho, com a cópia fora do servidor do app, e escolher o lugar. Até
+      lá, rodar `npm run backup` à mão antes de qualquer mudança grande no banco.
 - [x] Restauração testada num banco vazio, conferindo a contagem e o conteúdo de cada coleção. Feita em 22/12/2026 com os
       dados reais: 60 coleções e 240 registros (`npm run backup:test`).
 
@@ -65,7 +66,7 @@ Branch `feat/release-base`, em paralelo com a [Fase 15A](FASE-15A-CHECKLIST.md).
 Escolher a hospedagem e o custo (37). O site e a API precisam ficar no mesmo domínio (ex.: `app.` e `api.` do mesmo
 endereço), porque o cookie `SameSite=Lax` não vai para outro. Se houver um proxy na frente do Backend, configurar o `trust proxy`: sem isso todos os acessos
 parecem vir do mesmo endereço, os erros de um estranho fariam o dono esperar para entrar, e o limite de pedidos seria um só para todos. Conferir também o `start:prod`, que aponta
-para `dist/main`, mas o build gera `dist/src/main`. Depois, migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
+para `dist/main`, mas o build gera `dist/src/main`. Depois, ligar o backup diário (Fatia 4), migrar os dados (38), ambiente de teste e deploy (39) e avisos de queda (41).
 
 ## Fechamento
 
