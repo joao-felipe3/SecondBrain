@@ -147,6 +147,10 @@ export class Settings extends Document {
   @Prop({ default: SETTINGS_DEFAULTS.pushNotificationsEnabled })
   pushNotificationsEnabled: boolean;
 
+  /** Avisos e telas do Guardião sem o texto de missões e regras. */
+  @Prop({ default: SETTINGS_DEFAULTS.privateMode })
+  privateMode: boolean;
+
   @Prop({ default: SETTINGS_DEFAULTS.quietHoursUseRoutineSleep })
   quietHoursUseRoutineSleep: boolean;
 

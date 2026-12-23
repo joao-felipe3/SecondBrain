@@ -314,6 +314,24 @@ describe('Guardião do OS, Fatia 4 (Fase 13)', () => {
       expect((await spend(4)).notices).toBeUndefined();
     });
 
+    it('no modo privado, o aviso da regra sai sem o texto dela, com a contagem', async () => {
+      await quota(10);
+      await http.patch(`/settings/${USER}`).send({ privateMode: true }).expect(200);
+      await http
+        .post(`/monitoring/${USER}/if-then-rules`)
+        .send({
+          name: 'Metade',
+          trigger: { type: 'dopamine-quota', category: 'social', quotaPercent: 50 },
+          action: { type: 'gentle-nudge', message: 'Respira' },
+        })
+        .expect(201);
+      const { notices } = await spend(5);
+      expect(notices).toMatchObject([
+        { title: expect.stringMatching(/: aviso da cota de hoje$/), usedMinutes: 5, quotaMinutes: 10 },
+      ]);
+      expect(JSON.stringify(notices)).not.toMatch(/Metade|Respira/);
+    });
+
     it('sem cota, só conta', async () => {
       await quota(null);
       expect((await spend(60)).notices).toBeUndefined();

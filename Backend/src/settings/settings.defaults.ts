@@ -81,6 +81,7 @@ export const GAME_BOOLEAN_KEYS = [
   'noiseWarnings',
   'durabilityEnabled',
   'pushNotificationsEnabled',
+  'privateMode',
   'quietHoursUseRoutineSleep',
   'rogueliteEnabled',
   // Fase 14
@@ -192,6 +193,8 @@ export const SETTINGS_DEFAULTS = {
   deepMissionMinPomodoros: 3,
   /** Fase 10 (Fatia 4): Web Push opt-in, Quiet Hours e Modo Roguelite (Recuo ao Acampamento). */
   pushNotificationsEnabled: false,
+  /** Fase 17 (item 10): avisos e telas do Guardião sem o texto de missões e regras. */
+  privateMode: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 22 * 60,
   quietHoursEnd: 7 * 60,

@@ -169,6 +169,10 @@ export class UpdateSettingsDto {
 
   @IsOptional()
   @IsBoolean()
+  privateMode?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
   quietHoursUseRoutineSleep?: boolean;
 
   @IsOptional()

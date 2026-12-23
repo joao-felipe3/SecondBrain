@@ -6,7 +6,7 @@ import { useSettings } from '~/composables/useSettings';
 import { usePomodoro } from '~/composables/usePomodoro';
 import { useTaskStore } from '~/stores/task';
 import { createDailyLog, localDayKey, notifyUser } from '~/composables/ui/browserNotify';
-import { dueReminders, idleDue } from '~/composables/utils/reminders';
+import { deadlineCount, dueReminders, idleDue } from '~/composables/utils/reminders';
 import { reviewDue } from '~/composables/utils/weeklyReview';
 import {
   CLOSING_NOTICE_LOG_KEY,
@@ -35,26 +35,39 @@ export function resetRemindersState(now: number = Date.now()) {
 }
 
 export function useReminders() {
-  const { effective } = useSettings();
+  const { effective, settings } = useSettings();
   const taskStore = useTaskStore();
   const pomodoro = usePomodoro();
+
+  /** Modo privado: sem o nome das missões. Se as configurações não chegaram, o nome também fica de fora. */
+  const hidesNames = () => settings.value?.privateMode ?? settings.value === null;
 
   /** Avisa os prazos do dia que ainda não foram avisados. Devolve quantos avisos saíram. */
   function checkDeadlines(now: Date = new Date()): number {
     const s = effective.value;
     if (s.silenceNotifications) return 0;
     const log = createDailyLog(DEADLINE_LOG_KEY, () => now);
-    let sent = 0;
-    for (const { task, deadlineDay, when } of dueReminders(
+    const due = dueReminders(
       taskStore.tasks as any[],
       localDayKey(now),
       now.getHours(),
       s.deadlineReminderHour,
       s.deadlineReminderLeadDays,
       s.notifyDeadline,
-    )) {
-      const key = `${task._id}:${deadlineDay}`;
-      if (log.has(key)) continue;
+    ).map((reminder) => ({ ...reminder, key: `${reminder.task._id}:${reminder.deadlineDay}` }));
+    const fresh = due.filter(({ key }) => !log.has(key));
+    if (fresh.length && hidesNames()) {
+      notifyUser({
+        title: 'Prazo chegando',
+        body: deadlineCount(due),
+        tag: 'deadline',
+        fallbackType: 'info',
+      });
+      for (const { key } of fresh) log.add(key);
+      return 1;
+    }
+    let sent = 0;
+    for (const { task, when, key } of fresh) {
       notifyUser({
         title: isHabitTask(task) ? 'Lembrete de hábito' : 'Prazo chegando',
         body: `${task.name || 'Uma missão'} vence ${when === 'today' ? 'hoje' : 'amanhã'}.`,
@@ -79,7 +92,7 @@ export function useReminders() {
     nudged = true;
     notifyUser({
       title: 'Voltar ao foco?',
-      body: `Retomar “${doing.name}” quando estiver pronto.`,
+      body: `Retomar ${hidesNames() ? 'a missão em andamento' : `“${doing.name}”`} quando estiver pronto.`,
       tag: 'idle-nudge',
       fallbackType: 'info',
     });

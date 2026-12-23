@@ -33,6 +33,7 @@ import { SourceUnlockService } from './services/source-unlock.service';
 import { FocusContractService } from './services/focus-contract.service';
 import { GuardianReportService, type GuardianHistoryItem } from './services/guardian-report.service';
 import { GuardianSignalsService } from './services/guardian-signals.service';
+import { hideGuardianTexts } from './rules/private-mode.util';
 import { GuardianFocusService, type GuardianFocusView } from './services/guardian-focus.service';
 import { GuardianDevice } from '../shared/auth/guardian-device.decorator';
 import { GuardianProgressService } from '../progress/services/guardian-progress.service';
@@ -176,7 +177,7 @@ export class MonitoringController {
         paused: query.paused === 'on',
       }),
     ]);
-    return {
+    const sync = {
       active: status.monitoringEnabled && !status.monitoringPaused,
       ...config,
       categories: withFrozen(config.categories, frozen),
@@ -198,6 +199,7 @@ export class MonitoringController {
         cooldownMinutes,
       })),
     };
+    return settings.privateMode ? hideGuardianTexts(sync) : sync;
   }
 
   @Get(':userId/guardian/usage')
