@@ -139,8 +139,9 @@ export class GuardianSignalsService {
           });
           for (const { title, message } of crossed) {
             notices.push({
-              title,
-              message,
+              // a regra é escrita pela pessoa, e este aviso aparece por cima de qualquer programa
+              title: settings.privateMode ? `${label}: aviso da cota de hoje` : title,
+              message: settings.privateMode ? 'É só para você saber: a escolha é sua.' : message,
               category,
               usedMinutes: Math.floor(used / 60),
               quotaMinutes: configured.dailyQuotaMinutes,

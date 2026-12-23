@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
-import { dueReminders, idleDue } from '~/composables/utils/reminders';
+import { deadlineCount, dueReminders, idleDue } from '~/composables/utils/reminders';
 import { DEADLINE_LOG_KEY, resetRemindersState, useReminders } from '~/composables/useReminders';
 import { resetPomodoroState, usePomodoro } from '~/composables/usePomodoro';
 import { resetSettingsState, useSettings } from '~/composables/useSettings';
@@ -161,6 +161,31 @@ describe('useReminders', () => {
     expect(useReminders().checkDeadlines(NOW)).toBe(1);
   });
 
+  it('no modo privado sai um aviso só, com a contagem e sem os nomes', () => {
+    settings({ privateMode: true });
+    store.tasks = [task('a', '2026-12-03'), task('b', '2026-12-03')] as any;
+    expect(useReminders().checkDeadlines(NOW)).toBe(1);
+    expect(notices()).toEqual(['Prazo chegando: 2 missões vencem hoje.']);
+    expect(useReminders().checkDeadlines(NOW)).toBe(0);
+    // um prazo novo no mesmo dia avisa de novo, com o total
+    store.tasks = [...store.tasks, task('c', '2026-12-03')] as any;
+    expect(useReminders().checkDeadlines(NOW)).toBe(1);
+    expect(notices().at(-1)).toBe('Prazo chegando: 3 missões vencem hoje.');
+  });
+
+  it('sem as configurações (servidor fora do ar), o nome também não sai', () => {
+    expect(useReminders().checkDeadlines(NOW)).toBe(1);
+    expect(notices()).toEqual(['Prazo chegando: 1 missão vence hoje.']);
+  });
+
+  it('a contagem separa hoje de amanhã', () => {
+    const due = (...days: Array<'today' | 'tomorrow'>) => days.map((when) => ({ when }));
+    expect(deadlineCount(due('tomorrow'))).toBe('1 missão vence amanhã.');
+    expect(deadlineCount(due('today', 'tomorrow', 'tomorrow'))).toBe(
+      '1 missão vence hoje e 2 missões vencem amanhã.',
+    );
+  });
+
   it('no dia seguinte avisa de novo o que ainda vence', () => {
     settings();
     store.tasks = [task('a', '2026-12-04')] as any;
@@ -196,6 +221,12 @@ describe('useReminders: inatividade', () => {
     expect(r.checkIdle(T0 + 30 * MIN)).toBe(true);
     expect(notices()).toEqual(['Voltar ao foco?: Retomar “Estudar” quando estiver pronto.']);
     expect(r.checkIdle(T0 + 90 * MIN)).toBe(false); // já avisou neste período
+  });
+
+  it('no modo privado, sugere voltar sem dizer qual missão', () => {
+    useSettings().settings.value = { notifyIdle: true, idleMinutes: 30, privateMode: true } as any;
+    expect(useReminders().checkIdle(T0 + 30 * MIN)).toBe(true);
+    expect(notices()).toEqual(['Voltar ao foco?: Retomar a missão em andamento quando estiver pronto.']);
   });
 
   it('a atividade zera a contagem e libera um novo aviso', () => {

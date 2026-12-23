@@ -81,6 +81,13 @@
               :disabled="localSettings.silenceNotifications"
               @update:model-value="onSettingsChange"
             />
+            <v-checkbox
+              v-model="localSettings.privateMode"
+              label="Modo privado"
+              hint="Avisos e telas do Guardião sem o nome das missões nem o texto das suas regras"
+              persistent-hint
+              :color="ACCENT"
+            />
             <div class="cfg-field">
               <label class="cfg-label">
                 Notificar <strong>{{ localSettings.notificationTimeBeforeDueMinutes }}</strong> minutos
@@ -615,6 +622,7 @@ const localSettings = reactive({
   ultradianBreakEnabled: true,
   ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,
+  privateMode: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,
   quietHoursEnd: 420,

@@ -80,6 +80,8 @@ export interface Settings {
   /** Minutos de foco até sugerir a pausa; 0 usa o ritmo aprendido. */
   ultradianBreakMinutes: number;
   pushNotificationsEnabled: boolean;
+  /** Fase 17: avisos e telas do Guardião sem o texto de missões e regras. */
+  privateMode: boolean;
   quietHoursUseRoutineSleep: boolean;
   quietHoursStart: number;
   quietHoursEnd: number;
@@ -174,6 +176,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ultradianBreakEnabled: true,
   ultradianBreakMinutes: 0,
   pushNotificationsEnabled: false,
+  privateMode: false,
   quietHoursUseRoutineSleep: true,
   quietHoursStart: 1320,
   quietHoursEnd: 420,

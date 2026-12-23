@@ -73,6 +73,9 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
       ? (state.extra.threatPendingPush as string[])
       : [];
     const pending = new Set(pendingBefore);
+    const furiousCount = openTasks.filter(
+      (t) => t.kind !== 'upkeep' && t.deadline && computeThreatLevel(t.deadline, now).inFury,
+    ).length;
 
     for (const task of openTasks) {
       if (task.kind === 'upkeep' || !task.deadline) continue;
@@ -136,6 +139,14 @@ export class ThreatScannerService implements OnModuleInit, OnModuleDestroy {
               body: `"${task.name}" vence em menos de 24h (Threat ${threat.threatLevel}×).`,
               tag: `threat-${task._id}`,
               data: { taskId: task._id, url: '/' },
+              // a mesma `tag` para todas: fica um aviso só, com a contagem
+              discreet: {
+                body:
+                  furiousCount === 1
+                    ? '1 missão vence em menos de 24h.'
+                    : `${furiousCount} missões vencem em menos de 24h.`,
+                tag: 'threat',
+              },
             },
             now,
           );
