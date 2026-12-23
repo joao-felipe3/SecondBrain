@@ -7,6 +7,7 @@ import {
   DebriefAnswerDto,
   LightWeekChoiceDto,
   PatternKeyDto,
+  SelfProfileDto,
   StartHelpDto,
   TechniqueDto,
 } from './dto/mirror.dto';
@@ -43,9 +44,15 @@ export class MirrorController {
   }
 
   @Get('portrait')
-  @ApiOperation({ summary: 'O que o app já sabe da pessoa, sem perguntar nada' })
+  @ApiOperation({ summary: 'O que o app já observou e o que a pessoa contou de si' })
   portraitView(@CurrentUser() userId: string) {
     return this.portrait.view(userId);
+  }
+
+  @Post('portrait')
+  @ApiOperation({ summary: 'Guardar as três respostas; sem nenhuma, apaga o que havia' })
+  savePortrait(@CurrentUser() userId: string, @Body() body: SelfProfileDto) {
+    return this.portrait.save(userId, body);
   }
 
   @Get('techniques')

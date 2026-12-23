@@ -1,4 +1,4 @@
-// Retrato inicial (Fase 15B, Fatia 5, item 27): só o que o app já observou, sem perguntar nada. Regras puras.
+// Retrato inicial (Fase 15B, Fatia 5, item 27): o que o app já observou, sem as respostas da pessoa. Regras puras.
 import { periodOfMinute } from '../../gamification/rules/effort.util';
 
 /** Números provisórios, à espera do uso real (ver FASE-15B-PENDENCIAS.md). */

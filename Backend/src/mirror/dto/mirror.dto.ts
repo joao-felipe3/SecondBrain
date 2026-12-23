@@ -1,5 +1,15 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsMongoId, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsIn,
+  IsMongoId,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+  MinLength,
+} from 'class-validator';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -8,6 +18,7 @@ import {
   type EstimateMiss,
   type Way,
 } from '../rules/debrief.util';
+import { BEST_TIMES, GOAL_MAX, LIMITS, type BestTime, type Limit } from '../rules/self-profile.util';
 import { START_HELP_CHOICES, type StartHelpChoice } from '../rules/start-help.util';
 import { TECHNIQUE_LIMITS } from '../rules/technique.util';
 
@@ -38,6 +49,25 @@ export class LightWeekChoiceDto {
 export class StartHelpDto {
   @IsIn(START_HELP_CHOICES)
   choice!: StartHelpChoice;
+}
+
+/** As três perguntas, todas opcionais. O que não vier fica sem resposta. */
+export class SelfProfileDto {
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(GOAL_MAX)
+  goal?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(LIMITS.length)
+  @IsIn(LIMITS, { each: true })
+  limits?: Limit[] | null;
+
+  @IsOptional()
+  @IsIn(BEST_TIMES)
+  bestTime?: BestTime | null;
 }
 
 /** "Quando X, eu faço Y". */

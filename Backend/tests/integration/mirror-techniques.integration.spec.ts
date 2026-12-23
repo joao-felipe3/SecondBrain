@@ -41,7 +41,14 @@ describe('Técnicas e retrato (Fase 15B, Fatia 5)', () => {
   });
 
   beforeEach(async () => {
-    for (const name of ['techniques', 'debriefs', 'tasks', 'pomodoro_sessions', 'task_history']) {
+    for (const name of [
+      'techniques',
+      'self_profiles',
+      'debriefs',
+      'tasks',
+      'pomodoro_sessions',
+      'task_history',
+    ]) {
       await conn.collection(name).deleteMany({});
     }
   });
@@ -116,6 +123,33 @@ describe('Técnicas e retrato (Fase 15B, Fatia 5)', () => {
       { fromPattern: 'avoidance@any', context: { type: 'any' }, when: 'eu estiver evitando começar' },
     ]);
     await http.post('/mirror/patterns/technique').send({ key: 'fatigue@any' }).expect(404);
+  });
+
+  it('as três respostas são opcionais, trocadas inteiras e só da própria pessoa', async () => {
+    const said = async () => (await http.get('/mirror/portrait').expect(200)).body.said;
+    const save = (body: object, status = 201) => http.post('/mirror/portrait').send(body).expect(status);
+    expect(await said()).toBeNull();
+    const full = { goal: ' Terminar o TCC ', limits: ['little-time'], bestTime: 'morning' };
+    // dois toques seguidos não criam dois retratos
+    await Promise.all([save(full), save(full)]);
+    expect(await conn.collection('self_profiles').countDocuments()).toBe(1);
+    expect(await said()).toEqual({ ...full, goal: 'Terminar o TCC' });
+    await save({ bestTime: 'varies' });
+    expect(await said()).toEqual({ goal: null, limits: [], bestTime: 'varies' });
+
+    for (const bad of [
+      { goal: 'x'.repeat(121) },
+      { goal: { $ne: null } },
+      { limits: ['inventado'] },
+      { bestTime: { $gt: '' } },
+      { userId: 'outra-pessoa' },
+    ]) {
+      await save(bad, 400);
+    }
+    await conn.collection('self_profiles').updateMany({}, { $set: { userId: 'outra-pessoa' } });
+    expect(await said()).toBeNull();
+    await save({ goal: '  ' });
+    expect(await conn.collection('self_profiles').countDocuments()).toBe(1);
   });
 
   it('o retrato admite o que ainda não sabe e conta o que já viu', async () => {
