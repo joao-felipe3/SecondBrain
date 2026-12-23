@@ -255,6 +255,34 @@ describe('GeminiExecutorService', () => {
     ]);
   });
 
+  it('resposta sem texto do modelo padrão conta como falha e vai para o de reserva', async () => {
+    process.env.NODE_ENV = 'development';
+    const generateContent = jest
+      .fn()
+      .mockResolvedValueOnce({
+        response: {
+          text: () => 'pensando...',
+          candidates: [
+            { finishReason: 'MAX_TOKENS', content: { parts: [{ text: 'pensando...', thought: true }] } },
+          ],
+        },
+      })
+      .mockResolvedValueOnce({ response: { text: () => '[]' } });
+    const getGenerativeModel = jest.fn().mockReturnValue({ generateContent });
+    (service as any).genAI = { getGenerativeModel };
+
+    await expect(service.generateContent('prompt')).resolves.toBe('[]');
+    expect(getGenerativeModel.mock.calls.map((c) => c[0].model)).toEqual([
+      'gemma-4-31b-it',
+      'gemini-2.5-flash-lite',
+    ]);
+
+    // um modelo escolhido por quem chama não é trocado às escondidas: o vazio volta para ele tratar
+    generateContent.mockReset().mockResolvedValue({ response: { text: () => '' } });
+    await expect(service.generateContent('prompt', { model: 'gemini-3.8-flash' })).resolves.toBe('');
+    expect(generateContent).toHaveBeenCalledTimes(1);
+  });
+
   it('should not use the fallback when the caller explicitly requests another model', async () => {
     process.env.NODE_ENV = 'development';
 

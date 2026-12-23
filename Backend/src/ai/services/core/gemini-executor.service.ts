@@ -556,6 +556,16 @@ export class GeminiExecutorService {
     let currentModelName = baseModelName;
     let model = this.genAI.getGenerativeModel({ model: currentModelName });
     let triedFallback = false;
+    const canFallBack = () =>
+      !triedFallback &&
+      baseModelName === this.model &&
+      Boolean(this.fallbackModel) &&
+      this.fallbackModel !== baseModelName;
+    const switchToFallback = () => {
+      currentModelName = this.fallbackModel ?? currentModelName;
+      model = this.genAI.getGenerativeModel({ model: currentModelName });
+      triedFallback = true;
+    };
 
     const buildGenerationConfig = (modelName: string) => ({
       temperature: options?.temperature ?? 0.8,
@@ -617,6 +627,17 @@ export class GeminiExecutorService {
           }),
         });
         this.trackModelUsage(currentModelName);
+        if (!text.trim()) {
+          const finishReason = result.response.candidates?.[0]?.finishReason ?? '?';
+          this.logger.warn(
+            `[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)} sem texto (finishReason=${finishReason})`,
+          );
+          // sem texto o modelo padrão falhou do mesmo jeito: vai para o de reserva
+          if (canFallBack()) {
+            switchToFallback();
+            continue;
+          }
+        }
         this.logger.log(`[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)}`);
         return text;
       } catch (err: unknown) {
@@ -626,18 +647,11 @@ export class GeminiExecutorService {
         const message = typeof errObj.message === 'string' ? errObj.message : String(err);
 
         // Falha no modelo padrão: troca imediatamente para o fallback, sem novos retries.
-        if (
-          !triedFallback &&
-          baseModelName === this.model &&
-          this.fallbackModel &&
-          this.fallbackModel !== baseModelName
-        ) {
+        if (canFallBack()) {
           console.warn(
-            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel)}".`,
+            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel ?? '')}".`,
           );
-          currentModelName = this.fallbackModel;
-          model = this.genAI.getGenerativeModel({ model: currentModelName });
-          triedFallback = true;
+          switchToFallback();
           continue;
         }
 
