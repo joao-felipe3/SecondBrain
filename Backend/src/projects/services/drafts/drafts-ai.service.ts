@@ -274,7 +274,7 @@ export class DraftsAiService {
       }
 
       if (isJsonishError(err)) {
-        return await attempt(Math.min(retryMaxTokens, 2000), 0.15);
+        return await attempt(Math.max(retryMaxTokens, baseMaxTokens), 0.15);
       }
       throw err;
     }
@@ -345,7 +345,7 @@ export class DraftsAiService {
       }
 
       if (isPartialOutlineError(err)) {
-        return await attempt(Math.min(retryMaxTokens, 2000), 0.15);
+        return await attempt(Math.max(retryMaxTokens, baseMaxTokens), 0.15);
       }
       throw err;
     }

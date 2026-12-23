@@ -53,6 +53,7 @@ Medido no site de desenvolvimento, com o cache vazio.
 - [ ] Mural: abrir uma missão, mudar a situação e salvar; criar um contrato novo
 - [ ] Agenda: escolher outro dia, mudar de mês, filtrar por projeto e concluir uma missão
 - [ ] Projetos: abrir um livro, passar as páginas, editar e voltar pelo gesto do celular
+- [ ] Meu dia: abrir o Diário e dar nota a uma sessão
 - [ ] Taverna: cadastrar uma recompensa e resgatar
 - [ ] Crônicas: conversar com o Mestre
 - [ ] Foco: começar, entrar na tela cheia, marcar um passo e sair

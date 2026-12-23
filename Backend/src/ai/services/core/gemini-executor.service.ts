@@ -445,7 +445,11 @@ export class GeminiExecutorService {
     if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
     const model = this.pickSearchModel(options?.model);
     const { GoogleGenAI } = await import('@google/genai');
-    const client = new GoogleGenAI({ apiKey: this.apiKey });
+    // este SDK usa a `v1` por padrão, que não tem os modelos em prévia (404); o outro SDK já usa a `v1beta`
+    const client = new GoogleGenAI({
+      apiKey: this.apiKey,
+      httpOptions: { apiVersion: 'v1beta' },
+    });
     const maxOutputTokens = options?.maxOutputTokens ?? 8192;
     const inputTokens = estimateTokens(prompt);
     const charge = await this.spend.reserve({
@@ -552,6 +556,16 @@ export class GeminiExecutorService {
     let currentModelName = baseModelName;
     let model = this.genAI.getGenerativeModel({ model: currentModelName });
     let triedFallback = false;
+    const canFallBack = () =>
+      !triedFallback &&
+      baseModelName === this.model &&
+      Boolean(this.fallbackModel) &&
+      this.fallbackModel !== baseModelName;
+    const switchToFallback = () => {
+      currentModelName = this.fallbackModel ?? currentModelName;
+      model = this.genAI.getGenerativeModel({ model: currentModelName });
+      triedFallback = true;
+    };
 
     const buildGenerationConfig = (modelName: string) => ({
       temperature: options?.temperature ?? 0.8,
@@ -613,6 +627,17 @@ export class GeminiExecutorService {
           }),
         });
         this.trackModelUsage(currentModelName);
+        if (!text.trim()) {
+          const finishReason = result.response.candidates?.[0]?.finishReason ?? '?';
+          this.logger.warn(
+            `[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)} sem texto (finishReason=${finishReason})`,
+          );
+          // sem texto o modelo padrão falhou do mesmo jeito: vai para o de reserva
+          if (canFallBack()) {
+            switchToFallback();
+            continue;
+          }
+        }
         this.logger.log(`[${tag}] model=${this.sanitizeModelNameForLog(currentModelName)}`);
         return text;
       } catch (err: unknown) {
@@ -622,18 +647,11 @@ export class GeminiExecutorService {
         const message = typeof errObj.message === 'string' ? errObj.message : String(err);
 
         // Falha no modelo padrão: troca imediatamente para o fallback, sem novos retries.
-        if (
-          !triedFallback &&
-          baseModelName === this.model &&
-          this.fallbackModel &&
-          this.fallbackModel !== baseModelName
-        ) {
+        if (canFallBack()) {
           console.warn(
-            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel)}".`,
+            `[GeminiService] Modelo "${this.sanitizeModelNameForLog(baseModelName)}" falhou (status=${this.sanitizeForLog(String(status ?? ''), 10)}). Usando fallback "${this.sanitizeModelNameForLog(this.fallbackModel ?? '')}".`,
           );
-          currentModelName = this.fallbackModel;
-          model = this.genAI.getGenerativeModel({ model: currentModelName });
-          triedFallback = true;
+          switchToFallback();
           continue;
         }
 

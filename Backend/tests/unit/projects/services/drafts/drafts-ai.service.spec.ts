@@ -276,6 +276,34 @@ describe('DraftsAiService', () => {
       expect(mockGeminiExecutor.generateContent).toHaveBeenCalledTimes(3);
     });
 
+    it('resposta vazia: tenta de novo com mais espaço para a resposta', async () => {
+      const outline = {
+        name: 'Veio',
+        pomodorosPlanned: 2,
+        priority: 2,
+        difficult: 2,
+        microTaskType: 'code',
+        themeTag: 't',
+        contextTag: 'c',
+        cognitiveMode: 'm',
+      };
+      mockGeminiExecutor.generateContent
+        .mockResolvedValueOnce('')
+        .mockResolvedValueOnce(JSON.stringify([outline]));
+
+      const outlines = await service.generateOutlineWithPlan(
+        { node: { name: 'Node' }, plan: {} } as any,
+        [60],
+        [],
+      );
+
+      expect(outlines[0].name).toBe('Veio');
+      const [first, second] = mockGeminiExecutor.generateContent.mock.calls.map(
+        (call: any[]) => call[1].maxOutputTokens,
+      );
+      expect(second).toBeGreaterThan(first);
+    });
+
     it('tenta de novo um lote unitário com outline sem campos obrigatórios', async () => {
       const complete = {
         name: 'Plan Ok',

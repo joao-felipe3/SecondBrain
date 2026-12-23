@@ -6,7 +6,13 @@
         <span class="forge-emblem" aria-hidden="true">⚒️</span>
         <div class="forge-titles">
           <h2 class="forge-title">Forja de Missões · Onda {{ wave?.waveNumber ?? '' }}</h2>
-          <p class="forge-subtitle">Cada pacote da onda é forjado em missões de 1 a 4 pomodoros</p>
+          <p class="forge-subtitle">
+            {{
+              forgeModel === null
+                ? 'Cada pacote da onda é forjado em missões de 1 a 4 pomodoros'
+                : `Modelo da IA: ${forgeModelLabel(forgeModel)}`
+            }}
+          </p>
         </div>
         <v-btn
           icon="mdi-close"
@@ -44,6 +50,7 @@
           <LeafNodesList :leaf-nodes="leafNodes" :current-index="currentIndex" />
           <LeafDetailsPanel
             :forging="processing"
+            :failed="generationFailed"
             :current-leaf="currentLeaf"
             :current-generated-result="currentGeneratedResult"
             :difference-percentage="differencePercentage"
@@ -101,8 +108,11 @@
         :processing="processing"
         :difference-percentage="differencePercentage"
         :approved-tasks-count="tasksToSaveCount"
+        :can-forge="Boolean(currentLeaf)"
+        :failed="generationFailed"
         @cancel="handleCancel"
         @regenerate="handleRegenerate"
+        @retry="generateCurrentLeaf()"
         @open-model-selection="modelSelectionDialogOpen = true"
         @open-resolution="resolutionDialogOpen = true"
         @approve-and-continue="handleApproveAndContinue"
@@ -111,8 +121,9 @@
 
       <ModelSelectionDialog
         v-model="modelSelectionDialogOpen"
-        :processing="processing"
-        @regenerate="regenerateWithModel"
+        :current="forgeModel ?? ''"
+        :replaces="Boolean(currentGeneratedResult)"
+        @choose="forgeWithModel"
       />
 
       <ResolutionDialog
@@ -138,6 +149,7 @@ import { useWbsApi } from '~/composables/api/useWbsApi';
 import { notify } from '~/composables/ui/useNotice';
 import { askConfirm } from '~/composables/ui/useConfirm';
 import { buildAuditResolution } from '~/features/projects/composables/useConversionHelpers';
+import { forgeModelLabel } from '~/features/projects/composables/forgeModels';
 import { buildSliceHoursPayload } from '~/features/projects/composables/useWaveHorizon';
 import type { LeafNode, ResolutionPayload } from '~/features/projects/composables/useConversionHelpers';
 import {
@@ -181,6 +193,12 @@ const leafNodes = ref<LeafNode[]>([]);
 const currentIndex = ref(0);
 const currentGeneratedResult = ref<any>(null);
 const processing = ref(false);
+const generationFailed = ref(false);
+/** Modelo escolhido para esta forja ('' é o padrão do servidor); `null` até escolher. */
+const forgeModel = ref<string | null>(null);
+const generationPreferences = computed<Record<string, unknown>>(() =>
+  forgeModel.value ? { ...props.preferences, modelOverride: forgeModel.value } : props.preferences,
+);
 // Auditoria automática do pacote atual (roda ao fim de cada geração)
 const autoAudit = ref<any>(null);
 const autoAuditing = ref(false);
@@ -335,12 +353,16 @@ async function initializeLeafNodes() {
     currentIndex.value = 0;
     approvedTasks.value = [];
     accumulatedHours.value = 0;
+    currentGeneratedResult.value = null;
+    generationFailed.value = false;
+    forgeModel.value = null;
     if (leafNodes.value.length === 0) {
       notify('Esta onda não tem fatias pendentes de detalhamento.');
       isOpen.value = false;
       return;
     }
-    await generateCurrentLeaf();
+    // nada é gerado antes de a pessoa escolher o modelo
+    modelSelectionDialogOpen.value = true;
   } catch (error: any) {
     console.error('Erro ao inicializar leafs:', error);
     notify(`Erro ao preparar o detalhamento da onda: ${apiErrorMessage(error)}`, 'error');
@@ -388,11 +410,17 @@ function applyAutoAudit() {
 }
 
 // Gera (pré-visualiza) as micro-tarefas da fatia atual e pré-carrega as duas próximas.
-async function requestSliceTasks(preferences: Record<string, unknown>) {
-  const prefetchSliceIds = leafNodes.value
-    .slice(currentIndex.value + 1, currentIndex.value + 3)
-    .map((l) => l.sliceId)
-    .filter(Boolean);
+async function requestSliceTasks(fresh: boolean) {
+  // o `regenerateNonce` é só deste pedido: adiantar as próximas com ele geraria tarefas que ninguém usa
+  const prefetchSliceIds = fresh
+    ? []
+    : leafNodes.value
+        .slice(currentIndex.value + 1, currentIndex.value + 3)
+        .map((l) => l.sliceId)
+        .filter(Boolean);
+  const preferences = fresh
+    ? { ...generationPreferences.value, regenerateNonce: String(Date.now()) }
+    : generationPreferences.value;
   return useWbsApi().generateSliceTasks(
     props.project._id,
     String(props.wave?._id),
@@ -407,14 +435,14 @@ async function generateCurrentLeaf(fresh = false) {
   processing.value = true;
   currentGeneratedResult.value = null;
   autoAudit.value = null;
+  generationFailed.value = false;
   try {
-    const generated = await requestSliceTasks(
-      fresh ? { ...props.preferences, regenerateNonce: String(Date.now()) } : props.preferences,
-    );
+    const generated = await requestSliceTasks(fresh);
     currentGeneratedResult.value = generated;
     storeGenerated(generated.tasks, generated.generatedHours);
     void runAutoAudit();
   } catch (error: any) {
+    generationFailed.value = true;
     console.error('Erro ao gerar as missões:', error);
     notify(`Erro ao gerar as missões: ${apiErrorMessage(error)}`, 'error');
   } finally {
@@ -436,7 +464,7 @@ async function completeCurrentLeaf() {
       nodePath: currentLeaf.value.path,
       existingTaskNames: (current.tasks || []).map((t: any) => String(t?.name || '')).filter(Boolean),
       missingHours,
-      preferences: props.preferences,
+      preferences: generationPreferences.value,
     });
     const added = (completed.tasks || []).map((t: any) => ({
       ...t,
@@ -452,24 +480,11 @@ async function completeCurrentLeaf() {
     processing.value = false;
   }
 }
-async function regenerateWithModel(model: string) {
-  if (!currentLeaf.value) return;
-  processing.value = true;
-  currentGeneratedResult.value = null;
-  autoAudit.value = null;
-  try {
-    const generated = await requestSliceTasks({ ...props.preferences, modelOverride: model });
-    currentGeneratedResult.value = generated;
-    storeGenerated(generated.tasks, generated.generatedHours);
-    void runAutoAudit();
-    modelSelectionDialogOpen.value = false;
-  } catch (error: any) {
-    console.error('Erro ao gerar tasks com modelo:', error);
-    notify(`Erro ao gerar as missões: ${apiErrorMessage(error)}`, 'error');
-    modelSelectionDialogOpen.value = false;
-  } finally {
-    processing.value = false;
-  }
+// O modelo escolhido vale deste pacote em diante. Com missões em revisão, gera de novo sem usar o cache.
+async function forgeWithModel(model: string) {
+  modelSelectionDialogOpen.value = false;
+  forgeModel.value = model;
+  await generateCurrentLeaf(Boolean(currentGeneratedResult.value));
 }
 
 // User actions

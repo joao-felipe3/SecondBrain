@@ -77,10 +77,13 @@
     <div v-else-if="currentLeaf" class="forging">
       <span class="forging-anvil" :class="{ 'is-working': forging }" aria-hidden="true">⚒️</span>
       <p class="forging-title">
-        {{ forging ? 'Forjando as missões de' : 'Pronto para forjar' }}
+        {{ forging ? 'Forjando as missões de' : failed ? 'Não deu para forjar' : 'Pronto para forjar' }}
         <strong>{{ currentLeaf.node.name }}</strong>
       </p>
-      <p v-if="currentLeaf.goal" class="forging-goal">{{ currentLeaf.goal }}</p>
+      <p v-if="failed && !forging" class="forging-goal">
+        Tente de novo ou troque o modelo da IA nos botões abaixo.
+      </p>
+      <p v-else-if="currentLeaf.goal" class="forging-goal">{{ currentLeaf.goal }}</p>
       <p class="forging-hours">{{ currentLeaf.node.estimatedHours }}h de trabalho neste pacote</p>
     </div>
   </div>
@@ -99,6 +102,8 @@ defineProps({
   budgetAlertType: { type: String, required: true },
   /** A IA está gerando as missões do pacote atual */
   forging: { type: Boolean, default: false },
+  /** A última geração deste pacote falhou */
+  failed: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{

@@ -51,11 +51,10 @@
     />
     <v-checkbox
       v-model="settings.rpePromptEnabled"
-      label="Perguntar o esforço ao concluir"
-      hint="Missões de 25 min ou mais, no máximo 5 vezes por dia. As respostas ajustam o custo previsto das próximas."
+      label="Perguntar o esforço ao concluir e a qualidade da sessão"
+      hint="Esforço: missões de 25 min ou mais, até 5 vezes por dia, com o jogo ligado. Qualidade: sessões de 25 min ou mais, uma nota de 1 a 5 para o diário. Responder é opcional."
       persistent-hint
       :color="accent"
-      :disabled="!settings.gamificationEnabled"
     />
     <div class="cfg-slider">
       <label class="cfg-slider-label" for="cfg-longFocusMinutes">

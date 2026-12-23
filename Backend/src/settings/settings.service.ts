@@ -194,17 +194,29 @@ export function sanitizeLearnedPreferences(
 
 @Injectable()
 export class SettingsService {
+  private readonly creating = new Map<string, Promise<Settings>>();
+
   constructor(
     @InjectModel(Settings.name) private settingsModel: Model<Settings>,
     @Optional() private readonly events?: DomainEventBus,
   ) {}
 
   async getSettings(userId: string): Promise<Settings> {
-    let settings = await this.settingsModel.findOne({ userId });
-    if (!settings) {
-      settings = await this.settingsModel.create({ userId, ...SETTINGS_DEFAULTS });
-    }
-    return settings;
+    return (await this.settingsModel.findOne({ userId })) ?? this.createOnce(userId);
+  }
+
+  /** No primeiro uso vários pedidos chegam juntos: só um cria, e os outros esperam por ele. */
+  private createOnce(userId: string): Promise<Settings> {
+    const running = this.creating.get(userId);
+    if (running) return running;
+    const job = (async () =>
+      // de novo: outro pedido pode ter acabado de criar entre a leitura e aqui
+      (await this.settingsModel.findOne({ userId })) ??
+      (await this.settingsModel.create({ userId, ...SETTINGS_DEFAULTS })))().finally(() =>
+      this.creating.delete(userId),
+    );
+    this.creating.set(userId, job);
+    return job;
   }
 
   async updateSettings(userId: string, updateDto: UpdateSettingsDto): Promise<Settings> {
@@ -299,11 +311,8 @@ export class SettingsService {
     }
 
     const watched = WATCHED_SETTING_KEYS.filter((key) => key in sanitizedUpdate);
-    const before =
-      this.events && watched.length
-        ? await this.settingsModel.findOne({ userId: String(userId) })
-        : null;
-
+    // garante que o documento existe: um `upsert` simultâneo criaria outro
+    const before = await this.getSettings(String(userId));
     const settings = await this.settingsModel.findOneAndUpdate(
       { userId: String(userId) },
       { $set: sanitizedUpdate },
@@ -422,6 +431,7 @@ export class SettingsService {
       ...DEFAULT_LEARNED_PREFERENCES,
       tagMultipliers: {},
     };
+    await this.getSettings(String(userId));
     await this.settingsModel.findOneAndUpdate(
       { userId: String(userId) },
       { $set: { learnedPreferences: clean } },

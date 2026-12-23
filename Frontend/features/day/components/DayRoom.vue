@@ -216,6 +216,7 @@
       "
       @close-day="closing.show(day.date.value)"
       @open-anchor="anchorPanel.show"
+      @open-insights="insightsOpen = true"
       @edit-routine="routine.show()"
     />
 

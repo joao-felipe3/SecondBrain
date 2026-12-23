@@ -11,6 +11,27 @@
     </v-btn>
 
     <div class="forge-actions-main">
+      <template v-if="!currentGeneratedResult && canForge && !processing">
+        <v-btn
+          v-if="failed"
+          variant="flat"
+          class="guild-btn guild-btn--gold"
+          prepend-icon="mdi-refresh"
+          @click="emit('retry')"
+        >
+          Tentar de novo
+        </v-btn>
+        <v-btn
+          variant="flat"
+          class="guild-btn"
+          :class="failed ? 'guild-btn--wood' : 'guild-btn--gold'"
+          prepend-icon="mdi-lightning-bolt"
+          @click="emit('open-model-selection')"
+        >
+          {{ failed ? 'Trocar modelo' : 'Escolher modelo e forjar' }}
+        </v-btn>
+      </template>
+
       <v-btn
         v-if="currentGeneratedResult"
         variant="flat"
@@ -30,7 +51,7 @@
         :disabled="processing"
         @click="emit('open-model-selection')"
       >
-        Modelo forte
+        Trocar modelo
       </v-btn>
 
       <v-btn
@@ -76,11 +97,16 @@ defineProps({
   processing: { type: Boolean, required: true },
   differencePercentage: { type: Number, required: true },
   approvedTasksCount: { type: Number, required: true },
+  /** Há um pacote esperando ser forjado. */
+  canForge: { type: Boolean, default: false },
+  /** A última geração deste pacote falhou. */
+  failed: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{
   cancel: [];
   regenerate: [];
+  retry: [];
   'open-model-selection': [];
   'open-resolution': [];
   'approve-and-continue': [];

@@ -12,6 +12,11 @@ export type SessionKind = (typeof SESSION_KINDS)[number];
 export const TRACKED_KIND = 'tracked';
 export type StoredSessionKind = SessionKind | typeof TRACKED_KIND;
 
+/** Sessão curta não pede nota: seria mais uma tarefa (Fase 15B, item 25). */
+export const RATABLE_SECONDS = 25 * 60;
+export const isRatable = (session: { kind: string; actualSeconds: number }): boolean =>
+  !session.kind.endsWith('break') && session.actualSeconds >= RATABLE_SECONDS;
+
 /** Durações aceitas de Bloco Maker em minutos (Fase 9, item 12). */
 export const MAKER_DURATIONS_MIN = [60, 90, 120] as const;
 export type MakerDurationMin = (typeof MAKER_DURATIONS_MIN)[number];
@@ -100,6 +105,10 @@ export class PomodoroSession extends Document {
     default: [],
   })
   interruptions: MakerInterruption[];
+
+  /** Nota de 1 a 5 que a pessoa deu à sessão; opcional. */
+  @Prop({ type: Number, default: null, min: 1, max: 5 })
+  quality: number | null;
 
   @Prop({ required: true })
   startedAt: Date;

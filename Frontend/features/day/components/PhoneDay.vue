@@ -152,11 +152,12 @@
       <button
         v-if="day.isToday.value && Object.keys(day.placed.value).length"
         type="button"
-        class="ph-btn is-wood"
+        class="ph-btn is-wood late-btn"
         @click="$emit('reschedule')"
       >
         Atrasei, reorganizar
       </button>
+      <button type="button" class="ph-btn is-wood" @click="$emit('open-insights')">Diário</button>
       <button type="button" class="ph-btn is-wood" @click="$emit('edit-routine')">Rotina</button>
     </div>
 
@@ -194,6 +195,7 @@ defineEmits<{
   (e: 'distribute'): void;
   (e: 'close-day'): void;
   (e: 'open-anchor', blockId: string): void;
+  (e: 'open-insights'): void;
   (e: 'edit-routine'): void;
 }>();
 
@@ -408,8 +410,13 @@ const budgetText = computed(() => {
 
 .more {
   display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 18px;
+}
+
+.late-btn {
+  grid-column: 1 / -1;
 }
 
 .dock {

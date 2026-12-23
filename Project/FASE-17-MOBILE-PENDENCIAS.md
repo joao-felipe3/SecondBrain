@@ -28,8 +28,8 @@ sugestões.
 
 ### 4. O que do Gabinete do Dia deve existir em "Meu dia"?
 
-- **Hoje:** ficaram de fora a visão "Agora", iniciar bloco, Diário e Viés, Recomeço, Torre de Vigília, Limpar e a
-  durabilidade. Nenhum deles aparecia no celular antes.
+- **Hoje:** ficaram de fora a visão "Agora", iniciar bloco, Recomeço, Torre de Vigília, Limpar e a durabilidade.
+  Nenhum deles aparecia no celular antes. O Diário, que chegou com a Fase 15B, já está em "Meu dia".
 - **Opções:** (a) deixar no computador; (b) trazer alguns, atrás de um botão "Mais do dia".
 - **Recomendação:** trazer só "Iniciar bloco".
 - **Falta:** a ação existe na sala do computador; falta o botão em cada bloco.

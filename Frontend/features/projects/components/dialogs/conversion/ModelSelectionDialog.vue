@@ -4,65 +4,91 @@
     max-width="500"
     @update:model-value="emit('update:modelValue', $event)"
   >
-    <v-card>
+    <v-card class="model-card">
       <v-card-title class="d-flex align-center justify-space-between">
-        <span>⚡ Regenerar com Modelo Forte</span>
-        <v-btn icon="mdi-close" size="small" variant="text" @click="emit('update:modelValue', false)" />
+        <span>Escolher o modelo da IA</span>
+        <v-btn
+          icon="mdi-close"
+          size="small"
+          variant="text"
+          aria-label="Fechar"
+          @click="emit('update:modelValue', false)"
+        />
       </v-card-title>
 
       <v-divider />
 
       <v-card-text>
-        <p class="text-caption text-medium-emphasis mb-4">
-          Selecione um modelo mais forte para regenerar as micro-tarefas com melhor qualidade e precisão.
+        <p class="text-body-2 mb-4">
+          {{ replaces ? 'As missões deste pacote serão geradas de novo. ' : '' }}O modelo vale para este
+          pacote e para os próximos, até você trocar.
         </p>
 
-        <v-radio-group v-model="selectedModel" density="compact">
-          <v-radio value="gemini-3.8-flash" label="Gemini 3.8 Flash (⚡ Recomendado)" />
-          <div class="text-caption text-medium-emphasis ml-7 mb-3">
-            Flash mais recente: boa qualidade e velocidade.
-          </div>
-
-          <v-radio value="gemini-3.1-pro-preview" label="Gemini 3.1 Pro Preview (🚀 Mais Avançado)" />
-          <div class="text-caption text-medium-emphasis ml-7 mb-3">
-            Modelo Pro, o de melhor raciocínio. Mais lento e mais caro.
-          </div>
-
-          <v-radio value="gemini-3.5-flash" label="Gemini 3.5 Flash (⚖️ Econômico)" />
-          <div class="text-caption text-medium-emphasis ml-7">
-            Geração anterior do Flash, mais barata.
-          </div>
+        <v-radio-group v-model="selectedModel" density="compact" hide-details>
+          <template v-for="model in FORGE_MODELS" :key="model.value">
+            <v-radio :value="model.value" :label="model.label" />
+            <div class="model-hint ml-7 mb-3">{{ model.hint }}</div>
+          </template>
         </v-radio-group>
       </v-card-text>
 
       <v-divider />
 
       <v-card-actions class="justify-end pa-4">
-        <v-btn variant="text" :disabled="processing" @click="emit('update:modelValue', false)">
+        <v-btn variant="flat" class="guild-btn guild-btn--ink" @click="emit('update:modelValue', false)">
           Cancelar
         </v-btn>
-        <v-btn color="primary" variant="flat" :loading="processing" @click="confirm"> Regenerar </v-btn>
+        <v-btn variant="flat" class="guild-btn guild-btn--gold" @click="emit('choose', selectedModel)">
+          {{ replaces ? 'Forjar de novo' : 'Forjar missões' }}
+        </v-btn>
       </v-card-actions>
     </v-card>
   </v-dialog>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, watch } from 'vue';
+import { FORGE_MODELS } from '~/features/projects/composables/forgeModels';
 
-defineProps({
+const props = defineProps({
   modelValue: { type: Boolean, required: true },
-  processing: { type: Boolean, default: false },
+  /** O modelo em uso ('' é o padrão do servidor). */
+  current: { type: String, default: '' },
+  /** Já há missões em revisão, que serão substituídas. */
+  replaces: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{
   'update:modelValue': [val: boolean];
-  regenerate: [model: string];
+  choose: [model: string];
 }>();
 
-const selectedModel = ref('gemini-3.8-flash');
-
-function confirm() {
-  emit('regenerate', selectedModel.value);
-}
+const selectedModel = ref(props.current);
+// cancelar não guarda a marcação: ao reabrir, volta ao modelo em uso
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) selectedModel.value = props.current;
+  },
+);
 </script>
+
+<style scoped>
+/* o mesmo pergaminho da forja, que fica atrás */
+.v-card.model-card {
+  border: 3px solid var(--guild-wood-mid);
+  border-radius: 10px !important;
+  background: radial-gradient(
+    ellipse at 50% 30%,
+    hsl(40, 70%, 92%) 0%,
+    hsl(36, 50%, 82%) 100%
+  ) !important;
+  color: var(--guild-parchment-ink);
+}
+
+.model-hint {
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: hsl(25, 35%, 28%);
+}
+</style>
