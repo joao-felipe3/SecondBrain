@@ -46,8 +46,9 @@ Cada gráfico tem um mínimo. Abaixo dele aparece "Ainda não sei" e o que falta
   inteira. Mínimo: 10 missões com previsão e tempo registrado. Rotina não entra, nem o que você marcou como "Foi só desta vez".
 - **Perto do previsto**: até 25% a mais ou a menos. Existe porque a soma esconde um erro para mais e outro para menos.
 - Uma tarefa em que você trabalhou sem o relógio, ou antes de 03/12/2026, parece mais rápida do que foi.
-- **Onde travam** e **o que ajuda**: respostas da conversa curta do "Encerrar o dia". Mínimo: 6 respostas em cada um. "O que
-  ajuda" só conta o que você disse que ajudou, e não o que quer tentar na próxima.
+- **Onde travam**: respostas da conversa curta do "Encerrar o dia". Mínimo: 6.
+- **O que ajuda**: o que você disse que ajudou, nessas conversas e na ajuda para começar uma tarefa adiada, como no Espelho.
+  Mínimo: 6. O que você só quer tentar na próxima não conta.
 
 ## QA
 

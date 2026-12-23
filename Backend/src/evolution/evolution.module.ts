@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { GamificationModule } from '../gamification/gamification.module';
 import { Debrief, DebriefSchema } from '../mirror/schemas/debrief.schema';
+import { StartHelp, StartHelpSchema } from '../mirror/schemas/start-help.schema';
 import { ContextSignal, ContextSignalSchema } from '../monitoring/schemas/context-signal.schema';
 import { EmaCheckin, EmaCheckinSchema } from '../monitoring/schemas/ema-checkin.schema';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
@@ -27,6 +28,7 @@ import { EvolutionTimeService } from './services/evolution-time.service';
       { name: ContextSignal.name, schema: ContextSignalSchema },
       { name: Debrief.name, schema: DebriefSchema },
       { name: EmaCheckin.name, schema: EmaCheckinSchema },
+      { name: StartHelp.name, schema: StartHelpSchema },
     ]),
   ],
   controllers: [EvolutionController],

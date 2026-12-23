@@ -52,6 +52,7 @@ describe('Evolução (Fase 17)', () => {
       'context_signals',
       'ema_checkins',
       'debriefs',
+      'start_helps',
     ]) {
       await conn.collection(name).deleteMany({});
     }
@@ -213,6 +214,22 @@ describe('Evolução (Fase 17)', () => {
     await talk('2026-12-22', { bottleneck: 'unclear' }); // semana em curso
     await talk('2026-12-18', { userId: 'outra-pessoa', bottleneck: 'unclear' });
 
+    const help = (chosenAt: string, extra: object = {}) =>
+      conn.collection('start_helps').insertOne({
+        userId: USER,
+        taskId: essay,
+        way: 'tiny-step',
+        helped: true,
+        postponeCount: 2,
+        chosenAt: new Date(chosenAt),
+        ...extra,
+      });
+    await help('2026-12-15T12:00:00.000Z');
+    await help('2026-12-16T12:00:00.000Z');
+    await help('2026-12-17T12:00:00.000Z', { helped: false });
+    await help('2026-12-17T12:00:00.000Z', { userId: 'outra-pessoa' });
+    await help('2026-12-22T12:00:00.000Z'); // semana em curso
+
     const totals = { tasks: 2, close: 1, planned: 150, actual: 165 };
     const view = await tasks.view(USER, 12, NOW);
     expect(view.estimates.weeks).toHaveLength(4);
@@ -222,7 +239,10 @@ describe('Evolução (Fase 17)', () => {
       { id: 'too-big', count: 2 },
       { id: 'fatigue', count: 1 },
     ]);
-    expect(view.helped).toEqual([{ id: 'split', count: 1 }]);
+    expect(view.helped).toEqual([
+      { id: 'tiny-step', count: 2 },
+      { id: 'split', count: 1 },
+    ]);
   });
 
   it('a previsão só tem período anterior quando o histórico cobre os dois', async () => {

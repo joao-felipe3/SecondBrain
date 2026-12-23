@@ -124,9 +124,9 @@ export function answerReading(rows: readonly RankedRow[], need: number, lead: st
   const total = rows.reduce((sum, row) => sum + row.value, 0);
   if (total < need) {
     const seen = total
-      ? `Você respondeu isto em ${plural(total, 'conversa', 'conversas')}.`
-      : 'Você ainda não respondeu isto neste período.';
-    return { finding: '', unknown: `${seen} Com ${need} respostas, o gráfico aparece.` };
+      ? `Você já deu ${plural(total, 'resposta', 'respostas')}.`
+      : 'Nenhuma resposta neste período.';
+    return { finding: '', unknown: `${seen} Com ${need}, o gráfico aparece.` };
   }
   return { finding: `${lead}: “${rows[0]!.name}”, ${rows[0]!.detail}.`, unknown: '' };
 }

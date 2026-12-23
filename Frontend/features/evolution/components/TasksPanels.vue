@@ -42,8 +42,8 @@
     <template v-if="view">
       <SwordBars :rows="helpedRows(view)" />
       <p class="hint">
-        Conta o que você disse que ajudou nessas conversas. O que você só quer tentar na próxima não
-        entra.
+        Conta o que você disse que ajudou, nessas conversas e na ajuda para começar uma tarefa adiada. O
+        que você só quer tentar na próxima não entra.
       </p>
     </template>
   </EvolutionPanel>

@@ -97,7 +97,7 @@ describe('frases da aba Tarefas', () => {
       'O que mais trava: “Não estava claro o que fazer”, 5 de 7 respostas.',
     );
     expect(answerReading(rows.slice(1), 6, '').unknown).toBe(
-      'Você respondeu isto em 2 conversas. Com 6 respostas, o gráfico aparece.',
+      'Você já deu 2 respostas. Com 6, o gráfico aparece.',
     );
   });
 });

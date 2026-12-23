@@ -6,6 +6,7 @@ import { CharacterService } from '../../gamification/services/character.service'
 import { JOURNAL_KINDS, dayBounds } from '../../journal/rules/journal.util';
 import type { Bottleneck, Way } from '../../mirror/rules/debrief.util';
 import { Debrief } from '../../mirror/schemas/debrief.schema';
+import { StartHelp } from '../../mirror/schemas/start-help.schema';
 import { PomodoroSession } from '../../pomodoro/pomodoro-session.schema';
 import { SETTINGS_DEFAULTS } from '../../settings/settings.defaults';
 import { SettingsService } from '../../settings/settings.service';
@@ -40,7 +41,7 @@ export interface EvolutionTasksView {
   };
   /** Onde travou, da resposta mais comum para a menos. */
   stuck: Array<{ id: Bottleneck; count: number }>;
-  /** O que a pessoa disse que funcionou. O que ela só pretende tentar não entra. */
+  /** O que a pessoa disse que funcionou, nas conversas e na ajuda para começar. O que ela só pretende tentar não entra. */
   helped: Array<{ id: Way; count: number }>;
 }
 
@@ -56,6 +57,7 @@ export class EvolutionTasksService {
   constructor(
     @InjectModel(PomodoroSession.name) private readonly sessions: Model<PomodoroSession>,
     @InjectModel(Debrief.name) private readonly debriefs: Model<Debrief>,
+    @InjectModel(StartHelp.name) private readonly startHelps: Model<StartHelp>,
     private readonly character: CharacterService,
     private readonly settings: SettingsService,
     private readonly tasks: TaskRepository,
@@ -69,16 +71,22 @@ export class EvolutionTasksService {
     const tz = await this.character.tzOf(userId);
     const thisMonday = mondayOf(localDayKey(now, tz));
     const until = addDays(thisMonday, -1);
-    const [estimates, answers] = await Promise.all([
+    const from = addDays(thisMonday, -7 * period);
+    const { start, end } = dayBounds(from, until, tz);
+    const [estimates, answers, started] = await Promise.all([
       this.estimates(userId, period, thisMonday, tz),
       this.debriefs
         .find({
           userId: { $eq: userId },
           skipped: false,
-          day: { $gte: addDays(thisMonday, -7 * period), $lte: until },
+          day: { $gte: from, $lte: until },
         })
         .select({ bottleneck: 1, worked: 1 })
         .lean<DebriefAnswer[]>(),
+      this.startHelps
+        .find({ userId: { $eq: userId }, helped: true, chosenAt: { $gte: start, $lt: end } })
+        .select({ way: 1 })
+        .lean(),
     ]);
     return {
       period,
@@ -86,7 +94,7 @@ export class EvolutionTasksService {
       needs: TASKS_NEEDS,
       estimates,
       stuck: rankedAnswers(answers.map(({ bottleneck }) => bottleneck)),
-      helped: rankedAnswers(answers.map(({ worked }) => worked)),
+      helped: rankedAnswers([...answers.map(({ worked }) => worked), ...started.map(({ way }) => way)]),
     };
   }
 
