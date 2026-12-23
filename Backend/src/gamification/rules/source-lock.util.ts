@@ -10,8 +10,6 @@ const DAY_MINUTES = 1440;
 export const LOCK_TUNING = {
   /** Sem renovar, a trava desliga (a ADR-019 não aceita bloqueio sem fim). */
   validDays: 30,
-  /** Preço sugerido no formulário: 30 min custam 15 moedas. */
-  coinsPerMinute: 0.5,
   dailyLimitMinutes: 60,
   dailyLimitMax: 480,
   freePassMinutes: 10,

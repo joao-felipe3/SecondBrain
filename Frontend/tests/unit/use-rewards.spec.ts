@@ -133,6 +133,7 @@ describe('RewardShop (a loja do quadro da Taverna)', () => {
     ]);
     expect(buttons[1]!.attributes('disabled')).toBeDefined();
     expect(items[2]!.text()).toContain('1/1 nesta semana');
+    expect(items[1]!.find('.shop-work').text()).toBe('cerca de 3 tarefas médias e 9 focos');
 
     http.post.mockResolvedValue({ reward: reward({ id: 'a', name: 'Doce', price: 10 }), coins: 35 });
     await buttons[0]!.trigger('click');
@@ -183,6 +184,41 @@ describe('RewardsManager (cadastro)', () => {
     });
     expect(vm.draft).toEqual({ name: '', price: 20, weeklyLimit: 0, sources: '', minutes: 30 });
     expect(w.text()).toContain('Na loja');
+  });
+
+  it('sugere o preço depois de perguntar se é para manter ou diminuir, e não salva a resposta', async () => {
+    http.get.mockResolvedValue([]);
+    http.post.mockResolvedValue(reward({ id: 'n', name: 'Mangá', price: 25 }));
+    const w = mount(RewardsManager, { props: { modelValue: true }, global: { stubs } });
+    await flushPromises();
+    const vm = w.vm as any;
+    expect(w.find('.rm-goal').exists()).toBe(false);
+    Object.assign(vm.draft, { name: 'Mangá', sources: 'manga.com', minutes: 20 });
+    await flushPromises();
+    expect(w.get('.rm-goal').text()).not.toContain('Preço sugerido');
+
+    await w.get('input[value="keep"]').setValue();
+    expect(w.get('.rm-goal').text()).toContain('Preço sugerido: 20 moedas');
+    await w.get('input[value="reduce"]').setValue();
+    expect(w.get('.rm-goal').text()).toContain('25 moedas, cerca de 2 tarefas médias e 3 focos');
+    expect(vm.draft.price).toBe(20);
+    await w.get('.rm-goal .rm-link').trigger('click');
+    expect(vm.draft.price).toBe(25);
+
+    vm.draft.minutes = '';
+    await flushPromises();
+    expect(w.get('.rm-goal').text()).not.toContain('Preço sugerido');
+    vm.draft.minutes = 20;
+
+    await vm.add();
+    expect(http.post.mock.calls[0]![1]).toEqual({
+      name: 'Mangá',
+      price: 25,
+      weeklyLimit: 0,
+      sources: [{ matchType: 'domain', pattern: 'manga.com' }],
+      minutes: 20,
+    });
+    expect(vm.goal).toBeNull();
   });
 
   it('ignora edições inválidas e só apaga depois de confirmar', async () => {

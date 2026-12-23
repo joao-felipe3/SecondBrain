@@ -38,6 +38,14 @@ describe('reward rules', () => {
       expect(b.coins).toBeGreaterThanOrEqual(a.coins);
     });
 
+    // A Taverna mostra o preço em trabalho com estes dois valores (Frontend/composables/utils/priceInWork.ts).
+    it('should pay what the Tavern uses to show a price as work', () => {
+      const medium = { difficulty: 2, priority: 2, pomodorosPlanned: 2, pomodorosDid: 2 };
+      expect(rewardForTask(medium).coins).toBe(8);
+      const focus = { kind: 'focus' as const, actualSeconds: 25 * 60, completed: true };
+      expect(rewardForFocus(focus).coins).toBe(3);
+    });
+
     it('should always give at least 1 XP and recover a little HP, never take it', () => {
       const reward = rewardForTask({});
       expect(reward.xp).toBeGreaterThanOrEqual(1);

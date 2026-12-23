@@ -6,9 +6,13 @@ export interface LockSource {
   pattern: string;
 }
 
-/** 30 min custam 15 moedas; é só uma sugestão. */
-const COINS_PER_MINUTE = 0.5;
-export const suggestedPrice = (minutes: number) => Math.max(1, Math.round(minutes * COINS_PER_MINUTE));
+/** O que a pessoa quer com o hábito que a recompensa abre: manter como está ou diminuir um pouco. */
+export type HabitGoal = 'keep' | 'reduce';
+
+/** Moedas por minuto; é só uma sugestão (30 min para manter = 30; 20 min para diminuir = 25). */
+const COINS_PER_MINUTE: Record<HabitGoal, number> = { keep: 1, reduce: 1.25 };
+export const suggestedPrice = (minutes: number, goal: HabitGoal) =>
+  Math.max(1, Math.round(minutes * COINS_PER_MINUTE[goal]));
 
 /** "manga.com, leitor.exe" vira um site e um programa. Quem confere o endereço é o servidor. */
 export function parseSources(text: string): LockSource[] {

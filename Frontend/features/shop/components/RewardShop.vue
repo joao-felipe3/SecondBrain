@@ -18,6 +18,7 @@
         <div class="shop-info">
           <strong>{{ reward.name }}</strong>
           <span v-if="reward.description">{{ reward.description }}</span>
+          <small class="shop-work">{{ priceInWork(reward.price) }}</small>
           <small v-if="reward.sources?.length">Abre por {{ reward.minutes }} min</small>
           <small v-if="reward.weeklyLimit > 0">
             {{ reward.boughtThisWeek }}/{{ reward.weeklyLimit }} nesta semana
@@ -43,6 +44,7 @@ import { computed, onMounted, ref } from 'vue';
 import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { purchaseBlocker, useRewards } from '~/composables/useRewards';
 import { useCharacter } from '~/composables/useCharacter';
+import { priceInWork } from '~/composables/utils/priceInWork';
 
 const { activeRewards, loading, ensureRewards, redeemReward } = useRewards();
 const { snapshot, ensureCharacter } = useCharacter();
@@ -123,6 +125,10 @@ onMounted(() => {
 .shop-info span,
 .shop-info small {
   opacity: 0.8;
+}
+
+.shop-work::first-letter {
+  text-transform: uppercase;
 }
 
 .shop-buy {

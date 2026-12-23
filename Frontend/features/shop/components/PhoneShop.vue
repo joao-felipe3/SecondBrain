@@ -11,6 +11,7 @@
     <article v-for="reward in activeRewards" :key="reward.id" class="ph-card shop-row">
       <div class="ph-card-text">
         <h2 class="ph-card-title">{{ reward.name }}</h2>
+        <p class="ph-card-meta shop-work">{{ priceInWork(reward.price) }}</p>
         <p v-if="details(reward)" class="ph-card-meta">{{ details(reward) }}</p>
       </div>
       <strong class="shop-price"
@@ -47,6 +48,7 @@ import PhoneRoom from '~/components/phone/PhoneRoom.vue';
 import PassShelf from '~/features/shop/components/PassShelf.vue';
 import { useCharacter } from '~/composables/useCharacter';
 import { purchaseBlocker, useRewards, type Reward } from '~/composables/useRewards';
+import { priceInWork } from '~/composables/utils/priceInWork';
 
 const emit = defineEmits<{ manage: []; loot: [] }>();
 
@@ -91,6 +93,10 @@ onMounted(() => {
 .shop-price {
   flex: none;
   font-size: 0.94rem;
+}
+
+.shop-work::first-letter {
+  text-transform: uppercase;
 }
 
 .shop-link {

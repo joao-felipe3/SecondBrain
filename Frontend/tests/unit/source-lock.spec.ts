@@ -88,7 +88,8 @@ describe('fontes escritas pela pessoa', () => {
       { matchType: 'domain', pattern: 'manga.com' },
       { matchType: 'app', pattern: 'Leitor.exe' },
     ]);
-    expect(suggestedPrice(30)).toBe(15);
+    expect(suggestedPrice(30, 'keep')).toBe(30);
+    expect(suggestedPrice(20, 'reduce')).toBe(25);
     expect(opensYouTube(parseSources('https://www.youtube.com/watch'))).toBe(true);
     expect(opensYouTube(parseSources('meuyoutube.com'))).toBe(false);
   });
@@ -225,13 +226,14 @@ describe('cadastro da recompensa', () => {
     await form.get('input[placeholder^="Ex.: um"]').setValue('Vídeos');
     await form.get('input[placeholder^="Ex.: mangadex"]').setValue('youtube.com');
     expect(form.text()).toContain('O YouTube fecha inteiro');
+    await form.get('input[value="keep"]').setValue();
     await form.get('.rm-link').trigger('click');
     http.post.mockResolvedValue({ ...manga, id: 'r2' });
     await form.trigger('submit');
     await flushPromises();
     expect(http.post.mock.calls[0]![1]).toEqual({
       name: 'Vídeos',
-      price: 15,
+      price: 30,
       weeklyLimit: 0,
       sources: [{ matchType: 'domain', pattern: 'youtube.com' }],
       minutes: 30,

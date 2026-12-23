@@ -45,13 +45,22 @@
           <p class="rm-hint">
             "Por semana" em 0 = sem limite.
             <template v-if="draft.sources.trim()">
-              Com a trava das fontes ligada, o que esta recompensa abre fica fechado durante o dia. Preço
-              sugerido para {{ draft.minutes }} min: {{ suggestedPrice(draft.minutes) }}
-              <button type="button" class="rm-link" @click="draft.price = suggestedPrice(draft.minutes)">
-                usar</button
-              >.
+              Com a trava das fontes ligada, o que esta recompensa abre fica fechado durante o dia.
             </template>
           </p>
+          <fieldset v-if="draft.sources.trim()" class="rm-goal">
+            <legend>Esse hábito, você quer…</legend>
+            <label v-for="option in GOALS" :key="option.value" class="rm-toggle">
+              <input v-model="goal" type="radio" name="habit-goal" :value="option.value" />
+              <span>{{ option.label }}</span>
+            </label>
+            <p v-if="suggestion" class="rm-hint" role="status">
+              Preço sugerido: {{ suggestion }} moedas, {{ priceInWork(suggestion) }}.
+              <button type="button" class="rm-link" @click="draft.price = suggestion">
+                Usar este preço
+              </button>
+            </p>
+          </fieldset>
           <p v-if="opensYouTube(parseSources(draft.sources))" class="rm-hint" role="status">
             O YouTube fecha inteiro, inclusive os canais de estudo. A escolha por canal ainda vai chegar.
           </p>
@@ -152,7 +161,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, reactive, ref, watch } from 'vue';
 import ScrollPanel from '~/components/ui/panels/ScrollPanel.vue';
 import { useRewards, type Reward, type RewardInput } from '~/composables/useRewards';
 import { askConfirm } from '~/composables/ui/useConfirm';
@@ -162,7 +171,9 @@ import {
   shortDay,
   sourcesText,
   suggestedPrice,
+  type HabitGoal,
 } from '~/composables/utils/lockSources';
+import { priceInWork } from '~/composables/utils/priceInWork';
 
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
@@ -170,6 +181,13 @@ const emit = defineEmits<{ 'update:modelValue': [value: boolean] }>();
 const { rewards, loading, fetchRewards, createReward, updateReward, deleteReward } = useRewards();
 const EMPTY = { name: '', price: 20, weeklyLimit: 0, sources: '', minutes: 30 };
 const draft = reactive({ ...EMPTY });
+
+const GOALS: { value: HabitGoal; label: string }[] = [
+  { value: 'keep', label: 'manter' },
+  { value: 'reduce', label: 'diminuir um pouco' },
+];
+/** Só serve para sugerir o preço: não é salvo na recompensa. */
+const goal = ref<HabitGoal | null>(null);
 
 const validPrice = (n: number) => Number.isInteger(n) && n >= 1 && n <= 100_000;
 const validLimit = (n: number) => Number.isInteger(n) && n >= 0 && n <= 50;
@@ -180,6 +198,10 @@ const canAdd = computed(
     validPrice(draft.price) &&
     validLimit(draft.weeklyLimit) &&
     (!draft.sources.trim() || validMinutes(draft.minutes)),
+);
+
+const suggestion = computed(() =>
+  goal.value && validMinutes(draft.minutes) ? suggestedPrice(draft.minutes, goal.value) : null,
 );
 
 const close = () => emit('update:modelValue', false);
@@ -193,7 +215,9 @@ async function add() {
     weeklyLimit: draft.weeklyLimit,
     ...(sources.length ? { sources, minutes: draft.minutes } : {}),
   });
-  if (created) Object.assign(draft, EMPTY);
+  if (!created) return;
+  Object.assign(draft, EMPTY);
+  goal.value = null;
 }
 
 /** Salva um campo editado; valores fora da faixa são ignorados (o campo volta ao valor salvo). */
@@ -306,6 +330,23 @@ watch(
   font-size: 0.8rem;
   font-style: italic;
   opacity: 0.8;
+}
+
+.rm-goal {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1.2rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 0.95rem;
+}
+
+.rm-goal legend {
+  padding: 0;
+  font-size: 0.85rem;
 }
 
 .rm-link {
