@@ -399,6 +399,8 @@ if (isHabitLocal.value && !props.task.recurringRule) {
 function normalizeTaskProject() {
   const names = projectNames.value || [];
   if (!props.task) return;
+  // a lista de projetos ainda não chegou (missão aberta por link): limpar agora tiraria a missão do projeto dela
+  if (props.task.project && !props.projects?.length) return;
   const p = props.task.project;
   if (!p) {
     props.task.project = null;
@@ -490,7 +492,9 @@ watch(
   font-size: 0.78rem;
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(45, 22, 6, 0.25);
-  transition: transform 0.12s ease, filter 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    filter 0.12s ease;
 }
 
 .ai-enrich-btn:hover:not(:disabled) {
