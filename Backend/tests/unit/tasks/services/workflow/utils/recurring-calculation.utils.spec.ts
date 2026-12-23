@@ -5,6 +5,8 @@ import {
   isAfterRecurringEnd,
   getRecurringEndDate,
   calculateFirstRecurringDate,
+  planNextOccurrence,
+  withSeriesDay,
 } from '@src/tasks/services/workflow/utils/recurring-calculation.utils';
 import { toDateKey } from '@src/tasks/services/workflow/utils/recurring.utils';
 
@@ -101,9 +103,104 @@ describe('recurring-calculation.utils', () => {
         frequency: 'daily',
         interval: 1,
         endDate: new Date('2026-01-02T00:00:00Z'),
-        daysOfWeek: [5], // Friday (Jan 2 is Friday, candidate offset Jan 2 is >= end so returns null)
+        daysOfWeek: [6], // sábado, um dia depois da data final (sexta, 02/01)
       };
       expect(calculateNextRecurringDate(ref, rule)).toBeNull();
+    });
+  });
+
+  describe('regras de repetição', () => {
+    const run = (rule: any, start: string, times: number) => {
+      const days: string[] = [];
+      let date: Date | null = new Date(`${start}T15:00:00Z`);
+      for (let i = 0; i < times && date; i++) {
+        date = calculateNextRecurringDate(date, rule);
+        if (date) days.push(toDateKey(date));
+      }
+      return days;
+    };
+
+    it('semanal com vários dias passa por todos eles, e só então pula a semana', () => {
+      const days = [1, 3, 5];
+      expect(run({ frequency: 'weekly', interval: 1, daysOfWeek: days }, '2027-01-04', 4)).toEqual([
+        '2027-01-06',
+        '2027-01-08',
+        '2027-01-11',
+        '2027-01-13',
+      ]);
+      expect(run({ frequency: 'biweekly', interval: 1, daysOfWeek: [1, 3] }, '2027-01-04', 3)).toEqual([
+        '2027-01-06',
+        '2027-01-18',
+        '2027-01-20',
+      ]);
+      // o domingo fecha a semana (seg–dom)
+      expect(run({ frequency: 'weekly', interval: 2, daysOfWeek: [0, 1] }, '2027-01-04', 2)).toEqual([
+        '2027-01-10',
+        '2027-01-18',
+      ]);
+    });
+
+    it('dias úteis pula o fim de semana', () => {
+      expect(run({ frequency: 'weekdays', interval: 1 }, '2027-01-07', 3)).toEqual([
+        '2027-01-08',
+        '2027-01-11',
+        '2027-01-12',
+      ]);
+    });
+
+    it('mensal no dia 31 cai no último dia do mês curto e volta ao 31', () => {
+      const rule = withSeriesDay(
+        { frequency: 'monthly', interval: 1 },
+        new Date('2027-01-31T15:00:00Z'),
+      );
+      expect(rule.dayOfMonth).toBe(31);
+      expect(run(rule, '2027-01-31', 3)).toEqual(['2027-02-28', '2027-03-31', '2027-04-30']);
+    });
+
+    it('o dia da data final ainda vale', () => {
+      const rule = { frequency: 'daily', interval: 1, endDate: new Date('2027-01-06') };
+      expect(run(rule, '2027-01-04', 9)).toEqual(['2027-01-05', '2027-01-06']);
+    });
+
+    it('exceção em texto é respeitada e não muda o dia da semana da série', () => {
+      const daily = { frequency: 'daily', interval: 1, exceptions: ['2027-01-05'] };
+      expect(run(daily, '2027-01-04', 1)).toEqual(['2027-01-06']);
+      const weekly = { frequency: 'weekly', interval: 1, exceptions: ['2027-01-11'] };
+      expect(run(weekly, '2027-01-04', 2)).toEqual(['2027-01-18', '2027-01-25']);
+    });
+  });
+
+  describe('planNextOccurrence', () => {
+    const daily = { frequency: 'daily', interval: 1 };
+    const at = (day: string) => new Date(`${day}T15:00:00Z`);
+    const plan = (scheduled: string, options: any, rule: any = daily) => {
+      const next = planNextOccurrence(at(scheduled), rule, options);
+      return next && [toDateKey(next.date), next.missed];
+    };
+
+    it('em dia: a data seguinte, sem perdas', () => {
+      expect(plan('2027-01-04', { todayKey: '2027-01-04' })).toEqual(['2027-01-05', 0]);
+    });
+
+    it('atrasada: a próxima é de hoje em diante e conta as datas em branco', () => {
+      expect(plan('2027-01-04', { todayKey: '2027-01-10' })).toEqual(['2027-01-10', 5]);
+    });
+
+    it('adiada: a próxima vem depois da nova data, sem contar perda e sem deslocar a série', () => {
+      expect(plan('2027-01-04', { todayKey: '2027-01-04', movedTo: at('2027-01-07') })).toEqual([
+        '2027-01-08',
+        0,
+      ]);
+      const weekly = { frequency: 'weekly', interval: 1 };
+      expect(plan('2027-01-04', { todayKey: '2027-01-04', movedTo: at('2027-01-06') }, weekly)).toEqual([
+        '2027-01-11',
+        0,
+      ]);
+    });
+
+    it('regra terminada: nenhuma', () => {
+      const ended = { ...daily, endDate: at('2027-01-05') };
+      expect(plan('2027-01-04', { todayKey: '2027-01-10' }, ended)).toBeNull();
     });
   });
 

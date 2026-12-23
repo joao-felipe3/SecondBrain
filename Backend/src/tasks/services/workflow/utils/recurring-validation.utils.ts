@@ -31,6 +31,8 @@ export function normalizeRecurringRule(
     frequency,
     interval,
     daysOfWeek,
+    dayOfMonth: normalizeDayOfMonth(recurringRule!.dayOfMonth),
+    endDate,
     exceptions: cleanedExceptions,
   };
 }
@@ -47,7 +49,7 @@ export function ensureRequiredFields(recurringRule?: RecurringRuleDto): void {
 
 export function normalizeFrequency(raw: unknown): string {
   const frequency = String(raw).toLowerCase();
-  const allowedFrequencies = ['daily', 'weekly', 'biweekly', 'monthly', 'custom'];
+  const allowedFrequencies = ['daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'custom'];
   if (!allowedFrequencies.includes(frequency)) {
     throw new BadRequestException(`recurringRule inválida: frequency "${String(raw)}" não suportada.`);
   }
@@ -56,8 +58,10 @@ export function normalizeFrequency(raw: unknown): string {
 
 export function normalizeInterval(raw: unknown): number {
   const interval = Number(raw);
-  if (!Number.isFinite(interval) || interval <= 0) {
-    throw new BadRequestException('recurringRule inválida: interval deve ser maior que zero.');
+  if (!Number.isInteger(interval) || interval <= 0) {
+    throw new BadRequestException(
+      'recurringRule inválida: interval deve ser um inteiro maior que zero.',
+    );
   }
   return interval;
 }
@@ -73,6 +77,11 @@ export function parseAndValidateEndDate(raw?: unknown, allowPast = false): Date 
     throw new BadRequestException('recurringRule inválida: endDate não pode estar no passado.');
   }
   return endDate;
+}
+
+export function normalizeDayOfMonth(raw?: unknown): number | undefined {
+  const day = Number(raw);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : undefined;
 }
 
 export function normalizeDaysOfWeek(raw?: unknown): number[] | undefined {

@@ -21,6 +21,9 @@ import {
   TaskStatus,
   TaskTraceabilityContext,
   DEFAULT_UPKEEP_PILLAR,
+  HabitReminder,
+  SERIES_STATUSES,
+  SeriesStatus,
   TASK_PILLARS,
   TASK_SHELVES,
   type TaskPillar,
@@ -54,6 +57,10 @@ const CORE_FIELDS = [
   'isRecurringInstance',
   'recurringState',
   'recurringRule',
+  'recurringDate',
+  'recurringMissedBefore',
+  'seriesStatus',
+  'habitReminder',
   'createdAt',
 ] as const;
 
@@ -130,9 +137,17 @@ function recurrenceRuleOf(value: unknown): TaskRecurrenceRule | undefined {
     frequency: textOf(rule.frequency) as string,
     interval: Number(rule.interval) || 1,
     daysOfWeek: Array.isArray(rule.daysOfWeek) ? rule.daysOfWeek.map(Number) : undefined,
+    dayOfMonth: numberOf(rule.dayOfMonth),
     endDate: dateOf(rule.endDate),
     exceptions,
   });
+}
+
+function habitReminderOf(value: unknown): HabitReminder | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const reminder = value as Raw;
+  if (typeof reminder.enabled !== 'boolean') return undefined;
+  return compact({ enabled: reminder.enabled, hour: numberOf(reminder.hour) });
 }
 
 /** Lê o contexto principal. Documento antigo sem um campo recebe o mesmo padrão que o schema daria. */
@@ -168,6 +183,12 @@ export function toTaskCore(raw: Raw): TaskCoreContext {
     isRecurringInstance: Boolean(raw.isRecurringInstance),
     recurringState,
     recurringRule: recurrenceRuleOf(raw.recurringRule),
+    recurringDate: dateOf(raw.recurringDate),
+    recurringMissedBefore: numberOf(raw.recurringMissedBefore) || undefined,
+    seriesStatus: SERIES_STATUSES.includes(raw.seriesStatus as SeriesStatus)
+      ? (raw.seriesStatus as SeriesStatus)
+      : undefined,
+    habitReminder: habitReminderOf(raw.habitReminder),
     createdAt: dateOf(raw.createdAt),
   });
 }

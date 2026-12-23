@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import {
   TaskCompletedEvent,
   TaskProgressUpdatedEvent,
+  TaskPostponedEvent,
   TaskRecurringSkippedEvent,
 } from '@src/shared/events';
 import { DeviationAlertListener } from '@src/tasks/listeners/deviation-alert.listener';
@@ -35,6 +36,16 @@ describe('ouvintes das tarefas (Fase 7, item 3)', () => {
     it('hábito pulado: agenda a próxima', async () => {
       const listener = new RecurringHabitListener(completion as never);
       await listener.onTaskSkipped(new TaskRecurringSkippedEvent(habit));
+      expect(completion.scheduleNextOccurrenceOf).toHaveBeenCalledWith(taskId);
+    });
+
+    it('ocorrência adiada: já agenda a próxima; tarefa comum adiada, não', async () => {
+      const listener = new RecurringHabitListener(completion as never);
+      const now = new Date();
+      await listener.onTaskPostponed(new TaskPostponedEvent({ _id: taskId }, 1, now, now));
+      expect(completion.scheduleNextOccurrenceOf).not.toHaveBeenCalled();
+      const occurrence = { ...habit, parentRecurringId: 'serie' };
+      await listener.onTaskPostponed(new TaskPostponedEvent(occurrence, 1, now, now));
       expect(completion.scheduleNextOccurrenceOf).toHaveBeenCalledWith(taskId);
     });
 

@@ -16,6 +16,8 @@ import {
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { CreateManyTasksOptionsDto } from '../../dto/task/create-many-tasks-options.dto';
 import { TasksInputService } from './input.service';
+import { isSeriesTemplate, seriesContentOf, syncLegacyTemplate } from './utils/habit-series.utils';
+import { normalizeRecurringRule, withSeriesDay } from './utils/recurring.utils';
 import { ChecklistOperationsService } from '../intelligence/checklist-operations.service';
 
 /**
@@ -111,8 +113,9 @@ export class TasksWriteService {
 
     this.applyDerivedFieldsOnUpdate(updateTaskDto, oldTask);
 
-    const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto);
-    let updatedTask = await this.tasks.update(String(id), sanitizedPayload as TaskPatch);
+    const sanitizedPayload = this.sanitizeUpdatePayload(updateTaskDto) as TaskPatch;
+    if (oldTask) await this.keepSeriesConsistent(oldTask, sanitizedPayload);
+    let updatedTask = await this.tasks.update(String(id), sanitizedPayload);
 
     if (updatedTask && oldTask && !oldTask.isConcluded && updateTaskDto.deadline) {
       const oldDate = new Date(oldTask.deadline);
@@ -193,6 +196,53 @@ export class TasksWriteService {
     this.metricsService.applyPertEstimates(dto);
     this.metricsService.applyRtmRisk(dto);
     this.metricsService.applyEvmMetrics(dto);
+  }
+
+  /**
+   * A regra de recorrência é da série, não da ocorrência: aqui a edição vale só para esta tarefa (a série inteira muda
+   * por `TasksRecurringService.updateSeries`). Uma tarefa comum que recebe uma regra vira a primeira ocorrência de uma
+   * série nova; gravar a regra direto nela a transformaria em modelo, e ela sumiria do mural.
+   */
+  private async keepSeriesConsistent(task: TaskRecord, patch: TaskPatch): Promise<void> {
+    if (task.parentRecurringId) {
+      const template = await this.tasks.findById(task.parentRecurringId);
+      if (template && isSeriesTemplate(template)) {
+        if (!task.isConcluded) await syncLegacyTemplate(this.tasks, task, template);
+        delete patch.recurringRule;
+        return;
+      }
+    }
+    if (!patch.recurringRule) return;
+    if (task.isConcluded && !task.recurringRule) {
+      delete patch.recurringRule;
+      return;
+    }
+
+    const scheduled = new Date(patch.deadline ?? task.deadline);
+    const rule = withSeriesDay(normalizeRecurringRule(patch.recurringRule), scheduled);
+    patch.recurringRule = rule;
+    if (task.recurringRule) return;
+
+    const template = await this.tasks.create({
+      ...seriesContentOf(task),
+      ...seriesContentOf(patch as Partial<TaskRecord>),
+      name: patch.name ?? task.name,
+      userId: task.userId,
+      kind: task.kind,
+      pillar: task.pillar,
+      deadline: scheduled,
+      microTaskType: 'habit',
+      isRecurringInstance: false,
+      recurringState: 'pending',
+      recurringRule: rule,
+    } as TaskDraft);
+    Object.assign(patch, {
+      microTaskType: 'habit',
+      parentRecurringId: template.id,
+      isRecurringInstance: true,
+      recurringState: 'pending',
+      recurringDate: scheduled,
+    });
   }
 
   private async resolveProjects(tasks: CreateTaskDto[]): Promise<void> {
@@ -284,6 +334,7 @@ export class TasksWriteService {
     'isRecurringInstance',
     'recurringState',
     'recurringRule',
+    'habitReminder',
   ];
 
   private sanitizeUpdatePayload(payload: Partial<CreateTaskDto>): Partial<CreateTaskDto> {

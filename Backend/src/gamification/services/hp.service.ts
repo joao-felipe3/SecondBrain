@@ -112,7 +112,7 @@ export class HpService {
 
     const map = new Map<string, string[]>();
     for (const task of rows) {
-      if (isRecurringTemplate(task)) continue;
+      if (isRecurringTemplate(task) || task.shelf === 'paused') continue;
       const due = deadlineDay(task.deadline, tz);
       if (!due) continue;
       const closedOn = task.isConcluded ? localDayKey(task.statusUpdatedAt as Date, tz) : null;

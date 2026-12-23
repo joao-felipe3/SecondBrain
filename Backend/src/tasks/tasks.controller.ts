@@ -360,6 +360,34 @@ export class TasksController {
     return this.recurring.updateRecurringRule(id, body.recurringRule);
   }
 
+  @Patch(':id/series')
+  @ApiOperation({ summary: 'Editar toda a série de um hábito (as abertas e as próximas)' })
+  @ApiResponse({ status: 200, description: 'Série atualizada; o histórico não muda.' })
+  updateSeries(@Param('id') id: string, @Body() body: UpdateTaskDto) {
+    return this.recurring.updateSeries(id, body);
+  }
+
+  @Post(':id/series/pause')
+  @ApiOperation({ summary: 'Pausar um hábito sem quebrar a sequência' })
+  @ApiResponse({ status: 201, description: 'Hábito pausado.' })
+  pauseSeries(@Param('id') id: string) {
+    return this.recurring.pauseSeries(id);
+  }
+
+  @Post(':id/series/resume')
+  @ApiOperation({ summary: 'Retomar um hábito pausado ou encerrado' })
+  @ApiResponse({ status: 201, description: 'Hábito ativo; devolve a ocorrência aberta, se houver.' })
+  async resumeSeries(@Param('id') id: string) {
+    return { occurrence: await this.recurring.resumeSeries(id) };
+  }
+
+  @Post(':id/series/end')
+  @ApiOperation({ summary: 'Encerrar a recorrência e manter o histórico' })
+  @ApiResponse({ status: 201, description: 'Hábito encerrado.' })
+  endSeries(@Param('id') id: string) {
+    return this.recurring.endSeries(id);
+  }
+
   @Post('habit/create')
   @ApiOperation({ summary: 'Criar template recorrente e primeira ocorrência' })
   @ApiResponse({

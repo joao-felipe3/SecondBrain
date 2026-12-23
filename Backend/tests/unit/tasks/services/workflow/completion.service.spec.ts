@@ -9,7 +9,6 @@ import { TasksCompletionService } from '../../../../../src/tasks/services/workfl
 import { TasksMetricsService } from '../../../../../src/tasks/services/analysis/metrics.service';
 import { DeviationDetectionService, AlertsService } from '../../../../../src/tasks/services/monitoring';
 import { TasksRecurringService } from '../../../../../src/tasks/services/workflow/recurring.service';
-import { TasksWriteService } from '../../../../../src/tasks/services/workflow/write.service';
 
 describe('TasksCompletionService', () => {
   let service: TasksCompletionService;
@@ -18,12 +17,7 @@ describe('TasksCompletionService', () => {
   let mockMetricsService: { applyEvmMetrics: jest.Mock };
   let mockDeviationDetectionService: { generateDeviationAlert: jest.Mock };
   let mockAlertsService: { upsertForTask: jest.Mock };
-  let mockTasksRecurringService: {
-    normalizeRecurringRule: jest.Mock;
-    calculateNextRecurringDate: jest.Mock;
-    buildOccurrencePayload: jest.Mock;
-  };
-  let mockTasksWriteService: { createTaskCore: jest.Mock };
+  let mockTasksRecurringService: { generateNextOccurrence: jest.Mock };
 
   const validTaskId = new Types.ObjectId().toString();
   const validProjectId = new Types.ObjectId().toString();
@@ -34,12 +28,7 @@ describe('TasksCompletionService', () => {
     mockMetricsService = { applyEvmMetrics: jest.fn() };
     mockDeviationDetectionService = { generateDeviationAlert: jest.fn().mockResolvedValue(null) };
     mockAlertsService = { upsertForTask: jest.fn().mockResolvedValue({ _id: 'alert-1' }) };
-    mockTasksRecurringService = {
-      normalizeRecurringRule: jest.fn().mockReturnValue({ frequency: 'daily', interval: 1 }),
-      calculateNextRecurringDate: jest.fn().mockReturnValue(new Date('2026-05-01')),
-      buildOccurrencePayload: jest.fn().mockReturnValue({ name: 'Next Occurrence' }),
-    };
-    mockTasksWriteService = { createTaskCore: jest.fn().mockResolvedValue({ _id: 'new-task-id' }) };
+    mockTasksRecurringService = { generateNextOccurrence: jest.fn().mockResolvedValue(null) };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -50,7 +39,6 @@ describe('TasksCompletionService', () => {
         { provide: DeviationDetectionService, useValue: mockDeviationDetectionService },
         { provide: AlertsService, useValue: mockAlertsService },
         { provide: TasksRecurringService, useValue: mockTasksRecurringService },
-        { provide: TasksWriteService, useValue: mockTasksWriteService },
       ],
     }).compile();
 
@@ -142,8 +130,7 @@ describe('TasksCompletionService', () => {
 
       expect(result).toEqual(task);
       expect(tasks.get(validTaskId)?.recurringState).toBe('completed');
-      expect(mockTasksRecurringService.normalizeRecurringRule).toHaveBeenCalledWith(task.recurringRule);
-      expect(mockTasksWriteService.createTaskCore).toHaveBeenCalledWith({ name: 'Next Occurrence' });
+      expect(mockTasksRecurringService.generateNextOccurrence).toHaveBeenCalledWith(task);
     });
   });
 
@@ -155,7 +142,7 @@ describe('TasksCompletionService', () => {
 
       expect(result).toMatchObject({ recurringState: 'skipped', isConcluded: true, status: 'done' });
       // agendar a próxima é do `RecurringHabitListener`, que o `publishAndWait` espera
-      expect(mockTasksWriteService.createTaskCore).not.toHaveBeenCalled();
+      expect(mockTasksRecurringService.generateNextOccurrence).not.toHaveBeenCalled();
       expect(mockEventEmitter.emitAsync).toHaveBeenCalledWith(
         'task.recurring_skipped',
         expect.objectContaining({
@@ -164,12 +151,23 @@ describe('TasksCompletionService', () => {
       );
     });
 
+    it('ocorrência já concluída: não muda nada nem avisa de novo', async () => {
+      tasks.seed({ id: validTaskId, isConcluded: true, recurringState: 'completed' });
+
+      const result = await service.handleTaskSkipped(validTaskId);
+
+      expect(result.recurringState).toBe('completed');
+      expect(mockEventEmitter.emitAsync).not.toHaveBeenCalled();
+    });
+
     it('scheduleNextOccurrenceOf agenda a ocorrência seguinte do hábito', async () => {
       tasks.seed({ id: validTaskId, recurringRule: { frequency: 'daily', interval: 1 } });
 
       await service.scheduleNextOccurrenceOf(validTaskId);
 
-      expect(mockTasksWriteService.createTaskCore).toHaveBeenCalledWith({ name: 'Next Occurrence' });
+      expect(mockTasksRecurringService.generateNextOccurrence).toHaveBeenCalledWith(
+        expect.objectContaining({ id: validTaskId }),
+      );
     });
 
     it('deve lancar NotFoundException se a tarefa sumir no meio', async () => {

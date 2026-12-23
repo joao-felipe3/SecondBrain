@@ -32,6 +32,9 @@ describe('TasksHabitsService', () => {
         longestStreak: 0,
         aderencePercent: 0,
         lastCompletedDate: null,
+        completedCount: 0,
+        skippedCount: 0,
+        missedCount: 0,
       });
     });
 
@@ -77,6 +80,40 @@ describe('TasksHabitsService', () => {
 
       const dashboard = await service.getHabitsDashboard();
       expect(dashboard.habits.map((h) => h.name)).toEqual(['Habito 1']);
+    });
+
+    it('conta a série como um hábito só, com a ocorrência aberta e a situação', async () => {
+      const rule = { frequency: 'daily', interval: 1 };
+      const day = 86_400_000;
+      tasks.seed(
+        { id: validParentId, name: 'Ler', recurringRule: rule, seriesStatus: 'paused' },
+        {
+          parentRecurringId: validParentId,
+          isRecurringInstance: true,
+          recurringRule: rule,
+          isConcluded: true,
+          recurringState: 'completed',
+          status: 'done',
+          deadline: new Date(Date.now() - day),
+        },
+        {
+          id: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+          parentRecurringId: validParentId,
+          isRecurringInstance: true,
+          recurringRule: rule,
+          shelf: 'paused',
+        },
+      );
+
+      const dashboard = await service.getHabitsDashboard();
+      expect(dashboard).toMatchObject({ totalHabits: 1, activeHabits: 0, dueTodayCount: 0 });
+      expect(dashboard.habits[0]).toMatchObject({
+        id: validParentId,
+        taskId: 'aaaaaaaaaaaaaaaaaaaaaaaa',
+        name: 'Ler',
+        state: 'paused',
+        currentStreak: 1,
+      });
     });
 
     it('deve capturar erro e lancar BadRequestException', async () => {

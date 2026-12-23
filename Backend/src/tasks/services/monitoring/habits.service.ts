@@ -1,21 +1,22 @@
 import { Injectable, BadRequestException } from '@nestjs/common';
 import { Types } from 'mongoose';
-import { TaskRecord } from '../../domain/task.types';
-import { TaskCriteria, TaskRepository } from '../../repositories/task.repository';
+import { SeriesStatus, TaskRecord } from '../../domain/task.types';
+import { TaskRepository } from '../../repositories/task.repository';
 import { GetHabitsDashboardDto } from '../../dto/monitoring/get-habits-dashboard.dto';
 import { GetHabitsDashboardResponseDto } from '../../dto/monitoring/habits-dashboard.dto';
+import { isSeriesTemplate, seriesIdOf } from '../workflow/utils/habit-series.utils';
+import { toDateKey, todayDateKey } from '../workflow/utils/recurring-dates.utils';
+import { habitMetrics, HabitMetrics, occurrencesOf } from './utils/habit-metrics.utils';
 
-interface StreakData {
-  currentStreak: number;
-  longestStreak: number;
-  aderencePercent: number;
-  lastCompletedDate: Date | null;
-}
-
-interface HabitSummary extends StreakData {
+/** Um hábito é a série inteira, não cada ocorrência. */
+interface HabitSummary extends HabitMetrics {
+  /** Id da série (o `parentRecurringId` das ocorrências). */
   id: string;
+  /** A ocorrência aberta, se houver. */
+  taskId: string | null;
   name: string;
   status: string;
+  state: SeriesStatus;
   deadline: Date | null;
 }
 
@@ -23,194 +24,74 @@ interface HabitSummary extends StreakData {
 export class TasksHabitsService {
   constructor(private readonly tasks: TaskRepository) {}
 
-  // ===========================================================================
-  // 1. Habit Tracking & Streak Metrics
-  // ===========================================================================
-
-  public async getStreakData(parentRecurringId: string): Promise<StreakData> {
-    const seriesTasks = await this._fetchTaskSeries(parentRecurringId);
-
-    if (seriesTasks.length === 0) {
-      return {
-        currentStreak: 0,
-        longestStreak: 0,
-        aderencePercent: 0,
-        lastCompletedDate: null,
-      };
+  public async getStreakData(parentRecurringId: string): Promise<HabitMetrics> {
+    if (!parentRecurringId || !Types.ObjectId.isValid(parentRecurringId)) {
+      throw new BadRequestException(`Invalid ID: ${parentRecurringId}`);
     }
-
-    return this._calculateStreakMetrics(seriesTasks);
+    const series = await this.tasks.find({ recurringSeriesOf: parentRecurringId });
+    return habitMetrics(series, todayDateKey());
   }
 
   public async getHabitsDashboard(
     filter: GetHabitsDashboardDto = {},
   ): Promise<GetHabitsDashboardResponseDto> {
     try {
-      const habits = await this._fetchHabits(filter);
-      const summaries = await this._createHabitSummaries(habits);
-      return this._calculateDashboardMetrics(summaries, filter.projectId);
+      const inProject = filter.projectId && Types.ObjectId.isValid(filter.projectId);
+      const rows = await this.tasks.find(
+        { habit: true, ...(inProject ? { projectId: filter.projectId } : {}) },
+        { sort: [['createdAt', -1]] },
+      );
+      return this.toDashboard(this.summaries(rows), filter.projectId);
     } catch {
       throw new BadRequestException('Could not retrieve habits dashboard data');
     }
   }
 
-  // ===========================================================================
-  // Private Helper Methods for Streak Calculation
-  // ===========================================================================
-
-  private async _fetchTaskSeries(parentRecurringId: string): Promise<TaskRecord[]> {
-    if (!parentRecurringId || !Types.ObjectId.isValid(parentRecurringId)) {
-      throw new BadRequestException(`Invalid ID: ${parentRecurringId}`);
+  private summaries(rows: TaskRecord[]): HabitSummary[] {
+    const bySeries = new Map<string, TaskRecord[]>();
+    for (const row of rows) {
+      const id = seriesIdOf(row);
+      const series = bySeries.get(id);
+      if (series) series.push(row);
+      else bySeries.set(id, [row]);
     }
 
-    return this.tasks.find(
-      { recurringSeriesOf: parentRecurringId },
-      {
-        sort: [
-          ['deadline', 1],
-          ['createdAt', 1],
-        ],
-      },
-    );
-  }
-
-  private _calculateStreakMetrics(tasks: TaskRecord[]): StreakData {
-    const aderencePercent = this._calculateAdherence(tasks);
-    const currentStreak = this._calculateCurrentStreak(tasks);
-    const { longestStreak, lastCompletedDate } = this._calculateLongestStreakAndLastCompletedDate(tasks);
-
-    return {
-      currentStreak,
-      longestStreak,
-      aderencePercent,
-      lastCompletedDate,
-    };
-  }
-
-  private _calculateAdherence(tasks: TaskRecord[]): number {
-    if (tasks.length === 0) return 0;
-    const maintained = tasks.filter((task) =>
-      ['completed', 'skipped'].includes(String(task?.recurringState || '')),
-    ).length;
-    return Math.round((maintained / tasks.length) * 100);
-  }
-
-  private _calculateCurrentStreak(tasks: TaskRecord[]): number {
-    let currentStreak = 0;
-    for (let i = tasks.length - 1; i >= 0; i--) {
-      const state = String(tasks[i]?.recurringState || 'pending');
-      if (state === 'completed' || state === 'skipped') {
-        currentStreak += 1;
-      } else {
-        break;
-      }
-    }
-    return currentStreak;
-  }
-
-  private _calculateLongestStreakAndLastCompletedDate(tasks: TaskRecord[]): {
-    longestStreak: number;
-    lastCompletedDate: Date | null;
-  } {
-    let longestStreak = 0;
-    let currentRun = 0;
-    let lastCompletedDate: Date | null = null;
-
-    for (const task of tasks) {
-      const state = String(task?.recurringState || 'pending');
-      if (state === 'completed' || state === 'skipped') {
-        currentRun += 1;
-        if (state === 'completed') {
-          lastCompletedDate = task.deadline || task.createdAt || null;
-        }
-      } else {
-        longestStreak = Math.max(longestStreak, currentRun);
-        currentRun = 0;
-      }
-    }
-    longestStreak = Math.max(longestStreak, currentRun);
-
-    return { longestStreak, lastCompletedDate };
-  }
-
-  // ===========================================================================
-  // Private Helper Methods for Dashboard Generation
-  // ===========================================================================
-
-  private _buildHabitsQuery(filter: GetHabitsDashboardDto): TaskCriteria {
-    return {
-      habit: true,
-      ...(filter.projectId && Types.ObjectId.isValid(filter.projectId)
-        ? { projectId: filter.projectId }
-        : {}),
-    };
-  }
-
-  private async _fetchHabits(filter: GetHabitsDashboardDto): Promise<TaskRecord[]> {
-    const query = this._buildHabitsQuery(filter);
-    return this.tasks.find(query, { sort: [['createdAt', -1]] });
-  }
-
-  private async _createHabitSummaries(habits: TaskRecord[]): Promise<HabitSummary[]> {
-    const summaryPromises = habits.map(async (habit) => {
-      const rootId = String(habit.parentRecurringId || habit._id);
-      const streak = await this.getStreakData(rootId);
-      const deadline = habit.deadline ? new Date(habit.deadline) : null;
-
+    const todayKey = todayDateKey();
+    return [...bySeries].map(([id, series]) => {
+      const template = series.find((task) => task.id === id && isSeriesTemplate(task));
+      const occurrences = occurrencesOf(series);
+      const open = occurrences.filter((task) => !task.isConcluded).at(-1);
       return {
-        id: String(habit._id),
-        name: String(habit.name || ''),
-        status: String(habit.status || 'todo'),
-        ...streak,
-        deadline: deadline && !Number.isNaN(deadline.getTime()) ? deadline : null,
+        id,
+        taskId: open?.id ?? null,
+        name: (template ?? occurrences.at(-1) ?? series[0]).name,
+        status: open?.status ?? 'done',
+        state: template?.seriesStatus ?? 'active',
+        ...habitMetrics(series, todayKey),
+        deadline: open?.deadline ?? null,
       };
     });
-
-    return Promise.all(summaryPromises);
   }
 
-  private _calculateDashboardMetrics(
-    summaries: HabitSummary[],
-    projectId?: string,
-  ): GetHabitsDashboardResponseDto {
-    const activeHabits = summaries.filter((habit) => habit.status !== 'done').length;
-    const averageAderencePercent =
-      summaries.length > 0
-        ? Math.round(summaries.reduce((sum, habit) => sum + habit.aderencePercent, 0) / summaries.length)
-        : 0;
-    const streaksOver7Days = summaries.filter((habit) => habit.currentStreak >= 7).length;
-    const dueTodayHabits = this._getDueTodayHabits(summaries);
+  private toDashboard(habits: HabitSummary[], projectId?: string): GetHabitsDashboardResponseDto {
+    const active = habits.filter((habit) => habit.state === 'active' && habit.taskId);
+    const tracked = habits.filter((habit) => habit.completedCount + habit.missedCount > 0);
+    const todayKey = todayDateKey();
+    const dueTodayHabits = active
+      .filter((habit) => habit.deadline && toDateKey(habit.deadline) === todayKey)
+      .map((habit) => ({ id: habit.taskId!, name: habit.name, deadline: habit.deadline }));
 
     return {
       projectId,
-      totalHabits: summaries.length,
-      activeHabits,
-      averageAderencePercent,
-      streaksOver7Days,
+      totalHabits: habits.length,
+      activeHabits: active.length,
+      averageAderencePercent: tracked.length
+        ? Math.round(tracked.reduce((sum, habit) => sum + habit.aderencePercent, 0) / tracked.length)
+        : 0,
+      streaksOver7Days: habits.filter((habit) => habit.currentStreak >= 7).length,
       dueTodayCount: dueTodayHabits.length,
       dueTodayHabits,
-      habits: summaries,
+      habits,
     };
-  }
-
-  private _getDueTodayHabits(
-    summaries: HabitSummary[],
-  ): GetHabitsDashboardResponseDto['dueTodayHabits'] {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const todayTime = today.getTime();
-
-    return summaries
-      .filter((habit) => {
-        if (habit.status === 'done' || !habit.deadline) return false;
-        const deadline = new Date(habit.deadline);
-        deadline.setHours(0, 0, 0, 0);
-        return deadline.getTime() === todayTime;
-      })
-      .map((habit) => ({
-        id: habit.id,
-        name: habit.name,
-        deadline: habit.deadline!,
-      }));
   }
 }

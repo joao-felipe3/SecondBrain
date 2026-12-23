@@ -73,7 +73,7 @@ export const TaskSchema = new Schema<TaskDocument>({
   anchorBlockId: { type: String },
   anchorDay: { type: String },
   // Fase 9 (Encerrar o dia): estante das pendências — guardada sem aviso ou arquivada — e o dia em que foi guardada
-  shelf: { type: String, enum: ['parked', 'archived'] },
+  shelf: { type: String, enum: ['parked', 'archived', 'paused'] },
   shelvedDay: { type: String },
   // Fase 9 (Bloco Maker): kit opcional de equipamento para Quests profundas
   kit: {
@@ -99,6 +99,7 @@ export const TaskSchema = new Schema<TaskDocument>({
       frequency: { type: String },
       interval: { type: Number },
       daysOfWeek: { type: [Number] },
+      dayOfMonth: { type: Number },
       endDate: { type: Date },
       exceptions: {
         type: [
@@ -110,6 +111,16 @@ export const TaskSchema = new Schema<TaskDocument>({
       },
     },
     _id: false,
+  },
+  // data que a regra deu à ocorrência (o prazo pode ser adiado) e quantas datas ficaram em branco antes dela
+  recurringDate: { type: Date },
+  recurringMissedBefore: { type: Number },
+  // só no modelo da série: ativa (ou sem o campo), pausada ou encerrada
+  seriesStatus: { type: String, enum: ['active', 'paused', 'ended'] },
+  habitReminder: {
+    type: { enabled: { type: Boolean }, hour: { type: Number } },
+    _id: false,
+    default: undefined,
   },
   cognitiveMode: { type: String },
   contextTag: { type: String },

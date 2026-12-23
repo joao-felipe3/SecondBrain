@@ -16,7 +16,6 @@ import {
 import { TasksMetricsService } from '../analysis/metrics.service';
 import { DeviationDetectionService, AlertsService, type DeviationResult } from '../monitoring';
 import { TasksRecurringService } from './recurring.service';
-import { TasksWriteService } from './write.service';
 import { resolveTargetOrder } from './utils/kanban.utils';
 
 function localCalendarDay(date: Date): string {
@@ -38,7 +37,6 @@ export class TasksCompletionService {
     private readonly deviationDetectionService: DeviationDetectionService,
     private readonly alertsService: AlertsService,
     private readonly tasksRecurringService: TasksRecurringService,
-    private readonly tasksWriteService: TasksWriteService,
   ) {}
 
   // ===========================================================================
@@ -106,20 +104,22 @@ export class TasksCompletionService {
     if (task.recurringRule) {
       await this.tasks.update(taskId, { recurringState: 'completed' });
 
-      await this.scheduleNextRecurringOccurrence(task);
+      await this.tasksRecurringService.generateNextOccurrence(task);
     }
 
     return task;
   }
 
-  /** Agenda a ocorrência seguinte de um hábito (depois de pular). Chamado pelo `RecurringHabitListener`. */
+  /** Agenda a ocorrência seguinte de um hábito (depois de pular ou adiar). Chamado pelo `RecurringHabitListener`. */
   async scheduleNextOccurrenceOf(taskId: string): Promise<void> {
     const task = await this.tasks.findById(taskId);
-    if (task) await this.scheduleNextRecurringOccurrence(task);
+    if (task) await this.tasksRecurringService.generateNextOccurrence(task);
   }
 
   async handleTaskSkipped(taskId: string): Promise<TaskRecord> {
-    await this.getTaskOrThrow(taskId);
+    const task = await this.getTaskOrThrow(taskId);
+    // já concluída ou já pulada: um segundo clique não muda o histórico nem agenda outra
+    if (task.isConcluded) return task;
 
     const updatedTask = await this.tasks.update(taskId, {
       recurringState: 'skipped',
@@ -324,23 +324,5 @@ export class TasksCompletionService {
       kanbanOrder: (lastDone?.kanbanOrder || 0) + 1,
       statusUpdatedAt: new Date(),
     };
-  }
-
-  // ===========================================================================
-  // 7. Private Helpers: Scheduling
-  // ===========================================================================
-
-  private async scheduleNextRecurringOccurrence(task: TaskRecord): Promise<void> {
-    if (!task.recurringRule) return;
-
-    const recurringRule = this.tasksRecurringService.normalizeRecurringRule(task.recurringRule);
-    if (!recurringRule) return;
-
-    const baseDate = task.deadline || task.createdAt || new Date();
-    const nextDeadline = this.tasksRecurringService.calculateNextRecurringDate(baseDate, recurringRule);
-    if (!nextDeadline) return;
-
-    const payload = this.tasksRecurringService.buildOccurrencePayload(task, nextDeadline);
-    await this.tasksWriteService.createTaskCore(payload);
   }
 }

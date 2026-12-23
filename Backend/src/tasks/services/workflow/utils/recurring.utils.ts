@@ -64,6 +64,17 @@ export function occurrenceSourceFields(task: TaskRecord): Record<string, unknown
   delete plain.__v;
   delete plain.createdAt;
   delete plain.updatedAt;
+  // situação da série, da estante e do dia: são da tarefa de origem, não da nova ocorrência
+  for (const field of [
+    'seriesStatus',
+    'shelf',
+    'shelvedDay',
+    'anchorBlockId',
+    'anchorDay',
+    'postponeCount',
+  ]) {
+    delete plain[field];
+  }
   return plain;
 }
 
@@ -73,6 +84,7 @@ export function assembleOccurrencePayload(params: {
   recurringRule: RecurringRuleDto | undefined;
   normalizedChecklist: CreateTaskDto['checklist'];
   parentRecurringId: string;
+  missedBefore?: number;
 }): RecurringTaskOccurrenceDto {
   const { task, nextDeadline, recurringRule, normalizedChecklist, parentRecurringId } = params;
   const payload: RecurringTaskOccurrenceDto = {
@@ -87,6 +99,8 @@ export function assembleOccurrencePayload(params: {
     isRecurringInstance: true,
     recurringState: 'pending',
     recurringRule,
+    recurringDate: nextDeadline,
+    recurringMissedBefore: params.missedBefore || undefined,
     status: 'todo',
     statusUpdatedAt: new Date(),
     kanbanOrder: 0,

@@ -18,8 +18,18 @@ export function addDays(date: Date, days: number): Date {
   return next;
 }
 
-export function addMonths(date: Date, months: number): Date {
+/** Soma meses caindo em `day`; num mês sem esse dia, cai no último (31/01 + 1 mês = 28/02, não 03/03). */
+export function addMonths(date: Date, months: number, day: number = date.getUTCDate()): Date {
   const next = new Date(date);
+  next.setUTCDate(1);
   next.setUTCMonth(next.getUTCMonth() + months);
+  const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+  next.setUTCDate(Math.min(day, lastDay));
   return next;
+}
+
+/** O dia de hoje no fuso do servidor, no formato de `toDateKey`. */
+export function todayDateKey(now: Date = new Date()): string {
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  return `${now.getFullYear()}-${month}-${String(now.getDate()).padStart(2, '0')}`;
 }

@@ -8,6 +8,7 @@ export interface TaskRecurringRule {
   frequency: string;
   interval: number;
   daysOfWeek?: number[];
+  dayOfMonth?: number;
   endDate?: Date;
   exceptions?: Array<Date | { date: Date; reason?: string }>;
 }
@@ -79,7 +80,7 @@ export interface TaskClassification {
   pillar?: 'sleep' | 'food' | 'order';
   anchorBlockId?: string;
   anchorDay?: string;
-  shelf?: 'parked' | 'archived';
+  shelf?: 'parked' | 'archived' | 'paused';
   shelvedDay?: string;
 }
 
@@ -89,6 +90,10 @@ export interface TaskRecurrence {
   isRecurringInstance?: boolean;
   recurringState?: 'pending' | 'completed' | 'skipped';
   recurringRule?: TaskRecurringRule;
+  recurringDate?: Date;
+  recurringMissedBefore?: number;
+  seriesStatus?: 'active' | 'paused' | 'ended';
+  habitReminder?: { enabled: boolean; hour?: number };
 }
 
 export interface TaskChecklistContext {

@@ -16,14 +16,20 @@ export class DueTodayHabitDto {
 }
 
 export class HabitSummaryDto {
-  @ApiProperty({ example: '66b1f2c4d8f3a2e9c4f1a111' })
+  @ApiProperty({ description: 'Id da série', example: '66b1f2c4d8f3a2e9c4f1a111' })
   id!: string;
+
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'A ocorrência aberta' })
+  taskId!: string | null;
 
   @ApiProperty({ example: 'Treinar' })
   name!: string;
 
   @ApiProperty({ example: 'todo' })
   status!: string;
+
+  @ApiProperty({ enum: ['active', 'paused', 'ended'], example: 'active' })
+  state!: 'active' | 'paused' | 'ended';
 
   @ApiProperty({ example: 5 })
   currentStreak!: number;
@@ -33,6 +39,15 @@ export class HabitSummaryDto {
 
   @ApiProperty({ example: 80 })
   aderencePercent!: number;
+
+  @ApiProperty({ example: 10 })
+  completedCount!: number;
+
+  @ApiProperty({ example: 1 })
+  skippedCount!: number;
+
+  @ApiProperty({ example: 2 })
+  missedCount!: number;
 
   @ApiPropertyOptional({
     type: String,

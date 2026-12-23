@@ -10,6 +10,9 @@
 
 export type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
 export type RecurringState = 'pending' | 'completed' | 'skipped';
+/** Situação da série de um hábito, guardada no modelo dela. Sem o campo, a série está ativa. */
+export type SeriesStatus = 'active' | 'paused' | 'ended';
+export const SERIES_STATUSES: readonly SeriesStatus[] = ['active', 'paused', 'ended'];
 
 export interface TaskChecklistEntry {
   item: string;
@@ -21,8 +24,16 @@ export interface TaskRecurrenceRule {
   frequency: string;
   interval: number;
   daysOfWeek?: number[];
+  /** Mensal: o dia em que a série cai, mesmo depois de um mês mais curto. */
+  dayOfMonth?: number;
   endDate?: Date;
   exceptions?: Array<Date | { date: Date; reason?: string }>;
+}
+
+/** Lembrete próprio do hábito; sem ele, valem as configurações gerais. */
+export interface HabitReminder {
+  enabled: boolean;
+  hour?: number;
 }
 
 /** O que o usuário vê e mexe no mural: a tarefa em si, prazo, situação, recorrência e vínculos. */
@@ -53,6 +64,13 @@ export interface TaskCoreContext {
   isRecurringInstance: boolean;
   recurringState: RecurringState;
   recurringRule?: TaskRecurrenceRule;
+  /** A data que a regra deu à ocorrência (o prazo pode ser adiado). Ocorrência antiga não tem o campo. */
+  recurringDate?: Date;
+  /** Datas da regra que passaram em branco antes desta ocorrência. */
+  recurringMissedBefore?: number;
+  /** Só no modelo da série. */
+  seriesStatus?: SeriesStatus;
+  habitReminder?: HabitReminder;
   createdAt?: Date;
 }
 
@@ -97,9 +115,12 @@ export type TaskKind = 'quest' | 'upkeep';
 /** Pilar da Durabilidade que um Upkeep restaura. */
 export type TaskPillar = 'sleep' | 'food' | 'order';
 
-/** Onde uma pendência do "Encerrar o dia" fica guardada. Sem o campo, a tarefa está no jogo. */
-export type TaskShelf = 'parked' | 'archived';
-export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived'];
+/**
+ * Onde uma pendência do "Encerrar o dia" fica guardada. Sem o campo, a tarefa está no jogo. `paused` é a ocorrência
+ * aberta de um hábito pausado: também fica fora do jogo, mas volta ao retomar o hábito, não pela estante.
+ */
+export type TaskShelf = 'parked' | 'archived' | 'paused';
+export const TASK_SHELVES: readonly TaskShelf[] = ['parked', 'archived', 'paused'];
 
 export const TASK_KINDS: readonly TaskKind[] = ['quest', 'upkeep'];
 export const TASK_PILLARS: readonly TaskPillar[] = ['sleep', 'food', 'order'];

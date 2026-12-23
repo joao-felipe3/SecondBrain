@@ -2,8 +2,9 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { Types } from 'mongoose';
 import { RecurringRuleDto, RecurringTaskOccurrenceDto } from '../../dto/task/create-task.dto';
 import { CreateMicroTaskDto } from '../../dto/task/create-micro-task.dto';
+import { CreateTaskDto } from '../../dto/task/create-task.dto';
 import { DomainEventBus, DomainEvents, TaskDeletedEvent } from '../../../shared/events';
-import { TaskRecord } from '../../domain/task.types';
+import { TaskPatch, TaskRecord } from '../../domain/task.types';
 import { TaskRepository } from '../../repositories/task.repository';
 import {
   normalizeChecklistFromTask,
@@ -12,7 +13,19 @@ import {
   normalizeRecurringRule,
   calculateNextRecurringDate,
   calculateFirstRecurringDate,
+  planNextOccurrence,
+  todayDateKey,
+  toDateKey,
+  withSeriesDay,
 } from './utils/recurring.utils';
+import {
+  hasProgress,
+  isSeriesTemplate,
+  scheduledDateOf,
+  seriesContentOf,
+  seriesIdOf,
+  syncLegacyTemplate,
+} from './utils/habit-series.utils';
 import { TasksWriteService } from './write.service';
 
 @Injectable()
@@ -91,7 +104,10 @@ export class TasksRecurringService {
   // ===========================================================================
 
   public async createRecurringTemplate(createMicroTaskDto: CreateMicroTaskDto): Promise<TaskRecord> {
-    const recurringRule = this.normalizeRecurringRule(createMicroTaskDto.recurringRule);
+    const recurringRule = withSeriesDay(
+      this.normalizeRecurringRule(createMicroTaskDto.recurringRule),
+      createMicroTaskDto.deadline ?? new Date(),
+    );
     if (!this.tasksWriteService) {
       throw new BadRequestException('TasksRecurringService não está inicializado com tasksWriteService');
     }
@@ -156,9 +172,17 @@ export class TasksRecurringService {
     return this.tasksWriteService!.createTaskCore(this.buildOccurrencePayload(template, firstDeadline));
   }
 
-  public buildOccurrencePayload(task: TaskRecord, nextDeadline: Date): RecurringTaskOccurrenceDto {
+  /** `task` é o modelo da série; `missedBefore`, quantas datas passaram em branco antes desta. */
+  public buildOccurrencePayload(
+    task: TaskRecord,
+    nextDeadline: Date,
+    missedBefore = 0,
+  ): RecurringTaskOccurrenceDto {
     const recurringRule = task.recurringRule
-      ? this.normalizeRecurringRule(task.recurringRule)
+      ? this.normalizeRecurringRule(task.recurringRule, {
+          allowPastEndDate: true,
+          prunePastExceptions: false,
+        })
       : undefined;
     const normalizedChecklist = normalizeChecklistFromTask(task);
     const parentRecurringId = computeParentRecurringId(task);
@@ -169,49 +193,200 @@ export class TasksRecurringService {
       recurringRule,
       normalizedChecklist,
       parentRecurringId,
+      missedBefore,
     });
   }
 
-  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskRecord> {
-    if (!id || !Types.ObjectId.isValid(id)) {
-      throw new BadRequestException(`ID inválido: ${id}`);
-    }
+  // ===========================================================================
+  // 6. Próxima ocorrência
+  // ===========================================================================
 
-    const normalized = this.normalizeRecurringRule(recurringRule);
-
-    if (!this.tasks) {
-      throw new BadRequestException('TasksRecurringService não está inicializado com o repositório');
-    }
-
-    const updatedTask = await this.tasks.update(String(id), { recurringRule: normalized });
-
-    if (!updatedTask) throw new NotFoundException(`Task with id ${id} not found`);
-
-    return updatedTask;
-  }
-
+  /**
+   * Cria a ocorrência seguinte depois de concluir, pular ou adiar `taskOrId`. Pode ser chamada de novo sem duplicar: se
+   * a série já tem uma ocorrência com data posterior, não faz nada. Série pausada ou encerrada também não gera.
+   */
   public async generateNextOccurrence(taskOrId: string | TaskRecord): Promise<TaskRecord | null> {
     const task: TaskRecord | null =
       typeof taskOrId === 'string'
         ? await (this.tasks ? this.tasks.findById(taskOrId) : null)
         : taskOrId;
     if (!task) throw new NotFoundException('Task not found');
+    if (!task.recurringRule) return null;
 
-    const recurringRule = task.recurringRule
-      ? this.normalizeRecurringRule(task.recurringRule)
-      : undefined;
-    if (!recurringRule) return null;
+    const series = await this.findRecurringSeries(seriesIdOf(task));
+    const template = await this.currentTemplate(series, task);
+    if (template?.seriesStatus && template.seriesStatus !== 'active') return null;
 
-    const nextDeadline = this.calculateNextRecurringDate(
-      task.deadline || task.createdAt || new Date(),
-      recurringRule,
+    const scheduled = scheduledDateOf(task);
+    const scheduledKey = toDateKey(scheduled);
+    const alreadyThere = series.some(
+      (other) =>
+        other.id !== task.id &&
+        !isSeriesTemplate(other) &&
+        toDateKey(scheduledDateOf(other)) > scheduledKey,
     );
-    if (!nextDeadline) return null;
+    if (alreadyThere) return null;
 
-    if (!this.tasksWriteService) {
-      throw new BadRequestException('TasksRecurringService não está inicializado com tasksWriteService');
+    const source = template ?? task;
+    const plan = planNextOccurrence(scheduled, source.recurringRule ?? task.recurringRule, {
+      todayKey: todayDateKey(),
+      movedTo: task.deadline,
+    });
+    return plan ? this.createOccurrence(source, plan.date, plan.missed) : null;
+  }
+
+  private createOccurrence(source: TaskRecord, date: Date, missed = 0): Promise<TaskRecord> {
+    this.ensureTasksWriteService();
+    return this.tasksWriteService!.createTaskCore(this.buildOccurrencePayload(source, date, missed));
+  }
+
+  /** O modelo da série (já em dia, no caso de uma série antiga); `null` se a tarefa não tem um. */
+  private async currentTemplate(series: TaskRecord[], task: TaskRecord): Promise<TaskRecord | null> {
+    const template = series.find((t) => t.id === seriesIdOf(task) && isSeriesTemplate(t));
+    if (!template || template.id === task.id) return null;
+    return syncLegacyTemplate(this.tasks!, task, template);
+  }
+
+  // ===========================================================================
+  // 7. A série inteira: editar, pausar, retomar e encerrar
+  // ===========================================================================
+
+  /** Troca a regra da série: vale para o modelo e para as ocorrências abertas. As já feitas ficam como estão. */
+  public async updateRecurringRule(id: string, recurringRule: RecurringRuleDto): Promise<TaskRecord> {
+    const task = await this.getSeriesTask(id);
+    const rule = withSeriesDay(this.editedRule(recurringRule, task), scheduledDateOf(task));
+
+    const targets = (await this.findRecurringSeries(seriesIdOf(task))).filter(
+      (t) => isSeriesTemplate(t) || !t.isConcluded,
+    );
+    for (const target of targets) await this.tasks!.update(target.id, { recurringRule: rule });
+
+    return (await this.tasks!.findById(id)) ?? task;
+  }
+
+  /**
+   * Edita toda a série: o modelo (as próximas) e as ocorrências abertas. O prazo é só da ocorrência editada, e o
+   * histórico (concluídas e puladas) não muda.
+   */
+  public async updateSeries(id: string, changes: Partial<CreateTaskDto>): Promise<TaskRecord> {
+    const { task, series, template } = await this.loadSeries(id);
+    const { recurringRule, ...own } = changes;
+    this.ensureTasksWriteService();
+    // a regra é conferida antes de gravar qualquer coisa: uma regra inválida não deixa a série pela metade
+    if (recurringRule) this.editedRule(recurringRule, task);
+
+    if (!task.isConcluded) await this.tasksWriteService!.update(id, { ...own });
+
+    const shared = seriesContentOf(own) as Partial<CreateTaskDto>;
+    const others = series.filter((t) => t.id !== id && !t.isConcluded && !isSeriesTemplate(t));
+    for (const target of [template, ...others]) {
+      await this.tasksWriteService!.update(target.id, { ...shared });
     }
 
-    return this.tasksWriteService.createTaskCore(this.buildOccurrencePayload(task, nextDeadline));
+    if (recurringRule) return this.updateRecurringRule(id, recurringRule);
+    return (await this.tasks!.findById(id)) ?? task;
+  }
+
+  /** Pausa: nada novo nasce e a ocorrência aberta sai do jogo (sem lembrete, sem atraso) até retomar. */
+  public async pauseSeries(id: string): Promise<TaskRecord> {
+    const { task, series, template } = await this.loadSeries(id);
+    if (template.seriesStatus === 'ended') {
+      throw new BadRequestException('Este hábito foi encerrado. Retome-o antes de pausar.');
+    }
+    await this.tasks!.update(template.id, { seriesStatus: 'paused' });
+    for (const open of openOccurrences(series)) await this.tasks!.update(open.id, { shelf: 'paused' });
+    return (await this.tasks!.findById(id)) ?? task;
+  }
+
+  /**
+   * Encerra a recorrência e guarda o histórico. A ocorrência aberta em que ninguém mexeu sai junto; se já havia algo
+   * feito nela, fica no mural como a última.
+   */
+  public async endSeries(id: string): Promise<{ endedId: string; removedIds: string[] }> {
+    const { series, template } = await this.loadSeries(id);
+    this.ensureTasksWriteService();
+    await this.tasks!.update(template.id, { seriesStatus: 'ended' });
+
+    const removedIds: string[] = [];
+    for (const open of openOccurrences(series)) {
+      if (hasProgress(open)) await this.returnToGame(open);
+      else if (await this.tasksWriteService!.remove(open.id)) removedIds.push(open.id);
+    }
+    return { endedId: template.id, removedIds };
+  }
+
+  /**
+   * Retoma uma série pausada ou encerrada, de hoje em diante. As datas do intervalo não contam como falha: a sequência
+   * continua de onde parou. Devolve a ocorrência aberta, ou `null` se a data final da regra já passou.
+   */
+  public async resumeSeries(id: string): Promise<TaskRecord | null> {
+    const { series, template } = await this.loadSeries(id);
+    await this.tasks!.update(template.id, { seriesStatus: 'active' });
+
+    const todayKey = todayDateKey();
+    const open = openOccurrences(series).at(-1);
+    if (open) {
+      await this.returnToGame(open);
+      if (toDateKey(open.deadline) < todayKey) {
+        const plan = planNextOccurrence(scheduledDateOf(open), template.recurringRule!, { todayKey });
+        if (plan) {
+          const moved: TaskPatch = { deadline: plan.date, recurringDate: plan.date, late: false };
+          await this.tasks!.update(open.id, moved);
+        }
+      }
+      return this.tasks!.findById(open.id);
+    }
+
+    const last = series
+      .filter((t) => !isSeriesTemplate(t))
+      .sort((a, b) => scheduledDateOf(a).getTime() - scheduledDateOf(b).getTime())
+      .at(-1);
+    const plan = planNextOccurrence(scheduledDateOf(last ?? template), template.recurringRule!, {
+      todayKey,
+    });
+    return plan ? this.createOccurrence(template, plan.date) : null;
+  }
+
+  /** Uma data final no passado só é aceita se já era a da série (editar o nome de um hábito que terminou). */
+  private editedRule(rule: RecurringRuleDto, task: TaskRecord): RecurringRuleDto {
+    const before = task.recurringRule?.endDate;
+    const unchanged = Boolean(
+      before && rule.endDate && toDateKey(new Date(rule.endDate)) === toDateKey(before),
+    );
+    return this.normalizeRecurringRule(rule, { allowPastEndDate: unchanged });
+  }
+
+  private async returnToGame(open: TaskRecord): Promise<void> {
+    if (open.shelf === 'paused') await this.tasks!.update(open.id, { shelf: null });
+  }
+
+  private async getSeriesTask(id: string): Promise<TaskRecord> {
+    if (!id || !Types.ObjectId.isValid(id)) throw new BadRequestException(`ID inválido: ${id}`);
+    if (!this.tasks) {
+      throw new BadRequestException('TasksRecurringService não está inicializado com o repositório');
+    }
+    const task = await this.tasks.findById(id);
+    if (!task) throw new NotFoundException(`Task with id ${id} not found`);
+    return task;
+  }
+
+  private async loadSeries(
+    id: string,
+  ): Promise<{ task: TaskRecord; series: TaskRecord[]; template: TaskRecord }> {
+    const task = await this.getSeriesTask(id);
+    const series = await this.findRecurringSeries(seriesIdOf(task));
+    // uma ocorrência já feita não reescreve o modelo; a aberta de uma série antiga, sim (ver `currentTemplate`)
+    const reference =
+      openOccurrences(series).at(-1) ?? series.find((t) => t.id === task.id && t.recurringDate);
+    const template =
+      (reference && (await this.currentTemplate(series, reference))) ||
+      series.find((t) => isSeriesTemplate(t));
+    if (!template) throw new NotFoundException('Esta tarefa não faz parte de um hábito recorrente.');
+    return { task, series, template };
   }
 }
+
+const openOccurrences = (series: TaskRecord[]): TaskRecord[] =>
+  series
+    .filter((t) => !isSeriesTemplate(t) && !t.isConcluded)
+    .sort((a, b) => scheduledDateOf(a).getTime() - scheduledDateOf(b).getTime());

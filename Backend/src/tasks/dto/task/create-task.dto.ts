@@ -7,7 +7,10 @@ import {
   IsDate,
   IsArray,
   IsIn,
+  IsInt,
+  Max,
   MaxLength,
+  Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
@@ -51,6 +54,13 @@ export class RecurringRuleDto {
   @IsNumber({}, { each: true })
   daysOfWeek?: number[];
 
+  /** Mensal: o dia em que a série cai (1 a 31). Preenchido pelo servidor a partir da primeira data. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(31)
+  dayOfMonth?: number;
+
   @IsOptional()
   @Type(() => Date)
   @IsDate()
@@ -59,6 +69,20 @@ export class RecurringRuleDto {
   @IsOptional()
   @IsArray()
   exceptions?: Array<Date | RecurringExceptionDto>;
+}
+
+/** Lembrete próprio do hábito. Sem ele, valem as configurações gerais de aviso de prazo. */
+export class HabitReminderDto {
+  @ApiProperty()
+  @IsBoolean()
+  enabled!: boolean;
+
+  @ApiPropertyOptional({ description: 'Hora a partir da qual avisar (0 a 23)' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(23)
+  hour?: number;
 }
 
 export class CreateTaskDto {
@@ -294,6 +318,12 @@ export class CreateTaskDto {
   @Type(() => RecurringRuleDto)
   recurringRule?: RecurringRuleDto;
 
+  @ApiPropertyOptional({ type: HabitReminderDto })
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => HabitReminderDto)
+  habitReminder?: HabitReminderDto | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -324,4 +354,9 @@ export class RecurringTaskOccurrenceDto extends CreateTaskDto {
   @Type(() => Date)
   @IsDate()
   statusUpdatedAt!: Date;
+
+  /** A data que a regra deu a esta ocorrência; o prazo pode mudar (adiar) sem deslocar a série. */
+  recurringDate?: Date;
+  /** Datas da regra que passaram em branco antes desta ocorrência. */
+  recurringMissedBefore?: number;
 }

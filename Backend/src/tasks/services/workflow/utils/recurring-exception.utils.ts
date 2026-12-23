@@ -24,15 +24,16 @@ export function parseExceptions(raw?: unknown): RecurringExceptionDto[] | undefi
 }
 
 export function extractExceptionDate(rawException: unknown): Date | undefined {
-  if (rawException instanceof Date) return rawException;
-  if (!rawException || typeof rawException !== 'object') return undefined;
-
-  const candidate = (rawException as Record<string, unknown>)['date'];
+  // aceita a data pura (Date, texto ou número) e o objeto `{ date, reason }`
+  const candidate =
+    rawException && typeof rawException === 'object' && !(rawException instanceof Date)
+      ? (rawException as Record<string, unknown>)['date']
+      : rawException;
   if (candidate instanceof Date) return candidate;
   if (candidate === undefined || candidate === null) return undefined;
 
   const parsed = new Date(
-    typeof candidate === 'string' || typeof candidate === 'number' ? String(candidate) : '',
+    typeof candidate === 'string' || typeof candidate === 'number' ? candidate : '',
   );
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }

@@ -355,11 +355,11 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
         .toArray();
 
     /** Cria o hábito pela rota, como o Frontend (`stores/task.ts`, `createHabit`). Devolve a primeira ocorrência. */
-    async function createHabit(name = 'Ler 20 minutos') {
+    async function createHabit(name = 'Ler 20 minutos', deadline = dayOffset(0)) {
       const res = await http.post('/tasks/habit/create').send({
         name,
         pomodorosPlanned: 1,
-        deadline: dayOffset(0),
+        deadline,
         microTaskType: 'habit',
         recurringRule: { frequency: 'daily', interval: 1, daysOfWeek: [], exceptions: [] },
         checklist: ['Abrir o livro', 'Ler 20 minutos', 'Anotar uma ideia'],
@@ -443,6 +443,169 @@ describe('Caracterização: ciclo de vida da tarefa (Fase 7, Onda 0)', () => {
       expect(entries.map((e) => e.kind)).toEqual(['habit-skipped']);
       expect(entries[0]?.deltas?.xp ?? 0).toBe(0);
       expect(await occurrencesOf(String(first.parentRecurringId))).toHaveLength(2);
+    });
+
+    // Fase 2, requisitos 19 a 22
+    const dayOf = (value: unknown) => new Date(value as string).toISOString().slice(0, 10);
+    const streakOf = async (seriesId: string) =>
+      (await http.get(`/tasks/${seriesId}/streak`).expect(200)).body;
+
+    it('pular duas vezes, ou pular uma já concluída, não duplica nem muda o histórico', async () => {
+      const first = await createHabit();
+      const seriesId = String(first.parentRecurringId);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      await http.post(`/tasks/${first._id}/skip`).expect(201);
+      const [done, next] = await occurrencesOf(seriesId);
+      expect(done.recurringState).toBe('completed');
+
+      await http.post(`/tasks/${String(next._id)}/skip`).expect(201);
+      await http.post(`/tasks/${String(next._id)}/skip`).expect(201);
+      expect(await occurrencesOf(seriesId)).toHaveLength(3);
+    });
+
+    it('concluir um hábito atrasado marca a próxima de hoje em diante e conta os dias em branco', async () => {
+      const first = await createHabit('Atrasado', dayOffset(-10));
+      const seriesId = String(first.parentRecurringId);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      const [, next] = await occurrencesOf(seriesId);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      expect(new Date(next.deadline).getTime()).toBeGreaterThanOrEqual(today.getTime());
+      expect(next.recurringMissedBefore).toBeGreaterThanOrEqual(8);
+      expect((await streakOf(seriesId)).currentStreak).toBe(0);
+    });
+
+    it('adiar já deixa a próxima marcada, e concluir a adiada não cria outra', async () => {
+      const first = await createHabit();
+      const seriesId = String(first.parentRecurringId);
+      await http
+        .patch(`/tasks/${first._id}`)
+        .send({ deadline: dayOffset(3) })
+        .expect(200);
+      const occurrences = await eventually(
+        () => occurrencesOf(seriesId),
+        (o) => o.length === 2,
+      );
+      expect(occurrences.map((o) => dayOf(o.deadline))).toEqual([
+        dayOf(dayOffset(3)),
+        dayOf(dayOffset(4)),
+      ]);
+
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      await settle();
+      expect(await occurrencesOf(seriesId)).toHaveLength(2);
+    });
+
+    it('a sequência cresce a cada conclusão, com a próxima ainda aberta', async () => {
+      const first = await createHabit('Sequência', dayOffset(-2));
+      const seriesId = String(first.parentRecurringId);
+      // em dia: cada uma feita na data dela
+      await conn
+        .collection('tasks')
+        .updateOne({ _id: oid(first._id) }, { $set: { deadline: new Date(dayOffset(0)) } });
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      const next = (await occurrencesOf(seriesId)).find((o) => !o.isConcluded)!;
+      await http.patch(`/tasks/${String(next._id)}/conclude`).expect(200);
+
+      expect(await streakOf(seriesId)).toMatchObject({ currentStreak: 2, aderencePercent: 100 });
+      const dashboard = (await http.get('/habits/dashboard').expect(200)).body;
+      expect(dashboard).toMatchObject({ totalHabits: 1, activeHabits: 1 });
+      expect(dashboard.habits[0]).toMatchObject({ id: seriesId, completedCount: 2, state: 'active' });
+    });
+
+    it('editar uma ocorrência não muda as próximas; editar a série muda as abertas e as próximas', async () => {
+      const first = await createHabit('Original');
+      const seriesId = String(first.parentRecurringId);
+      const weekly = { frequency: 'weekly', interval: 1 };
+      await http
+        .patch(`/tasks/${first._id}`)
+        .send({ name: 'Só hoje', recurringRule: weekly })
+        .expect(200);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      const [done, next] = await occurrencesOf(seriesId);
+      expect(done).toMatchObject({ name: 'Só hoje', recurringRule: { frequency: 'daily' } });
+      expect(next).toMatchObject({ name: 'Original', recurringRule: { frequency: 'daily' } });
+
+      await http
+        .patch(`/tasks/${String(next._id)}/series`)
+        .send({ name: 'Nova série', recurringRule: weekly })
+        .expect(200);
+      await http.patch(`/tasks/${String(next._id)}/conclude`).expect(200);
+      const after = await occurrencesOf(seriesId);
+      expect(after.map((o) => [o.name, o.recurringRule.frequency])).toEqual([
+        ['Só hoje', 'daily'],
+        ['Nova série', 'weekly'],
+        ['Nova série', 'weekly'],
+      ]);
+      expect(+new Date(after[2].deadline) - +new Date(after[1].deadline)).toBe(7 * 86_400_000);
+    });
+
+    it('série antiga: o modelo parado recebe o conteúdo da ocorrência atual antes de gerar a próxima', async () => {
+      const first = await createHabit('Nome velho');
+      await conn
+        .collection('tasks')
+        .updateOne(
+          { _id: oid(first._id) },
+          { $set: { name: 'Nome atual' }, $unset: { recurringDate: '' } },
+        );
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      const occurrences = await occurrencesOf(String(first.parentRecurringId));
+      expect(occurrences.map((o) => o.name)).toEqual(['Nome atual', 'Nome atual']);
+    });
+
+    it('pausar tira a ocorrência do jogo e retomar continua de hoje, sem quebrar a sequência', async () => {
+      const first = await createHabit();
+      const seriesId = String(first.parentRecurringId);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      const open = (await occurrencesOf(seriesId)).find((o) => !o.isConcluded)!;
+
+      await http.post(`/tasks/${String(open._id)}/series/pause`).expect(201);
+      // o tempo passa com o hábito pausado
+      const past = new Date(dayOffset(-5));
+      await conn
+        .collection('tasks')
+        .updateOne({ _id: open._id }, { $set: { deadline: past, recurringDate: past } });
+      expect((await http.get('/habits/dashboard').expect(200)).body.habits[0]).toMatchObject({
+        state: 'paused',
+        missedCount: 0,
+      });
+
+      const { occurrence } = (await http.post(`/tasks/${seriesId}/series/resume`).expect(201)).body;
+      expect(occurrence._id).toBe(String(open._id));
+      expect(occurrence.shelf).toBeUndefined();
+      expect(+new Date(occurrence.deadline)).toBeGreaterThan(Date.now() - 86_400_000);
+      expect((await streakOf(seriesId)).currentStreak).toBe(1);
+    });
+
+    it('encerrar para a série, guarda o histórico e dá para retomar', async () => {
+      const first = await createHabit();
+      const seriesId = String(first.parentRecurringId);
+      await http.patch(`/tasks/${first._id}/conclude`).expect(200);
+      await http.post(`/tasks/${first._id}/series/end`).expect(201);
+
+      const kept = await occurrencesOf(seriesId);
+      expect(kept.map((o) => o.recurringState)).toEqual(['completed']);
+
+      await http.post(`/tasks/${first._id}/series/resume`).expect(201);
+      expect(await occurrencesOf(seriesId)).toHaveLength(2);
+      expect((await streakOf(seriesId)).currentStreak).toBe(1);
+    });
+
+    it('ligar o hábito numa tarefa que já existe a mantém visível, como primeira ocorrência', async () => {
+      const task = await createTask({ name: 'Virou hábito' });
+      const saved = (
+        await http
+          .patch(`/tasks/${task._id}`)
+          .send({ microTaskType: 'habit', recurringRule: { frequency: 'weekdays', interval: 1 } })
+          .expect(200)
+      ).body;
+      expect(saved).toMatchObject({
+        isRecurringInstance: true,
+        recurringRule: { frequency: 'weekdays' },
+      });
+      expect(saved.parentRecurringId).toBeTruthy();
+      await http.patch(`/tasks/${task._id}/conclude`).expect(200);
+      expect(await occurrencesOf(String(saved.parentRecurringId))).toHaveLength(2);
     });
   });
 
