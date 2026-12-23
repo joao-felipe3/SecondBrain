@@ -3,6 +3,7 @@
     :src="crestSrc"
     :alt="crestAlt"
     class="crest-img"
+    :class="{ 'is-faded': faded }"
     loading="lazy"
     decoding="async"
     draggable="false"
@@ -14,6 +15,8 @@ import { computed } from 'vue';
 
 const props = defineProps<{
   kind: 'quest' | 'boss' | 'habit' | 'upkeep';
+  /** Tinta desbotada: na tarefa cumprida, o carimbo por cima precisa continuar legível. */
+  faded?: boolean;
 }>();
 
 const crestMap: Record<'quest' | 'boss' | 'habit' | 'upkeep', { src: string; alt: string }> = {
@@ -33,8 +36,11 @@ const crestAlt = computed(() => crestMap[props.kind].alt);
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 1px 2px rgba(45, 22, 6, 0.28));
   pointer-events: none;
   user-select: none;
+}
+
+.crest-img.is-faded {
+  opacity: 0.4;
 }
 </style>

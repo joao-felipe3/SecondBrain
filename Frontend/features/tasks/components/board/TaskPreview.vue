@@ -13,7 +13,11 @@
     </div>
 
     <div v-if="!isDone && hasThreat" class="badge-row">
-      <TaskThreatBadge :due-date="task.deadline || task.dueDate" :status="task.status" :kind="task.kind" />
+      <TaskThreatBadge
+        :due-date="task.deadline || task.dueDate"
+        :status="task.status"
+        :kind="task.kind"
+      />
     </div>
 
     <div class="center-zone">
@@ -23,7 +27,7 @@
       <div v-else class="crest-wrapper" :class="emblemMeta.cls" :title="emblemMeta.label">
         <span class="crest-wing" aria-hidden="true" />
         <div class="crest-frame">
-          <CrestIcon :kind="emblemMeta.key" />
+          <CrestIcon :kind="emblemMeta.key" :faded="isDone" />
         </div>
         <span class="crest-wing" aria-hidden="true" />
       </div>
