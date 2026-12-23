@@ -128,7 +128,9 @@
       >
         Encerrar com debrief
       </button>
-      <button type="button" class="pw-btn pw-btn--main" @click="exit">Sair do foco (Esc)</button>
+      <button type="button" class="pw-btn pw-btn--main" @click="exit">
+        {{ isPhone ? 'Sair' : 'Sair do foco (Esc)' }}
+      </button>
     </div>
 
     <p class="focus-scene-caption" aria-hidden="true">
@@ -349,6 +351,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useTaskStore } from '~/stores/task';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { notify } from '~/composables/ui/useNotice';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { usePomodoro } from '~/composables/usePomodoro';
@@ -382,6 +385,7 @@ const SWITCH_REASON_OPTIONS: Array<{ value: SwitchReason; label: string }> = [
   { value: 'external-interruption', label: 'Interrupção externa' },
 ];
 
+const { isPhone } = usePhoneLayout();
 const taskStore = useTaskStore();
 const { effective: appSettings } = useSettings();
 const {
@@ -1755,6 +1759,35 @@ html.is-phone .pw-panel {
   html.is-phone .focus-screen :deep(.combat-stage.is-focus-presentation .stage-bar) {
     display: none;
   }
+}
+
+/* os botões da tela de foco numa linha só: quebrando, cobriam a barra da cena */
+html.is-phone .focus-actions .pw-btn {
+  flex: 1 1 auto;
+  padding: 0 0.4rem;
+  font: 600 0.88rem var(--font-guild-body);
+}
+
+html.is-phone .focus-task {
+  font-family: var(--font-guild-body);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+html.is-phone .focus-intrusion-bar input,
+html.is-phone .focus-intrusion-bar .pw-btn,
+html.is-phone .focus-checklist label {
+  font-family: var(--font-guild-body);
+}
+
+html.is-phone .focus-intrusion-bar .pw-btn {
+  font-size: 0.88rem;
+}
+
+html.is-phone .focus-clock-caption {
+  letter-spacing: 0.06em;
+  text-align: center;
+  white-space: nowrap;
 }
 
 /* letra miúda da cena, no celular */

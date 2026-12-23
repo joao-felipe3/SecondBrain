@@ -1,59 +1,60 @@
-# Fase 17: revisão das telas no celular (itens 11 a 14)
+# Fase 17: telas no celular (itens 11 a 14)
 
-Vistoria de 23/12/2026 no Chrome, com um celular simulado de 360 × 740 (em pé) e 740 × 360 (deitado),
-toque ligado e dados de teste num banco em memória. **Não** foi feita num aparelho de verdade.
+Em 23/12/2026 as telas do celular foram refeitas: o cenário virou uma faixa no alto de cada sala e o conteúdo vem embaixo,
+numa coluna só, com uma barra fixa (Saguão, Mural, Foco, Agenda, Mais). No computador as salas pintadas continuam iguais.
 
-Estados: ✅ funciona · ⚠️ dá para usar, com ressalva · ❌ quebrado.
+Testado no Chrome com um celular simulado de 360 × 740, 390 × 844 e 740 × 360 (deitado), toque ligado e dados de teste
+num banco em memória. **Não** foi testado num aparelho de verdade.
 
-## Matriz
+O que ficou sem decidir está em [FASE-17-MOBILE-PENDENCIAS.md](FASE-17-MOBILE-PENDENCIAS.md).
 
-| Onde                  | Em pé | Deitado | O que a vistoria achou                                                                                                               | Situação   |
-| --------------------- | :---: | :-----: | ------------------------------------------------------------------------------------------------------------------------------------ | ---------- |
-| Botões flutuantes     |  ❌   |   ❌    | "Descarga" cobria o diário do saguão, "Novo Contrato", listas e janelas                                                              | corrigido  |
-| Caixa de Descarga     |  ❌   |   ⚠️    | Abria 126 px para fora da tela: "Fechar", "Capturar" e "Excluir" inalcançáveis                                                       | corrigido  |
-| Busca                 |  ❌   |   ❌    | Só abria pelo teclado (`/` ou Ctrl+K)                                                                                                | corrigido  |
-| Biblioteca            |  ❌   |   ❌    | Ao abrir direto ou recarregar, sobrava a cena do computador por cima, com botões que não respondiam; no computador, os livros sumiam | corrigido  |
-| Aviso da revisão      |  ❌   |   ❌    | Mandava apertar R; o ✕ tinha 11 × 22 px                                                                                              | corrigido  |
-| Mural: contrato       |  ❌   |    –    | O lacre cobre o título, "Create/Edit" sai cortado, as setas de aba ficam fora da tela, textos em inglês                              | **aberto** |
-| Mural: lista          |  ⚠️   |   ❌    | "Abrir", "Adiar" e recolher com 18 a 27 px; letra de 10 px; deitado, quase não sobra espaço para cartões                             | **aberto** |
-| Livro do projeto      |  ❌   |    –    | O livro usa um terço da altura, em duas páginas de ~120 px; "Etapa X de 11" cai sobre as abas                                        | **aberto** |
-| Novo projeto          |  ❌   |    –    | Mesmo livro de duas páginas: campos cortados                                                                                         | **aberto** |
-| Calendário: filtros   |  ❌   |    –    | O painel abre atrás da grade do mês                                                                                                  | **aberto** |
-| Calendário: mês e dia |  ✅   |   ✅    | "Fechar" do dia com 24 px de largura                                                                                                 | **aberto** |
-| Revisão da semana     |  ⚠️   |    –    | Os nomes das seis etapas ficam uns sobre os outros                                                                                   | **aberto** |
-| Saguão                |  ⚠️   |   ⚠️    | "10 em fúria" e "Crônicas" sem estilo e desalinhados na placa                                                                        | **aberto** |
-| Gabinete do Dia       |  ✅   |   ✅    | "Depois" com 24 px de altura                                                                                                         | **aberto** |
-| Fechar o dia          |  ⚠️   |    –    | ✕ com 15 × 26 px; fichas e botões com 30 px                                                                                          | **aberto** |
-| Ficha do herói        |  ⚠️   |    –    | O retrato toma metade da tela; abas e ✕ com 28 a 31 px                                                                               | **aberto** |
-| Configurações         |  ⚠️   |    –    | Textos de ajuda com linhas coladas; botões de 28 a 38 px                                                                             | **aberto** |
-| Foco (painel)         |  ✅   |    –    | Abas e humor com 29 a 32 px                                                                                                          | **aberto** |
-| Taverna e recompensas |  ✅   |   ✅    | "Cadastrar recompensas" com 22 px de altura                                                                                          | **aberto** |
-| Biblioteca de loot    |  ✅   |    –    | Nada quebrado                                                                                                                        | –          |
-| Salão de Crônicas     |  ✅   |   ✅    | "Tudo" e "Memórias" com 26 px de altura                                                                                              | **aberto** |
+## O que mudou em cada tela
 
-"–" na coluna Deitado: ainda não visto.
+| Tela                  | Como ficou no celular                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Barra de baixo        | Saguão, Mural, Foco (com o relógio), Agenda e Mais (busca, Descarga, outras salas, herói, revisão, ajustes) |
+| Saguão                | Data, próxima missão com "Começar foco", atalhos e o resumo do mural                                        |
+| Mural                 | Abas Contratos, Em combate e Vitórias; uma missão por linha                                                 |
+| Contrato              | Folha inteira, com a situação no alto; o que é menos usado fica em "Mais detalhes"                          |
+| Meu dia               | Capacidade, missões sem horário, janelas livres; encerrar e distribuir no pé                                |
+| Projetos e livro      | Um livro por linha; dentro, uma página por vez, que lê e edita na mesma folha                               |
+| Agenda                | O mês em cima e as missões do dia escolhido logo abaixo; filtros na linha do título                         |
+| Taverna               | Moedas no alto, uma recompensa por cartão                                                                   |
+| Crônicas              | Abas Diário, Memórias, Bardo e Mestre                                                                       |
+| Ficha do herói        | Tela inteira, retrato pequeno ao lado do nome, abas numa fita que desliza                                   |
+| Revisão, ajustes etc. | Revisão da semana, configurações, recompensas, baú, planejador, peso e guia do jogo ocupam a tela inteira   |
+| Foco em tela cheia    | Botões numa linha só (antes cobriam a barra da cena); Execução Guiada em tela inteira                       |
 
-## Etapa 1: o que aparece em todas as salas
+## Etapas
 
-- [x] Descarga e Buscar entram no botão redondo das salas; no saguão, um botão próprio traz só as duas.
-- [x] A Descarga abre como folha na largura da tela, com botões de 44 px.
-- [x] Com uma janela aberta, Foco, Vigília e o botão das salas saem da frente.
-- [x] Deitado, os botões descem e o menu vira três colunas.
-- [x] Biblioteca sem a cena de computador por cima; no computador, recarregar volta a mostrar os livros.
-- [x] Aviso da revisão semanal diz onde tocar, e o ✕ tem 44 px.
+- [x] 1. Barra de baixo, faixa das salas e Mural
+- [x] 2. Saguão e Meu dia
+- [x] 3. Projetos e livro
+- [x] 4. Agenda, Taverna, Crônicas, ficha do herói, revisão da semana e ajustes
+- [x] 5. Foco em tela cheia e Execução Guiada
+- [x] 6. Peso das imagens (tabela abaixo)
+- [ ] 7. Fluidez num aparelho fraco de verdade (item 14)
 
-## Próximas etapas (uma de cada vez, com o ok do João)
+## Peso das imagens ao abrir a sala
 
-- [ ] 2. Mural: contrato aberto, novo contrato e lista
-- [ ] 3. Livro do projeto e novo projeto: uma página por vez, na altura toda
-- [ ] 4. Calendário (filtros e revisão da semana), Saguão (placa) e Gabinete do Dia
-- [ ] 5. Ficha do herói, configurações, Foco, Taverna e Crônicas: tamanho dos toques
-- [ ] 6. Arrastar com o dedo e tela cheia do Foco: ainda não testados
-- [ ] 7. Aparelhos fracos (item 14): medir carregamento e animações
+Medido no site de desenvolvimento, com o cache vazio.
+
+| Sala     | Celular | Computador |
+| -------- | ------: | ---------: |
+| Saguão   |  239 KB |     6,4 MB |
+| Mural    |  239 KB |     5,2 MB |
+| Projetos |  369 KB |     4,6 MB |
+| Agenda   |  239 KB |     4,4 MB |
+| Meu dia  |  276 KB |     4,8 MB |
 
 ## QA do João (num celular de verdade)
 
-- [ ] Abrir a Descarga pelo menu, em qualquer sala, e guardar um pensamento
-- [ ] Buscar uma tarefa pelo menu
-- [ ] Recarregar a Biblioteca: tocar em "+ Novo Tomo" abre o livro
+- [ ] Passar pelas cinco opções da barra e pelas do "Mais"
+- [ ] Mural: abrir uma missão, mudar a situação e salvar; criar um contrato novo
+- [ ] Agenda: escolher outro dia, mudar de mês, filtrar por projeto e concluir uma missão
+- [ ] Projetos: abrir um livro, passar as páginas, editar e voltar pelo gesto do celular
+- [ ] Taverna: cadastrar uma recompensa e resgatar
+- [ ] Crônicas: conversar com o Mestre
+- [ ] Foco: começar, entrar na tela cheia, marcar um passo e sair
 - [ ] Virar o celular em cada sala
+- [ ] No computador: as salas continuam como antes

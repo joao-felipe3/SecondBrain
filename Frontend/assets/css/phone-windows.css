@@ -428,3 +428,78 @@ html.is-phone .pl .pl-btn {
 html.is-phone .pl .drop-hint {
   display: none;
 }
+
+/* ---- execução guiada e bloco Maker ---- */
+html.is-phone .exec-overlay {
+  padding: 0;
+}
+
+html.is-phone .exec-card {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 0;
+}
+
+html.is-phone :is(.exec-card, .maker-card),
+html.is-phone :is(.exec-pill, .exec-field-head, .exec-btn, .exec-chip) {
+  font-family: var(--font-guild-body);
+}
+
+html.is-phone .exec-head h3 {
+  font: 400 1.25rem/1.25 var(--font-guild-title);
+}
+
+html.is-phone :is(.exec-steps-ind, .exec-badge, .exec-task-meta, .exec-chips-label) {
+  font-size: 0.82rem;
+}
+
+html.is-phone .exec-task-title {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+html.is-phone .exec-btn {
+  min-height: 48px;
+}
+
+html.is-phone .focus-screen .combat-stage .stage-bar > * {
+  font-size: 0.75rem;
+}
+
+/* a altura mínima dos botões deixava as linhas encolherem umas sobre as outras */
+html.is-phone .exec-list {
+  max-height: none;
+}
+
+html.is-phone .exec-task-btn {
+  flex: none;
+}
+
+html.is-phone .exec-task-meta * {
+  font-size: 0.8rem;
+}
+
+html.is-phone .maker-close {
+  min-width: 44px;
+}
+
+/* quanto a missão cansou, depois de concluir */
+html.is-phone .effort :is(.step, .close) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+/* os quatro atos da jornada: três por linha não comportam as palavras */
+html.is-phone .landmarks-track {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* convite para fechar o dia de ontem */
+html.is-phone .late :is(.btn, .link) {
+  min-height: 44px;
+  padding: 0 16px;
+}

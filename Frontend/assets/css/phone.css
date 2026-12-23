@@ -268,6 +268,11 @@ html.is-phone
   font-size: 1rem;
 }
 
+/* a regra acima achatava os quadros do "Mais" que são botões */
+html.is-phone .more-sheet[role='dialog'] .more-grid .more-tile {
+  min-height: 74px;
+}
+
 html.is-phone [role='dialog'] :is(.x, .close, [aria-label^='Fechar']) {
   min-width: 44px;
 }
