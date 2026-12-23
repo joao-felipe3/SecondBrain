@@ -519,7 +519,17 @@ html.is-phone .did-head h3 {
   font: 400 1.25rem/1.25 var(--font-guild-title);
 }
 
-html.is-phone :is(.did-tab, .did-btn, .did-close, .did-drawer .link, .did-drawer .more) {
+html.is-phone
+  :is(
+    .did-tab,
+    .did-btn,
+    .did-close,
+    .did-drawer .link,
+    .did-drawer .more,
+    .did-drawer .btn,
+    .debrief .option,
+    .debrief .link
+  ) {
   min-width: 44px;
   min-height: 44px;
 }
@@ -532,4 +542,8 @@ html.is-phone .did-drawer :is(.did-item-sub, .did-metric span, .did-btn) {
 html.is-phone .scale .step {
   width: 44px;
   height: 44px;
+}
+
+html.is-phone .vital-alert .btn {
+  min-height: 44px;
 }
