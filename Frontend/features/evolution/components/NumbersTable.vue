@@ -23,7 +23,7 @@
 defineProps<{
   head: readonly string[];
   /** a primeira coluna dá nome à linha */
-  rows: ReadonlyArray<readonly [string, ...string[]]>;
+  rows: ReadonlyArray<readonly string[]>;
   note?: string;
 }>();
 </script>

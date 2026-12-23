@@ -74,7 +74,7 @@ const emit = defineEmits<{ retry: [] }>();
 const estimate = computed(() => props.view && estimateReading(props.view));
 const points = computed(() => (props.view ? estimatePoints(props.view) : []));
 const table = computed(() =>
-  points.value.map(({ label, planned, actual, ratio }): [string, ...string[]] =>
+  points.value.map(({ label, planned, actual, ratio }) =>
     ratio === null ? [label, '–', '–', '–'] : [label, clock(planned), clock(actual), timesText(ratio)],
   ),
 );

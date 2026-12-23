@@ -57,7 +57,7 @@ const emit = defineEmits<{ retry: [] }>();
 
 const points = computed(() => timePoints(props.view?.weeks ?? []));
 const table = computed(() =>
-  points.value.map(({ label, quest, upkeep }): [string, ...string[]] => [
+  points.value.map(({ label, quest, upkeep }) => [
     label,
     clock(quest),
     clock(upkeep),

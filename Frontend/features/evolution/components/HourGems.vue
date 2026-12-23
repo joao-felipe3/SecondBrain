@@ -39,9 +39,7 @@ const longest = computed(() => Math.max(1, ...props.rows.flatMap((row) => row.mi
 /** A área acompanha o tempo; o que é pouco ainda se vê. */
 const size = (minutes: number) =>
   `${minutes ? Math.max(8, 36 * Math.sqrt(minutes / longest.value)) : 4}px`;
-const table = computed(() =>
-  props.rows.map(({ label, minutes }): [string, ...string[]] => [label, ...minutes.map(String)]),
-);
+const table = computed(() => props.rows.map(({ label, minutes }) => [label, ...minutes.map(String)]));
 </script>
 
 <style scoped>
