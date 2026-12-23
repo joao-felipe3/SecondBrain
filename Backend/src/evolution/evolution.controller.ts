@@ -1,0 +1,28 @@
+import { Controller, Get, Query } from '@nestjs/common';
+import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { CurrentUser } from '../shared/user/current-user.decorator';
+import { EvolutionPeriodDto } from './dto/evolution.dto';
+import { EvolutionProjectsService } from './services/evolution-projects.service';
+import { EvolutionTimeService } from './services/evolution-time.service';
+
+/** Tela Evolução (Fase 17, item 3). Só leitura. Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
+@ApiTags('evolution')
+@Controller('evolution')
+export class EvolutionController {
+  constructor(
+    private readonly time: EvolutionTimeService,
+    private readonly projects: EvolutionProjectsService,
+  ) {}
+
+  @Get('time')
+  @ApiOperation({ summary: 'Tempo por semana inteira, por projeto e por tipo, com o período anterior' })
+  timeView(@CurrentUser() userId: string, @Query() query: EvolutionPeriodDto) {
+    return this.time.view(userId, query.weeks);
+  }
+
+  @Get('projects')
+  @ApiOperation({ summary: 'Quanto cada projeto aberto andou e onde o plano esperava estar hoje' })
+  projectsView() {
+    return this.projects.view();
+  }
+}

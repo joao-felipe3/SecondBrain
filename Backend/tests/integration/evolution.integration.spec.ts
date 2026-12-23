@@ -1,0 +1,143 @@
+/** Integração da tela Evolução (Fase 17, item 3): o tempo por semana sai do banco e das rotas certas. */
+import { Test } from '@nestjs/testing';
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { getConnectionToken } from '@nestjs/mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server';
+import { Types, type Connection } from 'mongoose';
+import * as request from 'supertest';
+import { EvolutionTimeService } from '@src/evolution/services/evolution-time.service';
+
+jest.setTimeout(120_000);
+
+const USER = 'default-user';
+const DAY = 86_400_000;
+/** Quarta-feira: a última semana inteira é de 14 a 20 de dezembro. */
+const NOW = new Date('2026-12-23T15:00:00.000Z');
+
+describe('Evolução (Fase 17)', () => {
+  let mongo: MongoMemoryServer;
+  let app: INestApplication;
+  let conn: Connection;
+  let time: EvolutionTimeService;
+
+  beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    process.env.MONGODB_URI = mongo.getUri('evolution');
+    process.env.GEMINI_API_KEY = 'test-key-not-used';
+    const { AppModule } = await import('@src/app.module');
+    const module = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = module.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
+    await app.init();
+    conn = app.get<Connection>(getConnectionToken());
+    time = app.get(EvolutionTimeService);
+  });
+
+  afterAll(async () => {
+    await app?.close();
+    await mongo?.stop();
+  });
+
+  beforeEach(async () => {
+    for (const name of ['pomodoro_sessions', 'tasks', 'projects']) {
+      await conn.collection(name).deleteMany({});
+    }
+  });
+
+  const work = (startedAt: string | Date, minutes: number, extra: object = {}) =>
+    conn.collection('pomodoro_sessions').insertOne({
+      userId: USER,
+      taskId: null,
+      kind: 'focus',
+      plannedSeconds: minutes * 60,
+      actualSeconds: minutes * 60,
+      completed: true,
+      startedAt: new Date(startedAt),
+      endedAt: new Date(new Date(startedAt).getTime() + minutes * 60_000),
+      ...extra,
+    });
+  const task = async (extra: object) => {
+    const _id = new Types.ObjectId();
+    await conn.collection('tasks').insertOne({ _id, userId: USER, name: 'Tarefa', ...extra });
+    return String(_id);
+  };
+
+  it('sem registros, ou só com a semana em curso, não inventa número', async () => {
+    const empty = { weeks: [], usual: null, before: null, byProject: [], byType: [] };
+    expect(await time.view(USER, 12, NOW)).toMatchObject(empty);
+    await work('2026-12-22T12:00:00.000Z', 60);
+    expect(await time.view(USER, 12, NOW)).toMatchObject({ ...empty, until: '2026-12-20' });
+  });
+
+  it('separa missão de rotina e soma por projeto e por tipo, só com semanas inteiras', async () => {
+    const project = new Types.ObjectId();
+    await conn
+      .collection('projects')
+      .insertOne({ _id: project, name: 'Monografia', userId: USER, workType: 'writing' });
+    const chapter = await task({
+      project,
+      isConcluded: true,
+      status: 'done',
+      statusUpdatedAt: new Date('2026-12-15T18:00:00.000Z'),
+    });
+    const dishes = await task({ kind: 'upkeep' });
+    await work('2026-12-03T12:00:00.000Z', 500); // semana de começo, cortada: fica de fora
+    await work('2026-12-08T12:00:00.000Z', 30, { taskId: chapter });
+    await work('2026-12-14T12:00:00.000Z', 90, { taskId: chapter });
+    await work('2026-12-14T15:00:00.000Z', 20, { taskId: dishes });
+    await work('2026-12-20T12:00:00.000Z', 40, { kind: 'tracked', taskId: 'apagada' });
+    await work('2026-12-20T16:00:00.000Z', 10, { kind: 'short-break' });
+    await work('2026-12-20T17:00:00.000Z', 99, { userId: 'outra-pessoa' });
+    await work('2026-12-21T12:00:00.000Z', 99); // semana em curso
+    expect(await time.view(USER, 12, NOW)).toEqual({
+      period: 12,
+      until: '2026-12-20',
+      weeks: [
+        { from: '2026-12-07', to: '2026-12-13', quest: 30, upkeep: 0 },
+        { from: '2026-12-14', to: '2026-12-20', quest: 130, upkeep: 20 },
+      ],
+      usual: null,
+      now: { minutes: 180, tasks: 1, activeDays: 1.5 },
+      before: null,
+      byProject: [
+        { id: String(project), name: 'Monografia', minutes: 120 },
+        { id: null, name: null, minutes: 60 },
+      ],
+      byType: [
+        { type: 'writing', minutes: 120 },
+        { type: null, minutes: 40 },
+        { type: 'maintenance', minutes: 20 },
+      ],
+    });
+  });
+
+  it('só compara com o período anterior quando o histórico cobre os dois', async () => {
+    // uma hora por semana, sempre na quarta: 8 semanas inteiras, e o dobro nas 4 últimas
+    for (let ago = 1; ago <= 8; ago += 1) {
+      await work(new Date(NOW.getTime() - ago * 7 * DAY), ago <= 4 ? 120 : 60);
+    }
+    // a primeira é numa quarta: aquela semana não entra
+    expect((await time.view(USER, 4, NOW)).before).toBeNull();
+    await work(new Date(NOW.getTime() - 9 * 7 * DAY), 60);
+    const view = await time.view(USER, 4, NOW);
+    expect(view.weeks).toHaveLength(4);
+    expect(view).toMatchObject({
+      usual: 90,
+      now: { minutes: 480, activeDays: 1 },
+      before: { minutes: 240, activeDays: 1 },
+    });
+    expect((await time.view(USER, 12, NOW)).weeks).toHaveLength(8);
+  });
+
+  it('as rotas respondem e recusam um período que não existe', async () => {
+    const http = request(app.getHttpServer());
+    const ok = await http.get('/evolution/time').expect(200);
+    expect(ok.body).toMatchObject({ period: 12, weeks: [] });
+    expect((await http.get('/evolution/time?weeks=52').expect(200)).body).toMatchObject({ period: 52 });
+    await http.get('/evolution/time?weeks=7').expect(400);
+    expect((await http.get('/evolution/projects').expect(200)).body).toEqual({
+      projects: [],
+      unmeasured: [],
+    });
+  });
+});
