@@ -14,9 +14,7 @@ testado num celular de verdade nem com os seus dados.
 | ---------- | ------------------------------------------------------------------------------------- | -------- |
 | 1. Tempo   | Horas por semana, para onde foi o tempo (projeto ou tipo) e quanto cada projeto andou | Pronta   |
 | 2. Foco    | O que mais atrapalha, em que horários, que duração funciona, energia do dia           | Pronta   |
-| 3. Tarefas | Se você prevê melhor, onde as tarefas travam e o que ajuda a destravar                | A fazer  |
-
-A aba Tarefas aparece quando a terceira etapa existir.
+| 3. Tarefas | Se você prevê melhor, onde as tarefas travam e o que ajuda a destravar                | Pronta   |
 
 ## Como os números são feitos
 
@@ -42,6 +40,15 @@ Cada gráfico tem um mínimo. Abaixo dele aparece "Ainda não sei" e o que falta
 - **A energia pesa**: a energia que você responde na Vigília, contra o foco daquele dia. Mínimo: 15 dias respondidos e 3 dias em
   dois níveis. Mostra o que aconteceu junto, não a causa.
 
+### Aba Tarefas
+
+- **Estou prevendo melhor**: tempo registrado dividido pelo previsto, na semana em que a missão terminou. Conta o tempo da tarefa
+  inteira. Mínimo: 10 missões com previsão e tempo registrado. Rotina não entra, nem o que você marcou como "Foi só desta vez".
+- **Perto do previsto**: até 25% a mais ou a menos. Existe porque a soma esconde um erro para mais e outro para menos.
+- Uma tarefa em que você trabalhou sem o relógio, ou antes de 03/12/2026, parece mais rápida do que foi.
+- **Onde travam** e **o que ajuda**: respostas da conversa curta do "Encerrar o dia". Mínimo: 6 respostas em cada um. "O que
+  ajuda" só conta o que você disse que ajudou, e não o que quer tentar na próxima.
+
 ## QA
 
 - [ ] Abrir pela gaveta do Diário: a gaveta fecha e a tela aparece com os seus dados
@@ -52,4 +59,6 @@ Cada gráfico tem um mínimo. Abaixo dele aparece "Ainda não sei" e o que falta
 - [ ] Abrir a aba Foco: os quatro gráficos aparecem, ou dizem o que falta
 - [ ] Trocar Interrupções/Telas e Foco/Distração: o gráfico e a frase mudam juntos
 - [ ] Conferir se "Em que horários?" bate com a sua rotina
+- [ ] Abrir a aba Tarefas: os três gráficos aparecem, ou dizem o que falta
+- [ ] Conferir uma tarefa terminada: o previsto e o real da semana dela fazem sentido
 - [ ] No celular, abrir por Mais → Evolução e rolar até o fim sem nada cortado
