@@ -138,9 +138,8 @@ export function extractJsonArray<T = unknown>(response: string): T[] {
     return salvaged as unknown as T[];
   }
 
-  // Nothing worked — throw with useful context
-  const preview = cleaned.slice(0, 120).replace(/\s+/g, ' ');
-  throw new Error(`Não foi possível extrair array JSON da resposta da IA. Preview: ${preview}`);
+  // sem o texto: a mensagem vai para o log, e a resposta cita tarefas e projetos
+  throw new Error(`Não foi possível extrair array JSON da resposta da IA. Tamanho: ${cleaned.length}.`);
 }
 
 /**
@@ -246,6 +245,6 @@ export function extractJsonObject<T = unknown>(response: string): T {
     return salvaged as unknown as T;
   }
 
-  const preview = cleaned.slice(0, 120).replace(/\s+/g, ' ');
-  throw new Error(`Não foi possível extrair objeto JSON da resposta da IA. Preview: ${preview}`);
+  // sem o texto: a mensagem vai para o log, e a resposta cita tarefas e projetos
+  throw new Error(`Não foi possível extrair objeto JSON da resposta da IA. Tamanho: ${cleaned.length}.`);
 }

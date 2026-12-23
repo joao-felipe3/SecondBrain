@@ -1,5 +1,5 @@
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { type LogLevel, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -7,13 +7,23 @@ import * as mongoose from 'mongoose';
 import { MongooseLoggerInterceptor } from './common/interceptors/mongoose-logger.interceptor';
 import { configureHttp } from './common/http/configure-http';
 import { assertAuthInCloud, authRequired } from './shared/auth/auth-required';
-import { envFlag, envNumber } from './config/env';
+import { envFlag, envNumber, envString } from './config/env';
 
 async function bootstrap() {
   // antes de conectar no banco: aberta para a internet sem sessão, a API nem sobe
   assertAuthInCloud();
   // quem lê o corpo é o `configureHttp`, com limite por rota
-  const app = await NestFactory.create<NestExpressApplication>(AppModule, { bodyParser: false });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+    // ao desligar, não espera os avisos ao vivo, que nunca terminam sozinhos
+    forceCloseConnections: true,
+    // o log de detalhe pode citar tarefas; na nuvem ele fica guardado fora do computador da pessoa
+    ...(envString('NODE_ENV') === 'production'
+      ? { logger: ['log', 'warn', 'error', 'fatal'] as const satisfies LogLevel[] }
+      : {}),
+  });
+  // a hospedagem encerra com SIGTERM: fecha o banco e os temporizadores antes de sair
+  app.enableShutdownHooks();
 
   // Enable global DTO validation & transformation
   app.useGlobalPipes(

@@ -1,0 +1,14 @@
+# só entra na imagem o que é listado; assim nenhum `.env`, backup ou pasta nova vai junto sem querer
+*
+!Backend
+!Frontend
+**/node_modules
+**/dist
+**/.nuxt
+**/.output
+**/coverage
+**/.env*
+**/*.log
+Backend/tests
+Frontend/tests
+Frontend/art-source

@@ -24,6 +24,7 @@ import { VitalAlertsModule } from './vital-alerts/vital-alerts.module';
 import { MongooseModule } from '@nestjs/mongoose';
 import { validateEnv } from './config/env';
 import { MongooseValidationFilter } from './common/filters/mongoose-validation.filter';
+import { HealthController } from './common/http/health.controller';
 import { DomainErrorFilter } from './common/filters/domain-error.filter';
 import { DomainEventsModule } from './shared/events/domain-events.module';
 import { ProgressModule } from './progress/progress.module';
@@ -108,6 +109,7 @@ function assertLocalMongoUriInTest(uri: string | undefined): void {
     VitalAlertsModule,
     RecoveryModule,
   ],
+  controllers: [HealthController],
   // erro de validação do Mongoose responde 400, não 500; erro do domínio vira o status do seu tipo (B-07)
   providers: [
     { provide: APP_FILTER, useClass: MongooseValidationFilter },

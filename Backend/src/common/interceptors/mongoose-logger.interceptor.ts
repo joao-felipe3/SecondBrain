@@ -12,7 +12,8 @@ export class MongooseLoggerInterceptor implements NestInterceptor {
     const now = Date.now();
     const req = context.switchToHttp().getRequest<Request>();
     const method = typeof req?.method === 'string' ? req.method : 'INTERNAL';
-    const url = typeof req?.url === 'string' ? req.url : 'HANDLER';
+    // sem a query: ela leva texto da pessoa (objetivo do projeto, pedido à IA)
+    const url = typeof req?.url === 'string' ? req.url.split('?')[0] : 'HANDLER';
 
     return next.handle().pipe(
       tap(() => {

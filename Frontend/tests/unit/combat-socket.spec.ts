@@ -41,6 +41,19 @@ describe('useCombatSocket & useCombatStore (Fase 10, Fatia 3)', () => {
     disconnectCombatSocket();
   });
 
+  it.each([
+    ['/api', `${window.location.origin}/combat`],
+    ['https://casa.exemplo.com/api', 'https://casa.exemplo.com/combat'],
+    ['http://localhost:3000', 'http://localhost:3000/combat'],
+  ])('com a API em %s, a sala continua sendo /combat', (apiBase, expected) => {
+    vi.stubGlobal('useRuntimeConfig', () => ({ public: { apiBase } }));
+    const factory = vi.fn(() => createMockSocket() as never);
+    setCombatSocketFactory(factory);
+    useCombatSocket().connect();
+    expect(factory).toHaveBeenCalledWith(expected, expect.anything());
+    vi.unstubAllGlobals();
+  });
+
   it('connects to /combat namespace and updates store on combat events', () => {
     const mockSocket = createMockSocket();
     setCombatSocketFactory(() => mockSocket as never);

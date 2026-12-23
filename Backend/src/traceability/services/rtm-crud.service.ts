@@ -121,7 +121,7 @@ export class RTMCrudService {
     const { ref, parentRef, ...restOfItem } = item;
     const dedupKey = `${item.kind}::${item.description.toLowerCase()}`;
     if (insertedDedupKeys.has(dedupKey)) {
-      this.logger.warn(`Item duplicado detectado e ignorado: ${item.description}`);
+      this.logger.warn(`Item duplicado detectado e ignorado: ${ref ?? item.kind}`);
       return null;
     }
 
