@@ -72,14 +72,15 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 - [x] Semana leve sugerida pela carga e aceita com um toque ([ADR-028](adr/028-light-week-suggestion.md)) (22).
 - [ ] Semanas pesadas e médias, e dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22).
 - [x] Tipo de trabalho por projeto, com troca na tarefa, e o tempo por tipo no painel ([ADR-026](adr/026-work-types-from-projects.md)).
-- [ ] Um ou dois atributos em foco e os outros em manutenção (23).
+- [x] Um ou dois projetos em foco e os outros em manutenção ([ADR-031](adr/031-cycle-plan.md)) (23).
 - [ ] Ajuste do plano quando a semana não sai como esperado, com o motivo e a opção de ignorar (24).
 
 ## Fatia 5: plano pessoal
 
 - [x] Mostrar o que o app já sabe da pessoa e o que ainda não sabe (27).
 - [x] Três perguntas opcionais para o que o app não observa ([ADR-030](adr/030-self-reported-baseline.md)) (27).
-- [ ] Plano de 4 a 8 semanas: uma habilidade principal, uma de apoio, uma rotina de manutenção e as métricas (28).
+- [x] Plano de 4 a 8 semanas: um projeto principal, um de apoio, um hábito para manter e as métricas
+      ([ADR-031](adr/031-cycle-plan.md)) (28).
 - [x] Coleção de técnicas "quando eu travo, eu faço X" (29).
 - [x] Um padrão confirmado pode virar uma nota de técnica, ligada ao contexto e sugerida em tarefas parecidas (30).
 
