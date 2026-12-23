@@ -16,22 +16,22 @@ describe('Skill Tree por Evidência (Fase 10, Fatia 5)', () => {
       {
         kind: 'task-completed',
         dayKey: '2026-12-01',
-        meta: { taskKind: 'quest', difficulty: 1, pomodorosPlanned: 1 },
+        meta: { taskKind: 'quest', difficulty: 1, pomodorosDid: 1 },
       },
       // Upkeep mesmo com dificuldade 4 -> NÃO conta
       {
         kind: 'task-completed',
         dayKey: '2026-12-02',
-        meta: { taskKind: 'upkeep', difficulty: 4, pomodorosPlanned: 4 },
+        meta: { taskKind: 'upkeep', difficulty: 4, pomodorosDid: 4 },
       },
       // Quest profunda (dificuldade 3) -> CONTA
       {
         kind: 'task-completed',
         dayKey: '2026-12-03',
-        meta: { taskKind: 'quest', difficulty: 3, pomodorosPlanned: 1 },
+        meta: { taskKind: 'quest', difficulty: 3, pomodorosDid: 1 },
       },
       // Bloco Maker completo -> CONTA
-      { kind: 'focus-session', dayKey: '2026-12-03', meta: { kind: 'maker', completed: true } },
+      { kind: 'focus-session', dayKey: '2026-12-03', meta: { sessionKind: 'maker', completed: true } },
     ]);
 
     expect(evidence.deepQuests).toBe(1);
@@ -45,8 +45,8 @@ describe('Skill Tree por Evidência (Fase 10, Fatia 5)', () => {
       { kind: 'task-completed', dayKey: '2026-12-01', meta: { taskKind: 'quest', difficulty: 3 } },
       { kind: 'task-completed', dayKey: '2026-12-02', meta: { taskKind: 'quest', difficulty: 4 } },
       { kind: 'task-completed', dayKey: '2026-12-03', meta: { taskKind: 'quest', difficulty: 3 } },
-      { kind: 'focus-session', dayKey: '2026-12-03', meta: { kind: 'maker', completed: true } },
-      { kind: 'focus-session', dayKey: '2026-12-04', meta: { kind: 'maker', completed: true } },
+      { kind: 'focus-session', dayKey: '2026-12-03', meta: { sessionKind: 'maker', completed: true } },
+      { kind: 'focus-session', dayKey: '2026-12-04', meta: { sessionKind: 'maker', completed: true } },
     ];
     const ledger = {
       getState: jest.fn(async () => ({ xp: 500, extra })),

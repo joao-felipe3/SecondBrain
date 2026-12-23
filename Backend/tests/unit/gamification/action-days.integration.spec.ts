@@ -1,6 +1,7 @@
 import { Types } from 'mongoose';
 import { startGameHarness, type GameHarness } from './helpers/game-harness';
 import { DEFAULT_GAME_USER_ID } from '@src/gamification/services/character.service';
+import { SkillTreeService } from '@src/gamification/services/skill-tree.service';
 import {
   PomodoroSessionLoggedEvent,
   PomodoroSessionTrackedEvent,
@@ -155,6 +156,20 @@ describe('dia com ação (Fase 6, itens 4, 10, 19 e 20)', () => {
     h.settings.gamificationPaused = true;
     await complete(DAYS[0], { kind: 'upkeep' });
     expect(await h.ledgerModel.countDocuments({ kind: 'upkeep-completed' })).toBe(0);
+  });
+});
+
+describe('provas da árvore de habilidades', () => {
+  it('lê o que o jogo grava de verdade: missões profundas, Blocos Maker e dias com ação', async () => {
+    await complete(DAYS[0], { difficult: 4 });
+    await complete(DAYS[0], { difficult: 1, pomodorosDid: 3 });
+    await complete(DAYS[0], { difficult: 1, pomodorosDid: 1 });
+    await focus(DAYS[1], 50, { kind: 'maker' });
+    await focus(DAYS[2], 50, { kind: 'maker', completed: false });
+    await complete(DAYS[3], { kind: 'upkeep', difficult: 5 });
+    await track(DAYS[4], 'a');
+    const { evidence } = await new SkillTreeService(h.ledger).getSkillTree(U);
+    expect(evidence).toEqual({ deepQuests: 2, makerBlocks: 1, activeDays: 5 });
   });
 });
 

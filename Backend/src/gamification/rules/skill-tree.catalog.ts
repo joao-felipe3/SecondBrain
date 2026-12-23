@@ -142,7 +142,7 @@ export function findSkillNode(skillId: string): SkillNodeDefinition | undefined 
 }
 
 /**
- * Extrai evidência real do livro-razão (anti-grind):
+ * Extrai evidência real dos dias com ação do livro-razão (anti-grind), pelos campos que o `GameEventsListener` grava:
  * - Micro-tarefas triviais (dificuldade < 3 e < 3 pomodoros) e upkeeps NÃO contam como Quests profundas.
  */
 export function computeSkillEvidence(
@@ -154,19 +154,20 @@ export function computeSkillEvidence(
 
   for (const entry of entries) {
     const meta = entry.meta ?? {};
+    if (entry.dayKey) activeDays.add(entry.dayKey);
     if (entry.kind === 'task-completed') {
-      if (entry.dayKey) activeDays.add(entry.dayKey);
       const taskKind = typeof meta.taskKind === 'string' ? meta.taskKind : 'quest';
       const difficulty = Number(meta.difficulty ?? 0);
-      const pomodoros = Number(meta.pomodorosPlanned ?? 0);
+      const pomodoros = Number(meta.pomodorosDid ?? 0);
       if (taskKind !== 'upkeep' && (difficulty >= 3 || pomodoros >= 3)) {
         deepQuests += 1;
       }
-    } else if (entry.kind === 'focus-session') {
-      if (entry.dayKey) activeDays.add(entry.dayKey);
-      if (meta.kind === 'maker' && meta.completed === true) {
-        makerBlocks += 1;
-      }
+    } else if (
+      entry.kind === 'focus-session' &&
+      meta.sessionKind === 'maker' &&
+      meta.completed === true
+    ) {
+      makerBlocks += 1;
     }
   }
 
