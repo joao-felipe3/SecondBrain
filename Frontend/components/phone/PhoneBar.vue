@@ -24,10 +24,22 @@
               <span v-if="item.badge" class="nav-badge">{{ item.badge }}</span>
             </component>
           </div>
-          <button type="button" class="more-sound" :aria-pressed="!isMuted" @click="toggleMute">
-            <span aria-hidden="true">{{ isMuted ? '🔇' : '🔊' }}</span>
-            {{ isMuted ? 'Sons desligados' : 'Sons ligados' }}
-          </button>
+          <div class="more-switches">
+            <button type="button" class="more-sound" :aria-pressed="!isMuted" @click="toggleMute">
+              <span aria-hidden="true">{{ isMuted ? '🔇' : '🔊' }}</span>
+              {{ isMuted ? 'Sons desligados' : 'Sons ligados' }}
+            </button>
+            <button
+              v-if="canVibrate()"
+              type="button"
+              class="more-sound"
+              :aria-pressed="vibrationOn"
+              @click="toggleVibration"
+            >
+              <span aria-hidden="true">{{ vibrationOn ? '📳' : '📴' }}</span>
+              {{ vibrationOn ? 'Vibração ligada' : 'Vibração desligada' }}
+            </button>
+          </div>
         </div>
       </div>
     </Transition>
@@ -91,6 +103,7 @@ import { useRoute } from 'vue-router';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
 import { useFocusPanel } from '~/composables/ui/useFocusPanel';
 import { guildPathOf } from '~/composables/ui/useRoomNav';
+import { canVibrate, toggleVibration, vibrationOn } from '~/composables/ui/useHaptics';
 import { openSearch } from '~/composables/ui/useSearchPalette';
 import { openSettings } from '~/composables/ui/useSettingsDialog';
 import { openWeeklyReview } from '~/composables/ui/useWeeklyReviewDialog';
@@ -313,14 +326,19 @@ onBeforeUnmount(() => document.removeEventListener('keydown', onKeydown));
   line-height: 1.1;
 }
 
+.more-switches {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
 .more-sound {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 100%;
   min-height: 44px;
-  margin-top: 8px;
   color: #dcc6a0;
   font: 500 0.85rem var(--font-guild-body);
 }

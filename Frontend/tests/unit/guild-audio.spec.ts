@@ -3,6 +3,7 @@ import {
   isAmbientPlaying,
   isMuted,
   noiseBuffer,
+  restoreMuted,
   withRunningContext,
 } from '~/composables/audio/audioEngine';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
@@ -151,6 +152,22 @@ describe('useGuildAudio (API única sobre o motor e os sons de cada sala)', () =
 });
 
 describe('audioEngine', () => {
+  it('o mudo é lembrado neste aparelho depois de recarregar', () => {
+    window.localStorage.removeItem('guild-muted');
+    restoreMuted();
+    expect(isMuted.value).toBe(false); // quem nunca mexeu ouve os sons
+
+    const { toggleMute } = useGuildAudio();
+    toggleMute();
+    isMuted.value = false; // a página recarregou
+    restoreMuted();
+    expect(isMuted.value).toBe(true);
+
+    toggleMute();
+    restoreMuted();
+    expect(isMuted.value).toBe(false);
+  });
+
   it('withRunningContext só renderiza com som ligado', () => {
     const render = vi.fn();
     withRunningContext(render);
