@@ -48,7 +48,9 @@
         :style="expanded ? undefined : rectStyle(DAY_RECTS.scroll)"
         aria-label="Linha do tempo do dia"
       >
-        <p v-if="!day.budget.value" class="empty">Lendo a rotina do dia…</p>
+        <p v-if="!day.budget.value" class="empty">
+          {{ offline ? 'A rotina aparece quando a conexão voltar.' : 'Lendo a rotina do dia…' }}
+        </p>
         <DayNow
           v-else-if="showNow"
           :state="now"
@@ -280,6 +282,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
+import { offline } from '~/composables/offline/connection';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import { useDay } from '~/features/day/composables/useDay';
 import { useDayClosing } from '~/features/day/composables/useDayClosing';

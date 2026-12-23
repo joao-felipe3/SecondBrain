@@ -1,4 +1,4 @@
-//! A trava das fontes (extensão da Fase 6, ADR-026): o que está trancado agora e o que um passe abriu. A ordem é
+//! A trava das fontes (extensão da Fase 6, ADR-027): o que está trancado agora e o que um passe abriu. A ordem é
 //! emergência, foco e contrato, passe e, por fim, a trava.
 
 use serde::{Deserialize, Serialize};

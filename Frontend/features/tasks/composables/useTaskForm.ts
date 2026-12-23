@@ -4,6 +4,7 @@
 import { computed, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { useSettings } from '~/composables/useSettings';
+import { WORK_TYPES, inheritedWorkType } from '~/composables/utils/workType';
 
 interface TaskFormProps {
   task: any;
@@ -204,6 +205,18 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
       props.task.pillar = value;
     },
   });
+  /** O tipo só desta tarefa; a primeira opção (`null`) diz o que ela herda. O projeto aqui é o nome dele. */
+  const workType = computed({
+    get: () => props.task.workType ?? null,
+    set: (value: string | null) => {
+      props.task.workType = value;
+    },
+  });
+  const workTypeOptions = computed(() => {
+    const project = (props.projects || []).find((p) => p.name && p.name === props.task.project);
+    return [{ title: inheritedWorkType(taskKind.value, project), value: null }, ...WORK_TYPES];
+  });
+
   const { effective: effectiveSettings } = useSettings();
   const isDeepQuest = computed(() => {
     if (taskKind.value !== 'quest') return false;
@@ -354,6 +367,8 @@ export function useTaskForm(props: TaskFormProps, { isHabit, onValid, saveLabel 
     pillarOptions,
     taskKind,
     taskPillar,
+    workType,
+    workTypeOptions,
     isDeepQuest,
     isFormValid,
   };

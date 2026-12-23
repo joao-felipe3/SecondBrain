@@ -1,4 +1,5 @@
 import { Schema, Document } from 'mongoose';
+import { WORK_TYPES, type WorkType } from '../../shared/domain/work-type';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import { trackChanges } from '../../shared/live/change-feed';
 
@@ -48,6 +49,8 @@ export interface ProjectDocument extends Document {
   githubRepo?: string;
   /** Modo narrativo do projeto: Jornada em 4 Atos ou Arco de Treino em 3 Atos (Fase 10, Fatia 6). */
   narrativeMode?: 'journey' | 'training-arc';
+  /** Tipo de trabalho das tarefas do projeto (ADR-026). */
+  workType?: WorkType;
 }
 
 export const ProjectSchema = new Schema<ProjectDocument>({
@@ -122,6 +125,7 @@ export const ProjectSchema = new Schema<ProjectDocument>({
   },
   githubRepo: { type: String, required: false, default: undefined },
   narrativeMode: { type: String, enum: ['journey', 'training-arc'], default: 'journey' },
+  workType: { type: String, enum: WORK_TYPES },
 });
 
 // avisa as visões ao vivo e o cache das leituras a cada gravação (Fase 7, Onda C)

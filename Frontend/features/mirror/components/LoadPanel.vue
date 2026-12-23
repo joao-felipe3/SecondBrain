@@ -49,6 +49,19 @@
         uma estimativa.
       </p>
     </template>
+    <div v-if="view?.byType.length" class="block">
+      <h4>Tipos de trabalho</h4>
+      <p class="hint">Últimos 7 dias, até ontem.</p>
+      <ul class="types">
+        <li v-for="{ type, minutes } in view.byType" :key="type ?? 'none'">
+          <span>{{ workTypeTitle(type) }}</span>
+          <strong>{{ duration(minutes) }}</strong>
+        </li>
+      </ul>
+      <p v-if="view.byType.some(({ type }) => type === null)" class="hint">
+        Para diminuir o “Sem tipo”, escolha o tipo na edição do projeto ou da tarefa.
+      </p>
+    </div>
     <p v-if="view" class="hint">
       Isto compara a sua semana só com o seu próprio costume. Não é uma avaliação de saúde: se o cansaço
       não passa, procure um profissional.
@@ -59,6 +72,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useApi } from '~/composables/api/useApi';
+import { workTypeTitle } from '~/composables/utils/workType';
 import { duration } from '~/features/journal/utils/journal';
 import { ZONE_TEXT, missingText, weekLabel, type LoadView } from '~/features/mirror/utils/load';
 
@@ -77,6 +91,14 @@ onMounted(load);
 
 <style scoped src="./mirrorPanel.css"></style>
 <style scoped>
+.types {
+  gap: 0.2rem;
+}
+.types li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
 .numbers {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

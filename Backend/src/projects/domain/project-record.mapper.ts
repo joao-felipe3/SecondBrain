@@ -1,3 +1,4 @@
+import { workTypeOf } from '../../shared/domain/work-type';
 import { DEFAULT_USER_ID } from '../../shared/user/default-user';
 import {
   compact,
@@ -36,6 +37,7 @@ export const PROJECT_FIELDS: readonly string[] = [
   'archivedByCycle',
   'githubRepo',
   'narrativeMode',
+  'workType',
   'smartObjective',
   'shortTermGoal',
   'midTermGoal',
@@ -109,6 +111,7 @@ export function toProjectCore(raw: Raw): ProjectCoreContext {
         : undefined,
     githubRepo: textOf(raw.githubRepo),
     narrativeMode: raw.narrativeMode === 'training-arc' ? 'training-arc' : 'journey',
+    workType: workTypeOf(raw.workType),
   });
 }
 

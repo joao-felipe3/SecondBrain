@@ -120,7 +120,7 @@ e, no que mudou, conta as palavras.
 
 ## Trava das fontes (extensão da Fase 6)
 
-O combinado está na [ADR-026](../Project/adr/026-source-lock-opened-by-rewards.md), e a ordem do que ganha do quê, em `lock.rs`.
+O combinado está na [ADR-027](../Project/adr/027-source-lock-opened-by-rewards.md), e a ordem do que ganha do quê, em `lock.rs`.
 
 - As fontes das recompensas ficam cobertas do acordar até o encerramento do dia, na hora em que aparecem, sem "deixar passar"
   nem "5 minutos e volto". Fechar a tela ou não responder também é voltar: o app é minimizado, nunca fechado à força.

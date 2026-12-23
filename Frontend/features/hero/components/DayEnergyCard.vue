@@ -47,7 +47,10 @@
     </template>
 
     <template v-else>
-      <p class="summary" role="status">
+      <p v-if="view.level === null" class="summary" role="status">
+        Respostas guardadas neste aparelho. A Energia de hoje aparece quando a conexão voltar.
+      </p>
+      <p v-else class="summary" role="status">
         Começou em <strong>{{ view.level }}/100</strong>
         <template v-if="view.average !== null"> · média recente {{ view.average }}</template>
         <template v-else> · ainda aprendendo a sua média</template>
@@ -88,7 +91,7 @@
         </div>
       </div>
 
-      <p class="note">
+      <p v-if="view.level !== null" class="note">
         <template v-if="view.rested">Descansado: +50% de XP hoje. </template>
         <button type="button" class="link" @click="edit">
           {{ view.source === 'slider' ? 'Fazer o check-in completo' : 'Corrigir' }}

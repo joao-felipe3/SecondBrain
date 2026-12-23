@@ -1,3 +1,5 @@
+import type { WorkType } from '~/composables/utils/workType';
+
 export interface Project {
   _id?: string;
   id?: string;
@@ -18,5 +20,7 @@ export interface Project {
   taskCount?: number;
   /** `routine`: o projeto padrão das tarefas do dia a dia (sem prazo, ondas nem WBS) */
   kind?: 'goal' | 'routine';
+  /** Tipo de trabalho que as tarefas do projeto herdam. */
+  workType?: WorkType | null;
   [key: string]: any;
 }

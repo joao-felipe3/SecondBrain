@@ -59,7 +59,7 @@ Precisa de algumas semanas de respostas da Fatia 2.
 - [x] Procrastinação: hora, tipo de tarefa, energia baixa e tarefa ambígua como gatilhos (21).
 - [x] Propor "se X, então Y", que só vira regra ativa com confirmação (19, 21).
 - [ ] Ansiedade ou evitação: uma intervenção guiada, registrando qual funcionou (18).
-- [ ] Aviso ao criar tarefa vaga, quando "Definição Ruim" se repetir (16).
+- [x] Aviso ao criar tarefa vaga, quando "Definição Ruim" se repetir; nunca bloqueia (16).
 
 ## Fatia 4: carga e periodização
 
@@ -69,6 +69,7 @@ Também precisa de histórico: a carga crônica olha cerca de 6 semanas para tr�
 - [x] Painel semanal com aviso de excesso e sugestão de descanso. Não é diagnóstico de saúde, e a tela diz isso (26).
 - [x] Sem histórico suficiente, dizer que ainda não sabe, em vez de mostrar um número (26).
 - [ ] Semanas pesadas, médias e leves, com dias de recuperação, junto dos Blocos Maker e das Quests de Recuperação (22).
+- [x] Tipo de trabalho por projeto, com troca na tarefa, e o tempo por tipo no painel ([ADR-026](adr/026-work-types-from-projects.md)).
 - [ ] Um ou dois atributos em foco e os outros em manutenção (23).
 - [ ] Ajuste do plano quando a semana não sai como esperado, com o motivo e a opção de ignorar (24).
 

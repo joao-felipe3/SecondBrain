@@ -61,7 +61,7 @@ export class CharacterController {
   @Post(':userId/check-in')
   @ApiOperation({ summary: 'Check-in manual: produtivo, neutro ou distração (no máximo um por hora)' })
   checkIn(@Param('userId') userId: string, @Body() body: CheckInDto) {
-    return this.character.checkIn(userId, body.mood);
+    return this.character.checkIn(userId, body.mood, new Date(), body.at);
   }
 
   @Get(':userId/classes')
@@ -99,7 +99,7 @@ export class CharacterController {
   @Post(':userId/day-checkin')
   @ApiOperation({ summary: 'Check-in da manhã: sono e disposição viram a Energia do dia (Fase 14)' })
   dayCheckIn(@Param('userId') userId: string, @Body() body: DayCheckInDto) {
-    return this.character.dayCheckIn(userId, body);
+    return this.character.dayCheckIn(userId, body, new Date(), body.at);
   }
 
   @Post(':userId/day-mode')

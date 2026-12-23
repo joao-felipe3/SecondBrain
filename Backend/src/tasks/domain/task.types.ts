@@ -8,6 +8,8 @@
  * banco, como legado, e o repositório não os lê nem grava.
  */
 
+import type { WorkType } from '../../shared/domain/work-type';
+
 export type TaskStatus = 'todo' | 'doing' | 'review' | 'done';
 export type RecurringState = 'pending' | 'completed' | 'skipped';
 /** Situação da série de um hábito, guardada no modelo dela. Sem o campo, a série está ativa. */
@@ -131,6 +133,8 @@ export const DEFAULT_UPKEEP_PILLAR: TaskPillar = 'order';
 export interface TaskClassificationContext {
   kind?: TaskKind;
   pillar?: TaskPillar;
+  /** Escolhido só para esta tarefa; sem ele, vale o do projeto (`resolveWorkType`). */
+  workType?: WorkType;
   /** Âncora a que a tarefa está presa (Fase 9, Fatia 2): id do bloco da rotina ou `manual:...`, e o dia dela. */
   anchorBlockId?: string;
   anchorDay?: string;

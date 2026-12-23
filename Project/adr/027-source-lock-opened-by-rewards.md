@@ -1,4 +1,4 @@
-# ADR-026: Trava das fontes, aberta por recompensas (extensão da Fase 6)
+# ADR-027: Trava das fontes, aberta por recompensas (extensão da Fase 6)
 
 - **Status**: 📝 Proposto
 - **Data**: 2026-12-23

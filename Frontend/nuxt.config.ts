@@ -2,6 +2,7 @@
 import { resolve } from 'path';
 import vuetify from 'vite-plugin-vuetify';
 import { visualizer } from 'rollup-plugin-visualizer';
+import { writePrecache } from './build/precache';
 import { prunePublicDir } from './build/prunePublic';
 
 export default defineNuxtConfig({
@@ -68,7 +69,17 @@ export default defineNuxtConfig({
   app: {
     pageTransition: { name: 'guild-fade', mode: 'out-in' },
     head: {
+      meta: [
+        { name: 'theme-color', content: '#1a0f0a' },
+        { name: 'mobile-web-app-capable', content: 'yes' },
+        // o iPhone não lê estes dois do manifesto
+        { name: 'apple-mobile-web-app-title', content: 'SecondBrain' },
+        { name: 'apple-mobile-web-app-status-bar-style', content: 'black' },
+      ],
       link: [
+        { rel: 'manifest', href: '/manifest.webmanifest' },
+        { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
+        { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
         {
           rel: 'stylesheet',
           href: 'https://fonts.googleapis.com/css2?family=Poppins:wght@100;200;300;400;500;600;700;800;900&display=swap',
@@ -101,11 +112,14 @@ export default defineNuxtConfig({
     hooks: {
       // as fontes da arte (PNGs grandes de `public/`) ficam no repositório, mas não vão para o servidor
       compiled(nitro) {
-        if (nitro.options.dev) return;
+        // o `nuxt generate` passa aqui duas vezes: na primeira, só do pré-render, a saída ainda não existe
+        if (nitro.options.dev || nitro.options.preset === 'nitro-prerender') return;
         const { removed, bytes } = prunePublicDir(nitro.options.output.publicDir);
         console.log(
           `[build] public podada: ${removed} arquivos de arte fonte, ${(bytes / 1048576).toFixed(1)} MB`,
         );
+        const { version, count } = writePrecache(nitro.options.output.publicDir);
+        console.log(`[build] app sem internet: ${count} arquivos, versão ${version}`);
       },
     },
     routeRules: {

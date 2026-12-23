@@ -1,6 +1,8 @@
 // Carga de trabalho (Fase 15B, Fatia 4): tipos e textos, sem Vue.
+import type { WorkType } from '~/composables/utils/workType';
+
 export type LoadZone = 'light' | 'steady' | 'high' | 'excess';
-export type LoadView =
+export type LoadView = { byType: Array<{ type: WorkType | null; minutes: number }> } & (
   | { status: 'learning'; days: number; worked: number; needDays: number; needWorked: number }
   | {
       status: 'ready';
@@ -10,7 +12,8 @@ export type LoadView =
       zone: LoadZone;
       weeks: Array<{ from: string; to: string; load: number; minutes: number }>;
       rated: number;
-    };
+    }
+);
 
 export const ZONE_TEXT: Record<LoadZone, { title: string; advice: string }> = {
   light: {

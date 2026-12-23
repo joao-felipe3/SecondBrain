@@ -164,6 +164,17 @@ describe('Capa do livro (como estou hoje)', () => {
     await w.find('select.edit-status').setValue('completed');
     expect(w.emitted('update-field')).toContainEqual(['status', 'completed']);
   });
+
+  it('editando, parte do que já estava salvo; "sem tipo" apaga o tipo de trabalho', async () => {
+    const saved = { workType: 'study', narrativeMode: 'training-arc', githubRepo: 'dono/repo' };
+    const w = await open({ editing: true, project: { ...project, ...saved } });
+    const value = (selector: string) => (w.find(selector).element as HTMLInputElement).value;
+    expect(value('.edit-work-type')).toBe('study');
+    expect(value('.edit-narrative-mode')).toBe('training-arc');
+    expect(value('.edit-github-repo')).toBe('dono/repo');
+    await w.find('.edit-work-type').setValue('');
+    expect(w.emitted('update-field')).toContainEqual(['workType', null]);
+  });
 });
 
 describe('Objetivo SMART', () => {

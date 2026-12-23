@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue';
 import { useApiFetch } from '~/composables/useApiFetch';
+import { newLocalId, outboxItems, sendOrKeep } from '~/composables/offline/outbox';
 import { useSettings } from '~/composables/useSettings';
 import { getUserId } from '~/composables/utils/userId';
 import { useTaskStore } from '~/stores/task';
@@ -26,6 +27,13 @@ export function useBrainDump() {
 
   const isEnabled = computed(() => effective.value.enabledModules?.brainDump !== false);
 
+  /** O que foi anotado sem internet e ainda está só neste aparelho. */
+  const waiting = computed(() =>
+    outboxItems.value
+      .filter((item) => item.kind === 'brain-dump')
+      .map((item) => ({ id: item.id, text: String(item.body.text ?? '') })),
+  );
+
   async function refresh() {
     if (!isEnabled.value) return;
     loading.value = true;
@@ -43,14 +51,26 @@ export function useBrainDump() {
     }
   }
 
-  async function capture(text: string, source: 'manual' | 'focus-intrusion' = 'manual') {
+  async function capture(
+    text: string,
+    source: BrainDumpEntry['source'] = 'manual',
+  ): Promise<Pick<BrainDumpEntry, '_id' | 'text' | 'source' | 'status' | 'createdAt'> | null> {
     const clean = text.trim();
     if (!clean) return null;
+    const path = `/cognitive/${getUserId()}/brain-dump`;
+    const at = new Date().toISOString();
+    const body = { text: clean, source, clientId: newLocalId() };
     try {
-      const created = await post<BrainDumpEntry>(`/cognitive/${getUserId()}/brain-dump`, {
-        text: clean,
-        source,
+      const result = await sendOrKeep(() => post<BrainDumpEntry>(path, body), {
+        kind: 'brain-dump',
+        method: 'POST',
+        path,
+        body: { ...body, capturedAt: at },
+        at,
       });
+      if (result.kept)
+        return { _id: body.clientId, text: clean, source, status: 'inbox', createdAt: at };
+      const created = result.data;
       if (created?._id) {
         if (filter.value === 'inbox') items.value = [created, ...items.value];
         counts.value = { ...counts.value, inbox: counts.value.inbox + 1 };
@@ -99,6 +119,7 @@ export function useBrainDump() {
     loading,
     filter,
     items,
+    waiting,
     counts,
     refresh,
     capture,
