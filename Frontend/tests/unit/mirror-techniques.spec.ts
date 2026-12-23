@@ -1,6 +1,6 @@
 // Técnicas pessoais e retrato (Fase 15B, Fatia 5).
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { flushPromises, mount } from '@vue/test-utils';
+import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 
 const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn(), remove: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
@@ -12,6 +12,8 @@ vi.mock('~/composables/api/useApi', () => ({
   }),
 }));
 
+import PortraitSection from '~/features/mirror/components/PortraitSection.vue';
+import { saidText } from '~/features/mirror/utils/selfProfile';
 import TaskTechniques from '~/features/mirror/components/TaskTechniques.vue';
 import TechniquesSection from '~/features/mirror/components/TechniquesSection.vue';
 import {
@@ -36,7 +38,7 @@ const open = async (items: TechniqueView[]) => {
   await flushPromises();
   return wrapper;
 };
-const press = async (wrapper: Awaited<ReturnType<typeof open>>, text: string) => {
+const press = async (wrapper: VueWrapper<any>, text: string) => {
   await wrapper
     .findAll('button')
     .find((b) => b.text() === text)!
@@ -67,6 +69,7 @@ describe('textos', () => {
       focusMinutesPerWeek: null,
       concluded: 0,
       postponed: 0,
+      said: null,
     };
     expect(portraitText(empty).known).toEqual([]);
     expect(portraitText(empty).missing).toHaveLength(5);
@@ -83,6 +86,70 @@ describe('textos', () => {
     expect(full.missing).toEqual([]);
     expect(full.known).toContain('Você foca mais de manhã: 75% do tempo de foco.');
     expect(full.known).toContain('Você dá nota 4,2 de 5 às suas sessões.');
+  });
+});
+
+describe('o que a pessoa conta de si', () => {
+  const said = {
+    goal: 'Terminar o TCC',
+    limits: ['interruptions' as const],
+    bestTime: 'morning' as const,
+  };
+  const portrait = (extra: object = {}) => ({ windowDays: 60, bestPeriod: null, said: null, ...extra });
+  const openPortrait = async (view: object) => {
+    http.get.mockImplementation(() => ok(view));
+    const wrapper = mount(PortraitSection);
+    await flushPromises();
+    return wrapper;
+  };
+
+  it('põe a hora contada ao lado da observada só quando elas diferem', () => {
+    expect(saidText(null, 3)).toEqual([]);
+    expect(saidText(said, 1)).toEqual([
+      'Objetivo: Terminar o TCC',
+      'Atrapalha a rotina: interrupções.',
+      'Você acha que rende mais de manhã.',
+    ]);
+    expect(saidText(said, 3).at(-1)).toBe('Você acha que rende mais de manhã, mas foca mais à noite.');
+  });
+
+  it('não abre as perguntas sozinho; guarda só o que foi respondido', async () => {
+    const wrapper = await openPortrait(portrait());
+    expect(wrapper.find('form').exists()).toBe(false);
+    await press(wrapper, 'Completar');
+    await press(wrapper, 'Sono irregular');
+    await press(wrapper, 'À noite');
+    await press(wrapper, 'À noite');
+    http.post.mockImplementation(() =>
+      ok({ said: { goal: null, limits: ['irregular-sleep'], bestTime: null } }),
+    );
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith('/mirror/portrait', {
+      goal: '',
+      limits: ['irregular-sleep'],
+      bestTime: null,
+    });
+    expect(wrapper.text()).toContain('Atrapalha a rotina: sono irregular.');
+    expect(wrapper.text()).toContain('Completar');
+  });
+
+  it('respondidas as três, só oferece mudar; no erro, o que foi digitado fica', async () => {
+    const wrapper = await openPortrait(portrait({ said }));
+    expect(wrapper.text()).not.toContain('Completar');
+    await press(wrapper, 'Mudar');
+    expect(wrapper.findAll('[aria-pressed="true"]').map((b) => b.text())).toEqual([
+      'Interrupções',
+      'De manhã',
+    ]);
+    await wrapper.find('input').setValue('Passar no concurso');
+    http.post.mockImplementation(() => Promise.resolve({ data: null, error: { status: 500 } }));
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+    expect(wrapper.find('input').element.value).toBe('Passar no concurso');
+    expect(wrapper.text()).toContain('Não foi possível guardar');
+    await press(wrapper, 'Cancelar');
+    expect(wrapper.text()).toContain('Objetivo: Terminar o TCC');
   });
 });
 
