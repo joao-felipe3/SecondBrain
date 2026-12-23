@@ -120,6 +120,23 @@ describe('GeminiExecutorService', () => {
     });
   });
 
+  it('a busca na web chama a v1beta: a v1, padrão do SDK, não tem os modelos em prévia', async () => {
+    process.env.NODE_ENV = 'development';
+    const answer = { candidates: [{ content: { parts: [{ text: 'Pratique todo dia' }] } }] };
+    const http = jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(async () => new Response(JSON.stringify(answer), { status: 200 }));
+    try {
+      const found = await service.searchGrounded('melhor método', { model: 'gemini-3.1-pro-preview' });
+      expect(found.text).toBe('Pratique todo dia');
+      const target = http.mock.calls[0][0];
+      const url = target instanceof Request ? target.url : target.toString();
+      expect(url).toContain('/v1beta/models/gemini-3.1-pro-preview:generateContent');
+    } finally {
+      http.mockRestore();
+    }
+  });
+
   it('should fallback to base model when strong model budget is exhausted', () => {
     // Max calls is 2
     (service as any).strongModelCallsUsed = 2;

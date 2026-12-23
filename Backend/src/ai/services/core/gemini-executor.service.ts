@@ -445,7 +445,11 @@ export class GeminiExecutorService {
     if (isTestEnv()) throw new Error('Gemini desabilitado em ambiente de teste');
     const model = this.pickSearchModel(options?.model);
     const { GoogleGenAI } = await import('@google/genai');
-    const client = new GoogleGenAI({ apiKey: this.apiKey });
+    // este SDK usa a `v1` por padrão, que não tem os modelos em prévia (404); o outro SDK já usa a `v1beta`
+    const client = new GoogleGenAI({
+      apiKey: this.apiKey,
+      httpOptions: { apiVersion: 'v1beta' },
+    });
     const maxOutputTokens = options?.maxOutputTokens ?? 8192;
     const inputTokens = estimateTokens(prompt);
     const charge = await this.spend.reserve({
