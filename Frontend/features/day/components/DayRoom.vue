@@ -333,15 +333,19 @@ import DayDurabilityHud from '~/features/day/components/DayDurabilityHud.vue';
 import MakerBlockDialog from '~/features/pomodoro/components/MakerBlockDialog.vue';
 import MakerCooldownDialog from '~/features/pomodoro/components/MakerCooldownDialog.vue';
 import { useDurability } from '~/composables/useDurability';
+import { useHelpOffer } from '~/composables/useHelpOffer';
 
 const insightsOpen = ref(false);
 const freshStartOpen = ref(false);
 const { effective: daySettings } = useSettings();
 const freshStartEnabled = computed(() => daySettings.value.enabledModules?.freshStart !== false);
 const { get: apiGet } = useApiFetch();
+/** O recomeço não disputa com a ajuda de um dia ruim; o ritual continua na placa da sala. */
+const { help } = useHelpOffer();
+const { ensureCharacter } = useCharacter();
 import { useMakerBlock } from '~/features/pomodoro/composables/useMakerBlock';
 import { useMonitoring } from '~/composables/useMonitoring';
-import { currentCharacter } from '~/composables/useCharacter';
+import { currentCharacter, useCharacter } from '~/composables/useCharacter';
 
 const monitoring = useMonitoring();
 const unlockedSkillsCount = computed(
@@ -623,8 +627,11 @@ onMounted(() => {
     void apiGet<{ detected?: boolean; milestoneLabel?: string | null }>(
       `/cognitive/${getUserId()}/fresh-start/status?tzOffsetMinutes=${new Date().getTimezoneOffset()}`,
     )
-      .then((res) => {
-        if (res?.detected) {
+      .then(async (res) => {
+        if (!res?.detected) return;
+        // sem o personagem ainda não dá para saber se há outra ajuda na vez
+        await ensureCharacter().catch(() => undefined);
+        if (!help.value) {
           say(`🌅 ${res.milestoneLabel || 'Marco de Recomeço'} detectado!`, [
             { label: 'Abrir Ritual', run: () => (freshStartOpen.value = true) },
             { label: 'Por que isto?', run: () => openWhy('fresh-start') },

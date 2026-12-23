@@ -105,16 +105,18 @@ const TELAS = {
   'light-week': {
     name: 'Semana leve',
     why: () =>
-      'A sua carga recente está bem acima do seu costume, ou ficou acima dele por três semanas seguidas.',
+      'A sua carga recente está bem acima do seu costume, ou ficou acima dele por três semanas seguidas. Espera se outra ajuda já estiver na vez.',
   },
   'small-wins': {
     name: 'Modo vitórias pequenas',
-    why: () => 'Os últimos 3 dias fecharam sem nenhuma tarefa concluída.',
+    why: () =>
+      'Os últimos 3 dias fecharam sem nenhuma tarefa ou manutenção concluída. Espera se outra ajuda já estiver na vez.',
     needs: 'game',
   },
   'fresh-start': {
     name: 'Marco de recomeço',
-    why: () => 'Hoje é segunda-feira, dia 1º ou o dia seguinte a um feriado.',
+    why: () =>
+      'Hoje é segunda-feira, dia 1º ou o dia seguinte a um feriado, e nenhuma outra ajuda está na vez.',
     key: 'freshStart',
   },
   'guardian-rule': {

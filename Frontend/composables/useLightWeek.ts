@@ -11,6 +11,9 @@ export interface LightWeekPeriod {
 /** A última aceita, mesmo já terminada. Só o navegador preenche, com a resposta do servidor. */
 export const currentLightWeek = ref<LightWeekPeriod | null>(null);
 
+/** O painel de carga está aberto e oferece uma semana leve. */
+export const lightWeekOffered = ref(false);
+
 /** O período, se ele cobre `date`. */
 export function lightWeekOn(date: string): LightWeekPeriod | null {
   const week = currentLightWeek.value;

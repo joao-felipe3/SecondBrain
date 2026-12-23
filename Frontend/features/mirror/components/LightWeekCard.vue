@@ -12,7 +12,7 @@
     </div>
     <p v-if="failed" class="hint" role="status">Não foi possível guardar agora.</p>
   </div>
-  <div v-else-if="week.offer && isOn('light-week')" class="card light-week">
+  <div v-else-if="week.offer && isOn('light-week') && help === 'light-week'" class="card light-week">
     <strong>Quer fazer uma semana leve?</strong>
     <p v-if="week.offer.reason === 'streak'">Suas últimas três semanas ficaram acima do costume.</p>
     <p>
@@ -33,11 +33,14 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
+import { useHelpOffer } from '~/composables/useHelpOffer';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
 import { dayLabel, type LightWeekView } from '~/features/mirror/utils/load';
 
 const { isOn } = useSuggestions();
+/** Num dia ruim, uma oferta por vez. */
+const { help } = useHelpOffer();
 
 defineProps<{ week: LightWeekView }>();
 const emit = defineEmits<{ change: [week: LightWeekView] }>();

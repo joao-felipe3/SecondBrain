@@ -43,6 +43,7 @@
         :state="durabilityState"
         :busy="durabilityBusy"
         compact
+        :hide-debt="help !== null"
         @sleep="recordSleep"
         @bypass="bypassDurability"
       />
@@ -75,7 +76,7 @@
         <button type="button" class="mini-btn" @click="stopSmallWins()">Encerrar agora</button>
       </div>
       <div
-        v-else-if="character.smallWins?.offered && isOn('small-wins')"
+        v-else-if="character.smallWins?.offered && help === 'small-wins'"
         class="callout is-wins"
         role="status"
       >
@@ -175,7 +176,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
-import { useSuggestions } from '~/composables/useSuggestions';
+import { useHelpOffer } from '~/composables/useHelpOffer';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
 import DurabilityPanel from '~/features/durability/components/DurabilityPanel.vue';
 import HeroClassSelector from '~/features/hero/components/HeroClassSelector.vue';
@@ -186,7 +187,8 @@ import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 import { deltaLabel, hpPercent, untilLabel, type LedgerEntryView } from '~/composables/utils/character';
 
-const { isOn } = useSuggestions();
+/** Num dia ruim, uma oferta por vez: as outras esperam a da vez ser resolvida. */
+const { help } = useHelpOffer();
 
 /**
  * `part`: mostra só um pedaço (a ficha usa uma aba por pedaço, para não precisar rolar). Sem `part`, mostra tudo.

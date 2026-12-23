@@ -71,11 +71,11 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { workTypeTitle } from '~/composables/utils/workType';
 import { duration } from '~/features/journal/utils/journal';
-import { currentLightWeek } from '~/composables/useLightWeek';
+import { currentLightWeek, lightWeekOffered } from '~/composables/useLightWeek';
 import LightWeekCard from '~/features/mirror/components/LightWeekCard.vue';
 import {
   ZONE_TEXT,
@@ -100,6 +100,16 @@ function setLightWeek(lightWeek: LightWeekView) {
   view.value = { ...view.value!, lightWeek };
   currentLightWeek.value = lightWeek.active;
 }
+
+watch(
+  () => !!view.value?.lightWeek?.offer,
+  (offered) => {
+    lightWeekOffered.value = offered;
+  },
+);
+onBeforeUnmount(() => {
+  lightWeekOffered.value = false;
+});
 
 onMounted(load);
 </script>

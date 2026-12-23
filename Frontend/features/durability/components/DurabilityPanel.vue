@@ -65,7 +65,7 @@
       </div>
     </div>
 
-    <div v-if="state.debt" class="callout is-debt" role="status">
+    <div v-if="state.debt && !hideDebt" class="callout is-debt" role="status">
       <p class="callout-title">Dívida de manutenção: hora de reforçar a base</p>
       <ul class="debt-list">
         <li v-for="(item, idx) in state.debt.suggestions" :key="idx">
@@ -74,7 +74,7 @@
       </ul>
     </div>
 
-    <p v-else-if="state.noDataDays" class="no-data-note" role="status">
+    <p v-else-if="!state.debt && state.noDataDays" class="no-data-note" role="status">
       Sem dados há {{ state.noDataDays }} dias — registre seu sono ou conclua um Upkeep para calibrar os
       pilares.
     </p>
@@ -88,6 +88,8 @@ const props = defineProps<{
   state: DurabilityState | null;
   compact?: boolean;
   busy?: boolean;
+  /** Outra ajuda está na vez (`useHelpOffer`). */
+  hideDebt?: boolean;
 }>();
 
 const emit = defineEmits<{

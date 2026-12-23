@@ -185,6 +185,8 @@ const signals = ref<ContextSignalView[]>([]);
 const rules = ref<MonitoringPrivacyRuleView[]>([]);
 const ifThenRules = ref<IfThenRuleView[]>([]);
 const interventions = ref<InterventionLogView[]>([]);
+/** Os avisos à espera de resposta, para quem só lê. */
+export const pendingInterventions = computed(() => interventions.value);
 const emaSummary = ref<EmaSummaryView | null>(null);
 const guardian = ref<GuardianConfigView | null>(null);
 /** Segundos de hoje por categoria; `null` enquanto ninguém pediu. */
