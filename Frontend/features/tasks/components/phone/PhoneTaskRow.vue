@@ -23,6 +23,11 @@
         <button type="button" class="row-btn" :disabled="isLoading" @click="skip">Pular</button>
       </template>
     </div>
+    <div v-if="startHelp" class="row-actions">
+      <button type="button" class="row-btn" @click="openStart">
+        {{ startHelp.status === 'asking' ? 'Ajudou a começar?' : 'Difícil começar?' }}
+      </button>
+    </div>
   </article>
 </template>
 
@@ -35,10 +40,18 @@ import { useHabitCard } from '~/features/tasks/composables/useHabitCard';
 import { streakUnit } from '~/composables/utils/habitRule';
 import { priorityBucket } from '~/composables/utils/taskFilters';
 import { isTaskDone } from '~/composables/utils/taskDates';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { useTaskStore } from '~/stores/task';
 
 const props = defineProps<{ task: any; projects: any[] }>();
 const emit = defineEmits<{ open: []; 'habit-complete': [id: string]; 'habit-skip': [id: string] }>();
+
+const { helpOf, request: requestStart } = useStartHelps();
+const startHelp = computed(() => helpOf(props.task));
+function openStart() {
+  requestStart(props.task);
+  emit('open');
+}
 
 const taskStore = useTaskStore();
 const done = computed(() => isTaskDone(props.task));

@@ -68,7 +68,7 @@
 }
 .woop-if-then {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.45rem;
 }
 .woop-field {
@@ -79,6 +79,7 @@
   font-weight: 700;
 }
 .woop-field input {
+  min-width: 0;
   padding: 0.34rem 0.52rem;
   border-radius: 6px;
   border: 1px solid rgba(139, 69, 19, 0.35);

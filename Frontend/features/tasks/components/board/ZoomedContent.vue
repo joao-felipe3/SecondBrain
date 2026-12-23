@@ -77,6 +77,9 @@ import Button from '~/components/ui/svg/Button.vue';
 import HabitTimelineTab from '~/features/tasks/components/tabs/HabitTimelineTab.vue';
 import HabitStatsTab from '~/features/tasks/components/tabs/HabitStatsTab.vue';
 import ValidationErrorBanner from '~/features/tasks/components/ui/ValidationErrorBanner.vue';
+import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
+import { taskKeyOf } from '~/features/mirror/utils/startHelp';
 import DeviationWarningAlert from '~/features/tasks/components/ui/DeviationWarningAlert.vue';
 
 interface Props {
@@ -125,26 +128,37 @@ const habitTabs: TabConfig[] = [
   { id: 'historico-foco', label: 'Histórico & Foco', icon: '🕐', component: HistoryFocusTab },
 ];
 
-// Tabs dinâmicas baseado no tipo
-const tabs = computed(() => (isHabit.value ? habitTabs : taskTabs));
+// Só na tarefa que vem sendo adiada. Depois da resposta ela continua até a folha fechar, para não sumir da mão da pessoa.
+const START_TAB: TabConfig = { id: 'comecar', label: 'Começar', icon: '🌱', component: StartHelpTab };
+const { helpOf, takeRequest } = useStartHelps();
+const showStart = ref(false);
+watch(
+  [() => taskKeyOf(props.task), () => !!helpOf(props.task)],
+  ([id, help], [previousId]) => {
+    showStart.value = help || (showStart.value && id === previousId);
+  },
+  { immediate: true },
+);
 
-const getCurrentTabs = () => (isHabit.value ? habitTabs : taskTabs);
+// Tabs dinâmicas baseado no tipo
+const tabs = computed(() => {
+  const base = isHabit.value ? habitTabs : taskTabs;
+  return showStart.value ? [base[0]!, START_TAB, ...base.slice(1)] : base;
+});
+
+const getCurrentTabs = () => tabs.value;
 
 // Composable para navegação - inicializa com a lista atual (array)
 const nav = useTabNavigation(getCurrentTabs());
 const { activeTab, setActiveTab, nextTab, prevTab, initializeFromStorage, tabs: navTabs } = nav;
 
 // Watch para resetar tab se tipo mudar (ou se a aba ativa não existir mais)
-watch(
-  () => isHabit.value,
-  (newIsHabit) => {
-    const newTabs = newIsHabit ? habitTabs : taskTabs;
-    navTabs.value = newTabs;
-    if (!newTabs.find((t) => t.id === activeTab.value)) {
-      setActiveTab(newTabs[0]!.id);
-    }
-  },
-);
+watch(tabs, (newTabs) => {
+  navTabs.value = newTabs;
+  if (!newTabs.find((t) => t.id === activeTab.value)) {
+    setActiveTab(newTabs[0]!.id);
+  }
+});
 
 defineExpose({
   nextTab,
@@ -213,6 +227,9 @@ onMounted(() => {
     setActiveTab(getCurrentTabs()[0]!.id);
   } else {
     initializeFromStorage();
+    // a aba "Começar" só abre sozinha pelo botão da folha, e não porque foi a última usada em outra tarefa
+    if (takeRequest(props.task) && showStart.value) setActiveTab(START_TAB.id);
+    else if (activeTab.value === START_TAB.id) setActiveTab(getCurrentTabs()[0]!.id);
   }
   window.addEventListener('keydown', handleKeydown);
 });

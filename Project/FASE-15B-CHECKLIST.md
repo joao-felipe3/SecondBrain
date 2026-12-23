@@ -58,7 +58,8 @@ Precisa de algumas semanas de respostas da Fatia 2.
 - [x] Mostrar um padrão só com amostra suficiente, dizendo em quantas vezes se baseia (15, 21).
 - [x] Procrastinação: hora, tipo de tarefa, energia baixa e tarefa ambígua como gatilhos (21).
 - [x] Propor "se X, então Y", que só vira regra ativa com confirmação (19, 21).
-- [ ] Ansiedade ou evitação: uma intervenção guiada, registrando qual funcionou (18).
+- [x] Ansiedade ou evitação: botão "Difícil começar?" na folha da tarefa adiada, registrando o que ajudou
+      ([ADR-029](adr/029-start-help-on-stuck-tasks.md)) (18).
 - [x] Aviso ao criar tarefa vaga, quando "Definição Ruim" se repetir; nunca bloqueia (16).
 
 ## Fatia 4: carga e periodização

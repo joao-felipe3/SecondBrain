@@ -1,6 +1,6 @@
 # Fase 17: painel "Por que o app sugeriu isso?" (item 9)
 
-Um painel com as 26 sugestões do app: por que cada uma aparece, em uma ou duas frases, e uma caixa para desligar só ela. A
+Um painel com as 27 sugestões do app: por que cada uma aparece, em uma ou duas frases, e uma caixa para desligar só ela. A
 mudança vale na hora, sem o botão Salvar.
 
 Abre por **Configurações → Avisos → Ver por que o app sugere cada coisa e desligar**, ou pelo link "Por que isto?" nos
@@ -11,12 +11,12 @@ nem com o Guardião instalado.
 
 ## O que dá para desligar
 
-| Grupo                    | Já tinham chave própria                                          | Ganharam agora                                                                                                                                           |
-| ------------------------ | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Avisos                   | Prazo, voltar ao foco, encerrar o dia, vital crítico, ruído      | Revisão semanal, tarefa em risco, desvio de tempo, cota do Guardião em 80%                                                                               |
-| Sugestões nas telas      | Marco de recomeço                                                | Próximo passo, etiquetas Decompor e Batch, técnicas, tarefa vaga, gasto previsto, outra âncora, semana leve, vitórias pequenas, ideia de regra da semana |
-| O que o app escolhe      | Modo do dia, lista Hoje curta                                    | Tarefas sugeridas para amanhã                                                                                                                            |
-| Intervenções e perguntas | Pausa no foco longo, esforço e qualidade, conversa ao fim do dia | Retomada depois de distrações                                                                                                                            |
+| Grupo                    | Já tinham chave própria                                          | Ganharam agora                                                                                                                                                               |
+| ------------------------ | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Avisos                   | Prazo, voltar ao foco, encerrar o dia, vital crítico, ruído      | Revisão semanal, tarefa em risco, desvio de tempo, cota do Guardião em 80%                                                                                                   |
+| Sugestões nas telas      | Marco de recomeço                                                | Próximo passo, etiquetas Decompor e Batch, técnicas, tarefa vaga, ajuda para começar, gasto previsto, outra âncora, semana leve, vitórias pequenas, ideia de regra da semana |
+| O que o app escolhe      | Modo do dia, lista Hoje curta                                    | Tarefas sugeridas para amanhã                                                                                                                                                |
+| Intervenções e perguntas | Pausa no foco longo, esforço e qualidade, conversa ao fim do dia | Retomada depois de distrações                                                                                                                                                |
 
 As que já tinham chave usam a mesma das Configurações: mudar num lugar muda no outro.
 

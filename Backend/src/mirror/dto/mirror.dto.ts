@@ -8,6 +8,7 @@ import {
   type EstimateMiss,
   type Way,
 } from '../rules/debrief.util';
+import { START_HELP_CHOICES, type StartHelpChoice } from '../rules/start-help.util';
 import { TECHNIQUE_LIMITS } from '../rules/technique.util';
 
 const trimmed = ({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value);
@@ -32,6 +33,11 @@ export type LightWeekChoice = (typeof LIGHT_WEEK_CHOICES)[number];
 export class LightWeekChoiceDto {
   @IsIn(LIGHT_WEEK_CHOICES)
   choice!: LightWeekChoice;
+}
+
+export class StartHelpDto {
+  @IsIn(START_HELP_CHOICES)
+  choice!: StartHelpChoice;
 }
 
 /** "Quando X, eu faço Y". */

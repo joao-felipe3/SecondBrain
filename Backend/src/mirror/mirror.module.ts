@@ -12,11 +12,13 @@ import { LightWeekModule } from './light-week.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
 import { PatternChoice, PatternChoiceSchema } from './schemas/pattern-choice.schema';
+import { StartHelp, StartHelpSchema } from './schemas/start-help.schema';
 import { Technique, TechniqueSchema } from './schemas/technique.schema';
 import { DebriefService } from './services/debrief.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
 import { PortraitService } from './services/portrait.service';
+import { StartHelpService } from './services/start-help.service';
 import { TechniquesService } from './services/techniques.service';
 
 /** Espelho Metacognitivo (Fase 15B): a conversa curta ao terminar e o que se aprende com ela. */
@@ -34,10 +36,18 @@ import { TechniquesService } from './services/techniques.service';
     MongooseModule.forFeature([
       { name: Debrief.name, schema: DebriefSchema },
       { name: PatternChoice.name, schema: PatternChoiceSchema },
+      { name: StartHelp.name, schema: StartHelpSchema },
       { name: Technique.name, schema: TechniqueSchema },
     ]),
   ],
   controllers: [MirrorController],
-  providers: [DebriefService, LoadService, PatternsService, PortraitService, TechniquesService],
+  providers: [
+    DebriefService,
+    LoadService,
+    PatternsService,
+    PortraitService,
+    StartHelpService,
+    TechniquesService,
+  ],
 })
 export class MirrorModule {}

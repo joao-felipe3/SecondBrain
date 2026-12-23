@@ -37,6 +37,10 @@
       </div>
     </div>
 
+    <button v-if="startHelp" type="button" class="start-help" @click="requestStart(task)">
+      {{ startHelp.status === 'asking' ? 'Ajudou a começar?' : 'Difícil começar?' }}
+    </button>
+
     <div class="card-footer">
       <div v-if="checklistTotal > 0" class="checklist-row">
         <span class="checklist-label" :class="{ 'is-done': isChecklistDone }">
@@ -74,6 +78,7 @@ import SvgEffortButton from '~/components/ui/svg/EffortButton.vue';
 import TaskThreatBadge from '~/features/rpg/components/TaskThreatBadge.vue';
 import CrestIcon from '~/features/tasks/components/board/CrestIcon.vue';
 import { useRpgEntities } from '~/composables/useRpgEntities';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { playTask } from '~/composables/usePlayTask';
 
 const { task } = defineProps({
@@ -85,6 +90,10 @@ const { task } = defineProps({
 defineEmits(['fall-complete']);
 
 const { entitiesByTaskId } = useRpgEntities();
+
+// o clique segue para a folha, que abre já na aba "Começar"
+const { helpOf, request: requestStart } = useStartHelps();
+const startHelp = computed(() => helpOf(task));
 
 const titleRef = ref(null);
 const isTruncated = ref(false);
@@ -334,6 +343,31 @@ function handleEffort() {
 .stats-ornament {
   color: #9c6f28;
   font-size: 7.5px;
+}
+
+.start-help {
+  flex-shrink: 0;
+  align-self: center;
+  padding: 3px 8px;
+  border: 1.2px solid rgba(110, 50, 8, 0.55);
+  border-radius: 6px;
+  background: rgba(250, 236, 198, 0.75);
+  color: #6e1a0c;
+  font-family: inherit;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.start-help:hover {
+  background: #fbeec9;
+  border-color: #6e3208;
+}
+
+.start-help:focus-visible {
+  outline: 2px solid #8b2615;
+  outline-offset: 1px;
 }
 
 .card-footer {

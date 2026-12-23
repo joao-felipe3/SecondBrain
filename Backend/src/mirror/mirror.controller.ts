@@ -7,12 +7,14 @@ import {
   DebriefAnswerDto,
   LightWeekChoiceDto,
   PatternKeyDto,
+  StartHelpDto,
   TechniqueDto,
 } from './dto/mirror.dto';
 import { DebriefService } from './services/debrief.service';
 import { LoadService } from './services/load.service';
 import { PatternsService } from './services/patterns.service';
 import { PortraitService } from './services/portrait.service';
+import { StartHelpService } from './services/start-help.service';
 import { TechniquesService } from './services/techniques.service';
 
 /** Espelho Metacognitivo (Fase 15B). Quem pede vem da sessão: nenhuma rota recebe `:userId` (ADR-025). */
@@ -25,6 +27,7 @@ export class MirrorController {
     private readonly load: LoadService,
     private readonly techniques: TechniquesService,
     private readonly portrait: PortraitService,
+    private readonly startHelp: StartHelpService,
   ) {}
 
   @Get('conversation')
@@ -80,6 +83,22 @@ export class MirrorController {
   @ApiOperation({ summary: 'Guardar um padrão como técnica, ligada à situação dele' })
   techniqueFromPattern(@CurrentUser() userId: string, @Body() body: PatternKeyDto) {
     return this.techniques.createFromPattern(userId, body.key);
+  }
+
+  @Get('start-help')
+  @ApiOperation({ summary: 'Tarefas adiadas que pedem ajuda para começar, ou a resposta se ajudou' })
+  startHelps(@CurrentUser() userId: string) {
+    return this.startHelp.list(userId);
+  }
+
+  @Post('start-help/:taskId')
+  @ApiOperation({ summary: 'Escolher um jeito de começar, dizer se ajudou ou dispensar' })
+  chooseStartHelp(
+    @CurrentUser() userId: string,
+    @Param('taskId', ParseObjectIdPipe) taskId: string,
+    @Body() body: StartHelpDto,
+  ) {
+    return this.startHelp.choose(userId, String(taskId), body.choice);
   }
 
   @Get('load')

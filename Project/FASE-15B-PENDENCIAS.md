@@ -11,14 +11,10 @@ escolha de produto ou de tela. As recomendações não foram aplicadas. O que j�
 Só avisar. O aviso aparece ao criar uma tarefa pelo formulário, quando "Não estava claro o que fazer" virou padrão, e leva ao
 critério de sucesso. Nunca impede de salvar. A Caixa de Descarga fica sem aviso, para continuar rápida.
 
-### 2. Ansiedade ou vontade de evitar: onde a ajuda começa? (18)
+### 2. Ansiedade ou vontade de evitar: onde a ajuda começa? (18) — decidida em 23/12/2026
 
-- **Ficou de fora:** a intervenção guiada, isto é, abrir o passo minúsculo, a olhada de 2 minutos ou o WOOP na hora.
-- **Opções:** (a) na ficha da tarefa, quando ela já foi adiada; (b) na conversa do "Encerrar o dia", preparando para o dia
-  seguinte; (c) num aviso, com o monitoramento ligado.
-- **Recomendação:** (a). É onde a pessoa está quando trava, e não cria mais um aviso.
-- **Já pronto:** as três formas são oferecidas na conversa, e "O que tem ajudado" conta as que a pessoa diz que funcionaram.
-- **Falta:** médio. O começo guiado e a pergunta "funcionou?" depois dele.
+Num botão na folha do mural, quando a tarefa já foi adiada duas vezes; ele abre a aba "Começar", com três jeitos e a pergunta
+"Ajudou?" ([ADR-029](adr/029-start-help-on-stuck-tasks.md)). Dá para dispensar, e nada é bloqueado.
 
 ### 3. A semana leve é uma sugestão ou muda o plano? (22) — decidida em 23/12/2026
 
@@ -86,6 +82,7 @@ Cada grupo está num lugar só do código. Precisam de uso real para acertar.
 | Diferença mínima de tempo para propor a conversa      | 15 min, além do dobro ou da metade  | `DEBRIEF_TUNING`    |
 | Foco necessário para dizer a melhor parte do dia      | 5 h, com 40% ou mais no mesmo bloco | `PORTRAIT_TUNING`   |
 | Adiamentos para sugerir uma técnica sem etiqueta      | 2                                   | `STUCK_POSTPONES`   |
+| Adiamentos para oferecer ajuda para começar           | 2                                   | `STUCK_POSTPONES`   |
 
 ## Limites conhecidos
 

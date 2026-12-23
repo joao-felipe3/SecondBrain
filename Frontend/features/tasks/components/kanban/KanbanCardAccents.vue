@@ -22,6 +22,7 @@
 import { computed } from 'vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import UiRibbonMedal from '~/components/ui/diegetic/UiRibbonMedal.vue';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import { getCardAccents, type AccentColumn } from '~/features/tasks/composables/cardAccents';
 import { classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
 
@@ -33,8 +34,12 @@ const props = defineProps<{
 }>();
 
 const accents = computed(() => getCardAccents(props.task, props.column));
+const { helpOf } = useStartHelps();
+// com o botão "Difícil começar?" na folha, a etiqueta seria um segundo aviso sobre a mesma coisa
 const flowHint = computed(() =>
-  props.column === 'done' || !isOn('task-flow') ? null : classifyTaskFlow(props.task),
+  props.column === 'done' || !isOn('task-flow') || helpOf(props.task)
+    ? null
+    : classifyTaskFlow(props.task),
 );
 </script>
 

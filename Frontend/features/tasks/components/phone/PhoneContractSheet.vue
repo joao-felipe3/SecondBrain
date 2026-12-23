@@ -87,6 +87,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, shallowRef, type Component } from 'vue';
 import PhoneSheet from '~/components/phone/PhoneSheet.vue';
+import StartHelpTab from '~/features/mirror/components/StartHelpTab.vue';
+import { useStartHelps } from '~/features/mirror/composables/useStartHelps';
 import PhoneTaskForm from '~/features/tasks/components/phone/PhoneTaskForm.vue';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import ContextTab from '~/features/tasks/components/tabs/ContextTab.vue';
@@ -130,7 +132,11 @@ const STATUSES: ReadonlyArray<{ value: KanbanColumnStatus; label: string }> = [
   { value: 'done', label: 'Cumprida' },
 ];
 
+const START_TAB: ContractTab = { id: 'start', label: 'Começar', component: StartHelpTab };
+const { helpOf, takeRequest } = useStartHelps();
+
 const tabs = computed<ContractTab[]>(() => [
+  ...(helpOf(props.task) ? [START_TAB] : []),
   { id: 'checklist', label: 'Checklist', component: ChecklistTab },
   { id: 'pert', label: 'Tempo estimado', component: PertTab },
   ...(isHabitTask(props.task)
@@ -143,7 +149,10 @@ const tabs = computed<ContractTab[]>(() => [
 ]);
 
 const sheet = ref<InstanceType<typeof PhoneSheet> | null>(null);
-const tab = shallowRef<ContractTab | null>(null);
+// pelo botão da linha, o contrato já abre na folha "Começar"
+const tab = shallowRef<ContractTab | null>(
+  takeRequest(props.task) && helpOf(props.task) ? START_TAB : null,
+);
 const valid = ref(true);
 const high = computed(() => priorityBucket(props.task.priority) === 'high');
 
@@ -241,7 +250,7 @@ async function onMove(next: KanbanColumnStatus) {
 }
 
 /* o título já está no alto da tela */
-.contract-tab :deep(:is(.checklist-title, .pert-title, .context-title)) {
+.contract-tab :deep(:is(.checklist-title, .pert-title, .context-title, .start-title)) {
   display: none;
 }
 
