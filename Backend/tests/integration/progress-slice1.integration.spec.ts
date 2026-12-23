@@ -53,7 +53,9 @@ describe('Progresso automático, Fatia 1 (Fase 15A)', () => {
   let now: number;
   beforeEach(async () => {
     generateContent.mockReset().mockResolvedValue('[]');
-    await Promise.all(Object.values(conn.collections).map((c) => c.deleteMany({})));
+    // `settings` fica: um ouvinte atrasado do teste anterior a recriaria com os padrões, ao lado da deste teste
+    const wiped = Object.values(conn.collections).filter((c) => c.collectionName !== 'settings');
+    await Promise.all(wiped.map((c) => c.deleteMany({})));
     now = Date.now();
     await enable('github', 'guardian');
   });
