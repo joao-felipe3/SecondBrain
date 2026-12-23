@@ -110,13 +110,32 @@ export class GameLedgerService {
   }
 
   /** Tipos de lançamento que contam como "ação" (para a graça do HP e o streak). */
-  static readonly ACTION_KINDS = ['task-completed', 'focus-session'] as const;
+  static readonly ACTION_KINDS = ['task-completed', 'upkeep-completed', 'focus-session'] as const;
+
+  /**
+   * O filtro dos lançamentos que contam como ação: os tipos acima e o trabalho sem cronômetro confirmado, que entra
+   * no razão como `bonus`. O que foi desfeito não conta.
+   */
+  async actionFilter(userId: string): Promise<Record<string, unknown>> {
+    const tracked = { 'source.event': DomainEvents.PomodoroSessionTracked };
+    const undone = await this.ledger.distinct('source.refId', {
+      userId,
+      kind: 'adjustment',
+      ...tracked,
+    });
+    return {
+      $or: [
+        { kind: { $in: [...GameLedgerService.ACTION_KINDS] } },
+        { kind: 'bonus', ...tracked, 'source.refId': { $nin: undone } },
+      ],
+    };
+  }
 
   /** Dias (AAAA-MM-DD) com alguma ação entre `from` e `to`, inclusive, em ordem crescente. */
   async actionDays(userId: string, from: string, to: string): Promise<string[]> {
     const days = await this.ledger.distinct('dayKey', {
+      ...(await this.actionFilter(userId)),
       userId,
-      kind: { $in: [...GameLedgerService.ACTION_KINDS] },
       dayKey: { $gte: from, $lte: to },
     });
     return days.sort();
@@ -132,8 +151,8 @@ export class GameLedgerService {
   async lastActionDayBefore(userId: string, day: string): Promise<string | null> {
     const last = await this.ledger
       .findOne({
+        ...(await this.actionFilter(userId)),
         userId,
-        kind: { $in: [...GameLedgerService.ACTION_KINDS] },
         dayKey: { $lt: day },
       })
       .sort({ dayKey: -1 })

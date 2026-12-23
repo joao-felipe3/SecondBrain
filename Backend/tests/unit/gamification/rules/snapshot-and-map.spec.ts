@@ -120,6 +120,28 @@ describe('motivation map', () => {
     expect(withBrain.every((m) => ['left', 'right', 'both', 'none'].includes(m.brain))).toBe(true);
   });
 
+  it('cobre as mecânicas que vieram depois da Fase 6 e descreve o butim como sorteio', () => {
+    const byId = new Map(MOTIVATION_MAP.map((m) => [m.id, m]));
+    for (const id of [
+      'class',
+      'skills',
+      'boss-combat',
+      'adventure',
+      'anchor-combo',
+      'rested-xp',
+      'day-modes',
+      'recovery',
+      'durability',
+      'roguelite',
+      'focus-contract',
+      'source-lock',
+    ]) {
+      expect(byId.has(id)).toBe(true);
+    }
+    expect(byId.get('loot')).toMatchObject({ hat: 'black', drives: [4, 7] });
+    expect(byId.get('deep-focus')?.howToTurnOff).toContain('Bônus do foco profundo');
+  });
+
   it('should count hats of any list', () => {
     expect(hatBalance([])).toEqual({ white: 0, black: 0 });
   });

@@ -47,9 +47,11 @@ describe('Upkeep não rende XP nem moedas (Fase 9, item 5)', () => {
     expect((await earned()).xp).toBeGreaterThan(0);
   });
 
-  it('um Upkeep concluído não lança nada no livro-razão', async () => {
+  it('um Upkeep concluído não rende nada: o livro-razão só marca o dia com ação', async () => {
     await complete({ kind: 'upkeep', pillar: 'food' });
     expect(await earned()).toEqual({ xp: 0, coins: 0 });
     expect(await h.ledgerModel.countDocuments({ kind: 'task-completed' })).toBe(0);
+    const [mark] = await h.ledgerModel.find({ kind: 'upkeep-completed' }).lean();
+    expect(mark.deltas).toEqual({ xp: 0, coins: 0, hp: 0 });
   });
 });

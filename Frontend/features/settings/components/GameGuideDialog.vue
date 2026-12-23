@@ -157,12 +157,12 @@ const INTENSITY_LEVEL = { low: 1, medium: 2, high: 3 } as const;
 const PRINCIPLES = [
   {
     icon: '🧭',
-    text: 'Nada aqui usa IA: XP, moedas, vida e conquistas vêm de regras fixas e visíveis.',
+    text: 'XP, moedas, vida e conquistas vêm de regras fixas e visíveis. A IA não decide nada disso.',
   },
   { icon: '⚔️', text: 'Fazer algo difícil e com foco vale mais que muitas tarefas triviais.' },
   {
     icon: '🌱',
-    text: 'Primeiro o que faz bem (progresso, significado, criatividade). O que pressiona (perda, surpresa) é pouco, explicado e pode ser desligado.',
+    text: 'Primeiro o que faz bem (progresso, significado, criatividade). O que pressiona (perda, surpresa, escassez) é pouco, e cada mecânica diz como desligar.',
   },
   {
     icon: '⏸️',

@@ -2,7 +2,7 @@
 // (significado, progresso, criatividade: faz bem a longo prazo) ou Black Hat (escassez, imprevisibilidade, perda:
 // funciona, mas cansa), a intensidade e como desligar. É dado versionado; a tela "Como o jogo funciona" o mostra.
 
-export const MOTIVATION_MAP_VERSION = 1;
+export const MOTIVATION_MAP_VERSION = 2;
 
 /** Os 8 Core Drives do Octalysis, na ordem do modelo. */
 export const CORE_DRIVES = {
@@ -47,8 +47,8 @@ export interface MotivationMechanic {
   intensity: 'low' | 'medium' | 'high';
   /** Como desligar ou reduzir (vazio se não precisa). */
   howToTurnOff: string;
-  /** Onda do plano em que entra. */
-  wave: '0' | 'A' | 'B' | 'C' | 'D';
+  /** Onda da Fase 6 em que entrou, ou a fase que a trouxe depois. */
+  wave: '0' | 'A' | 'B' | 'C' | 'D' | '6+' | '9' | '10' | '13' | '14';
 }
 
 export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
@@ -75,7 +75,8 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
   {
     id: 'coins',
     name: 'Moedas e recompensas reais',
-    description: 'Moedas ganhas no trabalho compram recompensas que você mesmo define.',
+    description:
+      'Moedas ganhas no trabalho compram o que você gosta de fazer: você define a recompensa e o preço.',
     drives: [4, 3],
     hat: 'white',
     intensity: 'medium',
@@ -97,21 +98,22 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
     id: 'hp',
     name: 'Vida (HP) com período de graça',
     description:
-      'Prazos vencidos ou dias sem ação tiram um pouco de vida, só depois da graça. Nunca chega a zero.',
+      'Prazos vencidos ou dias sem ação tiram um pouco de vida, só depois da graça. Nunca chega a zero. Tarefa guardada, pausada ou de projeto encerrado não cobra.',
     drives: [8],
     hat: 'black',
     intensity: 'low',
-    howToTurnOff: 'Desligar as penalidades ou ligar o modo Gentil.',
+    howToTurnOff: 'Desligar “Penalidades leves” ou ligar o Modo Gentil.',
     wave: 'A',
   },
   {
     id: 'deep-focus',
     name: 'Multiplicador de foco profundo',
-    description: 'Pomodoros completos numa mesma tarefa valem mais que trocar de tarefa toda hora.',
+    description:
+      'Tarefa com 3 ou mais pomodoros, ou um foco completo de 45 minutos, rende mais XP e moedas.',
     drives: [2],
     hat: 'white',
     intensity: 'medium',
-    howToTurnOff: 'Peso do foco em 0% nas configurações.',
+    howToTurnOff: '“Bônus do foco profundo” em 0%.',
     wave: 'B',
   },
   {
@@ -132,7 +134,7 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
     drives: [7],
     hat: 'black',
     intensity: 'medium',
-    howToTurnOff: 'Faixa "desligado" (o padrão).',
+    howToTurnOff: 'Nasce desligado: “Recompensas aleatórias” em “Desligado”.',
     wave: 'B',
   },
   {
@@ -148,7 +150,8 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
   {
     id: 'streak',
     name: 'Sequência de dias (streak)',
-    description: 'Dias seguidos com pelo menos uma conclusão ou foco. Pode congelar em dias ruins.',
+    description:
+      'Dias seguidos com alguma ação: tarefa, manutenção, foco ou trabalho sem cronômetro confirmado. Pode congelar em dias ruins.',
     drives: [2, 8],
     hat: 'black',
     intensity: 'low',
@@ -189,14 +192,148 @@ export const MOTIVATION_MAP: readonly MotivationMechanic[] = [
   },
   {
     id: 'loot',
-    name: 'Loot de conhecimento',
+    name: 'Butim da missão',
     description:
-      'Ao concluir algo difícil, guardar um pacote (nota e passos) que vira modelo reutilizável.',
-    drives: [4, 3],
+      'Tarefa difícil, de marco ou de prevenção sempre rende um prêmio sorteado: item do herói, moedas ou XP.',
+    drives: [4, 7],
+    hat: 'black',
+    intensity: 'medium',
+    howToTurnOff: 'Não tem opção própria: só pausar ou desligar a gamificação.',
+    wave: 'D',
+  },
+  {
+    id: 'class',
+    name: 'Classe',
+    description:
+      'Aventureiro, Mago, Ladino ou Guardião: cada classe rende um pouco mais num jeito de trabalhar. Dá para trocar uma vez por dia.',
+    drives: [3, 4],
     hat: 'white',
     intensity: 'low',
-    howToTurnOff: 'Basta recusar a oferta.',
-    wave: 'D',
+    howToTurnOff: 'Ficar no Aventureiro, que não tem penalidade.',
+    wave: '10',
+  },
+  {
+    id: 'skills',
+    name: 'Habilidades',
+    description:
+      'Cada nível dá um ponto, e a habilidade só abre com prova no seu histórico (missões profundas, Blocos Maker, dias com ação).',
+    drives: [2, 3],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff: 'Não gastar os pontos; nada é perdido.',
+    wave: '10',
+  },
+  {
+    id: 'boss-combat',
+    name: 'Chefes',
+    description:
+      'O foco tira vida do chefe da missão. Parado por mais de 10 minutos depois de uma interrupção, ele se recupera aos poucos.',
+    drives: [2, 3],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff:
+      'Modo Gentil: interromper deixa de tirar Sanidade. O chefe nunca mexe na tarefa nem no prazo.',
+    wave: '10',
+  },
+  {
+    id: 'adventure',
+    name: 'Aventura',
+    description:
+      'Antes do foco você pode escolher uma quest; na pausa, o acampamento conta o que houve e pede uma ou duas decisões.',
+    drives: [1, 3],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff: 'Começar o foco sem quest. Pular a decisão segue o caminho seguro, sem punição.',
+    wave: '10',
+  },
+  {
+    id: 'anchor-combo',
+    name: 'Combo de âncora',
+    description:
+      'A tarefa presa a uma âncora da rotina, feita logo depois dela, rende XP e moedas em dobro.',
+    drives: [2],
+    hat: 'white',
+    intensity: 'medium',
+    howToTurnOff: 'Não prender tarefas a âncoras.',
+    wave: '9',
+  },
+  {
+    id: 'rested-xp',
+    name: 'XP de descanso',
+    description: 'Dormir bem rende +50% de XP no dia. Dormir mal não tira nada.',
+    drives: [2],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff: 'Desligar “XP de descanso”.',
+    wave: '14',
+  },
+  {
+    id: 'day-modes',
+    name: 'Modos do dia',
+    description:
+      'Com a Energia abaixo da sua média, o Survival reduz o plano do dia para 60%; bem acima dela, o Berserk oferece 120%.',
+    drives: [3],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff: 'Desligar “Modos do dia (Berserk e Survival)”.',
+    wave: '14',
+  },
+  {
+    id: 'recovery',
+    name: 'Quests de Recuperação',
+    description:
+      'Respirar ou caminhar devolve Sanidade e Energia, com um prêmio pequeno até 3 vezes por dia.',
+    drives: [2, 3],
+    hat: 'white',
+    intensity: 'low',
+    howToTurnOff: 'Basta não fazer; nada é perdido.',
+    wave: '14',
+  },
+  {
+    id: 'durability',
+    name: 'Durabilidade',
+    description:
+      'Sono, alimentação e ordem viram uma barra. Abaixo de 40, missões profundas rendem a metade do XP até você cuidar da base.',
+    drives: [2, 8],
+    hat: 'black',
+    intensity: 'low',
+    howToTurnOff: 'Nasce desligada: “Ativar Durabilidade”.',
+    wave: '9',
+  },
+  {
+    id: 'roguelite',
+    name: 'Recuo ao Acampamento',
+    description:
+      'Com a Vida ou a Sanidade no fim, o herói volta com 70% e o chefe recupera 25%. Nível, XP, moedas e itens ficam.',
+    drives: [8],
+    hat: 'black',
+    intensity: 'low',
+    howToTurnOff: 'Nasce desligado: “Modo Roguelite”.',
+    wave: '10',
+  },
+  {
+    id: 'focus-contract',
+    name: 'Contrato de foco',
+    description:
+      'Você combina um período de foco. Cumprir rende até 20 XP; sair antes tira 15% do XP ganho nas 2 horas seguintes.',
+    drives: [2, 8],
+    hat: 'black',
+    intensity: 'medium',
+    howToTurnOff:
+      'Só existe se você assinar um. A emergência encerra na hora, e o Modo Gentil tira a perda.',
+    wave: '13',
+  },
+  {
+    id: 'source-lock',
+    name: 'Trava das fontes',
+    description:
+      'Os sites e apps das suas recompensas ficam fechados durante o dia, e o passe comprado com moedas os abre por um tempo.',
+    drives: [4, 6],
+    hat: 'black',
+    intensity: 'medium',
+    howToTurnOff:
+      'Nasce desligada e vence em 30 dias. A emergência abre tudo na hora; desligar vale a partir do dia seguinte.',
+    wave: '6+',
   },
 ];
 

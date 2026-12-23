@@ -166,7 +166,7 @@ export async function startGameHarness(): Promise<GameHarness> {
 
   const settingsService = { getSettings: jest.fn(async () => ({ ...harness.settings })) };
   harness.ledger = new GameLedgerService(ledgerModel, stateModel, bus);
-  harness.hp = new HpService(harness.ledger, taskRepository);
+  harness.hp = new HpService(harness.ledger, taskRepository, projectRepository);
   harness.consistency = new ConsistencyService(harness.ledger);
   harness.durability = new DurabilityService(durabilitySignalModel, harness.ledger, taskRepository);
   const vitals = new VitalLogService(vitalEventModel, bus);
