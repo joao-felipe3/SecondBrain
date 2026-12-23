@@ -1,8 +1,22 @@
 // Motor de áudio compartilhado: estado de mudo, contexto Web Audio, saídas por sala e ajudantes dos sons sintetizados.
 // Os sons em si ficam em hallSounds, muralSounds, calendarSounds e shopSounds; `useGuildAudio` junta tudo na mesma API de sempre.
 import { ref } from 'vue';
+import { readDeviceFlag, saveDeviceFlag } from '~/composables/ui/deviceFlag';
 
+const MUTED_KEY = 'guild-muted';
+/** O 🔊 das salas: silencia todos os sons do app, inclusive os sinos do foco. */
 export const isMuted = ref(false);
+
+export function setMuted(value: boolean) {
+  isMuted.value = value;
+  saveDeviceFlag(MUTED_KEY, value);
+}
+
+/** Traz o que a pessoa escolheu da última vez neste aparelho. */
+export function restoreMuted() {
+  isMuted.value = readDeviceFlag(MUTED_KEY, false);
+}
+
 export const isAmbientPlaying = ref(false);
 
 let audioCtx: AudioContext | null = null;

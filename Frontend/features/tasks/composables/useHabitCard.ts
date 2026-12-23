@@ -21,11 +21,15 @@ export function useHabitCard(
 
   const complete = () =>
     run(async () => {
-      if ((await taskStore.handleRecurringCompletion(getId())).success) onComplete();
+      const { success, error } = await taskStore.handleRecurringCompletion(getId());
+      if (success) onComplete();
+      else notify(String(error || 'Não foi possível concluir o hábito agora.'), 'error');
     });
   const skip = () =>
     run(async () => {
-      if ((await taskStore.skipRecurringTask(getId())).success) onSkip();
+      const { success } = await taskStore.skipRecurringTask(getId());
+      if (success) onSkip();
+      else notify('Não foi possível pular o hábito agora. Tente de novo.', 'error');
     });
   const resume = () =>
     run(async () => {

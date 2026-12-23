@@ -1,8 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { mount } from '@vue/test-utils';
+import { flushPromises, mount } from '@vue/test-utils';
 import { createPinia, setActivePinia } from 'pinia';
 import ChecklistTab from '~/features/tasks/components/tabs/ChecklistTab.vue';
 import { useTaskStore } from '~/stores/task';
+
+const audio = vi.hoisted(() => ({ playQuillScratchSound: vi.fn() }));
+const notify = vi.hoisted(() => vi.fn());
+vi.mock('~/composables/audio/useGuildAudio', () => ({ useGuildAudio: () => audio }));
+vi.mock('~/composables/ui/useNotice', () => ({ notify }));
 
 const stubs = {
   'v-progress-linear': true,
@@ -32,5 +37,52 @@ describe('ChecklistTab: adicionar item', () => {
     const w = mount(ChecklistTab, { props: { task }, global: { stubs } });
     await w.find('.quick-add-row button').trigger('click');
     expect(spy).toHaveBeenCalledWith('t1', { checklist: [{ item: 'Novo item', completed: false }] });
+  });
+});
+
+describe('ChecklistTab: marcar um passo', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia());
+    audio.playQuillScratchSound.mockReset();
+    notify.mockReset();
+  });
+
+  const mountWith = (checklist: any[]) => {
+    const task = { _id: 't1', checklist } as any;
+    const slot = { template: '<div><slot /></div>' };
+    const Check = { name: 'CheckStub', emits: ['update:modelValue'], template: '<i />' };
+    const w = mount(ChecklistTab, {
+      props: { task },
+      global: { stubs: { ...stubs, 'v-row': slot, 'v-col': slot, 'v-checkbox': Check } },
+    });
+    const mark = async (done: boolean) => {
+      w.findComponent({ name: 'CheckStub' }).vm.$emit('update:modelValue', done);
+      await flushPromises();
+    };
+    return { task, mark };
+  };
+
+  it('a pena risca quando o servidor aceita, e só ao marcar', async () => {
+    vi.spyOn(useTaskStore(), 'updateMicroTaskChecklistItem').mockResolvedValue({} as any);
+    const { task, mark } = mountWith([{ item: 'Ler', completed: false }]);
+    await mark(true);
+    expect(task.checklist[0].completed).toBe(true);
+    expect(audio.playQuillScratchSound).toHaveBeenCalledTimes(1);
+    audio.playQuillScratchSound.mockReset();
+    await mark(false);
+    expect(audio.playQuillScratchSound).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['um passo', { item: 'Ler', completed: false }, 'updateMicroTaskChecklistItem'],
+    ['um passo antigo, só texto', 'Ler', 'updateMicroTaskChecklistFull'],
+  ] as const)('%s recusado volta a ser como era e avisa', async (_what, step, call) => {
+    vi.spyOn(useTaskStore(), call).mockResolvedValue(null as any);
+    const { task, mark } = mountWith([structuredClone(step)]);
+    await mark(true);
+    expect(task.checklist[0]).toEqual(step);
+    expect(audio.playQuillScratchSound).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('marcar o passo'), 'error');
   });
 });

@@ -1,6 +1,6 @@
 // Som da guilda: a API única que as telas usam. Os sons ficam em hallSounds, muralSounds, calendarSounds e shopSounds;
 // o estado de mudo e o contexto Web Audio ficam em audioEngine.
-import { isAmbientPlaying, isMuted } from './audioEngine';
+import { isAmbientPlaying, isMuted, setMuted } from './audioEngine';
 import { createHallSounds } from './hallSounds';
 import {
   playParchmentDragSound,
@@ -39,7 +39,7 @@ export function useGuildAudio() {
   } = createHallSounds();
 
   function toggleMute() {
-    isMuted.value = !isMuted.value;
+    setMuted(!isMuted.value);
     if (isMuted.value && isAmbientPlaying.value) {
       stopAmbientSound();
     }

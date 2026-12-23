@@ -2,6 +2,7 @@ import { nextTick } from 'vue';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createPinia, setActivePinia } from 'pinia';
 import { STAMP_MS, useCalendar } from '~/features/calendar/composables/useCalendar';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useNotices, clearNotices } from '~/composables/ui/useNotice';
@@ -179,6 +180,17 @@ describe('useCalendar', () => {
       await calendar.reschedule('t1', '2026-12-25');
       expect(calendar.stamped.value).toEqual([]);
       error.mockRestore();
+    });
+
+    it('com o selo desligado, concluir não carimba e mudar o prazo carimba', async () => {
+      useSettings().settings.value = { microCelebrationEnabled: false };
+      api.patch.mockResolvedValue({ data: task(), error: null });
+      const calendar = setup([task()]);
+      await calendar.conclude('t1');
+      expect(calendar.stamped.value).toEqual([]);
+      await calendar.reschedule('t1', '2026-12-22');
+      expect(calendar.stamped.value).toEqual(['t1']);
+      resetSettingsState();
     });
 
     it('volta ao prazo antigo e avisa do erro quando o servidor recusa', async () => {

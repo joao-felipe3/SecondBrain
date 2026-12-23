@@ -74,8 +74,8 @@
             />
             <v-checkbox
               v-model="localSettings.soundEnabled"
-              label="Habilitar som"
-              hint="Toca um som ao receber avisos"
+              label="Sinos do foco e da pausa"
+              hint="Tocam quando o relógio termina. O botão 🔊 das salas silencia todos os sons, inclusive estes"
               persistent-hint
               :color="ACCENT"
               :disabled="localSettings.silenceNotifications"
@@ -527,6 +527,7 @@ import RewardsManager from '~/features/shop/components/RewardsManager.vue';
 import LootLibrary from '~/features/loot/components/LootLibrary.vue';
 import { useSettings } from '~/composables/useSettings';
 import { openWhy } from '~/composables/useSuggestions';
+import { notify } from '~/composables/ui/useNotice';
 import { useSettingsDialog } from '~/composables/ui/useSettingsDialog';
 import { notificationSupport, requestNotificationPermission } from '~/composables/ui/browserNotify';
 
@@ -768,6 +769,7 @@ const saveSettings = async () => {
     dialog.value = false;
   } catch (error) {
     console.error('Erro ao salvar configurações:', error);
+    notify('Não foi possível salvar as configurações. Tente de novo.', 'error');
   } finally {
     saving.value = false;
   }

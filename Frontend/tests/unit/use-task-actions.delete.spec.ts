@@ -11,11 +11,14 @@ vi.mock('~/stores/task', () => ({
 }));
 
 const confirmTaskDeletion = vi.hoisted(() => vi.fn());
+const notify = vi.hoisted(() => vi.fn());
+vi.mock('~/composables/ui/useNotice', () => ({ notify }));
 vi.mock('~/composables/useTaskImpact', () => ({ confirmTaskDeletion }));
 
 describe('useTaskActions - deletion', () => {
   beforeEach(() => {
     taskStoreMock.deleteTask.mockReset();
+    notify.mockReset();
     confirmTaskDeletion.mockReset().mockResolvedValue(true);
   });
 
@@ -23,19 +26,20 @@ describe('useTaskActions - deletion', () => {
     confirmTaskDeletion.mockResolvedValue(false);
     const emit = vi.fn();
     const zoomOutTask = vi.fn();
-    const onConfirmed = vi.fn();
+    const onDeleted = vi.fn();
     const actions = useTaskActions({ emit, zoomOutTask, createRef: ref(false), create: ref(false) });
 
-    await actions.handleDelete('task-1', onConfirmed);
+    await actions.handleDelete('task-1', onDeleted);
 
-    expect(onConfirmed).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
     expect(zoomOutTask).not.toHaveBeenCalled();
     expect(taskStoreMock.deleteTask).not.toHaveBeenCalled();
     expect(emit).not.toHaveBeenCalled();
   });
 
-  it('does not remove the task from the view when the API deletion fails', async () => {
+  it('when the API deletion fails: warns, keeps the sheet open and plays nothing', async () => {
     const emit = vi.fn();
+    const onDeleted = vi.fn();
     const zoomOutTask = vi.fn().mockResolvedValue(undefined);
     taskStoreMock.deleteTask.mockResolvedValue(false);
     const actions = useTaskActions({
@@ -45,10 +49,33 @@ describe('useTaskActions - deletion', () => {
       create: ref(false),
     });
 
-    await actions.handleDelete('task-1');
+    await actions.handleDelete('task-1', onDeleted);
 
     expect(taskStoreMock.deleteTask).toHaveBeenCalledWith('task-1');
     expect(emit).not.toHaveBeenCalled();
+    expect(zoomOutTask).not.toHaveBeenCalled();
+    expect(onDeleted).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('excluir'), 'error');
+  });
+
+  it('plays the tear and closes the sheet only after the server deleted it', async () => {
+    const emit = vi.fn();
+    const zoomOutTask = vi.fn();
+    const onDeleted = vi.fn();
+    let finish: (deleted: boolean) => void = () => {};
+    taskStoreMock.deleteTask.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    const actions = useTaskActions({ emit, zoomOutTask, createRef: ref(false), create: ref(false) });
+
+    const pending = actions.handleDelete('task-1', onDeleted);
+    await vi.waitFor(() => expect(taskStoreMock.deleteTask).toHaveBeenCalled());
+    expect(onDeleted).not.toHaveBeenCalled();
+    finish(true);
+    await pending;
+
+    expect(onDeleted).toHaveBeenCalledTimes(1);
+    expect(zoomOutTask).toHaveBeenCalledTimes(1);
+    expect(emit).toHaveBeenCalledWith('remove-last-task', 'task-1');
+    expect(notify).not.toHaveBeenCalled();
   });
 
   it('does not close the task or call the API when the id is missing', async () => {

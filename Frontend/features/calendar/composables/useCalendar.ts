@@ -6,6 +6,8 @@ import { useTaskStore } from '~/stores/task';
 import { useProjectStore } from '~/stores/project';
 import { useApi } from '~/composables/api/useApi';
 import { notify } from '~/composables/ui/useNotice';
+import { vibrate } from '~/composables/ui/useHaptics';
+import { useSettings } from '~/composables/useSettings';
 import {
   addDays,
   agendaDays,
@@ -37,6 +39,7 @@ export type AgendaTab = 'day' | 'week' | 'plan';
 export function useCalendar() {
   const taskStore = useTaskStore();
   const projectStore = useProjectStore();
+  const { effective: settings } = useSettings();
 
   const todayKey = ref<DayKey>(dayKey(new Date()));
   const view = ref<CalendarView>('month');
@@ -168,7 +171,8 @@ export function useCalendar() {
       notify('Não foi possível concluir a missão.', 'error');
       return false;
     }
-    stamp(taskId);
+    if (settings.value.microCelebrationEnabled) stamp(taskId);
+    vibrate('stamp');
     return true;
   }
 

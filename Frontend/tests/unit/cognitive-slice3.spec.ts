@@ -1,11 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { flushPromises, mount } from '@vue/test-utils';
 import { ref } from 'vue';
-import MicroCelebrationToast from '~/components/shared/MicroCelebrationToast.vue';
 import KanbanCardAccents from '~/features/tasks/components/kanban/KanbanCardAccents.vue';
 import DayInsightsDrawer from '~/features/day/components/DayInsightsDrawer.vue';
 import LearnedPreferencesCard from '~/features/settings/components/LearnedPreferencesCard.vue';
-import { evaluateVariableBonus, useMicroCelebration } from '~/composables/ui/useMicroCelebration';
 import { applyLearnedMultiplier, classifyTaskFlow } from '~/features/tasks/composables/useFlowHints';
 import { DEFAULT_SETTINGS } from '~/composables/useSettings';
 
@@ -44,31 +42,12 @@ vi.mock('~/composables/useSettings', async () => {
   };
 });
 
-describe('Fase 12 Fatia 3: Micro-celebração, Flow, Diário e Relatório de Viés', () => {
+describe('Fase 12 Fatia 3: Flow, Diário e Relatório de Viés', () => {
   beforeEach(() => {
     apiMocks.get.mockReset();
     apiMocks.post.mockReset();
     apiMocks.remove.mockReset();
     apiMocks.updateSettings.mockReset();
-    useMicroCelebration().clearCelebration();
-  });
-
-  it('useMicroCelebration + MicroCelebrationToast exibem conquista, bônus determinístico e permitem silenciar', async () => {
-    expect(evaluateVariableBonus('t1', 'off', true)).toBeNull();
-    expect(evaluateVariableBonus('t1', 'high', false)).toBeNull();
-
-    const w = mount(MicroCelebrationToast);
-    useMicroCelebration().triggerTaskCelebration({ _id: 't-abc', name: 'Fechar módulo' });
-    await flushPromises();
-
-    expect(w.find('.mcel-toast').exists()).toBe(true);
-    expect(w.text()).toContain('Fechar módulo');
-
-    await w.find('.mcel-mute').trigger('click');
-    expect(apiMocks.updateSettings).toHaveBeenCalledWith(expect.any(String), {
-      microCelebrationEnabled: false,
-    });
-    expect(w.find('.mcel-toast').exists()).toBe(false);
   });
 
   it('classifyTaskFlow, applyLearnedMultiplier e KanbanCardAccents exibem selos Decompor/Batch', () => {

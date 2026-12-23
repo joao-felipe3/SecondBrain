@@ -151,6 +151,7 @@ import { ref, onMounted, reactive } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useSuggestions } from '~/composables/useSuggestions';
 import { useApi } from '~/composables/api/useApi';
+import { notify } from '~/composables/ui/useNotice';
 import { useTaskStore } from '~/stores/task';
 
 const { isOn } = useSuggestions();
@@ -240,6 +241,8 @@ const submitAdjustment = async () => {
       showAdjustDialog.value = false;
       // Recarregar desvio
       await loadDeviation();
+    } else {
+      notify('Não foi possível salvar a estimativa. Tente de novo.', 'error');
     }
   } catch (err) {
     console.error('Erro ao atualizar PERT:', err);

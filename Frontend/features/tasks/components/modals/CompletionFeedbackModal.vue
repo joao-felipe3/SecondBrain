@@ -11,7 +11,8 @@
         <!-- Header -->
         <v-card-title class="modal-header">
           <div class="header-content">
-            <span class="task-emoji">🎉</span>
+            <span v-if="sealed" class="done-seal" data-testid="done-seal" aria-hidden="true">✓</span>
+            <span v-else class="task-emoji">🎉</span>
             <div class="header-text">
               <h2>{{ feedback.celebration || 'Tarefa Concluída!' }}</h2>
               <p class="subtitle">{{ task?.name }}</p>
@@ -202,6 +203,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import WhyLink from '~/components/shared/WhyLink.vue';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { useEffortPrompt } from '~/composables/useEffortPrompt';
+import { useSettings } from '~/composables/useSettings';
 import { useSuggestions } from '~/composables/useSuggestions';
 import EffortScale from '~/features/hero/components/EffortScale.vue';
 
@@ -224,6 +226,9 @@ interface SuggestedStep {
 
 const props = defineProps<Props>();
 const emit = defineEmits(['close', 'confirmed']);
+
+const { effective: settings } = useSettings();
+const sealed = computed(() => settings.value.microCelebrationEnabled);
 
 const feedback = ref<Feedback | null>(null);
 const suggestionText = ref('');

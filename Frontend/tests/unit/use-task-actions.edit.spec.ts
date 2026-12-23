@@ -24,7 +24,12 @@ const setup = (create = false) => {
   return { actions, zoomOutTask };
 };
 
-beforeEach(() => [notify, ...Object.values(store)].forEach((fn) => fn.mockReset()));
+beforeEach(() => {
+  [notify, ...Object.values(store)].forEach((fn) => fn.mockReset());
+  for (const fn of [store.createTask, store.createMicroTask, store.updateTask]) {
+    fn.mockResolvedValue({ _id: 'a' });
+  }
+});
 
 describe('useTaskActions - editar', () => {
   it('tarefa com _id: atualiza, não cria', async () => {
@@ -52,6 +57,35 @@ describe('useTaskActions - editar', () => {
     await setup(true).actions.handleEdit({ id: 'a', name: 'forçado' } as any);
     expect(store.createTask).toHaveBeenCalledTimes(1);
     expect(store.createTask.mock.calls[0]![0]).not.toHaveProperty('id');
+  });
+});
+
+describe('useTaskActions - quando o servidor recusa', () => {
+  it.each([
+    ['editar', false, { _id: 'a', name: 'x' }, 'updateTask'],
+    ['criar', true, { name: 'x' }, 'createTask'],
+    ['criar uma micro-tarefa', true, { name: 'x', microTaskType: 'action' }, 'createMicroTask'],
+  ] as const)('%s: avisa e deixa a folha aberta', async (_what, create, task, call) => {
+    store[call].mockResolvedValue(null);
+    const { actions, zoomOutTask } = setup(create);
+    expect(await actions.handleEdit(task as any)).toBe(false);
+    expect(zoomOutTask).not.toHaveBeenCalled();
+    expect(notify).toHaveBeenCalledWith(expect.stringContaining('continua aqui'), 'error');
+
+    // e dá para tentar de novo
+    store[call].mockResolvedValue({ _id: 'a' });
+    expect(await actions.handleEdit(task as any)).toBe(true);
+    expect(zoomOutTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('dois toques em "Criar" numa rede lenta fazem uma tarefa só', async () => {
+    const { actions } = setup(true);
+    const results = await Promise.all([
+      actions.handleEdit({ name: 'x' } as any),
+      actions.handleEdit({ name: 'x' } as any),
+    ]);
+    expect(results).toEqual([true, false]);
+    expect(store.createTask).toHaveBeenCalledTimes(1);
   });
 });
 

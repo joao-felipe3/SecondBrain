@@ -3,6 +3,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { enableAutoUnmount, flushPromises, mount } from '@vue/test-utils';
 import CompletionFeedbackModal from '~/features/tasks/components/modals/CompletionFeedbackModal.vue';
 import EffortPromptCard from '~/features/hero/components/EffortPromptCard.vue';
+import { resetSettingsState, useSettings } from '~/composables/useSettings';
 import { resetEffortPrompt, useEffortPrompt } from '~/composables/useEffortPrompt';
 
 const fetchMock = vi.fn();
@@ -47,6 +48,7 @@ describe('CompletionFeedbackModal', () => {
     setActivePinia(createPinia());
     resetEffortPrompt();
     fetchMock.mockReset();
+    resetSettingsState();
     postMock.mockReset();
     vi.spyOn(console, 'warn').mockImplementation(() => {});
   });
@@ -148,6 +150,17 @@ describe('CompletionFeedbackModal', () => {
       expect(useEffortPrompt().prompt.value).toBeNull();
       expect(card.find('.effort').exists()).toBe(false);
     });
+  });
+
+  it('o selo de cera aparece no lugar do 🎉, e a opção das Configurações o desliga', async () => {
+    const on = await open();
+    expect(on.find('[data-testid="done-seal"]').exists()).toBe(true);
+    expect(on.text()).not.toContain('🎉');
+
+    useSettings().settings.value = { microCelebrationEnabled: false };
+    const off = await open();
+    expect(off.find('[data-testid="done-seal"]').exists()).toBe(false);
+    expect(off.text()).toContain('🎉');
   });
 
   it('shows skip button and emits close when clicked', async () => {

@@ -236,6 +236,7 @@ import { useTaskActions } from '~/features/tasks/composables/useTaskActions';
 import { matchesTaskFilters, sortTasks } from '~/composables/utils/taskFilters';
 import { useTaskFilterState } from '~/composables/utils/useTaskFilterState';
 import { useGuildAudio } from '~/composables/audio/useGuildAudio';
+import { vibrate } from '~/composables/ui/useHaptics';
 import { useTaskStore } from '~/stores/task';
 import { useUiGuildStore } from '~/stores/uiGuild';
 import {
@@ -368,10 +369,9 @@ const taskActions = useTaskActions({
   create: zoomState.create,
 });
 
-// SFX do mural: pena ao salvar, folha rasgando ao excluir
+// SFX do mural: pena ao salvar, folha rasgando ao excluir; só quando o servidor aceitou
 async function handleEdit(task: Task) {
-  playQuillScratchSound();
-  return taskActions.handleEdit(task);
+  if (await taskActions.handleEdit(task)) playQuillScratchSound();
 }
 
 async function handleDelete(taskId: string) {
@@ -428,6 +428,8 @@ async function handleHabitComplete(habitId: string) {
   if (!habit) return;
 
   // quem conclui é o próprio cartão (`HabitPreview`); aqui só o aviso
+  playWaxStampSound();
+  vibrate('stamp');
   showSnack('🎉 Hábito completado!');
   emit('habit-completed', { habitId, completedAt: new Date() });
 }
@@ -540,6 +542,7 @@ const {
     // If moving to 'done', trigger completion feedback modal
     if (toStatus === 'done') {
       playWaxStampSound();
+      vibrate('stamp');
       completionModalTask.value = task;
       completionModalOpen.value = true;
     }
