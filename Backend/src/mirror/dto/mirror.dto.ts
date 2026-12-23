@@ -3,13 +3,17 @@ import {
   ArrayMaxSize,
   IsArray,
   IsIn,
+  IsInt,
   IsMongoId,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
+  Min,
   MinLength,
 } from 'class-validator';
+import { CYCLE_TUNING, CYCLE_WEEKS, type CycleWeeks } from '../rules/cycle-plan.util';
 import {
   BOTTLENECKS,
   ESTIMATE_MISSES,
@@ -49,6 +53,34 @@ export class LightWeekChoiceDto {
 export class StartHelpDto {
   @IsIn(START_HELP_CHOICES)
   choice!: StartHelpChoice;
+}
+
+/** O plano de algumas semanas. Metas em minutos de foco por semana. */
+export class CyclePlanDto {
+  @IsIn(CYCLE_WEEKS)
+  weeks!: CycleWeeks;
+
+  @IsMongoId()
+  mainId!: string;
+
+  @IsInt()
+  @Min(CYCLE_TUNING.minGoal)
+  @Max(CYCLE_TUNING.maxGoal)
+  mainGoal!: number;
+
+  @IsOptional()
+  @IsMongoId()
+  supportId?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(CYCLE_TUNING.minGoal)
+  @Max(CYCLE_TUNING.maxGoal)
+  supportGoal?: number | null;
+
+  @IsOptional()
+  @IsMongoId()
+  habitId?: string | null;
 }
 
 /** As três perguntas, todas opcionais. O que não vier fica sem resposta. */

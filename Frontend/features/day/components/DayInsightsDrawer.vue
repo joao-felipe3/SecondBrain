@@ -23,6 +23,16 @@
             type="button"
             role="tab"
             class="did-tab"
+            :class="{ 'is-active': tab === 'plan' }"
+            :aria-selected="tab === 'plan'"
+            @click="tab = 'plan'"
+          >
+            Plano
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="did-tab"
             :class="{ 'is-active': tab === 'patterns' }"
             :aria-selected="tab === 'patterns'"
             @click="tab = 'patterns'"
@@ -62,6 +72,7 @@
         </div>
 
         <TrainingLog v-if="tab === 'sessions'" />
+        <CyclePlanPanel v-else-if="tab === 'plan'" />
         <PatternsPanel v-else-if="tab === 'patterns'" />
         <LoadPanel v-else-if="tab === 'load'" />
 
@@ -205,18 +216,21 @@ import { useSuggestions } from '~/composables/useSuggestions';
 import { useApiFetch } from '~/composables/useApiFetch';
 import { getUserId } from '~/composables/utils/userId';
 import { useSettings } from '~/composables/useSettings';
+import CyclePlanPanel from '~/features/mirror/components/CyclePlanPanel.vue';
 import LoadPanel from '~/features/mirror/components/LoadPanel.vue';
 import PatternsPanel from '~/features/mirror/components/PatternsPanel.vue';
 import TrainingLog from '~/features/journal/components/TrainingLog.vue';
 
 const { isOn } = useSuggestions();
 
-const props = defineProps<{ open: boolean }>();
+type Tab = 'sessions' | 'plan' | 'patterns' | 'load' | 'progress' | 'bias';
+
+const props = defineProps<{ open: boolean; start?: Tab }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { get, post, remove } = useApiFetch();
 const { fetchSettings } = useSettings();
-const tab = ref<'sessions' | 'patterns' | 'load' | 'progress' | 'bias'>('sessions');
+const tab = ref<Tab>('sessions');
 const loading = ref(false);
 
 const summary = ref({
@@ -312,7 +326,9 @@ async function resetLearned() {
 watch(
   () => props.open,
   (isOpen) => {
-    if (isOpen) void loadAll();
+    if (!isOpen) return;
+    if (props.start) tab.value = props.start;
+    void loadAll();
   },
 );
 </script>

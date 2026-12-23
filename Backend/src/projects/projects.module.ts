@@ -108,6 +108,7 @@ import { WeeklyReviewService } from './services/planning/weekly-review.service';
 import { WeeklyReviewController } from './controllers/weekly-review.controller';
 import { PomodoroModule } from '../pomodoro/pomodoro.module';
 import { RoutineModule } from '../routine/routine.module';
+import { CyclePlanModule } from '../mirror/cycle-plan.module';
 import { LightWeekModule } from '../mirror/light-week.module';
 import { DayPlanController } from './controllers/day-plan.controller';
 import { TaskEventsListener } from './listeners/task-events.listener';
@@ -144,6 +145,8 @@ const projectMongooseFeature = MongooseModule.forFeature([
     GamificationModule,
     // a semana leve aceita no painel de carga encolhe o plano (Fase 15B)
     LightWeekModule,
+    // os projetos do plano de algumas semanas sobem um pouco no Plano do dia (Fase 15B)
+    CyclePlanModule,
     projectMongooseFeature,
   ],
   controllers: [

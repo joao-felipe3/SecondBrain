@@ -33,6 +33,7 @@
       </button>
       <button type="button" class="link all" @click="$emit('full-day')">Ver o dia inteiro</button>
     </div>
+    <CyclePlanLine class="link" @open="$emit('open-plan')" />
   </div>
 </template>
 
@@ -40,13 +41,14 @@
 import { computed, ref } from 'vue';
 import { clock } from '~/composables/utils/dayAllocation';
 import type { NowState } from '~/composables/utils/dayNow';
+import CyclePlanLine from '~/features/mirror/components/CyclePlanLine.vue';
 import type { AnchorDayItem } from '~/features/day/composables/useDay';
 
 const props = defineProps<{ state: NowState; due: AnchorDayItem | null; canReschedule?: boolean }>();
 defineEmits<{
   (e: 'start', taskId: string): void;
   (e: 'happened', blockId: string): void;
-  (e: 'full-day' | 'close-day' | 'reschedule'): void;
+  (e: 'full-day' | 'close-day' | 'reschedule' | 'open-plan'): void;
 }>();
 
 const skip = ref(0);

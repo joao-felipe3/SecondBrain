@@ -8,6 +8,7 @@ import { ProjectStoreModule } from '../projects/repositories/project-store.modul
 import { RoutineModule } from '../routine/routine.module';
 import { SettingsModule } from '../settings/settings.module';
 import { TaskStoreModule } from '../tasks/repositories/task-store.module';
+import { CyclePlanModule } from './cycle-plan.module';
 import { LightWeekModule } from './light-week.module';
 import { MirrorController } from './mirror.controller';
 import { Debrief, DebriefSchema } from './schemas/debrief.schema';
@@ -25,6 +26,7 @@ import { TechniquesService } from './services/techniques.service';
 /** Espelho Metacognitivo (Fase 15B): a conversa curta ao terminar e o que se aprende com ela. */
 @Module({
   imports: [
+    CyclePlanModule,
     GamificationModule,
     JournalModule,
     LightWeekModule,

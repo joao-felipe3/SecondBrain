@@ -16,6 +16,7 @@
           </span>
         </li>
       </ul>
+      <WhyLink v-if="fromCycle" id="cycle-plan" />
       <button
         v-if="settings.dayPlanAiEnabled"
         type="button"
@@ -49,6 +50,7 @@
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
 import { useRouter } from 'vue-router';
+import WhyLink from '~/components/shared/WhyLink.vue';
 import { useDayPlan } from '~/composables/useDayPlan';
 import { useSettings } from '~/composables/useSettings';
 import { notify } from '~/composables/ui/useNotice';
@@ -65,6 +67,8 @@ const router = useRouter() as ReturnType<typeof useRouter> | undefined;
 const { plan, explanation, explainNote, explaining, explain } = useDayPlan(toRef(props, 'day'));
 
 const isEmpty = computed(() => !plan.value.top.length && !plan.value.risks.length);
+/** Alguma tarefa subiu por causa do plano de algumas semanas? */
+const fromCycle = computed(() => plan.value.top.some(({ reasons }) => reasons.includes('Do seu plano')));
 const openDay = () => void router?.push('/day');
 
 const shortDay = (key: string) => `${key.slice(8, 10)}/${key.slice(5, 7)}`;
