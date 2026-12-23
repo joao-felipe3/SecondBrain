@@ -81,7 +81,18 @@
 
         <!-- Progresso por etapa -->
         <div v-else>
-          <AgentRitual :run="agent.run.value" :still="still" />
+          <div
+            v-if="agent.offline.value"
+            class="agent-stop agent-offline"
+            role="status"
+            data-testid="agent-offline"
+          >
+            <p>
+              Sem conexão com o servidor. O que as etapas prontas produziram está guardado lá, e esta
+              tela continua tentando: quando ele voltar, ela se atualiza sozinha.
+            </p>
+          </div>
+          <AgentRitual :run="agent.run.value" :still="still" :offline="agent.offline.value" />
 
           <!-- Parou: o usuário decide -->
           <div v-if="agent.isStopped.value" class="agent-stop" data-testid="agent-stop">
