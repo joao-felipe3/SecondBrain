@@ -10,6 +10,7 @@ export const MUTABLE_SUGGESTIONS = [
   'task-flow',
   'techniques',
   'vague-task',
+  'start-help',
   'anchor-substitute',
   'light-week',
   'small-wins',

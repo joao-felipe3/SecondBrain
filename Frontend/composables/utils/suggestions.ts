@@ -93,6 +93,10 @@ const TELAS = {
     why: () =>
       'Falta de clareza já travou várias tarefas suas, e esta está sem critério, sem passos e quase sem descrição.',
   },
+  'start-help': {
+    name: 'Ajuda para começar',
+    why: () => 'Você adiou esta tarefa 2 vezes ou mais. O botão “Difícil começar?” fica na folha dela.',
+  },
   'effort-forecast': {
     name: 'Quanto a missão deve gastar',
     why: () =>

@@ -1,11 +1,9 @@
 // Técnicas pessoais, "quando eu travo, eu faço X" (Fase 15B, Fatia 5, itens 29 e 30). Regras puras.
 import type { MomentFacts } from '../../journal/rules/moment-facts.util';
+import { STUCK_POSTPONES } from './start-help.util';
 import { matches, type PatternContext, type PatternTopic } from './patterns.util';
 
 export const TECHNIQUE_LIMITS = { when: 120, then: 240, total: 100, suggested: 2 } as const;
-
-/** A partir de quantos adiamentos uma técnica sem situação própria faz sentido numa tarefa. */
-const STUCK_POSTPONES = 2;
 
 /** O texto inicial da técnica que nasce de um padrão; a pessoa pode mudar depois. */
 export const TECHNIQUE_TEXT: Record<PatternTopic, { when: string; then: string }> = {

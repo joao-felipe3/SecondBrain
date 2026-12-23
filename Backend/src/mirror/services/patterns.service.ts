@@ -11,6 +11,7 @@ import type { Way } from '../rules/debrief.util';
 import { PATTERN_TUNING, findPatterns, type Pattern } from '../rules/patterns.util';
 import { Debrief } from '../schemas/debrief.schema';
 import { PatternChoice } from '../schemas/pattern-choice.schema';
+import { StartHelp } from '../schemas/start-help.schema';
 
 const DAY_MS = 86_400_000;
 
@@ -35,6 +36,7 @@ export class PatternsService {
   constructor(
     @InjectModel(Debrief.name) private readonly debriefs: Model<Debrief>,
     @InjectModel(PatternChoice.name) private readonly choices: Model<PatternChoice>,
+    @InjectModel(StartHelp.name) private readonly helps: Model<StartHelp>,
     private readonly history: TaskHistoryService,
     private readonly rules: IfThenRulesService,
     private readonly character: CharacterService,
@@ -51,16 +53,22 @@ export class PatternsService {
   }
 
   async view(userId: string, now: Date = new Date()): Promise<PatternsView> {
-    const [{ patterns, answered }, choices, rules] = await Promise.all([
+    const [{ patterns, answered }, choices, rules, started] = await Promise.all([
       this.find(userId, now),
       this.choices.find({ userId: { $eq: userId } }).lean(),
       this.rules.list(userId),
+      this.helps
+        .find({ userId: { $eq: userId }, helped: true, chosenAt: { $gte: this.since(now) } })
+        .lean(),
     ]);
     const activeRules = new Set(rules.filter((rule) => rule.enabled).map((rule) => String(rule._id)));
     const byKey = new Map(choices.map((choice) => [choice.key, choice]));
     const hidden = hiddenKeys(choices, this.since(now));
     const helped = new Map<Way, number>();
-    for (const { worked } of answered) if (worked) helped.set(worked, (helped.get(worked) ?? 0) + 1);
+    // o que ela disse na conversa do fim do dia e na ajuda para começar
+    for (const way of [...answered.map(({ worked }) => worked), ...started.map((help) => help.way)]) {
+      if (way) helped.set(way, (helped.get(way) ?? 0) + 1);
+    }
     return {
       windowDays: PATTERN_TUNING.windowDays,
       minCount: PATTERN_TUNING.minCount,
