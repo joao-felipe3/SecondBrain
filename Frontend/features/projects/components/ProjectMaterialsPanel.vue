@@ -21,7 +21,7 @@
       <v-btn size="small" variant="tonal" :loading="uploading" @click="picker?.click()">
         Enviar arquivos
       </v-btn>
-      <span class="text-caption text-medium-emphasis">ou arraste os arquivos para cá</span>
+      <span class="drop-hint text-caption text-medium-emphasis">ou arraste os arquivos para cá</span>
       <input
         ref="picker"
         type="file"

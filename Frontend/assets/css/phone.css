@@ -304,3 +304,52 @@ html.is-phone .pw-panel :is(.pw-btn, .pw-mode-tab, .check-in-option) {
   font-family: var(--font-guild-body);
   font-size: 0.9rem;
 }
+
+/* janelas do Vuetify: o texto corrido na letra comum (a letra do livro fica só nos títulos) e uma rolagem só */
+html.is-phone .v-card-text,
+html.is-phone .v-card-text * {
+  font-family: var(--font-guild-body) !important;
+}
+
+html.is-phone .v-dialog .v-card-title {
+  overflow: visible;
+  line-height: 1.25;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+html.is-phone .v-dialog .v-card-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+html.is-phone .v-dialog .v-btn {
+  max-width: 100%;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html.is-phone .wave-card-slices {
+  max-height: none;
+}
+
+/* agente do projeto: o título empurrava o botão de fechar para fora */
+html.is-phone .agent-title {
+  flex-wrap: wrap;
+  font-size: 1.15rem;
+}
+
+html.is-phone .agent-body .v-label {
+  padding: 6px 0;
+  line-height: 1.35;
+}
+
+/* plano WOOP: "se" em cima, "então" embaixo */
+html.is-phone .woop-if-then {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html.is-phone .agent-title > span:last-child {
+  justify-content: space-between;
+  width: 100%;
+}

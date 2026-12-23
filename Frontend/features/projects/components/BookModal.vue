@@ -2,14 +2,48 @@
   <v-row
     no-gutters
     v-if="isOpen || isClosing"
-    :class="['book-modal-overlay', { 'is-closing': isClosing, 'is-instant': instant }]"
+    :class="[
+      'book-modal-overlay',
+      { 'is-closing': isClosing, 'is-instant': instant || isPhone, 'is-phone-book': isPhone },
+    ]"
+    :role="isPhone ? 'dialog' : undefined"
+    :aria-modal="isPhone ? 'true' : undefined"
+    :aria-label="isPhone ? bookTitle : undefined"
     @click="onBackdrop"
   >
     <v-container class="container" @click.stop>
-      <button class="icon-floating-close" @click="closeModal" aria-label="Fechar modal" tabindex="0">
+      <!-- No celular: uma folha por vez, na altura toda, com a fita das etapas em cima e os botões embaixo -->
+      <PhoneBookHead
+        v-if="isPhone"
+        :title="bookTitle"
+        :current="currentIndex"
+        :unlocked="unlockedIndex"
+        @close="leaveBook"
+        @go="jumpTo"
+      >
+        <template #side>
+          <button
+            v-if="editing && project?._id"
+            type="button"
+            class="ph-icon-btn"
+            aria-label="Excluir projeto"
+            @click="showDeleteDialog = true"
+          >
+            <Trash2 :size="20" />
+          </button>
+        </template>
+      </PhoneBookHead>
+      <button
+        v-if="!isPhone"
+        class="icon-floating-close"
+        @click="closeModal"
+        aria-label="Fechar modal"
+        tabindex="0"
+      >
         <X :size="22" />
       </button>
       <button
+        v-if="!isPhone"
         class="nav-arrow nav-prev"
         :disabled="atStart"
         @click="go(-1)"
@@ -18,7 +52,7 @@
         ◀
       </button>
 
-      <v-row class="magic-layer" aria-hidden="true">
+      <v-row v-if="!isPhone" class="magic-layer" aria-hidden="true">
         <v-sheet
           v-for="s in sparkles"
           class="sparkle"
@@ -37,13 +71,14 @@
       <v-row class="sprite-wrapper" no-gutters align="center" style="min-height: 60vh">
         <v-col class="d-flex justify-center">
           <v-sheet class="book" elevation="2" color="transparent">
-            <v-sheet class="sprite" elevation="0" color="transparent"></v-sheet>
+            <v-sheet v-if="!isPhone" class="sprite" elevation="0" color="transparent"></v-sheet>
             <div ref="carouselEl" class="carousel" :style="{ '--slides': `${TOTAL_SLIDES}` }">
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 0 }]"
                 elevation="0"
                 color="transparent"
                 ><GeneralInfoPage
+                  v-if="isOpened(0)"
                   :project="renderProject || {}"
                   :editing="editing"
                   :active="currentIndex === 0"
@@ -56,6 +91,7 @@
                 elevation="0"
                 color="transparent"
                 ><SmartObjectivesPage
+                  v-if="isOpened(1)"
                   :project="renderProject || {}"
                   :editing="editing"
                   @update-field="updateField"
@@ -66,19 +102,24 @@
                 :class="['carousel-item', { active: currentIndex === 2 }]"
                 elevation="0"
                 color="transparent"
-                ><WBSPage :project="renderProject || {}" :editing="editing" @wbs-updated="reloadProject"
+                ><WBSPage
+                  v-if="isOpened(2)"
+                  :project="renderProject || {}"
+                  :editing="editing"
+                  @wbs-updated="reloadProject"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 3 }]"
                 elevation="0"
                 color="transparent"
-                ><RTMPage :project="renderProject as Project" :editing="editing"
+                ><RTMPage v-if="isOpened(3)" :project="renderProject as Project" :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 4 }]"
                 elevation="0"
                 color="transparent"
                 ><CriticalPathPage
+                  v-if="isOpened(4)"
                   :project="renderProject || {}"
                   :editing="editing"
                   @update-field="updateField"
@@ -87,37 +128,52 @@
                 :class="['carousel-item', { active: currentIndex === 5 }]"
                 elevation="0"
                 color="transparent"
-                ><DependencyMapPage :project="renderProject as Project" :editing="editing"
+                ><DependencyMapPage
+                  v-if="isOpened(5)"
+                  :project="renderProject as Project"
+                  :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 6 }]"
                 elevation="0"
                 color="transparent"
-                ><WaveSchedulePage :project="renderProject as Project" :editing="editing"
+                ><WaveSchedulePage
+                  v-if="isOpened(6)"
+                  :project="renderProject as Project"
+                  :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 7 }]"
                 elevation="0"
                 color="transparent"
-                ><RiskPage :project="renderProject as Project" :editing="editing"
+                ><RiskPage v-if="isOpened(7)" :project="renderProject as Project" :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 8 }]"
                 elevation="0"
                 color="transparent"
-                ><YearlyGoalsPage :project="renderProject as Project" :editing="editing"
+                ><YearlyGoalsPage
+                  v-if="isOpened(8)"
+                  :project="renderProject as Project"
+                  :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 9 }]"
                 elevation="0"
                 color="transparent"
-                ><MaterialsPage :project="renderProject as Project" :editing="editing"
+                ><MaterialsPage
+                  v-if="isOpened(9)"
+                  :project="renderProject as Project"
+                  :editing="editing"
               /></v-sheet>
               <v-sheet
                 :class="['carousel-item', { active: currentIndex === 10 }]"
                 elevation="0"
                 color="transparent"
-                ><ProjectChatPage :project="renderProject as Project" :editing="editing"
+                ><ProjectChatPage
+                  v-if="isOpened(10)"
+                  :project="renderProject as Project"
+                  :editing="editing"
               /></v-sheet>
             </div>
           </v-sheet>
@@ -125,6 +181,7 @@
       </v-row>
 
       <button
+        v-if="!isPhone"
         class="nav-arrow nav-next"
         :disabled="atEnd || lockReason !== null"
         :title="lockMessage ?? undefined"
@@ -138,7 +195,19 @@
         {{ lockMessage }}
       </p>
 
-      <div class="actions-bar" v-if="project">
+      <footer v-if="isPhone" class="book-foot">
+        <button v-if="editing" type="button" @click="leaveEdit">Cancelar</button>
+        <button v-else type="button" :disabled="atStart" @click="go(-1)">‹ Anterior</button>
+        <button v-if="editing" type="button" :disabled="saving || !isValid" @click="saveEdit">
+          {{ saving ? 'Salvando…' : 'Salvar' }}
+        </button>
+        <button v-else type="button" @click="startEdit">Editar</button>
+        <button type="button" class="is-main" :disabled="atEnd || lockReason !== null" @click="go(1)">
+          Próxima ›
+        </button>
+      </footer>
+
+      <div class="actions-bar" v-else-if="project">
         <template v-if="!editing">
           <button class="action-btn" @click="startEdit" aria-label="Editar projeto" tabindex="0">
             Editar
@@ -181,7 +250,7 @@
 </template>
 
 <script setup lang="ts">
-import { X } from 'lucide-vue-next';
+import { Trash2, X } from 'lucide-vue-next';
 import { ref, computed, onMounted, onBeforeUnmount, watch, nextTick, toRef } from 'vue';
 import GeneralInfoPage from '~/features/projects/components/pages/GeneralInfoPage.vue';
 import SmartObjectivesPage from '~/features/projects/components/pages/SmartObjectivesPage.vue';
@@ -194,6 +263,7 @@ import DependencyMapPage from '~/features/projects/components/pages/DependencyMa
 import YearlyGoalsPage from '~/features/projects/components/pages/YearlyGoalsPage.vue';
 import MaterialsPage from '~/features/projects/components/pages/MaterialsPage.vue';
 import ProjectChatPage from '~/features/projects/components/pages/ProjectChatPage.vue';
+import PhoneBookHead from '~/features/projects/components/PhoneBookHead.vue';
 import DeleteProjectDialog from '~/features/projects/components/dialogs/DeleteProjectDialog.vue';
 import { useApiResource, useApi } from '~/composables/api';
 import type { PropType } from 'vue';
@@ -205,7 +275,9 @@ import {
 } from '~/features/projects/composables/useProjectCreationGate';
 import { chapterIndex } from '~/features/projects/composables/useGrimoireBook';
 import { useSparkles } from '~/features/projects/composables/useSparkles';
+import { askConfirm } from '~/composables/ui/useConfirm';
 import { notify } from '~/composables/ui/useNotice';
+import { usePhoneLayout } from '~/composables/ui/usePhoneLayout';
 import { provideBookSavers } from '~/features/projects/composables/useBookSavers';
 import { useProjectEditing, getProjectId } from '~/features/projects/composables/useProjectEditing';
 import type { Project } from '~/models/Project';
@@ -298,6 +370,44 @@ const goToChapter = (id: string) => {
 const startEdit = () => startEditInner(props.project);
 const cancelEdit = () => cancelEditInner();
 
+// ---------- celular ----------
+const { isPhone } = usePhoneLayout();
+const bookTitle = computed(() => renderProject.value?.name?.trim() || 'Novo projeto');
+
+/** No celular cada folha só nasce quando a vizinha aparece: as onze juntas pediriam tudo ao servidor de uma vez. */
+const opened = ref(new Set<number>());
+watch([currentIndex, () => props.isOpen], ([index, open]) => {
+  if (open) for (const near of [index - 1, index, index + 1]) opened.value.add(near);
+  else opened.value.clear();
+});
+const isOpened = (index: number) => !isPhone.value || opened.value.has(index);
+
+/** A árvore de entregas guarda as mudanças nela mesma: com ela aberta, pergunta sempre. */
+const mayHaveChanges = () =>
+  opened.value.has(2) || JSON.stringify(draft.value) !== JSON.stringify(props.project);
+
+const askLeave = async () =>
+  !mayHaveChanges() ||
+  askConfirm({
+    title: 'Sair sem salvar?',
+    message: 'O que você mudou neste projeto não foi salvo.',
+    confirmText: 'Sair sem salvar',
+    cancelText: 'Continuar editando',
+    danger: true,
+  });
+
+async function leaveBook() {
+  if (editing.value && !(await askLeave())) return;
+  closeModal();
+}
+
+/** Ao criar não há livro para voltar a ler: cancelar fecha. */
+async function leaveEdit() {
+  if (!(await askLeave())) return;
+  if (getProjectId(props.project)) cancelEdit();
+  else closeModal();
+}
+
 // Save/Delete
 const saveEdit = async () => {
   if (!draft.value || !isValid.value) return;
@@ -376,6 +486,7 @@ const onBackdrop = () => {
 };
 const closeModal = () => {
   if (isClosing.value || !props.isOpen) return;
+  if (isPhone.value) return finishClose();
   isClosing.value = true;
   if (closeTimeout) window.clearTimeout(closeTimeout);
   closeTimeout = window.setTimeout(finishClose, CLOSE_ANIM_MS + 50);
@@ -405,7 +516,7 @@ watch(
     if (open) {
       await nextTick();
       reset();
-      createSparkles();
+      if (!isPhone.value) createSparkles();
       attach();
       // Navigate to focused slide if not 0
       if (props.focusedSlide > 0) {
