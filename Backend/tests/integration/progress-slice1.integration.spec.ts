@@ -164,7 +164,10 @@ describe('Progresso automático, Fatia 1 (Fase 15A)', () => {
       const taskId = await makeTask();
       await service.propose(USER, session(taskId, -60, -20, 'a'));
       await service.propose(USER, session(taskId, -40, -10, 'b'));
-      const ids = (await pending()).map((s) => s.id);
+      const [fused, ...others] = await pending();
+      expect(others).toEqual([]);
+      const { ids } = fused;
+      expect(ids).toHaveLength(2);
       const { body } = await http.post('/progress/suggestions/accept').send({ ids }).expect(201);
       expect(body).toEqual({ accepted: ids, failed: [] });
       const total = (await sessions()).reduce((sum, s) => sum + (s.actualSeconds as number), 0);

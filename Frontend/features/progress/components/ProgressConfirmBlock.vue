@@ -1,6 +1,10 @@
 <template>
   <!-- sem sugestão, o bloco não aparece; e uma falha aqui nunca impede de encerrar o dia -->
-  <section v-if="items.length || answered" class="confirm" aria-labelledby="confirm-title">
+  <section
+    v-if="items.length || answered || automatic.length"
+    class="confirm"
+    aria-labelledby="confirm-title"
+  >
     <div class="head">
       <h3 id="confirm-title">O que você fez</h3>
       <button v-if="items.length > 1" type="button" class="btn" :disabled="busy" @click="acceptAll">
@@ -10,14 +14,14 @@
     <p v-if="items.length" class="hint">
       O app percebeu este trabalho. Só entra o que você aceitar; o resto não muda nada.
     </p>
-    <p v-else class="hint">Tudo respondido.</p>
+    <p v-else-if="answered" class="hint">Tudo respondido.</p>
 
     <ul v-if="items.length" class="list">
       <li v-for="item in items" :key="item.id" class="item">
         <div class="what">
           <strong>{{ item.task.name }}</strong>
           <span>{{ suggestionText(item, day) }}</span>
-          <small>{{ item.reason }}</small>
+          <small>{{ confidenceText(item.confidence) }}: {{ item.reason }}</small>
         </div>
         <div v-if="editingId !== item.id" class="buttons">
           <button
@@ -65,6 +69,26 @@
         </form>
       </li>
     </ul>
+    <template v-if="automatic.length">
+      <p class="hint">Registrado pelas regras que você ligou:</p>
+      <ul class="list" aria-label="Registrado automaticamente">
+        <li v-for="item in automatic" :key="item.id" class="item is-automatic">
+          <div class="what">
+            <strong>{{ item.task.name }}</strong>
+            <span>{{ suggestionText(item, day) }}</span>
+          </div>
+          <button
+            type="button"
+            class="link"
+            :disabled="busy"
+            :aria-label="`Desfazer: ${item.task.name}`"
+            @click="undo(item)"
+          >
+            Desfazer
+          </button>
+        </li>
+      </ul>
+    </template>
     <p v-if="notice" class="hint" role="status">{{ notice }}</p>
   </section>
 </template>
@@ -74,9 +98,12 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import { onLiveView } from '~/composables/live/useLiveUpdates';
 import {
+  confidenceText,
   editedRange,
+  idsOf,
   suggestionText,
   timeOf,
+  type AutomaticEntry,
   type ProgressSuggestionView,
 } from '~/features/progress/utils/progressSuggestions';
 import { useTaskStore } from '~/stores/task';
@@ -88,6 +115,7 @@ const emit = defineEmits<{
 }>();
 
 const items = ref<ProgressSuggestionView[]>([]);
+const automatic = ref<AutomaticEntry[]>([]);
 const answered = ref(false);
 const busy = ref(false);
 const notice = ref('');
@@ -112,12 +140,16 @@ async function load() {
   const { data } = await useApi(`/progress/suggestions?day=${day}`).get();
   if (day !== props.day || !Array.isArray(data)) return;
   items.value = data as ProgressSuggestionView[];
+  // depois: abrir a lista é o que faz as regras rodarem
+  const done = await useApi(`/progress/automatic?day=${day}`).get();
+  if (day === props.day && Array.isArray(done.data)) automatic.value = done.data as AutomaticEntry[];
 }
 
 watch(
   () => props.day,
   () => {
     items.value = [];
+    automatic.value = [];
     answered.value = false;
     notice.value = '';
     editingId.value = null;
@@ -156,7 +188,10 @@ function settle(accepted: ProgressSuggestionView[]) {
 
 const send = (item: ProgressSuggestionView, action: 'accept' | 'discard', body: object = {}) =>
   run(async () => {
-    const { error } = await useApi(`/progress/suggestions/${item.id}/${action}`).post(body);
+    const others = idsOf(item).filter((id) => id !== item.id);
+    const { error } = await useApi(`/progress/suggestions/${item.id}/${action}`).post(
+      others.length ? { ...body, with: others } : body,
+    );
     if (error?.status === 404) {
       // já respondida em outra aba, ou expirou
       drop([item.id]);
@@ -172,6 +207,18 @@ const send = (item: ProgressSuggestionView, action: 'accept' | 'discard', body: 
 
 const accept = (item: ProgressSuggestionView) => send(item, 'accept');
 const discard = (item: ProgressSuggestionView) => send(item, 'discard');
+
+const undo = (item: AutomaticEntry) =>
+  run(async () => {
+    const { error } = await useApi(`/progress/suggestions/${item.id}/undo`).post({});
+    // 404: já desfeito em outra aba
+    if (error && error.status !== 404) {
+      notice.value = 'Não deu para desfazer agora. Tente de novo.';
+      return;
+    }
+    automatic.value = automatic.value.filter((entry) => entry.id !== item.id);
+    void taskStore.loadTasks(true);
+  });
 
 function startEdit(item: ProgressSuggestionView) {
   notice.value = '';
@@ -192,7 +239,7 @@ const acceptAll = () =>
     const { data, error } = await useApi('/progress/suggestions/accept').post<{
       accepted: string[];
       failed: string[];
-    }>({ ids: asked.slice(0, 100).map((item) => item.id) });
+    }>({ ids: asked.flatMap(idsOf).slice(0, 100) });
     if (error || !data) {
       notice.value = 'Não deu para registrar agora. Tente de novo.';
       return;
@@ -248,6 +295,9 @@ const acceptAll = () =>
   border-left: 4px solid #5f7a3a;
   border-radius: 0 6px 6px 0;
   background: rgba(106, 69, 32, 0.08);
+}
+.item.is-automatic {
+  border-left-color: #8a6a3a;
 }
 .what {
   display: flex;

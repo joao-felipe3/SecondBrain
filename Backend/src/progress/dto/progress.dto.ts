@@ -2,6 +2,7 @@ import {
   ArrayMaxSize,
   ArrayMinSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsISO8601,
@@ -21,7 +22,21 @@ export class SuggestionsQueryDto {
   day!: string;
 }
 
-export class AcceptSuggestionDto {
+/** As outras sugestões que viram o mesmo trabalho e respondem junto. */
+export class FusedDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @IsMongoId({ each: true })
+  with?: string[];
+}
+
+export class SourceRuleDto {
+  @IsBoolean()
+  automatic!: boolean;
+}
+
+export class AcceptSuggestionDto extends FusedDto {
   @IsOptional()
   @IsMongoId()
   taskId?: string;

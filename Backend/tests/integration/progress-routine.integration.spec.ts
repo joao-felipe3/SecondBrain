@@ -120,13 +120,18 @@ describe('Rotina e documentos como fontes de progresso (Fase 15A, Fatia 5)', () 
     await work(task, -170, -140);
     const found = (await pending()).filter((s) => s.source === 'calendar');
     expect(found).toMatchObject([
-      { task: { id: task }, reason: 'Bloco “Estudo”, com 30 min de atividade nele' },
+      {
+        task: { id: task },
+        sources: ['calendar', 'guardian'],
+        reason:
+          'Bloco “Estudo”, com 30 min de atividade nele · 30 min de uso no que você vinculou à tarefa',
+      },
     ]);
     expect(found[0].minutes).toBe(120);
     expect((await pending()).filter((s) => s.source === 'calendar')).toHaveLength(1);
 
     // o tempo do Guardião já está dentro do bloco: não sobra nada para contar outra vez
-    await answer(found[0].id, 'accept');
+    await answer(found[0].id, 'accept', { with: found[0].ids.slice(1) });
     expect(await pending()).toEqual([]);
     expect(await plans(task)).toMatchObject(
       block.day === new Date(now).toISOString().slice(0, 10) ? [{ done: true }] : [{ done: false }],

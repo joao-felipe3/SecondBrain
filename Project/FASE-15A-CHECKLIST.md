@@ -60,10 +60,10 @@ Para ligar no release: `GITHUB_WEBHOOK_SECRET` no servidor e, no GitHub, um webh
 
 ## Fatia 6: juntar os sinais e aprender
 
-- [ ] Fontes que veem o mesmo trabalho viram uma sugestão só, com confiança e motivo curto (6).
-- [ ] Progresso estimado mostrado separado do confirmado (8).
-- [ ] Recusas e ajustes calibram vínculos e classificador (9).
-- [ ] Regras automáticas ligadas uma a uma, com desfazer (6).
+- [x] Fontes que veem o mesmo trabalho viram uma sugestão só, com confiança e motivo curto (6).
+- [x] Progresso estimado mostrado separado do confirmado (8).
+- [x] Recusas e ajustes calibram vínculos e classificador (9).
+- [x] Regras automáticas ligadas uma a uma, com desfazer (6).
 
 ## Fechamento
 

@@ -92,6 +92,21 @@ export class TasksCompletionService {
     return updatedTask;
   }
 
+  /** Devolve pomodoros contados por engano. Tarefa concluída fica como está. */
+  async removePomodorosDid(id: string, count: number): Promise<void> {
+    this.validateTaskId(id);
+    const task = await this.tasks.findById(id);
+    if (!task || task.isConcluded || count <= 0) return;
+    const reduced = { ...task, pomodorosDid: Math.max(0, (task.pomodorosDid || 0) - count) };
+    this.metricsService.applyEvmMetrics(reduced, reduced);
+    const saved = await this.saveChanges(id, task, reduced);
+    const projectId = saved.project ? String(saved.project) : undefined;
+    this.events.publish(
+      DomainEvents.TaskProgressUpdated,
+      new TaskProgressUpdatedEvent(id, projectId, saved.pomodorosDid, 0, 'pomodoro'),
+    );
+  }
+
   // ===========================================================================
   // 3. Public API: Recurring / Deferred Workflows
   // ===========================================================================

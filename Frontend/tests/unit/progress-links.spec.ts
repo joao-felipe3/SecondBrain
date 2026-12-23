@@ -2,15 +2,16 @@ import { flushPromises, mount } from '@vue/test-utils';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import TaskLinksPanel from '~/features/progress/components/TaskLinksPanel.vue';
 import ProgressSourcesSection from '~/features/settings/components/ProgressSourcesSection.vue';
-import { planText } from '~/features/progress/utils/taskLinks';
+import { estimateOf, planText } from '~/features/progress/utils/taskLinks';
 import { DEFAULT_SETTINGS } from '~/composables/useSettings';
 
-const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn() }));
+const http = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), remove: vi.fn(), patch: vi.fn() }));
 vi.mock('~/composables/api/useApi', () => ({
   useApi: (path: string) => ({
     get: () => http.get(path),
     post: (body?: unknown) => http.post(path, body),
     remove: () => http.remove(path),
+    patch: (body: unknown) => http.patch(path, body),
   }),
 }));
 
@@ -45,6 +46,7 @@ describe('TaskLinksPanel', () => {
     expect(wrapper.find('[aria-label="Vínculos da tarefa"]').text()).not.toContain('dono/app');
     expect(http.post).not.toHaveBeenCalled();
     http.post.mockImplementation(() => ok({ ...repo, id: 'l2' }));
+    http.get.mockImplementation(() => ok({ links: [folder, { ...repo, id: 'l2' }], suggestions: [] }));
     await button(wrapper, 'Vincular').trigger('click');
     await flushPromises();
     expect(http.post).toHaveBeenCalledWith('/progress/tasks/t1/links', {
@@ -74,6 +76,39 @@ describe('TaskLinksPanel', () => {
     await flushPromises();
     expect(wrapper.text()).toContain('Planejado: hoje, 19:00 às 21:00');
     expect(planText({ ...plan, done: true })).toBe('Feito: hoje, 19:00 às 21:00');
+  });
+
+  it('mostra o estimado separado do confirmado, só quando algo espera resposta', () => {
+    const progress = { plannedMinutes: 100, confirmedMinutes: 50, waitingMinutes: 25, waitingSteps: 1 };
+    const found = estimateOf(progress)!;
+    expect([found.confirmed, found.estimated]).toEqual([50, 75]);
+    expect(found.text).toContain('Confirmado: 50 min de 1 h 40 min (50%). Estimado: 75%');
+    expect(found.text).toContain('25 min e 1 passo');
+    expect(estimateOf({ ...progress, waitingMinutes: 0, waitingSteps: 0 })).toBeNull();
+    expect(estimateOf(undefined)).toBeNull();
+  });
+
+  it('liga a regra de uma fonte; no erro, a caixa volta; e uma fonte calada pode voltar', async () => {
+    const guardian = { source: 'guardian', name: 'Guardião', automatic: false, muted: true };
+    http.get.mockImplementation(() => ok({ links: [folder], suggestions: [], sources: [guardian] }));
+    const wrapper = await open();
+    const box = wrapper.find<HTMLInputElement>('input[type="checkbox"]');
+    http.patch.mockImplementation(() => fail('x', 500));
+    await box.setValue(true);
+    await flushPromises();
+    expect(box.element.checked).toBe(false);
+    expect(wrapper.text()).toContain('Não foi possível mudar a regra.');
+    http.patch.mockImplementation(() => ok({ automatic: true }));
+    await box.setValue(true);
+    await flushPromises();
+    expect(box.element.checked).toBe(true);
+    expect(http.patch).toHaveBeenLastCalledWith('/progress/tasks/t1/sources/guardian', {
+      automatic: true,
+    });
+    http.post.mockImplementation(() => ok({ resumed: true }));
+    await button(wrapper, 'Voltar a sugerir').trigger('click');
+    await flushPromises();
+    expect(http.post).toHaveBeenCalledWith('/progress/tasks/t1/sources/guardian/resume', {});
   });
 
   it('com um repositório vinculado, mostra o código da tarefa para citar no commit', async () => {

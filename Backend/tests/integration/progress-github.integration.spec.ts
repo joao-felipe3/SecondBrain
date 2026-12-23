@@ -7,6 +7,7 @@ import type { Connection } from 'mongoose';
 import { createHmac } from 'node:crypto';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 import request = require('supertest');
+import { GithubProgressService } from '@src/progress/services/github-progress.service';
 import type { SuggestionView } from '@src/progress/services/suggestions.service';
 
 jest.setTimeout(120_000);
@@ -20,6 +21,7 @@ describe('GitHub como fonte de progresso (Fase 15A, Fatia 3)', () => {
   let app: INestApplication;
   let conn: Connection;
   let http: ReturnType<typeof request>;
+  const running: Array<Promise<void>> = [];
   const secretBefore = process.env.GITHUB_WEBHOOK_SECRET;
 
   beforeAll(async () => {
@@ -35,6 +37,13 @@ describe('GitHub como fonte de progresso (Fase 15A, Fatia 3)', () => {
     await app.init();
     conn = app.get<Connection>(getConnectionToken());
     http = request(app.getHttpServer());
+    const progress = app.get(GithubProgressService);
+    const handle = progress.handle.bind(progress);
+    jest.spyOn(progress, 'handle').mockImplementation((...args) => {
+      const job = handle(...args);
+      running.push(job);
+      return job;
+    });
   });
 
   afterAll(async () => {
@@ -79,7 +88,9 @@ describe('GitHub como fonte de progresso (Fase 15A, Fatia 3)', () => {
         signature ?? `sha256=${createHmac('sha256', SECRET).update(raw).digest('hex')}`,
       )
       .send(raw);
-    await new Promise((resolve) => setTimeout(resolve, 250)); // o ouvinte roda depois da resposta
+    // o ouvinte roda depois da resposta, e o quanto demora depende da máquina
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    await Promise.all(running);
     return sent;
   };
   const push = (

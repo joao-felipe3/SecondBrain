@@ -43,3 +43,14 @@ export class PomodoroSessionTrackedEvent extends DomainEvent {
     super(userId);
   }
 }
+
+/** `pomodoro.session_untracked`: a pessoa desfez um registro que uma regra automática tinha feito. */
+export class PomodoroSessionUntrackedEvent extends DomainEvent {
+  constructor(
+    userId: string,
+    /** O mesmo id que foi no `session_tracked`. */
+    readonly trackedId: string,
+  ) {
+    super(userId);
+  }
+}

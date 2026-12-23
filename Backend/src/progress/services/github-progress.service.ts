@@ -3,6 +3,7 @@ import { ProjectRepository } from '../../projects/repositories/project.repositor
 import type { GithubActivity } from '../../shared/events';
 import type { TaskRecord } from '../../tasks/domain/task.types';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { ESTIMATED_START } from '../rules/fusion.util';
 import { stepsCited, subjectOf, taskIdsIn, workBlocks } from '../rules/github.util';
 import { normalizeLinkValue } from '../rules/link.util';
 import { SuggestionsService } from './suggestions.service';
@@ -93,8 +94,9 @@ export class GithubProgressService {
             taskId: task.id,
             startedAt,
             endedAt: block.endedAt,
+            observedFrom: new Date(Math.max(startedAt.getTime(), Date.parse(block.commits[0].at))),
             confidence: confidence * (count > 1 ? 0.7 : 0.5),
-            reason: `${count === 1 ? 'Commit' : `${count} commits, o último`} “${subjectOf(last.message)}”. Começo estimado`,
+            reason: `${count === 1 ? 'Commit' : `${count} commits, o último`} “${subjectOf(last.message)}”${ESTIMATED_START}`,
           },
           now,
         );

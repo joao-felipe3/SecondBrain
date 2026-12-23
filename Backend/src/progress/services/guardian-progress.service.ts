@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { TaskRepository } from '../../tasks/repositories/task.repository';
+import { ESTIMATED_START } from '../rules/fusion.util';
 import type { LinkKind } from '../rules/link.util';
 import type { ProgressSource } from '../rules/progress-sources';
 import { SuggestionsService } from './suggestions.service';
@@ -104,8 +105,10 @@ export class GuardianProgressService {
         taskId: writing.taskId,
         startedAt: new Date(writing.startedAt),
         endedAt: new Date(writing.endedAt),
+        // do começo só há estimativa; certo mesmo é o último salvamento
+        observedFrom: new Date(writing.endedAt),
         confidence: 0.6,
-        reason: `${writing.newWords} palavras novas no documento vinculado. Começo estimado`,
+        reason: `${writing.newWords} palavras novas no documento vinculado${ESTIMATED_START}`,
       },
       now,
     );

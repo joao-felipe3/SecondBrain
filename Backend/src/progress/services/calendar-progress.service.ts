@@ -8,7 +8,7 @@ import { TaskRepository } from '../../tasks/repositories/task.repository';
 import { coveredMinutes, occurrencesOf, type Occurrence } from '../rules/calendar.util';
 import { SUGGESTION_TUNING } from '../rules/suggestion.util';
 import { SuggestionsService } from './suggestions.service';
-import { TaskLinksService, type TaskLinksView } from './task-links.service';
+import { TaskLinksService, type LinkView } from './task-links.service';
 
 /** O bloco da rotina que a pessoa reservou para a tarefa: o próximo, ou o de hoje já confirmado. */
 export interface BlockPlan {
@@ -90,15 +90,15 @@ export class CalendarProgressService {
     }
   }
 
-  /** Os vínculos da tarefa, com o horário planejado de cada bloco da rotina. */
-  async linksWithPlans(
+  /** O horário planejado de cada bloco da rotina vinculado à tarefa. */
+  async plansOf(
     userId: string,
     taskId: string,
+    links: readonly LinkView[],
     now: Date = new Date(),
-  ): Promise<TaskLinksView & { plans: BlockPlan[] }> {
-    const view = await this.links.view(userId, taskId);
-    const events = view.links.filter((link) => link.kind === 'event');
-    if (!events.length) return { ...view, plans: [] };
+  ): Promise<BlockPlan[]> {
+    const events = links.filter((link) => link.kind === 'event');
+    if (!events.length) return [];
     const [blocks, tz] = await Promise.all([this.routine.list(userId), this.character.tzOf(userId)]);
     const today = localDayKey(now, tz);
     const plans: BlockPlan[] = [];
@@ -123,7 +123,7 @@ export class CalendarProgressService {
         break;
       }
     }
-    return { ...view, plans };
+    return plans;
   }
 
   /** Minutos do bloco em que algo mostrou trabalho nesta tarefa: o cronômetro ou outra fonte ligada. */

@@ -16,7 +16,11 @@ import type {
   GameLevelUpEvent,
   GameRewardGrantedEvent,
 } from './game.events';
-import type { PomodoroSessionLoggedEvent, PomodoroSessionTrackedEvent } from './pomodoro.events';
+import type {
+  PomodoroSessionLoggedEvent,
+  PomodoroSessionTrackedEvent,
+  PomodoroSessionUntrackedEvent,
+} from './pomodoro.events';
 import type { AdventureRegionFinishedEvent } from './adventure.events';
 import type { SettingsUpdatedEvent } from './settings.events';
 import type { AnchorCompletedEvent, DayClosedEvent } from './routine.events';
@@ -39,6 +43,7 @@ export const DomainEvents = {
   TasksBulkCreated: 'task.bulk_created',
   PomodoroSessionLogged: 'pomodoro.session_logged',
   PomodoroSessionTracked: 'pomodoro.session_tracked',
+  PomodoroSessionUntracked: 'pomodoro.session_untracked',
   SettingsUpdated: 'settings.updated',
   GameRewardGranted: 'game.reward_granted',
   GameLevelUp: 'game.level_up',
@@ -67,6 +72,7 @@ export interface DomainEventMap {
   'task.bulk_created': BulkTasksCreatedEvent;
   'pomodoro.session_logged': PomodoroSessionLoggedEvent;
   'pomodoro.session_tracked': PomodoroSessionTrackedEvent;
+  'pomodoro.session_untracked': PomodoroSessionUntrackedEvent;
   'settings.updated': SettingsUpdatedEvent;
   'game.reward_granted': GameRewardGrantedEvent;
   'game.level_up': GameLevelUpEvent;

@@ -52,6 +52,9 @@ const PROGRESS_SOURCE_CATALOG: readonly ProgressSourceInfo[] = [
   },
 ];
 
+export const sourceName = (id: ProgressSource): string =>
+  PROGRESS_SOURCE_CATALOG.find((source) => source.id === id)?.name ?? id;
+
 /** O GitHub só funciona depois que o webhook tem segredo (Fase 17): antes disso, ligar não faria nada. */
 export const progressSourceCatalog = (configured: { github: boolean }): ProgressSourceInfo[] =>
   PROGRESS_SOURCE_CATALOG.map((source) =>

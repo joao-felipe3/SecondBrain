@@ -6,6 +6,7 @@ import {
   DomainEvents,
   PomodoroSessionLoggedEvent,
   PomodoroSessionTrackedEvent,
+  PomodoroSessionUntrackedEvent,
 } from '../shared/events';
 import { TaskRepository } from '../tasks/repositories/task.repository';
 import { SettingsService } from '../settings/settings.service';
@@ -297,15 +298,15 @@ export class PomodoroService {
 
   /**
    * Grava o tempo sem cronômetro que a pessoa confirmou (ADR-024), pulando o que já estava registrado: o tempo conta
-   * uma vez. Devolve quantos segundos entraram. Não publica `pomodoro.session_logged`, que encerraria o combate e a
+   * uma vez. Devolve o que entrou, para poder desfazer. Não publica `pomodoro.session_logged`, que encerraria o combate e a
    * Aventura em andamento.
    */
   async recordTracked(
     userId: string,
     input: { taskId: string; startedAt: Date; endedAt: Date },
-  ): Promise<number> {
+  ): Promise<{ seconds: number; sessionIds: string[] }> {
     const ranges = await this.freeRangesIn(userId, input.startedAt, input.endedAt);
-    if (!ranges.length) return 0;
+    if (!ranges.length) return { seconds: 0, sessionIds: [] };
     const saved = await this.model.insertMany(
       ranges.map((range) => {
         const seconds = Math.round((+range.endedAt - +range.startedAt) / 1000);
@@ -330,7 +331,36 @@ export class PomodoroService {
         endedAt: input.endedAt,
       }),
     );
-    return total;
+    return { seconds: total, sessionIds: saved.map((session) => String(session._id)) };
+  }
+
+  /** Desfaz um registro de tempo deduzido. Sessão de cronômetro nunca sai por aqui. */
+  async removeTracked(userId: string, sessionIds: string[]): Promise<void> {
+    if (!sessionIds.length) return;
+    await this.model.deleteMany({
+      _id: { $in: sessionIds },
+      userId: String(userId),
+      kind: TRACKED_KIND,
+    });
+    this.events?.publish(
+      DomainEvents.PomodoroSessionUntracked,
+      new PomodoroSessionUntrackedEvent(String(userId), sessionIds[0]),
+    );
+  }
+
+  /** Minutos registrados nesta tarefa até hoje, com ou sem cronômetro. */
+  async minutesOn(userId: string, taskId: string): Promise<number> {
+    const [row] = await this.model.aggregate<{ seconds: number }>([
+      {
+        $match: {
+          userId: String(userId),
+          taskId: String(taskId),
+          kind: { $in: ['focus', 'sprint', 'maker', TRACKED_KIND] },
+        },
+      },
+      { $group: { _id: null, seconds: { $sum: '$actualSeconds' } } },
+    ]);
+    return Math.round((row?.seconds ?? 0) / 60);
   }
 
   /**

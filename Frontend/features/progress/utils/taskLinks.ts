@@ -19,12 +19,52 @@ export interface TaskLinksView {
   suggestions: LinkSuggestion[];
   /** O horário reservado de cada bloco da rotina vinculado. */
   plans?: BlockPlan[];
+  progress?: ProgressEstimate;
+  sources?: SourceRule[];
+}
+/** O confirmado e o que ainda espera resposta, sem misturar. */
+export interface ProgressEstimate {
+  plannedMinutes: number;
+  confirmedMinutes: number;
+  waitingMinutes: number;
+  waitingSteps: number;
+}
+export interface SourceRule {
+  source: string;
+  name: string;
+  automatic: boolean;
+  muted: boolean;
 }
 export interface BlockPlan {
   linkId: string;
   startsAt: string;
   endsAt: string;
   done: boolean;
+}
+
+export function duration(minutes: number): string {
+  const [hours, rest] = [Math.floor(minutes / 60), minutes % 60];
+  if (!hours) return `${rest} min`;
+  return rest ? `${hours} h ${rest} min` : `${hours} h`;
+}
+
+const percent = (part: number, whole: number) => Math.min(100, Math.round((part / whole) * 100));
+
+/** O progresso em números para a barra e o texto; `null` quando não há o que comparar. */
+export function estimateOf(progress: ProgressEstimate | undefined) {
+  if (!progress?.plannedMinutes || (!progress.waitingMinutes && !progress.waitingSteps)) return null;
+  const { plannedMinutes, confirmedMinutes, waitingMinutes, waitingSteps } = progress;
+  const confirmed = percent(confirmedMinutes, plannedMinutes);
+  const estimated = percent(confirmedMinutes + waitingMinutes, plannedMinutes);
+  const waiting = [
+    waitingMinutes ? duration(waitingMinutes) : '',
+    waitingSteps ? `${waitingSteps} ${waitingSteps === 1 ? 'passo' : 'passos'}` : '',
+  ].filter(Boolean);
+  return {
+    confirmed,
+    estimated,
+    text: `Confirmado: ${duration(confirmedMinutes)} de ${duration(plannedMinutes)} (${confirmed}%). Estimado: ${estimated}%, com ${waiting.join(' e ')} esperando a sua resposta no “Encerrar o dia”.`,
+  };
 }
 
 /** "Planejado: hoje, 19:00 às 21:00", no relógio de quem usa. */
