@@ -32,14 +32,22 @@
     </header>
 
     <div class="controls">
+      <EvolutionSwitch v-model="tab" title class="tabs" label="Visão" :options="TABS" />
       <EvolutionSwitch v-model="period" label="Período" :options="PERIODS" />
-      <span v-if="time">Semanas completas, até {{ longDay(time.until) }}</span>
+      <span v-if="until">Semanas completas, até {{ longDay(until) }}</span>
     </div>
 
     <main>
-      <TimePanel class="wide" :view="time" :state="timeState" @retry="loadTime" />
-      <WherePanel :view="time" :state="timeState" @retry="loadTime" />
-      <ProjectsPanel :view="projects" :state="projectsState" @retry="loadProjects" />
+      <template v-if="tab === 'time'">
+        <TimePanel class="wide" :view="time.data.value" :state="time.state.value" @retry="time.load" />
+        <WherePanel :view="time.data.value" :state="time.state.value" @retry="time.load" />
+        <ProjectsPanel
+          :view="projects.data.value"
+          :state="projects.state.value"
+          @retry="projects.load"
+        />
+      </template>
+      <FocusPanels v-else :view="focus.data.value" :state="focus.state.value" @retry="focus.load" />
     </main>
     <ChartTip />
   </div>
@@ -49,13 +57,19 @@
 import { useId } from 'vue';
 import ChartTip from '~/features/evolution/components/ChartTip.vue';
 import EvolutionSwitch from '~/features/evolution/components/EvolutionSwitch.vue';
+import FocusPanels from '~/features/evolution/components/FocusPanels.vue';
 import ProjectsPanel from '~/features/evolution/components/ProjectsPanel.vue';
 import TimePanel from '~/features/evolution/components/TimePanel.vue';
 import WherePanel from '~/features/evolution/components/WherePanel.vue';
 import { useEvolution } from '~/features/evolution/composables/useEvolution';
 import { PERIODS, longDay } from '~/features/evolution/utils/evolution';
 
-const { period, time, timeState, loadTime, projects, projectsState, loadProjects } = useEvolution();
+const { tab, period, time, projects, focus, until } = useEvolution();
+
+const TABS = [
+  { value: 'time', label: 'Tempo' },
+  { value: 'focus', label: 'Foco' },
+] as const;
 
 /** Recorte da prateleira de poções da Taverna: `Shop-expandido.webp`, caixa (0, 575, 1345, 1135), qualidade 84. */
 const ART = '/imagens/evolution/oficina.webp';
@@ -262,6 +276,16 @@ html.is-phone .head {
 
 html.is-phone h1 {
   font-size: 2.75rem;
+}
+
+html.is-phone .tabs {
+  display: flex;
+  width: 100%;
+}
+
+html.is-phone .tabs :deep(button) {
+  flex: 1;
+  padding: 0 4px;
 }
 
 html.is-phone main {

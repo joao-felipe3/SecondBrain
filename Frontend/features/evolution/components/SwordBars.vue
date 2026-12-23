@@ -1,6 +1,6 @@
 <!-- Barras em ordem, do maior para o menor: cada uma é uma espada e a lâmina mede o valor. -->
 <template>
-  <ul class="swords">
+  <ul class="swords" :class="{ 'is-amber': amber }">
     <li v-for="row in rows" :key="row.key" tabindex="0" v-on="tipOn(`${row.name}\n${row.detail}`)">
       <div class="line">
         <b>{{ row.name }}</b>
@@ -30,9 +30,9 @@ import { computed } from 'vue';
 import { useChartTip } from '~/features/evolution/composables/useChartTip';
 import type { RankedRow } from '~/features/evolution/utils/evolution';
 
-const props = defineProps<{ rows: RankedRow[] }>();
+const props = defineProps<{ rows: RankedRow[]; amber?: boolean }>();
 const { tipOn } = useChartTip();
-const longest = computed(() => Math.max(...props.rows.map((row) => row.value)));
+const longest = computed(() => Math.max(1, ...props.rows.map((row) => row.value)));
 </script>
 
 <style scoped>
@@ -81,7 +81,6 @@ li:focus-visible {
 .sword i {
   position: absolute;
   inset: 0 auto 0 0;
-  min-width: 4px;
   background: linear-gradient(#5fd6c7 0 30%, #0c7f72 30% 40%, #12a594 40%);
   clip-path: polygon(
     0 8%,
@@ -90,5 +89,9 @@ li:focus-visible {
     max(0px, calc(100% - 15px)) 92%,
     0 92%
   );
+}
+
+.is-amber .sword i {
+  background: linear-gradient(#eebd62 0 30%, #94620f 30% 40%, #c98a1e 40%);
 }
 </style>

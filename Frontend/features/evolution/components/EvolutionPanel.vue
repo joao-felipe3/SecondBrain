@@ -9,16 +9,14 @@
     </p>
     <template v-else>
       <p v-if="finding" class="evo-line">{{ finding }}</p>
-      <div v-if="unknown" class="evo-unknown">
-        <strong>Ainda não sei</strong>
-        {{ unknown }}
-      </div>
+      <EvolutionUnknown v-if="unknown">{{ unknown }}</EvolutionUnknown>
       <slot v-else />
     </template>
   </section>
 </template>
 
 <script setup lang="ts">
+import EvolutionUnknown from '~/features/evolution/components/EvolutionUnknown.vue';
 import type { LoadState } from '~/features/evolution/composables/useEvolution';
 
 defineProps<{
@@ -93,20 +91,6 @@ h2 {
   padding: 0 8px;
   color: #ffe19a;
   text-decoration: underline;
-}
-
-.evo-unknown {
-  margin-top: 14px;
-  padding: 26px 18px;
-  border: 1px dashed #8a7a62;
-  color: #c9bfb6;
-  text-align: center;
-}
-
-.evo-unknown strong {
-  display: block;
-  color: #f5ecd6;
-  font-size: 1.12rem;
 }
 
 html.is-phone .evo-panel {

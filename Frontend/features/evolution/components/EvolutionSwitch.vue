@@ -1,6 +1,6 @@
 <!-- Botões lado a lado em que um vale por vez (período, agrupamento). -->
 <template>
-  <span class="evo-switch" role="group" :aria-label="label">
+  <span class="evo-switch" :class="{ 'is-title': title }" role="group" :aria-label="label">
     <button
       v-for="option in options"
       :key="option.value"
@@ -14,7 +14,13 @@
 </template>
 
 <script setup lang="ts" generic="T extends string | number">
-defineProps<{ label: string; options: ReadonlyArray<{ value: T; label: string }>; modelValue: T }>();
+defineProps<{
+  label: string;
+  options: ReadonlyArray<{ value: T; label: string }>;
+  modelValue: T;
+  /** com a letra dos títulos: as abas da tela */
+  title?: boolean;
+}>();
 const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 </script>
 
@@ -33,6 +39,11 @@ const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
   padding: 0 14px;
   font: 400 0.94rem var(--font-guild-body);
   white-space: nowrap;
+}
+
+.is-title button {
+  padding: 0 20px;
+  font: 400 1.25rem var(--font-guild-title);
 }
 
 .evo-switch button[aria-pressed='true'] {

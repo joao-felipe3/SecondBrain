@@ -1,46 +1,63 @@
-import { onMounted, ref, watch } from 'vue';
+import { computed, onMounted, ref, shallowRef, watch } from 'vue';
 import { useApi } from '~/composables/api/useApi';
 import type {
   EvolutionPeriod,
   EvolutionProjectsView,
   EvolutionTimeView,
 } from '~/features/evolution/utils/evolution';
+import type { EvolutionFocusView } from '~/features/evolution/utils/focus';
 
 export type LoadState = 'loading' | 'failed' | 'ready';
+export type EvolutionTab = 'time' | 'focus';
 
-/** Os dados da tela Evolução. Trocar o período relê só o tempo; o andamento dos projetos é sempre o de hoje. */
-export function useEvolution() {
-  const period = ref<EvolutionPeriod>(12);
-  const time = ref<EvolutionTimeView | null>(null);
-  const timeState = ref<LoadState>('loading');
-  const projects = ref<EvolutionProjectsView | null>(null);
-  const projectsState = ref<LoadState>('loading');
+/** Uma leitura da tela. `isValid` recusa uma resposta que não tem o formato esperado. */
+function useReading<T>(path: () => string, isValid: (data: T) => boolean) {
+  const data = shallowRef<T | null>(null);
+  const state = ref<LoadState>('loading');
+  /** o endereço do que está na tela ou a caminho */
+  let asked = '';
 
-  async function loadTime() {
-    const asked = period.value;
+  async function load() {
+    const url = path();
+    asked = url;
     // com um gráfico já na tela, ele fica até o novo chegar
-    if (!time.value) timeState.value = 'loading';
-    const { data, error } = await useApi(`/evolution/time?weeks=${asked}`).get<EvolutionTimeView>();
-    if (asked !== period.value) return; // a pessoa já pediu outro período
-    if (error || !data?.weeks) {
-      time.value = null;
-      timeState.value = 'failed';
-      return;
-    }
-    time.value = data;
-    timeState.value = 'ready';
+    if (!data.value) state.value = 'loading';
+    const answer = await useApi(url).get<T>();
+    if (asked !== url) return; // a pessoa já pediu outra coisa
+    const ok = !answer.error && !!answer.data && isValid(answer.data);
+    data.value = ok ? answer.data : null;
+    state.value = ok ? 'ready' : 'failed';
   }
+  /** Lê só se ainda não leu isto, ou se a última tentativa falhou. */
+  const ensure = async () => {
+    if (asked !== path() || state.value === 'failed') await load();
+  };
+  return { data, state, load, ensure };
+}
 
-  async function loadProjects() {
-    projectsState.value = 'loading';
-    const { data, error } = await useApi('/evolution/projects').get<EvolutionProjectsView>();
-    const ok = !error && !!data?.projects;
-    projects.value = ok ? data : null;
-    projectsState.value = ok ? 'ready' : 'failed';
-  }
+/** Os dados da tela Evolução. Cada aba lê os seus quando abre; o andamento dos projetos é sempre o de hoje. */
+export function useEvolution() {
+  const tab = ref<EvolutionTab>('time');
+  const period = ref<EvolutionPeriod>(12);
+  const time = useReading<EvolutionTimeView>(
+    () => `/evolution/time?weeks=${period.value}`,
+    ({ weeks }) => Array.isArray(weeks),
+  );
+  const projects = useReading<EvolutionProjectsView>(
+    () => '/evolution/projects',
+    (data) => Array.isArray(data.projects),
+  );
+  const focus = useReading<EvolutionFocusView>(
+    () => `/evolution/focus?weeks=${period.value}`,
+    ({ troubles }) => Array.isArray(troubles),
+  );
 
-  watch(period, loadTime);
-  onMounted(() => Promise.all([loadTime(), loadProjects()]));
+  const loadTab = () =>
+    tab.value === 'time' ? Promise.all([time.ensure(), projects.ensure()]) : focus.ensure();
+  watch([tab, period], loadTab);
+  onMounted(loadTab);
 
-  return { period, time, timeState, loadTime, projects, projectsState, loadProjects };
+  /** O último dia que entra nas contas, igual nas duas abas. */
+  const until = computed(() => (time.data.value ?? focus.data.value)?.until ?? null);
+  return { tab, period, time, projects, focus, until };
 }

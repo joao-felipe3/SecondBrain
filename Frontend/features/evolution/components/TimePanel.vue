@@ -24,30 +24,15 @@
           </div>
         </dl>
       </div>
-      <details>
-        <summary>Ver os números</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Semana de</th>
-              <th scope="col">Missões</th>
-              <th scope="col">Manutenção</th>
-              <th scope="col">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="point in points" :key="point.title">
-              <th scope="row">{{ point.label }}</th>
-              <td>{{ clock(point.quest) }}</td>
-              <td>{{ clock(point.upkeep) }}</td>
-              <td>{{ clock(point.quest + point.upkeep) }}</td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="points.length < view.weeks.length" class="note">
-          Cada linha é a média por semana de um bloco de 4 semanas.
-        </p>
-      </details>
+      <NumbersTable
+        :head="['Semana de', 'Missões', 'Manutenção', 'Total']"
+        :rows="table"
+        :note="
+          points.length < view.weeks.length
+            ? 'Cada linha é a média por semana de um bloco de 4 semanas.'
+            : ''
+        "
+      />
     </template>
   </EvolutionPanel>
 </template>
@@ -55,6 +40,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import EvolutionPanel from '~/features/evolution/components/EvolutionPanel.vue';
+import NumbersTable from '~/features/evolution/components/NumbersTable.vue';
 import TimeCrystals from '~/features/evolution/components/TimeCrystals.vue';
 import type { LoadState } from '~/features/evolution/composables/useEvolution';
 import {
@@ -70,6 +56,14 @@ const props = defineProps<{ view: EvolutionTimeView | null; state: LoadState }>(
 const emit = defineEmits<{ retry: [] }>();
 
 const points = computed(() => timePoints(props.view?.weeks ?? []));
+const table = computed(() =>
+  points.value.map(({ label, quest, upkeep }): [string, ...string[]] => [
+    label,
+    clock(quest),
+    clock(upkeep),
+    clock(quest + upkeep),
+  ]),
+);
 const figures = computed(() => {
   const { now, before } = props.view!;
   const figure = (name: string, text: (totals: EvolutionTotals) => string) => ({
@@ -111,47 +105,6 @@ const figures = computed(() => {
   font-size: 1.88rem;
   font-weight: 600;
   line-height: 1.15;
-}
-
-details {
-  margin-top: 10px;
-  font-size: 0.875rem;
-}
-
-summary {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  color: #c9bfb6;
-  cursor: pointer;
-  text-decoration: underline;
-}
-
-summary:focus-visible {
-  outline: 3px solid #ffe19a;
-}
-
-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-
-td,
-th {
-  padding: 5px 6px;
-  border-bottom: 1px solid #443b41;
-  font-weight: 400;
-  text-align: right;
-}
-
-th:first-child {
-  text-align: left;
-}
-
-.note {
-  margin-top: 8px;
-  color: #c9bfb6;
 }
 
 html.is-phone .body {
